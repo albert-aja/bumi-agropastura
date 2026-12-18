@@ -69,6 +69,7 @@ class ApiFlowTest {
     @Autowired CalculationRunMapper runRows;
     @Autowired WaterBalanceSnapshotMapper snapshots;
     @Autowired AnomalyAlertMapper alerts;
+    @Autowired com.bumi.agropastura.platform.ZoneAttributeService zoneAttributeService;
 
     Organization org; Farm farm, farm2; Zone zone, zone2;
     final UUID supervisor = UUID.randomUUID(), operator = UUID.randomUUID(), stranger = UUID.randomUUID(),
@@ -433,5 +434,34 @@ class ApiFlowTest {
             int code = mvc.perform(post(p).with(as(owner))).andReturn().getResponse().getStatus();
             assertTrue(code == 404 || code == 405, p + " must not exist, got " + code);
         }
+    }
+
+    @Test
+    void zoneAttributes_resolveByDate_andOnlyManagersWrite() throws Exception {
+        String body = "{\"zoneId\":\"" + zone.getId() + "\",\"effectiveFrom\":\"2026-03-01\",\"exposureIndex\":1.2,\"fCover\":0.4}";
+        mvc.perform(post(farmUrl(farm, "/zone-attributes")).with(as(supervisor)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(farmUrl(farm, "/zone-attributes")).with(as(owner)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+        assertTrue(zoneAttributeService.resolve(zone.getId(), LocalDate.parse("2026-02-28")).isEmpty());
+        assertEquals(0, new BigDecimal("1.2").compareTo(
+                zoneAttributeService.resolve(zone.getId(), LocalDate.parse("2026-03-05")).orElseThrow().getExposureIndex()));
+        mvc.perform(get(farmUrl(farm, "/zones/" + zone.getId() + "/attributes")).with(as(operator)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].fCover").value(0.4));
+        // last: a unique violation aborts the test's transaction
+        mvc.perform(post(farmUrl(farm, "/zone-attributes")).with(as(owner)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void farmLocation_validatesRanges() throws Exception {
+        mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"latitude\":95,\"longitude\":110}")).andExpect(status().isBadRequest());
+        mvc.perform(post(farmUrl(farm, "/location")).with(as(supervisor)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"latitude\":-6.9,\"longitude\":107.6}")).andExpect(status().isForbidden());
+        mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"latitude\":-6.9,\"longitude\":107.6,\"elevationM\":700}")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/farms").with(as(owner)))
+                .andExpect(jsonPath("$[?(@.id=='" + farm.getId() + "')].latitude").value(-6.9));
     }
 }

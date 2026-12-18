@@ -4,6 +4,7 @@ import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.entity.WaterBalanceSnapshot;
+import com.bumi.agropastura.platform.ZoneAttributeService;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.*;
@@ -34,6 +35,7 @@ public class ApiController {
     private final InputService inputs;
     private final RunService runs;
     private final AlertService alertService;
+    private final ZoneAttributeService zoneAttributes;
 
     // ---------------------------------------------------------------- reads
 
@@ -42,7 +44,8 @@ public class ApiController {
         UUID user = FarmAccessGuard.userId(auth);
         return guard.accessibleFarms(user).stream()
                 .map(f -> new FarmDto(f.getId(), f.getOrganizationId(), f.getCode(), f.getName(), f.getTimezone(),
-                        guard.effectiveRole(user, f.getId()).map(Role::db).orElse("field_operator")))
+                        guard.effectiveRole(user, f.getId()).map(Role::db).orElse("field_operator"),
+                        f.getLatitude(), f.getLongitude(), f.getElevationM()))
                 .toList();
     }
 
@@ -141,5 +144,24 @@ public class ApiController {
         AnomalyAlert a = alertService.get(id);
         if (!farmId.equals(a.getFarmId())) throw new AccessDeniedException("access denied");
         return alertService.transition(id, target, user, body == null ? null : body.reason());
+    }
+
+    @PostMapping("/farms/{farmId}/zone-attributes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addZoneAttribute(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody ZoneAttributeRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        return new IdDto(zoneAttributes.add(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.MANAGER), r, user));
+    }
+
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/attributes")
+    public List<ZoneAttributeDto> zoneAttributeVersions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
+        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        return zoneAttributes.list(zoneId);
+    }
+
+    @PostMapping("/farms/{farmId}/location")
+    public void setFarmLocation(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody FarmLocationRequest r) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        zoneAttributes.updateLocation(farmId, r);
     }
 }

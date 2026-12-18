@@ -58,6 +58,7 @@ class ContractTest {
         String ts = read(TS_TYPES);
         Map<String, Class<?>> pairs = new LinkedHashMap<>();
         pairs.put("Farm", ApiDtos.FarmDto.class);
+        pairs.put("ZoneAttribute", ApiDtos.ZoneAttributeDto.class);
         pairs.put("ZoneSummary", ApiDtos.ZoneSummaryDto.class);
         pairs.put("Snapshot", ApiDtos.SnapshotDto.class);
         pairs.put("Alert", ApiDtos.AnomalyAlertDto.class);

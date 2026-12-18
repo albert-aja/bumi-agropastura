@@ -1,0 +1,64 @@
+package com.bumi.agropastura.platform;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.bumi.agropastura.dto.ApiDtos.*;
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.entity.Zone;
+import com.bumi.agropastura.entity.ZoneAttributeVersion;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.mapper.ZoneAttributeVersionMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Immutable, effective-dated zone attributes (exposure index, canopy cover) and the farm's location. */
+@Service
+@RequiredArgsConstructor
+public class ZoneAttributeService {
+
+    private final ZoneAttributeVersionMapper versions;
+    private final FarmMapper farms;
+
+    /** Append-only; a second version for the same (zone, effective_from) raises DuplicateKeyException (409). */
+    public UUID add(Zone zone, ZoneAttributeRequest r, UUID userId) {
+        ZoneAttributeVersion v = new ZoneAttributeVersion();
+        v.setFarmId(zone.getFarmId());
+        v.setZoneId(zone.getId());
+        v.setEffectiveFrom(r.effectiveFrom());
+        v.setExposureIndex(r.exposureIndex());
+        v.setFCover(r.fCover());
+        v.setNotes(r.notes());
+        v.setCreatedBy(userId);
+        versions.insert(v);
+        return v.getId();
+    }
+
+    /** The version in force on {@code date}: latest effective_from <= date. */
+    public Optional<ZoneAttributeVersion> resolve(UUID zoneId, LocalDate date) {
+        return Optional.ofNullable(versions.selectOne(new LambdaQueryWrapper<ZoneAttributeVersion>()
+                .eq(ZoneAttributeVersion::getZoneId, zoneId)
+                .le(ZoneAttributeVersion::getEffectiveFrom, date)
+                .orderByDesc(ZoneAttributeVersion::getEffectiveFrom).last("limit 1")));
+    }
+
+    public List<ZoneAttributeDto> list(UUID zoneId) {
+        return versions.selectList(new LambdaQueryWrapper<ZoneAttributeVersion>()
+                        .eq(ZoneAttributeVersion::getZoneId, zoneId)
+                        .orderByDesc(ZoneAttributeVersion::getEffectiveFrom)).stream()
+                .map(v -> new ZoneAttributeDto(v.getId(), v.getZoneId(), v.getEffectiveFrom(), v.getExposureIndex(),
+                        v.getFCover(), v.getNotes()))
+                .toList();
+    }
+
+    /** Updates only latitude, longitude and elevation_m. */
+    public void updateLocation(UUID farmId, FarmLocationRequest r) {
+        farms.update(null, new LambdaUpdateWrapper<Farm>()
+                .set(Farm::getLatitude, r.latitude()).set(Farm::getLongitude, r.longitude())
+                .set(Farm::getElevationM, r.elevationM()).eq(Farm::getId, farmId));
+    }
+}

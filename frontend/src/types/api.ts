@@ -15,6 +15,18 @@ export interface Farm {
   name: string
   timezone: string
   role: Role
+  latitude: number | null
+  longitude: number | null
+  elevationM: number | null
+}
+
+export interface ZoneAttribute {
+  id: string
+  zoneId: string
+  effectiveFrom: string
+  exposureIndex: number
+  fCover: number
+  notes: string | null
 }
 
 export interface ZoneSummary {
