@@ -5,6 +5,7 @@ import com.bumi.agropastura.dto.ApiDtos.AnomalyAlertDto;
 import com.bumi.agropastura.engine.alert.AlertLifecycle;
 import com.bumi.agropastura.entity.AlertTransition;
 import com.bumi.agropastura.entity.AnomalyAlert;
+import com.bumi.agropastura.entity.Zone;
 import com.bumi.agropastura.mapper.AlertTransitionMapper;
 import com.bumi.agropastura.mapper.AnomalyAlertMapper;
 import lombok.RequiredArgsConstructor;
@@ -13,11 +14,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-/** User-driven alert state changes. The DB trigger re-validates and applies each transition. */
+/**
+ * User-driven alert state changes, plus system alerts that no calculation run raises (e.g. the cascade cap).
+ * The DB trigger re-validates and applies each transition.
+ */
 @Service
 @RequiredArgsConstructor
 public class AlertService {
@@ -39,6 +45,47 @@ public class AlertService {
         if (zoneId != null) q.eq(AnomalyAlert::getZoneId, zoneId);
         if (!includeResolved) q.in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED");
         return alerts.selectList(q).stream().map(RunService::toDto).toList();
+    }
+
+    /**
+     * Raises a run-less system alert for {@code zone:code}. A live (OPEN/ACKNOWLEDGED) alert with that key is
+     * reused: severity, message and details are refreshed, the occurrence count goes up by one and last_seen_date
+     * moves forward. Otherwise a new alert is created with a {@code null -> OPEN} system transition and no run id.
+     * Callers serialise per zone (the job transaction holds the zone's advisory lock).
+     */
+    @Transactional
+    public UUID raiseSystemAlert(Zone zone, String code, String severity, String message,
+                                 Map<String, Object> details, LocalDate date) {
+        String dedupKey = zone.getId() + ":" + code;
+        AnomalyAlert cur = alerts.selectOne(new LambdaQueryWrapper<AnomalyAlert>()
+                .eq(AnomalyAlert::getDedupKey, dedupKey).in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED"));
+        if (cur != null) {
+            cur.setSeverity(severity);
+            cur.setMessage(message);
+            cur.setDetails(details);
+            cur.setLastSeenDate(date.isAfter(cur.getLastSeenDate()) ? date : cur.getLastSeenDate());
+            cur.setOccurrenceCount((cur.getOccurrenceCount() == null ? 1 : cur.getOccurrenceCount()) + 1);
+            alerts.updateById(cur);
+            return cur.getId();
+        }
+        AnomalyAlert n = new AnomalyAlert();
+        n.setFarmId(zone.getFarmId());
+        n.setZoneId(zone.getId());
+        n.setDedupKey(dedupKey);
+        n.setCode(code);
+        n.setSeverity(severity);
+        n.setMessage(message);
+        n.setDetails(details);
+        n.setFirstSeenDate(date);
+        n.setLastSeenDate(date);
+        alerts.insert(n);
+        AlertTransition t = new AlertTransition();
+        t.setAlertId(n.getId());
+        t.setToStatus("OPEN");
+        t.setActorType("system");
+        t.setReason("raised by system");
+        transitions.insert(t);
+        return n.getId();
     }
 
     /** target: ACKNOWLEDGED or RESOLVED. */

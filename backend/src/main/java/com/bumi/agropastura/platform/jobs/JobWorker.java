@@ -3,6 +3,7 @@ package com.bumi.agropastura.platform.jobs;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.dto.ApiDtos.RunResultDto;
 import com.bumi.agropastura.entity.CalcJob;
+import com.bumi.agropastura.entity.WaterBalanceSnapshot;
 import com.bumi.agropastura.entity.Zone;
 import com.bumi.agropastura.mapper.CalcJobMapper;
 import com.bumi.agropastura.mapper.ZoneMapper;
@@ -20,6 +21,7 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Claims pending calc_jobs and executes them. The claim commits on its own; each job then runs in its own
@@ -97,6 +99,8 @@ public class JobWorker {
     }
 
     private void process(CalcJob job) {
+        // captured before the run: rows of one transaction share created_at, so "previous" is ambiguous afterwards
+        Optional<WaterBalanceSnapshot> before = cascade.latestAcceptedBefore(job);
         RunResultDto result = execute(job);
         jobs.update(null, new LambdaUpdateWrapper<CalcJob>().eq(CalcJob::getId, job.getId())
                 .set(CalcJob::getStatus, "done")
@@ -105,7 +109,7 @@ public class JobWorker {
                 .set(CalcJob::getFinishedAt, OffsetDateTime.now(clock)));
         job.setStatus("done");
         job.setRunId(result.runId());
-        cascade.afterRun(job, result);
+        cascade.afterRun(job, result, before);
     }
 
     /** Only water_balance on a zone is executable in F0. A recorded 'failed' run is a result, not an error. */

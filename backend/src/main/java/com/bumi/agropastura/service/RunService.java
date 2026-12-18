@@ -272,8 +272,12 @@ public class RunService {
 
     // ------------------------------------------------------------------ alerts
 
+    /**
+     * Live alerts the run's lifecycle owns: only run-raised ones. System alerts (opened_by_run_id null, e.g.
+     * RECALC_WINDOW_EXCEEDED) are not conditions a water-balance run evaluates, so a run must not auto-resolve them.
+     */
     private List<LiveAlert> liveAlerts(UUID zoneId) {
-        return live(zoneId).stream().map(a -> new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus())).toList();
+        return live(zoneId).stream().filter(a -> a.getOpenedByRunId() != null).map(a -> new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus())).toList();
     }
 
     private List<AnomalyAlert> live(UUID zoneId) {
