@@ -14,8 +14,10 @@ alter table farms
 -- =====================================================================
 -- trg_calc_config_immutable forbids update; add columns with defaults (no row rewrite semantics issue: defaults only)
 alter table calc_config_versions
-    add column effective_from date not null default '2026-01-01',
+    add column effective_from date not null default '1970-01-01',
     add column module_version int  not null default 1;
+-- existing (first) versions apply to all history; new rows default to 2026-01-01
+alter table calc_config_versions alter column effective_from set default '2026-01-01';
 
 -- =====================================================================
 -- 3. calculation_runs: generic subject

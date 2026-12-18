@@ -12,6 +12,7 @@ import com.bumi.agropastura.engine.modules.water.WaterBalanceInput;
 import com.bumi.agropastura.engine.modules.water.WaterBalanceModule;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
+import com.bumi.agropastura.platform.ConfigResolver;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +40,7 @@ public class RunService {
     private final ZoneMapper zones;
     private final SoilProfileVersionMapper soilVersions;
     private final CropProfileVersionMapper cropVersions;
-    private final CalcConfigVersionMapper configs;
+    private final ConfigResolver configResolver;
     private final BatchMapper batches;
     private final FieldReadingMapper readings;
     private final IrrigationPlanMapper plans;
@@ -80,9 +81,7 @@ public class RunService {
             return replay(existing, zone);
         }
 
-        CalcConfigVersion cfg = configs.selectOne(new LambdaQueryWrapper<CalcConfigVersion>()
-                .eq(CalcConfigVersion::getModule, MODULE).orderByDesc(CalcConfigVersion::getVersion).last("limit 1"));
-        if (cfg == null) throw new IllegalStateException("no calc_config_versions row for " + MODULE);
+        CalcConfigVersion cfg = configResolver.resolve(MODULE, date);
 
         CalculationRun prevRun = runs.selectOne(new LambdaQueryWrapper<CalculationRun>()
                 .eq(CalculationRun::getZoneId, zone.getId()).eq(CalculationRun::getCalcDate, date)
@@ -94,6 +93,9 @@ public class RunService {
         run.setCalcDate(date);
         run.setModule(MODULE);
         run.setCalcConfigVersionId(cfg.getId());
+        run.setModuleVersion(cfg.getModuleVersion());
+        run.setSubjectType("zone");
+        run.setSubjectId(zone.getId());
         run.setIdempotencyKey(key);
         run.setSupersedesRunId(prevRun == null ? null : prevRun.getId());
         run.setRequestedBy(requestedBy);
