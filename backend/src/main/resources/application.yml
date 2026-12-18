@@ -25,3 +25,7 @@ bumi:
     jwks-uri: ${SUPABASE_JWKS_URI:}
     jwt-secret: ${SUPABASE_JWT_SECRET:}
     allowed-origins: ${BUMI_ALLOWED_ORIGINS:http://localhost:5173}
+  jobs:
+    # Scheduled calc-job worker (every 30 s). Off in tests (src/test/resources/application.properties).
+    enabled: ${BUMI_JOBS_ENABLED:true}
+    max-cascade-days: 60
