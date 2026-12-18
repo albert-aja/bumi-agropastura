@@ -1,0 +1,137 @@
+package com.bumi.agropastura.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.bumi.agropastura.dto.ApiDtos.*;
+import com.bumi.agropastura.entity.*;
+import com.bumi.agropastura.mapper.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+/** Actual operational state (readings, events, plans, baselines). Never touches calculated state. */
+@Service
+@RequiredArgsConstructor
+public class InputService {
+
+    private final FieldReadingMapper readings;
+    private final IrrigationEventMapper events;
+    private final IrrigationPlanMapper plans;
+    private final IrrigationLineMapper lines;
+    private final StorageBaselineMapper baselines;
+
+    /** A correction creates a new revision; the old one stays (is_current=false) so past runs stay explainable. */
+    @Transactional
+    public UUID saveReading(Zone zone, ReadingRequest r, UUID userId) {
+        consistent("rainfall", r.rainfallMm(), r.rainfallQuality());
+        consistent("temp_max", r.tempMaxC(), r.tempMaxQuality());
+        consistent("et0", r.et0Mm(), r.et0Quality());
+        if (r.soilMoistureQuality() != null) consistent("soil_moisture", r.soilMoistureMm(), r.soilMoistureQuality());
+        else if (r.soilMoistureMm() != null) throw new IllegalArgumentException("soil_moisture value needs a quality");
+        if (r.soilMoistureMm() != null && r.soilMoistureSource() == null)
+            throw new IllegalArgumentException("soil_moisture value needs a source");
+
+        LambdaQueryWrapper<FieldReading> cur = new LambdaQueryWrapper<FieldReading>()
+                .eq(FieldReading::getZoneId, zone.getId()).eq(FieldReading::getReadingDate, r.readingDate())
+                .eq(FieldReading::getIsCurrent, true);
+        FieldReading old = readings.selectOne(cur);
+        int revision = 1;
+        if (old != null) {
+            revision = old.getRevision() + 1;
+            readings.update(null, new LambdaUpdateWrapper<FieldReading>()
+                    .set(FieldReading::getIsCurrent, false).eq(FieldReading::getId, old.getId()));
+        }
+        FieldReading n = new FieldReading();
+        n.setFarmId(zone.getFarmId());
+        n.setZoneId(zone.getId());
+        n.setReadingDate(r.readingDate());
+        n.setRevision(revision);
+        n.setIsCurrent(true);
+        n.setRainfallMm(r.rainfallMm());
+        n.setRainfallSource(r.rainfallSource());
+        n.setRainfallQuality(r.rainfallQuality());
+        n.setTempMaxC(r.tempMaxC());
+        n.setTempMaxSource(r.tempMaxSource());
+        n.setTempMaxQuality(r.tempMaxQuality());
+        n.setEt0Mm(r.et0Mm());
+        n.setEt0Source(r.et0Source());
+        n.setEt0Quality(r.et0Quality());
+        n.setSoilMoistureMm(r.soilMoistureMm());
+        n.setSoilMoistureSource(r.soilMoistureSource());
+        n.setSoilMoistureQuality(r.soilMoistureQuality());
+        n.setRecordedBy(userId);
+        readings.insert(n);
+        return n.getId();
+    }
+
+    @Transactional
+    public UUID saveEvent(Zone zone, IrrigationEventRequest r, UUID userId) {
+        IrrigationLine line = lines.selectById(r.irrigationLineId());
+        if (line == null || !line.getFarmId().equals(zone.getFarmId()))
+            throw new IllegalArgumentException("irrigation line does not belong to the zone's farm");
+        if (r.planId() != null) {
+            IrrigationPlan p = plans.selectById(r.planId());
+            if (p == null || !p.getZoneId().equals(zone.getId()))
+                throw new IllegalArgumentException("plan does not belong to this zone");
+        }
+        IrrigationEvent e = new IrrigationEvent();
+        e.setFarmId(zone.getFarmId());
+        e.setZoneId(zone.getId());
+        e.setIrrigationLineId(r.irrigationLineId());
+        e.setPlanId(r.planId());
+        e.setEventDate(r.eventDate());
+        e.setDurationMin(r.durationMin());
+        e.setVolumeL(r.volumeL());
+        e.setSource(r.source());
+        e.setQuality(r.quality());
+        e.setIsVoided(false);
+        e.setRecordedBy(userId);
+        events.insert(e);
+        return e.getId();
+    }
+
+    @Transactional
+    public UUID savePlan(Zone zone, IrrigationPlanRequest r, UUID userId) {
+        if (r.irrigationLineId() != null) {
+            IrrigationLine line = lines.selectById(r.irrigationLineId());
+            if (line == null || !line.getFarmId().equals(zone.getFarmId()))
+                throw new IllegalArgumentException("irrigation line does not belong to the zone's farm");
+        }
+        IrrigationPlan p = new IrrigationPlan();
+        p.setFarmId(zone.getFarmId());
+        p.setZoneId(zone.getId());
+        p.setIrrigationLineId(r.irrigationLineId());
+        p.setPlanDate(r.planDate());
+        p.setPlannedDepthMm(r.plannedDepthMm());
+        p.setStatus("planned");
+        p.setNote(r.note());
+        p.setCreatedBy(userId);
+        plans.insert(p);
+        return p.getId();
+    }
+
+    @Transactional
+    public UUID saveBaseline(Zone zone, StorageBaselineRequest r, UUID userId) {
+        StorageBaseline b = new StorageBaseline();
+        b.setFarmId(zone.getFarmId());
+        b.setZoneId(zone.getId());
+        b.setAsOfDate(r.asOfDate());
+        b.setStorageMm(r.storageMm());
+        b.setSource(r.source());
+        b.setQuality(r.quality());
+        b.setRecordedBy(userId);
+        baselines.insert(b);
+        return b.getId();
+    }
+
+    private static void consistent(String name, BigDecimal value, String quality) {
+        boolean missing = "missing".equals(quality);
+        if (missing && value != null)
+            throw new IllegalArgumentException(name + ": quality 'missing' must come with no value (send null, not 0)");
+        if (!missing && value == null)
+            throw new IllegalArgumentException(name + ": value is null so quality must be 'missing'");
+    }
+}

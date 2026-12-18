@@ -1,0 +1,107 @@
+// Mirrors backend ApiDtos. Units: mm (depth), °C, m² (area), L/min (flow). null = unknown, never 0.
+export type Json = Record<string, unknown>
+export type Source = 'manual' | 'weather_api' | 'simulated' | 'iot_sensor'
+export type Quality = 'measured' | 'imported' | 'estimated' | 'carried_forward' | 'missing'
+export type WaterStatus = 'OK' | 'STRESS' | 'CRITICAL'
+export type Severity = 'INFO' | 'WARNING' | 'CRITICAL'
+export type AlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED'
+
+export type Role = 'owner' | 'manager' | 'supervisor' | 'field_operator'
+
+export interface Farm {
+  id: string
+  organizationId: string
+  code: string
+  name: string
+  timezone: string
+  role: Role
+}
+
+export interface ZoneSummary {
+  id: string
+  farmId: string
+  farmName: string
+  code: string
+  name: string
+  areaM2: number
+  soilCode: string
+  fieldCapacityMm: number
+  wiltingPointMm: number
+  cropCode: string | null
+  stage: string | null
+  latestSnapshotId: string | null
+  latestSnapshotDate: string | null
+  latestClosingMm: number | null
+  latestWaterStatus: WaterStatus | null
+  openAlertCount: number
+}
+
+export interface TraceEntry {
+  seq: number
+  step: string
+  formula: string
+  inputs: Json
+  outputs: Json
+  note: string
+}
+
+export interface Snapshot {
+  id: string
+  runId: string
+  zoneId: string
+  snapshotDate: string
+  acceptanceStatus: 'accepted' | 'incomplete'
+  latestAccepted: boolean
+  openingMm: number | null
+  closingMm: number | null
+  waterStatus: WaterStatus | null
+  plannedIrrigationMm: number | null
+  actualIrrigationMm: number | null
+  effectiveIrrigationMm: number | null
+  outputs: Json
+  completeness: Json
+  activeFlags: Json
+  trace: TraceEntry[]
+  inputs: Json
+}
+
+export interface Alert {
+  id: string
+  zoneId: string
+  code: string
+  severity: Severity
+  status: AlertStatus
+  message: string
+  details: Json
+  firstSeenDate: string
+  lastSeenDate: string
+  occurrenceCount: number
+  resolvedAt: string | null
+}
+
+export interface RunResult {
+  runId: string
+  status: 'completed' | 'incomplete' | 'failed'
+  replayed: boolean
+  errorDetail: string | null
+  supersedesRunId: string | null
+  snapshot: Snapshot | null
+  openAlerts: Alert[]
+}
+
+export interface ReadingRequest {
+  zoneId: string
+  readingDate: string
+  rainfallMm: number | null
+  rainfallSource: Source
+  rainfallQuality: Quality
+  tempMaxC: number | null
+  tempMaxSource: Source
+  tempMaxQuality: Quality
+  et0Mm: number | null
+  et0Source: Source
+  et0Quality: Quality
+  soilMoistureMm: number | null
+  soilMoistureSource: Source | null
+  soilMoistureQuality: Quality | null
+}

@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { api } from './api/client'
+import { supabase } from './lib/supabase'
+import { atLeast } from './lib/roles'
+import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
+import AlertsPanel from './components/AlertsPanel'
+import DailyInputForm from './components/DailyInputForm'
+import Login from './components/Login'
+import TraceViewer from './components/TraceViewer'
+import ZoneList from './components/ZoneList'
+import type { Alert, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
+
+type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
+
+export default function App() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (session === undefined) return null
+  if (!session) return <Login />
+  return <Workspace email={session.user.email ?? ''} />
+}
+
+function Workspace({ email }: { email: string }) {
+  const [farms, setFarms] = useState<Farm[]>([])
+  const [zones, setZones] = useState<ZoneSummary[]>([])
+  const [alerts, setAlerts] = useState<Alert[]>([])
+  const [zoneId, setZoneId] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>('Snapshots')
+  const [history, setHistory] = useState<Snapshot[]>([])
+  const [selected, setSelected] = useState<Snapshot | null>(null)
+  const [lastRun, setLastRun] = useState<RunResult | null>(null)
+  const [alertKey, setAlertKey] = useState(0)
+  const [err, setErr] = useState('')
+
+  const roleOf = useCallback((farmId: string) => farms.find((f) => f.id === farmId)?.role, [farms])
+  const canAct = useCallback((farmId: string) => atLeast(roleOf(farmId), 'supervisor'), [roleOf])
+  const fail = (e: unknown) => setErr(e instanceof Error ? e.message : String(e))
+
+  /** Farms, then zones + open alerts for each farm. The queue is built from this, not from the selected zone. */
+  const loadAll = useCallback(async () => {
+    try {
+      const fs = await api.farms()
+      setFarms(fs)
+      const perFarm = await Promise.all(fs.map(async (f) => ({
+        zones: await api.zones(f.id),
+        alerts: await api.alerts(f.id),
+      })))
+      const zs = perFarm.flatMap((p) => p.zones)
+      setZones(zs)
+      setAlerts(perFarm.flatMap((p) => p.alerts))
+      setZoneId((cur) => cur ?? zs[0]?.id ?? null)
+    } catch (e) { fail(e) }
+  }, [])
+  useEffect(() => { void loadAll() }, [loadAll])
+
+  const zone = zones.find((z) => z.id === zoneId) ?? null
+
+  const loadHistory = useCallback((farmId: string, id: string, pick?: string) => {
+    api.zoneSnapshots(farmId, id).then((h) => {
+      setHistory(h)
+      setSelected(h.find((s) => s.id === pick) ?? h.find((s) => s.latestAccepted) ?? h[0] ?? null)
+    }).catch(fail)
+  }, [])
+  useEffect(() => {
+    if (zone) { setSelected(null); setLastRun(null); loadHistory(zone.farmId, zone.id) }
+  }, [zone?.id, zone?.farmId, loadHistory]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const queue = useMemo(() => buildQueue(alerts, zones), [alerts, zones])
+
+  const queueAct = async (item: QueueItem, fn: typeof api.acknowledge) => {
+    try { await fn(item.farmId, item.alert.id); setAlertKey((k) => k + 1); await loadAll() } catch (e) { fail(e) }
+  }
+
+  const afterRun = (r: RunResult) => {
+    setLastRun(r)
+    setAlertKey((k) => k + 1)
+    void loadAll()
+    if (zone) loadHistory(zone.farmId, zone.id, r.snapshot?.id)
+    setTab('Snapshots')
+  }
+
+  return (
+    <>
+      <header>
+        <h1>Bumi Agropastura — advisory water balance</h1>
+        <span>{email} · <a href="#" style={{ color: '#cfe5cf' }} onClick={(e) => { e.preventDefault(); void supabase.auth.signOut() }}>sign out</a></span>
+      </header>
+      <div className="split">
+        <aside className="left">
+          {/* primary: what needs a human now; secondary: the zone overview below it */}
+          <ActionQueue
+            items={queue}
+            canAct={canAct}
+            onOpen={(id) => { setZoneId(id); setTab('Snapshots') }}
+            onAck={(i) => void queueAct(i, api.acknowledge)}
+            onResolve={(i) => void queueAct(i, api.resolve)}
+          />
+          <ZoneList zones={zones} selectedId={zoneId} onSelect={setZoneId} />
+        </aside>
+        <section className="right">
+          {err && <div className="error">{err}</div>}
+          {!zone ? <p className="muted">Select a zone.</p> : (
+            <>
+              <h2 style={{ marginTop: 0 }}>{zone.code} — {zone.name}</h2>
+              <div className="tabs">
+                {(['Snapshots', 'Daily input', 'Alerts'] as Tab[]).map((t) => (
+                  <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>
+                ))}
+              </div>
+
+              {tab === 'Daily input' && (
+                <DailyInputForm farmId={zone.farmId} zoneId={zone.id}
+                                canRun={atLeast(roleOf(zone.farmId), 'supervisor')} onRun={afterRun} />
+              )}
+
+              {tab === 'Alerts' && (
+                <AlertsPanel farmId={zone.farmId} zoneId={zone.id} canAct={canAct(zone.farmId)}
+                             refreshKey={alertKey} onChanged={() => void loadAll()} />
+              )}
+
+              {tab === 'Snapshots' && (
+                <>
+                  {lastRun?.status === 'failed' && <div className="error">Run failed: {lastRun.errorDetail}</div>}
+                  {lastRun?.replayed && <div className="muted">Replayed an earlier identical request; nothing new was created.</div>}
+                  {history.length === 0 ? <p className="muted">No snapshots yet. Enter a daily reading and run.</p> : (
+                    <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 14 }}>
+                      <table>
+                        <thead><tr><th>Date</th><th>Status</th><th>Closing</th></tr></thead>
+                        <tbody>
+                          {history.map((s) => (
+                            <tr key={s.id} onClick={() => setSelected(s)}
+                                style={{ cursor: 'pointer', background: s.id === selected?.id ? '#e4efe0' : undefined }}>
+                              <td>{s.snapshotDate}</td>
+                              <td><span className={`badge ${s.acceptanceStatus}`}>{s.acceptanceStatus}</span></td>
+                              <td>{s.closingMm ?? '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {selected && <TraceViewer snapshot={selected} />}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    </>
+  )
+}

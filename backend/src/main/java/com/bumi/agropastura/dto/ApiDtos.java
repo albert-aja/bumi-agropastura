@@ -1,0 +1,94 @@
+package com.bumi.agropastura.dto;
+
+import jakarta.validation.constraints.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Wire types. Units: mm, degC, m2, L/min, minutes. Missing values are null, never 0. */
+public final class ApiDtos {
+    private ApiDtos() {}
+
+    public static final String SOURCE_RE = "manual|weather_api|simulated|iot_sensor";
+    public static final String QUALITY_RE = "measured|imported|estimated|carried_forward|missing";
+
+    // ------------------------------------------------------------------ reads
+
+    /** role = caller's effective role on this farm (owner|manager|supervisor|field_operator); the UI uses it to hide actions. */
+    public record FarmDto(UUID id, UUID organizationId, String code, String name, String timezone, String role) {}
+
+    public record ZoneSummaryDto(UUID id, UUID farmId, String farmName, String code, String name, BigDecimal areaM2,
+                                 String soilCode, BigDecimal fieldCapacityMm, BigDecimal wiltingPointMm,
+                                 String cropCode, String stage,
+                                 UUID latestSnapshotId, LocalDate latestSnapshotDate, BigDecimal latestClosingMm,
+                                 String latestWaterStatus, long openAlertCount) {}
+
+    public record AnomalyAlertDto(UUID id, UUID zoneId, String code, String severity, String status, String message,
+                                  Map<String, Object> details, LocalDate firstSeenDate, LocalDate lastSeenDate,
+                                  int occurrenceCount, OffsetDateTime resolvedAt) {}
+
+    public record SnapshotDto(UUID id, UUID runId, UUID zoneId, LocalDate snapshotDate, String acceptanceStatus,
+                              boolean latestAccepted, BigDecimal openingMm, BigDecimal closingMm, String waterStatus,
+                              BigDecimal plannedIrrigationMm, BigDecimal actualIrrigationMm,
+                              BigDecimal effectiveIrrigationMm,
+                              Map<String, Object> outputs, Map<String, Object> completeness,
+                              Map<String, Object> activeFlags, List<Map<String, Object>> trace,
+                              Map<String, Object> inputs) {}
+
+    /** Result of POST /runs. snapshot is null for a failed run. */
+    public record RunResultDto(UUID runId, String status, boolean replayed, String errorDetail, UUID supersedesRunId,
+                               SnapshotDto snapshot, List<AnomalyAlertDto> openAlerts) {}
+
+    // ------------------------------------------------------------------ writes
+
+    /** value null requires quality 'missing' and vice versa (validated in the controller + DB check). */
+    public record ReadingRequest(
+            @NotNull UUID zoneId,
+            @NotNull LocalDate readingDate,
+            @DecimalMin("0") BigDecimal rainfallMm,
+            @NotNull @Pattern(regexp = SOURCE_RE) String rainfallSource,
+            @NotNull @Pattern(regexp = QUALITY_RE) String rainfallQuality,
+            BigDecimal tempMaxC,
+            @NotNull @Pattern(regexp = SOURCE_RE) String tempMaxSource,
+            @NotNull @Pattern(regexp = QUALITY_RE) String tempMaxQuality,
+            @DecimalMin("0") BigDecimal et0Mm,
+            @NotNull @Pattern(regexp = SOURCE_RE) String et0Source,
+            @NotNull @Pattern(regexp = QUALITY_RE) String et0Quality,
+            @DecimalMin("0") BigDecimal soilMoistureMm,
+            @Pattern(regexp = SOURCE_RE) String soilMoistureSource,
+            @Pattern(regexp = QUALITY_RE) String soilMoistureQuality) {}
+
+    public record IrrigationEventRequest(
+            @NotNull UUID zoneId,
+            @NotNull UUID irrigationLineId,
+            UUID planId,
+            @NotNull LocalDate eventDate,
+            @NotNull @DecimalMin("0") BigDecimal durationMin,
+            @DecimalMin("0") BigDecimal volumeL,
+            @NotNull @Pattern(regexp = SOURCE_RE) String source,
+            @NotNull @Pattern(regexp = "measured|imported|estimated|carried_forward") String quality) {}
+
+    public record IrrigationPlanRequest(
+            @NotNull UUID zoneId,
+            UUID irrigationLineId,
+            @NotNull LocalDate planDate,
+            @NotNull @DecimalMin("0") BigDecimal plannedDepthMm,
+            String note) {}
+
+    public record StorageBaselineRequest(
+            @NotNull UUID zoneId,
+            @NotNull LocalDate asOfDate,
+            @NotNull @DecimalMin("0") BigDecimal storageMm,
+            @NotNull @Pattern(regexp = SOURCE_RE) String source,
+            @NotNull @Pattern(regexp = "measured|imported|estimated") String quality) {}
+
+    public record RunRequest(@NotNull UUID zoneId, @NotNull LocalDate date) {}
+
+    public record AlertActionRequest(@Size(max = 500) String reason) {}
+
+    public record IdDto(UUID id) {}
+}

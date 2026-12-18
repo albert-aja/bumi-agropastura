@@ -1,0 +1,149 @@
+package com.bumi.agropastura;
+
+import com.bumi.agropastura.dto.ApiDtos;
+import com.bumi.agropastura.engine.AlertDraft;
+import com.bumi.agropastura.engine.TraceEntry;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.lang.reflect.RecordComponent;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * Static audit of the three contracts that must agree: Java DTOs, TypeScript types/client, SQL CHECK constraints.
+ * Needs no database. Reads ../frontend and ../supabase relative to backend/.
+ */
+class ContractTest {
+
+    private static final Path ROOT = Path.of("..");
+    private static final Path TS_TYPES = ROOT.resolve("frontend/src/types/api.ts");
+    private static final Path TS_CLIENT = ROOT.resolve("frontend/src/api/client.ts");
+    private static final Path SQL = ROOT.resolve("supabase/migrations/001_v1_schema.sql");
+
+    private static String read(Path p) throws IOException {
+        assumeTrue(Files.exists(p), p + " not found (run from backend/)");
+        return Files.readString(p);
+    }
+
+    // ------------------------------------------------------------ DTO field names vs TS interfaces
+
+    private static Set<String> tsFields(String ts, String iface) {
+        Matcher m = Pattern.compile("export interface " + iface + " \\{(.*?)\\n\\}", Pattern.DOTALL).matcher(ts);
+        assertTrue(m.find(), "TS interface missing: " + iface);
+        Set<String> out = new TreeSet<>();
+        for (String line : m.group(1).split("\\n")) {
+            Matcher f = Pattern.compile("^\\s{2}(\\w+)\\??:").matcher(line);
+            if (f.find()) out.add(f.group(1));
+        }
+        return out;
+    }
+
+    private static Set<String> javaFields(Class<?> record) {
+        return Arrays.stream(record.getRecordComponents()).map(RecordComponent::getName).collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    @Test
+    void dtoFieldNames_matchTypescriptInterfaces() throws IOException {
+        String ts = read(TS_TYPES);
+        Map<String, Class<?>> pairs = new LinkedHashMap<>();
+        pairs.put("Farm", ApiDtos.FarmDto.class);
+        pairs.put("ZoneSummary", ApiDtos.ZoneSummaryDto.class);
+        pairs.put("Snapshot", ApiDtos.SnapshotDto.class);
+        pairs.put("Alert", ApiDtos.AnomalyAlertDto.class);
+        pairs.put("RunResult", ApiDtos.RunResultDto.class);
+        pairs.put("ReadingRequest", ApiDtos.ReadingRequest.class);
+        pairs.put("TraceEntry", TraceEntry.class);
+        pairs.forEach((name, cls) -> assertEquals(javaFields(cls), tsFields(ts, name), "field mismatch: " + name + " vs " + cls.getSimpleName()));
+    }
+
+    // ------------------------------------------------------------ enums: TS union == SQL CHECK == Java
+
+    private static Set<String> tsUnion(String ts, String type) {
+        Matcher m = Pattern.compile("export type " + type + " = ([^\\n]+)").matcher(ts);
+        assertTrue(m.find(), "TS type missing: " + type);
+        Set<String> out = new TreeSet<>();
+        Matcher q = Pattern.compile("'([^']+)'").matcher(m.group(1));
+        while (q.find()) out.add(q.group(1));
+        return out;
+    }
+
+    private static Set<String> sqlIn(String sql, String regexBeforeList) {
+        Matcher m = Pattern.compile(regexBeforeList + "\\s*in\\s*\\(([^)]*)\\)").matcher(sql);
+        assertTrue(m.find(), "SQL check not found: " + regexBeforeList);
+        Set<String> out = new TreeSet<>();
+        Matcher q = Pattern.compile("'([^']+)'").matcher(m.group(1));
+        while (q.find()) out.add(q.group(1));
+        return out;
+    }
+
+    private static Set<String> regexAlternatives(String re) {
+        return new TreeSet<>(Arrays.asList(re.split("\\|")));
+    }
+
+    @Test
+    void enums_agreeAcrossSqlTypescriptAndJava() throws IOException {
+        String ts = read(TS_TYPES), sql = read(SQL);
+        assertEquals(sqlIn(sql, "rainfall_source\\s+text not null check \\(rainfall_source"), tsUnion(ts, "Source"));
+        assertEquals(sqlIn(sql, "rainfall_quality\\s+text not null check \\(rainfall_quality"), tsUnion(ts, "Quality"));
+        assertEquals(sqlIn(sql, "water_status\\s+text check \\(water_status"), tsUnion(ts, "WaterStatus"));
+        assertEquals(sqlIn(sql, "severity\\s+text not null check \\(severity"), tsUnion(ts, "Severity"));
+        assertEquals(sqlIn(sql, "status\\s+text not null default 'OPEN' check \\(status"), tsUnion(ts, "AlertStatus"));
+        // Java side
+        assertEquals(tsUnion(ts, "Source"), regexAlternatives(ApiDtos.SOURCE_RE));
+        assertEquals(tsUnion(ts, "Quality"), regexAlternatives(ApiDtos.QUALITY_RE));
+        assertEquals(tsUnion(ts, "Severity"), new TreeSet<>(List.of(AlertDraft.INFO, AlertDraft.WARNING, AlertDraft.CRITICAL)));
+        // snapshot / run statuses used inline in the TS interfaces
+        assertEquals(sqlIn(sql, "acceptance_status\\s+text not null check \\(acceptance_status"), Set.of("accepted", "incomplete"));
+        assertEquals(sqlIn(sql, "idempotency_key\\s+text not null,\\s+status\\s+text not null check \\(status"), Set.of("completed", "incomplete", "failed"));
+        assertTrue(ts.contains("'accepted' | 'incomplete'") && ts.contains("'completed' | 'incomplete' | 'failed'"));
+    }
+
+    // ------------------------------------------------------------ every URL the frontend calls exists on the backend
+
+    private static String norm(String path) {
+        return path.replaceAll("\\$\\{[^}]+}", "{}").replaceAll("\\{[^}/]+}", "{}").replaceAll("\\?.*$", "");
+    }
+
+    @Test
+    void frontendRoutes_existInTheController() throws IOException {
+        String client = read(TS_CLIENT);
+        Set<String> backend = new TreeSet<>();
+        for (Method m : com.bumi.agropastura.controller.ApiController.class.getDeclaredMethods()) {
+            if (m.getAnnotation(GetMapping.class) != null) backend.add("GET " + norm("/api/v1" + m.getAnnotation(GetMapping.class).value()[0]));
+            if (m.getAnnotation(PostMapping.class) != null) backend.add("POST " + norm("/api/v1" + m.getAnnotation(PostMapping.class).value()[0]));
+        }
+        // request<T>(`/path`)  => GET ; post<T>(`/path`...) => POST ; request<T>(..., { method: 'POST' })
+        Set<String> used = new TreeSet<>();
+        Matcher g = Pattern.compile("request<[^>]+>\\(\\s*[`'\"]([^`'\"]+)[`'\"]").matcher(client);
+        while (g.find()) used.add("GET " + norm("/api/v1" + g.group(1)));
+        Matcher p = Pattern.compile("post<[^>]+>\\(\\s*[`'\"]([^`'\"]+)[`'\"]").matcher(client);
+        while (p.find()) used.add("POST " + norm("/api/v1" + p.group(1)));
+        assertFalse(used.isEmpty());
+        for (String u : used) assertTrue(backend.contains(u), "frontend calls " + u + " but backend has " + backend);
+        assertTrue(client.contains("'Idempotency-Key'"), "run() must send the Idempotency-Key header");
+        assertTrue(client.contains("VITE_API_BASE_URL"), "base URL must come from VITE_API_BASE_URL");
+    }
+
+    @Test
+    void everyControllerRoute_isFarmScoped_andThereAreNoActuatorRoutes() {
+        for (Method m : com.bumi.agropastura.controller.ApiController.class.getDeclaredMethods()) {
+            String path = null;
+            if (m.getAnnotation(GetMapping.class) != null) path = m.getAnnotation(GetMapping.class).value()[0];
+            if (m.getAnnotation(PostMapping.class) != null) path = m.getAnnotation(PostMapping.class).value()[0];
+            if (path == null) continue;
+            assertTrue(path.equals("/farms") || path.startsWith("/farms/{farmId}/"), "not farm-scoped: " + path);
+            assertFalse(path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+        }
+    }
+}

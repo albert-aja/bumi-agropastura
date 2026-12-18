@@ -1,0 +1,105 @@
+package com.bumi.agropastura.security;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.entity.FarmMembership;
+import com.bumi.agropastura.entity.OrganizationMembership;
+import com.bumi.agropastura.entity.Zone;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.mapper.FarmMembershipMapper;
+import com.bumi.agropastura.mapper.OrganizationMembershipMapper;
+import com.bumi.agropastura.mapper.ZoneMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Tenant / farm authorization enforced in Java, because the backend's DB role bypasses RLS.
+ * Same semantics as auth_farm_role_rank() in SQL:
+ *   - org owner/manager: that role on every farm of the org;
+ *   - org supervisor/field_operator: only through a farm_memberships row;
+ *   - farm membership counts only while the user is also an org member;
+ *   - effective role = highest of the two.
+ * Unknown farm/zone and "no access" both raise AccessDenied, so tenants cannot probe each other's ids.
+ */
+@Component
+@RequiredArgsConstructor
+public class FarmAccessGuard {
+
+    private final FarmMapper farms;
+    private final OrganizationMembershipMapper orgMemberships;
+    private final FarmMembershipMapper farmMemberships;
+    private final ZoneMapper zones;
+
+    public static UUID userId(Authentication auth) {
+        if (auth == null || !(auth.getPrincipal() instanceof Jwt jwt) || jwt.getSubject() == null) {
+            throw new AccessDeniedException("not authenticated");
+        }
+        try {
+            return UUID.fromString(jwt.getSubject());
+        } catch (IllegalArgumentException e) {
+            throw new AccessDeniedException("invalid subject");
+        }
+    }
+
+    public Optional<Role> effectiveRole(UUID userId, UUID farmId) {
+        Farm farm = farms.selectById(farmId);
+        if (farm == null) return Optional.empty();
+
+        OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
+                .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
+                .eq(OrganizationMembership::getUserId, userId));
+        if (org == null) return Optional.empty();
+
+        Role orgRole = Role.fromDb(org.getRole());
+        Role viaOrg = orgRole.atLeast(Role.MANAGER) ? orgRole : null;
+
+        FarmMembership fm = farmMemberships.selectOne(new LambdaQueryWrapper<FarmMembership>()
+                .eq(FarmMembership::getFarmId, farmId).eq(FarmMembership::getUserId, userId));
+        Role viaFarm = fm == null ? null : Role.fromDb(fm.getRole());
+
+        return Optional.ofNullable(Role.max(viaOrg, viaFarm));
+    }
+
+    /** Farms the user can see at all (any role). Used to scope list endpoints. */
+    public java.util.List<Farm> accessibleFarms(UUID userId) {
+        java.util.Map<UUID, Role> orgRoles = new java.util.HashMap<>();
+        orgMemberships.selectList(new LambdaQueryWrapper<OrganizationMembership>()
+                .eq(OrganizationMembership::getUserId, userId))
+                .forEach(m -> orgRoles.put(m.getOrganizationId(), Role.fromDb(m.getRole())));
+        if (orgRoles.isEmpty()) return java.util.List.of();
+        java.util.Set<UUID> viaFarm = new java.util.HashSet<>();
+        farmMemberships.selectList(new LambdaQueryWrapper<FarmMembership>().eq(FarmMembership::getUserId, userId))
+                .forEach(m -> viaFarm.add(m.getFarmId()));
+        return farms.selectList(new LambdaQueryWrapper<Farm>().in(Farm::getOrganizationId, orgRoles.keySet())).stream()
+                .filter(f -> orgRoles.get(f.getOrganizationId()).atLeast(Role.MANAGER) || viaFarm.contains(f.getId()))
+                .toList();
+    }
+
+    public Role require(UUID userId, UUID farmId, Role min) {
+        return effectiveRole(userId, farmId)
+                .filter(r -> r.atLeast(min))
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+    }
+
+    /** Farm comes from the URL: check role on it, then make sure the zone really belongs to that farm. */
+    public Zone requireZoneInFarm(UUID userId, UUID farmId, UUID zoneId, Role min) {
+        require(userId, farmId, min);
+        Zone zone = zones.selectById(zoneId);
+        if (zone == null || !farmId.equals(zone.getFarmId())) throw new AccessDeniedException("access denied");
+        return zone;
+    }
+
+    /** Loads the zone and checks the caller's role on its farm. Always use this instead of trusting a farmId from the request. */
+    public Zone requireZone(UUID userId, UUID zoneId, Role min) {
+        Zone zone = zones.selectById(zoneId);
+        if (zone == null) throw new AccessDeniedException("access denied");
+        require(userId, zone.getFarmId(), min);
+        return zone;
+    }
+}
