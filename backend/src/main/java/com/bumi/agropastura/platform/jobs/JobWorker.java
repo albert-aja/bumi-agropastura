@@ -16,6 +16,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -37,17 +38,20 @@ public class JobWorker {
     private final CascadeService cascade;
     private final Clock clock;
     private final boolean enabled;
+    private final Duration lease;
     private final TransactionTemplate claimTx;
     private final TransactionTemplate jobTx;
 
     public JobWorker(CalcJobMapper jobs, ZoneMapper zones, RunService runService, CascadeService cascade, Clock clock,
-                     PlatformTransactionManager txm, @Value("${bumi.jobs.enabled:true}") boolean enabled) {
+                     PlatformTransactionManager txm, @Value("${bumi.jobs.enabled:true}") boolean enabled,
+                     @Value("${bumi.jobs.lease:PT15M}") Duration lease) {
         this.jobs = jobs;
         this.zones = zones;
         this.runService = runService;
         this.cascade = cascade;
         this.clock = clock;
         this.enabled = enabled;
+        this.lease = lease;
         this.claimTx = new TransactionTemplate(txm);
         this.jobTx = new TransactionTemplate(txm);
         this.jobTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
@@ -60,6 +64,7 @@ public class JobWorker {
 
     /** @return number of jobs claimed (and processed) in this pass */
     public int runOnce(int max) {
+        reclaimStale();
         List<CalcJob> claimed = claimTx.execute(s -> jobs.claim(max));
         if (claimed == null || claimed.isEmpty()) return 0;
         // RETURNING has no guaranteed order; process oldest period first
@@ -70,10 +75,25 @@ public class JobWorker {
             } catch (RuntimeException e) {
                 log.warn("calc job {} ({} {} {} {}) attempt {} failed: {}", job.getId(), job.getModuleKey(),
                         job.getSubjectType(), job.getSubjectId(), job.getPeriodDate(), job.getAttempts(), e.toString());
-                jobTx.executeWithoutResult(s -> markError(job, e));
+                try {
+                    jobTx.executeWithoutResult(s -> markError(job, e));
+                } catch (RuntimeException markFailure) {
+                    // job stays 'running'; the lease-based reclaim picks it up later
+                    log.error("calc job {}: could not record failure: {}", job.getId(), markFailure.toString());
+                }
             }
         }
         return claimed.size();
+    }
+
+    /** Jobs 'running' longer than the lease belong to a dead worker pass: put them back (or fail them). */
+    private void reclaimStale() {
+        try {
+            int n = claimTx.execute(s -> jobs.reclaimStale(lease.toSeconds(), MAX_ATTEMPTS));
+            if (n > 0) log.warn("reclaimed {} stale running calc jobs (lease {})", n, lease);
+        } catch (RuntimeException e) {
+            log.error("stale calc job reclaim failed: {}", e.toString());
+        }
     }
 
     private void process(CalcJob job) {
@@ -102,8 +122,11 @@ public class JobWorker {
     }
 
     private void markError(CalcJob job, RuntimeException e) {
-        boolean giveUp = job.getAttempts() >= MAX_ATTEMPTS;
+        // a newer pending job for the same key will redo this work; re-pending would violate the pending-only index
+        boolean superseded = jobs.hasPendingSibling(job.getId());
+        boolean giveUp = superseded || job.getAttempts() >= MAX_ATTEMPTS;
         String msg = String.valueOf(e.getMessage() == null ? e.getClass().getName() : e.getMessage());
+        if (superseded) msg = "superseded by a pending job; " + msg;
         if (msg.length() > 2000) msg = msg.substring(0, 2000);
         jobs.update(null, new LambdaUpdateWrapper<CalcJob>().eq(CalcJob::getId, job.getId())
                 .set(CalcJob::getStatus, giveUp ? "failed" : "pending")

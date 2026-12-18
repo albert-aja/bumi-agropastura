@@ -151,6 +151,41 @@ class JobQueueTest {
         assertEquals(0, worker.runOnce(50), "failed jobs are not claimed");
     }
 
+    private long insertRunning(UUID zone, LocalDate d, String startedAt) {
+        return jdbc.queryForObject("""
+                insert into calc_jobs (farm_id, module_key, subject_type, subject_id, period_date, origin_date, reason,
+                                       status, attempts, started_at)
+                values (?, 'water_balance', 'zone', ?, ?, ?, 'manual', 'running', 1, now() - ?::interval)
+                returning id""", Long.class, FARM, zone, d, d, startedAt);
+    }
+
+    @Test
+    @Transactional
+    void staleRunningJob_isReclaimedAndProcessed() {
+        LocalDate d = LocalDate.of(2026, 3, 3);
+        long stale = insertRunning(CORN01, d, "1 hour");                       // worker died mid-pass
+        long fresh = insertRunning(CORN01, LocalDate.of(2026, 3, 4), "1 minute"); // still within the lease
+        worker.runOnce(50);
+        CalcJob j = jobs.selectById(stale);
+        assertEquals("done", j.getStatus());
+        assertEquals(2, j.getAttempts());
+        assertNotNull(j.getRunId());
+        assertEquals("job:" + stale, runs.selectById(j.getRunId()).getIdempotencyKey());
+        assertEquals("running", jobs.selectById(fresh).getStatus(), "within lease: untouched");
+    }
+
+    @Test
+    @Transactional
+    void runningJob_doesNotSwallowNewerEnqueue() {
+        LocalDate d = LocalDate.of(2026, 3, 1);
+        long running = insertRunning(CORN01, d, "1 minute");
+        assertTrue(queue.enqueue(water(CORN01, d)), "running job may have read old inputs: queue a new one");
+        CalcJob pending = job(CORN01, d);
+        assertNotEquals(running, pending.getId());
+        assertEquals("pending", pending.getStatus());
+        assertFalse(queue.enqueue(water(CORN01, d)), "but only one pending per key");
+    }
+
     /** Non-transactional on purpose: see class comment. */
     @Test
     void concurrentWorkers_doNotDoubleClaim() throws Exception {

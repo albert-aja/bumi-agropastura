@@ -178,14 +178,17 @@ class CalcPlatformSchemaTest {
     }
 
     @Test
-    void calcJobs_dedupeOnlyWhileLive() {
+    void calcJobs_dedupeOnlyWhilePending() {
         Farm f = farm(); UUID s = UUID.randomUUID();
         CalcJob first = job(f, s);
         assertNotNull(first.getId());
         assertEquals("pending", jobs.selectById(first.getId()).getStatus());
-        jdbc.update("update calc_jobs set status = 'done' where id = ?", first.getId());
-        job(f, s); // allowed once the first is done
-        assertThrows(DuplicateKeyException.class, () -> job(f, s)); // second live one for same key
+        jdbc.update("update calc_jobs set status = 'running' where id = ?", first.getId());
+        CalcJob second = job(f, s); // a running job does not block a newer pending one
+        jdbc.update("update calc_jobs set status = 'done' where id = ?", second.getId());
+        job(f, s); // nor does a done one
+        // last: a constraint violation aborts the (rolled-back) test transaction
+        assertThrows(DuplicateKeyException.class, () -> job(f, s)); // second pending one for same key
     }
 
     @Test

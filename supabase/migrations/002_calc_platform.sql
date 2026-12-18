@@ -177,8 +177,10 @@ create table calc_jobs (
     started_at    timestamptz,
     finished_at   timestamptz
 );
+-- Dedupe only queued work: a running job may already have read old inputs, so a newer enqueue must not be
+-- swallowed by it. Runs of one zone are serialised by RunService's advisory lock.
 create unique index ux_calc_jobs_live on calc_jobs(module_key, subject_type, subject_id, period_date)
-    where status in ('pending','running');
+    where status = 'pending';
 create index ix_calc_jobs_status on calc_jobs(status, created_at);
 
 -- =====================================================================
