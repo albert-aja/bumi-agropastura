@@ -19,6 +19,8 @@ import java.util.UUID;
 public class CalcConfigVersion extends BaseEntity {
     private String module;
     private Integer version;
+    private LocalDate effectiveFrom;
+    private Integer moduleVersion;
     @TableField(typeHandler = JacksonTypeHandler.class)
     private Map<String, Object> config;
     private String notes;

@@ -21,5 +21,8 @@ public class Farm extends BaseEntity {
     private String code;
     private String name;
     private String timezone;
+    private BigDecimal latitude;
+    private BigDecimal longitude;
+    private BigDecimal elevationM;
     private OffsetDateTime createdAt;
 }

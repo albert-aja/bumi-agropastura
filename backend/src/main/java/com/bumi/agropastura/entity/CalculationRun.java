@@ -19,6 +19,9 @@ import java.util.UUID;
 public class CalculationRun extends BaseEntity {
     private UUID farmId;
     private UUID zoneId;
+    private Integer moduleVersion;
+    private String subjectType;
+    private UUID subjectId;
     private LocalDate calcDate;
     private String module;
     private UUID calcConfigVersionId;
