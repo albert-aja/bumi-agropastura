@@ -1,5 +1,8 @@
 package com.bumi.agropastura.engine;
 
+import com.bumi.agropastura.engine.trace.TraceStep;
+import com.bumi.agropastura.engine.trace.TraceValue;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,6 +18,7 @@ public class CalculationContext {
     private final Map<String, String> texts = new LinkedHashMap<>();
     private final Map<String, Object> flags = new LinkedHashMap<>();
     private final List<TraceEntry> trace = new ArrayList<>();
+    private final List<TraceStep> traceV2 = new ArrayList<>();
     private final List<AlertDraft> alerts = new ArrayList<>();
     private String haltReason;
 
@@ -73,6 +77,25 @@ public class CalculationContext {
         trace.add(new TraceEntry(trace.size() + 1, step, formula, in, out, note));
     }
 
+    /** Trace v2: one output with unit. Rejects NaN/Infinity anywhere (missing stays missing). */
+    public void step(String step, String formula, Map<String, TraceValue> inputs, List<String> flagsApplied,
+                     double outputValue, String unit) {
+        if (!Double.isFinite(outputValue)) throw new IllegalStateException("non-finite output in step " + step);
+        for (TraceValue tv : inputs.values()) {
+            if (tv != null && tv.value() != null && !Double.isFinite(tv.value())) {
+                throw new IllegalStateException("non-finite input in step " + step);
+            }
+        }
+        traceV2.add(new TraceStep(traceV2.size() + 1, step, formula, inputs, flagsApplied, outputValue, unit, null));
+    }
+
+    /** Skipped-step entry for v2 modules. */
+    public void skipV2(String step, String reason) {
+        traceV2.add(new TraceStep(traceV2.size() + 1, step, "skipped", Map.of(), List.of(), null, null,
+                "skipped: " + reason));
+    }
+
+    public List<TraceStep> traceV2() { return traceV2; }
     public Map<String, Double> values() { return values; }
     public Map<String, Object> flags() { return flags; }
     public List<TraceEntry> trace() { return trace; }

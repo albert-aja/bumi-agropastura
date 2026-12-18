@@ -11,7 +11,8 @@ public class CalculationEngine {
     public CalculationContext run(CalculationModule module, CalculationContext ctx) {
         for (FormulaStep step : module.steps()) {
             if (ctx.isHalted() && !step.runsWhenHalted()) {
-                ctx.record(step.name(), "skipped", Map.of(), Map.of(), "skipped: " + ctx.haltReason());
+                if (module.traceVersion() == 2) ctx.skipV2(step.name(), ctx.haltReason());
+                else ctx.record(step.name(), "skipped", Map.of(), Map.of(), "skipped: " + ctx.haltReason());
             } else {
                 step.apply(ctx);
             }
