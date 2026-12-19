@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import TraceViewer from './TraceViewer'
-import type { Snapshot } from '../types/api'
+import type { Snapshot, TraceStepV2 } from '../types/api'
 
 const skipped = (seq: number, step: string) => ({
   seq, step, formula: 'skipped', inputs: {}, outputs: {}, note: 'skipped: incomplete inputs: rainfall_mm',
@@ -50,6 +50,39 @@ describe('TraceViewer', () => {
     expect(html).toContain('temp_max_c')
     expect(html).toContain('imported')
     expect(html).not.toContain('NaN')
+  })
+
+  const v2Step = (seq: number, over: Partial<TraceStepV2> = {}): TraceStepV2 => ({
+    seq, step: 'crop_et', formula: 'ETc = Kc * ET0',
+    inputs: { et0_mm: { value: 5.1, unit: 'mm', source: 'weather_api', quality: 'imported' } },
+    flagsApplied: [], outputValue: 6.202, unit: 'mm', note: '', ...over,
+  })
+
+  it('renders a v2 trace step with value, unit and applied flags', () => {
+    const snap = { ...accepted, trace: [v2Step(1, { flagsApplied: ['HEAT_STRESS'] })] }
+    const html = renderToString(<TraceViewer snapshot={snap} />)
+    expect(html).toContain('6.202 mm')
+    expect(html).toContain('HEAT_STRESS')
+    for (const bad of ['NaN', 'undefined', 'null']) expect(html).not.toContain(bad)
+  })
+
+  it('renders a skipped v2 step with an em dash, never null/NaN/undefined', () => {
+    const snap = {
+      ...accepted,
+      trace: [v2Step(1, { outputValue: null, unit: null, formula: 'skipped', inputs: {
+        a: { value: null, unit: null, source: null, quality: 'missing' } }, note: 'skipped: incomplete inputs' })],
+    }
+    const html = renderToString(<TraceViewer snapshot={snap} />)
+    expect(html).toContain('—')
+    for (const bad of ['NaN', 'undefined', 'null']) expect(html).not.toContain(bad)
+  })
+
+  it('renders a mixed list (old snapshot v1 + v2) without crashing', () => {
+    const snap = { ...incomplete, trace: [...incomplete.trace, v2Step(5)] }
+    const html = renderToString(<TraceViewer snapshot={snap} />)
+    expect(html).toContain('input_completeness')
+    expect(html).toContain('6.202 mm')
+    for (const bad of ['NaN', 'undefined', 'null']) expect(html).not.toContain(bad)
   })
 
   it('does not show the incomplete banner for accepted runs', () => {

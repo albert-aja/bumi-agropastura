@@ -57,6 +57,24 @@ export interface TraceEntry {
   note: string
 }
 
+export interface TraceValue {
+  value: number | null
+  unit: string | null
+  source: string | null
+  quality: string | null
+}
+
+export interface TraceStepV2 {
+  seq: number
+  step: string
+  formula: string
+  inputs: Record<string, TraceValue>
+  flagsApplied: string[]
+  outputValue: number | null
+  unit: string | null
+  note: string | null
+}
+
 export interface Snapshot {
   id: string
   runId: string
@@ -73,7 +91,7 @@ export interface Snapshot {
   outputs: Json
   completeness: Json
   activeFlags: Json
-  trace: TraceEntry[]
+  trace: (TraceEntry | TraceStepV2)[]
   inputs: Json
 }
 

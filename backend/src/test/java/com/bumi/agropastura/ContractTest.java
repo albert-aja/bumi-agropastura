@@ -65,6 +65,8 @@ class ContractTest {
         pairs.put("RunResult", ApiDtos.RunResultDto.class);
         pairs.put("ReadingRequest", ApiDtos.ReadingRequest.class);
         pairs.put("TraceEntry", TraceEntry.class);
+        pairs.put("TraceStepV2", com.bumi.agropastura.engine.trace.TraceStep.class);
+        pairs.put("TraceValue", com.bumi.agropastura.engine.trace.TraceValue.class);
         pairs.forEach((name, cls) -> assertEquals(javaFields(cls), tsFields(ts, name), "field mismatch: " + name + " vs " + cls.getSimpleName()));
     }
 

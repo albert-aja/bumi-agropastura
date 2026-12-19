@@ -1,7 +1,22 @@
 import { useState } from 'react'
-import type { Json, Snapshot } from '../types/api'
+import type { Json, Snapshot, TraceEntry, TraceStepV2, TraceValue } from '../types/api'
 
 const fmt = (v: unknown, unit: string) => (typeof v === 'number' ? `${v} ${unit}` : '—')
+
+export const isTraceV2 = (e: TraceEntry | TraceStepV2): e is TraceStepV2 => 'outputValue' in e
+
+const num = (v: number | null | undefined, unit: string | null | undefined) =>
+  typeof v === 'number' && Number.isFinite(v) ? `${v}${unit ? ` ${unit}` : ''}` : '—'
+
+function InputValue({ name, v }: { name: string; v: TraceValue }) {
+  return (
+    <div>
+      <span className="muted">{name}:</span> {num(v.value, v.unit)}
+      {v.source && <span className="badge">{v.source}</span>}
+      {v.quality && <span className="badge">{v.quality}</span>}
+    </div>
+  )
+}
 
 function Flags({ flags }: { flags: Json }) {
   const badges: string[] = []
@@ -62,6 +77,26 @@ export default function TraceViewer({ snapshot }: { snapshot: Snapshot }) {
 
       <h4>Calculation trace</h4>
       {snapshot.trace.map((t) => {
+        if (isTraceV2(t)) {
+          const note = t.note ?? ''
+          const skipped = note.startsWith('skipped')
+          return (
+            <div key={t.seq} className={`step ${skipped ? 'skipped' : ''}`}>
+              <button className="step-head" onClick={() => toggle(t.seq)}>
+                {open.has(t.seq) ? '▾' : '▸'} {t.seq}. {t.step}: <strong>{num(t.outputValue, t.unit)}</strong>{' '}
+                {note && <span className="muted">— {note}</span>}
+              </button>
+              {t.flagsApplied.map((f) => <span key={f} className="badge flag">{f}</span>)}
+              {open.has(t.seq) && (
+                <div className="step-body">
+                  <div><span className="muted">Formula:</span> <code>{t.formula}</code></div>
+                  <div className="muted">Inputs</div>
+                  {Object.entries(t.inputs).map(([k, v]) => <InputValue key={k} name={k} v={v} />)}
+                </div>
+              )}
+            </div>
+          )
+        }
         const skipped = t.note.startsWith('skipped')
         return (
           <div key={t.seq} className={`step ${skipped ? 'skipped' : ''}`}>
