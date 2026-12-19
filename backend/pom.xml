@@ -78,6 +78,15 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!-- runs the IoT simulator without Spring: mvn -q exec:java -Dexec.mainClass=...simulator.SimulatorMain -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>com.bumi.agropastura.simulator.SimulatorMain</mainClass>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

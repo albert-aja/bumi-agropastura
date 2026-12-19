@@ -1,0 +1,11 @@
+device_serial,channel,ts,value,unit,seq
+SIM-SP-CORN-01,soil_moisture_mm,2026-03-01T00:00:00Z,120.5,mm,0
+SIM-SP-CORN-01,soil_moisture_mm,2026-03-01T00:15:00Z,120.4,mm,0
+SIM-SP-CORN-01,soil_moisture_mm,2026-03-01T00:30:00Z,,mm,0
+SIM-SP-CORN-01,soil_moisture_mm,2026-03-01T00:45:00Z,120.2,mm,0
+SIM-SP-CORN-01,battery_v,2026-03-01T00:00:00Z,4.2,V,0
+SIM-WS-01,temp_c,2026-03-01T00:00:00Z,24.1,°C,0
+SIM-WS-01,temp_c,2026-03-01T00:05:00Z,24.3,°C,0
+SIM-WS-01,rh_pct,2026-03-01T00:00:00Z,81.0,%,0
+SIM-WS-01,rain_mm,2026-03-01T00:00:00Z,0.0,mm,0
+SIM-FM-LA-01,flow_l_min,2026-03-01T00:00:00Z,0.0,L/min,0

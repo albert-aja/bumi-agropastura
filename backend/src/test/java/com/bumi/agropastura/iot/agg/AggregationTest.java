@@ -136,6 +136,15 @@ class AggregationTest {
         return jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ?", Integer.class, zone);
     }
 
+    /**
+     * Feature rows of subjects other than this test's zones. Passes are global: attachments outside the test (the dev
+     * seed attaches simulated devices to Z-CORN-01 and line L-A from 2026-03-01) get features in the same pass.
+     */
+    private int otherFeatureRows() {
+        return jdbc.queryForObject("select count(*) from telemetry_features where subject_id not in (?, ?)",
+                Integer.class, zoneA, zoneB);
+    }
+
     private static double d(Object numeric) {
         return ((BigDecimal) numeric).doubleValue();
     }
@@ -146,10 +155,11 @@ class AggregationTest {
         attach(dev, zoneA, DAY_START, null);
         series(dev, DAY_START, DAY_END, i -> 100.0 + i % 4, RECEIVED);   // each hour: 100, 101, 102, 103
 
+        int others = otherFeatureRows();
         int written = aggregation.runOnce(NOW);
 
-        // 24 hours x 3 soil-probe channels + 3 daily features
-        assertEquals(75, written);
+        // 24 hours x 3 soil-probe channels + 3 daily features (plus whatever other attachments, e.g. the dev seed's)
+        assertEquals(75, written - (otherFeatureRows() - others));
         assertEquals(75, featureRows(zoneA));
         Map<String, Object> h = feature(zoneA, "soil_moisture_mm", "hour", DAY_START);
         assertEquals("measured", h.get("quality"));
@@ -312,7 +322,8 @@ class AggregationTest {
         UUID dev = soilProbe("AGG-SAME");
         attach(dev, zoneA, DAY_START, null);
         series(dev, DAY_START, DAY_END, i -> 100.0 + (i % 7) / 3.0, RECEIVED);   // non-terminating decimals
-        assertEquals(75, aggregation.runOnce(NOW));
+        int others = otherFeatureRows();
+        assertEquals(75, aggregation.runOnce(NOW) - (otherFeatureRows() - others));
         assertEquals(1, lateJobs(zoneA));   // first soil_moisture daily row
         finishJobs(zoneA);
 
