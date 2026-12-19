@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.startsWith;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -177,7 +178,8 @@ class DeviceApiTest {
         mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"targetType\":\"cold_room\",\"targetId\":\"" + UUID.randomUUID()
                         + "\",\"from\":\"2026-03-01T00:00:00Z\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("attachment target not available yet"));
         // meterRole not allowed for pump
         mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"targetType\":\"pump\",\"targetId\":\"" + UUID.randomUUID()
@@ -198,5 +200,18 @@ class DeviceApiTest {
         assertEquals("retired", jdbc.queryForObject("select status from devices where id=?::uuid", String.class, id));
         assertEquals(0, jdbc.queryForObject("select count(*) from device_attachments where device_id=?::uuid and upper_inf(valid_during)",
                 Integer.class, id));
+    }
+
+    @Test
+    void lastSeenAt_usesReceiveTime_notFutureDeviceTimestamp() throws Exception {
+        String id = createDevice("SN-8");
+        jdbc.update("""
+                insert into telemetry_readings (farm_id, device_id, channel, ts, value, unit, source, quality, reject_reason, received_at)
+                values (?, ?::uuid, 'battery_v', '2099-01-01T00:00:00Z', null, 'V', 'simulated', 'missing', 'future_timestamp', '2026-03-05T10:00:00Z')""",
+                farm.getId(), id);
+        mvc.perform(get("/api/v1/farms/{f}/devices", farm.getId()).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lastSeenAt").value(startsWith("2026-03-05T10:00:00")))
+                .andExpect(jsonPath("$[0].lastBatteryV").value(nullValue()));
     }
 }

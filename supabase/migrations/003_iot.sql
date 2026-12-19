@@ -79,6 +79,7 @@ create table telemetry_readings (
 );
 create index idx_telemetry_readings_dev_ch_ts on telemetry_readings (device_id, channel, ts);
 create index idx_telemetry_readings_received on telemetry_readings (received_at);
+create index idx_telemetry_readings_dev_received on telemetry_readings (device_id, received_at);
 create trigger trg_telemetry_readings_append_only before update or delete on telemetry_readings
     for each row execute function forbid_mutation();
 

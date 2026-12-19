@@ -141,7 +141,7 @@ public class DeviceService {
         String typeCode = jdbc.queryForObject("""
                 select t.code from device_type_versions v join device_types t on t.id = v.device_type_id where v.id = ?""",
                 String.class, d.getDeviceTypeVersionId());
-        OffsetDateTime lastSeen = jdbc.queryForObject("select max(ts) from telemetry_readings where device_id = ?",
+        OffsetDateTime lastSeen = jdbc.queryForObject("select max(received_at) from telemetry_readings where device_id = ?",
                 OffsetDateTime.class, id);
         List<java.math.BigDecimal> battery = jdbc.queryForList("""
                 select value from telemetry_readings where device_id = ? and channel = 'battery_v' and quality = 'measured'
