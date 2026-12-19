@@ -207,7 +207,7 @@ class SimulationTest {
     }
 
     @Test
-    void weatherShapeAndSoilRainResponse() {
+    void weatherShapeAndBattery() {
         List<SimReading> all = Simulation.run(load("normal_week"));
         List<SimReading> t = of(all, "SIM-WS-01", "temp_c");
         SimReading min = t.stream().min(Comparator.comparingDouble(SimReading::value)).get();
@@ -217,5 +217,45 @@ class SimulationTest {
         assertEquals(7 * 24 * 12, of(all, "SIM-WS-01", "rh_pct").size(), "7 days at 5 min");
         assertEquals(7 * 24, of(all, "SIM-WS-01", "battery_v").size());
         assertEquals(4.2, of(all, "SIM-WS-01", "battery_v").get(0).value(), 1e-9);
+    }
+
+    static ScenarioSpec withRainP(ScenarioSpec s, double p) {
+        List<ScenarioSpec.DeviceSpec> ds = s.devices().stream().map(d -> {
+            if (!d.type().equals("WEATHER_STATION")) return d;
+            Map<String, Object> m = new HashMap<>(d.params());
+            m.put("rain_p", p);
+            return new ScenarioSpec.DeviceSpec(d.serial(), d.key(), d.type(), m);
+        }).toList();
+        return new ScenarioSpec(s.name(), s.seed(), s.start(), s.days(), s.timezone(), ds, List.of());
+    }
+
+    @Test
+    void soilMoistureRisesWithWeatherRain() {
+        ScenarioSpec s = load("normal_week");
+        List<SimReading> dry = Simulation.run(withRainP(s, 0)), wet = Simulation.run(withRainP(s, 1));
+        assertEquals(0.0, of(dry, "SIM-WS-01", "rain_mm").stream().mapToDouble(SimReading::value).sum());
+        assertTrue(of(wet, "SIM-WS-01", "rain_mm").stream().mapToDouble(SimReading::value).sum() > 0);
+        List<SimReading> d = of(dry, "SIM-SP-CORN-01", "soil_moisture_mm"), w = of(wet, "SIM-SP-CORN-01", "soil_moisture_mm");
+        double maxRise = 0;
+        for (int i = 0; i < d.size(); i++) maxRise = Math.max(maxRise, w.get(i).value() - d.get(i).value());
+        assertTrue(maxRise > 10, "rain should raise soil moisture, max rise " + maxRise);
+        assertTrue(mean(w) > mean(d) + 5);
+        assertTrue(d.get(d.size() - 1).value() < 120, "dry run loses water to ET");
+    }
+
+    @Test
+    void batteryDrain_endsLowerThanUndrained_andStaysNonNegative() {
+        ScenarioSpec s = load("battery_drain");
+        String dev = s.events().get(0).device();
+        List<SimReading> drained = of(Simulation.run(s), dev, "battery_v"), base = of(Simulation.run(withoutEvents(s)), dev, "battery_v");
+        assertEquals(base.size(), drained.size());
+        assertTrue(drained.get(drained.size() - 1).value() < base.get(base.size() - 1).value() - 1.0);
+        assertTrue(drained.stream().allMatch(r -> r.value() >= 0));
+        assertEquals(base.get(0).value(), drained.get(0).value(), 1e-9);
+    }
+
+    @Test
+    void classpathPrefixLoads() {
+        assertEquals("normal_week", ScenarioLoader.load("classpath:sim/scenarios/normal_week.yaml").name());
     }
 }

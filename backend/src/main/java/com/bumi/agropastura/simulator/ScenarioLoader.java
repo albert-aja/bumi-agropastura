@@ -27,9 +27,9 @@ public final class ScenarioLoader {
     public static ScenarioSpec load(String classpathOrFile) {
         String path = classpathOrFile.startsWith("classpath:") ? classpathOrFile.substring(10) : classpathOrFile;
         try {
-            Path file = Path.of(classpathOrFile);
-            if (!classpathOrFile.startsWith("classpath:") && Files.isRegularFile(file)) {
-                return parse(Files.readString(file, StandardCharsets.UTF_8));
+            if (!classpathOrFile.startsWith("classpath:")) { // Path.of rejects "classpath:" (colon) on Windows
+                Path file = Path.of(classpathOrFile);
+                if (Files.isRegularFile(file)) return parse(Files.readString(file, StandardCharsets.UTF_8));
             }
             try (InputStream in = ScenarioLoader.class.getClassLoader().getResourceAsStream(path)) {
                 if (in == null) throw new IllegalArgumentException("scenario not found: " + classpathOrFile);
