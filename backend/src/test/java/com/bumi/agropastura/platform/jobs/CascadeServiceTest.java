@@ -109,7 +109,7 @@ class CascadeServiceTest {
         correctRainfall(d(1), rainfallMm);
     }
 
-    /** Rewrites the day's rainfall (new revision) and queues the late-data job for it (origin = that day). */
+    /** Rewrites the day's rainfall (new revision) (InputService queues the late_data job, origin = that day). */
     private void correctRainfall(LocalDate day, String rainfallMm) {
         FieldReading cur = readings.selectOne(new LambdaQueryWrapper<FieldReading>()
                 .eq(FieldReading::getZoneId, CORN01).eq(FieldReading::getReadingDate, day)
@@ -118,7 +118,7 @@ class CascadeServiceTest {
                 cur.getTempMaxC(), cur.getTempMaxSource(), cur.getTempMaxQuality(),
                 cur.getEt0Mm(), cur.getEt0Source(), cur.getEt0Quality(),
                 cur.getSoilMoistureMm(), cur.getSoilMoistureSource(), cur.getSoilMoistureQuality()), null);
-        assertTrue(queue.enqueue(new JobRequest(FARM, "water_balance", "zone", CORN01, day, day, "late_data")));
+        // saveReading itself queues the late_data job (a run for that day already exists)
     }
 
     private static int drain(JobWorker w) {

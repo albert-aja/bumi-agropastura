@@ -5,11 +5,14 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
+import com.bumi.agropastura.platform.jobs.JobQueue;
+import com.bumi.agropastura.platform.jobs.JobRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /** Actual operational state (readings, events, plans, baselines). Never touches calculated state. */
@@ -22,6 +25,8 @@ public class InputService {
     private final IrrigationPlanMapper plans;
     private final IrrigationLineMapper lines;
     private final StorageBaselineMapper baselines;
+    private final CalculationRunMapper runs;
+    private final JobQueue jobQueue;
 
     /** A correction creates a new revision; the old one stays (is_current=false) so past runs stay explainable. */
     @Transactional
@@ -64,6 +69,7 @@ public class InputService {
         n.setSoilMoistureQuality(r.soilMoistureQuality());
         n.setRecordedBy(userId);
         readings.insert(n);
+        lateData(zone, r.readingDate());
         return n.getId();
     }
 
@@ -90,6 +96,7 @@ public class InputService {
         e.setIsVoided(false);
         e.setRecordedBy(userId);
         events.insert(e);
+        lateData(zone, r.eventDate());
         return e.getId();
     }
 
@@ -110,6 +117,7 @@ public class InputService {
         p.setNote(r.note());
         p.setCreatedBy(userId);
         plans.insert(p);
+        lateData(zone, r.planDate());
         return p.getId();
     }
 
@@ -124,7 +132,16 @@ public class InputService {
         b.setQuality(r.quality());
         b.setRecordedBy(userId);
         baselines.insert(b);
+        lateData(zone, r.asOfDate());
         return b.getId();
+    }
+
+    /** Input at or before a date that already has a run makes that run stale: queue a late_data recalculation. */
+    private void lateData(Zone zone, LocalDate date) {
+        boolean hasLaterRun = runs.selectCount(new LambdaQueryWrapper<CalculationRun>()
+                .eq(CalculationRun::getZoneId, zone.getId()).ge(CalculationRun::getCalcDate, date)) > 0;
+        if (hasLaterRun)
+            jobQueue.enqueue(new JobRequest(zone.getFarmId(), "water_balance", "zone", zone.getId(), date, date, "late_data"));
     }
 
     private static void consistent(String name, BigDecimal value, String quality) {
