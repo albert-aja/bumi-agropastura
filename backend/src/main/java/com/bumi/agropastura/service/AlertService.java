@@ -16,8 +16,10 @@ import org.springframework.http.HttpStatus;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -49,8 +51,12 @@ public class AlertService {
 
     /**
      * Raises a run-less system alert for {@code zone:code}. A live (OPEN/ACKNOWLEDGED) alert with that key is
-     * reused: severity, message and details are refreshed, the occurrence count goes up by one and last_seen_date
-     * moves forward. Otherwise a new alert is created with a {@code null -> OPEN} system transition and no run id.
+     * reused: severity and message are replaced, the occurrence count goes up by one and last_seen_date moves
+     * forward. Details are merged key by key: new values replace old ones, <b>except</b> the
+     * {@link #EARLIEST_DATE_KEYS} (ISO dates such as {@code staleFrom}), which keep the earliest of old and new.
+     * A live alert may be the only record of a window that still needs recalculation, so a later sighting must
+     * never shrink it (over-reporting is safe, under-reporting is not); keys missing from the new details are kept.
+     * Without a live alert a new one is created with a {@code null -> OPEN} system transition and no run id.
      * Callers serialise per zone (the job transaction holds the zone's advisory lock).
      */
     @Transactional
@@ -62,7 +68,7 @@ public class AlertService {
         if (cur != null) {
             cur.setSeverity(severity);
             cur.setMessage(message);
-            cur.setDetails(details);
+            cur.setDetails(mergeDetails(cur.getDetails(), details));
             cur.setLastSeenDate(date.isAfter(cur.getLastSeenDate()) ? date : cur.getLastSeenDate());
             cur.setOccurrenceCount((cur.getOccurrenceCount() == null ? 1 : cur.getOccurrenceCount()) + 1);
             alerts.updateById(cur);
@@ -86,6 +92,29 @@ public class AlertService {
         t.setReason("raised by system");
         transitions.insert(t);
         return n.getId();
+    }
+
+    /** Detail keys holding ISO dates where a repeat sighting keeps the earliest value (see raiseSystemAlert). */
+    public static final Set<String> EARLIEST_DATE_KEYS = Set.of("staleFrom", "originDate");
+
+    static Map<String, Object> mergeDetails(Map<String, Object> old, Map<String, Object> fresh) {
+        Map<String, Object> merged = new LinkedHashMap<>(old == null ? Map.of() : old);
+        if (fresh != null) merged.putAll(fresh);
+        for (String k : EARLIEST_DATE_KEYS) {
+            LocalDate a = isoDate(old == null ? null : old.get(k));
+            LocalDate b = isoDate(fresh == null ? null : fresh.get(k));
+            if (a != null && (b == null || a.isBefore(b))) merged.put(k, a.toString());
+        }
+        return merged;
+    }
+
+    private static LocalDate isoDate(Object v) {
+        if (v == null) return null;
+        try {
+            return LocalDate.parse(v.toString());
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
     }
 
     /** target: ACKNOWLEDGED or RESOLVED. */

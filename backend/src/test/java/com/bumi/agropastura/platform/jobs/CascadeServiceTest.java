@@ -106,14 +106,19 @@ class CascadeServiceTest {
 
     /** Rewrites 03-01 with a different rainfall (new revision) and queues the late-data job for it. */
     private void correctMarchFirstRainfall(String rainfallMm) {
+        correctRainfall(d(1), rainfallMm);
+    }
+
+    /** Rewrites the day's rainfall (new revision) and queues the late-data job for it (origin = that day). */
+    private void correctRainfall(LocalDate day, String rainfallMm) {
         FieldReading cur = readings.selectOne(new LambdaQueryWrapper<FieldReading>()
-                .eq(FieldReading::getZoneId, CORN01).eq(FieldReading::getReadingDate, d(1))
+                .eq(FieldReading::getZoneId, CORN01).eq(FieldReading::getReadingDate, day)
                 .eq(FieldReading::getIsCurrent, true));
-        inputService.saveReading(zone, new ReadingRequest(CORN01, d(1), new BigDecimal(rainfallMm), "manual", "measured",
+        inputService.saveReading(zone, new ReadingRequest(CORN01, day, new BigDecimal(rainfallMm), "manual", "measured",
                 cur.getTempMaxC(), cur.getTempMaxSource(), cur.getTempMaxQuality(),
                 cur.getEt0Mm(), cur.getEt0Source(), cur.getEt0Quality(),
                 cur.getSoilMoistureMm(), cur.getSoilMoistureSource(), cur.getSoilMoistureQuality()), null);
-        assertTrue(queue.enqueue(new JobRequest(FARM, "water_balance", "zone", CORN01, d(1), d(1), "late_data")));
+        assertTrue(queue.enqueue(new JobRequest(FARM, "water_balance", "zone", CORN01, day, day, "late_data")));
     }
 
     private static int drain(JobWorker w) {
@@ -228,6 +233,17 @@ class CascadeServiceTest {
         assertEquals(2, again.get(0).getOccurrenceCount());
         assertEquals(1, transitions.selectCount(new LambdaQueryWrapper<AlertTransition>()
                 .eq(AlertTransition::getAlertId, a.getId())));
+
+        // a later-origin correction caps further out (03-02 + 2 -> stale from 03-05); the earlier window
+        // (from 03-04) was never recalculated, so the alert must keep the earliest staleFrom and origin
+        correctRainfall(d(2), "3");
+        drain(capped);
+        List<AnomalyAlert> third = liveCapAlerts();
+        assertEquals(1, third.size());
+        assertEquals(a.getId(), third.get(0).getId());
+        assertEquals(3, third.get(0).getOccurrenceCount(), "the later cap did trip");
+        assertEquals("2026-03-04", String.valueOf(third.get(0).getDetails().get("staleFrom")), "earliest stale day kept");
+        assertEquals("2026-03-01", String.valueOf(third.get(0).getDetails().get("originDate")), "earliest origin kept");
     }
 
     private List<AnomalyAlert> liveCapAlerts() {
