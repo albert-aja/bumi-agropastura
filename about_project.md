@@ -1,0 +1,256 @@
+# Bumi Agropastura
+
+> **Snapshot:** Commit `e53d369` (`main`). Covers baseline v1 (`water_balance@1`), F0 (calculation platform & job cascades), F1 (IoT device registry, ingestion, aggregation & simulator), and current React UI.
+
+## 1. Project Overview & Core Principles
+
+**Bumi Agropastura** is an advisory-only scientific farm ERP designed for plantation and livestock companies. Its primary focus is a deterministic, versioned scientific calculation layer and device-agnostic IoT integration; full ERP modules (inventory, livestock, crops/harvest, work, sales, assets, cold chain/processing, finance, reports) are planned in dependency order to feed and consume those calculations.
+
+### Core Invariants
+1. **Advisory Only (No Equipment Control):** Zero pump, valve, or actuator command endpoints exist anywhere in the backend, schema, or simulator.
+2. **Never Guess / No Silent Defaults:** Missing inputs stay `NULL` with quality `'missing'`. Required missing data halts calculation runs as `incomplete` (`DATA_INCOMPLETE`); calculations never substitute `0`, `NaN`, or `Infinity`.
+3. **Append-Only & Ledger Discipline:** Raw telemetry (`telemetry_readings`), calculation runs (`calculation_runs`), snapshots (`water_balance_snapshots`), generic results (`calculation_results`), input lineage (`run_input_refs`), and alert transitions (`alert_transitions`) are immutable/append-only. Operational readings (`field_readings`) and aggregated features (`telemetry_features`) use revisioning with a single `is_current` row.
+4. **Versioned Immutable Rules:** Crop, soil, species, product, device-type, zone-attribute, and calculation-config versions are protected by PostgreSQL `forbid_mutation()` triggers (`UPDATE`/`DELETE` forbidden).
+5. **Three-Way Irrigation Accounting:** Planned (schedule), actual (logged/metered), and effective (delivered to root zone after efficiency and cutoff rules) quantities stay strictly separate.
+6. **Defense-in-Depth Farm Tenancy:** Every user API route is farm-scoped under `/api/v1/farms/{farmId}/...` and gated in Java by `FarmAccessGuard` (because the backend DB role bypasses RLS), backed by PostgreSQL Row-Level Security (RLS) policies for direct Supabase/PostgREST access.
+
+### Tech Stack
+- **Backend:** Java 21, Spring Boot 3.3.5, MyBatis-Plus 3.5.7, Spring Security OAuth2 Resource Server (Supabase JWT via `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET`), PostgreSQL JDBC (`?stringtype=unspecified` for `jsonb`), Maven (`exec-maven-plugin` 3.5.0 for standalone simulator CLI).
+- **Database:** PostgreSQL 16 / Supabase (`supabase/migrations/001_v1_schema.sql`, `002_calc_platform.sql`, `003_iot.sql`; dev seeds `001_v1_dev_seed.sql`, `002_iot_dev_seed.sql`; throwaway Docker Postgres script `scripts/scratch-db.sh` on `localhost:55432`).
+- **Frontend:** React 18.3.1, TypeScript 5.6.3, Vite 5.4.10, `@supabase/supabase-js` 2.45.4, Vitest 2.1.4.
+
+---
+
+## 2. Implemented Features (Detailed Breakdown)
+
+### 2.1 Tenancy, Authentication & RBAC
+- **Tables:** `organizations`, `organization_memberships`, `farms`, `farm_memberships`, `blocks`, `zones` (`001_v1_schema.sql`).
+- **Role Hierarchy:** `owner` (4) > `manager` (3) > `supervisor` (2) > `field_operator` (1), mapped via `role_rank()` in SQL and `Role` enum in Java.
+  - Org-level `owner` and `manager` automatically see and act on every farm in their organization.
+  - `supervisor` and `field_operator` require an explicit `farm_memberships` row for each farm.
+- **Auth Pipeline (`SecurityConfig.java`, `SecurityProperties.java`):**
+  - Stateless JWT resource server verifying signature, expiry, and audience `aud=authenticated`.
+  - Refuses to start if neither `SUPABASE_JWKS_URI` nor `SUPABASE_JWT_SECRET` is configured.
+  - Only `/actuator/health` and `POST /api/v1/ingest` (device-key auth) bypass user JWT auth.
+- **Authorization (`FarmAccessGuard.java`):**
+  - Controllers check caller role on `{farmId}` first, then verify from the DB that every referenced `zoneId`, `snapshotId`, `alertId`, `deviceId`, `irrigationLineId`, or `planId` actually belongs to that farm.
+- **RLS Policies:** `SECURITY DEFINER` helpers `auth_farm_role_rank()`, `auth_has_farm_role()`, and `auth_has_org_role()` avoid recursive RLS evaluation. Calculated tables and IoT tables (`devices`, `device_attachments`, `telemetry_readings`, `telemetry_features`) are read-only to authenticated users via RLS; the backend is the sole writer. `aggregation_state` and `aggregation_requests` have RLS enabled with zero user policies (backend-only).
+
+### 2.2 Master Data, Immutable Profile Versions & Hydraulic Topology
+- **Global Versioned Profiles** (protected by `forbid_mutation()` triggers):
+  - `crop_profiles` / `crop_profile_versions` — seeded with `OIL_PALM`, `CORN`, `NAPIER_GRASS` (`kc`, `irrigation_cutoff`, `stages`, `heat_threshold_c`).
+  - `soil_profiles` / `soil_profile_versions` — seeded with `clay`, `loam`, `sandy` (`field_capacity_mm`, `wilting_point_mm`, `max_daily_drainage_rate_mm`, `readily_available_fraction`, `runoff_factor`).
+  - `species_profiles` / `species_profile_versions` — schema-ready, seeded with `CATTLE`, `GOAT` (no calculations yet).
+  - `product_profiles` / `product_profile_versions` — schema-ready (F0), unseeded (for F6 cold chain/carcass).
+  - `calc_config_versions` — extended in F0 (`002_calc_platform.sql`) with `effective_from` (`1970-01-01` for initial v1 rows, default `2026-01-01` for new rows) and `module_version`.
+- **Shared N:M Hydraulic Topology:**
+  - `pumps` ↔ `manifolds` ↔ `irrigation_lines` ↔ `zones` via `pump_manifold_links`, `manifold_line_links`, and `zone_irrigation_lines`.
+  - Constraint trigger `trg_line_allocation` enforces that `SUM(allocation_fraction)` across zones sharing an `irrigation_line_id` never exceeds `1.0` (with `1.0001` rounding margin).
+  - Composite foreign keys `(entity_id, farm_id)` prevent cross-farm links at the database level.
+- **Time-Bound Crop Batches:**
+  - `batches` attaches a `crop_profile_version_id` and `stage` to `(zone_id, subarea_key)` over a generated `daterange(start_date, end_date, '[)')`.
+  - GiST exclusion constraint `batches_no_overlap` prevents overlapping `planned` or `active` batches on the same zone/subarea.
+- **Farm Geolocation & Versioned Zone Attributes (F0, `ZoneAttributeService.java`):**
+  - `farms` gained `latitude` (`[-90, 90]`), `longitude` (`[-180, 180]`), and `elevation_m`. Endpoint: `POST /api/v1/farms/{farmId}/location` (`manager+`).
+  - `zone_attribute_versions` stores immutable effective-dated `exposure_index` (`> 0`) and `f_cover` (`[0, 1]`). Endpoints: `POST /api/v1/farms/{farmId}/zone-attributes` (`manager+`), `GET /api/v1/farms/{farmId}/zones/{zoneId}/attributes` (`field_operator+`).
+
+### 2.3 Operational Inputs & Late-Data Detection (`InputService.java`)
+- **Tables:**
+  - `field_readings`: revisioned daily readings (`rainfall_mm`, `temp_max_c`, `et0_mm`, optional `soil_moisture_mm`), each carrying `source` (`manual | weather_api | simulated | iot_sensor`) and `quality` (`measured | imported | estimated | carried_forward | missing`). Partial unique index `ux_field_readings_current` guarantees one current revision per `(zone_id, reading_date)`. SQL check constraints enforce `(quality = 'missing') = (value IS NULL)`.
+  - `storage_baselines`: opening soil-water baseline as of a specific date (`source`, `quality`).
+  - `irrigation_plans`: advisory planned depth per zone/date (`status`: `planned | cancelled | superseded`).
+  - `irrigation_events`: logged actual irrigation with `duration_min`, optional `volume_l` (metered `volume_l` takes precedence over `flow_rate_l_min * duration_min * allocation_fraction`), `is_voided`, `source`, `quality`.
+- **Endpoints (`ApiController.java`):**
+  - `POST /api/v1/farms/{farmId}/readings` (`field_operator+`)
+  - `POST /api/v1/farms/{farmId}/irrigation-events` (`field_operator+`)
+  - `POST /api/v1/farms/{farmId}/irrigation-plans` (`supervisor+`)
+  - `POST /api/v1/farms/{farmId}/storage-baselines` (`supervisor+`)
+- **Automatic Late-Data Queueing:** Saving a reading, irrigation event, plan, or storage baseline on or before any existing `calculation_runs.calc_date` for that zone automatically enqueues a `late_data` job into `calc_jobs`.
+
+### 2.4 Pure Calculation Engine & Water Balance v1 (`water_balance@1`)
+- **Pure Engine (`engine/`):**
+  - `CalculationEngine`, `CalculationModule`, `FormulaStep`, `CalculationContext` have zero DB, clock, network, or random dependencies. Identical inputs + versions always yield identical outputs and traces.
+- **`WaterBalanceModule` (`engine/modules/water/WaterBalanceModule.java`, 11 steps):**
+  1. `input_completeness`: checks required inputs (`rainfall_mm`, `et0_mm`, `opening_storage`) and planned-but-unlogged irrigation. Missing required input halts run as `incomplete` (`DATA_INCOMPLETE`). Missing optional `temp_max_c` is noted and downstream check skipped. Opening gap > `max_opening_gap_days` raises `OPENING_STALE`.
+  2. `irrigation_three_way`: computes `effective = cutoff ? 0 : actual * efficiency`; raises `IRRIGATION_AFTER_CUTOFF` if water was logged during a cutoff stage, and `IRRIGATION_DEVIATES_FROM_PLAN` if actual diverges from plan beyond `plan_deviation_fraction` (default `0.2`).
+  3. `effective_rain`: `rainRunoff = rain * runoffFactor`, `effectiveRain = rain - rainRunoff`.
+  4. `crop_et`: `ETc = ET0 * Kc`.
+  5. `heat_check`: skipped when `temp_max_c` or `heat_threshold_c` is missing; raises `HEAT_STRESS` if `temp_max_c > heat_threshold_c`.
+  6. `water_budget`: `available = opening + effectiveRain + effectiveIrrigation - ETc`.
+  7. `drainage`: `excess = max(0, available - FC)`, `drain = min(excess, maxDrain)`, `surplus = excess - drain`; raises `WATERLOGGING_RISK` when `surplus > 0`.
+  8. `closing_storage`: `closing = max(0, available - drain - surplus)` (clamped within `[0, FC]`).
+  9. `stress_check`: `threshold = FC - RAF * (FC - WP)`; `< WP` → `CRITICAL` (`BELOW_WILTING_POINT`), `< threshold` → `STRESS` (`WATER_STRESS`), else `OK`.
+  10. `irrigation_recommendation`: advisory refill to `FC` when stressed and not at cutoff; else `0`.
+  11. `sensor_reconcile`: compares end-of-day sensor moisture against model `closing`; raises `SENSOR_DRIFT` when `|measured - closing| > sensor_drift_mm` (default `20`).
+- **Persistence & Idempotency (`RunService.java`):**
+  - Endpoint: `POST /api/v1/farms/{farmId}/runs` (`supervisor+`, mandatory `Idempotency-Key` header, 1–128 chars). Replays identical `(farm_id, idempotency_key)` requests without creating new rows.
+  - Serializes concurrent runs per zone via PostgreSQL advisory lock (`LockMapper`).
+  - Chains revisions with `supersedes_run_id` (trigger `check_run_supersedes` verifies matching subject & date).
+  - Records full input lineage in `run_input_refs` (`field_reading`, `irrigation_plan`, `irrigation_event`, `batch`, `storage_baseline`, `prior_snapshot`, `soil_profile_version`, `crop_profile_version`, `calc_config_version`).
+  - Writes typed results to `water_balance_snapshots`: triggers `trg_snapshot_latest` (auto-demotes prior `is_latest_accepted` only on `accepted` insert; `incomplete` never touches it) and `trg_snapshot_guard` (immutable except `is_latest_accepted: true -> false`).
+  - Generic table `calculation_results` (F0) exists with matching latest-accepted/immutability triggers and unique index `ux_results_latest` keyed on `(module_key, subject_type, subject_id, period_start, period_end)` (version-independent).
+- **Trace Formats:**
+  - Trace v1 (`TraceEntry`, `outputs` map) is currently emitted by `water_balance@1`.
+  - Trace v2 (`engine/trace/TraceStep.java`, `TraceValue.java`) is implemented with single `outputValue`, `unit`, per-input `source`/`quality`, and `flagsApplied`, tested in `TraceV2Test.java`, ready for F2+.
+
+### 2.5 Calculation Platform — Config Resolution, Job Queue, Cascades & Scheduler (F0)
+- **`ConfigResolver.java`:** Resolves the active `calc_config_versions` row with the latest `effective_from <= calcDate` (tie-breaking on highest `version`), so historical re-runs use the config in force on that date.
+- **`ModuleRegistry.java` & `ModuleDescriptor.java`:** Central registry exposing `find(key, version)`, `dependentsOf(key)`, and `consumersOf(channel)`. Currently registers `water_balance@1` (zone subject, no dependencies, no consumed telemetry channels).
+- **Job Queue (`calc_jobs`, `JobQueue.java`, `JobRequest.java`):**
+  - Supports reasons: `nightly`, `late_data`, `cascade`, `dependency`, `manual`.
+  - Partial unique index `ux_calc_jobs_live` deduplicates only `status = 'pending'` jobs per `(module_key, subject_type, subject_id, period_date)`, ensuring a running job cannot swallow a newer late-data enqueue.
+- **Worker (`JobWorker.java`):**
+  - Scheduled every 30s (`PT30S`, gated by `bumi.jobs.enabled`, runs on a dedicated 3-thread scheduling pool in `application.yml`).
+  - Reclaims orphaned `running` jobs older than `bumi.jobs.lease` (`PT15M`) before claiming up to 50 jobs.
+  - Sorts claimed jobs oldest `period_date` first; executes each in a `PROPAGATION_NESTED` transaction (savepoint) with max 3 attempts (`MAX_ATTEMPTS = 3`).
+  - Handles `water_balance/zone` runs; records `run_id`, `status='done'`, or marks retry/`failed`.
+- **Cascades (`CascadePlanner.java`, `CascadeService.java`):**
+  - Captures `latestAcceptedBefore(job)` before execution so same-transaction `created_at` ties cannot confuse change detection.
+  - Compares closing moisture, water status, and outputs; enqueues next day and dependent modules when outputs change, or propagates through `incomplete` days within `late_data`/`cascade` chains.
+  - Enforces `bumi.jobs.max-cascade-days` (default `60`). Beyond the cap, halts propagation and raises/updates system alert `RECALC_WINDOW_EXCEEDED`, preserving the earliest `staleFrom`/`originDate`.
+- **Nightly Scheduler (`NightlyScheduler.java`):**
+  - Runs every 15 min (`0 */15 * * * *`).
+  - For each farm whose local time (`farms.timezone`) is past `01:00`, enqueues yesterday's `water_balance` job for every active zone that has an active whole-zone batch (`subarea_key = ''`) and no existing nightly job for that date.
+
+### 2.6 Alert Lifecycle & Audited Transitions
+- **Tables:** `anomaly_alerts` (`OPEN -> ACKNOWLEDGED -> RESOLVED`) with partial unique index `ux_alerts_live` on `dedup_key = zone_id || ':' || code` (`where status in ('OPEN', 'ACKNOWLEDGED')`), and append-only `alert_transitions`.
+- **DB-Enforced State Machine:** `apply_alert_transition()` trigger validates every move on insert into `alert_transitions` and atomically updates `anomaly_alerts.status` and `resolved_at`. Only `actor_type = 'system'` may reopen `ACKNOWLEDGED -> OPEN`.
+- **Pure Diff Engine (`AlertLifecycle.java`) & `AlertService.java`:**
+  - Accepted/incomplete runs upsert active alerts, bump `occurrence_count`/`last_seen_date`, escalate severity (reopening acknowledged alerts as system), and auto-resolve only alerts opened by a run (`opened_by_run_id IS NOT NULL`). System alerts (such as `RECALC_WINDOW_EXCEEDED`) stay open until a supervisor resolves them.
+  - Alert dates use farm-local timezone.
+- **Endpoints:**
+  - `GET /api/v1/farms/{farmId}/alerts?zoneId=&includeResolved=` (`field_operator+`)
+  - `POST /api/v1/farms/{farmId}/alerts/{id}/acknowledge` (`supervisor+`)
+  - `POST /api/v1/farms/{farmId}/alerts/{id}/resolve` (`supervisor+`)
+
+### 2.7 IoT Device Registry, Ingestion & Telemetry Aggregation (F1)
+- **Versioned Device Types (`003_iot.sql`):** `device_types` and immutable `device_type_versions` seeded with:
+  - `WEATHER_STATION` (`sample_interval_s: 300`, `stale_after_min: 30`): `temp_c`, `rh_pct`, `rain_mm`, `leaf_wetness_pct` (`time_above` threshold `50`), `battery_v` (`interval_s: 3600`).
+  - `SOIL_PROBE` (`sample_interval_s: 900`, `stale_after_min: 60`): `soil_moisture_mm`, `soil_ec_ds_m`, `battery_v` (`interval_s: 3600`).
+  - `FLOW_METER` (`sample_interval_s: 60`, `stale_after_min: 15`): `flow_l_min`, `volume_l`, `pressure_kpa`, `battery_v` (`interval_s: 3600`).
+- **Devices & Time-Bound Attachments (`DeviceController.java`, `DeviceService.java`, `DeviceKeys.java`):**
+  - `devices`: farm-scoped, unique `serial`, `status` (`active | retired`), `is_simulated`, SHA-256 hex `key_hash`, `key_rotated_at`.
+  - `device_attachments`: non-overlapping `tstzrange` (`exclude using gist (device_id with =, valid_during with &&)`). Supports `zone`, `irrigation_line` (with optional `meter_role`: `line_meter | zone_meter`), and `pump`. Targets `cold_room`, `tank`, and `herd_pen` are allowed by schema check but rejected with 400 (`"attachment target not available yet"`) until F5/F6/M4/M10.
+  - Endpoints: `GET /api/v1/farms/{farmId}/devices` (`field_operator+`, returns `lastSeenAt` from `max(received_at)` and `lastBatteryV`), `POST /farms/{farmId}/devices`, `POST .../devices/{id}/rotate-key`, `POST .../devices/{id}/attachments`, `POST .../devices/{id}/retire` (`manager+`).
+  - Back-dated attachment changes (`from < last_hour_end`) insert rows into `aggregation_requests` so both old and new subjects are re-aggregated.
+- **Ingestion API (`POST /api/v1/ingest`, `iot/ingest/`):**
+  - `IngestBodyLimitFilter` caps request body at **2 MiB** (413 on overflow, both `Content-Length` and chunked).
+  - `IngestAuthInterceptor` / `DeviceAuthService` validates `X-Device-Serial` and `X-Device-Key` (hashed, active device) **before** JSON body parsing.
+  - `IngestService` (`@Transactional(timeout = 30)`, max `1000` readings/batch from `telemetry_aggregation` config):
+    - Idempotent on `(device_id, channel, ts, seq)` (`seq` defaults to `0`).
+    - Rejected and **not stored**: `device_mismatch`, `unknown_channel`, `missing_timestamp`.
+    - Stored in append-only `telemetry_readings` with `quality = 'missing'`, `value = null`, `raw_value` preserved, `reject_reason` set, and listed in `rejected`: `null_value`, `unit_mismatch`, `out_of_range`, `future_timestamp` (> 5 min skew).
+    - Sets `source` from device (`simulated` or `iot_sensor`).
+    - Returns `{ accepted, duplicates, rejected: [{ index, reason }] }`. Resent stored-missing readings increment `duplicates` and remain listed in `rejected`.
+- **Telemetry Aggregation (`AggregationService.java`, `FeatureMath.java`):**
+  - Runs every 5 min (`PT5M`, own scheduler thread), locking singleton `aggregation_state` (`id = 1 FOR UPDATE`).
+  - Processes closed UTC hours and closed farm-local days in **72-hour transactional chunks** (`MAX_CHUNK = PT72H`) until caught up or `bumi.aggregation.time-budget` (`PT60S`) is spent.
+  - Performs a **2-minute overlap rescan** below `last_received_at` (`OVERLAP = PT2M`, exceeding ingest tx timeout of 30s) to catch late-committing readings.
+  - Drains `aggregation_requests` (from back-dated attachment changes), writing `missing` revisions if a channel no longer has attached devices.
+  - Computes `min`, `max`, `mean`, `sum`, `time_above_min`, `sample_count`, `expected_count` (using per-channel `interval_s` when set, else device type `sample_interval_s`), `completeness`, and `device_ids` lineage. Features below `min_completeness` (`0.8`) are marked `quality = 'missing'`.
+  - Appends revisioned rows to `telemetry_features` (immutable except `is_current: true -> false`, unique index scoped by `farm_id`) only when values change; enqueues `late_data` jobs for modules consuming changed daily channels via `ModuleRegistry.consumersOf(channel)`.
+
+### 2.8 Standalone IoT Device Simulator & CSV Replay (`simulator/`)
+- Plain Java CLI (`SimulatorMain.java`) with **zero Spring or database dependencies** — communicates strictly via HTTP `POST /api/v1/ingest` using device keys (`HttpIngestSink.java`).
+- Flags: `--scenario=<classpath or file>`, `--ingest-url=<url>` (default `http://localhost:8080/api/v1/ingest`), `--mode=fast|realtime`, `--replay=<csv>` (`CsvReplay.java`).
+- Exit codes: `0` all accepted, `1` any rejected (including stored as missing), `2` usage or endpoint error, `3` any duplicates (takes precedence over `1`).
+- Batches up to 500 readings per device in `deliverAt` order.
+- Deterministic physics-plausible generators (`WeatherGenerator`, `SoilProbeGenerator` coupled to rain, `FlowMeterGenerator` with scheduled windows and clog/burst faults).
+- 8 built-in YAML scenarios in `backend/src/main/resources/sim/scenarios/`: `normal_week`, `heatwave`, `clogged_line`, `pipe_burst`, `battery_drain`, `sensor_silent`, `sensor_bias`, `late_data`.
+
+### 2.9 Frontend Web Application (`frontend/src/`)
+- **`Login.tsx`:** Supabase email/password sign-in.
+- **`App.tsx`:** Header with view switcher (`Zones` | `Devices`), user email, sign-out. Loads all accessible farms, zones, and open alerts on mount; loads devices per farm when viewing `Devices`.
+- **`ActionQueue.tsx`:** Cross-farm live alert queue sorted by severity (`CRITICAL` → `WARNING` → `INFO`), then `OPEN` before `ACKNOWLEDGED`, then latest `lastSeenDate`. Click selects zone; `supervisor+` gets inline Acknowledge/Resolve buttons.
+- **`ZoneList.tsx`:** Zone list cards displaying code, name, water status badge, open alert count badge, farm, active crop/stage, soil code, area, and latest closing storage vs FC/WP.
+- **`TraceViewer.tsx`:** Snapshot detail card with acceptance/water status badges, missing/optional/non-measured summaries, active flag badges, 3-way irrigation cards (planned/actual/effective), balance metrics (opening, ETc, R_eff, drainage, advisory refill, closing), and expandable step-by-step calculation trace supporting **both Trace v1 and Trace v2**.
+- **`DailyInputForm.tsx`:** Daily reading entry (`rainfall_mm`, `temp_max_c`, `et0_mm`, `soil_moisture_mm`) with per-field source and quality selectors; empty values are explicitly sent as `null` + `'missing'`. Save-only for `field_operator`; save-and-run (with `crypto.randomUUID()` `Idempotency-Key`) for `supervisor+`.
+- **`AlertsPanel.tsx`:** Zone-scoped alert table with "include resolved" toggle, occurrence count/date range, and `supervisor+` Ack/Resolve buttons.
+- **`DevicesPanel.tsx`:** Per-farm table showing serial, type code, attachment target (+ `meterRole`), relative `lastSeenAt` (flagged `stale` after 30 min), battery voltage, and `simulated` badge.
+- **`api/client.ts`, `lib/roles.ts`, `lib/supabase.ts`, `types/api.ts`:** Typed fetch client attaching Supabase JWT, role-rank helper, and shared TypeScript DTOs (audited against Java DTOs by `ContractTest.java`).
+
+### 2.10 Testing, Dev Seeds & Local Tooling
+- **Backend Tests (`backend/src/test/java/`):**
+  - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
+  - DB-backed integration tests (using `BUMI_IT_DB_URL` / `_USER` / `_PASSWORD`, `BUMI_IT_SEEDED=1`): `ApiFlowTest`, `MapperSmokeTest`, `SeedSmokeTest`, `CalcPlatformSchemaTest`, `ConfigResolverTest`, `JobQueueTest`, `CascadeServiceTest`, `TriggersTest`, `IotSchemaTest`, `DeviceApiTest`, `IngestTest`, `AggregationTest`, `SimulatorE2ETest`.
+- **Frontend Tests (`frontend/src/components/`):** `ActionQueue.test.ts`, `TraceViewer.test.tsx`, `DevicesPanel.test.tsx` (Vitest) + `tsc -b && vite build`.
+- **Dev Seeds & Scripts:**
+  - `supabase/seed/001_v1_dev_seed.sql`: repeatable org, 2 farms (`ALPHA`, `BRAVO`), 4 dev users (`owner@bumi.test`, `manager@bumi.test`, `supervisor@bumi.test`, `operator@bumi.test`, password `bumi-dev-123`; supervisor/operator restricted to `ALPHA`), blocks, zones, shared N:M irrigation topology, batches, baselines, readings, plans, events.
+  - `supabase/seed/002_iot_dev_seed.sql`: 3 simulated devices on Farm `ALPHA` (`SIM-WS-01`, `SIM-SP-CORN-01`, `SIM-FM-LA-01`) with public dev keys attached from `2026-03-01 00:00+07`.
+  - `DevSeedRunner.java`: optional `--spring.profiles.active=dev-seed` runner to compute seeded days.
+  - `scripts/scratch-db.sh` & `scripts/scratch-db.env`: clean Docker Postgres 16 container `bumi-pg` on port `55432`, creates minimal `auth` schema, applies all migrations and seeds in order.
+
+---
+
+## 3. Current Half-Built / Partially Wired Status
+
+As of commit `e53d369`, these areas are intentionally scaffolded or only partially connected:
+
+- **Generic `calculation_results` Table (F0):** Schema and triggers exist in `002_calc_platform.sql`, but `RunService` and `JobWorker` only execute `water_balance@1` into `water_balance_snapshots`. Multi-module execution is not wired yet.
+- **Trace v2 Format:** `TraceStep`/`TraceValue` exist in Java and are rendered by `TraceViewer.tsx`, but `water_balance@1` still emits Trace v1 (`TraceEntry`). Trace v2 activates with `water_balance@2` (F2).
+- **Telemetry-to-Calculation Link:** `AggregationService` builds `telemetry_features` and checks `ModuleRegistry.consumersOf(channel)`, but `water_balance@1` declares zero consumed channels. Consumption begins in F2/F3.
+- **Backend APIs Without Frontend UI:** `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes`, `farm location`, and device mutations (`POST /devices`, `rotate-key`, `attachments`, `retire`) have no UI forms yet.
+- **Schema-Only Placeholders:** `species_profiles/versions`, `product_profiles/versions`, and device attachment targets `cold_room`, `tank`, `herd_pen` exist in SQL only (service rejects those 3 attachment types with 400).
+- **Localization (EN / ID):** Not implemented yet. Both `GEMINI.md` and the concept spec mandate full English and Bahasa Indonesia localization; current UI copy and alert messages are hardcoded in English.
+- **Brand Logo Asset:** `assets/logo/logo.png` exists in the working tree (replacing the deleted generated PNG) but is untracked and not yet referenced in `frontend/`.
+
+---
+
+## 4. Todo List & Recommendations
+
+### High Priority — Localization, UI Gaps & F0/F1 Hardening
+- [ ] **Bilingual i18n (English & Bahasa Indonesia):** Add translation files per module across frontend (language toggle; field roles default to Bahasa Indonesia), keep alert/error codes as English constants, and translate all display text and validation errors (including backend message mapping).
+- [ ] **Brand logo integration:** Wire `assets/logo/logo.png` into `Login.tsx`, app header, and `frontend/index.html` favicon; clean up git status for `assets/logo/`.
+- [ ] **Frontend forms for existing APIs:** Add UI forms for `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes` (`exposure_index`, `f_cover`), `farm location` (`lat`/`lon`/`elevation`), and Device Management (register device with one-time API key display, attach/move, rotate key, retire).
+- [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); guard `t.flagsApplied ?? []` and `t.inputs ?? {}` in `TraceViewer.tsx`; move inline header styles to `style.css`.
+- [ ] **Security & DB hardening (from F0/F1 review):**
+  - Hide `devices.key_hash` from PostgREST `devices_sel` RLS reads (column-level revoke or public view).
+  - Bind `scripts/scratch-db.sh` port to `127.0.0.1:55432` and fail loudly if migrations directory is empty.
+  - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions`, FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
+- [ ] **Backend code hardening (from F0/F1 review):**
+  - Validate `module_version` against `ModuleRegistry` in `RunService` and reject duplicate `(key, version)` registrations in `ModuleRegistry`.
+  - Defensive-copy `inputs` and `flagsApplied` in `TraceStep`.
+  - Fix `DeviceService.retire` to close future-dated attachments, filter `currentAttachment` by `lower(valid_during) <= now()`, and eliminate N+1 queries in `DeviceService.list`.
+  - Add lat/lon pair validation and preserve omitted fields on partial updates in `ZoneAttributeService.updateLocation`.
+  - NFC-normalize unit strings before comparison in `IngestService`.
+  - Catch `UncheckedIOException` in `SimulatorMain` (`--replay`) and `InvalidPathException` in `ScenarioLoader` (return clean exit code `2`).
+  - Move `UuidArrayTypeHandler` out of the globally scanned `type-handlers-package` if needed or ensure scoped registration; add `@Tag("e2e")` to `SimulatorE2ETest` so fast unit runs can exclude it.
+  - Ensure `SimulatorMain` sequence handling and cross-scenario docs stay aligned (`README.md` already documents exit code `3`).
+
+### Scientific Calculation Layer Roadmap (F2 – F7)
+- [ ] **F2 — Water Balance v2 & Hydraulics:** Implement `water_balance@2` (FAO-56 dual-Kc `Kcb` + surface evaporation `Ke` with carried `De`, Hargreaves ET0 fallback without double-counting heat, heat multiplier on transpiration only, canopy interception + FAO-56 eq. 88 drainage order, tomorrow-targeted irrigation recommendation & duration per candidate line, Trace v2 output, telemetry channel consumption) + v1→v2 cutover migration closing v1-only alerts (`WATER_STRESS`, `BELOW_WILTING_POINT`, `WATERLOGGING_RISK`, `SENSOR_DRIFT`) + `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`.
+- [ ] **F3 — Telemetry Analytics:** Implement `telemetry.health@1` (`TELEMETRY_STALE`, `BATTERY_SERVICE_DUE` with linear discharge runway), `telemetry.dewpoint@1` (Magnus formula, `CONDENSATION_RISK`), and `telemetry.residual@1` (bias vs noise, `SENSOR_BIAS_SUSPECT`).
+- [ ] **F4 — Flora Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), plus minimal fertilizer/manure & lab soil-test entry forms.
+- [ ] **F5 — Fauna Modules:** Implement `fauna.thi@1`, `fauna.ration@1`, `fauna.stocking@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
+- [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry, and enable `cold_room` device attachments.
+- [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
+
+### Platform (M0) & Water/Irrigation (M1) Completion
+- [ ] **Org-level profile versioning & platform admin:** Global template catalogue copied into org-owned immutable versions on org creation; owner publishing workflow.
+- [ ] **Daily weather auto-import:** Farm-level scheduled import (e.g., Open-Meteo: rain, `T_max`, `T_min`, `RH`, FAO-56 `ET0`, forecast `ET0`) tagged `weather_api / imported`, with block-level rain gauge override (`manual / measured`).
+- [ ] **Offline-first PWA Field Log & SMS OTP auth:** IndexedDB local queue with client UUIDs, idempotency keys, server conflict marking for supervisors, and phone + SMS OTP sign-in for field crew.
+- [ ] **Domain Events Outbox:** Transactional outbox table for decoupled cross-module events (`stock.issued`, `harvest.recorded`, `work.completed`, etc.).
+- [ ] **Unified `Today` home screen:** Cross-module action queue combining open alerts, zones missing daily data, irrigation plans awaiting approval, incomplete runs, and upcoming crop stage transitions.
+- [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
+- [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
+- [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
+
+### Full Farm ERP Modules (Post-F7 Dependency Order)
+- [ ] **M3 Inventory & Purchasing:** Items, stores, append-only stock ledger, purchase requests/orders, goods receipts, suppliers.
+- [ ] **M4 Livestock:** Herds, head-count ledger, weighings, grazing, forage balance, feeding, water, health (aquaculture behind feature flag).
+- [ ] **M2 Crops & Harvest:** Batch stage history, expected stage-due dates, harvest rounds/records, yield tracking.
+- [ ] **M5 Work:** Work orders, crews, attendance, piece-rate output, earnings export (no statutory payroll filing).
+- [ ] **M6 Sales & Dispatch:** Customers, contracts, dispatch/weighbridge tickets, invoices (ordered vs dispatched vs accepted).
+- [ ] **M7 Assets & Maintenance:** Pumps, lines, cold rooms, vehicles, machines, versioned specs, downtime, maintenance, depreciation.
+- [ ] **M10 Cold Chain & Processing:** Cold rooms in use, product lots, chill/shrink movements, slaughter lots, carcass yield reconciliation.
+- [ ] **M8 Finance:** Chart of accounts, double-entry journal ledger, cost centres (farm/zone/batch/herd), budgets, AP/AR, month-end close, IDR base currency + FX rate per document, external CSV accounting export.
+- [ ] **M9 Reports & Analytics:** Cross-module KPIs, farm comparisons, and audit exports.
+
+### UI/UX & Performance Recommendations
+- [ ] **Data visualization:** Add time-series charts (soil moisture vs FC/WP/RAW band, rainfall vs irrigation bars, hourly/daily IoT sensor trends, battery discharge curves).
+- [ ] **Alert audit timeline:** Expose `alert_transitions` endpoint and modal so supervisors can inspect who acknowledged/resolved/reopened each alert and why.
+- [ ] **Search, filter & pagination:** Add filters (farm, status, severity, date range) and pagination across zones, snapshot history, alerts, and devices.
+- [ ] **Setup / Admin screens:** Build role-gated UI for managing farms, blocks, zones, hydraulic topology (`pumps`/`manifolds`/`lines`/allocations), batches, and team memberships.
+- [ ] **Responsive mobile-first layout & theme polish:** Optimize layout for phone/tablet field use, improve visual hierarchy on `Today`/queue cards, and consider optional dark mode.
+- [ ] **Observability & query batching:** Expose custom Actuator metrics for `calc_jobs` backlog, failed job count, and `aggregation_state` lag; batch DB reads in `QueryService.zoneSummaries` and `DeviceService.list`.
+- [ ] **Per-day staleness indicator:** Surface stale-period markers directly in snapshot history when `RECALC_WINDOW_EXCEEDED` is active (instead of alert `details.staleFrom` alone).
