@@ -1,0 +1,25 @@
+name: late_data
+seed: 108
+start: 2026-03-01
+days: 7
+timezone: Asia/Jakarta
+devices:
+  - serial: SIM-WS-01
+    key: bk_dev_sim_ws_01
+    type: WEATHER_STATION
+    params: {t_min: 23, t_max: 32, rain_p: 0.3}
+  - serial: SIM-SP-CORN-01
+    key: bk_dev_sim_sp_corn_01
+    type: SOIL_PROBE
+    params: {m0: 120, et_mm_day: 5, fc: 150}
+  - serial: SIM-FM-LA-01
+    key: bk_dev_sim_fm_la_01
+    type: FLOW_METER
+    params:
+      expected_l_min: 100
+      pressure_kpa: 250
+      schedule:
+        - {start: "06:00", minutes: 60}
+        - {start: "17:00", minutes: 45}
+events:
+  - {type: late, device: SIM-WS-01, from: "2026-03-03T08:00", to: "2026-03-03T20:00", magnitude: 1}
