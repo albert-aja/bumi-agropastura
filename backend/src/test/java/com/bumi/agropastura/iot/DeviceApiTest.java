@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -147,9 +146,23 @@ class DeviceApiTest {
     }
 
     @Test
-    @Disabled("enabled in Task 11")
-    void rotateKey_invalidatesOldKey() {
-        // old key -> 401 at /api/v1/ingest after rotate; needs the ingest endpoint from Task 11
+    void rotateKey_invalidatesOldKey() throws Exception {
+        String res = mvc.perform(post("/api/v1/farms/{f}/devices", farm.getId()).with(as(manager))
+                        .contentType(MediaType.APPLICATION_JSON).content(createBody("SN-9")))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = com.jayway.jsonpath.JsonPath.read(res, "$.device.id");
+        String oldKey = com.jayway.jsonpath.JsonPath.read(res, "$.apiKey");
+        String newKey = com.jayway.jsonpath.JsonPath.read(
+                mvc.perform(post("/api/v1/farms/{f}/devices/{d}/rotate-key", farm.getId(), id).with(as(manager)))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.apiKey");
+        String batch = "{\"readings\":[{\"deviceSerial\":\"SN-9\",\"channel\":\"battery_v\",\"ts\":\"2026-03-01T00:00:00Z\","
+                + "\"value\":3.9,\"unit\":\"V\",\"seq\":0}]}";
+        mvc.perform(post("/api/v1/ingest").header("X-Device-Serial", "SN-9").header("X-Device-Key", oldKey)
+                        .contentType(MediaType.APPLICATION_JSON).content(batch))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/ingest").header("X-Device-Serial", "SN-9").header("X-Device-Key", newKey)
+                        .contentType(MediaType.APPLICATION_JSON).content(batch))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.accepted").value(1));
     }
 
     @Test

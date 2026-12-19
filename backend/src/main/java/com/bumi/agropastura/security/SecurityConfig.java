@@ -2,6 +2,7 @@ package com.bumi.agropastura.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -27,7 +28,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * Every /api request needs a valid Supabase JWT (signature, expiry, aud=authenticated).
+ * Every /api request needs a valid Supabase JWT (signature, expiry, aud=authenticated), except POST /api/v1/ingest,
+ * which authenticates devices by key (iot.ingest.DeviceAuthService).
  * Per-farm authorization is NOT done here: controllers call FarmAccessGuard, so access never depends on frontend menus.
  */
 @Configuration
@@ -39,7 +41,10 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll().anyRequest().authenticated())
+                .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
+                        // device ingest: authenticated by DeviceAuthService from X-Device-* headers, not by a user JWT
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ingest").permitAll()
+                        .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));
         return http.build();
     }
