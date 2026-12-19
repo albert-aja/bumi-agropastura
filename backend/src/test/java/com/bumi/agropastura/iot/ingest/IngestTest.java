@@ -266,6 +266,33 @@ class IngestTest {
     }
 
     @Test
+    void badCredentials_withMalformedJson_is401_bodyNeverParsed() throws Exception {
+        device("SN-X", "SOIL_PROBE", true, "active");
+        String expected = mvc.perform(ingest("SN-X", DeviceKeys.generate(), body(reading("SN-X", "soil_moisture_mm", T0, "1", "mm", 0))))
+                .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
+        String malformed = mvc.perform(ingest("SN-X", DeviceKeys.generate(), "{\"readings\":[ not json"))
+                .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
+        String noHeaders = mvc.perform(ingest(null, null, "{\"readings\":[ not json"))
+                .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
+        assertEquals(expected, malformed);
+        assertEquals(expected, noHeaders);
+    }
+
+    @Test
+    void malformedJson_withValidCredentials_is400() throws Exception {
+        String key = device("SN-Y", "SOIL_PROBE", true, "active");
+        mvc.perform(ingest("SN-Y", key, "{\"readings\":[ not json")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bodyOver2MB_is413() throws Exception {
+        String key = device("SN-BIG", "SOIL_PROBE", true, "active");
+        String big = "{\"pad\":\"" + "x".repeat((int) IngestBodyLimitFilter.MAX_BYTES) + "\",\"readings\":[]}";
+        mvc.perform(ingest("SN-BIG", key, big)).andExpect(status().isPayloadTooLarge());
+        assertEquals(0, rows("SN-BIG"));
+    }
+
+    @Test
     void userJwt_isNotAcceptedForIngest() throws Exception {
         device("SN-J", "SOIL_PROBE", true, "active");
         mvc.perform(post("/api/v1/ingest").with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString())
