@@ -18,7 +18,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -66,6 +69,7 @@ class AggregationTest {
 
     @Autowired AggregationService aggregation;
     @Autowired JdbcTemplate jdbc;
+    @Autowired PlatformTransactionManager txm;
     @Autowired OrganizationMapper orgs;
     @Autowired FarmMapper farms;
     @Autowired DeviceMapper devices;
@@ -256,7 +260,9 @@ class AggregationTest {
         assertEquals("missing", hour1.get("quality"));
         assertEquals("measured", day1.get("quality"));   // 92 / 96
         assertEquals(100.0, d(day1.get("max_value")));
-        assertEquals(0, lateJobs(zoneA));
+        // a first daily row also enqueues (consumers may have run before aggregation caught up)
+        assertEquals(1, lateJobs(zoneA));
+        finishJobs(zoneA);   // so the queue's pending-dedupe cannot hide the next enqueue
 
         Instant lateReceived = Instant.parse("2026-03-01T18:00:00Z");
         series(dev, gapStart, gapStart.plusSeconds(3600), i -> 300.0, lateReceived);
@@ -275,14 +281,25 @@ class AggregationTest {
         // other channels did not change: still revision 1
         assertEquals(1, feature(zoneA, "battery_v", "day", DAY_START).get("revision"));
 
-        assertEquals(1, lateJobs(zoneA));
-        Map<String, Object> job = jdbc.queryForMap("select * from calc_jobs where subject_id = ?", zoneA);
+        assertEquals(2, lateJobs(zoneA));
+        assertEquals(1, pendingJobs(zoneA));
+        Map<String, Object> job = jdbc.queryForMap(
+                "select * from calc_jobs where subject_id = ? and status = 'pending'", zoneA);
         assertEquals(CONSUMER, job.get("module_key"));
         assertEquals("zone", job.get("subject_type"));
         assertEquals(java.sql.Date.valueOf("2026-03-01"), job.get("period_date"));
         assertEquals(farm.getId(), job.get("farm_id"));
         assertEquals(lateReceived, ((Timestamp) jdbc.queryForMap("select * from aggregation_state where id = 1")
                 .get("last_received_at")).toInstant());
+    }
+
+    private void finishJobs(UUID subject) {
+        jdbc.update("update calc_jobs set status = 'done', finished_at = now() where subject_id = ?", subject);
+    }
+
+    private int pendingJobs(UUID subject) {
+        return jdbc.queryForObject("select count(*) from calc_jobs where subject_id = ? and status = 'pending'",
+                Integer.class, subject);
     }
 
     private int lateJobs(UUID subject) {
@@ -296,6 +313,8 @@ class AggregationTest {
         attach(dev, zoneA, DAY_START, null);
         series(dev, DAY_START, DAY_END, i -> 100.0 + (i % 7) / 3.0, RECEIVED);   // non-terminating decimals
         assertEquals(75, aggregation.runOnce(NOW));
+        assertEquals(1, lateJobs(zoneA));   // first soil_moisture daily row
+        finishJobs(zoneA);
 
         assertEquals(0, aggregation.runOnce(NOW));
         // forget the watermark: every hour and day is recomputed, values are identical, nothing is written
@@ -306,7 +325,67 @@ class AggregationTest {
         assertEquals(0, aggregation.runOnce(NOW));
 
         assertEquals(75, featureRows(zoneA));
-        assertEquals(0, lateJobs(zoneA));
+        assertEquals(1, lateJobs(zoneA));    // unchanged recomputes enqueue nothing
+        assertEquals(0, pendingJobs(zoneA));
+    }
+
+    @Test
+    void readingInsideOverlapWindow_isRescanned() {
+        UUID dev = soilProbe("AGG-OVERLAP");
+        attach(dev, zoneA, DAY_START, null);
+        Instant gap = Instant.parse("2026-03-01T05:00:00Z");
+        series(dev, DAY_START, gap, i -> 100.0, RECEIVED);
+        series(dev, gap.plusSeconds(3600), DAY_END, i -> 100.0, RECEIVED);
+        aggregation.runOnce(NOW);
+        assertEquals("missing", feature(zoneA, "soil_moisture_mm", "hour", gap).get("quality"));
+
+        // an ingest transaction that started before the pass but committed after it: received_at < last_received_at
+        series(dev, gap, gap.plusSeconds(3600), i -> 300.0, RECEIVED.minusSeconds(60));
+        aggregation.runOnce(NOW);
+
+        Map<String, Object> hour = feature(zoneA, "soil_moisture_mm", "hour", gap);
+        assertEquals(2, hour.get("revision"));
+        assertEquals("measured", hour.get("quality"));
+        assertEquals(2, feature(zoneA, "soil_moisture_mm", "day", DAY_START).get("revision"));
+        // the watermark never moves backwards
+        assertEquals(RECEIVED, ((Timestamp) jdbc.queryForMap("select * from aggregation_state where id = 1")
+                .get("last_received_at")).toInstant());
+    }
+
+    /**
+     * The no-arg (scheduled) path runs outside any test transaction. A pass that fails half-way must leave nothing:
+     * hours of local 2026-02-28 are aggregated first, then the config effective 2026-03-01 (no min_completeness)
+     * makes the pass throw. Atomic => no feature rows and the watermark untouched. Fixtures here are committed, so
+     * cleanup bypasses the append-only triggers (scratch DB superuser, session_replication_role = replica).
+     */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void scheduledPath_failedPass_isAtomic() {
+        UUID dev = soilProbe("AGG-ATOMIC");
+        attach(dev, zoneA, Instant.parse("2026-02-28T10:00:00Z"), null);   // 17:00 local on 2026-02-28
+        UUID cfg = jdbc.queryForObject("""
+                insert into calc_config_versions (module, version, config, notes, effective_from)
+                values ('telemetry_aggregation', 9001, '{}'::jsonb, 'AggregationTest: broken', '2026-03-01')
+                returning id""", UUID.class);
+        try {
+            assertThrows(RuntimeException.class, () -> aggregation.runOnce());
+            assertEquals(0, featureRows(zoneA));
+            Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
+            assertNull(state.get("last_hour_end"));
+            assertNull(state.get("last_received_at"));
+        } finally {
+            new TransactionTemplate(txm).executeWithoutResult(s -> {
+                jdbc.execute("set local session_replication_role = replica");
+                jdbc.update("delete from calc_jobs where subject_id = ?", zoneA);
+                jdbc.update("delete from telemetry_features where subject_id = ?", zoneA);
+                jdbc.update("delete from calc_config_versions where id = ?", cfg);
+                jdbc.update("delete from device_attachments where device_id = ?", dev);
+                jdbc.update("delete from devices where id = ?", dev);
+                jdbc.update("delete from farms where id = ?", farm.getId());
+                jdbc.update("delete from organizations where id = ?", farm.getOrganizationId());
+                jdbc.update("update aggregation_state set last_received_at = null, last_hour_end = null where id = 1");
+            });
+        }
     }
 
     @Test

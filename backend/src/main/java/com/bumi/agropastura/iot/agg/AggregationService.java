@@ -19,7 +19,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -36,7 +37,7 @@ import java.util.*;
  * touched by readings received since {@code last_received_at} (late data), and (c) every farm-local day that closed
  * since the previous pass. Readings are attributed to the attachment valid at the reading's {@code ts}. A feature row
  * is appended (new revision, old row demoted) only when its values differ from the current row; a changed daily
- * feature for a day that was already aggregated enqueues {@code late_data} jobs for the channel's consumer modules.
+ * feature (new or revised) enqueues {@code late_data} jobs for the channel's consumer modules.
  *
  * <p>First pass ({@code last_hour_end} null): starts at the earliest finite attachment lower bound, else the earliest
  * reading, truncated to the hour. Open periods (hour not ended, local day not ended at the current hour boundary) are
@@ -48,6 +49,8 @@ public class AggregationService {
 
     static final String CONFIG = "telemetry_aggregation";
     private static final Duration HOUR = Duration.ofHours(1);
+    /** Rescan window below last_received_at; must exceed the ingest transaction timeout (30 s). */
+    static final Duration OVERLAP = Duration.ofMinutes(2);
 
     private final JdbcTemplate jdbc;
     private final TelemetryFeatureMapper features;
@@ -56,11 +59,12 @@ public class AggregationService {
     private final JobQueue queue;
     private final ConfigResolver configs;
     private final Clock clock;
+    private final TransactionTemplate tx;
     private final boolean enabled;
 
     public AggregationService(JdbcTemplate jdbc, TelemetryFeatureMapper features, DeviceTypeVersionMapper typeVersions,
                               ModuleRegistry registry, JobQueue queue, ConfigResolver configs, Clock clock,
-                              @Value("${bumi.jobs.enabled:true}") boolean enabled) {
+                              PlatformTransactionManager txm, @Value("${bumi.jobs.enabled:true}") boolean enabled) {
         this.jdbc = jdbc;
         this.features = features;
         this.typeVersions = typeVersions;
@@ -68,6 +72,8 @@ public class AggregationService {
         this.queue = queue;
         this.configs = configs;
         this.clock = clock;
+        // explicit template, not @Transactional: scheduled() -> runOnce() are self-calls that bypass the proxy
+        this.tx = new TransactionTemplate(txm);
         this.enabled = enabled;
     }
 
@@ -87,9 +93,18 @@ public class AggregationService {
         return runOnce(clock.instant());
     }
 
-    /** @return number of feature rows written */
-    @Transactional
+    /**
+     * One pass in one transaction: the watermark row lock, every demote + insert, enqueued jobs and the watermark
+     * update commit together or not at all.
+     *
+     * @return number of feature rows written
+     */
     public int runOnce(Instant now) {
+        Integer written = tx.execute(status -> pass(now));
+        return written == null ? 0 : written;
+    }
+
+    private int pass(Instant now) {
         // row lock serialises concurrent passes (several backend instances)
         Map<String, Object> state = jdbc.queryForMap(
                 "select last_received_at, last_hour_end from aggregation_state where id = 1 for update");
@@ -117,11 +132,12 @@ public class AggregationService {
         for (Target t : targets) {
             double minC = minCompleteness.computeIfAbsent(t.localDate(), d -> ((Number) configs.resolve(CONFIG, d)
                     .getConfig().get("min_completeness")).doubleValue());
-            written += aggregate(t, minC, versions, lastHourEnd);
+            written += aggregate(t, minC, versions);
         }
 
         Instant newHourEnd = lastHourEnd != null && lastHourEnd.isAfter(hourEnd) ? lastHourEnd : hourEnd;
-        Instant newReceived = maxReceived != null ? maxReceived : lastReceived;
+        Instant newReceived = maxReceived == null ? lastReceived
+                : lastReceived != null && lastReceived.isAfter(maxReceived) ? lastReceived : maxReceived;
         jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
                 Timestamp.from(newHourEnd), newReceived == null ? null : Timestamp.from(newReceived));
         if (written > 0) log.info("aggregation: {} targets, {} features written", targets.size(), written);
@@ -148,9 +164,16 @@ public class AggregationService {
         }, Timestamp.from(from), Timestamp.from(hourEnd));
     }
 
-    /** (b) closed hours and local days touched by readings received after the watermark; returns the new watermark. */
+    /**
+     * (b) closed hours and local days touched by readings received after the watermark minus {@link #OVERLAP}.
+     * received_at defaults to the ingest transaction's start, so a batch committing after a pass can carry a
+     * received_at below that pass's max; ingest transactions time out after 30 s, and the overlap rescans that window.
+     * Rescans are harmless: unchanged features write nothing and enqueue nothing. M is read once and bounds the scan.
+     *
+     * @return M, the max received_at seen (null when there are no readings in the window)
+     */
     private Instant lateData(Instant lastReceived, Instant hourEnd, Map<UUID, ZoneId> zones, Set<Target> out) {
-        Timestamp after = Timestamp.from(lastReceived == null ? Instant.EPOCH : lastReceived);
+        Timestamp after = Timestamp.from(lastReceived == null ? Instant.EPOCH : lastReceived.minus(OVERLAP));
         Timestamp max = jdbc.queryForObject("select max(received_at) from telemetry_readings where received_at > ?",
                 Timestamp.class, after);
         if (max == null) return null;
@@ -203,7 +226,7 @@ public class AggregationService {
     }
 
     /** Computes every channel of one subject and period; returns the number of feature rows written. */
-    private int aggregate(Target t, double minCompleteness, Map<UUID, DeviceTypeVersion> versions, Instant prevHourEnd) {
+    private int aggregate(Target t, double minCompleteness, Map<UUID, DeviceTypeVersion> versions) {
         Timestamp start = Timestamp.from(t.start()), end = Timestamp.from(t.end());
         List<Attachment> atts = jdbc.query("""
                 select a.device_id, d.device_type_version_id,
@@ -254,8 +277,7 @@ public class AggregationService {
             TelemetryFeature row = row(t, spec.channel(), fv, new ArrayList<>(devices.get(spec.channel())), s);
             if (write(row)) {
                 written++;
-                boolean late = row.getRevision() > 1 || (prevHourEnd != null && !t.end().isAfter(prevHourEnd));
-                if ("day".equals(t.periodType()) && late) enqueueConsumers(t, spec.channel());
+                if ("day".equals(t.periodType())) enqueueConsumers(t, spec.channel());
             }
         }
         return written;
@@ -338,10 +360,18 @@ public class AggregationService {
         return l == null ? List.of() : l;
     }
 
-    /** late_data job per consumer module of the channel whose subject type matches the feature's subject. */
+    /**
+     * late_data job for every consumer module of the channel, on every written daily feature (the queue dedupes
+     * pending jobs). A consumer of another subject type is skipped with a warning: the job's subject id would be
+     * of the wrong kind, and mapping subjects across types (e.g. line -> zone) is not defined yet.
+     */
     private void enqueueConsumers(Target t, String channel) {
         for (ModuleDescriptor m : registry.consumersOf(channel)) {
-            if (!m.subjectType().equals(t.subjectType())) continue;
+            if (!m.subjectType().equals(t.subjectType())) {
+                log.warn("aggregation: {}@{} consumes {} but runs on {}, feature subject is {} {}; no job enqueued",
+                        m.key(), m.version(), channel, m.subjectType(), t.subjectType(), t.subjectId());
+                continue;
+            }
             queue.enqueue(new JobRequest(t.farmId(), m.key(), t.subjectType(), t.subjectId(), t.localDate(),
                     t.localDate(), "late_data"));
         }

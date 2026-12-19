@@ -29,7 +29,7 @@ public class IngestService {
     private final DeviceTypeVersionMapper typeVersions;
     private final ConfigResolver configs;
 
-    @Transactional
+    @Transactional(timeout = 30)   // bounds how far received_at (= tx start) can lag commit; see AggregationService.OVERLAP
     public IngestResult ingest(Device d, List<IngestReading> rs, Instant now) {
         Map<String, Object> cfg = configs.resolve("telemetry_aggregation", LocalDate.ofInstant(now, ZoneOffset.UTC)).getConfig();
         int maxBatch = ((Number) cfg.get("max_batch")).intValue();
