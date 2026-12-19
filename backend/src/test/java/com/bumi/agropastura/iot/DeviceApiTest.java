@@ -1,0 +1,202 @@
+package com.bumi.agropastura.iot;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.bumi.agropastura.entity.*;
+import com.bumi.agropastura.mapper.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
+@AutoConfigureMockMvc
+@EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
+@Transactional
+class DeviceApiTest {
+
+    @DynamicPropertySource
+    static void db(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> System.getenv("BUMI_IT_DB_URL"));
+        r.add("spring.datasource.username", () -> System.getenv("BUMI_IT_DB_USER"));
+        r.add("spring.datasource.password", () -> System.getenv("BUMI_IT_DB_PASSWORD"));
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired OrganizationMapper orgs;
+    @Autowired FarmMapper farms;
+    @Autowired ZoneMapper zones;
+    @Autowired SoilProfileMapper soils;
+    @Autowired SoilProfileVersionMapper soilVersions;
+    @Autowired OrganizationMembershipMapper orgMembers;
+    @Autowired FarmMembershipMapper farmMembers;
+
+    Organization org; Farm farm, farm2; Zone zoneA, zoneB, zoneOther;
+    final UUID manager = UUID.randomUUID(), supervisor = UUID.randomUUID(), operator = UUID.randomUUID();
+
+    @BeforeEach
+    void fixtures() {
+        for (UUID u : List.of(manager, supervisor, operator)) jdbc.update("insert into auth.users(id) values (?)", u);
+        org = new Organization(); org.setName("T"); orgs.insert(org);
+        farm = farm("F"); farm2 = farm("F2");
+        member(manager, "manager"); member(supervisor, "supervisor"); member(operator, "field_operator");
+        SoilProfile loam = soils.selectOne(new LambdaQueryWrapper<SoilProfile>().eq(SoilProfile::getCode, "loam"));
+        UUID sv = soilVersions.selectOne(new LambdaQueryWrapper<SoilProfileVersion>()
+                .eq(SoilProfileVersion::getSoilProfileId, loam.getId())).getId();
+        zoneA = zone(farm, "ZA", sv); zoneB = zone(farm, "ZB", sv); zoneOther = zone(farm2, "ZO", sv);
+    }
+
+    private Farm farm(String code) {
+        Farm f = new Farm(); f.setOrganizationId(org.getId()); f.setCode(code); f.setName(code); farms.insert(f); return f;
+    }
+
+    private Zone zone(Farm f, String code, UUID soilVersion) {
+        Zone z = new Zone(); z.setFarmId(f.getId()); z.setCode(code); z.setName(code);
+        z.setAreaM2(new BigDecimal("100")); z.setSoilProfileVersionId(soilVersion); zones.insert(z); return z;
+    }
+
+    private void member(UUID user, String role) {
+        OrganizationMembership om = new OrganizationMembership();
+        om.setOrganizationId(org.getId()); om.setUserId(user); om.setRole(role); orgMembers.insert(om);
+        FarmMembership fm = new FarmMembership();
+        fm.setFarmId(farm.getId()); fm.setUserId(user); fm.setRole(role); farmMembers.insert(fm);
+    }
+
+    private static RequestPostProcessor as(UUID u) {
+        return jwt().jwt(j -> j.subject(u.toString()).audience(List.of("authenticated")));
+    }
+
+    private static String createBody(String serial) {
+        return "{\"serial\":\"" + serial + "\",\"name\":\"Probe\",\"deviceTypeCode\":\"SOIL_PROBE\",\"simulated\":true}";
+    }
+
+    private String createDevice(String serial) throws Exception {
+        String res = mvc.perform(post("/api/v1/farms/{f}/devices", farm.getId()).with(as(manager))
+                        .contentType(MediaType.APPLICATION_JSON).content(createBody(serial)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return com.jayway.jsonpath.JsonPath.read(res, "$.device.id");
+    }
+
+    private String attachBody(String type, UUID target, String from) {
+        return "{\"targetType\":\"" + type + "\",\"targetId\":\"" + target + "\",\"from\":\"" + from + "\"}";
+    }
+
+    @Test
+    void create_returnsKeyOnce_andListHidesIt() throws Exception {
+        mvc.perform(post("/api/v1/farms/{f}/devices", farm.getId()).with(as(manager))
+                        .contentType(MediaType.APPLICATION_JSON).content(createBody("SN-1")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.apiKey").value(startsWith("bk_")))
+                .andExpect(jsonPath("$.device.serial").value("SN-1"))
+                .andExpect(jsonPath("$.device.typeCode").value("SOIL_PROBE"))
+                .andExpect(jsonPath("$.device.status").value("active"));
+        String list = mvc.perform(get("/api/v1/farms/{f}/devices", farm.getId()).with(as(manager)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(list.contains("apiKey"));
+        assertFalse(list.toLowerCase().contains("keyhash"));
+        assertFalse(list.contains("key_hash"));
+        String stored = jdbc.queryForObject("select key_hash from devices where serial='SN-1'", String.class);
+        assertTrue(stored.matches("[0-9a-f]{64}"));
+    }
+
+    @Test
+    void onlyManagersManageDevices() throws Exception {
+        mvc.perform(post("/api/v1/farms/{f}/devices", farm.getId()).with(as(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON).content(createBody("SN-2")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/farms/{f}/devices", farm.getId()).with(as(operator))).andExpect(status().isOk());
+        String id = createDevice("SN-3");
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/rotate-key", farm.getId(), id).with(as(supervisor)))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/retire", farm.getId(), id).with(as(supervisor)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rotateKey_changesStoredHash() throws Exception {
+        String id = createDevice("SN-4");
+        String before = jdbc.queryForObject("select key_hash from devices where serial='SN-4'", String.class);
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/rotate-key", farm.getId(), id).with(as(manager)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.apiKey").value(startsWith("bk_")));
+        String after = jdbc.queryForObject("select key_hash from devices where serial='SN-4'", String.class);
+        assertNotEquals(before, after);
+    }
+
+    @Test
+    @Disabled("enabled in Task 11")
+    void rotateKey_invalidatesOldKey() {
+        // old key -> 401 at /api/v1/ingest after rotate; needs the ingest endpoint from Task 11
+    }
+
+    @Test
+    void attach_movesDeviceAndKeepsHistory() throws Exception {
+        String id = createDevice("SN-5");
+        String t0 = "2026-03-01T00:00:00Z", t1 = "2026-03-10T00:00:00Z";
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
+                .contentType(MediaType.APPLICATION_JSON).content(attachBody("zone", zoneA.getId(), t0))).andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
+                .contentType(MediaType.APPLICATION_JSON).content(attachBody("zone", zoneB.getId(), t1))).andExpect(status().isCreated());
+        assertEquals(2, jdbc.queryForObject("select count(*) from device_attachments where device_id=?::uuid", Integer.class, id));
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from device_attachments where device_id=?::uuid and upper(valid_during) = ?::timestamptz",
+                Integer.class, id, t1));
+        mvc.perform(get("/api/v1/farms/{f}/devices", farm.getId()).with(as(operator)))
+                .andExpect(jsonPath("$[0].attachment.targetId").value(zoneB.getId().toString()))
+                .andExpect(jsonPath("$[0].attachment.targetName").value("ZB"));
+    }
+
+    @Test
+    void attach_rejectsForeignTargets() throws Exception {
+        String id = createDevice("SN-6");
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
+                .contentType(MediaType.APPLICATION_JSON).content(attachBody("zone", zoneOther.getId(), "2026-03-01T00:00:00Z")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"targetType\":\"cold_room\",\"targetId\":\"" + UUID.randomUUID()
+                        + "\",\"from\":\"2026-03-01T00:00:00Z\"}"))
+                .andExpect(status().isBadRequest());
+        // meterRole not allowed for pump
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"targetType\":\"pump\",\"targetId\":\"" + UUID.randomUUID()
+                        + "\",\"meterRole\":\"zone_meter\",\"from\":\"2026-03-01T00:00:00Z\"}"))
+                .andExpect(status().isBadRequest());
+        // device of another farm is not reachable through this farm
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/retire", farm.getId(), UUID.randomUUID()).with(as(manager)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void retire_marksRetiredAndClosesAttachment() throws Exception {
+        String id = createDevice("SN-7");
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
+                .contentType(MediaType.APPLICATION_JSON).content(attachBody("zone", zoneA.getId(), "2026-03-01T00:00:00Z")))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/retire", farm.getId(), id).with(as(manager))).andExpect(status().isOk());
+        assertEquals("retired", jdbc.queryForObject("select status from devices where id=?::uuid", String.class, id));
+        assertEquals(0, jdbc.queryForObject("select count(*) from device_attachments where device_id=?::uuid and upper_inf(valid_during)",
+                Integer.class, id));
+    }
+}

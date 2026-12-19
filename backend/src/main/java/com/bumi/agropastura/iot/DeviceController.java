@@ -1,0 +1,56 @@
+package com.bumi.agropastura.iot;
+
+import com.bumi.agropastura.dto.IotDtos.*;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Device registry, farm-scoped. Advisory only: no command or control endpoint exists here. */
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+public class DeviceController {
+
+    private final FarmAccessGuard guard;
+    private final DeviceService devices;
+
+    @GetMapping("/farms/{farmId}/devices")
+    public List<DeviceDto> list(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return devices.list(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/devices")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DeviceCreatedDto create(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody DeviceCreateRequest r) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        return devices.create(farmId, r);
+    }
+
+    @PostMapping("/farms/{farmId}/devices/{id}/rotate-key")
+    public ApiKeyDto rotateKey(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        return devices.rotateKey(farmId, id);
+    }
+
+    @PostMapping("/farms/{farmId}/devices/{id}/attachments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AttachmentDto attach(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                @Valid @RequestBody AttachRequest r) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        return devices.attach(farmId, id, r);
+    }
+
+    @PostMapping("/farms/{farmId}/devices/{id}/retire")
+    public void retire(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        devices.retire(farmId, id);
+    }
+}

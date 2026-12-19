@@ -138,15 +138,32 @@ class ContractTest {
         assertTrue(client.contains("VITE_API_BASE_URL"), "base URL must come from VITE_API_BASE_URL");
     }
 
+    /** Every @RestController in the backend package, except the device-key ingest endpoint (Task 11), found by classpath scan. */
+    private static List<Class<?>> restControllers() throws ClassNotFoundException {
+        var scanner = new org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider(false);
+        scanner.addIncludeFilter(new org.springframework.core.type.filter.AnnotationTypeFilter(org.springframework.web.bind.annotation.RestController.class));
+        List<Class<?>> out = new ArrayList<>();
+        for (var bd : scanner.findCandidateComponents("com.bumi.agropastura")) {
+            Class<?> c = Class.forName(bd.getBeanClassName());
+            if (!c.getSimpleName().equals("IngestController")) out.add(c);
+        }
+        return out;
+    }
+
     @Test
-    void everyControllerRoute_isFarmScoped_andThereAreNoActuatorRoutes() {
-        for (Method m : com.bumi.agropastura.controller.ApiController.class.getDeclaredMethods()) {
-            String path = null;
-            if (m.getAnnotation(GetMapping.class) != null) path = m.getAnnotation(GetMapping.class).value()[0];
-            if (m.getAnnotation(PostMapping.class) != null) path = m.getAnnotation(PostMapping.class).value()[0];
-            if (path == null) continue;
-            assertTrue(path.equals("/farms") || path.startsWith("/farms/{farmId}/"), "not farm-scoped: " + path);
-            assertFalse(path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+    void everyControllerRoute_isFarmScoped_andThereAreNoActuatorRoutes() throws ClassNotFoundException {
+        List<Class<?>> controllers = restControllers();
+        assertTrue(controllers.contains(com.bumi.agropastura.controller.ApiController.class));
+        assertTrue(controllers.stream().anyMatch(c -> c.getSimpleName().equals("DeviceController")), "scan must cover DeviceController");
+        for (Class<?> cls : controllers) {
+            for (Method m : cls.getDeclaredMethods()) {
+                String path = null;
+                if (m.getAnnotation(GetMapping.class) != null) path = m.getAnnotation(GetMapping.class).value()[0];
+                if (m.getAnnotation(PostMapping.class) != null) path = m.getAnnotation(PostMapping.class).value()[0];
+                if (path == null) continue;
+                assertTrue(path.equals("/farms") || path.startsWith("/farms/{farmId}/"), "not farm-scoped: " + cls.getSimpleName() + " " + path);
+                assertFalse(path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+            }
         }
     }
 }
