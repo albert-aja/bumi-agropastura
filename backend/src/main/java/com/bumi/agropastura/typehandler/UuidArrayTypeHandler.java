@@ -1,9 +1,7 @@
-package com.bumi.agropastura.config;
+package com.bumi.agropastura.typehandler;
 
 import org.apache.ibatis.type.BaseTypeHandler;
 import org.apache.ibatis.type.JdbcType;
-import org.apache.ibatis.type.MappedJdbcTypes;
-import org.apache.ibatis.type.MappedTypes;
 
 import java.sql.Array;
 import java.sql.CallableStatement;
@@ -14,9 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Binds List&lt;UUID&gt; to Postgres uuid[]. Not auto-applied to fields; use via @TableField(typeHandler = ...). */
-@MappedTypes(List.class)
-@MappedJdbcTypes(value = JdbcType.ARRAY, includeNullJdbcType = true)
+/**
+ * Binds List&lt;UUID&gt; to Postgres uuid[]. Deliberately outside {@code mybatis-plus.type-handlers-package}
+ * ({@code com.bumi.agropastura.config}, scanned recursively): a scanned handler would be registered globally for
+ * {@code java.util.List} (inferred from the generic type). Only fields that name it explicitly use it:
+ * {@code @TableField(typeHandler = UuidArrayTypeHandler.class)} on an {@code autoResultMap = true} entity.
+ */
 public class UuidArrayTypeHandler extends BaseTypeHandler<List<UUID>> {
 
     @Override

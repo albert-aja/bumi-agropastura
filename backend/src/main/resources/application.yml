@@ -11,6 +11,12 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  task:
+    scheduling:
+      # JobWorker, NightlyScheduler and AggregationService each get a thread: a long aggregation catch-up must not
+      # block the other scheduled jobs (the default pool has one thread)
+      pool:
+        size: 3
 
 mybatis-plus:
   type-handlers-package: com.bumi.agropastura.config
@@ -31,3 +37,6 @@ bumi:
     max-cascade-days: 60
     # A job 'running' longer than this is assumed orphaned (worker died) and is reclaimed.
     lease: PT15M
+  aggregation:
+    # one scheduled aggregation run processes 72-hour chunks (one transaction each) until caught up or this is spent
+    time-budget: PT60S

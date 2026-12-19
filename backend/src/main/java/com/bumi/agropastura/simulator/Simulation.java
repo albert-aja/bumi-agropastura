@@ -39,7 +39,12 @@ public final class Simulation {
         return all;
     }
 
-    /** Applies silence/late, then numbers readings per device in (ts, channel) order. */
+    /**
+     * Applies silence/late, then sets seq to the reading's index among the device's readings with the same
+     * (channel, ts) - in practice always 0. seq is part of the ingest dedupe key (device, channel, ts, seq), so it must
+     * not be a running counter: a silence window would shift every later key, and a re-run of another scenario on the
+     * same devices and dates must hit the same keys (reported as duplicates, never stored twice).
+     */
     private static List<SimReading> finish(ScenarioSpec.DeviceSpec d, List<SimReading> raw, GenContext c) {
         List<GenContext.Window> silence = c.windows(d.serial(), "silence");
         List<GenContext.Window> late = c.windows(d.serial(), "late");
@@ -52,9 +57,10 @@ public final class Simulation {
         }
         kept.sort(Comparator.comparing(SimReading::ts).thenComparing(SimReading::channel));
         List<SimReading> out = new ArrayList<>(kept.size());
-        int seq = 0;
+        Map<String, Integer> next = new HashMap<>();
         for (SimReading r : kept) {
-            out.add(new SimReading(r.deviceSerial(), r.channel(), r.ts(), r.value(), r.unit(), seq++, r.deliverAt()));
+            int seq = next.merge(r.channel() + "|" + r.ts(), 1, Integer::sum) - 1;
+            out.add(new SimReading(r.deviceSerial(), r.channel(), r.ts(), r.value(), r.unit(), seq, r.deliverAt()));
         }
         return out;
     }

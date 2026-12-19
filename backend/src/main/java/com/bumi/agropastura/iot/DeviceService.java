@@ -88,6 +88,7 @@ public class DeviceService {
         if (open != null && !((Timestamp) open.get("lo")).before(from)) {
             throw new IllegalArgumentException("attachment start must be after the current attachment's start");
         }
+        requestReaggregation(farmId, deviceId, r, from);
         jdbc.update("update device_attachments set valid_during = tstzrange(lower(valid_during), ?) where device_id = ? and upper_inf(valid_during)",
                 from, deviceId);
         DeviceAttachment a = new DeviceAttachment();
@@ -112,6 +113,26 @@ public class DeviceService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * A move starting before {@code aggregation_state.last_hour_end} changes the attribution of already aggregated
+     * hours: record [from, last_hour_end) for every subject the device was attached to in that range and for the new
+     * subject; the next aggregation pass recomputes them (AggregationService (d)). The share lock waits for a running
+     * aggregation chunk, so its last_hour_end is the one this move is compared against.
+     */
+    private void requestReaggregation(UUID farmId, UUID deviceId, AttachRequest r, Timestamp from) {
+        Timestamp lastHourEnd = jdbc.queryForObject(
+                "select last_hour_end from aggregation_state where id = 1 for share", Timestamp.class);
+        if (lastHourEnd == null || !from.before(lastHourEnd)) return;
+        jdbc.update("""
+                insert into aggregation_requests (farm_id, subject_type, subject_id, from_ts, to_ts)
+                select distinct farm_id, target_type, target_id, ?::timestamptz, ?::timestamptz from device_attachments
+                where device_id = ? and valid_during && tstzrange(?, ?)""",
+                from, lastHourEnd, deviceId, from, lastHourEnd);
+        jdbc.update("""
+                insert into aggregation_requests (farm_id, subject_type, subject_id, from_ts, to_ts)
+                values (?, ?, ?, ?, ?)""", farmId, r.targetType(), r.targetId(), from, lastHourEnd);
+    }
 
     private Device inFarm(UUID farmId, UUID deviceId) {
         Device d = devices.selectById(deviceId);

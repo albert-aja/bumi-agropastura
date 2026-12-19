@@ -1,7 +1,7 @@
 package com.bumi.agropastura.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.bumi.agropastura.config.UuidArrayTypeHandler;
+import com.bumi.agropastura.typehandler.UuidArrayTypeHandler;
 import lombok.Data;
 
 import java.math.BigDecimal;

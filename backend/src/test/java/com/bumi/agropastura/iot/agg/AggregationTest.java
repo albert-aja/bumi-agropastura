@@ -3,11 +3,16 @@ package com.bumi.agropastura.iot.agg;
 import com.bumi.agropastura.entity.Device;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.entity.Organization;
+import com.bumi.agropastura.dto.IotDtos.AttachRequest;
 import com.bumi.agropastura.iot.DeviceKeys;
+import com.bumi.agropastura.iot.DeviceService;
 import com.bumi.agropastura.mapper.DeviceMapper;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.mapper.OrganizationMapper;
 import com.bumi.agropastura.platform.ModuleDescriptor;
+import com.bumi.agropastura.simulator.ScenarioLoader;
+import com.bumi.agropastura.simulator.SimReading;
+import com.bumi.agropastura.simulator.Simulation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -25,8 +30,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -73,6 +80,7 @@ class AggregationTest {
     @Autowired OrganizationMapper orgs;
     @Autowired FarmMapper farms;
     @Autowired DeviceMapper devices;
+    @Autowired DeviceService deviceService;
 
     Farm farm;
     UUID zoneA = UUID.randomUUID();
@@ -412,5 +420,221 @@ class AggregationTest {
         assertNull(feature(zoneA, "soil_moisture_mm", "hour", Instant.parse("2026-03-01T10:00:00Z")));
         assertEquals(OffsetDateTime.parse("2026-03-01T10:00:00Z").toInstant(), ((Timestamp) jdbc.queryForMap(
                 "select * from aggregation_state where id = 1").get("last_hour_end")).toInstant());
+    }
+
+    // ------------------------------------------------------------------ fix wave: battery interval, tenancy,
+    // back-dated attachments, chunked catch-up
+
+    /**
+     * Battery is reported hourly while the soil probe samples every 900 s: the channel's own interval_s (3600) sets
+     * the expected count, so the simulator's hourly battery readings make measured hour and day features.
+     */
+    @Test
+    void simulatedHourlyBattery_isMeasured() {
+        UUID dev = soilProbe("AGG-BATT");
+        attach(dev, zoneA, DAY_START, null);
+        List<SimReading> sim = Simulation.run(ScenarioLoader.load("sim/scenarios/normal_week.yaml"));
+        List<SimReading> battery = sim.stream().filter(r -> r.deviceSerial().equals("SIM-SP-CORN-01")
+                && r.channel().equals("battery_v") && !r.ts().isBefore(DAY_START) && r.ts().isBefore(DAY_END)).toList();
+        assertEquals(24, battery.size());
+        battery.forEach(r -> reading(dev, "battery_v", r.ts(), r.value(), RECEIVED));
+
+        aggregation.runOnce(NOW);
+
+        Map<String, Object> hour = feature(zoneA, "battery_v", "hour", DAY_START);
+        assertEquals("measured", hour.get("quality"));
+        assertEquals(1.0, d(hour.get("expected_count")));
+        assertEquals(1, hour.get("sample_count"));
+        Map<String, Object> day = feature(zoneA, "battery_v", "day", DAY_START);
+        assertEquals("measured", day.get("quality"));
+        assertEquals(24.0, d(day.get("expected_count")));
+        assertEquals(1.0, d(day.get("completeness")));
+        assertNotNull(day.get("min_value"));
+        // channels without interval_s keep the type's interval
+        assertEquals(96.0, d(feature(zoneA, "soil_moisture_mm", "day", DAY_START).get("expected_count")));
+    }
+
+    /** A current feature of another farm with the same subject id is neither found nor demoted. */
+    @Test
+    void currentFeatureLookup_isScopedByFarm() {
+        Organization org = new Organization(); org.setName("T2"); orgs.insert(org);
+        Farm other = new Farm(); other.setOrganizationId(org.getId()); other.setCode("F2"); other.setName("F2");
+        other.setTimezone("Asia/Jakarta"); farms.insert(other);
+        long foreign = jdbc.queryForObject("""
+                insert into telemetry_features (farm_id, subject_type, subject_id, channel, period_type, period_start,
+                    period_end, quality, mean_value, sample_count)
+                values (?, 'zone', ?, 'soil_moisture_mm', 'hour', ?, ?, 'measured', 999, 4) returning id""", Long.class,
+                other.getId(), zoneA, ts(DAY_START), ts(DAY_START.plusSeconds(3600)));
+        UUID dev = soilProbe("AGG-TENANT");
+        attach(dev, zoneA, DAY_START, null);
+        series(dev, DAY_START, DAY_END, i -> 100.0, RECEIVED);
+
+        aggregation.runOnce(NOW);
+
+        assertEquals(Boolean.TRUE, jdbc.queryForObject("select is_current from telemetry_features where id = ?",
+                Boolean.class, foreign));
+        Map<String, Object> own = jdbc.queryForMap("""
+                select * from telemetry_features where farm_id = ? and subject_id = ? and channel = 'soil_moisture_mm'
+                and period_type = 'hour' and period_start = ? and is_current""", farm.getId(), zoneA, ts(DAY_START));
+        assertEquals(1, own.get("revision"));
+        assertEquals(100.0, d(own.get("mean_value")));
+    }
+
+    private UUID line(String code) {
+        return jdbc.queryForObject("""
+                insert into irrigation_lines (farm_id, code, name, flow_rate_l_min) values (?, ?, ?, 100) returning id""",
+                UUID.class, farm.getId(), code, code);
+    }
+
+    private Map<String, Object> lineFeature(UUID line, String periodType, Instant start) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select * from telemetry_features where farm_id = ? and subject_type = 'irrigation_line'
+                and subject_id = ? and channel = 'soil_moisture_mm' and period_type = ? and period_start = ?
+                and is_current""", farm.getId(), line, periodType, ts(start));
+        assertTrue(rows.size() <= 1);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    /**
+     * Readings first, a pass, then the device is moved with a start in the already aggregated past: the move records
+     * re-aggregation requests for the old and the new subject, and the next pass moves the readings' contribution.
+     */
+    @Test
+    void backDatedMove_reaggregatesOldAndNewSubject() throws Exception {
+        UUID lineA = line("LA"), lineB = line("LB");
+        UUID dev = soilProbe("AGG-BACKDATE");
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'irrigation_line', ?, tstzrange(?, null))""", farm.getId(), dev, lineA, ts(DAY_START));
+        series(dev, DAY_START, DAY_END, i -> 100.0, RECEIVED);
+        aggregation.runOnce(NOW);
+        assertEquals(96, lineFeature(lineA, "day", DAY_START).get("sample_count"));
+        assertNull(lineFeature(lineB, "day", DAY_START));
+
+        Instant noonLocal = Instant.parse("2026-03-01T05:00:00Z");   // 12:00 Asia/Jakarta
+        deviceService.attach(farm.getId(), dev,
+                new AttachRequest("irrigation_line", lineB, null, noonLocal.atOffset(ZoneOffset.UTC)));
+        List<Map<String, Object>> requests = jdbc.queryForList(
+                "select * from aggregation_requests where farm_id = ? order by subject_id", farm.getId());
+        assertEquals(Set.of(lineA, lineB), Set.of(requests.get(0).get("subject_id"), requests.get(1).get("subject_id")));
+        assertEquals(2, requests.size());
+        requests.forEach(r -> {
+            assertEquals(noonLocal, ((Timestamp) r.get("from_ts")).toInstant());
+            assertEquals(DAY_END, ((Timestamp) r.get("to_ts")).toInstant());
+        });
+
+        aggregation.runOnce(NOW);
+
+        Map<String, Object> dayA = lineFeature(lineA, "day", DAY_START);
+        assertEquals(2, dayA.get("revision"));
+        assertEquals(48, dayA.get("sample_count"));
+        assertEquals(48.0, d(dayA.get("expected_count")));
+        assertEquals("measured", dayA.get("quality"));
+        Map<String, Object> dayB = lineFeature(lineB, "day", DAY_START);
+        assertEquals(1, dayB.get("revision"));
+        assertEquals(48, dayB.get("sample_count"));
+        assertEquals("measured", dayB.get("quality"));
+        // the hour after the move: no device on A any more (missing, empty device list), B has the readings
+        Map<String, Object> hourA = lineFeature(lineA, "hour", noonLocal);
+        assertEquals(2, hourA.get("revision"));
+        assertEquals("missing", hourA.get("quality"));
+        assertEquals(0, hourA.get("sample_count"));
+        assertNull(hourA.get("mean_value"));
+        assertEquals(0, ((Object[]) ((java.sql.Array) hourA.get("device_ids")).getArray()).length);
+        Map<String, Object> hourB = lineFeature(lineB, "hour", noonLocal);
+        assertEquals(100.0, d(hourB.get("mean_value")));
+        assertEquals("measured", hourB.get("quality"));
+        // the hour before the move is untouched
+        assertEquals(1, lineFeature(lineA, "hour", noonLocal.minusSeconds(3600)).get("revision"));
+        assertEquals(0, jdbc.queryForObject("select count(*) from aggregation_requests where farm_id = ?",
+                Integer.class, farm.getId()));
+        // nothing left to do: a further pass writes nothing for these lines
+        int before = jdbc.queryForObject("select count(*) from telemetry_features where subject_id in (?, ?)",
+                Integer.class, lineA, lineB);
+        aggregation.runOnce(NOW);
+        assertEquals(before, jdbc.queryForObject("select count(*) from telemetry_features where subject_id in (?, ?)",
+                Integer.class, lineA, lineB));
+    }
+
+    /** An attachment starting at or after last_hour_end needs no re-aggregation request. */
+    @Test
+    void forwardMove_recordsNoRequest() {
+        UUID lineA = line("LA"), lineB = line("LB");
+        UUID dev = soilProbe("AGG-FWD");
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'irrigation_line', ?, tstzrange(?, null))""", farm.getId(), dev, lineA, ts(DAY_START));
+        aggregation.runOnce(NOW);
+        deviceService.attach(farm.getId(), dev, new AttachRequest("irrigation_line", lineB, null,
+                DAY_END.atOffset(ZoneOffset.UTC)));
+        assertEquals(0, jdbc.queryForObject("select count(*) from aggregation_requests where farm_id = ?",
+                Integer.class, farm.getId()));
+    }
+
+    static final Instant CATCHUP_FROM = Instant.parse("2026-02-20T00:00:00Z");
+    static final Instant CATCHUP_NOW = Instant.parse("2026-03-01T00:00:00Z");   // 216 hours = 3 chunks of 72
+
+    @Test
+    void catchUp_isChunked_andReachesNow() {
+        UUID dev = soilProbe("AGG-CATCHUP");
+        attach(dev, zoneA, CATCHUP_FROM, null);
+        series(dev, CATCHUP_FROM, CATCHUP_FROM.plusSeconds(3600), i -> 100.0, RECEIVED);
+        jdbc.update("update aggregation_state set last_hour_end = ? where id = 1", ts(CATCHUP_FROM));
+
+        // a zero time budget stops after the first chunk: 72 hours, received watermark not yet moved
+        aggregation.runOnce(CATCHUP_NOW, Duration.ZERO);
+        Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
+        assertEquals(CATCHUP_FROM.plus(AggregationService.MAX_CHUNK), ((Timestamp) state.get("last_hour_end")).toInstant());
+        assertNull(state.get("last_received_at"));
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM));
+        assertNull(feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM.plus(AggregationService.MAX_CHUNK)));
+
+        aggregation.runOnce(CATCHUP_NOW);
+        state = jdbc.queryForMap("select * from aggregation_state where id = 1");
+        assertEquals(CATCHUP_NOW, ((Timestamp) state.get("last_hour_end")).toInstant());
+        assertEquals(RECEIVED, ((Timestamp) state.get("last_received_at")).toInstant());
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_NOW.minusSeconds(3600)));
+        assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
+    }
+
+    /**
+     * Each chunk commits on its own: a failure in chunk 2 (a broken config effective on a local date inside it)
+     * leaves chunk 1's features and last_hour_end committed. Committed fixtures are cleaned up as in
+     * {@link #scheduledPath_failedPass_isAtomic()}.
+     */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void catchUp_failureInChunk2_keepsChunk1Committed() {
+        UUID dev = soilProbe("AGG-CHUNK");
+        attach(dev, zoneA, CATCHUP_FROM, null);
+        series(dev, CATCHUP_FROM, CATCHUP_FROM.plusSeconds(3600), i -> 100.0, RECEIVED);
+        jdbc.update("update aggregation_state set last_hour_end = ? where id = 1", ts(CATCHUP_FROM));
+        UUID cfg = jdbc.queryForObject("""
+                insert into calc_config_versions (module, version, config, notes, effective_from)
+                values ('telemetry_aggregation', 9002, '{}'::jsonb, 'AggregationTest: broken in chunk 2', '2026-02-24')
+                returning id""", UUID.class);
+        try {
+            assertThrows(RuntimeException.class, () -> aggregation.runOnce(CATCHUP_NOW));
+            Instant chunk1End = CATCHUP_FROM.plus(AggregationService.MAX_CHUNK);
+            Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
+            assertEquals(chunk1End, ((Timestamp) state.get("last_hour_end")).toInstant());
+            assertNull(state.get("last_received_at"));
+            assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
+            assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End.minusSeconds(3600)));
+            assertNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End));
+        } finally {
+            new TransactionTemplate(txm).executeWithoutResult(s -> {
+                jdbc.execute("set local session_replication_role = replica");
+                jdbc.update("delete from calc_jobs where subject_id = ?", zoneA);
+                jdbc.update("delete from telemetry_features where subject_id = ?", zoneA);
+                jdbc.update("delete from telemetry_readings where device_id = ?", dev);
+                jdbc.update("delete from calc_config_versions where id = ?", cfg);
+                jdbc.update("delete from device_attachments where device_id = ?", dev);
+                jdbc.update("delete from devices where id = ?", dev);
+                jdbc.update("delete from farms where id = ?", farm.getId());
+                jdbc.update("delete from organizations where id = ?", farm.getOrganizationId());
+                jdbc.update("update aggregation_state set last_received_at = null, last_hour_end = null where id = 1");
+            });
+        }
     }
 }

@@ -198,4 +198,47 @@ class IotSchemaTest {
                   and config->>'max_batch' = '1000'""", Integer.class);
         assertEquals(1, n);
     }
+
+    @Test
+    void batteryChannel_hasHourlyInterval_onEveryType() {
+        List<Map<String, Object>> battery = typeVersions.selectList(null).stream()
+                .flatMap(v -> v.getChannels().stream()).filter(c -> "battery_v".equals(c.get("channel"))).toList();
+        assertEquals(3, battery.size());
+        // the simulator sends battery at this interval: seed and generator must agree
+        battery.forEach(c -> assertEquals(com.bumi.agropastura.simulator.generators.GenContext.BATTERY_INTERVAL_S,
+                ((Number) c.get("interval_s")).intValue()));
+    }
+
+    /** The backend is the sole writer of devices and attachments: only select policies exist for users. */
+    @Test
+    void devicesAndAttachments_haveNoUserWritePolicies() {
+        List<Map<String, Object>> policies = jdbc.queryForList("""
+                select tablename, cmd from pg_policies
+                where schemaname = 'public' and tablename in ('devices', 'device_attachments')""");
+        assertEquals(2, policies.size(), policies.toString());
+        policies.forEach(p -> assertEquals("SELECT", p.get("cmd"), p.toString()));
+    }
+
+    @Test
+    void currentFeatureIndex_isScopedByFarm() {
+        String def = jdbc.queryForObject("select indexdef from pg_indexes where indexname = 'uq_telemetry_features_current'",
+                String.class);
+        assertTrue(def.contains("(farm_id, subject_type, subject_id, channel, period_type, period_start)"), def);
+    }
+
+    @Test
+    void aggregationRequests_backendOnly() {
+        assertEquals(Boolean.TRUE, jdbc.queryForObject(
+                "select relrowsecurity from pg_class where relname = 'aggregation_requests'", Boolean.class));
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from pg_policies where tablename = 'aggregation_requests'", Integer.class));
+    }
+
+    @Autowired org.apache.ibatis.session.SqlSessionFactory sqlSessionFactory;
+
+    /** UuidArrayTypeHandler is used only where a field names it; no handler is registered for every java.util.List. */
+    @Test
+    void noGlobalListTypeHandler() {
+        assertNull(sqlSessionFactory.getConfiguration().getTypeHandlerRegistry().getTypeHandler(List.class));
+    }
 }

@@ -5,6 +5,7 @@ import com.bumi.agropastura.dto.ApiDtos.RunResultDto;
 import com.bumi.agropastura.entity.CalcJob;
 import com.bumi.agropastura.entity.WaterBalanceSnapshot;
 import com.bumi.agropastura.entity.Zone;
+import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.mapper.WaterBalanceSnapshotMapper;
 import com.bumi.agropastura.mapper.ZoneMapper;
 import com.bumi.agropastura.platform.ModuleRegistry;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -39,17 +41,19 @@ public class CascadeService {
 
     private final WaterBalanceSnapshotMapper snapshots;
     private final ZoneMapper zones;
+    private final FarmMapper farms;
     private final JobQueue queue;
     private final ModuleRegistry registry;
     private final AlertService alerts;
     private final Clock clock;
     private final int maxCascadeDays;
 
-    public CascadeService(WaterBalanceSnapshotMapper snapshots, ZoneMapper zones, JobQueue queue,
+    public CascadeService(WaterBalanceSnapshotMapper snapshots, ZoneMapper zones, FarmMapper farms, JobQueue queue,
                           ModuleRegistry registry, AlertService alerts, Clock clock,
                           @Value("${bumi.jobs.max-cascade-days:60}") int maxCascadeDays) {
         this.snapshots = snapshots;
         this.zones = zones;
+        this.farms = farms;
         this.queue = queue;
         this.registry = registry;
         this.alerts = alerts;
@@ -86,7 +90,9 @@ public class CascadeService {
             String message = "Late data from " + job.getOriginDate() + " needs recalculation beyond the "
                     + maxCascadeDays + "-day window; " + job.getModuleKey() + " results from " + decision.staleFrom()
                     + " onward were not recalculated and may be stale.";
-            alerts.raiseSystemAlert(zone, CAP_CODE, "WARNING", message, details, LocalDate.now(clock));
+            // alert dates are farm-local, like every other day in the system
+            LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone())));
+            alerts.raiseSystemAlert(zone, CAP_CODE, "WARNING", message, details, today);
             log.warn("cascade cap reached for zone {} origin {}: stale from {}", job.getSubjectId(),
                     job.getOriginDate(), decision.staleFrom());
         }

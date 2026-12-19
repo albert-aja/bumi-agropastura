@@ -83,6 +83,14 @@ class HttpIngestSinkTest {
     }
 
     @Test
+    void parse_ignoresUnknownResponseFields() {
+        IngestResultDto r = HttpIngestSink.parse(
+                "{\"accepted\":2,\"duplicates\":0,\"rejected\":[],\"batchId\":\"x\",\"serverTime\":\"2026-03-01T00:00:00Z\"}");
+        assertEquals(2, r.accepted());
+        assertEquals(0, r.duplicates());
+    }
+
+    @Test
     void serverError_isRetriedWithTheSameBatch() throws Exception {
         URI url = serve(503, 500, 200);
         IngestResultDto r = new HttpIngestSink(url, Duration.ZERO).send("SN-1", "bk_key", BATCH);

@@ -55,10 +55,20 @@ public class ZoneAttributeService {
                 .toList();
     }
 
-    /** Updates only latitude, longitude and elevation_m. */
+    /**
+     * Updates only the location fields present (non-null) in the request; omitted fields keep their stored value.
+     * Latitude and longitude come together or not at all; an empty request is rejected.
+     */
     public void updateLocation(UUID farmId, FarmLocationRequest r) {
-        farms.update(null, new LambdaUpdateWrapper<Farm>()
-                .set(Farm::getLatitude, r.latitude()).set(Farm::getLongitude, r.longitude())
-                .set(Farm::getElevationM, r.elevationM()).eq(Farm::getId, farmId));
+        if ((r.latitude() == null) != (r.longitude() == null)) {
+            throw new IllegalArgumentException("latitude and longitude must be given together");
+        }
+        if (r.latitude() == null && r.elevationM() == null) {
+            throw new IllegalArgumentException("no location field given");
+        }
+        LambdaUpdateWrapper<Farm> u = new LambdaUpdateWrapper<Farm>().eq(Farm::getId, farmId);
+        if (r.latitude() != null) u.set(Farm::getLatitude, r.latitude()).set(Farm::getLongitude, r.longitude());
+        if (r.elevationM() != null) u.set(Farm::getElevationM, r.elevationM());
+        farms.update(null, u);
     }
 }

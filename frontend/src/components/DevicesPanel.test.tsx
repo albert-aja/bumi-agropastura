@@ -33,4 +33,16 @@ describe('DevicesPanel', () => {
     expect(h).not.toMatch(/>0 V|>0</)
     expect(html(base)).toContain('3.7 V')
   })
+  it('shows only the target name when the attachment has no meter role', () => {
+    const h = html({ ...base, attachment: { ...base.attachment!, meterRole: null } })
+    expect(h).toContain('Zone A1')
+    expect(h).not.toContain('(null)')
+    expect(h).not.toContain('null')
+    expect(h).not.toContain('()')
+  })
+  it('shows the meter role when present', () => {
+    const h = html({ ...base, attachment: { ...base.attachment!, targetName: 'Line A', meterRole: 'line_meter' } })
+    expect(h).toContain('Line A')
+    expect(h).toContain('line_meter')
+  })
 })

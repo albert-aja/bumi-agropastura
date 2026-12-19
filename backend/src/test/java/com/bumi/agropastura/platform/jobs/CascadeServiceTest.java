@@ -67,6 +67,7 @@ class CascadeServiceTest {
     @Autowired JobWorker worker;
     @Autowired CalcJobMapper jobs;
     @Autowired ZoneMapper zones;
+    @Autowired com.bumi.agropastura.mapper.FarmMapper farms;
     @Autowired RunService runService;
     @Autowired InputService inputService;
     @Autowired FieldReadingMapper readings;
@@ -199,7 +200,7 @@ class CascadeServiceTest {
     @Test
     void cascade_isCappedAndAlertsOnce() {
         JobWorker capped = new JobWorker(jobs, zones, runService,
-                new CascadeService(snapshots, zones, queue, registry, alertService, clock, 2),
+                new CascadeService(snapshots, zones, farms, queue, registry, alertService, clock, 2),
                 clock, txm, false, Duration.ofMinutes(15));
 
         correctMarchFirstRainfall("5");
@@ -244,6 +245,25 @@ class CascadeServiceTest {
         assertEquals(3, third.get(0).getOccurrenceCount(), "the later cap did trip");
         assertEquals("2026-03-04", String.valueOf(third.get(0).getDetails().get("staleFrom")), "earliest stale day kept");
         assertEquals("2026-03-01", String.valueOf(third.get(0).getDetails().get("originDate")), "earliest origin kept");
+    }
+
+    /**
+     * The cap alert's dates are the farm-local date: at 2026-03-05T18:00Z it is already 2026-03-06 in Asia/Jakarta
+     * (UTC+7), while the UTC date is still 03-05.
+     */
+    @Test
+    void capAlert_usesFarmLocalDate() {
+        Clock lateUtcEvening = Clock.fixed(java.time.Instant.parse("2026-03-05T18:00:00Z"), java.time.ZoneOffset.UTC);
+        assertEquals("Asia/Jakarta", farms.selectById(FARM).getTimezone());
+        JobWorker capped = new JobWorker(jobs, zones, runService,
+                new CascadeService(snapshots, zones, farms, queue, registry, alertService, lateUtcEvening, 2),
+                clock, txm, false, Duration.ofMinutes(15));
+        correctMarchFirstRainfall("5");
+        drain(capped);
+        List<AnomalyAlert> live = liveCapAlerts();
+        assertEquals(1, live.size());
+        assertEquals(d(6), live.get(0).getFirstSeenDate());
+        assertEquals(d(6), live.get(0).getLastSeenDate());
     }
 
     private List<AnomalyAlert> liveCapAlerts() {

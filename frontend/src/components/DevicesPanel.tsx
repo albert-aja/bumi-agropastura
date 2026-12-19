@@ -33,7 +33,9 @@ export default function DevicesPanel({ devices, now }: { devices: Device[]; now:
           <tr key={d.id}>
             <td>{d.serial}</td>
             <td>{d.typeCode}</td>
-            <td>{d.attachment ? `${d.attachment.targetName} (${d.attachment.meterRole})` : '—'}</td>
+            <td>{d.attachment
+              ? d.attachment.meterRole ? `${d.attachment.targetName} (${d.attachment.meterRole})` : d.attachment.targetName
+              : '—'}</td>
             <td>{relativeTime(d.lastSeenAt, now)}</td>
             <td>{d.lastBatteryV != null && Number.isFinite(d.lastBatteryV) ? `${d.lastBatteryV} V` : '—'}</td>
             <td>

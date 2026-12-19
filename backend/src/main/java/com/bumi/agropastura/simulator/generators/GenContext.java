@@ -65,13 +65,16 @@ public final class GenContext {
         return new SplittableRandom(spec.seed() ^ (serial.hashCode() * 0x9E3779B97F4A7C15L));
     }
 
+    /** battery_v sample interval; must equal the channel's interval_s in the device-type seed (003_iot.sql). */
+    public static final int BATTERY_INTERVAL_S = 3600;
+
     /** Hourly battery readings: 4.2 V losing 0.002 V/h, loss multiplied by battery_drain magnitude inside windows. */
     public void battery(String serial, List<com.bumi.agropastura.simulator.SimReading> out) {
         List<Window> drain = windows(serial, "battery_drain");
         double v = 4.2;
-        int hours = spec.days() * 24;
+        int hours = spec.days() * 24 * 3600 / BATTERY_INTERVAL_S;
         for (int h = 0; h < hours; h++) {
-            Instant ts = start.plusSeconds(3600L * h);
+            Instant ts = start.plusSeconds((long) BATTERY_INTERVAL_S * h);
             out.add(new com.bumi.agropastura.simulator.SimReading(serial, "battery_v", ts, Math.max(0, v), "V", 0, ts));
             double mult = 1.0;
             for (Window w : drain) if (w.contains(ts)) mult = w.magnitude();

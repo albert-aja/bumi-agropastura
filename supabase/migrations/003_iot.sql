@@ -14,7 +14,8 @@ create table device_type_versions (
     id              uuid primary key default gen_random_uuid(),
     device_type_id  uuid not null references device_types(id),
     version         int  not null check (version > 0),
-    -- array of {"channel","unit","min","max","agg":[min,max,mean,sum,time_above],"threshold"?}
+    -- array of {"channel","unit","min","max","agg":[min,max,mean,sum,time_above],"threshold"?,"interval_s"?}
+    -- interval_s: optional per-channel sample interval (seconds); absent -> sample_interval_s of the version
     channels        jsonb not null check (jsonb_typeof(channels) = 'array'),
     sample_interval_s int not null check (sample_interval_s > 0),
     stale_after_min   int not null check (stale_after_min > 0),
@@ -110,10 +111,11 @@ create table telemetry_features (
     first_reading_id bigint,
     last_reading_id  bigint,
     created_at       timestamptz not null default now(),
-    unique (subject_type, subject_id, channel, period_type, period_start, revision)
+    unique (farm_id, subject_type, subject_id, channel, period_type, period_start, revision)
 );
+-- farm_id is part of the key: a subject id is only meaningful inside its farm
 create unique index uq_telemetry_features_current
-    on telemetry_features (subject_type, subject_id, channel, period_type, period_start) where is_current;
+    on telemetry_features (farm_id, subject_type, subject_id, channel, period_type, period_start) where is_current;
 
 create function telemetry_feature_guard() returns trigger language plpgsql as $$
 begin
@@ -139,8 +141,23 @@ create table aggregation_state (
 );
 insert into aggregation_state (id) values (1);
 
+-- re-aggregation requests: a back-dated attachment change (DeviceService.attach with from < last_hour_end) records
+-- [from_ts, to_ts) for the old and the new subject; the next aggregation pass recomputes those closed hours and
+-- local days (bounded slices per pass) and deletes the request once covered. Backend only.
+create table aggregation_requests (
+    id           bigserial primary key,
+    farm_id      uuid not null references farms(id),
+    subject_type text not null,
+    subject_id   uuid not null,
+    from_ts      timestamptz not null,
+    to_ts        timestamptz not null,
+    created_at   timestamptz not null default now(),
+    check (from_ts < to_ts)
+);
+
 -- =====================================================================
--- 6. RLS: members read; managers write devices/attachments; backend writes telemetry
+-- 6. RLS: members read; the backend is the sole writer of devices, attachments, telemetry and features
+--    (DeviceService checks farm ownership of the attachment target; a PostgREST write could not)
 -- =====================================================================
 alter table device_types          enable row level security;
 alter table device_type_versions  enable row level security;
@@ -149,20 +166,15 @@ alter table device_attachments    enable row level security;
 alter table telemetry_readings    enable row level security;
 alter table telemetry_features    enable row level security;
 alter table aggregation_state     enable row level security;
+alter table aggregation_requests  enable row level security;
 
 create policy dtype_read   on device_types         for select to authenticated using (true);
 create policy dtypev_read  on device_type_versions for select to authenticated using (true);
 create policy devices_sel  on devices              for select using (auth_has_farm_role(farm_id, 'field_operator'));
-create policy devices_ins  on devices              for insert with check (auth_has_farm_role(farm_id, 'manager'));
-create policy devices_upd  on devices              for update using (auth_has_farm_role(farm_id, 'manager'))
-                                                   with check (auth_has_farm_role(farm_id, 'manager'));
 create policy dattach_sel  on device_attachments   for select using (auth_has_farm_role(farm_id, 'field_operator'));
-create policy dattach_ins  on device_attachments   for insert with check (auth_has_farm_role(farm_id, 'manager'));
-create policy dattach_upd  on device_attachments   for update using (auth_has_farm_role(farm_id, 'manager'))
-                                                   with check (auth_has_farm_role(farm_id, 'manager'));
 create policy treadings_sel on telemetry_readings  for select using (auth_has_farm_role(farm_id, 'field_operator'));
 create policy tfeatures_sel on telemetry_features  for select using (auth_has_farm_role(farm_id, 'field_operator'));
--- no policies on aggregation_state: backend only
+-- no policies on aggregation_state / aggregation_requests: backend only
 
 -- =====================================================================
 -- 7. seeds: device types and aggregation config
@@ -178,7 +190,7 @@ select id, 1, '[
   {"channel":"rh_pct","unit":"%","min":0,"max":100,"agg":["min","max","mean"]},
   {"channel":"rain_mm","unit":"mm","min":0,"max":200,"agg":["sum"]},
   {"channel":"leaf_wetness_pct","unit":"%","min":0,"max":100,"agg":["mean","time_above"],"threshold":50},
-  {"channel":"battery_v","unit":"V","min":0,"max":15,"agg":["min"]}
+  {"channel":"battery_v","unit":"V","min":0,"max":15,"agg":["min"],"interval_s":3600}
 ]'::jsonb, 300, 30, '{"v_min":3.3,"v_max":4.2}'::jsonb
 from device_types where code = 'WEATHER_STATION';
 
@@ -186,7 +198,7 @@ insert into device_type_versions (device_type_id, version, channels, sample_inte
 select id, 1, '[
   {"channel":"soil_moisture_mm","unit":"mm","min":0,"max":500,"agg":["min","max","mean"]},
   {"channel":"soil_ec_ds_m","unit":"dS/m","min":0,"max":20,"agg":["mean"]},
-  {"channel":"battery_v","unit":"V","min":0,"max":15,"agg":["min"]}
+  {"channel":"battery_v","unit":"V","min":0,"max":15,"agg":["min"],"interval_s":3600}
 ]'::jsonb, 900, 60, '{"v_min":3.3,"v_max":4.2}'::jsonb
 from device_types where code = 'SOIL_PROBE';
 
@@ -195,7 +207,7 @@ select id, 1, '[
   {"channel":"flow_l_min","unit":"L/min","min":0,"max":5000,"agg":["mean","max"]},
   {"channel":"volume_l","unit":"L","min":0,"max":1000000,"agg":["sum"]},
   {"channel":"pressure_kpa","unit":"kPa","min":0,"max":1000,"agg":["mean","min","max"]},
-  {"channel":"battery_v","unit":"V","min":0,"max":15,"agg":["min"]}
+  {"channel":"battery_v","unit":"V","min":0,"max":15,"agg":["min"],"interval_s":3600}
 ]'::jsonb, 60, 15, '{"v_min":3.3,"v_max":4.2}'::jsonb
 from device_types where code = 'FLOW_METER';
 

@@ -141,6 +141,36 @@ class SimulationTest {
         assertEquals(250 * (1 - e.magnitude()), mean(pIn), 125 * 0.03);
     }
 
+    /**
+     * seq is part of the ingest dedupe key (device, channel, ts, seq): it must depend only on the reading itself, so
+     * that a silence window cannot shift later readings onto new keys and scenarios sharing devices and dates produce
+     * identical keys for identical readings (re-runs are reported as duplicates, never stored twice).
+     */
+    @Test
+    void seq_isIndexWithinSameChannelAndTs_notARunningCounter() {
+        for (String n : NAMES) {
+            List<SimReading> all = Simulation.run(load(n));
+            Map<String, List<SimReading>> byKey = all.stream().collect(Collectors.groupingBy(
+                    r -> r.deviceSerial() + "|" + r.channel() + "|" + r.ts(), LinkedHashMap::new, Collectors.toList()));
+            for (List<SimReading> same : byKey.values()) {
+                List<Integer> seqs = same.stream().map(SimReading::seq).sorted().toList();
+                List<Integer> expected = new ArrayList<>();
+                for (int i = 0; i < same.size(); i++) expected.add(i);
+                assertEquals(expected, seqs, n + " " + same.get(0));
+            }
+        }
+        // the same reading has the same key with and without an earlier silence window
+        Map<String, Integer> silent = keys(Simulation.run(load("sensor_silent")));
+        Map<String, Integer> normal = keys(Simulation.run(withoutEvents(load("sensor_silent"))));
+        silent.forEach((k, seq) -> assertEquals(normal.get(k), seq, k));
+    }
+
+    private static Map<String, Integer> keys(List<SimReading> all) {
+        Map<String, Integer> m = new HashMap<>();
+        for (SimReading r : all) m.put(r.deviceSerial() + "|" + r.channel() + "|" + r.ts() + "|" + r.value(), r.seq());
+        return m;
+    }
+
     @Test
     void silence_emitsNothingInWindow() {
         ScenarioSpec s = load("sensor_silent");

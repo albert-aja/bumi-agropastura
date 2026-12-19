@@ -252,13 +252,19 @@ is the only device.
 **Ingestion (one path for everything):**
 - `POST /api/v1/ingest` takes a batch of `{device_serial, channel, ts, value, unit, seq}`, authenticated by device key.
 - Idempotent on `(device, channel, ts, seq)`. Raw readings are append-only.
+- Response `{accepted, duplicates, rejected:[{index, reason}]}`. Accepted extensions (F1): a reading without `ts` is
+  rejected with reason `missing_timestamp` and **not stored** (ts is part of the idempotency key); a resent reading
+  that was stored as `missing` counts as a duplicate **and** is still listed in `rejected` with its reason, so the
+  sender sees the same verdict on every resend.
 - Each reading is validated against the type's range and unit. Out-of-range values are stored with quality `missing`
   and a reason, never dropped silently.
 - `source` is set from the device (`iot_sensor`, or `simulated` for the simulator); quality is `measured`, or
   `estimated` after gap-filling, which only the aggregation step may do and which is traced.
 - Aggregation jobs build the hourly and daily features the modules read (min, max, mean, sum, wet hours, door-open
   minutes), each with completeness (share of expected samples) and lineage to the raw rows. A daily feature below
-  `min_completeness` is `missing`.
+  `min_completeness` is `missing`. Expected samples use the channel's own `interval_s` when the device type defines
+  one (e.g. hourly `battery_v`), else the type's sampling interval. A back-dated attachment change re-aggregates the
+  already aggregated hours and days of both the old and the new subject.
 - An MQTT bridge (later) only translates MQTT messages into the same ingestion call.
 
 **Simulator (F1):**

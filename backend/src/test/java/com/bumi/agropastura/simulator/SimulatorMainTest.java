@@ -21,6 +21,7 @@ class SimulatorMainTest {
         final List<Sent> sent = new ArrayList<>();
         final List<Object> events;
         final boolean rejectFirst;
+        boolean duplicateAll;
 
         RecordingSink(List<Object> events, boolean rejectFirst) {
             this.events = events;
@@ -33,7 +34,8 @@ class SimulatorMainTest {
             events.add("send");
             List<Map<String, Object>> rejected = rejectFirst && sent.size() == 1
                     ? List.of(Map.of("index", 0, "reason", "null_value")) : List.of();
-            return new IngestResultDto(batch.size(), 0, rejected);
+            return duplicateAll ? new IngestResultDto(0, batch.size(), rejected)
+                    : new IngestResultDto(batch.size(), 0, rejected);
         }
     }
 
@@ -113,6 +115,23 @@ class SimulatorMainTest {
 
         int bad = SimulatorMain.exec(args, url -> new RecordingSink(new ArrayList<>(), true), nullOut());
         assertEquals(1, bad);
+    }
+
+    /** Duplicates mean the readings were already stored (e.g. a re-run without resetting the DB): warn, exit 3. */
+    @Test
+    void duplicates_printWarning_andExitThree() {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        PrintStream out = new PrintStream(buf, true, StandardCharsets.UTF_8);
+        String[] args = {"--scenario=sim/scenarios/normal_week.yaml", "--mode=fast"};
+        int code = SimulatorMain.exec(args, url -> {
+            RecordingSink s = new RecordingSink(new ArrayList<>(), false);
+            s.duplicateAll = true;
+            return s;
+        }, out);
+        assertEquals(3, code);
+        String text = buf.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("warning:"), text);
+        assertTrue(text.contains("scratch-db.sh"), text);
     }
 
     @Test

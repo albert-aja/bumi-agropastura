@@ -140,7 +140,8 @@ export interface Attachment {
   targetType: string
   targetId: string
   targetName: string
-  meterRole: string
+  /** null for zone/pump attachments without a meter role */
+  meterRole: string | null
   from: string
 }
 

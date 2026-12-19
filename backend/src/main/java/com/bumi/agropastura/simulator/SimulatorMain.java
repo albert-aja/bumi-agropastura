@@ -21,7 +21,10 @@ import java.util.function.Function;
  * </pre>
  * {@code --scenario} is a file path or a classpath resource; with {@code --replay} the readings come from the CSV
  * (see {@link CsvReplay}) and only the scenario's device keys are used. Exit code: 0 all accepted, 1 something was
- * rejected (including readings stored as missing), 2 usage error or the endpoint failed.
+ * rejected (including readings stored as missing), 2 usage error or the endpoint failed, 3 some readings were
+ * duplicates (already stored: scenarios share devices and dates, so re-running one without resetting the scratch DB
+ * with {@code bash scripts/scratch-db.sh} sends keys that exist; a retry after a lost response also counts). 3 takes
+ * precedence over 1.
  */
 public final class SimulatorMain {
     static final int MAX_BATCH = 500;
@@ -71,6 +74,11 @@ public final class SimulatorMain {
             Summary s = run(spec, readings, sinks.apply(url), mode, realtimePacer(), out);
             out.printf("done: %d batches, accepted: %d, duplicates: %d, rejected: %d%n",
                     s.batches(), s.accepted(), s.duplicates(), s.rejected());
+            if (s.duplicates() > 0) {
+                out.printf("warning: %d readings were duplicates (already stored, not changed). Scenarios share devices"
+                        + " and dates; reset the scratch DB with: bash scripts/scratch-db.sh%n", s.duplicates());
+                return 3;
+            }
             return s.rejected() > 0 ? 1 : 0;
         } catch (IllegalArgumentException e) {
             return usage(out, e.getMessage());

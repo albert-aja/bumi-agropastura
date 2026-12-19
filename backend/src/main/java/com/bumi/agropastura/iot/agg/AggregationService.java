@@ -42,6 +42,20 @@ import java.util.*;
  * <p>First pass ({@code last_hour_end} null): starts at the earliest finite attachment lower bound, else the earliest
  * reading, truncated to the hour. Open periods (hour not ended, local day not ended at the current hour boundary) are
  * never written; they are picked up by (a)/(c) once closed.
+ *
+ * <p>Catch-up is chunked: one chunk covers at most {@link #MAX_CHUNK} past {@code last_hour_end} and commits in its own
+ * transaction, advancing {@code last_hour_end}. The late-data scan (b) and the {@code last_received_at} watermark run
+ * only in the chunk that reaches the current hour, so readings received meanwhile are rescanned once caught up (the
+ * {@link #OVERLAP} rule is unchanged). {@link #runOnce(Instant)} loops chunks until caught up or {@code time-budget}
+ * is spent, so a long backlog never holds one huge transaction or the scheduler thread for long.
+ *
+ * <p>(d) Re-aggregation requests ({@code aggregation_requests}, recorded by a back-dated attachment change): each chunk
+ * recomputes up to {@link #MAX_CHUNK} of requested closed hours (and the closed local days touching them) for the
+ * request's subject, advancing or deleting the request in the same transaction. A channel that has a current feature
+ * but no attached device any more gets a new {@code missing} revision with no devices.
+ *
+ * <p>Expected sample count per channel uses the channel's own {@code interval_s} when the device type defines one,
+ * else the type's {@code sample_interval_s}.
  */
 @Slf4j
 @Service
@@ -51,6 +65,8 @@ public class AggregationService {
     private static final Duration HOUR = Duration.ofHours(1);
     /** Rescan window below last_received_at; must exceed the ingest transaction timeout (30 s). */
     static final Duration OVERLAP = Duration.ofMinutes(2);
+    /** Largest span of hours (past last_hour_end, and of requested re-aggregation) handled in one transaction. */
+    static final Duration MAX_CHUNK = Duration.ofHours(72);
 
     private final JdbcTemplate jdbc;
     private final TelemetryFeatureMapper features;
@@ -61,10 +77,12 @@ public class AggregationService {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final boolean enabled;
+    private final Duration timeBudget;
 
     public AggregationService(JdbcTemplate jdbc, TelemetryFeatureMapper features, DeviceTypeVersionMapper typeVersions,
                               ModuleRegistry registry, JobQueue queue, ConfigResolver configs, Clock clock,
-                              PlatformTransactionManager txm, @Value("${bumi.jobs.enabled:true}") boolean enabled) {
+                              PlatformTransactionManager txm, @Value("${bumi.jobs.enabled:true}") boolean enabled,
+                              @Value("${bumi.aggregation.time-budget:PT60S}") Duration timeBudget) {
         this.jdbc = jdbc;
         this.features = features;
         this.typeVersions = typeVersions;
@@ -75,6 +93,7 @@ public class AggregationService {
         // explicit template, not @Transactional: scheduled() -> runOnce() are self-calls that bypass the proxy
         this.tx = new TransactionTemplate(txm);
         this.enabled = enabled;
+        this.timeBudget = timeBudget;
     }
 
     /** One subject and period to (re)aggregate; {@code localDate} is the farm-local date of the period start. */
@@ -82,6 +101,9 @@ public class AggregationService {
                   LocalDate localDate) {}
 
     private record Attachment(UUID deviceId, UUID typeVersionId, double overlapSeconds) {}
+
+    /** One chunk's outcome; {@code more}: not caught up yet, or re-aggregation requests remain. */
+    private record Chunk(int written, boolean more) {}
 
     @Scheduled(fixedDelayString = "PT5M")
     public void scheduled() {
@@ -93,18 +115,34 @@ public class AggregationService {
         return runOnce(clock.instant());
     }
 
+    /** Chunks until caught up (and no requests remain) or the configured time budget is spent. */
+    public int runOnce(Instant now) {
+        return runOnce(now, timeBudget);
+    }
+
     /**
-     * One pass in one transaction: the watermark row lock, every demote + insert, enqueued jobs and the watermark
-     * update commit together or not at all.
+     * Runs chunks, each in its own transaction (the watermark row lock, every demote + insert, enqueued jobs and the
+     * watermark update of a chunk commit together or not at all), until caught up or {@code budget} is spent; at least
+     * one chunk always runs. A failing chunk throws; chunks before it stay committed.
      *
      * @return number of feature rows written
      */
-    public int runOnce(Instant now) {
-        Integer written = tx.execute(status -> pass(now));
-        return written == null ? 0 : written;
+    public int runOnce(Instant now, Duration budget) {
+        long deadline = System.nanoTime() + budget.toNanos();
+        int written = 0;
+        while (true) {
+            Chunk c = tx.execute(status -> pass(now));
+            if (c == null) return written;
+            written += c.written();
+            if (!c.more()) return written;
+            if (System.nanoTime() - deadline >= 0) {
+                log.info("aggregation: time budget {} spent, not caught up yet; continuing next pass", budget);
+                return written;
+            }
+        }
     }
 
-    private int pass(Instant now) {
+    private Chunk pass(Instant now) {
         // row lock serialises concurrent passes (several backend instances)
         Map<String, Object> state = jdbc.queryForMap(
                 "select last_received_at, last_hour_end from aggregation_state where id = 1 for update");
@@ -117,14 +155,19 @@ public class AggregationService {
         });
 
         Instant from = lastHourEnd != null ? lastHourEnd : firstStart(hourEnd);
+        Instant chunkEnd = from.plus(MAX_CHUNK).isBefore(hourEnd) ? from.plus(MAX_CHUNK) : hourEnd;
+        boolean caughtUp = !chunkEnd.isBefore(hourEnd);
         Set<Target> targets = new LinkedHashSet<>();
-        if (from.isBefore(hourEnd)) {
-            closedHours(from, hourEnd, zones, targets);                              // (a)
+        if (from.isBefore(chunkEnd)) {
+            closedHours(from, chunkEnd, zones, targets);                             // (a)
         }
-        Instant maxReceived = lateData(lastReceived, hourEnd, zones, targets);      // (b)
-        if (from.isBefore(hourEnd)) {
-            closedDays(from, hourEnd, zones, targets);                               // (c)
+        Instant maxReceived = caughtUp ? lateData(lastReceived, hourEnd, zones, targets) : null;   // (b)
+        if (from.isBefore(chunkEnd)) {
+            closedDays(from, chunkEnd, zones, targets);                              // (c)
         }
+        Set<Target> requested = new HashSet<>();
+        boolean moreRequests = requests(hourEnd, zones, requested);                 // (d)
+        targets.addAll(requested);
 
         Map<LocalDate, Double> minCompleteness = new HashMap<>();
         Map<UUID, DeviceTypeVersion> versions = new HashMap<>();
@@ -132,16 +175,64 @@ public class AggregationService {
         for (Target t : targets) {
             double minC = minCompleteness.computeIfAbsent(t.localDate(), d -> ((Number) configs.resolve(CONFIG, d)
                     .getConfig().get("min_completeness")).doubleValue());
-            written += aggregate(t, minC, versions);
+            written += aggregate(t, minC, versions, requested.contains(t));
         }
 
-        Instant newHourEnd = lastHourEnd != null && lastHourEnd.isAfter(hourEnd) ? lastHourEnd : hourEnd;
+        Instant newHourEnd = lastHourEnd != null && lastHourEnd.isAfter(chunkEnd) ? lastHourEnd : chunkEnd;
         Instant newReceived = maxReceived == null ? lastReceived
                 : lastReceived != null && lastReceived.isAfter(maxReceived) ? lastReceived : maxReceived;
         jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
                 Timestamp.from(newHourEnd), newReceived == null ? null : Timestamp.from(newReceived));
-        if (written > 0) log.info("aggregation: {} targets, {} features written", targets.size(), written);
-        return written;
+        if (written > 0) {
+            log.info("aggregation: hours up to {}, {} targets, {} features written", newHourEnd, targets.size(), written);
+        }
+        return new Chunk(written, !caughtUp || moreRequests);
+    }
+
+    /**
+     * (d) Consumes up to {@link #MAX_CHUNK} of requested hours (oldest request first): every closed hour of the slice
+     * and every closed local day touching it, for the request's subject. A fully covered request is deleted, a partly
+     * covered one advanced to the end of the slice.
+     *
+     * @return true when requests remain after this chunk
+     */
+    private boolean requests(Instant hourEnd, Map<UUID, ZoneId> zones, Set<Target> out) {
+        long budgetHours = MAX_CHUNK.toHours();
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select id, farm_id, subject_type, subject_id, from_ts, to_ts from aggregation_requests
+                order by id limit 100 for update""");
+        int done = 0;
+        for (Map<String, Object> r : rows) {
+            if (budgetHours <= 0) break;
+            long id = ((Number) r.get("id")).longValue();
+            UUID farm = (UUID) r.get("farm_id");
+            ZoneId zone = zones.get(farm);
+            Instant from = instant(r.get("from_ts")).truncatedTo(ChronoUnit.HOURS);
+            Instant to = instant(r.get("to_ts"));
+            if (to.isAfter(hourEnd)) to = hourEnd;   // open hours are handled by (a) once closed
+            Instant sliceEnd = from.plus(Duration.ofHours(budgetHours));
+            if (!sliceEnd.isBefore(to)) sliceEnd = to;
+            String type = (String) r.get("subject_type");
+            UUID subject = (UUID) r.get("subject_id");
+            for (Instant h = from; h.isBefore(sliceEnd); h = h.plus(HOUR)) {
+                out.add(new Target(farm, type, subject, "hour", h, h.plus(HOUR), h.atZone(zone).toLocalDate()));
+                budgetHours--;
+            }
+            if (from.isBefore(sliceEnd)) {
+                LocalDate last = sliceEnd.minusNanos(1).atZone(zone).toLocalDate();
+                for (LocalDate d = from.atZone(zone).toLocalDate(); !d.isAfter(last); d = d.plusDays(1)) {
+                    Instant ds = d.atStartOfDay(zone).toInstant(), de = d.plusDays(1).atStartOfDay(zone).toInstant();
+                    if (!de.isAfter(hourEnd)) out.add(new Target(farm, type, subject, "day", ds, de, d));
+                }
+            }
+            if (sliceEnd.isBefore(to)) {
+                jdbc.update("update aggregation_requests set from_ts = ? where id = ?", Timestamp.from(sliceEnd), id);
+            } else {
+                jdbc.update("delete from aggregation_requests where id = ?", id);
+                done++;
+            }
+        }
+        return rows.size() > done || rows.size() == 100;
     }
 
     private Instant firstStart(Instant hourEnd) {
@@ -226,7 +317,8 @@ public class AggregationService {
     }
 
     /** Computes every channel of one subject and period; returns the number of feature rows written. */
-    private int aggregate(Target t, double minCompleteness, Map<UUID, DeviceTypeVersion> versions) {
+    private int aggregate(Target t, double minCompleteness, Map<UUID, DeviceTypeVersion> versions,
+                          boolean reattributed) {
         Timestamp start = Timestamp.from(t.start()), end = Timestamp.from(t.end());
         List<Attachment> atts = jdbc.query("""
                 select a.device_id, d.device_type_version_id,
@@ -240,7 +332,12 @@ public class AggregationService {
                 (rs, i) -> new Attachment(rs.getObject("device_id", UUID.class),
                         rs.getObject("device_type_version_id", UUID.class), rs.getDouble("overlap_s")),
                 end, end, start, start, t.farmId(), t.subjectType(), t.subjectId(), start, end);
-        if (atts.isEmpty()) return 0;
+        // after a back-dated move a channel may have a current feature but no attached device any more
+        List<String> orphaned = reattributed ? jdbc.queryForList("""
+                select channel from telemetry_features where farm_id = ? and subject_type = ? and subject_id = ?
+                and period_type = ? and period_start = ? and is_current order by channel""", String.class,
+                t.farmId(), t.subjectType(), t.subjectId(), t.periodType(), start) : List.of();
+        if (atts.isEmpty() && orphaned.isEmpty()) return 0;
 
         // channel -> spec (first attached device type defining it), expected samples, contributing devices
         Map<String, ChannelSpec> specs = new LinkedHashMap<>();
@@ -251,8 +348,9 @@ public class AggregationService {
             if (v == null || v.getChannels() == null) continue;
             for (Map<String, Object> ch : v.getChannels()) {
                 String name = String.valueOf(ch.get("channel"));
-                specs.putIfAbsent(name, spec(ch, v.getSampleIntervalS()));
-                expected.merge(name, Math.max(0, a.overlapSeconds()) / v.getSampleIntervalS(), Double::sum);
+                int interval = intervalS(ch, v.getSampleIntervalS());
+                specs.putIfAbsent(name, spec(ch, interval));
+                expected.merge(name, Math.max(0, a.overlapSeconds()) / interval, Double::sum);
                 devices.computeIfAbsent(name, k -> new TreeSet<>()).add(a.deviceId());
             }
         }
@@ -280,7 +378,21 @@ public class AggregationService {
                 if ("day".equals(t.periodType())) enqueueConsumers(t, spec.channel());
             }
         }
+        for (String channel : orphaned) {
+            if (specs.containsKey(channel)) continue;
+            ChannelSpec none = new ChannelSpec(channel, null, Set.of(), null, 1);
+            FeatureValues fv = FeatureMath.compute(List.of(), none, 0, minCompleteness);   // missing, nothing expected
+            if (write(row(t, channel, fv, List.of(), List.of()))) {
+                written++;
+                if ("day".equals(t.periodType())) enqueueConsumers(t, channel);
+            }
+        }
         return written;
+    }
+
+    /** The channel's own {@code interval_s} (e.g. hourly battery on a 900 s probe), else the type's interval. */
+    static int intervalS(Map<String, Object> ch, int typeIntervalS) {
+        return ch.get("interval_s") instanceof Number n && n.intValue() > 0 ? n.intValue() : typeIntervalS;
     }
 
     @SuppressWarnings("unchecked")
@@ -324,6 +436,7 @@ public class AggregationService {
     /** Appends {@code row} as the new current revision unless the current row already has the same values. */
     private boolean write(TelemetryFeature row) {
         TelemetryFeature cur = features.selectOne(new LambdaQueryWrapper<TelemetryFeature>()
+                .eq(TelemetryFeature::getFarmId, row.getFarmId())
                 .eq(TelemetryFeature::getSubjectType, row.getSubjectType())
                 .eq(TelemetryFeature::getSubjectId, row.getSubjectId())
                 .eq(TelemetryFeature::getChannel, row.getChannel())

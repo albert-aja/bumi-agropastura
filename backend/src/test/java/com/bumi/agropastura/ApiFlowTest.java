@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -463,5 +464,29 @@ class ApiFlowTest {
                 .content("{\"latitude\":-6.9,\"longitude\":107.6,\"elevationM\":700}")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/farms").with(as(owner)))
                 .andExpect(jsonPath("$[?(@.id=='" + farm.getId() + "')].latitude").value(-6.9));
+    }
+
+    @Test
+    void farmLocation_updatesOnlyGivenFields_andNeedsLatLngTogether() throws Exception {
+        mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"latitude\":-6.9,\"longitude\":107.6,\"elevationM\":700}")).andExpect(status().isOk());
+        // elevation only: latitude/longitude keep their values
+        mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"elevationM\":750}")).andExpect(status().isOk());
+        Map<String, Object> f = jdbc.queryForMap("select latitude, longitude, elevation_m from farms where id = ?", farm.getId());
+        assertEquals(0, new java.math.BigDecimal("-6.9").compareTo((java.math.BigDecimal) f.get("latitude")));
+        assertEquals(0, new java.math.BigDecimal("107.6").compareTo((java.math.BigDecimal) f.get("longitude")));
+        assertEquals(0, new java.math.BigDecimal("750").compareTo((java.math.BigDecimal) f.get("elevation_m")));
+        // lat/lng only: elevation kept
+        mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"latitude\":-7.0,\"longitude\":107.5}")).andExpect(status().isOk());
+        f = jdbc.queryForMap("select latitude, elevation_m from farms where id = ?", farm.getId());
+        assertEquals(0, new java.math.BigDecimal("-7.0").compareTo((java.math.BigDecimal) f.get("latitude")));
+        assertEquals(0, new java.math.BigDecimal("750").compareTo((java.math.BigDecimal) f.get("elevation_m")));
+        // one coordinate alone, or nothing at all: 400
+        mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"latitude\":-7.1}")).andExpect(status().isBadRequest());
+        mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{}")).andExpect(status().isBadRequest());
     }
 }
