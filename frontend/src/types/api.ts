@@ -135,3 +135,23 @@ export interface ReadingRequest {
   soilMoistureSource: Source | null
   soilMoistureQuality: Quality | null
 }
+
+export interface Attachment {
+  targetType: string
+  targetId: string
+  targetName: string
+  meterRole: string
+  from: string
+}
+
+export interface Device {
+  id: string
+  serial: string
+  name: string
+  typeCode: string
+  status: string
+  simulated: boolean
+  attachment: Attachment | null
+  lastSeenAt: string | null
+  lastBatteryV: number | null
+}

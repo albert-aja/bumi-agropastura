@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import type { Alert, Farm, ReadingRequest, RunResult, Snapshot, ZoneSummary } from '../types/api'
+import type { Alert, Device, Farm, ReadingRequest, RunResult, Snapshot, ZoneSummary } from '../types/api'
 
 // Must point at the backend's /api/v1 (CORS allows http://localhost:5173 by default).
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
@@ -39,6 +39,7 @@ const post = <T,>(path: string, body?: unknown, headers?: Record<string, string>
 export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  devices: (farmId: string) => request<Device[]>(`/farms/${farmId}/devices`),
   zoneSnapshots: (farmId: string, zoneId: string) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),
   alerts: (farmId: string, zoneId?: string, includeResolved = false) => {

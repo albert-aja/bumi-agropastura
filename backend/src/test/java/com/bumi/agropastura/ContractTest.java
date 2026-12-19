@@ -66,6 +66,8 @@ class ContractTest {
         pairs.put("ReadingRequest", ApiDtos.ReadingRequest.class);
         pairs.put("TraceEntry", TraceEntry.class);
         pairs.put("TraceStepV2", com.bumi.agropastura.engine.trace.TraceStep.class);
+        pairs.put("Device", com.bumi.agropastura.dto.IotDtos.DeviceDto.class);
+        pairs.put("Attachment", com.bumi.agropastura.dto.IotDtos.AttachmentDto.class);
         pairs.put("TraceValue", com.bumi.agropastura.engine.trace.TraceValue.class);
         pairs.forEach((name, cls) -> assertEquals(javaFields(cls), tsFields(ts, name), "field mismatch: " + name + " vs " + cls.getSimpleName()));
     }
@@ -119,12 +121,14 @@ class ContractTest {
     }
 
     @Test
-    void frontendRoutes_existInTheController() throws IOException {
+    void frontendRoutes_existInTheController() throws IOException, ClassNotFoundException {
         String client = read(TS_CLIENT);
         Set<String> backend = new TreeSet<>();
-        for (Method m : com.bumi.agropastura.controller.ApiController.class.getDeclaredMethods()) {
-            if (m.getAnnotation(GetMapping.class) != null) backend.add("GET " + norm("/api/v1" + m.getAnnotation(GetMapping.class).value()[0]));
-            if (m.getAnnotation(PostMapping.class) != null) backend.add("POST " + norm("/api/v1" + m.getAnnotation(PostMapping.class).value()[0]));
+        for (Class<?> cls : restControllers()) {
+            for (Method m : cls.getDeclaredMethods()) {
+                if (m.getAnnotation(GetMapping.class) != null) backend.add("GET " + norm("/api/v1" + m.getAnnotation(GetMapping.class).value()[0]));
+                if (m.getAnnotation(PostMapping.class) != null) backend.add("POST " + norm("/api/v1" + m.getAnnotation(PostMapping.class).value()[0]));
+            }
         }
         // request<T>(`/path`)  => GET ; post<T>(`/path`...) => POST ; request<T>(..., { method: 'POST' })
         Set<String> used = new TreeSet<>();

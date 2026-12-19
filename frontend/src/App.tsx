@@ -5,11 +5,12 @@ import { supabase } from './lib/supabase'
 import { atLeast } from './lib/roles'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
 import AlertsPanel from './components/AlertsPanel'
+import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
 import Login from './components/Login'
 import TraceViewer from './components/TraceViewer'
 import ZoneList from './components/ZoneList'
-import type { Alert, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
+import type { Alert, Device, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
 
@@ -37,6 +38,9 @@ function Workspace({ email }: { email: string }) {
   const [lastRun, setLastRun] = useState<RunResult | null>(null)
   const [alertKey, setAlertKey] = useState(0)
   const [err, setErr] = useState('')
+  const [view, setView] = useState<'Zones' | 'Devices'>('Zones')
+  const [devices, setDevices] = useState<Record<string, Device[]>>({})
+  const [now, setNow] = useState(() => new Date())
 
   const roleOf = useCallback((farmId: string) => farms.find((f) => f.id === farmId)?.role, [farms])
   const canAct = useCallback((farmId: string) => atLeast(roleOf(farmId), 'supervisor'), [roleOf])
@@ -58,6 +62,13 @@ function Workspace({ email }: { email: string }) {
     } catch (e) { fail(e) }
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
+
+  useEffect(() => {
+    if (view !== 'Devices' || farms.length === 0) return
+    setNow(new Date())
+    void Promise.all(farms.map(async (f) => [f.id, await api.devices(f.id)] as const))
+      .then((es) => setDevices(Object.fromEntries(es))).catch(fail)
+  }, [view, farms])
 
   const zone = zones.find((z) => z.id === zoneId) ?? null
 
@@ -89,8 +100,24 @@ function Workspace({ email }: { email: string }) {
     <>
       <header>
         <h1>Bumi Agropastura — advisory water balance</h1>
+        <span className="tabs" style={{ margin: 0, border: 0 }}>
+          {(['Zones', 'Devices'] as const).map((v) => (
+            <button key={v} className={v === view ? 'on' : ''} style={{ color: '#fff' }} onClick={() => setView(v)}>{v}</button>
+          ))}
+        </span>
         <span>{email} · <a href="#" style={{ color: '#cfe5cf' }} onClick={(e) => { e.preventDefault(); void supabase.auth.signOut() }}>sign out</a></span>
       </header>
+      {view === 'Devices' ? (
+        <section className="right">
+          {err && <div className="error">{err}</div>}
+          {farms.map((f) => (
+            <div key={f.id}>
+              <h2>{f.name} — devices</h2>
+              <DevicesPanel devices={devices[f.id] ?? []} now={now} />
+            </div>
+          ))}
+        </section>
+      ) : (
       <div className="split">
         <aside className="left">
           {/* primary: what needs a human now; secondary: the zone overview below it */}
@@ -152,6 +179,7 @@ function Workspace({ email }: { email: string }) {
           )}
         </section>
       </div>
+      )}
     </>
   )
 }
