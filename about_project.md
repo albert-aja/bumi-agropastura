@@ -221,6 +221,29 @@
   - Added `KmlCodecTest` (geometries, holes, `ExtendedData`/`SchemaData`, XXE rejection, round-trip), `GeoPackageCodecTest` (`GPKG` app_id header, non-SQLite rejection, custom UTM `32748` detection, round-trip), and `ShapefileCodecTest` (synthetic `.shp`/`.dbf`/`.prj` mixed geometries + CW shell/CCW hole, `.prj` EPSG/UTM detection, Zip-Slip/zip-bomb/missing-`.shp` rejection).
   - Extended `ImportFileParserTest` (`.gpkg`/`.kml`/`.zip` detection + `.shp` guidance), `GisSchemaTest` (`newFarm_autoSeedsDefaultSpatialLayers`), and `GisApiTest` (end-to-end MockMvc upload/commit/revert for `.gpkg`, `.kml`, and UTM `32748` `.zip` verifying canonical `EPSG:4326` reprojection plus `?format=gpkg` and `?format=kml` export round-trips).
 
+### 2.13 Geospatial Intelligence — Phase 2 Interactive Farm Map UI (`MapLibre GL JS` & EN/ID i18n)
+- **Open-Source Web Mapping (`frontend/package.json`, `frontend/src/components/map/`):**
+  - Installed `maplibre-gl@^4.7.1`, dynamically imported inside `FarmMapView.tsx` so Vite code-splits MapLibre into its own chunk (`802 kB` raw / `218 kB` gzip) and Vitest stays fast in `node` environment.
+  - Supports 3 zero-cost open-source basemaps (`OSM`, `OpenTopoMap`, `Blank` canvas) with zero ArcGIS/paid API key dependencies and zero external glyph URL requirement.
+  - **JWT-scoped `transformRequest`:** attaches `Authorization: Bearer <token>` strictly when `url.startsWith(API_BASE)` so tokens never leak to public basemap tile hosts.
+- **Bilingual i18n Module (`frontend/src/i18n/`):**
+  - Added `en.ts`, `id.ts`, and `index.ts` covering header navigation, all GIS layer names/groups, basemaps, search, inspector, measure/draw tools, asset categories, and Import Wizard copy with 100% EN/ID key parity.
+  - `defaultLocaleForRole` defaults `field_operator` to Bahasa Indonesia (`id`) and supervisory/management roles to English (`en`), persisted in `localStorage` (`bumi.locale`) and toggled via compact `EN | ID` switch in `App.tsx`.
+- **Typed GIS Client & Contract Compliance (`frontend/src/api/client.ts`, `frontend/src/types/api.ts`):**
+  - Added `gisSummary`, `gisLayers`, `gisHierarchy`, `gisAssets`, `gisCreateAsset`, `gisFeatures`, `gisFeatureHistory`, `gisAddFeatureVersion`, `gisSyncZoneArea`, `gisMeasure`, `gisSearch`, `gisImports`, `gisUploadImport` (`postMultipart`), `gisCommitImport` (`Idempotency-Key`), `gisRevertImport`, `gisExport` (`downloadBlob`), and `gisTileUrl`.
+  - Audited against `GisController.java` and Java DTOs by `ContractTest` (4/4 passing).
+- **Interactive Map Components (`frontend/src/components/map/`):**
+  - `mapGeometry.ts`: pure TS helpers (`buildMapStyle`, `layerStyleProps`, `parseCoordSearch`, `buildDraftGeometry`, `buildDraftFeatureCollection`, Haversine `estimateDistanceM`, spherical `estimateAreaM2`, locale-aware `formatArea`/`formatDistance`/`formatCoords`).
+  - `MapLayerPanel.tsx`: basemap switcher, grouped MVT layers with visibility toggles, opacity sliders, color swatch legends, feature count badges, and asset category filter (15 categories).
+  - `MapSearchBar.tsx`: code/name text search and `lat, lon` point-in-polygon coordinate search with fly-to navigation.
+  - `FeatureInspector.tsx`: displays UTM metrics (`calcSrid`, area/ha, perimeter, length, centroid, `sourceSrid`, `sourceType`), clickable version history with map preview, Flora zone water-balance card with **"View Flora water balance"** link to `TraceViewer`, area discrepancy warning + `manager+` **"Sync zone area"** action, and `manager+` **"Edit geometry"** action.
+  - `MeasureDrawToolbar.tsx`: distance/area measurement with live client preview and PostGIS UTM verification (`gisMeasure`), plus `manager+` Point/LineString/Polygon creation (`gisCreateAsset`) and geometry version editing (`gisAddFeatureVersion`).
+  - `ImportWizardModal.tsx`: 3-step staged import UI (`.geojson`, `.json`, `.csv`, `.gpkg`, `.kml`, `.zip`) with validation summary, issues list, feature preview table, attribute mapping, idempotent commit (`crypto.randomUUID()`), import history table, and append-only revert for `manager+`.
+  - `FarmMapView.tsx`: integrates toolbar (farm selector, UTM badge, mode switcher, Fit Farm, Import, Export `geojson`/`csv`/`gpkg`/`kml`), collapsible layer panel, MVT vector layers with dynamic visibility/opacity/category filters, highlight & draft GeoJSON overlays, `NavigationControl`, metric `ScaleControl`, and pointer coordinate/zoom HUD.
+- **Verification & Tests:**
+  - Added `frontend/src/i18n/i18n.test.ts` (3 tests: EN/ID parity, interpolation, role default), `mapGeometry.test.ts` (5 tests: coord parser, draft auto-close, geodesic estimates, zero-ArcGIS styles, formatters), and `MapPanels.test.tsx` (4 SSR tests: `MapLayerPanel`, `FeatureInspector` RBAC, `MeasureDrawToolbar`, `ImportWizardModal`).
+  - Vitest: 27/27 pass; `tsc -b && vite build`: exit 0; Backend `ContractTest`: 4/4 pass.
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -259,8 +282,8 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
   - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions`, FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
-### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P2 – P6)
-- [ ] **GIS Phase 2 — Interactive Farm Map UI (`MapLibre GL JS`):** Add `Map` tab to `frontend/src/App.tsx` with `maplibre-gl`, MVT layer rendering, grouped layer toggle panel + opacity/legend, feature inspector drawer (UTM area/perimeter, history, Flora `TraceViewer` link), geographic/coord search, measure tool, `terra-draw` polygon/line/point editing (`manager+`), Import Wizard modal, and EN/ID i18n keys. Decide mobile path (PWA vs companion Flutter `maplibre` app).
+### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P3 – P6)
+- [ ] **GIS Mobile Path Decision:** Confirm field mobile mapping strategy (offline-capable PWA vs companion Flutter `maplibre` app) before implementing offline tile packs.
 - [ ] **GIS Phase 3 — Irrigation & Flora Spatial Integration (`006_gis_hydraulics.sql`):** Map `water_sources`, `hydraulic_nodes`, and explicit `hydraulic_edges` (decoupled from geometric proximity); link existing `pumps`/`manifolds`/`irrigation_lines`/`zones`; add Flora spatial water-balance choropleth API & UI (planned vs actual vs effective vs deficit); align with `water_balance@2` (F2).
 - [ ] **GIS Phase 4 — Terrain & Environmental Intelligence:** Ingest Copernicus GLO-30 DEM via async Python raster worker (GDAL/`rasterio`), persist `terrain_datasets` + `zone_terrain_stats` (min/max/mean elevation, slope, aspect, TWI, runoff class), and serve COG tiles via TiTiler.
 - [ ] **GIS Phase 5 — Satellite & Remote Sensing Intelligence:** Integrate Copernicus Sentinel-2 L2A STAC pipeline with cloud masking (SCL band), NDVI/NDWI/EVI zonal stats (`missing` quality when cloudy — never conflated with crop stress), historical comparison slider, and advisory `f_cover` suggestions for `zone_attribute_versions`.

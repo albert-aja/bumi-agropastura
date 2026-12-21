@@ -1,8 +1,31 @@
 import { supabase } from '../lib/supabase'
-import type { Alert, Device, Farm, ReadingRequest, RunResult, Snapshot, ZoneSummary } from '../types/api'
+import type {
+  Alert,
+  Device,
+  Farm,
+  FeatureVersion,
+  FeatureVersionCreateRequest,
+  GeoJsonFeatureCollection,
+  GisSummary,
+  HierarchyNode,
+  ImportCommitRequest,
+  ImportSummary,
+  MeasureRequest,
+  MeasureResult,
+  ReadingRequest,
+  RunResult,
+  Snapshot,
+  SpatialAsset,
+  SpatialAssetCreateRequest,
+  SpatialLayer,
+  SpatialSearchResult,
+  ZoneAreaSyncResult,
+  ZoneSummary,
+} from '../types/api'
 
 // Must point at the backend's /api/v1 (CORS allows http://localhost:5173 by default).
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
+export const API_BASE = BASE
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -10,9 +33,22 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function getAccessToken(): Promise<string | null> {
   const { data } = await supabase.auth.getSession()
-  const token = data.session?.access_token
+  return data.session?.access_token ?? null
+}
+
+async function readErrorMessage(res: Response): Promise<string> {
+  let msg = res.statusText
+  try {
+    const body = await res.json()
+    msg = body.detail || body.message || msg
+  } catch { /* keep statusText */ }
+  return msg
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = await getAccessToken()
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {
@@ -21,19 +57,35 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...(init.headers ?? {}),
     },
   })
-  if (!res.ok) {
-    let msg = res.statusText
-    try {
-      const body = await res.json()
-      msg = body.detail || body.message || msg
-    } catch { /* keep statusText */ }
-    throw new ApiError(res.status, msg)
-  }
+  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res))
   return res.json() as Promise<T>
 }
 
 const post = <T,>(path: string, body?: unknown, headers?: Record<string, string>) =>
   request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body), headers })
+
+async function postMultipart<T>(path: string, formData: FormData): Promise<T> {
+  const token = await getAccessToken()
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: formData,
+  })
+  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res))
+  return res.json() as Promise<T>
+}
+
+async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: string | null }> {
+  const token = await getAccessToken()
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'GET',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  })
+  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res))
+  const disp = res.headers.get('Content-Disposition') ?? ''
+  const match = disp.match(/filename="([^"]+)"/)
+  return { blob: await res.blob(), fileName: match?.[1] ?? null }
+}
 
 /** Every farm-scoped call carries the farm in the URL; the backend re-checks role and ownership of each id. */
 export const api = {
@@ -53,4 +105,61 @@ export const api = {
     post<RunResult>(`/farms/${farmId}/runs`, { zoneId, date }, { 'Idempotency-Key': idempotencyKey }),
   acknowledge: (farmId: string, id: string) => post<Alert>(`/farms/${farmId}/alerts/${id}/acknowledge`),
   resolve: (farmId: string, id: string) => post<Alert>(`/farms/${farmId}/alerts/${id}/resolve`),
+
+  // GIS Phase 1 & 2
+  gisSummary: (farmId: string) => request<GisSummary>(`/farms/${farmId}/gis/summary`),
+  gisLayers: (farmId: string) => request<SpatialLayer[]>(`/farms/${farmId}/gis/layers`),
+  gisHierarchy: (farmId: string) => request<HierarchyNode[]>(`/farms/${farmId}/gis/hierarchy`),
+  gisAssets: (farmId: string, category?: string, status?: string) => {
+    const q = new URLSearchParams()
+    if (category) q.set('category', category)
+    if (status) q.set('status', status)
+    return request<SpatialAsset[]>(`/farms/${farmId}/gis/assets?${q}`)
+  },
+  gisCreateAsset: (farmId: string, body: SpatialAssetCreateRequest) =>
+    post<SpatialAsset>(`/farms/${farmId}/gis/assets`, body),
+  gisFeatures: (farmId: string, opts: { subjectType?: string; bbox?: string; asOf?: string; simplifyTolerance?: number } = {}) => {
+    const q = new URLSearchParams()
+    if (opts.subjectType) q.set('subjectType', opts.subjectType)
+    if (opts.bbox) q.set('bbox', opts.bbox)
+    if (opts.asOf) q.set('asOf', opts.asOf)
+    if (opts.simplifyTolerance !== undefined) q.set('simplifyTolerance', String(opts.simplifyTolerance))
+    return request<GeoJsonFeatureCollection>(`/farms/${farmId}/gis/features?${q}`)
+  },
+  gisFeatureHistory: (farmId: string, subjectType: string, subjectId: string) =>
+    request<FeatureVersion[]>(`/farms/${farmId}/gis/features/${subjectType}/${subjectId}/history`),
+  gisAddFeatureVersion: (farmId: string, subjectType: string, subjectId: string, body: FeatureVersionCreateRequest) =>
+    post<FeatureVersion>(`/farms/${farmId}/gis/features/${subjectType}/${subjectId}/versions`, body),
+  gisSyncZoneArea: (farmId: string, zoneId: string) =>
+    post<ZoneAreaSyncResult>(`/farms/${farmId}/gis/zones/${zoneId}/sync-area`),
+  gisMeasure: (farmId: string, body: MeasureRequest) =>
+    post<MeasureResult>(`/farms/${farmId}/gis/measure`, body),
+  gisSearch: (farmId: string, opts: { q?: string; lat?: number; lon?: number; limit?: number }) => {
+    const q = new URLSearchParams()
+    if (opts.q) q.set('q', opts.q)
+    if (opts.lat !== undefined) q.set('lat', String(opts.lat))
+    if (opts.lon !== undefined) q.set('lon', String(opts.lon))
+    if (opts.limit !== undefined) q.set('limit', String(opts.limit))
+    return request<SpatialSearchResult[]>(`/farms/${farmId}/gis/search?${q}`)
+  },
+  gisImports: (farmId: string) => request<ImportSummary[]>(`/farms/${farmId}/gis/imports`),
+  gisUploadImport: (farmId: string, file: File, targetType: string, sourceSrid?: number) => {
+    const q = new URLSearchParams({ targetType })
+    if (sourceSrid !== undefined) q.set('sourceSrid', String(sourceSrid))
+    const form = new FormData()
+    form.append('file', file)
+    return postMultipart<ImportSummary>(`/farms/${farmId}/gis/imports?${q}`, form)
+  },
+  gisCommitImport: (farmId: string, importId: string, idempotencyKey: string, body: ImportCommitRequest) =>
+    post<ImportSummary>(`/farms/${farmId}/gis/imports/${importId}/commit`, body, { 'Idempotency-Key': idempotencyKey }),
+  gisRevertImport: (farmId: string, importId: string) =>
+    post<ImportSummary>(`/farms/${farmId}/gis/imports/${importId}/revert`),
+  gisExport: (farmId: string, format: 'geojson' | 'csv' | 'gpkg' | 'kml', subjectType?: string, asOf?: string) => {
+    const q = new URLSearchParams({ format })
+    if (subjectType) q.set('subjectType', subjectType)
+    if (asOf) q.set('asOf', asOf)
+    return downloadBlob(`/farms/${farmId}/gis/export?${q}`)
+  },
+  gisTileUrl: (farmId: string, layerCode: string, rev: number) =>
+    `${BASE}/farms/${farmId}/gis/tiles/${layerCode}/{z}/{x}/{y}.mvt?v=${rev}`,
 }

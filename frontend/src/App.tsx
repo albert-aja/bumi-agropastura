@@ -3,16 +3,19 @@ import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
 import { supabase } from './lib/supabase'
 import { atLeast } from './lib/roles'
+import { defaultLocaleForRole, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
 import AlertsPanel from './components/AlertsPanel'
 import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
+import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
 import TraceViewer from './components/TraceViewer'
 import ZoneList from './components/ZoneList'
 import type { Alert, Device, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
+type View = 'Zones' | 'Devices' | 'Map'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -38,9 +41,17 @@ function Workspace({ email }: { email: string }) {
   const [lastRun, setLastRun] = useState<RunResult | null>(null)
   const [alertKey, setAlertKey] = useState(0)
   const [err, setErr] = useState('')
-  const [view, setView] = useState<'Zones' | 'Devices'>('Zones')
+  const [view, setView] = useState<View>('Zones')
+  const [locale, setLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
+  const [localeSeeded, setLocaleSeeded] = useState(() => loadStoredLocale() !== null)
   const [devices, setDevices] = useState<Record<string, Device[]>>({})
   const [now, setNow] = useState(() => new Date())
+
+  const changeLocale = (next: Locale) => {
+    setLocale(next)
+    setLocaleSeeded(true)
+    saveStoredLocale(next)
+  }
 
   const roleOf = useCallback((farmId: string) => farms.find((f) => f.id === farmId)?.role, [farms])
   const canAct = useCallback((farmId: string) => atLeast(roleOf(farmId), 'supervisor'), [roleOf])
@@ -51,6 +62,10 @@ function Workspace({ email }: { email: string }) {
     try {
       const fs = await api.farms()
       setFarms(fs)
+      if (!localeSeeded && fs.length > 0) {
+        setLocale(defaultLocaleForRole(fs[0].role))
+        setLocaleSeeded(true)
+      }
       const perFarm = await Promise.all(fs.map(async (f) => ({
         zones: await api.zones(f.id),
         alerts: await api.alerts(f.id),
@@ -99,15 +114,43 @@ function Workspace({ email }: { email: string }) {
   return (
     <>
       <header>
-        <h1>Bumi Agropastura — advisory water balance</h1>
+        <h1>{t(locale, 'nav.title')}</h1>
         <span className="tabs" style={{ margin: 0, border: 0 }}>
-          {(['Zones', 'Devices'] as const).map((v) => (
-            <button key={v} className={v === view ? 'on' : ''} style={{ color: '#fff' }} onClick={() => setView(v)}>{v}</button>
-          ))}
+          {(['Zones', 'Map', 'Devices'] as View[]).map((v) => {
+            const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : 'nav.devices'
+            return (
+              <button key={v} className={v === view ? 'on' : ''} style={{ color: '#fff' }} onClick={() => setView(v)}>
+                {t(locale, labelKey)}
+              </button>
+            )
+          })}
         </span>
-        <span>{email} · <a href="#" style={{ color: '#cfe5cf' }} onClick={(e) => { e.preventDefault(); void supabase.auth.signOut() }}>sign out</a></span>
+        <span className="header-right">
+          <span className="lang-toggle" role="group" aria-label={t(locale, 'nav.langToggle')}>
+            {(['en', 'id'] as Locale[]).map((l) => (
+              <button
+                key={l}
+                type="button"
+                className={locale === l ? 'on' : ''}
+                onClick={() => changeLocale(l)}
+              >
+                {l.toUpperCase()}
+              </button>
+            ))}
+          </span>
+          <span>{email} · <a href="#" style={{ color: '#cfe5cf' }} onClick={(e) => { e.preventDefault(); void supabase.auth.signOut() }}>{t(locale, 'nav.signOut')}</a></span>
+        </span>
       </header>
-      {view === 'Devices' ? (
+      {view === 'Map' ? (
+        <FarmMapView
+          farms={farms}
+          zones={zones}
+          locale={locale}
+          roleOf={roleOf}
+          onOpenZoneFlora={(zId) => { setZoneId(zId); setTab('Snapshots'); setView('Zones') }}
+          onZoneAreaSynced={() => void loadAll()}
+        />
+      ) : view === 'Devices' ? (
         <section className="right">
           {err && <div className="error">{err}</div>}
           {farms.map((f) => (

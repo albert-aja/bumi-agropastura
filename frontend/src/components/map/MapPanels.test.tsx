@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest'
+import { renderToString } from 'react-dom/server'
+import type { FeatureVersion, SpatialLayer, ZoneSummary } from '../../types/api'
+import FeatureInspector from './FeatureInspector'
+import ImportWizardModal from './ImportWizardModal'
+import MapLayerPanel from './MapLayerPanel'
+import MeasureDrawToolbar from './MeasureDrawToolbar'
+
+const noop = () => {}
+
+const layers: SpatialLayer[] = [
+  {
+    id: 'l1', farmId: 'f1', code: 'farms', nameKey: 'gis.layer.farms',
+    layerGroup: 'boundary', sourceKind: 'mvt_vector', styleJson: {},
+    zOrder: 10, defaultVisible: true, minZoom: 0, maxZoom: 22,
+  },
+  {
+    id: 'l2', farmId: 'f1', code: 'zones', nameKey: 'gis.layer.zones',
+    layerGroup: 'agronomy', sourceKind: 'mvt_vector', styleJson: {},
+    zOrder: 30, defaultVisible: true, minZoom: 0, maxZoom: 22,
+  },
+]
+
+const zoneSummary: ZoneSummary = {
+  id: 'z1', farmId: 'f1', farmName: 'Alpha', code: 'Z-CORN-01', name: 'Corn Plot',
+  areaM2: 1000, soilCode: 'LOAM', fieldCapacityMm: 100, wiltingPointMm: 50, cropCode: 'CORN', stage: 'vegetative',
+  latestSnapshotId: 's1', latestSnapshotDate: '2026-03-01', latestClosingMm: 88, latestWaterStatus: 'OK', openAlertCount: 1,
+}
+
+const featureHistory: FeatureVersion[] = [
+  {
+    id: 'v2', farmId: 'f1', subjectType: 'zone', subjectId: 'z1', version: 2, current: true,
+    validDuring: '[2026-03-01,)', geometry: { type: 'Polygon', coordinates: [[[107.6, -6.9], [107.61, -6.9], [107.61, -6.91], [107.6, -6.9]]] },
+    geomType: 'Polygon', sourceSrid: 4326, calcSrid: 32748, areaM2: 1200, perimeterM: 140, lengthM: null,
+    centroidLon: 107.606, centroidLat: -6.915, sourceType: 'manual_draw', importId: null,
+    changeReason: 'GPS update', createdBy: 'u1', createdAt: '2026-03-01T00:00:00Z', areaDiscrepancyPct: 20,
+  },
+]
+
+describe('GIS Phase 2 UI Panels', () => {
+  it('MapLayerPanel renders localized EN/ID groups, legend swatches, and basemap options', () => {
+    const enHtml = renderToString(
+      <MapLayerPanel
+        locale="en"
+        layers={layers}
+        visibility={{ farms: true, zones: true }}
+        opacity={{ farms: 1, zones: 0.8 }}
+        basemap="osm"
+        featureCounts={{ farm: 1, zone: 3 }}
+        assetCategory=""
+        onToggleLayer={noop}
+        onOpacityChange={noop}
+        onBasemapChange={noop}
+        onAssetCategoryChange={noop}
+      />,
+    )
+    expect(enHtml).toContain('Agricultural zones')
+    expect(enHtml).toContain('OSM')
+    expect(enHtml).toContain('legend-swatch')
+
+    const idHtml = renderToString(
+      <MapLayerPanel
+        locale="id"
+        layers={layers}
+        visibility={{ farms: true, zones: true }}
+        opacity={{ farms: 1, zones: 0.8 }}
+        basemap="topo"
+        featureCounts={{ farm: 1, zone: 3 }}
+        assetCategory=""
+        onToggleLayer={noop}
+        onOpacityChange={noop}
+        onBasemapChange={noop}
+        onAssetCategoryChange={noop}
+      />,
+    )
+    expect(idHtml).toContain('Zona pertanian')
+    expect(idHtml).toContain('Peta dasar')
+  })
+
+  it('FeatureInspector gates Sync Zone Area and Edit Geometry to managers and shows Flora link', () => {
+    const mgr = renderToString(
+      <FeatureInspector
+        locale="en"
+        selected={{ subjectType: 'zone', subjectId: 'z1', code: 'Z-CORN-01', name: 'Corn Plot' }}
+        history={featureHistory}
+        loading={false}
+        zoneSummary={zoneSummary}
+        canManage={true}
+        syncingArea={false}
+        previewVersionId={null}
+        onClose={noop}
+        onOpenFlora={noop}
+        onSyncZoneArea={noop}
+        onEditGeometry={noop}
+        onPreviewVersion={noop}
+      />,
+    )
+    expect(mgr).toContain('EPSG:32748')
+    expect(mgr).toContain('20.0%')
+    expect(mgr).toContain('Sync zone area')
+    expect(mgr).toContain('Edit geometry')
+    expect(mgr).toContain('View Flora water balance')
+
+    const op = renderToString(
+      <FeatureInspector
+        locale="id"
+        selected={{ subjectType: 'zone', subjectId: 'z1', code: 'Z-CORN-01', name: 'Corn Plot' }}
+        history={featureHistory}
+        loading={false}
+        zoneSummary={zoneSummary}
+        canManage={false}
+        syncingArea={false}
+        previewVersionId={null}
+        onClose={noop}
+        onOpenFlora={noop}
+        onSyncZoneArea={noop}
+        onEditGeometry={noop}
+        onPreviewVersion={noop}
+      />,
+    )
+    expect(op).toContain('Lihat neraca air Flora')
+    expect(op).not.toContain('Sinkronkan luas zona')
+    expect(op).not.toContain('Ubah geometri')
+  })
+
+  it('MeasureDrawToolbar shows PostGIS verified result and gates draw save controls', () => {
+    const html = renderToString(
+      <MeasureDrawToolbar
+        locale="en"
+        mode="measure-area"
+        vertices={[[107.6, -6.9], [107.61, -6.9], [107.61, -6.91]]}
+        canManage={false}
+        measuring={false}
+        measureResult={{ geomType: 'Polygon', calcSrid: 32748, method: 'utm', areaM2: 1000, areaHa: 0.1, perimeterM: 130, lengthM: null }}
+        drawGeomType="Polygon"
+        drawTarget="new_asset"
+        editTargetLabel={null}
+        assetCode=""
+        assetName=""
+        assetCategory="warehouse"
+        changeReason=""
+        saving={false}
+        error=""
+        notice=""
+        onUndo={noop}
+        onClear={noop}
+        onRunPostGisMeasure={noop}
+        onChangeGeomType={noop}
+        onChangeDrawTarget={noop}
+        onAssetCodeChange={noop}
+        onAssetNameChange={noop}
+        onAssetCategoryChange={noop}
+        onChangeReasonChange={noop}
+        onSave={noop}
+        onCancel={noop}
+      />,
+    )
+    expect(html).toContain('PostGIS verified')
+    expect(html).toContain('EPSG:32748')
+    expect(html).not.toContain('Save asset')
+  })
+
+  it('ImportWizardModal renders empty when closed and localized form when open', () => {
+    const closed = renderToString(
+      <ImportWizardModal locale="en" farmId="f1" canManage={true} open={false} onClose={noop} onCommittedOrReverted={noop} />,
+    )
+    expect(closed).toBe('')
+
+    const openedId = renderToString(
+      <ImportWizardModal locale="id" farmId="f1" canManage={true} open={true} onClose={noop} onCommittedOrReverted={noop} />,
+    )
+    expect(openedId).toContain('Impor data spasial')
+    expect(openedId).toContain('.gpkg')
+    expect(openedId).toContain('.zip')
+  })
+})

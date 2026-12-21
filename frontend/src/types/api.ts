@@ -288,3 +288,58 @@ export interface ImportSummary {
   createdAt: string
   previewFeatures: Json[]
 }
+
+// ------------------------------------------------------------------ GIS Phase 2 (GeoJSON & Requests)
+
+export interface GeoJsonGeometry {
+  type: string
+  coordinates: unknown
+}
+
+export interface GeoJsonFeature {
+  type: 'Feature'
+  id?: string
+  geometry: GeoJsonGeometry | null
+  properties: Json
+}
+
+export interface GeoJsonFeatureCollection {
+  type: 'FeatureCollection'
+  features: GeoJsonFeature[]
+}
+
+export interface FeatureVersionCreateRequest {
+  geometry: GeoJsonGeometry
+  sourceSrid?: number
+  sourceType?: string
+  changeReason?: string
+}
+
+export interface SpatialAssetCreateRequest {
+  hierarchyNodeId?: string | null
+  assetCategory: string
+  code: string
+  name: string
+  linkedTable?: string | null
+  linkedId?: string | null
+  attributes?: Json
+  status?: string
+  geometry?: GeoJsonGeometry | null
+  sourceSrid?: number
+  sourceType?: string
+}
+
+export interface MeasureRequest {
+  geometry: GeoJsonGeometry
+  sourceSrid?: number
+}
+
+export interface ImportCommitRequest {
+  codeField?: string
+  nameField?: string
+  categoryField?: string
+  linkExistingByCode: boolean
+  updateExistingGeometry: boolean
+  defaultCategory?: string
+  changeReason?: string
+}
