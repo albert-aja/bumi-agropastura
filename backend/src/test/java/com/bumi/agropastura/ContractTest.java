@@ -69,6 +69,16 @@ class ContractTest {
         pairs.put("Device", com.bumi.agropastura.dto.IotDtos.DeviceDto.class);
         pairs.put("Attachment", com.bumi.agropastura.dto.IotDtos.AttachmentDto.class);
         pairs.put("TraceValue", com.bumi.agropastura.engine.trace.TraceValue.class);
+        pairs.put("GisSummary", com.bumi.agropastura.gis.dto.GisDtos.GisSummaryDto.class);
+        pairs.put("HierarchyNode", com.bumi.agropastura.gis.dto.GisDtos.HierarchyNodeDto.class);
+        pairs.put("SpatialAsset", com.bumi.agropastura.gis.dto.GisDtos.SpatialAssetDto.class);
+        pairs.put("FeatureVersion", com.bumi.agropastura.gis.dto.GisDtos.FeatureVersionDto.class);
+        pairs.put("ZoneAreaSyncResult", com.bumi.agropastura.gis.dto.GisDtos.ZoneAreaSyncResultDto.class);
+        pairs.put("SpatialLayer", com.bumi.agropastura.gis.dto.GisDtos.SpatialLayerDto.class);
+        pairs.put("MeasureResult", com.bumi.agropastura.gis.dto.GisDtos.MeasureResultDto.class);
+        pairs.put("SpatialSearchResult", com.bumi.agropastura.gis.dto.GisDtos.SpatialSearchResultDto.class);
+        pairs.put("ImportValidationIssue", com.bumi.agropastura.gis.dto.GisDtos.ImportValidationIssueDto.class);
+        pairs.put("ImportSummary", com.bumi.agropastura.gis.dto.GisDtos.ImportSummaryDto.class);
         pairs.forEach((name, cls) -> assertEquals(javaFields(cls), tsFields(ts, name), "field mismatch: " + name + " vs " + cls.getSimpleName()));
     }
 

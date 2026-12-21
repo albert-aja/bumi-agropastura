@@ -45,7 +45,7 @@ public class ApiController {
         return guard.accessibleFarms(user).stream()
                 .map(f -> new FarmDto(f.getId(), f.getOrganizationId(), f.getCode(), f.getName(), f.getTimezone(),
                         guard.effectiveRole(user, f.getId()).map(Role::db).orElse("field_operator"),
-                        f.getLatitude(), f.getLongitude(), f.getElevationM()))
+                        f.getLatitude(), f.getLongitude(), f.getElevationM(), f.getUtmSrid()))
                 .toList();
     }
 

@@ -1,0 +1,224 @@
+package com.bumi.agropastura.gis;
+
+import com.bumi.agropastura.gis.dto.GisDtos.*;
+import com.bumi.agropastura.gis.service.GisImportExportService;
+import com.bumi.agropastura.gis.service.GisMvtService;
+import com.bumi.agropastura.gis.service.GisService;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Farm-scoped Geospatial Intelligence REST API: /api/v1/farms/{farmId}/gis/...
+ * Every handler enforces FarmAccessGuard first; MVT tiles return Cache-Control: private.
+ * Advisory only: zero pump/valve/actuator control routes.
+ */
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+public class GisController {
+
+    private static final MediaType MVT_MEDIA_TYPE = MediaType.parseMediaType("application/vnd.mapbox-vector-tile");
+
+    private final FarmAccessGuard guard;
+    private final GisService gis;
+    private final GisMvtService mvt;
+    private final GisImportExportService importExport;
+
+    @GetMapping("/farms/{farmId}/gis/summary")
+    public GisSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return gis.summary(farmId);
+    }
+
+    // ---------------------------------------------------------------- hierarchy
+
+    @GetMapping("/farms/{farmId}/gis/hierarchy")
+    public List<HierarchyNodeDto> hierarchy(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return gis.listHierarchy(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/hierarchy")
+    @ResponseStatus(HttpStatus.CREATED)
+    public HierarchyNodeDto createHierarchyNode(Authentication auth, @PathVariable UUID farmId,
+                                                @Valid @RequestBody HierarchyNodeCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return gis.createHierarchyNode(farmId, req, user);
+    }
+
+    // ---------------------------------------------------------------- assets
+
+    @GetMapping("/farms/{farmId}/gis/assets")
+    public List<SpatialAssetDto> assets(Authentication auth, @PathVariable UUID farmId,
+                                        @RequestParam(required = false) String category,
+                                        @RequestParam(required = false) String status) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return gis.listAssets(farmId, category, status);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/assets")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SpatialAssetDto createAsset(Authentication auth, @PathVariable UUID farmId,
+                                       @Valid @RequestBody SpatialAssetCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return gis.createAsset(farmId, req, user);
+    }
+
+    // ---------------------------------------------------------------- features & versions
+
+    @GetMapping("/farms/{farmId}/gis/features")
+    public Map<String, Object> features(Authentication auth, @PathVariable UUID farmId,
+                                        @RequestParam(required = false) String subjectType,
+                                        @RequestParam(required = false) String bbox,
+                                        @RequestParam(required = false) OffsetDateTime asOf,
+                                        @RequestParam(required = false) Double simplifyTolerance) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return gis.queryFeatures(farmId, subjectType, bbox, asOf, simplifyTolerance);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/features/{subjectType}/{subjectId}/history")
+    public List<FeatureVersionDto> history(Authentication auth, @PathVariable UUID farmId,
+                                           @PathVariable String subjectType,
+                                           @PathVariable UUID subjectId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return gis.featureHistory(farmId, subjectType, subjectId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/features/{subjectType}/{subjectId}/versions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public FeatureVersionDto addFeatureVersion(Authentication auth, @PathVariable UUID farmId,
+                                               @PathVariable String subjectType,
+                                               @PathVariable UUID subjectId,
+                                               @Valid @RequestBody FeatureVersionCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return gis.saveFeatureVersion(farmId, subjectType, subjectId, req, user, null);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/zones/{zoneId}/sync-area")
+    public ZoneAreaSyncResultDto syncZoneArea(Authentication auth, @PathVariable UUID farmId,
+                                              @PathVariable UUID zoneId) {
+        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.MANAGER);
+        return gis.syncZoneArea(farmId, zoneId);
+    }
+
+    // ---------------------------------------------------------------- layers
+
+    @GetMapping("/farms/{farmId}/gis/layers")
+    public List<SpatialLayerDto> layers(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return gis.listLayers(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/layers")
+    public SpatialLayerDto upsertLayer(Authentication auth, @PathVariable UUID farmId,
+                                       @Valid @RequestBody SpatialLayerUpsertRequest req) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        return gis.upsertLayer(farmId, req);
+    }
+
+    // ---------------------------------------------------------------- vector tiles
+
+    @GetMapping("/farms/{farmId}/gis/tiles/{layerCode}/{z}/{x}/{y}.mvt")
+    public ResponseEntity<byte[]> tile(Authentication auth, @PathVariable UUID farmId,
+                                       @PathVariable String layerCode,
+                                       @PathVariable int z, @PathVariable int x, @PathVariable int y) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        byte[] bytes = mvt.tile(farmId, layerCode, z, x, y);
+        if (bytes == null || bytes.length == 0) {
+            return ResponseEntity.noContent()
+                    .header(HttpHeaders.CACHE_CONTROL, "private, max-age=60")
+                    .build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MVT_MEDIA_TYPE)
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=60")
+                .body(bytes);
+    }
+
+    // ---------------------------------------------------------------- measure & search
+
+    @PostMapping("/farms/{farmId}/gis/measure")
+    public MeasureResultDto measure(Authentication auth, @PathVariable UUID farmId,
+                                    @Valid @RequestBody MeasureRequest req) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return gis.measure(farmId, req);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/search")
+    public List<SpatialSearchResultDto> search(Authentication auth, @PathVariable UUID farmId,
+                                               @RequestParam(required = false) String q,
+                                               @RequestParam(required = false) Double lat,
+                                               @RequestParam(required = false) Double lon,
+                                               @RequestParam(defaultValue = "25") int limit) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return gis.search(farmId, q, lat, lon, limit);
+    }
+
+    // ---------------------------------------------------------------- import / export
+
+    @GetMapping("/farms/{farmId}/gis/imports")
+    public List<ImportSummaryDto> listImports(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.SUPERVISOR);
+        return importExport.listImports(farmId);
+    }
+
+    @PostMapping(value = "/farms/{farmId}/gis/imports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ImportSummaryDto uploadImport(Authentication auth, @PathVariable UUID farmId,
+                                         @RequestPart("file") MultipartFile file,
+                                         @RequestParam String targetType,
+                                         @RequestParam(required = false) Integer sourceSrid) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return importExport.uploadAndValidate(farmId, file, targetType, sourceSrid, user);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/imports/{importId}/commit")
+    public ImportSummaryDto commitImport(Authentication auth, @PathVariable UUID farmId,
+                                         @PathVariable UUID importId,
+                                         @RequestHeader("Idempotency-Key") String idempotencyKey,
+                                         @Valid @RequestBody ImportCommitRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return importExport.commitImport(farmId, importId, idempotencyKey, req, user);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/imports/{importId}/revert")
+    public ImportSummaryDto revertImport(Authentication auth, @PathVariable UUID farmId,
+                                         @PathVariable UUID importId) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return importExport.revertImport(farmId, importId, user);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/export")
+    public ResponseEntity<byte[]> exportFeatures(Authentication auth, @PathVariable UUID farmId,
+                                                 @RequestParam(defaultValue = "geojson") String format,
+                                                 @RequestParam(required = false) String subjectType,
+                                                 @RequestParam(required = false) OffsetDateTime asOf) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.SUPERVISOR);
+        GisImportExportService.ExportPayload payload = importExport.exportFeatures(farmId, format, subjectType, asOf);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(payload.contentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + payload.fileName() + "\"")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(payload.content());
+    }
+}

@@ -18,6 +18,7 @@ export interface Farm {
   latitude: number | null
   longitude: number | null
   elevationM: number | null
+  utmSrid: number | null
 }
 
 export interface ZoneAttribute {
@@ -155,4 +156,135 @@ export interface Device {
   attachment: Attachment | null
   lastSeenAt: string | null
   lastBatteryV: number | null
+}
+
+// ------------------------------------------------------------------ GIS Phase 1A
+
+export interface GisSummary {
+  farmId: string
+  utmSrid: number | null
+  enforceNonOverlappingZones: boolean
+  bbox: number[] | null
+  featureCounts: Record<string, number>
+  layerCount: number
+}
+
+export interface HierarchyNode {
+  id: string
+  farmId: string
+  parentId: string | null
+  nodeType: string
+  code: string
+  name: string
+  linkedTable: string | null
+  linkedId: string | null
+  metadata: Json
+  active: boolean
+}
+
+export interface SpatialAsset {
+  id: string
+  farmId: string
+  hierarchyNodeId: string | null
+  assetCategory: string
+  code: string
+  name: string
+  linkedTable: string | null
+  linkedId: string | null
+  attributes: Json
+  status: string
+  createdAt: string
+}
+
+export interface FeatureVersion {
+  id: string
+  farmId: string
+  subjectType: string
+  subjectId: string
+  version: number
+  current: boolean
+  validDuring: string
+  geometry: Json
+  geomType: string
+  sourceSrid: number
+  calcSrid: number | null
+  areaM2: number | null
+  perimeterM: number | null
+  lengthM: number | null
+  centroidLon: number | null
+  centroidLat: number | null
+  sourceType: string
+  importId: string | null
+  changeReason: string | null
+  createdBy: string | null
+  createdAt: string
+  areaDiscrepancyPct: number | null
+}
+
+export interface ZoneAreaSyncResult {
+  zoneId: string
+  previousAreaM2: number
+  newAreaM2: number
+  featureVersionId: string
+}
+
+export interface SpatialLayer {
+  id: string
+  farmId: string
+  code: string
+  nameKey: string
+  layerGroup: string
+  sourceKind: string
+  styleJson: Json
+  zOrder: number
+  defaultVisible: boolean
+  minZoom: number
+  maxZoom: number
+}
+
+export interface MeasureResult {
+  geomType: string
+  calcSrid: number | null
+  method: string
+  areaM2: number | null
+  areaHa: number | null
+  perimeterM: number | null
+  lengthM: number | null
+}
+
+export interface SpatialSearchResult {
+  subjectType: string
+  subjectId: string
+  code: string | null
+  name: string | null
+  category: string | null
+  centroidLon: number | null
+  centroidLat: number | null
+  areaM2: number | null
+}
+
+export interface ImportValidationIssue {
+  featureIndex: number
+  severity: string
+  code: string
+  message: string
+}
+
+export interface ImportSummary {
+  id: string
+  farmId: string
+  fileName: string
+  format: string
+  detectedSrid: number | null
+  targetType: string
+  status: string
+  featureCount: number
+  validCount: number
+  errorCount: number
+  validationReport: ImportValidationIssue[]
+  uploadedBy: string
+  committedAt: string | null
+  revertedAt: string | null
+  createdAt: string
+  previewFeatures: Json[]
 }

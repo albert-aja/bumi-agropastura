@@ -24,5 +24,7 @@ public class Farm extends BaseEntity {
     private BigDecimal latitude;
     private BigDecimal longitude;
     private BigDecimal elevationM;
+    private Integer utmSrid;
+    private Boolean enforceNonOverlappingZones;
     private OffsetDateTime createdAt;
 }

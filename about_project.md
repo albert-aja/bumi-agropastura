@@ -1,6 +1,6 @@
 # Bumi Agropastura
 
-> **Snapshot:** Commit `e53d369` (`main`). Covers baseline v1 (`water_balance@1`), F0 (calculation platform & job cascades), F1 (IoT device registry, ingestion, aggregation & simulator), and current React UI.
+> **Snapshot:** Commit `e53d369` (`main`) + **GIS Phase 1A (Spatial Foundation)**. Covers baseline v1 (`water_balance@1`), F0 (calculation platform & job cascades), F1 (IoT device registry, ingestion, aggregation & simulator), GIS Phase 1A (PostGIS, versioned geometries, hierarchy, assets, MVT vector tiles, GeoJSON/CSV import-export, Flora spatial provenance), and current React UI.
 
 ## 1. Project Overview & Core Principles
 
@@ -16,7 +16,8 @@
 
 ### Tech Stack
 - **Backend:** Java 21, Spring Boot 3.3.5, MyBatis-Plus 3.5.7, Spring Security OAuth2 Resource Server (Supabase JWT via `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET`), PostgreSQL JDBC (`?stringtype=unspecified` for `jsonb`), Maven (`exec-maven-plugin` 3.5.0 for standalone simulator CLI).
-- **Database:** PostgreSQL 16 / Supabase (`supabase/migrations/001_v1_schema.sql`, `002_calc_platform.sql`, `003_iot.sql`; dev seeds `001_v1_dev_seed.sql`, `002_iot_dev_seed.sql`; throwaway Docker Postgres script `scripts/scratch-db.sh` on `localhost:55432`).
+- **Database:** PostgreSQL 16 + **PostGIS 3.4** / Supabase (`supabase/migrations/001_v1_schema.sql`, `002_calc_platform.sql`, `003_iot.sql`, `004_gis_foundation.sql`; dev seeds `001_v1_dev_seed.sql`, `002_iot_dev_seed.sql`, `003_gis_dev_seed.sql`; throwaway Docker PostGIS script `scripts/scratch-db.sh` on `127.0.0.1:55432` using `postgis/postgis:16-3.4`).
+- **Backend Geospatial:** JTS (`jts-core` + `jts-io-common` 1.20.0) for pure Java GeoJSON/WKT validation + native PostGIS SQL (`ST_Transform`, `ST_IsValid`, `ST_Relate`, `ST_AsMVT`, `ST_TileEnvelope`).
 - **Frontend:** React 18.3.1, TypeScript 5.6.3, Vite 5.4.10, `@supabase/supabase-js` 2.45.4, Vitest 2.1.4.
 
 ---
@@ -169,6 +170,57 @@
 - **`DevicesPanel.tsx`:** Per-farm table showing serial, type code, attachment target (+ `meterRole`), relative `lastSeenAt` (flagged `stale` after 30 min), battery voltage, and `simulated` badge.
 - **`api/client.ts`, `lib/roles.ts`, `lib/supabase.ts`, `types/api.ts`:** Typed fetch client attaching Supabase JWT, role-rank helper, and shared TypeScript DTOs (audited against Java DTOs by `ContractTest.java`).
 
+### 2.11 Geospatial Intelligence — Phase 1A Spatial Foundation (`004_gis_foundation.sql`, `gis/`)
+- **PostGIS & Multi-UTM Indonesia Strategy:**
+  - Enables `postgis` extension (compatible with both Docker `postgis/postgis:16-3.4` and Supabase Cloud `extensions` schema).
+  - `farms` gained `utm_srid` (`32601..32760`) and `enforce_non_overlapping_zones` (default `true`).
+  - Canonical geometry storage is `EPSG:4326` (`geometry(Geometry, 4326)`); `source_srid` is preserved on every version.
+  - Helper function `utm_srid_for_point(lon, lat)` (SQL + Java `GeoMath.utmSridForPoint`) derives exact UTM zone across Indonesia (zones 46–54 N/S, e.g., West Java `EPSG:32748`, Central Kalimantan `EPSG:32749`). Metric area/perimeter/length are calculated in UTM (never raw degrees), falling back to `::geography` when geometry spans > 6°.
+- **Configurable Hierarchy & Spatial Assets:**
+  - `spatial_hierarchy_nodes`: optional parent-child nodes (`farm`, `estate`, `sub_estate`, `division`, `block`, `plot`, `zone`, `agricultural_zone`) with optional 1:1 links to existing `farms`, `blocks`, `zones` via unique partial index `ux_shn_linked`.
+  - `spatial_assets`: physical non-plot assets (`warehouse`, `water_source`, `reservoir`, `water_storage`, `irrigation_canal`, `pipeline`, `pump_station`, `manifold_node`, `irrigation_line`, `irrigation_outlet`, `irrigation_zone`, `drainage_channel`, `road`, `sensor_station`, `custom`) with optional links to `pumps`, `manifolds`, `irrigation_lines`, `devices`, or `zones`.
+- **Append-Only Versioned Geometries (`spatial_feature_versions`):**
+  - Supports `farm`, `block`, `zone`, `hierarchy_node`, `spatial_asset` with contiguous non-overlapping `tstzrange` (`exclude using gist`).
+  - DB constraints enforce `ST_IsValid(geom)`, `not ST_IsEmpty(geom)`, and `not isempty(valid_during)`.
+  - Guard trigger `trg_sfv_guard` forbids `DELETE` and allows `UPDATE` only for demoting `is_current: true -> false` and closing `valid_during` upper bound.
+  - Non-overlapping zone validation (`ST_Relate(..., '2********')`) rejects interior overlap while permitting shared touching borders when `farms.enforce_non_overlapping_zones = true`.
+- **Flora Spatial Integration (Non-Duplicating):**
+  - `run_input_refs.ref_type` extended to allow `'spatial_feature_version'`. `RunService.resolve(...)` records the active polygon version ID in force on `calc_date` when present (100% backward compatible if a zone has no polygon).
+  - Saving a zone polygon **never silently overwrites** `zones.area_m2`; the API returns `areaDiscrepancyPct` and exposes explicit `POST /api/v1/farms/{farmId}/gis/zones/{zoneId}/sync-area` (`manager+`).
+- **Native PostGIS Vector Tiles & Map Layers:**
+  - `spatial_layers` stores per-farm layer definitions, groups, source kinds, zoom bounds, and styles (`name_key` ready for EN/ID i18n).
+  - `GisMvtService` serves `GET /api/v1/farms/{farmId}/gis/tiles/{layerCode}/{z}/{x}/{y}.mvt` (`application/vnd.mapbox-vector-tile`) via `ST_AsMVT` + `ST_TileEnvelope`, filtered strictly by `farm_id` inside the subquery and returned with `Cache-Control: private, max-age=60` (no GeoServer needed for Phases 1–3).
+- **Staged Import / Export (`spatial_imports`, `ImportFileParser.java`, `GisImportExportService.java`):**
+  - Supports Phase 1A formats **GeoJSON** (RFC 7946 `FeatureCollection`, `Feature`, raw `Geometry`, optional CRS detection) and **CSV** (lat/lon columns or WKT column, UTF-8 BOM + RFC-4180 quote handling).
+  - Enforces safety caps: `25 MiB` max file, `10,000` features max, `50,000` vertices/feature max.
+  - Workflow: upload & validate (JTS + PostGIS `ST_IsValid`) → preview → idempotent commit (`Idempotency-Key`) → append-only revert (demotes imported versions and re-appends prior geometry without `DELETE`).
+  - Export supports GeoJSON and CSV (with WKT + SRID + metric attributes).
+- **Security, RLS & Contract Compliance:**
+  - All routes under `/api/v1/farms/{farmId}/gis/...` are RBAC-gated via `FarmAccessGuard` (`field_operator+` read/tile/measure/search, `supervisor+` export/import list, `manager+` write/import commit/revert/sync-area) and pass `ContractTest` (zero actuator-like URLs, all 10 new GIS DTOs mirrored in `frontend/src/types/api.ts`).
+  - PostgreSQL RLS enabled on all 5 spatial tables; `spatial_feature_versions` and `spatial_imports` are read-only via RLS (backend is sole writer).
+  - Bonus F1 security fix included in `004_gis_foundation.sql`: `revoke select (key_hash) on devices from authenticated;`.
+  - `scripts/scratch-db.sh` hardened to bind `127.0.0.1:55432`, fail loudly on empty migrations dir, and wait on TCP readiness (avoiding Postgres Docker entrypoint initdb restart race).
+- **Dev Seed (`003_gis_dev_seed.sql`) & Tests:**
+  - Seeds realistic polygons for Farm `ALPHA` (West Java, `EPSG:32748`) and Farm `BRAVO` (Central Kalimantan, `EPSG:32749`), matching `zones.area_m2` exactly.
+  - Added `GeoMathTest`, `ImportFileParserTest`, `GisSchemaTest` (PostGIS + triggers + RLS), and `GisApiTest` (CRUD, UTM accuracy, overlap rules, MVT tiles, measure/search, import/commit/idempotency/revert/export, Flora provenance, cross-farm isolation).
+
+### 2.12 Geospatial Intelligence — Phase 1B Extended Import/Export Formats & Default Layers (`005_gis_default_layers.sql`, `gis/format/`)
+- **Automatic Default Spatial Layers (`005_gis_default_layers.sql`):**
+  - Adds `seed_default_spatial_layers()` trigger function (`SECURITY DEFINER`, `set search_path = public`) attached via `trg_farms_default_spatial_layers` (`after insert on farms`), inserting 4 default layers (`farms`, `blocks`, `zones`, `assets`) with `on conflict (farm_id, code) do nothing`.
+  - Backfills existing farms missing any of the 4 default layers so new and seeded farms behave identically.
+- **Zero-GeoTools Vector Codecs (`backend/src/main/java/com/bumi/agropastura/gis/format/`):**
+  - Added lightweight `org.xerial:sqlite-jdbc:3.46.1.3` (no GeoTools/GDAL dependency bloat).
+  - `ExportFeatureRow`: shared projection record (`subjectType`, `subjectId`, `code`, `name`, `version`, `sourceSrid`, `calcSrid`, `areaM2`, `perimeterM`, `lengthM`, `centroidLon`, `centroidLat`, `wkt`) for CSV, GeoPackage, and KML exports.
+  - `KmlCodec`: pure JDK XML DOM + JTS KML 2.2 codec supporting `Point`, `LineString`, `Polygon` (with `innerBoundaryIs` holes), `MultiGeometry`, `ExtendedData` (`<Data>`), and `SchemaData` (`<SimpleData>`). XXE-hardened (`disallow-doctype-decl`, external entities/DTDs disabled, `FEATURE_SECURE_PROCESSING`, `XInclude`/`expandEntityReferences` off, namespace-aware DOM).
+  - `GeoPackageCodec`: OGC GeoPackage 1.3 vector codec (`sqlite-jdbc` + JTS WKB/GPB). Validates SQLite magic header, opens uploaded `.gpkg` strictly read-only on a temp file deleted immediately in `finally` (closing JDBC `Connection` before reading/deleting on Windows), discovers first vector layer, detects SRID from `gpkg_geometry_columns`/GPB header, and exports full GeoPackage 1.3 schema (`PRAGMA application_id = 0x47504B47`, `user_version = 10300`, `gpkg_spatial_ref_sys`, `gpkg_contents`, `gpkg_geometry_columns`, `features`).
+  - `ShapefileCodec`: pure JDK `ZipInputStream` + `ByteBuffer` + JTS ESRI Shapefile (`.zip`) reader. Extracts strictly in memory (never writes zip entries to disk), hardened against Zip-Slip (`..`, leading `/` `\`, `:`) and zip bombs (max 100 entries, 100 MiB uncompressed, max 50x ratio above 1 MiB). Parses `.prj` (`AUTHORITY["EPSG",...]` and `UTM_Zone_NN[NS]`), `.cpg` charset, `.dbf` attributes (skipping deleted rows), and `.shp` types `0,1,3,5,8,11,13,15,18,21,23,25,28` stripped to 2D with ESRI winding order (CW outer shell, CCW hole).
+- **Parser & Export Service Wiring:**
+  - `ImportFileParser`: detects `.gpkg` (`geopackage`), `.kml` (`kml`), `.zip` (`shapefile`), rejects bare `.shp` with clear guidance to upload a `.zip` containing `.shp`, `.dbf`, and `.prj`, and decodes UTF-8/BOM only for text formats (`geojson`, `csv`) so binary payloads stay intact.
+  - `GisImportExportService`: extended `exportFeatures` to support `gpkg`/`geopackage` (`application/geopackage+sqlite3`, `farm-<farmId>.gpkg`) and `kml` (`application/vnd.google-earth.kml+xml`, `farm-<farmId>.kml`) with defensive JDBC type conversion (`toExportRows`). Reuses existing `/api/v1/farms/{farmId}/gis/imports`, `.../commit`, `.../revert`, and `/export` endpoints (no URL changes).
+- **Verification & Tests:**
+  - Added `KmlCodecTest` (geometries, holes, `ExtendedData`/`SchemaData`, XXE rejection, round-trip), `GeoPackageCodecTest` (`GPKG` app_id header, non-SQLite rejection, custom UTM `32748` detection, round-trip), and `ShapefileCodecTest` (synthetic `.shp`/`.dbf`/`.prj` mixed geometries + CW shell/CCW hole, `.prj` EPSG/UTM detection, Zip-Slip/zip-bomb/missing-`.shp` rejection).
+  - Extended `ImportFileParserTest` (`.gpkg`/`.kml`/`.zip` detection + `.shp` guidance), `GisSchemaTest` (`newFarm_autoSeedsDefaultSpatialLayers`), and `GisApiTest` (end-to-end MockMvc upload/commit/revert for `.gpkg`, `.kml`, and UTM `32748` `.zip` verifying canonical `EPSG:4326` reprojection plus `?format=gpkg` and `?format=kml` export round-trips).
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -204,9 +256,15 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 - [ ] **Frontend forms for existing APIs:** Add UI forms for `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes` (`exposure_index`, `f_cover`), `farm location` (`lat`/`lon`/`elevation`), and Device Management (register device with one-time API key display, attach/move, rotate key, retire).
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); guard `t.flagsApplied ?? []` and `t.inputs ?? {}` in `TraceViewer.tsx`; move inline header styles to `style.css`.
 - [ ] **Security & DB hardening (from F0/F1 review):**
-  - Hide `devices.key_hash` from PostgREST `devices_sel` RLS reads (column-level revoke or public view).
-  - Bind `scripts/scratch-db.sh` port to `127.0.0.1:55432` and fail loudly if migrations directory is empty.
   - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions`, FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
+- [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
+
+### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P2 – P6)
+- [ ] **GIS Phase 2 — Interactive Farm Map UI (`MapLibre GL JS`):** Add `Map` tab to `frontend/src/App.tsx` with `maplibre-gl`, MVT layer rendering, grouped layer toggle panel + opacity/legend, feature inspector drawer (UTM area/perimeter, history, Flora `TraceViewer` link), geographic/coord search, measure tool, `terra-draw` polygon/line/point editing (`manager+`), Import Wizard modal, and EN/ID i18n keys. Decide mobile path (PWA vs companion Flutter `maplibre` app).
+- [ ] **GIS Phase 3 — Irrigation & Flora Spatial Integration (`006_gis_hydraulics.sql`):** Map `water_sources`, `hydraulic_nodes`, and explicit `hydraulic_edges` (decoupled from geometric proximity); link existing `pumps`/`manifolds`/`irrigation_lines`/`zones`; add Flora spatial water-balance choropleth API & UI (planned vs actual vs effective vs deficit); align with `water_balance@2` (F2).
+- [ ] **GIS Phase 4 — Terrain & Environmental Intelligence:** Ingest Copernicus GLO-30 DEM via async Python raster worker (GDAL/`rasterio`), persist `terrain_datasets` + `zone_terrain_stats` (min/max/mean elevation, slope, aspect, TWI, runoff class), and serve COG tiles via TiTiler.
+- [ ] **GIS Phase 5 — Satellite & Remote Sensing Intelligence:** Integrate Copernicus Sentinel-2 L2A STAC pipeline with cloud masking (SCL band), NDVI/NDWI/EVI zonal stats (`missing` quality when cloudy — never conflated with crop stress), historical comparison slider, and advisory `f_cover` suggestions for `zone_attribute_versions`.
+- [ ] **GIS Phase 6 — Farm Digital Twin:** Unified `as_of` Digital Twin query API and timeline UI uniting temporal geometries, crop batches, Flora runs, IoT telemetry, terrain, satellite observations, and cross-farm spatial analytics; evaluate offline mobile map packs once field requirements are confirmed.
 - [ ] **Backend code hardening (from F0/F1 review):**
   - Validate `module_version` against `ModuleRegistry` in `RunService` and reject duplicate `(key, version)` registrations in `ModuleRegistry`.
   - Defensive-copy `inputs` and `flagsApplied` in `TraceStep`.

@@ -1,0 +1,532 @@
+package com.bumi.agropastura.gis.mapper;
+
+import com.bumi.agropastura.gis.dto.GisDtos.*;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.*;
+
+/**
+ * PostGIS SQL repository using JdbcTemplate for geometry transforms, validation, metric calc,
+ * spatial indexing, GeoJSON assembly, and native MVT vector tile generation.
+ * Every query strictly filters by farm_id.
+ */
+@Repository
+@RequiredArgsConstructor
+public class SpatialQueryDao {
+
+    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper json;
+
+    // ------------------------------------------------------------------ validation & version writes
+
+    /** Checks PostGIS ST_IsValid after transforming sourceSrid -> 4326. Returns null if valid, or reason string. */
+    public String checkPostGisValidity(String geoJson, int sourceSrid) {
+        return jdbc.queryForObject("""
+                with g as (
+                    select ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(?::text), ?), 4326) as geom
+                )
+                select case
+                    when ST_IsEmpty(geom) then 'geometry is empty'
+                    when not ST_IsValid(geom) then ST_IsValidReason(geom)
+                    else null
+                end from g
+                """, String.class, geoJson, sourceSrid);
+    }
+
+    /** Returns true if the proposed zone polygon overlaps the interior of any other current zone polygon in the farm. */
+    public boolean hasOverlappingZone(UUID farmId, UUID excludeSubjectId, String geoJson, int sourceSrid) {
+        Boolean overlaps = jdbc.queryForObject("""
+                select exists (
+                    select 1
+                      from spatial_feature_versions sfv
+                     where sfv.farm_id = ?
+                       and sfv.subject_type = 'zone'
+                       and sfv.is_current = true
+                       and sfv.subject_id <> ?
+                       and ST_Relate(sfv.geom, ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(?::text), ?), 4326), '2********')
+                )
+                """, Boolean.class, farmId, excludeSubjectId, geoJson, sourceSrid);
+        return Boolean.TRUE.equals(overlaps);
+    }
+
+    public int nextVersion(UUID farmId, String subjectType, UUID subjectId) {
+        Integer max = jdbc.queryForObject("""
+                select coalesce(max(version), 0)
+                  from spatial_feature_versions
+                 where farm_id = ? and subject_type = ? and subject_id = ?
+                """, Integer.class, farmId, subjectType, subjectId);
+        return (max == null ? 0 : max) + 1;
+    }
+
+    /**
+     * Atomically demotes the current geometry version (if any) and closes its valid_during upper bound.
+     * Returns the exact timestamp to use as the new version's lower bound so ranges stay contiguous and non-empty.
+     */
+    public OffsetDateTime demoteCurrentVersion(UUID farmId, String subjectType, UUID subjectId) {
+        List<OffsetDateTime> closed = jdbc.query("""
+                update spatial_feature_versions
+                   set is_current = false,
+                       valid_during = tstzrange(
+                           lower(valid_during),
+                           greatest(clock_timestamp(), lower(valid_during) + interval '1 millisecond'),
+                           '[)'
+                       )
+                 where farm_id = ? and subject_type = ? and subject_id = ? and is_current = true
+                returning upper(valid_during)
+                """, (rs, i) -> rs.getObject(1, OffsetDateTime.class), farmId, subjectType, subjectId);
+        return closed.isEmpty() ? OffsetDateTime.now(ZoneOffset.UTC) : closed.get(0);
+    }
+
+    public FeatureVersionDto insertFeatureVersion(
+            UUID farmId,
+            String subjectType,
+            UUID subjectId,
+            int version,
+            OffsetDateTime validFrom,
+            String geoJson,
+            int sourceSrid,
+            Integer farmUtmSrid,
+            String sourceType,
+            UUID importId,
+            String changeReason,
+            UUID createdBy
+    ) {
+        UUID id = UUID.randomUUID();
+        String sql = """
+                with raw_in as (
+                    select ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(?::text), ?), 4326) as g4326
+                ),
+                calc as (
+                    select
+                        g4326,
+                        case
+                            when (ST_XMax(g4326) - ST_XMin(g4326)) > 6.0 then null
+                            else coalesce(?::int, utm_srid_for_point(ST_X(ST_Centroid(g4326)), ST_Y(ST_Centroid(g4326))))
+                        end as calc_srid
+                    from raw_in
+                )
+                insert into spatial_feature_versions (
+                    id, farm_id, subject_type, subject_id, version, is_current, valid_during,
+                    geom, geom_type, source_srid, calc_srid,
+                    area_m2, perimeter_m, length_m, centroid_lon, centroid_lat,
+                    source_type, import_id, change_reason, created_by
+                )
+                select
+                    ?, ?, ?, ?, ?, true, tstzrange(?::timestamptz, null, '[)'),
+                    g4326,
+                    replace(ST_GeometryType(g4326), 'ST_', ''),
+                    ?,
+                    calc_srid,
+                    case when ST_Dimension(g4326) = 2 then round((
+                        case when calc_srid is not null then ST_Area(ST_Transform(g4326, calc_srid))
+                             else ST_Area(g4326::geography) end
+                    )::numeric, 2) else null end,
+                    case when ST_Dimension(g4326) = 2 then round((
+                        case when calc_srid is not null then ST_Perimeter(ST_Transform(g4326, calc_srid))
+                             else ST_Perimeter(g4326::geography) end
+                    )::numeric, 2) else null end,
+                    case when ST_Dimension(g4326) = 1 then round((
+                        case when calc_srid is not null then ST_Length(ST_Transform(g4326, calc_srid))
+                             else ST_Length(g4326::geography) end
+                    )::numeric, 2) else null end,
+                    round(ST_X(ST_Centroid(g4326))::numeric, 6),
+                    round(ST_Y(ST_Centroid(g4326))::numeric, 6),
+                    ?, ?, ?, ?
+                from calc
+                returning id, farm_id, subject_type, subject_id, version, is_current,
+                          valid_during::text, ST_AsGeoJSON(geom), geom_type, source_srid, calc_srid,
+                          area_m2, perimeter_m, length_m, centroid_lon, centroid_lat,
+                          source_type, import_id, change_reason, created_by, created_at
+                """;
+        return jdbc.queryForObject(sql, (rs, i) -> mapFeatureVersion(rs, null),
+                geoJson, sourceSrid, farmUtmSrid,
+                id, farmId, subjectType, subjectId, version, validFrom,
+                sourceSrid, sourceType, importId, changeReason, createdBy);
+    }
+
+    public List<FeatureVersionDto> getFeatureHistory(UUID farmId, String subjectType, UUID subjectId) {
+        return jdbc.query("""
+                select id, farm_id, subject_type, subject_id, version, is_current,
+                       valid_during::text, ST_AsGeoJSON(geom), geom_type, source_srid, calc_srid,
+                       area_m2, perimeter_m, length_m, centroid_lon, centroid_lat,
+                       source_type, import_id, change_reason, created_by, created_at
+                  from spatial_feature_versions
+                 where farm_id = ? and subject_type = ? and subject_id = ?
+                 order by version desc
+                """, (rs, i) -> mapFeatureVersion(rs, null), farmId, subjectType, subjectId);
+    }
+
+    public Optional<FeatureVersionDto> findCurrentVersion(UUID farmId, String subjectType, UUID subjectId) {
+        List<FeatureVersionDto> list = jdbc.query("""
+                select id, farm_id, subject_type, subject_id, version, is_current,
+                       valid_during::text, ST_AsGeoJSON(geom), geom_type, source_srid, calc_srid,
+                       area_m2, perimeter_m, length_m, centroid_lon, centroid_lat,
+                       source_type, import_id, change_reason, created_by, created_at
+                  from spatial_feature_versions
+                 where farm_id = ? and subject_type = ? and subject_id = ? and is_current = true
+                """, (rs, i) -> mapFeatureVersion(rs, null), farmId, subjectType, subjectId);
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+    }
+
+    public Optional<FeatureVersionDto> findVersionByNumber(UUID farmId, String subjectType, UUID subjectId, int version) {
+        List<FeatureVersionDto> list = jdbc.query("""
+                select id, farm_id, subject_type, subject_id, version, is_current,
+                       valid_during::text, ST_AsGeoJSON(geom), geom_type, source_srid, calc_srid,
+                       area_m2, perimeter_m, length_m, centroid_lon, centroid_lat,
+                       source_type, import_id, change_reason, created_by, created_at
+                  from spatial_feature_versions
+                 where farm_id = ? and subject_type = ? and subject_id = ? and version = ?
+                """, (rs, i) -> mapFeatureVersion(rs, null), farmId, subjectType, subjectId, version);
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+    }
+
+    /** Used by Flora RunService for spatial provenance tracking (non-breaking: returns empty if zone has no polygon). */
+    public Optional<UUID> findZoneVersionIdForDate(UUID farmId, UUID zoneId, LocalDate date) {
+        OffsetDateTime asOf = date.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC).minusSeconds(1);
+        List<UUID> ids = jdbc.query("""
+                select id
+                  from spatial_feature_versions
+                 where farm_id = ? and subject_type = 'zone' and subject_id = ?
+                   and valid_during @> ?::timestamptz
+                 order by version desc
+                 limit 1
+                """, (rs, i) -> rs.getObject(1, UUID.class), farmId, zoneId, asOf);
+        return ids.isEmpty() ? Optional.empty() : Optional.of(ids.get(0));
+    }
+
+    public List<FeatureVersionDto> findCurrentVersionsByImport(UUID farmId, UUID importId) {
+        return jdbc.query("""
+                select id, farm_id, subject_type, subject_id, version, is_current,
+                       valid_during::text, ST_AsGeoJSON(geom), geom_type, source_srid, calc_srid,
+                       area_m2, perimeter_m, length_m, centroid_lon, centroid_lat,
+                       source_type, import_id, change_reason, created_by, created_at
+                  from spatial_feature_versions
+                 where farm_id = ? and import_id = ? and is_current = true
+                """, (rs, i) -> mapFeatureVersion(rs, null), farmId, importId);
+    }
+
+    // ------------------------------------------------------------------ GeoJSON / CSV queries
+
+    public Map<String, Object> queryFeaturesGeoJson(
+            UUID farmId, String subjectType, double[] bbox, OffsetDateTime asOf, Double simplifyTolerance
+    ) {
+        List<Object> args = new ArrayList<>();
+        String geomExpr = simplifyTolerance != null && simplifyTolerance > 0
+                ? "ST_AsGeoJSON(ST_SimplifyPreserveTopology(sfv.geom, ?))"
+                : "ST_AsGeoJSON(sfv.geom)";
+        if (simplifyTolerance != null && simplifyTolerance > 0) args.add(simplifyTolerance);
+
+        StringBuilder sql = new StringBuilder("""
+                select sfv.id, sfv.subject_type, sfv.subject_id, sfv.version, sfv.is_current,
+                       sfv.geom_type, sfv.source_srid, sfv.calc_srid,
+                       sfv.area_m2, sfv.perimeter_m, sfv.length_m, sfv.centroid_lon, sfv.centroid_lat,
+                       sfv.source_type, sfv.change_reason, sfv.created_at,
+                       coalesce(f.code, b.code, z.code, hn.code, sa.code) as code,
+                       coalesce(f.name, b.name, z.name, hn.name, sa.name) as name,
+                       coalesce(z.zone_type, hn.node_type, sa.asset_category) as category,
+                """).append(geomExpr).append(" as geojson\n").append("""
+                  from spatial_feature_versions sfv
+                  left join farms f on sfv.subject_type = 'farm' and f.id = sfv.subject_id and f.id = sfv.farm_id
+                  left join blocks b on sfv.subject_type = 'block' and b.id = sfv.subject_id and b.farm_id = sfv.farm_id
+                  left join zones z on sfv.subject_type = 'zone' and z.id = sfv.subject_id and z.farm_id = sfv.farm_id
+                  left join spatial_hierarchy_nodes hn on sfv.subject_type = 'hierarchy_node' and hn.id = sfv.subject_id and hn.farm_id = sfv.farm_id
+                  left join spatial_assets sa on sfv.subject_type = 'spatial_asset' and sa.id = sfv.subject_id and sa.farm_id = sfv.farm_id
+                 where sfv.farm_id = ?
+                """);
+        args.add(farmId);
+
+        if (asOf != null) {
+            sql.append(" and sfv.valid_during @> ?::timestamptz ");
+            args.add(asOf);
+        } else {
+            sql.append(" and sfv.is_current = true ");
+        }
+        if (subjectType != null && !subjectType.isBlank()) {
+            sql.append(" and sfv.subject_type = ? ");
+            args.add(subjectType);
+        }
+        if (bbox != null) {
+            sql.append(" and sfv.geom && ST_MakeEnvelope(?, ?, ?, ?, 4326) ");
+            args.add(bbox[0]); args.add(bbox[1]); args.add(bbox[2]); args.add(bbox[3]);
+        }
+        sql.append(" order by sfv.subject_type, code nulls last ");
+
+        List<Map<String, Object>> features = jdbc.query(sql.toString(), (rs, i) -> {
+            Map<String, Object> props = new LinkedHashMap<>();
+            props.put("featureVersionId", rs.getObject("id", UUID.class));
+            props.put("subjectType", rs.getString("subject_type"));
+            props.put("subjectId", rs.getObject("subject_id", UUID.class));
+            props.put("version", rs.getInt("version"));
+            props.put("current", rs.getBoolean("is_current"));
+            props.put("code", rs.getString("code"));
+            props.put("name", rs.getString("name"));
+            props.put("category", rs.getString("category"));
+            props.put("sourceSrid", rs.getInt("source_srid"));
+            props.put("calcSrid", rs.getObject("calc_srid", Integer.class));
+            props.put("areaM2", rs.getBigDecimal("area_m2"));
+            props.put("perimeterM", rs.getBigDecimal("perimeter_m"));
+            props.put("lengthM", rs.getBigDecimal("length_m"));
+            props.put("centroidLon", rs.getBigDecimal("centroid_lon"));
+            props.put("centroidLat", rs.getBigDecimal("centroid_lat"));
+            props.put("sourceType", rs.getString("source_type"));
+            props.put("changeReason", rs.getString("change_reason"));
+            props.put("createdAt", rs.getObject("created_at", OffsetDateTime.class));
+
+            Map<String, Object> feature = new LinkedHashMap<>();
+            feature.put("type", "Feature");
+            feature.put("id", rs.getObject("subject_id", UUID.class).toString());
+            feature.put("geometry", parseJsonMap(rs.getString("geojson")));
+            feature.put("properties", props);
+            return feature;
+        }, args.toArray());
+
+        Map<String, Object> fc = new LinkedHashMap<>();
+        fc.put("type", "FeatureCollection");
+        fc.put("features", features);
+        return fc;
+    }
+
+    public List<Map<String, Object>> queryFeaturesForCsvExport(UUID farmId, String subjectType, OffsetDateTime asOf) {
+        List<Object> args = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("""
+                select sfv.subject_type, sfv.subject_id,
+                       coalesce(f.code, b.code, z.code, hn.code, sa.code) as code,
+                       coalesce(f.name, b.name, z.name, hn.name, sa.name) as name,
+                       sfv.version, sfv.source_srid, sfv.calc_srid,
+                       sfv.area_m2, sfv.perimeter_m, sfv.length_m,
+                       sfv.centroid_lon, sfv.centroid_lat,
+                       ST_AsText(sfv.geom) as wkt
+                  from spatial_feature_versions sfv
+                  left join farms f on sfv.subject_type = 'farm' and f.id = sfv.subject_id and f.id = sfv.farm_id
+                  left join blocks b on sfv.subject_type = 'block' and b.id = sfv.subject_id and b.farm_id = sfv.farm_id
+                  left join zones z on sfv.subject_type = 'zone' and z.id = sfv.subject_id and z.farm_id = sfv.farm_id
+                  left join spatial_hierarchy_nodes hn on sfv.subject_type = 'hierarchy_node' and hn.id = sfv.subject_id and hn.farm_id = sfv.farm_id
+                  left join spatial_assets sa on sfv.subject_type = 'spatial_asset' and sa.id = sfv.subject_id and sa.farm_id = sfv.farm_id
+                 where sfv.farm_id = ?
+                """);
+        args.add(farmId);
+        if (asOf != null) {
+            sql.append(" and sfv.valid_during @> ?::timestamptz ");
+            args.add(asOf);
+        } else {
+            sql.append(" and sfv.is_current = true ");
+        }
+        if (subjectType != null && !subjectType.isBlank()) {
+            sql.append(" and sfv.subject_type = ? ");
+            args.add(subjectType);
+        }
+        sql.append(" order by sfv.subject_type, code nulls last ");
+        return jdbc.queryForList(sql.toString(), args.toArray());
+    }
+
+    // ------------------------------------------------------------------ MVT vector tiles
+
+    public byte[] generateMvtTile(UUID farmId, String layerCode, int z, int x, int y) {
+        String typeFilter = switch (layerCode) {
+            case "farms" -> " and sfv.subject_type = 'farm' ";
+            case "blocks" -> " and sfv.subject_type = 'block' ";
+            case "zones" -> " and sfv.subject_type = 'zone' ";
+            case "assets" -> " and sfv.subject_type = 'spatial_asset' ";
+            case "all" -> "";
+            default -> throw new IllegalArgumentException("unsupported MVT layer code: " + layerCode);
+        };
+        String sql = """
+                select ST_AsMVT(q, ?, 4096, 'geom') from (
+                    select sfv.subject_id::text as id,
+                           sfv.subject_type,
+                           coalesce(f.code, b.code, z.code, hn.code, sa.code) as code,
+                           coalesce(f.name, b.name, z.name, hn.name, sa.name) as name,
+                           coalesce(z.zone_type, hn.node_type, sa.asset_category) as category,
+                           sfv.area_m2::float8 as area_m2,
+                           sfv.version,
+                           ST_AsMVTGeom(
+                               ST_Transform(sfv.geom, 3857),
+                               ST_TileEnvelope(?, ?, ?),
+                               4096, 256, true
+                           ) as geom
+                      from spatial_feature_versions sfv
+                      left join farms f on sfv.subject_type = 'farm' and f.id = sfv.subject_id and f.id = sfv.farm_id
+                      left join blocks b on sfv.subject_type = 'block' and b.id = sfv.subject_id and b.farm_id = sfv.farm_id
+                      left join zones z on sfv.subject_type = 'zone' and z.id = sfv.subject_id and z.farm_id = sfv.farm_id
+                      left join spatial_hierarchy_nodes hn on sfv.subject_type = 'hierarchy_node' and hn.id = sfv.subject_id and hn.farm_id = sfv.farm_id
+                      left join spatial_assets sa on sfv.subject_type = 'spatial_asset' and sa.id = sfv.subject_id and sa.farm_id = sfv.farm_id
+                     where sfv.farm_id = ?
+                       and sfv.is_current = true
+                       and sfv.geom && ST_Transform(ST_TileEnvelope(?, ?, ?), 4326)
+                """ + typeFilter + """
+                ) q where q.geom is not null
+                """;
+        return jdbc.query(sql,
+                rs -> rs.next() ? rs.getBytes(1) : null,
+                layerCode, z, x, y, farmId, z, x, y);
+    }
+
+    // ------------------------------------------------------------------ measure, search, summary
+
+    public MeasureResultDto measureGeometry(Integer farmUtmSrid, String geoJson, int sourceSrid) {
+        String sql = """
+                with raw_in as (
+                    select ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(?::text), ?), 4326) as g4326
+                ),
+                calc as (
+                    select
+                        g4326,
+                        case
+                            when (ST_XMax(g4326) - ST_XMin(g4326)) > 6.0 then null
+                            else coalesce(?::int, utm_srid_for_point(ST_X(ST_Centroid(g4326)), ST_Y(ST_Centroid(g4326))))
+                        end as calc_srid
+                    from raw_in
+                )
+                select
+                    replace(ST_GeometryType(g4326), 'ST_', '') as geom_type,
+                    calc_srid,
+                    case when calc_srid is not null then 'utm' else 'geodetic' end as method,
+                    case when ST_Dimension(g4326) = 2 then round((
+                        case when calc_srid is not null then ST_Area(ST_Transform(g4326, calc_srid))
+                             else ST_Area(g4326::geography) end
+                    )::numeric, 2) else null end as area_m2,
+                    case when ST_Dimension(g4326) = 2 then round((
+                        case when calc_srid is not null then ST_Perimeter(ST_Transform(g4326, calc_srid))
+                             else ST_Perimeter(g4326::geography) end
+                    )::numeric, 2) else null end as perimeter_m,
+                    case when ST_Dimension(g4326) = 1 then round((
+                        case when calc_srid is not null then ST_Length(ST_Transform(g4326, calc_srid))
+                             else ST_Length(g4326::geography) end
+                    )::numeric, 2) else null end as length_m
+                from calc
+                """;
+        return jdbc.queryForObject(sql, (rs, i) -> {
+            BigDecimal areaM2 = rs.getBigDecimal("area_m2");
+            BigDecimal areaHa = areaM2 == null ? null : areaM2.divide(new BigDecimal("10000"), 4, RoundingMode.HALF_UP);
+            return new MeasureResultDto(
+                    rs.getString("geom_type"),
+                    rs.getObject("calc_srid", Integer.class),
+                    rs.getString("method"),
+                    areaM2,
+                    areaHa,
+                    rs.getBigDecimal("perimeter_m"),
+                    rs.getBigDecimal("length_m")
+            );
+        }, geoJson, sourceSrid, farmUtmSrid);
+    }
+
+    public List<SpatialSearchResultDto> searchFeatures(UUID farmId, String q, Double lat, Double lon, int limit) {
+        List<Object> args = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("""
+                select sfv.subject_type, sfv.subject_id,
+                       coalesce(f.code, b.code, z.code, hn.code, sa.code) as code,
+                       coalesce(f.name, b.name, z.name, hn.name, sa.name) as name,
+                       coalesce(z.zone_type, hn.node_type, sa.asset_category) as category,
+                       sfv.centroid_lon, sfv.centroid_lat, sfv.area_m2
+                  from spatial_feature_versions sfv
+                  left join farms f on sfv.subject_type = 'farm' and f.id = sfv.subject_id and f.id = sfv.farm_id
+                  left join blocks b on sfv.subject_type = 'block' and b.id = sfv.subject_id and b.farm_id = sfv.farm_id
+                  left join zones z on sfv.subject_type = 'zone' and z.id = sfv.subject_id and z.farm_id = sfv.farm_id
+                  left join spatial_hierarchy_nodes hn on sfv.subject_type = 'hierarchy_node' and hn.id = sfv.subject_id and hn.farm_id = sfv.farm_id
+                  left join spatial_assets sa on sfv.subject_type = 'spatial_asset' and sa.id = sfv.subject_id and sa.farm_id = sfv.farm_id
+                 where sfv.farm_id = ? and sfv.is_current = true
+                """);
+        args.add(farmId);
+
+        if (q != null && !q.isBlank()) {
+            String like = "%" + q.trim() + "%";
+            sql.append("""
+                    and (coalesce(f.code, b.code, z.code, hn.code, sa.code, '') ilike ?
+                         or coalesce(f.name, b.name, z.name, hn.name, sa.name, '') ilike ?)
+                    """);
+            args.add(like); args.add(like);
+        }
+        if (lat != null && lon != null) {
+            sql.append(" and ST_Covers(sfv.geom, ST_SetSRID(ST_MakePoint(?, ?), 4326)) ");
+            args.add(lon); args.add(lat);
+        }
+        sql.append(" order by sfv.subject_type, code nulls last limit ? ");
+        args.add(Math.max(1, Math.min(limit, 100)));
+
+        return jdbc.query(sql.toString(), (rs, i) -> new SpatialSearchResultDto(
+                rs.getString("subject_type"),
+                rs.getObject("subject_id", UUID.class),
+                rs.getString("code"),
+                rs.getString("name"),
+                rs.getString("category"),
+                rs.getBigDecimal("centroid_lon"),
+                rs.getBigDecimal("centroid_lat"),
+                rs.getBigDecimal("area_m2")
+        ), args.toArray());
+    }
+
+    public List<Double> farmBbox(UUID farmId) {
+        return jdbc.query("""
+                select ST_XMin(ext), ST_YMin(ext), ST_XMax(ext), ST_YMax(ext)
+                  from (select ST_Extent(geom) as ext from spatial_feature_versions where farm_id = ? and is_current = true) s
+                 where ext is not null
+                """, rs -> {
+            if (!rs.next()) return null;
+            return List.of(rs.getDouble(1), rs.getDouble(2), rs.getDouble(3), rs.getDouble(4));
+        }, farmId);
+    }
+
+    public Map<String, Long> featureCounts(UUID farmId) {
+        Map<String, Long> out = new LinkedHashMap<>();
+        jdbc.query("""
+                select subject_type, count(*)::bigint
+                  from spatial_feature_versions
+                 where farm_id = ? and is_current = true
+                 group by subject_type
+                 order by subject_type
+                """, rs -> {
+            out.put(rs.getString(1), rs.getLong(2));
+        }, farmId);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ mapping helpers
+
+    private FeatureVersionDto mapFeatureVersion(ResultSet rs, BigDecimal areaDiscrepancyPct) throws SQLException {
+        return new FeatureVersionDto(
+                rs.getObject(1, UUID.class),
+                rs.getObject(2, UUID.class),
+                rs.getString(3),
+                rs.getObject(4, UUID.class),
+                rs.getInt(5),
+                rs.getBoolean(6),
+                rs.getString(7),
+                parseJsonMap(rs.getString(8)),
+                rs.getString(9),
+                rs.getInt(10),
+                rs.getObject(11, Integer.class),
+                rs.getBigDecimal(12),
+                rs.getBigDecimal(13),
+                rs.getBigDecimal(14),
+                rs.getBigDecimal(15),
+                rs.getBigDecimal(16),
+                rs.getString(17),
+                rs.getObject(18, UUID.class),
+                rs.getString(19),
+                rs.getObject(20, UUID.class),
+                rs.getObject(21, OffsetDateTime.class),
+                areaDiscrepancyPct
+        );
+    }
+
+    private Map<String, Object> parseJsonMap(String raw) {
+        if (raw == null || raw.isBlank()) return Map.of();
+        try {
+            return json.readValue(raw, MAP_TYPE);
+        } catch (Exception e) {
+            throw new IllegalStateException("failed to parse GeoJSON from PostGIS", e);
+        }
+    }
+}

@@ -1,0 +1,125 @@
+package com.bumi.agropastura.gis;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** DB-gated PostGIS schema & RLS verification test for 004_gis_foundation.sql. */
+@SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
+@EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
+@Transactional
+class GisSchemaTest {
+
+    static final UUID FARM_ALPHA = UUID.fromString("c0000000-0000-0000-0000-000000000001");
+    static final UUID FARM_BRAVO = UUID.fromString("c0000000-0000-0000-0000-000000000002");
+    static final UUID SUPERVISOR_ALPHA = UUID.fromString("b0000000-0000-0000-0000-000000000003");
+    static final UUID SFV_ALPHA_FARM = UUID.fromString("96000000-0000-0000-0000-000000000001");
+
+    @DynamicPropertySource
+    static void db(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> System.getenv("BUMI_IT_DB_URL"));
+        r.add("spring.datasource.username", () -> System.getenv("BUMI_IT_DB_USER"));
+        r.add("spring.datasource.password", () -> System.getenv("BUMI_IT_DB_PASSWORD"));
+    }
+
+    @Autowired JdbcTemplate jdbc;
+
+    @Test
+    void postgisEnabled_andUtmSridFunctionMatchesIndonesiaZones() {
+        String ver = jdbc.queryForObject("select postgis_version()", String.class);
+        assertNotNull(ver);
+        assertEquals(32748, jdbc.queryForObject("select utm_srid_for_point(107.606, -6.915)", Integer.class));
+        assertEquals(32749, jdbc.queryForObject("select utm_srid_for_point(113.920, -2.210)", Integer.class));
+        assertEquals(32647, jdbc.queryForObject("select utm_srid_for_point(98.670, 3.590)", Integer.class));
+        assertEquals(32754, jdbc.queryForObject("select utm_srid_for_point(140.710, -2.530)", Integer.class));
+    }
+
+    @Test
+    void sfv_rejectsInvalidGeometry() {
+        assertThrows(DataAccessException.class, () -> jdbc.update("""
+                insert into spatial_feature_versions (
+                    farm_id, subject_type, subject_id, version, is_current, valid_during,
+                    geom, geom_type, source_srid, source_type
+                ) values (
+                    ?, 'farm', ?, 99, false, tstzrange('2025-01-01+00', '2025-01-02+00', '[)'),
+                    ST_SetSRID(ST_GeomFromText('POLYGON((0 0, 2 2, 2 0, 0 2, 0 0))'), 4326),
+                    'Polygon', 4326, 'manual_draw'
+                )
+                """, FARM_ALPHA, FARM_ALPHA));
+    }
+
+    @Test
+    void sfv_rejectsDelete() {
+        assertThrows(DataAccessException.class,
+                () -> jdbc.update("delete from spatial_feature_versions where id = ?", SFV_ALPHA_FARM));
+    }
+
+    @Test
+    void sfv_rejectsDirectGeometryMutation() {
+        assertThrows(DataAccessException.class,
+                () -> jdbc.update("update spatial_feature_versions set change_reason = 'hack' where id = ?", SFV_ALPHA_FARM));
+    }
+
+    @Test
+    void sfv_allowsDemoteAndCloseValidDuring_andPreventsOverlap() {
+        jdbc.update("""
+                update spatial_feature_versions
+                   set is_current = false,
+                       valid_during = tstzrange(lower(valid_during), '2026-06-01 00:00:00+00'::timestamptz, '[)')
+                 where id = ?
+                """, SFV_ALPHA_FARM);
+
+        // Overlapping range with closed v1 must fail GiST exclusion constraint
+        assertThrows(DataAccessException.class, () -> jdbc.update("""
+                insert into spatial_feature_versions (
+                    farm_id, subject_type, subject_id, version, is_current, valid_during,
+                    geom, geom_type, source_srid, source_type
+                ) values (
+                    ?, 'farm', ?, 2, true, tstzrange('2026-05-01 00:00:00+00'::timestamptz, null, '[)'),
+                    ST_SetSRID(ST_MakePoint(107.606, -6.915), 4326),
+                    'Point', 4326, 'manual_draw'
+                )
+                """, FARM_ALPHA, FARM_ALPHA));
+    }
+
+    @Test
+    void rls_isolatesSpatialRowsBetweenFarms() {
+        // Test RLS under authenticated role as Farm ALPHA supervisor (no access to Farm BRAVO)
+        jdbc.execute("grant select on spatial_feature_versions, spatial_assets, spatial_hierarchy_nodes, spatial_layers to authenticated");
+        jdbc.execute("set local role authenticated");
+        jdbc.execute("select set_config('request.jwt.claim.sub', '" + SUPERVISOR_ALPHA + "', true)");
+
+        Integer alphaCount = jdbc.queryForObject(
+                "select count(*) from spatial_feature_versions where farm_id = ?", Integer.class, FARM_ALPHA);
+        Integer bravoCount = jdbc.queryForObject(
+                "select count(*) from spatial_feature_versions where farm_id = ?", Integer.class, FARM_BRAVO);
+
+        assertTrue(alphaCount != null && alphaCount > 0, "supervisor should see ALPHA spatial rows");
+        assertEquals(0, bravoCount, "supervisor must NOT see BRAVO spatial rows under RLS");
+    }
+
+    @Test
+    void newFarm_autoSeedsDefaultSpatialLayers() {
+        UUID orgId = jdbc.queryForObject("select organization_id from farms where id = ?", UUID.class, FARM_ALPHA);
+        UUID newFarmId = UUID.randomUUID();
+        jdbc.update("""
+                insert into farms (id, organization_id, code, name, timezone)
+                values (?, ?, ?, 'Auto Layer Farm', 'Asia/Jakarta')
+                """, newFarmId, orgId, "AUTO-" + newFarmId.toString().substring(0, 6));
+
+        var codes = jdbc.queryForList(
+                "select code from spatial_layers where farm_id = ? order by z_order",
+                String.class, newFarmId);
+        assertEquals(java.util.List.of("farms", "blocks", "zones", "assets"), codes);
+    }
+}

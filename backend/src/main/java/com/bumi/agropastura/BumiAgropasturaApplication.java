@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 @SpringBootApplication
-@MapperScan("com.bumi.agropastura.mapper")
+@MapperScan({"com.bumi.agropastura.mapper", "com.bumi.agropastura.gis.mapper"})
 @ConfigurationPropertiesScan
 public class BumiAgropasturaApplication {
     public static void main(String[] args) {

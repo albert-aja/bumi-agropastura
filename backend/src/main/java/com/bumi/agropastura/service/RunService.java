@@ -11,6 +11,7 @@ import com.bumi.agropastura.engine.alert.AlertLifecycle.*;
 import com.bumi.agropastura.engine.modules.water.WaterBalanceInput;
 import com.bumi.agropastura.engine.modules.water.WaterBalanceModule;
 import com.bumi.agropastura.entity.*;
+import com.bumi.agropastura.gis.mapper.SpatialQueryDao;
 import com.bumi.agropastura.mapper.*;
 import com.bumi.agropastura.platform.ConfigResolver;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -54,6 +55,7 @@ public class RunService {
     private final AnomalyAlertMapper alerts;
     private final AlertTransitionMapper transitions;
     private final LockMapper locks;
+    private final SpatialQueryDao spatialDao;
     private final CalculationEngine engine;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
@@ -155,6 +157,8 @@ public class RunService {
                                       List<RunInputRef> refList) {
         SoilProfileVersion soil = soilVersions.selectById(zone.getSoilProfileVersionId());
         refList.add(ref(run, "soil_profile_version", soil.getId(), Map.of("version", soil.getVersion())));
+        spatialDao.findZoneVersionIdForDate(zone.getFarmId(), zone.getId(), date)
+                .ifPresent(sfvId -> refList.add(ref(run, "spatial_feature_version", sfvId, Map.of())));
 
         Batch batch = batches.selectOne(new LambdaQueryWrapper<Batch>()
                 .eq(Batch::getZoneId, zone.getId()).eq(Batch::getSubareaKey, "").eq(Batch::getStatus, "active")

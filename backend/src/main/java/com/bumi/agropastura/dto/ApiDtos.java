@@ -20,7 +20,7 @@ public final class ApiDtos {
 
     /** role = caller's effective role on this farm (owner|manager|supervisor|field_operator); the UI uses it to hide actions. */
     public record FarmDto(UUID id, UUID organizationId, String code, String name, String timezone, String role,
-                          BigDecimal latitude, BigDecimal longitude, BigDecimal elevationM) {}
+                          BigDecimal latitude, BigDecimal longitude, BigDecimal elevationM, Integer utmSrid) {}
 
     public record ZoneAttributeRequest(@NotNull UUID zoneId, @NotNull LocalDate effectiveFrom,
                                        @NotNull @DecimalMin("0.001") BigDecimal exposureIndex,

@@ -11,6 +11,10 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
   task:
     scheduling:
       # JobWorker, NightlyScheduler and AggregationService each get a thread: a long aggregation catch-up must not
