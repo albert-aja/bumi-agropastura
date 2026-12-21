@@ -1,10 +1,25 @@
 import type { StyleSpecification } from 'maplibre-gl'
 import type { Locale } from '../../i18n'
-import type { GeoJsonFeature, GeoJsonFeatureCollection, GeoJsonGeometry, SpatialLayer } from '../../types/api'
+import type {
+  FloraZoneSpatial,
+  GeoJsonFeature,
+  GeoJsonFeatureCollection,
+  GeoJsonGeometry,
+  HydraulicNetwork,
+  HydraulicTrace,
+  SpatialLayer,
+} from '../../types/api'
 
 export type BasemapId = 'osm' | 'topo' | 'blank'
 export type MapToolMode = 'inspect' | 'measure-distance' | 'measure-area' | 'draw'
 export type DrawGeomType = 'Point' | 'LineString' | 'Polygon'
+export type FloraChoroplethMetric =
+  | 'none'
+  | 'water_status'
+  | 'planned_irrigation'
+  | 'actual_irrigation'
+  | 'effective_irrigation'
+  | 'plan_actual_delta'
 
 export interface SelectedFeatureRef {
   subjectType: string
@@ -223,4 +238,164 @@ export function formatDistance(meters: number | null | undefined, locale: Locale
 export function formatCoords(lon: number | null | undefined, lat: number | null | undefined): string {
   if (lon === null || lon === undefined || lat === null || lat === undefined) return '—'
   return `${lat.toFixed(5)}, ${lon.toFixed(5)}`
+}
+
+// ------------------------------------------------------------------ Phase 3: Flora choropleth & hydraulic trace
+
+export const NO_DATA_COLOR = '#90a4ae'
+
+export const WATER_SOURCE_TYPES = [
+  'river_intake', 'reservoir', 'borehole', 'well', 'pond',
+  'canal_intake', 'rainwater_tank', 'municipal', 'other',
+] as const
+
+export const HYDRAULIC_NODE_KINDS = [
+  'water_source', 'reservoir', 'storage', 'pump', 'manifold',
+  'junction', 'outlet', 'zone_intake', 'drainage_outfall',
+] as const
+
+export const HYDRAULIC_EDGE_KINDS = [
+  'intake_pipe', 'main_line', 'sub_main', 'canal',
+  'lateral_line', 'distribution', 'drainage_channel', 'gravity_feed',
+] as const
+
+function irrigationRampColor(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return NO_DATA_COLOR
+  if (value <= 0) return '#e2e8f0'
+  if (value < 5) return '#bae6fd'
+  if (value < 10) return '#38bdf8'
+  if (value < 20) return '#0284c7'
+  return '#075985'
+}
+
+/** Colors a zone polygon by Flora metric; always uses neutral grey when snapshot is unavailable. */
+export function floraColorForZone(zone: FloraZoneSpatial, metric: FloraChoroplethMetric): string {
+  if (metric === 'none') return NO_DATA_COLOR
+  if (!zone.snapshotId) return NO_DATA_COLOR
+  switch (metric) {
+    case 'water_status':
+      if (zone.waterStatus === 'OK') return '#2e7d32'
+      if (zone.waterStatus === 'STRESS') return '#ed6c02'
+      if (zone.waterStatus === 'CRITICAL') return '#c62828'
+      return NO_DATA_COLOR
+    case 'planned_irrigation':
+      return irrigationRampColor(zone.plannedIrrigationMm)
+    case 'actual_irrigation':
+      return irrigationRampColor(zone.actualIrrigationMm)
+    case 'effective_irrigation':
+      return irrigationRampColor(zone.effectiveIrrigationMm)
+    case 'plan_actual_delta': {
+      const d = zone.planActualDeltaMm
+      if (d === null || d === undefined || !Number.isFinite(d)) return NO_DATA_COLOR
+      if (d < -1) return '#c62828'
+      if (d > 1) return '#0277bd'
+      return '#2e7d32'
+    }
+  }
+}
+
+export function floraLegendStops(
+  metric: FloraChoroplethMetric,
+  noDataLabel: string,
+  deficitLabel: string,
+  onTargetLabel: string,
+  surplusLabel: string,
+): { color: string; label: string }[] {
+  if (metric === 'none') return []
+  if (metric === 'water_status') {
+    return [
+      { color: '#2e7d32', label: 'OK' },
+      { color: '#ed6c02', label: 'STRESS' },
+      { color: '#c62828', label: 'CRITICAL' },
+      { color: NO_DATA_COLOR, label: noDataLabel },
+    ]
+  }
+  if (metric === 'plan_actual_delta') {
+    return [
+      { color: '#c62828', label: deficitLabel },
+      { color: '#2e7d32', label: onTargetLabel },
+      { color: '#0277bd', label: surplusLabel },
+      { color: NO_DATA_COLOR, label: noDataLabel },
+    ]
+  }
+  return [
+    { color: '#e2e8f0', label: '0 mm' },
+    { color: '#bae6fd', label: '0–5 mm' },
+    { color: '#38bdf8', label: '5–10 mm' },
+    { color: '#0284c7', label: '10–20 mm' },
+    { color: '#075985', label: '20+ mm' },
+    { color: NO_DATA_COLOR, label: noDataLabel },
+  ]
+}
+
+export function buildFloraChoroplethGeoJson(
+  zones: FloraZoneSpatial[],
+  metric: FloraChoroplethMetric,
+): GeoJsonFeatureCollection {
+  if (metric === 'none') return { type: 'FeatureCollection', features: [] }
+  const features: GeoJsonFeature[] = []
+  for (const z of zones) {
+    if (!z.hasGeometry || !z.geometry) continue
+    features.push({
+      type: 'Feature',
+      id: z.zoneId,
+      geometry: z.geometry as unknown as GeoJsonGeometry,
+      properties: {
+        zoneId: z.zoneId,
+        code: z.code,
+        name: z.name,
+        waterStatus: z.waterStatus ?? 'missing',
+        fillColor: floraColorForZone(z, metric),
+      },
+    })
+  }
+  return { type: 'FeatureCollection', features }
+}
+
+/** Builds GeoJSON overlay highlighting traced edges, root/upstream/downstream nodes, and reached zones. */
+export function buildHydraulicTraceGeoJson(
+  network: HydraulicNetwork | null,
+  trace: HydraulicTrace | null,
+  floraZones: FloraZoneSpatial[],
+): GeoJsonFeatureCollection {
+  if (!network || !trace) return { type: 'FeatureCollection', features: [] }
+  const edgeSet = new Set(trace.traversedEdgeIds)
+  const upSet = new Set(trace.upstreamNodeIds)
+  const downSet = new Set(trace.downstreamNodeIds)
+  const zoneSet = new Set(trace.reachedZoneIds)
+  const features: GeoJsonFeature[] = []
+
+  for (const z of floraZones) {
+    if (!zoneSet.has(z.zoneId) || !z.hasGeometry || !z.geometry) continue
+    features.push({
+      type: 'Feature',
+      geometry: z.geometry as unknown as GeoJsonGeometry,
+      properties: { kind: 'reached_zone', code: z.code, color: '#0288d1' },
+    })
+  }
+  for (const e of network.edges) {
+    if (!edgeSet.has(e.id) || !e.geometry) continue
+    features.push({
+      type: 'Feature',
+      geometry: e.geometry as unknown as GeoJsonGeometry,
+      properties: { kind: 'trace_edge', code: e.code, color: '#00bcd4' },
+    })
+  }
+  for (const n of network.nodes) {
+    const isRoot = n.id === trace.rootNodeId
+    const isUp = upSet.has(n.id)
+    const isDown = downSet.has(n.id)
+    if (!isRoot && !isUp && !isDown) continue
+    if (n.centroidLon === null || n.centroidLat === null) continue
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [n.centroidLon, n.centroidLat] },
+      properties: {
+        kind: isRoot ? 'root_node' : isUp ? 'upstream_node' : 'downstream_node',
+        code: n.code,
+        color: isRoot ? '#d97706' : isUp ? '#7c3aed' : '#0284c7',
+      },
+    })
+  }
+  return { type: 'FeatureCollection', features }
 }

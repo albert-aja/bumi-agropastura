@@ -339,6 +339,9 @@ public class SpatialQueryDao {
             case "blocks" -> " and sfv.subject_type = 'block' ";
             case "zones" -> " and sfv.subject_type = 'zone' ";
             case "assets" -> " and sfv.subject_type = 'spatial_asset' ";
+            case "irrigation" -> " and sfv.subject_type = 'spatial_asset' and sa.asset_category in (" +
+                    "'water_source','reservoir','water_storage','irrigation_canal','pipeline','pump_station'," +
+                    "'manifold_node','irrigation_line','irrigation_outlet','irrigation_zone','drainage_channel') ";
             case "all" -> "";
             default -> throw new IllegalArgumentException("unsupported MVT layer code: " + layerCode);
         };
@@ -529,4 +532,158 @@ public class SpatialQueryDao {
             throw new IllegalStateException("failed to parse GeoJSON from PostGIS", e);
         }
     }
+
+    // ------------------------------------------------------------------ Phase 3: hydraulics & Flora spatial
+
+    public boolean existsInFarmTable(UUID farmId, String table, UUID id) {
+        if (!"pumps".equals(table) && !"manifolds".equals(table)) {
+            throw new IllegalArgumentException("unsupported lookup table: " + table);
+        }
+        Integer count = jdbc.queryForObject(
+                "select count(*) from " + table + " where id = ? and farm_id = ?",
+                Integer.class, id, farmId);
+        return count != null && count > 0;
+    }
+
+    public Map<UUID, SubjectGeometry> queryCurrentGeometriesForSubjects(
+            UUID farmId, String subjectType, Collection<UUID> subjectIds
+    ) {
+        if (subjectIds == null || subjectIds.isEmpty()) return Map.of();
+        List<UUID> ids = new ArrayList<>(subjectIds);
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        List<Object> args = new ArrayList<>();
+        args.add(farmId);
+        args.add(subjectType);
+        args.addAll(ids);
+
+        String sql = """
+                select subject_id, ST_AsGeoJSON(geom) as geojson, centroid_lon, centroid_lat
+                  from spatial_feature_versions
+                 where farm_id = ? and subject_type = ? and is_current = true
+                   and subject_id in (""" + placeholders + ")";
+
+        Map<UUID, SubjectGeometry> out = new HashMap<>();
+        jdbc.query(sql, rs -> {
+            UUID sid = rs.getObject(1, UUID.class);
+            out.put(sid, new SubjectGeometry(
+                    parseJsonMap(rs.getString(2)),
+                    rs.getBigDecimal(3),
+                    rs.getBigDecimal(4)
+            ));
+        }, args.toArray());
+        return out;
+    }
+
+    /**
+     * Joins farm zones with their current (or asOfDate-effective) spatial geometry and
+     * Flora water_balance_snapshots. NEVER recalculates Flora water-balance equations.
+     */
+    public List<FloraZoneRow> queryFloraZoneSpatialRows(UUID farmId, LocalDate asOfDate) {
+        String sql;
+        Object[] args;
+        if (asOfDate != null) {
+            OffsetDateTime asOfTs = asOfDate.atStartOfDay().atOffset(ZoneOffset.UTC);
+            sql = """
+                    select z.id, z.code, z.name, z.area_m2,
+                           sfv.id as sfv_id, sfv.area_m2 as gis_area_m2,
+                           sfv.centroid_lon, sfv.centroid_lat,
+                           ST_AsGeoJSON(sfv.geom) as geojson,
+                           snap.id as snap_id, snap.snapshot_date, snap.water_status,
+                           snap.opening_mm, snap.closing_mm,
+                           snap.planned_irrigation_mm, snap.actual_irrigation_mm, snap.effective_irrigation_mm
+                      from zones z
+                      left join lateral (
+                          select id, area_m2, centroid_lon, centroid_lat, geom
+                            from spatial_feature_versions v
+                           where v.farm_id = z.farm_id and v.subject_type = 'zone' and v.subject_id = z.id
+                             and v.valid_during @> ?::timestamptz
+                           order by v.version desc
+                           limit 1
+                      ) sfv on true
+                      left join lateral (
+                          select id, snapshot_date, water_status, opening_mm, closing_mm,
+                                 planned_irrigation_mm, actual_irrigation_mm, effective_irrigation_mm
+                            from water_balance_snapshots w
+                           where w.farm_id = z.farm_id and w.zone_id = z.id
+                             and w.is_latest_accepted = true and w.snapshot_date = ?
+                           limit 1
+                      ) snap on true
+                     where z.farm_id = ?
+                     order by z.code
+                    """;
+            args = new Object[]{asOfTs, asOfDate, farmId};
+        } else {
+            sql = """
+                    select z.id, z.code, z.name, z.area_m2,
+                           sfv.id as sfv_id, sfv.area_m2 as gis_area_m2,
+                           sfv.centroid_lon, sfv.centroid_lat,
+                           ST_AsGeoJSON(sfv.geom) as geojson,
+                           snap.id as snap_id, snap.snapshot_date, snap.water_status,
+                           snap.opening_mm, snap.closing_mm,
+                           snap.planned_irrigation_mm, snap.actual_irrigation_mm, snap.effective_irrigation_mm
+                      from zones z
+                      left join spatial_feature_versions sfv
+                        on sfv.farm_id = z.farm_id and sfv.subject_type = 'zone'
+                       and sfv.subject_id = z.id and sfv.is_current = true
+                      left join lateral (
+                          select id, snapshot_date, water_status, opening_mm, closing_mm,
+                                 planned_irrigation_mm, actual_irrigation_mm, effective_irrigation_mm
+                            from water_balance_snapshots w
+                           where w.farm_id = z.farm_id and w.zone_id = z.id
+                             and w.is_latest_accepted = true
+                           order by w.snapshot_date desc
+                           limit 1
+                      ) snap on true
+                     where z.farm_id = ?
+                     order by z.code
+                    """;
+            args = new Object[]{farmId};
+        }
+
+        return jdbc.query(sql, (rs, i) -> {
+            String rawGeo = rs.getString("geojson");
+            java.sql.Date snapDate = rs.getDate("snapshot_date");
+            return new FloraZoneRow(
+                    rs.getObject("id", UUID.class),
+                    rs.getString("code"),
+                    rs.getString("name"),
+                    rs.getBigDecimal("area_m2"),
+                    rs.getBigDecimal("gis_area_m2"),
+                    rs.getObject("sfv_id", UUID.class),
+                    rs.getBigDecimal("centroid_lon"),
+                    rs.getBigDecimal("centroid_lat"),
+                    rawGeo != null ? parseJsonMap(rawGeo) : null,
+                    rs.getObject("snap_id", UUID.class),
+                    snapDate != null ? snapDate.toLocalDate() : null,
+                    rs.getString("water_status"),
+                    rs.getBigDecimal("opening_mm"),
+                    rs.getBigDecimal("closing_mm"),
+                    rs.getBigDecimal("planned_irrigation_mm"),
+                    rs.getBigDecimal("actual_irrigation_mm"),
+                    rs.getBigDecimal("effective_irrigation_mm")
+            );
+        }, args);
+    }
+
+    public record SubjectGeometry(Map<String, Object> geometry, BigDecimal centroidLon, BigDecimal centroidLat) {}
+
+    public record FloraZoneRow(
+            UUID zoneId,
+            String code,
+            String name,
+            BigDecimal areaM2,
+            BigDecimal gisAreaM2,
+            UUID featureVersionId,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat,
+            Map<String, Object> geometry,
+            UUID snapshotId,
+            LocalDate snapshotDate,
+            String waterStatus,
+            BigDecimal openingMm,
+            BigDecimal closingMm,
+            BigDecimal plannedIrrigationMm,
+            BigDecimal actualIrrigationMm,
+            BigDecimal effectiveIrrigationMm
+    ) {}
 }

@@ -120,6 +120,36 @@ class GisSchemaTest {
         var codes = jdbc.queryForList(
                 "select code from spatial_layers where farm_id = ? order by z_order",
                 String.class, newFarmId);
-        assertEquals(java.util.List.of("farms", "blocks", "zones", "assets"), codes);
+        assertEquals(java.util.List.of("farms", "blocks", "zones", "flora_water", "irrigation", "assets"), codes);
+    }
+
+    @Test
+    void hydraulics_enforcesSelfLoopCrossFarmFkAndRls() {
+        UUID hnWsAlpha = UUID.fromString("98000000-0000-0000-0000-000000000001");
+        UUID hnWsBravo = UUID.fromString("98000000-0000-0000-0000-000000000011");
+
+        // Self-loop rejected
+        assertThrows(DataAccessException.class, () -> jdbc.update("""
+                insert into hydraulic_edges (farm_id, code, name, edge_kind, from_node_id, to_node_id)
+                values (?, 'SELF-1', 'Self loop', 'main_line', ?, ?)
+                """, FARM_ALPHA, hnWsAlpha, hnWsAlpha));
+
+        // Cross-farm edge FK rejected
+        assertThrows(DataAccessException.class, () -> jdbc.update("""
+                insert into hydraulic_edges (farm_id, code, name, edge_kind, from_node_id, to_node_id)
+                values (?, 'X-FARM-1', 'Cross farm', 'main_line', ?, ?)
+                """, FARM_ALPHA, hnWsAlpha, hnWsBravo));
+
+        // RLS isolates hydraulic tables between farms
+        jdbc.execute("grant select on water_sources, hydraulic_nodes, hydraulic_edges to authenticated");
+        jdbc.execute("set local role authenticated");
+        jdbc.execute("select set_config('request.jwt.claim.sub', '" + SUPERVISOR_ALPHA + "', true)");
+
+        assertTrue(jdbc.queryForObject("select count(*) from water_sources where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
+        assertEquals(0, jdbc.queryForObject("select count(*) from water_sources where farm_id = ?", Integer.class, FARM_BRAVO));
+        assertTrue(jdbc.queryForObject("select count(*) from hydraulic_nodes where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
+        assertEquals(0, jdbc.queryForObject("select count(*) from hydraulic_nodes where farm_id = ?", Integer.class, FARM_BRAVO));
+        assertTrue(jdbc.queryForObject("select count(*) from hydraulic_edges where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
+        assertEquals(0, jdbc.queryForObject("select count(*) from hydraulic_edges where farm_id = ?", Integer.class, FARM_BRAVO));
     }
 }

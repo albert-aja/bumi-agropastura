@@ -73,7 +73,7 @@ class GisApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.utmSrid").value(32748))
                 .andExpect(jsonPath("$.featureCounts.zone").value(3))
-                .andExpect(jsonPath("$.layerCount").value(4));
+                .andExpect(jsonPath("$.layerCount").value(6));
 
         mvc.perform(get("/api/v1/farms/{f}/gis/summary", FARM_BRAVO).with(as(MANAGER)))
                 .andExpect(status().isOk())
@@ -566,5 +566,126 @@ class GisApiTest {
             zos.closeEntry();
         }
         return baos.toByteArray();
+    }
+
+    @Test
+    void phase3HydraulicsAndFloraSpatial_endToEnd() throws Exception {
+        UUID hnWsAlpha = UUID.fromString("98000000-0000-0000-0000-000000000001");
+        UUID hnP1 = UUID.fromString("98000000-0000-0000-0000-000000000002");
+        UUID hnP2 = UUID.fromString("98000000-0000-0000-0000-000000000003");
+        UUID hnM1 = UUID.fromString("98000000-0000-0000-0000-000000000004");
+        UUID hnM2 = UUID.fromString("98000000-0000-0000-0000-000000000005");
+        UUID hnZCorn02 = UUID.fromString("98000000-0000-0000-0000-000000000008");
+        UUID zCorn02 = UUID.fromString("e0000000-0000-0000-0000-000000000003");
+
+        // Operator cannot create water source; supervisor ALPHA cannot access BRAVO
+        mvc.perform(post("/api/v1/farms/{f}/gis/water-sources", FARM_ALPHA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"WS-NEW\",\"name\":\"New Borehole\",\"sourceType\":\"borehole\"}")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/v1/farms/{f}/gis/hydraulics/network", FARM_BRAVO)
+                        .with(as(SUPERVISOR_ALPHA)))
+                .andExpect(status().isForbidden());
+
+        // Manager creates water source, node, edge
+        mvc.perform(post("/api/v1/farms/{f}/gis/water-sources", FARM_ALPHA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"WS-NEW\",\"name\":\"New Borehole\",\"sourceType\":\"borehole\",\"reliableFlowLMin\":120}")
+                        .with(as(MANAGER)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("WS-NEW"));
+
+        MvcResult nRes = mvc.perform(post("/api/v1/farms/{f}/gis/hydraulics/nodes", FARM_ALPHA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nodeKind\":\"junction\",\"code\":\"HN-J-TEST\",\"name\":\"Test Junction\"}")
+                        .with(as(MANAGER)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String newNodeId = json.readTree(nRes.getResponse().getContentAsString()).get("id").asText();
+
+        mvc.perform(post("/api/v1/farms/{f}/gis/hydraulics/edges", FARM_ALPHA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code":"HE-TEST","name":"Test Feed","edgeKind":"distribution","fromNodeId":"%s","toNodeId":"%s","ratedFlowLMin":100}
+                                """.formatted(hnWsAlpha, newNodeId))
+                        .with(as(MANAGER)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("HE-TEST"));
+
+        // M-1 downstream reaches Z-CORN-01 & Z-NAPIER-01, NOT geometrically adjacent Z-CORN-02
+        MvcResult down = mvc.perform(get("/api/v1/farms/{f}/gis/hydraulics/trace/{n}", FARM_ALPHA, hnM1)
+                        .param("direction", "downstream")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode reachedDown = json.readTree(down.getResponse().getContentAsString()).get("reachedZoneIds");
+        String reachedStr = reachedDown.toString();
+        assertTrue(reachedStr.contains(ZONE_CORN_01.toString()));
+        assertTrue(reachedStr.contains(ZONE_NAPIER_01.toString()));
+        assertFalse(reachedStr.contains(zCorn02.toString()), "M-1 must NOT reach Z-CORN-02 despite proximity");
+
+        // Z-CORN-02 upstream reaches M-2, P-1, P-2, WS-01
+        MvcResult up = mvc.perform(get("/api/v1/farms/{f}/gis/hydraulics/trace/{n}", FARM_ALPHA, hnZCorn02)
+                        .param("direction", "upstream")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String upStr = json.readTree(up.getResponse().getContentAsString()).get("upstreamNodeIds").toString();
+        assertTrue(upStr.contains(hnM2.toString()));
+        assertTrue(upStr.contains(hnP1.toString()));
+        assertTrue(upStr.contains(hnP2.toString()));
+        assertTrue(upStr.contains(hnWsAlpha.toString()));
+
+        // Irrigation MVT tile returns non-empty bytes (use actual tile coordinates for Farm ALPHA bbox)
+        int[] zxy = lonLatToTile(107.606, -6.915, 16);
+        MvcResult mvt = mvc.perform(get("/api/v1/farms/{f}/gis/tiles/irrigation/{z}/{x}/{y}.mvt",
+                        FARM_ALPHA, zxy[0], zxy[1], zxy[2])
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, org.hamcrest.Matchers.containsString("application/vnd.mapbox-vector-tile")))
+                .andReturn();
+        assertTrue(mvt.getResponse().getContentAsByteArray().length > 0, "irrigation MVT tile should be non-empty");
+
+        // Run Flora on Z-CORN-01, then verify /gis/flora-water-balance exposes snapshot + connectivity
+        mvc.perform(post("/api/v1/farms/{f}/runs", FARM_ALPHA)
+                        .header("Idempotency-Key", "p3-flora-" + UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"zoneId\":\"%s\",\"date\":\"2026-03-01\"}".formatted(ZONE_CORN_01))
+                        .with(as(SUPERVISOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("completed"));
+
+        MvcResult floraRes = mvc.perform(get("/api/v1/farms/{f}/gis/flora-water-balance", FARM_ALPHA)
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalZones").value(3))
+                .andExpect(jsonPath("$.connectedZones").value(3))
+                .andReturn();
+        JsonNode fRoot = json.readTree(floraRes.getResponse().getContentAsString());
+        JsonNode cornNode = null;
+        JsonNode napierNode = null;
+        for (JsonNode z : fRoot.get("zones")) {
+            if ("Z-CORN-01".equals(z.get("code").asText())) cornNode = z;
+            if ("Z-NAPIER-01".equals(z.get("code").asText())) napierNode = z;
+        }
+        assertNotNull(cornNode);
+        assertNotNull(napierNode);
+        assertFalse(cornNode.get("waterStatus").isNull());
+        assertFalse(cornNode.get("plannedIrrigationMm").isNull());
+        assertFalse(cornNode.get("actualIrrigationMm").isNull());
+        assertFalse(cornNode.get("effectiveIrrigationMm").isNull());
+        assertTrue(cornNode.get("hydraulicallyConnected").asBoolean());
+        assertEquals(1, cornNode.get("connectedWaterSourceCount").asInt());
+        assertTrue(napierNode.get("waterStatus").isNull(), "unrun zone must remain null waterStatus");
+    }
+
+    private static int[] lonLatToTile(double lon, double lat, int z) {
+        int n = 1 << z;
+        int x = (int) Math.floor((lon + 180.0) / 360.0 * n);
+        double latRad = Math.toRadians(lat);
+        int y = (int) Math.floor((1.0 - Math.log(Math.tan(latRad) + 1.0 / Math.cos(latRad)) / Math.PI) / 2.0 * n);
+        return new int[]{z, x, y};
     }
 }

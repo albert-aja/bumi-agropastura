@@ -225,4 +225,165 @@ public final class GisDtos {
             @Pattern(regexp = ASSET_CATEGORY_RE) String defaultCategory,
             @Size(max = 500) String changeReason
     ) {}
+
+    // ------------------------------------------------------------------ Phase 3: hydraulics & Flora spatial
+
+    public static final String WATER_SOURCE_TYPE_RE =
+            "river_intake|reservoir|borehole|well|pond|canal_intake|rainwater_tank|municipal|other";
+    public static final String WATER_SOURCE_STATUS_RE = "planned|active|seasonal|inactive|retired";
+    public static final String HYDRAULIC_NODE_KIND_RE =
+            "water_source|reservoir|storage|pump|manifold|junction|outlet|zone_intake|drainage_outfall";
+    public static final String HYDRAULIC_LINKED_TABLE_RE =
+            "water_sources|pumps|manifolds|irrigation_lines|zones|spatial_assets";
+    public static final String HYDRAULIC_EDGE_KIND_RE =
+            "intake_pipe|main_line|sub_main|canal|lateral_line|distribution|drainage_channel|gravity_feed";
+    public static final String HYDRAULIC_STATUS_RE = "planned|active|inactive|retired";
+
+    public record WaterSourceDto(
+            UUID id,
+            UUID farmId,
+            String code,
+            String name,
+            String sourceType,
+            BigDecimal capacityM3,
+            BigDecimal reliableFlowLMin,
+            String status,
+            UUID spatialAssetId,
+            Map<String, Object> metadata,
+            OffsetDateTime createdAt
+    ) {}
+
+    public record WaterSourceCreateRequest(
+            @NotBlank @Size(max = 64) String code,
+            @NotBlank @Size(max = 200) String name,
+            @NotBlank @Pattern(regexp = WATER_SOURCE_TYPE_RE) String sourceType,
+            @DecimalMin("0") BigDecimal capacityM3,
+            @DecimalMin("0") BigDecimal reliableFlowLMin,
+            @Pattern(regexp = WATER_SOURCE_STATUS_RE) String status,
+            UUID spatialAssetId,
+            Map<String, Object> metadata
+    ) {}
+
+    public record HydraulicNodeDto(
+            UUID id,
+            UUID farmId,
+            String nodeKind,
+            String code,
+            String name,
+            String linkedTable,
+            UUID linkedId,
+            UUID spatialAssetId,
+            BigDecimal elevationM,
+            String status,
+            Map<String, Object> geometry,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat,
+            Map<String, Object> metadata
+    ) {}
+
+    public record HydraulicNodeCreateRequest(
+            @NotBlank @Pattern(regexp = HYDRAULIC_NODE_KIND_RE) String nodeKind,
+            @NotBlank @Size(max = 64) String code,
+            @NotBlank @Size(max = 200) String name,
+            @Pattern(regexp = HYDRAULIC_LINKED_TABLE_RE) String linkedTable,
+            UUID linkedId,
+            UUID spatialAssetId,
+            BigDecimal elevationM,
+            @Pattern(regexp = HYDRAULIC_STATUS_RE) String status,
+            Map<String, Object> metadata
+    ) {}
+
+    public record HydraulicEdgeDto(
+            UUID id,
+            UUID farmId,
+            String code,
+            String name,
+            String edgeKind,
+            UUID fromNodeId,
+            UUID toNodeId,
+            UUID linkedIrrigationLineId,
+            UUID spatialAssetId,
+            BigDecimal diameterMm,
+            BigDecimal ratedFlowLMin,
+            BigDecimal allocationFraction,
+            String status,
+            Map<String, Object> geometry,
+            Map<String, Object> metadata
+    ) {}
+
+    public record HydraulicEdgeCreateRequest(
+            @NotBlank @Size(max = 64) String code,
+            @NotBlank @Size(max = 200) String name,
+            @NotBlank @Pattern(regexp = HYDRAULIC_EDGE_KIND_RE) String edgeKind,
+            @NotNull UUID fromNodeId,
+            @NotNull UUID toNodeId,
+            UUID linkedIrrigationLineId,
+            UUID spatialAssetId,
+            @DecimalMin(value = "0", inclusive = false) BigDecimal diameterMm,
+            @DecimalMin(value = "0", inclusive = false) BigDecimal ratedFlowLMin,
+            @DecimalMin(value = "0", inclusive = false) @DecimalMax("1") BigDecimal allocationFraction,
+            @Pattern(regexp = HYDRAULIC_STATUS_RE) String status,
+            Map<String, Object> metadata
+    ) {}
+
+    public record HydraulicNetworkDto(
+            UUID farmId,
+            List<WaterSourceDto> waterSources,
+            List<HydraulicNodeDto> nodes,
+            List<HydraulicEdgeDto> edges,
+            List<UUID> connectedZoneIds,
+            List<UUID> unconnectedZoneIds
+    ) {}
+
+    public record HydraulicTraceDto(
+            UUID farmId,
+            UUID rootNodeId,
+            String direction,
+            List<UUID> upstreamNodeIds,
+            List<UUID> downstreamNodeIds,
+            List<UUID> traversedEdgeIds,
+            List<UUID> reachedZoneIds
+    ) {}
+
+    public record FloraZoneSpatialDto(
+            UUID zoneId,
+            String code,
+            String name,
+            BigDecimal areaM2,
+            BigDecimal gisAreaM2,
+            boolean hasGeometry,
+            UUID featureVersionId,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat,
+            Map<String, Object> geometry,
+            UUID snapshotId,
+            java.time.LocalDate snapshotDate,
+            String waterStatus,
+            BigDecimal openingMm,
+            BigDecimal closingMm,
+            BigDecimal plannedIrrigationMm,
+            BigDecimal actualIrrigationMm,
+            BigDecimal effectiveIrrigationMm,
+            BigDecimal planActualDeltaMm,
+            BigDecimal effectiveEfficiencyPct,
+            boolean hydraulicallyConnected,
+            int connectedWaterSourceCount
+    ) {}
+
+    public record FloraSpatialSummaryDto(
+            UUID farmId,
+            java.time.LocalDate asOfDate,
+            String metricDateMode,
+            int totalZones,
+            int mappedZones,
+            int connectedZones,
+            int zonesWithSnapshot,
+            Map<String, Long> statusCounts,
+            BigDecimal totalPlannedMm,
+            BigDecimal totalActualMm,
+            BigDecimal totalEffectiveMm,
+            List<UUID> deficitZoneIds,
+            List<UUID> coverageGapZoneIds,
+            List<FloraZoneSpatialDto> zones
+    ) {}
 }

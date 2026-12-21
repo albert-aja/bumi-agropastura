@@ -125,3 +125,14 @@ th { background: #e8efe4; }
   .map-sidebar, .map-drawer { width: 100%; max-height: 220px; border-right: 0; border-left: 0; border-bottom: 1px solid #d5ddd0; }
   .map-canvas-wrap { min-height: 360px; }
 }
+
+/* GIS Phase 3 — Hydraulics & Flora Choropleth */
+.hyd-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.hyd-pills .metric { padding: 6px 8px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+.hyd-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid #e0e6dc; border-radius: 4px; background: #fff; font-size: 12px; }
+.hyd-row .meta { font-size: 11px; color: #6b7a6b; }
+.hyd-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 6px 8px; background: #f7faf5; border: 1px solid #e0e6dc; border-radius: 4px; font-size: 11px; }
+.hyd-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.hyd-table th, .hyd-table td { padding: 4px 5px; font-size: 11px; }
+.hyd-subform { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #e0e6dc; border-radius: 4px; background: #f7faf5; }
+.map-link-btn { background: none; border: 0; padding: 0; color: #2f5d34; font-size: 10px; text-decoration: underline; cursor: pointer; }

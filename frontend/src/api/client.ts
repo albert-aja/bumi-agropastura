@@ -5,9 +5,16 @@ import type {
   Farm,
   FeatureVersion,
   FeatureVersionCreateRequest,
+  FloraSpatialSummary,
   GeoJsonFeatureCollection,
   GisSummary,
   HierarchyNode,
+  HydraulicEdge,
+  HydraulicEdgeCreateRequest,
+  HydraulicNetwork,
+  HydraulicNode,
+  HydraulicNodeCreateRequest,
+  HydraulicTrace,
   ImportCommitRequest,
   ImportSummary,
   MeasureRequest,
@@ -19,6 +26,8 @@ import type {
   SpatialAssetCreateRequest,
   SpatialLayer,
   SpatialSearchResult,
+  WaterSource,
+  WaterSourceCreateRequest,
   ZoneAreaSyncResult,
   ZoneSummary,
 } from '../types/api'
@@ -162,4 +171,23 @@ export const api = {
   },
   gisTileUrl: (farmId: string, layerCode: string, rev: number) =>
     `${BASE}/farms/${farmId}/gis/tiles/${layerCode}/{z}/{x}/{y}.mvt?v=${rev}`,
+
+  // GIS Phase 3 — Hydraulics & Flora spatial
+  gisWaterSources: (farmId: string) => request<WaterSource[]>(`/farms/${farmId}/gis/water-sources`),
+  gisCreateWaterSource: (farmId: string, body: WaterSourceCreateRequest) =>
+    post<WaterSource>(`/farms/${farmId}/gis/water-sources`, body),
+  gisHydraulicNetwork: (farmId: string) => request<HydraulicNetwork>(`/farms/${farmId}/gis/hydraulics/network`),
+  gisCreateHydraulicNode: (farmId: string, body: HydraulicNodeCreateRequest) =>
+    post<HydraulicNode>(`/farms/${farmId}/gis/hydraulics/nodes`, body),
+  gisCreateHydraulicEdge: (farmId: string, body: HydraulicEdgeCreateRequest) =>
+    post<HydraulicEdge>(`/farms/${farmId}/gis/hydraulics/edges`, body),
+  gisHydraulicTrace: (farmId: string, nodeId: string, direction: 'downstream' | 'upstream' | 'both' = 'both') => {
+    const q = new URLSearchParams({ direction })
+    return request<HydraulicTrace>(`/farms/${farmId}/gis/hydraulics/trace/${nodeId}?${q}`)
+  },
+  gisFloraWaterBalance: (farmId: string, date?: string) => {
+    const q = new URLSearchParams()
+    if (date) q.set('date', date)
+    return request<FloraSpatialSummary>(`/farms/${farmId}/gis/flora-water-balance?${q}`)
+  },
 }

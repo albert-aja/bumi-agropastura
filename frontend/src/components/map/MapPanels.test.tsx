@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import type { FeatureVersion, SpatialLayer, ZoneSummary } from '../../types/api'
 import FeatureInspector from './FeatureInspector'
 import ImportWizardModal from './ImportWizardModal'
+import IrrigationNetworkPanel from './IrrigationNetworkPanel'
 import MapLayerPanel from './MapLayerPanel'
 import MeasureDrawToolbar from './MeasureDrawToolbar'
 
@@ -172,5 +173,68 @@ describe('GIS Phase 2 UI Panels', () => {
     expect(openedId).toContain('Impor data spasial')
     expect(openedId).toContain('.gpkg')
     expect(openedId).toContain('.zip')
+  })
+
+  it('IrrigationNetworkPanel renders EN/ID topology counts and gates Manage tab to managers', () => {
+    const net = {
+      farmId: 'f1',
+      waterSources: [{ id: 'w1', farmId: 'f1', code: 'WS-01', name: 'Reservoir', sourceType: 'reservoir', capacityM3: 1000, reliableFlowLMin: 500, status: 'active', spatialAssetId: null, metadata: {}, createdAt: '2026-03-01T00:00:00Z' }],
+      nodes: [{ id: 'n1', farmId: 'f1', nodeKind: 'manifold', code: 'HN-M-1', name: 'Manifold 1', linkedTable: null, linkedId: null, spatialAssetId: null, elevationM: null, status: 'active', geometry: null, centroidLon: 107.6, centroidLat: -6.9, metadata: {} }],
+      edges: [],
+      connectedZoneIds: ['z1'],
+      unconnectedZoneIds: ['z2'],
+    }
+    const mgr = renderToString(
+      <IrrigationNetworkPanel
+        locale="en"
+        farmId="f1"
+        canManage={true}
+        network={net}
+        flora={null}
+        trace={null}
+        traceDirection="both"
+        choroplethMetric="water_status"
+        floraDate=""
+        loading={false}
+        onClose={noop}
+        onChangeDirection={noop}
+        onTraceNode={noop}
+        onClearTrace={noop}
+        onChangeChoropleth={noop}
+        onChangeFloraDate={noop}
+        onFocusZone={noop}
+        onOpenFlora={noop}
+        onMutated={noop}
+      />,
+    )
+    expect(mgr).toContain('HN-M-1')
+    expect(mgr).toContain('Manage')
+    expect(mgr).toContain('WS-01')
+
+    const op = renderToString(
+      <IrrigationNetworkPanel
+        locale="id"
+        farmId="f1"
+        canManage={false}
+        network={net}
+        flora={null}
+        trace={null}
+        traceDirection="downstream"
+        choroplethMetric="water_status"
+        floraDate=""
+        loading={false}
+        onClose={noop}
+        onChangeDirection={noop}
+        onTraceNode={noop}
+        onClearTrace={noop}
+        onChangeChoropleth={noop}
+        onChangeFloraDate={noop}
+        onFocusZone={noop}
+        onOpenFlora={noop}
+        onMutated={noop}
+      />,
+    )
+    expect(op).toContain('Topologi &amp; telusur')
+    expect(op).not.toContain('>Kelola<')
   })
 })

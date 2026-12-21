@@ -1,0 +1,401 @@
+import { useState } from 'react'
+import { api } from '../../api/client'
+import { t, type Locale } from '../../i18n'
+import type {
+  FloraSpatialSummary,
+  FloraZoneSpatial,
+  HydraulicNetwork,
+  HydraulicTrace,
+} from '../../types/api'
+import {
+  HYDRAULIC_EDGE_KINDS,
+  HYDRAULIC_NODE_KINDS,
+  WATER_SOURCE_TYPES,
+  floraLegendStops,
+  type FloraChoroplethMetric,
+} from './mapGeometry'
+
+interface IrrigationNetworkPanelProps {
+  locale: Locale
+  farmId: string
+  canManage: boolean
+  network: HydraulicNetwork | null
+  flora: FloraSpatialSummary | null
+  trace: HydraulicTrace | null
+  traceDirection: 'both' | 'downstream' | 'upstream'
+  choroplethMetric: FloraChoroplethMetric
+  floraDate: string
+  loading: boolean
+  onClose: () => void
+  onChangeDirection: (d: 'both' | 'downstream' | 'upstream') => void
+  onTraceNode: (nodeId: string) => void
+  onClearTrace: () => void
+  onChangeChoropleth: (m: FloraChoroplethMetric) => void
+  onChangeFloraDate: (date: string) => void
+  onFocusZone: (zone: FloraZoneSpatial) => void
+  onOpenFlora: (zoneId: string) => void
+  onMutated: () => void
+}
+
+const METRICS: FloraChoroplethMetric[] = [
+  'none',
+  'water_status',
+  'planned_irrigation',
+  'actual_irrigation',
+  'effective_irrigation',
+  'plan_actual_delta',
+]
+
+export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProps) {
+  const { locale, farmId, canManage, network, flora, trace, traceDirection, choroplethMetric, floraDate } = props
+  const [tab, setTab] = useState<'topology' | 'flora' | 'manage'>('topology')
+
+  // Manage forms (manager+ only)
+  const [wsCode, setWsCode] = useState('')
+  const [wsName, setWsName] = useState('')
+  const [wsType, setWsType] = useState<string>('reservoir')
+  const [wsFlow, setWsFlow] = useState('')
+
+  const [ndCode, setNdCode] = useState('')
+  const [ndName, setNdName] = useState('')
+  const [ndKind, setNdKind] = useState<string>('junction')
+
+  const [edCode, setEdCode] = useState('')
+  const [edName, setEdName] = useState('')
+  const [edKind, setEdKind] = useState<string>('distribution')
+  const [edFrom, setEdFrom] = useState('')
+  const [edTo, setEdTo] = useState('')
+  const [edFlow, setEdFlow] = useState('')
+
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const stops = floraLegendStops(
+    choroplethMetric,
+    t(locale, 'gis.hydraulics.legend.noData'),
+    t(locale, 'gis.hydraulics.legend.deficit'),
+    t(locale, 'gis.hydraulics.legend.onTarget'),
+    t(locale, 'gis.hydraulics.legend.surplus'),
+  )
+
+  const submitSource = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!wsCode.trim() || !wsName.trim()) return
+    setSaving(true); setErr(''); setNotice('')
+    try {
+      await api.gisCreateWaterSource(farmId, {
+        code: wsCode.trim(),
+        name: wsName.trim(),
+        sourceType: wsType,
+        reliableFlowLMin: wsFlow.trim() ? Number(wsFlow) : null,
+      })
+      setWsCode(''); setWsName(''); setWsFlow('')
+      setNotice(t(locale, 'gis.hydraulics.saved'))
+      props.onMutated()
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const submitNode = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!ndCode.trim() || !ndName.trim()) return
+    setSaving(true); setErr(''); setNotice('')
+    try {
+      await api.gisCreateHydraulicNode(farmId, {
+        nodeKind: ndKind,
+        code: ndCode.trim(),
+        name: ndName.trim(),
+      })
+      setNdCode(''); setNdName('')
+      setNotice(t(locale, 'gis.hydraulics.saved'))
+      props.onMutated()
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const submitEdge = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!edCode.trim() || !edName.trim() || !edFrom || !edTo) return
+    setSaving(true); setErr(''); setNotice('')
+    try {
+      await api.gisCreateHydraulicEdge(farmId, {
+        code: edCode.trim(),
+        name: edName.trim(),
+        edgeKind: edKind,
+        fromNodeId: edFrom,
+        toNodeId: edTo,
+        ratedFlowLMin: edFlow.trim() ? Number(edFlow) : null,
+      })
+      setEdCode(''); setEdName(''); setEdFlow('')
+      setNotice(t(locale, 'gis.hydraulics.saved'))
+      props.onMutated()
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="map-drawer-card">
+      <div className="map-drawer-head">
+        <strong>{t(locale, 'gis.hydraulics.title')}</strong>
+        <button type="button" className="map-btn" onClick={props.onClose} aria-label={t(locale, 'common.close')}>
+          ×
+        </button>
+      </div>
+
+      <div className="tabs" style={{ marginBottom: 10 }}>
+        <button type="button" className={tab === 'topology' ? 'on' : ''} onClick={() => setTab('topology')}>
+          {t(locale, 'gis.hydraulics.tabTopology')}
+        </button>
+        <button type="button" className={tab === 'flora' ? 'on' : ''} onClick={() => setTab('flora')}>
+          {t(locale, 'gis.hydraulics.tabFlora')}
+        </button>
+        {canManage && (
+          <button type="button" className={tab === 'manage' ? 'on' : ''} onClick={() => setTab('manage')}>
+            {t(locale, 'gis.hydraulics.tabManage')}
+          </button>
+        )}
+      </div>
+
+      {props.loading && <p className="muted">{t(locale, 'common.loading')}</p>}
+      {err && <div className="error">{err}</div>}
+      {notice && <div className="map-notice">{notice}</div>}
+
+      {tab === 'topology' && (
+        <div>
+          <p className="muted" style={{ margin: '0 0 8px', fontSize: 11 }}>{t(locale, 'gis.hydraulics.proximityNote')}</p>
+          <div className="hyd-pills">
+            <span className="metric"><strong>{network?.waterSources.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.sources')}</span></span>
+            <span className="metric"><strong>{network?.nodes.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.nodes')}</span></span>
+            <span className="metric"><strong>{network?.edges.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.edges')}</span></span>
+            <span className="metric"><strong>{network?.connectedZoneIds.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.connected')}</span></span>
+            <span className="metric"><strong>{network?.unconnectedZoneIds.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.gaps')}</span></span>
+          </div>
+
+          <div className="map-form-grid" style={{ marginTop: 8 }}>
+            <label>
+              {t(locale, 'gis.hydraulics.direction')}
+              <select
+                value={traceDirection}
+                onChange={(e) => props.onChangeDirection(e.target.value as 'both' | 'downstream' | 'upstream')}
+              >
+                <option value="both">{t(locale, 'gis.hydraulics.dir.both')}</option>
+                <option value="downstream">{t(locale, 'gis.hydraulics.dir.downstream')}</option>
+                <option value="upstream">{t(locale, 'gis.hydraulics.dir.upstream')}</option>
+              </select>
+            </label>
+          </div>
+
+          {trace && (
+            <div className="map-notice" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+              <span>
+                {t(locale, 'gis.hydraulics.traceResult', {
+                  up: trace.upstreamNodeIds.length,
+                  down: trace.downstreamNodeIds.length,
+                  edges: trace.traversedEdgeIds.length,
+                  zones: trace.reachedZoneIds.length,
+                })}
+              </span>
+              <button type="button" className="map-btn" onClick={props.onClearTrace}>
+                {t(locale, 'gis.hydraulics.clearTrace')}
+              </button>
+            </div>
+          )}
+
+          <div className="map-section-title" style={{ marginTop: 10 }}>{t(locale, 'gis.hydraulics.nodes')}</div>
+          {!network || network.nodes.length === 0 ? (
+            <p className="muted">{t(locale, 'gis.hydraulics.noNodes')}</p>
+          ) : (
+            <div className="map-history-list" style={{ maxHeight: 210, overflowY: 'auto' }}>
+              {network.nodes.map((n) => (
+                <div key={n.id} className="hyd-row">
+                  <div>
+                    <strong>{n.code}</strong>
+                    <div className="meta">{n.nodeKind} · {n.name}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className={`map-chip${trace?.rootNodeId === n.id ? ' on' : ''}`}
+                    onClick={() => props.onTraceNode(n.id)}
+                  >
+                    {t(locale, 'gis.hydraulics.traceBtn')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="map-section-title" style={{ marginTop: 10 }}>{t(locale, 'gis.hydraulics.sources')}</div>
+          {!network || network.waterSources.length === 0 ? (
+            <p className="muted">{t(locale, 'gis.hydraulics.noSources')}</p>
+          ) : (
+            <div className="map-history-list">
+              {network.waterSources.map((ws) => (
+                <div key={ws.id} className="hyd-row">
+                  <div>
+                    <strong>{ws.code}</strong> — {ws.name}
+                    <div className="meta">
+                      {ws.sourceType}
+                      {ws.reliableFlowLMin !== null ? ` · ${ws.reliableFlowLMin} L/min` : ''}
+                    </div>
+                  </div>
+                  <span className={`badge ${ws.status === 'active' ? 'OK' : 'OPEN'}`}>{ws.status}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'flora' && (
+        <div>
+          <div className="map-form-grid">
+            <label>
+              {t(locale, 'gis.hydraulics.choropleth')}
+              <select
+                value={choroplethMetric}
+                onChange={(e) => props.onChangeChoropleth(e.target.value as FloraChoroplethMetric)}
+              >
+                {METRICS.map((m) => (
+                  <option key={m} value={m}>{t(locale, `gis.hydraulics.metric.${m}`)}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t(locale, 'gis.hydraulics.floraDate')}
+              <input type="date" value={floraDate} onChange={(e) => props.onChangeFloraDate(e.target.value)} />
+            </label>
+          </div>
+
+          {stops.length > 0 && (
+            <div className="hyd-legend">
+              {stops.map((s) => (
+                <span key={s.label} className="hyd-legend-item">
+                  <span className="legend-swatch" style={{ background: s.color, borderColor: '#fff' }} />
+                  <span>{s.label}</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {flora && (
+            <>
+              <div className="muted" style={{ fontSize: 11, margin: '8px 0 6px' }}>
+                {t(locale, 'gis.hydraulics.totals', {
+                  plan: flora.totalPlannedMm.toFixed(1),
+                  act: flora.totalActualMm.toFixed(1),
+                  eff: flora.totalEffectiveMm.toFixed(1),
+                })}
+              </div>
+              <table className="hyd-table">
+                <thead>
+                  <tr>
+                    <th>{t(locale, 'gis.hydraulics.colZone')}</th>
+                    <th>{t(locale, 'gis.hydraulics.colStatus')}</th>
+                    <th>{t(locale, 'gis.hydraulics.colPlanned')}</th>
+                    <th>{t(locale, 'gis.hydraulics.colActual')}</th>
+                    <th>{t(locale, 'gis.hydraulics.colEffective')}</th>
+                    <th>{t(locale, 'gis.hydraulics.colLink')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {flora.zones.map((z) => (
+                    <tr key={z.zoneId} onClick={() => props.onFocusZone(z)} style={{ cursor: 'pointer' }}>
+                      <td>
+                        <strong>{z.code}</strong>
+                        <div>
+                          <button
+                            type="button"
+                            className="map-link-btn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              props.onOpenFlora(z.zoneId)
+                            }}
+                          >
+                            {t(locale, 'gis.inspector.openFlora')}
+                          </button>
+                        </div>
+                      </td>
+                      <td>
+                        {z.waterStatus ? (
+                          <span className={`badge ${z.waterStatus}`}>{z.waterStatus}</span>
+                        ) : '—'}
+                      </td>
+                      <td>{z.plannedIrrigationMm ?? '—'}</td>
+                      <td>{z.actualIrrigationMm ?? '—'}</td>
+                      <td>{z.effectiveIrrigationMm ?? '—'}</td>
+                      <td>
+                        <span className={`badge ${z.hydraulicallyConnected ? 'OK' : 'WARNING'}`}>
+                          {z.hydraulicallyConnected ? t(locale, 'gis.hydraulics.linked') : t(locale, 'gis.hydraulics.gap')}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === 'manage' && canManage && (
+        <div className="map-form-grid" style={{ gap: 12 }}>
+          <form className="hyd-subform" onSubmit={(e) => void submitSource(e)}>
+            <div className="map-section-title">{t(locale, 'gis.hydraulics.addSource')}</div>
+            <input placeholder={t(locale, 'gis.hydraulics.code')} value={wsCode} onChange={(e) => setWsCode(e.target.value)} />
+            <input placeholder={t(locale, 'gis.hydraulics.name')} value={wsName} onChange={(e) => setWsName(e.target.value)} />
+            <select value={wsType} onChange={(e) => setWsType(e.target.value)}>
+              {WATER_SOURCE_TYPES.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
+            <input type="number" step="0.1" placeholder={t(locale, 'gis.hydraulics.flowLMin')} value={wsFlow} onChange={(e) => setWsFlow(e.target.value)} />
+            <button type="submit" className="primary" disabled={saving || !wsCode.trim() || !wsName.trim()}>
+              {t(locale, 'common.save')}
+            </button>
+          </form>
+
+          <form className="hyd-subform" onSubmit={(e) => void submitNode(e)}>
+            <div className="map-section-title">{t(locale, 'gis.hydraulics.addNode')}</div>
+            <input placeholder={t(locale, 'gis.hydraulics.code')} value={ndCode} onChange={(e) => setNdCode(e.target.value)} />
+            <input placeholder={t(locale, 'gis.hydraulics.name')} value={ndName} onChange={(e) => setNdName(e.target.value)} />
+            <select value={ndKind} onChange={(e) => setNdKind(e.target.value)}>
+              {HYDRAULIC_NODE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+            <button type="submit" className="primary" disabled={saving || !ndCode.trim() || !ndName.trim()}>
+              {t(locale, 'common.save')}
+            </button>
+          </form>
+
+          <form className="hyd-subform" onSubmit={(e) => void submitEdge(e)}>
+            <div className="map-section-title">{t(locale, 'gis.hydraulics.addEdge')}</div>
+            <input placeholder={t(locale, 'gis.hydraulics.code')} value={edCode} onChange={(e) => setEdCode(e.target.value)} />
+            <input placeholder={t(locale, 'gis.hydraulics.name')} value={edName} onChange={(e) => setEdName(e.target.value)} />
+            <select value={edKind} onChange={(e) => setEdKind(e.target.value)}>
+              {HYDRAULIC_EDGE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+            <select value={edFrom} onChange={(e) => setEdFrom(e.target.value)}>
+              <option value="">{t(locale, 'gis.hydraulics.fromNode')}</option>
+              {(network?.nodes ?? []).map((n) => <option key={n.id} value={n.id}>{n.code} — {n.name}</option>)}
+            </select>
+            <select value={edTo} onChange={(e) => setEdTo(e.target.value)}>
+              <option value="">{t(locale, 'gis.hydraulics.toNode')}</option>
+              {(network?.nodes ?? []).map((n) => <option key={n.id} value={n.id}>{n.code} — {n.name}</option>)}
+            </select>
+            <input type="number" step="0.1" placeholder={t(locale, 'gis.hydraulics.flowLMin')} value={edFlow} onChange={(e) => setEdFlow(e.target.value)} />
+            <button type="submit" className="primary" disabled={saving || !edCode.trim() || !edName.trim() || !edFrom || !edTo || edFrom === edTo}>
+              {t(locale, 'common.save')}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  )
+}

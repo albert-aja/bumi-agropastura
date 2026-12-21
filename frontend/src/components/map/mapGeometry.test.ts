@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { SpatialLayer } from '../../types/api'
+import type { FloraZoneSpatial, HydraulicNetwork, HydraulicTrace, SpatialLayer } from '../../types/api'
 import {
+  NO_DATA_COLOR,
   buildDraftFeatureCollection,
   buildDraftGeometry,
+  buildFloraChoroplethGeoJson,
+  buildHydraulicTraceGeoJson,
   buildMapStyle,
   estimateAreaM2,
   estimateDistanceM,
+  floraColorForZone,
   formatArea,
   formatDistance,
   layerStyleProps,
@@ -96,5 +100,48 @@ describe('mapGeometry', () => {
     expect(st.fillColor).toBe('#123456')
     expect(st.fillOpacity).toBe(0.4)
     expect(st.lineColor).toBe('#2e7d32')
+  })
+
+  it('builds Flora choropleth and distinguishes missing snapshot from stress', () => {
+    const baseZone: FloraZoneSpatial = {
+      zoneId: 'z1', code: 'Z-1', name: 'Zone 1', areaM2: 1000, gisAreaM2: 1000,
+      hasGeometry: true, featureVersionId: 'fv1', centroidLon: 107.6, centroidLat: -6.9,
+      geometry: { type: 'Polygon', coordinates: [[[107.6, -6.9], [107.61, -6.9], [107.61, -6.91], [107.6, -6.9]]] },
+      snapshotId: null, snapshotDate: null, waterStatus: null,
+      openingMm: null, closingMm: null, plannedIrrigationMm: null, actualIrrigationMm: null,
+      effectiveIrrigationMm: null, planActualDeltaMm: null, effectiveEfficiencyPct: null,
+      hydraulicallyConnected: true, connectedWaterSourceCount: 1,
+    }
+    expect(floraColorForZone(baseZone, 'water_status')).toBe(NO_DATA_COLOR)
+    expect(floraColorForZone({ ...baseZone, snapshotId: 's1', waterStatus: 'OK' }, 'water_status')).toBe('#2e7d32')
+    expect(floraColorForZone({ ...baseZone, snapshotId: 's1', waterStatus: 'STRESS' }, 'water_status')).toBe('#ed6c02')
+    expect(floraColorForZone({ ...baseZone, snapshotId: 's1', planActualDeltaMm: -3 }, 'plan_actual_delta')).toBe('#c62828')
+
+    const fc = buildFloraChoroplethGeoJson([{ ...baseZone, snapshotId: 's1', waterStatus: 'OK' }], 'water_status')
+    expect(fc.features).toHaveLength(1)
+    expect(fc.features[0].properties.fillColor).toBe('#2e7d32')
+    expect(buildFloraChoroplethGeoJson([baseZone], 'none').features).toHaveLength(0)
+
+    const net: HydraulicNetwork = {
+      farmId: 'f1',
+      waterSources: [],
+      nodes: [
+        { id: 'n1', farmId: 'f1', nodeKind: 'manifold', code: 'M-1', name: 'M1', linkedTable: null, linkedId: null, spatialAssetId: null, elevationM: null, status: 'active', geometry: null, centroidLon: 107.606, centroidLat: -6.915, metadata: {} },
+        { id: 'n2', farmId: 'f1', nodeKind: 'zone_intake', code: 'Z1', name: 'Z1', linkedTable: 'zones', linkedId: 'z1', spatialAssetId: null, elevationM: null, status: 'active', geometry: null, centroidLon: 107.605, centroidLat: -6.915, metadata: {} },
+      ],
+      edges: [
+        { id: 'e1', farmId: 'f1', code: 'E-1', name: 'E1', edgeKind: 'lateral_line', fromNodeId: 'n1', toNodeId: 'n2', linkedIrrigationLineId: null, spatialAssetId: null, diameterMm: null, ratedFlowLMin: null, allocationFraction: 1, status: 'active', geometry: { type: 'LineString', coordinates: [[107.606, -6.915], [107.605, -6.915]] }, metadata: {} },
+      ],
+      connectedZoneIds: ['z1'],
+      unconnectedZoneIds: [],
+    }
+    const tr: HydraulicTrace = {
+      farmId: 'f1', rootNodeId: 'n1', direction: 'downstream',
+      upstreamNodeIds: [], downstreamNodeIds: ['n2'], traversedEdgeIds: ['e1'], reachedZoneIds: ['z1'],
+    }
+    const traceFc = buildHydraulicTraceGeoJson(net, tr, [baseZone])
+    expect(traceFc.features.some((f) => f.properties.kind === 'trace_edge')).toBe(true)
+    expect(traceFc.features.some((f) => f.properties.kind === 'root_node')).toBe(true)
+    expect(traceFc.features.some((f) => f.properties.kind === 'reached_zone')).toBe(true)
   })
 })

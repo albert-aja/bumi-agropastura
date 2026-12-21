@@ -244,6 +244,33 @@
   - Added `frontend/src/i18n/i18n.test.ts` (3 tests: EN/ID parity, interpolation, role default), `mapGeometry.test.ts` (5 tests: coord parser, draft auto-close, geodesic estimates, zero-ArcGIS styles, formatters), and `MapPanels.test.tsx` (4 SSR tests: `MapLayerPanel`, `FeatureInspector` RBAC, `MeasureDrawToolbar`, `ImportWizardModal`).
   - Vitest: 27/27 pass; `tsc -b && vite build`: exit 0; Backend `ContractTest`: 4/4 pass.
 
+### 2.14 Geospatial Intelligence — Phase 3 Irrigation & Flora Spatial Integration (`006_gis_hydraulics.sql`)
+- **Explicit Hydraulic Topology Schema (`006_gis_hydraulics.sql`, `004_gis_hydraulics_seed.sql`):**
+  - Adds `water_sources`, `hydraulic_nodes`, and `hydraulic_edges` with farm-scoped composite FKs, `from_node_id <> to_node_id` check, indexes (`ix_ws_farm`, `ix_hn_farm_kind`, `ix_he_farm_from`, `ix_he_farm_to`), and RLS (`field_operator` select, `manager` write).
+  - Enforces strict architectural invariant: **hydraulic connectivity is modeled strictly via explicit `hydraulic_edges`, never inferred from geometric proximity**.
+  - Updates `seed_default_spatial_layers()` and backfills existing farms with `flora_water` (`geojson`, z-order `32`, default hidden) and `irrigation` (`mvt_vector`, z-order `35`, default visible).
+  - Repeatable dev seed `004_gis_hydraulics_seed.sql` wires `WS-01 -> P-1/P-2 -> M-1/M-2 -> L-A/L-B/L-C -> Z-CORN-01/Z-NAPIER-01/Z-CORN-02` on ALPHA (`EPSG:32748`, where `M-1` feeds `Z-CORN-01` & `Z-NAPIER-01` only — NOT geometrically adjacent `Z-CORN-02`) and `WS-B1 -> P-9 -> M-9 -> L-9 -> Z-PALM-01` on BRAVO (`EPSG:32749`).
+- **Backend Graph Tracer, MVT Layer & Flora Aggregator (`gis/`):**
+  - Entities & mappers: `WaterSource`, `HydraulicNode`, `HydraulicEdge` + `WaterSourceMapper`, `HydraulicNodeMapper`, `HydraulicEdgeMapper`.
+  - `HydraulicGraph.java`: pure cycle-safe BFS (`downstream`, `upstream`, `both`) returning deduplicated upstream/downstream node IDs, traversed edge IDs, reached zone IDs, and `connectedWaterSourceCountForZone(zoneId)`.
+  - `GisMvtService` & `SpatialQueryDao`: adds `irrigation` MVT tile layer, `queryCurrentGeometriesForSubjects`, `existsInFarmTable`, and `queryFloraZoneSpatialRows` (reads existing `water_balance_snapshots` with `is_latest_accepted = true` — **never duplicates Flora calculation math**).
+  - `GisHydraulicsService` & `GisController`: adds farm-scoped, RBAC-gated endpoints (`ContractTest`-compliant, zero actuator keywords):
+    - `GET/POST /farms/{farmId}/gis/water-sources`
+    - `GET /farms/{farmId}/gis/hydraulics/network`
+    - `POST /farms/{farmId}/gis/hydraulics/nodes`
+    - `POST /farms/{farmId}/gis/hydraulics/edges`
+    - `GET /farms/{farmId}/gis/hydraulics/trace/{nodeId}?direction=both|downstream|upstream`
+    - `GET /farms/{farmId}/gis/flora-water-balance?date=YYYY-MM-DD`
+- **Frontend Choropleth & Hydraulics UI (`frontend/src/components/map/`, `frontend/src/i18n/`):**
+  - Extended `api.ts`, `client.ts`, and EN/ID dictionaries (`en.ts`, `id.ts`) with full 100% key parity for Phase 3.
+  - `mapGeometry.ts`: adds `floraColorForZone` (neutral `#90a4ae` for missing snapshots so unavailable data is never mistaken for stress/healthy), `floraLegendStops`, `buildFloraChoroplethGeoJson`, and `buildHydraulicTraceGeoJson`.
+  - `IrrigationNetworkPanel.tsx`: 3-tab drawer (`Topology & trace` with node BFS tracing + coverage gap counts, `Flora comparison` with choropleth metric selector + optional snapshot date + zone comparison table & Flora link, `Manage` forms gated to `manager+`).
+  - `FarmMapView.tsx`: adds `Hydraulics & Flora` toggle button and MapLibre GeoJSON overlays `bumi-flora-choropleth` and `bumi-hydraulic-trace`.
+- **Verification & Tests:**
+  - Added `HydraulicGraphTest.java` (diamond DAG directionality, dedup, cycle termination, invalid direction), extended `GisSchemaTest.java` (6 default layers + self-loop/cross-farm FK + RLS), extended `GisApiTest.java` (full E2E hydraulics + M-1 vs Z-CORN-02 isolation + `irrigation` MVT + Flora spatial integration), extended `mapGeometry.test.ts` and `MapPanels.test.tsx`.
+  - Verified green: Backend unit/contract suite (`ContractTest`, `HydraulicGraphTest`, `GeoMathTest`, `ImportFileParserTest`, `KmlCodecTest`, `GeoPackageCodecTest`, `ShapefileCodecTest`, `WaterBalanceGoldenTest` — **55/55 pass**, `BUILD SUCCESS`); Frontend `npm test` (**29/29 pass**) + `tsc -b && vite build` (**exit 0**).
+  - **Pending DB IT run:** Docker Desktop daemon was offline (`dockerDesktopLinuxEngine` unavailable, port `55432` closed); run `scripts/scratch-db.sh` + `GisSchemaTest,GisApiTest,ApiFlowTest` once Docker is started.
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -282,9 +309,9 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
   - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions`, FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
-### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P3 – P6)
+### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P4 – P6)
+- [ ] **Verify GIS Phase 3 DB Integration Tests:** Start Docker Desktop, run `scripts/scratch-db.sh` (`001`–`006` + seeds `001`–`004`), and run `GisSchemaTest,GisApiTest,ApiFlowTest` against PostGIS.
 - [ ] **GIS Mobile Path Decision:** Confirm field mobile mapping strategy (offline-capable PWA vs companion Flutter `maplibre` app) before implementing offline tile packs.
-- [ ] **GIS Phase 3 — Irrigation & Flora Spatial Integration (`006_gis_hydraulics.sql`):** Map `water_sources`, `hydraulic_nodes`, and explicit `hydraulic_edges` (decoupled from geometric proximity); link existing `pumps`/`manifolds`/`irrigation_lines`/`zones`; add Flora spatial water-balance choropleth API & UI (planned vs actual vs effective vs deficit); align with `water_balance@2` (F2).
 - [ ] **GIS Phase 4 — Terrain & Environmental Intelligence:** Ingest Copernicus GLO-30 DEM via async Python raster worker (GDAL/`rasterio`), persist `terrain_datasets` + `zone_terrain_stats` (min/max/mean elevation, slope, aspect, TWI, runoff class), and serve COG tiles via TiTiler.
 - [ ] **GIS Phase 5 — Satellite & Remote Sensing Intelligence:** Integrate Copernicus Sentinel-2 L2A STAC pipeline with cloud masking (SCL band), NDVI/NDWI/EVI zonal stats (`missing` quality when cloudy — never conflated with crop stress), historical comparison slider, and advisory `f_cover` suggestions for `zone_attribute_versions`.
 - [ ] **GIS Phase 6 — Farm Digital Twin:** Unified `as_of` Digital Twin query API and timeline UI uniting temporal geometries, crop batches, Flora runs, IoT telemetry, terrain, satellite observations, and cross-farm spatial analytics; evaluate offline mobile map packs once field requirements are confirmed.

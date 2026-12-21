@@ -7,7 +7,11 @@ import { atLeast } from '../../lib/roles'
 import type {
   Farm,
   FeatureVersion,
+  FloraSpatialSummary,
+  FloraZoneSpatial,
   GisSummary,
+  HydraulicNetwork,
+  HydraulicTrace,
   MeasureResult,
   Role,
   SpatialLayer,
@@ -16,17 +20,21 @@ import type {
 } from '../../types/api'
 import FeatureInspector from './FeatureInspector'
 import ImportWizardModal from './ImportWizardModal'
+import IrrigationNetworkPanel from './IrrigationNetworkPanel'
 import MapLayerPanel from './MapLayerPanel'
 import MapSearchBar from './MapSearchBar'
 import MeasureDrawToolbar from './MeasureDrawToolbar'
 import {
   buildDraftFeatureCollection,
   buildDraftGeometry,
+  buildFloraChoroplethGeoJson,
+  buildHydraulicTraceGeoJson,
   buildMapStyle,
   layerStyleProps,
   parseCoordSearch,
   type BasemapId,
   type DrawGeomType,
+  type FloraChoroplethMetric,
   type MapToolMode,
   type SelectedFeatureRef,
 } from './mapGeometry'
@@ -43,6 +51,8 @@ interface FarmMapViewProps {
 const DEFAULT_CENTER: [number, number] = [107.606, -6.915]
 const HIGHLIGHT_SRC = 'bumi-highlight'
 const DRAFT_SRC = 'bumi-draft'
+const CHOROPLETH_SRC = 'bumi-flora-choropleth'
+const TRACE_SRC = 'bumi-hydraulic-trace'
 
 function mapLayerIds(code: string) {
   return {
@@ -112,6 +122,16 @@ export default function FarmMapView({
   const [mapReady, setMapReady] = useState(false)
   const [styleSeq, setStyleSeq] = useState(0)
 
+  // Phase 3: Hydraulics & Flora spatial state
+  const [showHydraulics, setShowHydraulics] = useState(false)
+  const [hydNetwork, setHydNetwork] = useState<HydraulicNetwork | null>(null)
+  const [floraSummary, setFloraSummary] = useState<FloraSpatialSummary | null>(null)
+  const [loadingHyd, setLoadingHyd] = useState(false)
+  const [choroplethMetric, setChoroplethMetric] = useState<FloraChoroplethMetric>('none')
+  const [floraDate, setFloraDate] = useState('')
+  const [activeTrace, setActiveTrace] = useState<HydraulicTrace | null>(null)
+  const [traceDirection, setTraceDirection] = useState<'both' | 'downstream' | 'upstream'>('both')
+
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const tokenRef = useRef<string | null>(null)
@@ -155,6 +175,23 @@ export default function FarmMapView({
     }
   }, [])
 
+  const loadHydraulics = useCallback(async (targetFarmId: string, targetDate: string) => {
+    if (!targetFarmId) return
+    setLoadingHyd(true)
+    try {
+      const [net, fl] = await Promise.all([
+        api.gisHydraulicNetwork(targetFarmId),
+        api.gisFloraWaterBalance(targetFarmId, targetDate || undefined),
+      ])
+      setHydNetwork(net)
+      setFloraSummary(fl)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoadingHyd(false)
+    }
+  }, [])
+
   useEffect(() => {
     if (!farmId) return
     setSelected(null)
@@ -164,10 +201,19 @@ export default function FarmMapView({
     setMeasureResult(null)
     setSearchResults([])
     setHasSearched(false)
+    setActiveTrace(null)
     setMode('inspect')
     fittedFarmRef.current = null
     void loadFarmMeta(farmId)
-  }, [farmId, loadFarmMeta])
+    void loadHydraulics(farmId, floraDate)
+  }, [farmId, loadFarmMeta, loadHydraulics]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!farmId) return
+    void api.gisFloraWaterBalance(farmId, floraDate || undefined)
+      .then(setFloraSummary)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  }, [farmId, floraDate])
 
   // Load history when a feature is selected
   useEffect(() => {
@@ -371,6 +417,62 @@ export default function FarmMapView({
     }
 
     // Ensure highlight & draft overlay sources always sit on top
+    if (!map.getSource(CHOROPLETH_SRC)) {
+      map.addSource(CHOROPLETH_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    }
+    if (!map.getLayer('bumi-flora-fill')) {
+      map.addLayer({
+        id: 'bumi-flora-fill',
+        type: 'fill',
+        source: CHOROPLETH_SRC,
+        paint: { 'fill-color': ['get', 'fillColor'], 'fill-opacity': 0.58 },
+      })
+    }
+    if (!map.getLayer('bumi-flora-outline')) {
+      map.addLayer({
+        id: 'bumi-flora-outline',
+        type: 'line',
+        source: CHOROPLETH_SRC,
+        paint: { 'line-color': '#1f2937', 'line-width': 1.25 },
+      })
+    }
+
+    if (!map.getSource(TRACE_SRC)) {
+      map.addSource(TRACE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    }
+    if (!map.getLayer('bumi-trace-zone')) {
+      map.addLayer({
+        id: 'bumi-trace-zone',
+        type: 'fill',
+        source: TRACE_SRC,
+        filter: ['==', ['get', 'kind'], 'reached_zone'],
+        paint: { 'fill-color': '#0288d1', 'fill-opacity': 0.22 },
+      })
+    }
+    if (!map.getLayer('bumi-trace-edge')) {
+      map.addLayer({
+        id: 'bumi-trace-edge',
+        type: 'line',
+        source: TRACE_SRC,
+        filter: ['==', ['get', 'kind'], 'trace_edge'],
+        paint: { 'line-color': '#00bcd4', 'line-width': 4 },
+      })
+    }
+    if (!map.getLayer('bumi-trace-node')) {
+      map.addLayer({
+        id: 'bumi-trace-node',
+        type: 'circle',
+        source: TRACE_SRC,
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: {
+          'circle-color': ['get', 'color'],
+          'circle-radius': 8,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+        },
+      })
+    }
+
     if (!map.getSource(HIGHLIGHT_SRC)) {
       map.addSource(HIGHLIGHT_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     }
@@ -510,6 +612,24 @@ export default function FarmMapView({
     src.setData(buildDraftFeatureCollection(gt, vertices) as never)
   }, [mode, drawGeomType, vertices, mapReady, styleSeq])
 
+  // Sync Flora choropleth GeoJSON overlay
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const src = map.getSource(CHOROPLETH_SRC) as GeoJSONSource | undefined
+    if (!src) return
+    src.setData(buildFloraChoroplethGeoJson(floraSummary?.zones ?? [], choroplethMetric) as never)
+  }, [floraSummary, choroplethMetric, mapReady, styleSeq])
+
+  // Sync hydraulic trace highlight GeoJSON overlay
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const src = map.getSource(TRACE_SRC) as GeoJSONSource | undefined
+    if (!src) return
+    src.setData(buildHydraulicTraceGeoJson(hydNetwork, activeTrace, floraSummary?.zones ?? []) as never)
+  }, [hydNetwork, activeTrace, floraSummary, mapReady, styleSeq])
+
   const selectedZoneSummary = useMemo(() => {
     if (!selected || selected.subjectType !== 'zone') return null
     return zones.find((z) => z.id === selected.subjectId) ?? null
@@ -517,11 +637,30 @@ export default function FarmMapView({
 
   const refreshData = useCallback(() => {
     setTileRev((r) => r + 1)
-    if (farmId) void loadFarmMeta(farmId)
+    if (farmId) {
+      void loadFarmMeta(farmId)
+      void loadHydraulics(farmId, floraDate)
+    }
     if (farmId && selected) {
       void api.gisFeatureHistory(farmId, selected.subjectType, selected.subjectId).then(setHistory).catch(() => {})
     }
-  }, [farmId, loadFarmMeta, selected])
+  }, [farmId, loadFarmMeta, loadHydraulics, floraDate, selected])
+
+  const handleTraceNode = async (nodeId: string) => {
+    if (!farmId) return
+    try {
+      setActiveTrace(await api.gisHydraulicTrace(farmId, nodeId, traceDirection))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  const handleFocusFloraZone = (z: FloraZoneSpatial) => {
+    setSelected({ subjectType: 'zone', subjectId: z.zoneId, code: z.code, name: z.name })
+    if (z.centroidLon !== null && z.centroidLat !== null && mapRef.current) {
+      mapRef.current.flyTo({ center: [z.centroidLon, z.centroidLat], zoom: 17 })
+    }
+  }
 
   const handleModeChange = (next: MapToolMode) => {
     setMode(next)
@@ -690,6 +829,13 @@ export default function FarmMapView({
           <button type="button" className="map-btn" onClick={() => fitToFarm(summary?.bbox)}>
             {t(locale, 'gis.fitFarm')}
           </button>
+          <button
+            type="button"
+            className={`map-chip${showHydraulics ? ' on' : ''}`}
+            onClick={() => setShowHydraulics((v) => !v)}
+          >
+            {t(locale, 'gis.hydraulics.toggle')}
+          </button>
         </div>
 
         <div className="map-toolbar-group">
@@ -793,8 +939,32 @@ export default function FarmMapView({
           </div>
         </div>
 
-        {(mode !== 'inspect' || selected) && (
+        {(mode !== 'inspect' || selected || showHydraulics) && (
           <aside className="map-drawer">
+            {showHydraulics && (
+              <IrrigationNetworkPanel
+                locale={locale}
+                farmId={farmId}
+                canManage={canManage}
+                network={hydNetwork}
+                flora={floraSummary}
+                trace={activeTrace}
+                traceDirection={traceDirection}
+                choroplethMetric={choroplethMetric}
+                floraDate={floraDate}
+                loading={loadingHyd}
+                onClose={() => setShowHydraulics(false)}
+                onChangeDirection={setTraceDirection}
+                onTraceNode={(id) => void handleTraceNode(id)}
+                onClearTrace={() => setActiveTrace(null)}
+                onChangeChoropleth={setChoroplethMetric}
+                onChangeFloraDate={setFloraDate}
+                onFocusZone={handleFocusFloraZone}
+                onOpenFlora={onOpenZoneFlora}
+                onMutated={refreshData}
+              />
+            )}
+
             {mode !== 'inspect' && (
               <MeasureDrawToolbar
                 locale={locale}

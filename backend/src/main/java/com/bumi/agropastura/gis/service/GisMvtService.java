@@ -12,7 +12,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GisMvtService {
 
-    public static final Set<String> ALLOWED_LAYERS = Set.of("farms", "blocks", "zones", "assets", "all");
+    public static final Set<String> ALLOWED_LAYERS = Set.of("farms", "blocks", "zones", "assets", "irrigation", "all");
     private final SpatialQueryDao spatialDao;
 
     public byte[] tile(UUID farmId, String layerCode, int z, int x, int y) {

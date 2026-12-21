@@ -1,6 +1,7 @@
 package com.bumi.agropastura.gis;
 
 import com.bumi.agropastura.gis.dto.GisDtos.*;
+import com.bumi.agropastura.gis.service.GisHydraulicsService;
 import com.bumi.agropastura.gis.service.GisImportExportService;
 import com.bumi.agropastura.gis.service.GisMvtService;
 import com.bumi.agropastura.gis.service.GisService;
@@ -16,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +39,7 @@ public class GisController {
     private final GisService gis;
     private final GisMvtService mvt;
     private final GisImportExportService importExport;
+    private final GisHydraulicsService hydraulics;
 
     @GetMapping("/farms/{farmId}/gis/summary")
     public GisSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {
@@ -220,5 +223,61 @@ public class GisController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + payload.fileName() + "\"")
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
                 .body(payload.content());
+    }
+
+    // ---------------------------------------------------------------- Phase 3: hydraulics & Flora spatial
+
+    @GetMapping("/farms/{farmId}/gis/water-sources")
+    public List<WaterSourceDto> waterSources(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return hydraulics.listWaterSources(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/water-sources")
+    @ResponseStatus(HttpStatus.CREATED)
+    public WaterSourceDto createWaterSource(Authentication auth, @PathVariable UUID farmId,
+                                            @Valid @RequestBody WaterSourceCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return hydraulics.createWaterSource(farmId, req, user);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/hydraulics/network")
+    public HydraulicNetworkDto hydraulicNetwork(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return hydraulics.network(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/hydraulics/nodes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public HydraulicNodeDto createHydraulicNode(Authentication auth, @PathVariable UUID farmId,
+                                                @Valid @RequestBody HydraulicNodeCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return hydraulics.createNode(farmId, req, user);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/hydraulics/edges")
+    @ResponseStatus(HttpStatus.CREATED)
+    public HydraulicEdgeDto createHydraulicEdge(Authentication auth, @PathVariable UUID farmId,
+                                                @Valid @RequestBody HydraulicEdgeCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return hydraulics.createEdge(farmId, req, user);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/hydraulics/trace/{nodeId}")
+    public HydraulicTraceDto traceHydraulicNetwork(Authentication auth, @PathVariable UUID farmId,
+                                                   @PathVariable UUID nodeId,
+                                                   @RequestParam(defaultValue = "both") String direction) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return hydraulics.trace(farmId, nodeId, direction);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/flora-water-balance")
+    public FloraSpatialSummaryDto floraWaterBalance(Authentication auth, @PathVariable UUID farmId,
+                                                    @RequestParam(required = false) LocalDate date) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return hydraulics.floraWaterBalance(farmId, date);
     }
 }

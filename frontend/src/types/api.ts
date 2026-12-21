@@ -343,3 +343,153 @@ export interface ImportCommitRequest {
   defaultCategory?: string
   changeReason?: string
 }
+
+// ------------------------------------------------------------------ GIS Phase 3 (Hydraulics & Flora Spatial)
+
+export interface WaterSource {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  sourceType: string
+  capacityM3: number | null
+  reliableFlowLMin: number | null
+  status: string
+  spatialAssetId: string | null
+  metadata: Json
+  createdAt: string
+}
+
+export interface HydraulicNode {
+  id: string
+  farmId: string
+  nodeKind: string
+  code: string
+  name: string
+  linkedTable: string | null
+  linkedId: string | null
+  spatialAssetId: string | null
+  elevationM: number | null
+  status: string
+  geometry: Json | null
+  centroidLon: number | null
+  centroidLat: number | null
+  metadata: Json
+}
+
+export interface HydraulicEdge {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  edgeKind: string
+  fromNodeId: string
+  toNodeId: string
+  linkedIrrigationLineId: string | null
+  spatialAssetId: string | null
+  diameterMm: number | null
+  ratedFlowLMin: number | null
+  allocationFraction: number | null
+  status: string
+  geometry: Json | null
+  metadata: Json
+}
+
+export interface HydraulicNetwork {
+  farmId: string
+  waterSources: WaterSource[]
+  nodes: HydraulicNode[]
+  edges: HydraulicEdge[]
+  connectedZoneIds: string[]
+  unconnectedZoneIds: string[]
+}
+
+export interface HydraulicTrace {
+  farmId: string
+  rootNodeId: string
+  direction: string
+  upstreamNodeIds: string[]
+  downstreamNodeIds: string[]
+  traversedEdgeIds: string[]
+  reachedZoneIds: string[]
+}
+
+export interface FloraZoneSpatial {
+  zoneId: string
+  code: string
+  name: string
+  areaM2: number | null
+  gisAreaM2: number | null
+  hasGeometry: boolean
+  featureVersionId: string | null
+  centroidLon: number | null
+  centroidLat: number | null
+  geometry: Json | null
+  snapshotId: string | null
+  snapshotDate: string | null
+  waterStatus: string | null
+  openingMm: number | null
+  closingMm: number | null
+  plannedIrrigationMm: number | null
+  actualIrrigationMm: number | null
+  effectiveIrrigationMm: number | null
+  planActualDeltaMm: number | null
+  effectiveEfficiencyPct: number | null
+  hydraulicallyConnected: boolean
+  connectedWaterSourceCount: number
+}
+
+export interface FloraSpatialSummary {
+  farmId: string
+  asOfDate: string | null
+  metricDateMode: string
+  totalZones: number
+  mappedZones: number
+  connectedZones: number
+  zonesWithSnapshot: number
+  statusCounts: Record<string, number>
+  totalPlannedMm: number
+  totalActualMm: number
+  totalEffectiveMm: number
+  deficitZoneIds: string[]
+  coverageGapZoneIds: string[]
+  zones: FloraZoneSpatial[]
+}
+
+export interface WaterSourceCreateRequest {
+  code: string
+  name: string
+  sourceType: string
+  capacityM3?: number | null
+  reliableFlowLMin?: number | null
+  status?: string
+  spatialAssetId?: string | null
+  metadata?: Json
+}
+
+export interface HydraulicNodeCreateRequest {
+  nodeKind: string
+  code: string
+  name: string
+  linkedTable?: string | null
+  linkedId?: string | null
+  spatialAssetId?: string | null
+  elevationM?: number | null
+  status?: string
+  metadata?: Json
+}
+
+export interface HydraulicEdgeCreateRequest {
+  code: string
+  name: string
+  edgeKind: string
+  fromNodeId: string
+  toNodeId: string
+  linkedIrrigationLineId?: string | null
+  spatialAssetId?: string | null
+  diameterMm?: number | null
+  ratedFlowLMin?: number | null
+  allocationFraction?: number | null
+  status?: string
+  metadata?: Json
+}
