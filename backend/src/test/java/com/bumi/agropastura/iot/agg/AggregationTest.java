@@ -581,11 +581,12 @@ class AggregationTest {
         series(dev, CATCHUP_FROM, CATCHUP_FROM.plusSeconds(3600), i -> 100.0, RECEIVED);
         jdbc.update("update aggregation_state set last_hour_end = ? where id = 1", ts(CATCHUP_FROM));
 
-        // a zero time budget stops after the first chunk: 72 hours, received watermark not yet moved
+        // a zero time budget stops after the first chunk: 72 hours. The late-data pass runs first in every run and
+        // has no already aggregated period to recompute here, so the received watermark moves to M at once.
         aggregation.runOnce(CATCHUP_NOW, Duration.ZERO);
         Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
         assertEquals(CATCHUP_FROM.plus(AggregationService.MAX_CHUNK), ((Timestamp) state.get("last_hour_end")).toInstant());
-        assertNull(state.get("last_received_at"));
+        assertEquals(RECEIVED, ((Timestamp) state.get("last_received_at")).toInstant());
         assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM));
         assertNull(feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM.plus(AggregationService.MAX_CHUNK)));
 
@@ -595,6 +596,109 @@ class AggregationTest {
         assertEquals(RECEIVED, ((Timestamp) state.get("last_received_at")).toInstant());
         assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_NOW.minusSeconds(3600)));
         assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
+    }
+
+    // ------------------------------------------------------------------ late data while catching up
+
+    private Map<String, Object> state() {
+        return jdbc.queryForMap("select * from aggregation_state where id = 1");
+    }
+
+    private static Instant instantOf(Object ts) {
+        return ts == null ? null : ((Timestamp) ts).toInstant();
+    }
+
+    /**
+     * Day D is closed and aggregated as missing; the readings for D arrive later while aggregation is behind by more
+     * than one chunk. The up-front late-data pass fixes D on the next run, without first catching up to now.
+     */
+    @Test
+    void lateReadings_forAlreadyClosedPeriod_areFixedNextRun_evenWhileCatchingUp() {
+        UUID dev = soilProbe("AGG-LATE-BEHIND");
+        attach(dev, zoneA, DAY_START, null);
+        aggregation.runOnce(NOW);
+        assertEquals("missing", feature(zoneA, "soil_moisture_mm", "day", DAY_START).get("quality"));
+        assertEquals(DAY_END, instantOf(state().get("last_hour_end")));
+        finishJobs(zoneA);   // so the queue's pending-dedupe cannot hide the revision's enqueue
+
+        Instant lateReceived = DAY_END.plus(Duration.ofDays(5));
+        series(dev, DAY_START, DAY_END, i -> 100.0, lateReceived);
+        Instant later = DAY_END.plus(Duration.ofDays(10));   // 240 h behind: more than one 72 h chunk
+        aggregation.runOnce(later, Duration.ZERO);           // budget for one chunk only
+
+        Map<String, Object> st = state();
+        assertEquals(DAY_END.plus(AggregationService.MAX_CHUNK), instantOf(st.get("last_hour_end")));   // not caught up
+        Map<String, Object> day = feature(zoneA, "soil_moisture_mm", "day", DAY_START);
+        assertEquals(2, day.get("revision"));
+        assertEquals("measured", day.get("quality"));
+        assertEquals(96, day.get("sample_count"));
+        Map<String, Object> hour = feature(zoneA, "soil_moisture_mm", "hour", DAY_START);
+        assertEquals(2, hour.get("revision"));
+        assertEquals("measured", hour.get("quality"));
+        assertEquals(lateReceived, instantOf(st.get("last_received_at")));
+        // the measured revision of D enqueued a late_data job for D (the chunk's new days enqueue their own)
+        assertEquals(1, jdbc.queryForObject("""
+                select count(*) from calc_jobs where subject_id = ? and status = 'pending' and reason = 'late_data'
+                and period_date = '2026-03-01'""", Integer.class, zoneA));
+    }
+
+    /**
+     * last_hour_end null: nothing is aggregated yet, so there is no late recompute (no scan from the epoch); the
+     * chunks read raw readings, and the received watermark moves to M even though catch-up is not finished.
+     */
+    @Test
+    void firstRun_withNullWatermark_doesNotScanFromEpoch_inOneTransaction() {
+        UUID dev = soilProbe("AGG-FIRST");
+        attach(dev, zoneA, CATCHUP_FROM, null);
+        series(dev, CATCHUP_FROM, CATCHUP_FROM.plusSeconds(3600), i -> 100.0, RECEIVED);
+
+        int featuresBefore = jdbc.queryForObject("select count(*) from telemetry_features", Integer.class);
+        int written = aggregation.runOnce(CATCHUP_NOW, Duration.ZERO);   // one chunk
+
+        Map<String, Object> st = state();
+        Instant hourEnd = instantOf(st.get("last_hour_end"));
+        assertTrue(hourEnd.isBefore(CATCHUP_NOW), "still catching up");
+        assertEquals(RECEIVED, instantOf(st.get("last_received_at")));
+        // every row written is a first revision of a period inside the one chunk: no late recompute happened
+        assertEquals(written, jdbc.queryForObject("select count(*) from telemetry_features", Integer.class)
+                - featuresBefore);
+        assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where revision > 1",
+                Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? and "
+                + "period_end > ?", Integer.class, zoneA, ts(hourEnd)));
+        assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
+    }
+
+    /**
+     * More late targets than one batch and a zero budget: one batch is recomputed, the watermark stays (the next run
+     * rescans; recomputes are idempotent). A run with budget finishes them all and advances it.
+     */
+    @Test
+    void lateData_budgetExhausted_keepsWatermark() {
+        Instant from = DAY_END.minus(Duration.ofDays(30));   // 30 local days, 720 hours: > one batch of targets
+        UUID dev = soilProbe("AGG-LATE-BUDGET");
+        attach(dev, zoneA, from, null);
+        jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
+                ts(DAY_END), ts(RECEIVED));   // caught up at NOW, nothing aggregated yet for zoneA
+        Instant lateReceived = Instant.parse("2026-03-01T17:08:00Z");
+        for (Instant t = from; t.isBefore(DAY_END); t = t.plusSeconds(3600)) {
+            reading(dev, "soil_moisture_mm", t, 100.0, lateReceived);
+        }
+        String hours = "select count(*) from telemetry_features where subject_id = ? and channel = 'soil_moisture_mm' "
+                + "and period_type = 'hour' and is_current";
+
+        aggregation.runOnce(NOW, Duration.ZERO);
+
+        assertEquals(RECEIVED, instantOf(state().get("last_received_at")));
+        int partial = jdbc.queryForObject(hours, Integer.class, zoneA);
+        assertTrue(partial > 0 && partial < 720, "one batch only, got " + partial);
+
+        aggregation.runOnce(NOW);
+
+        assertEquals(lateReceived, instantOf(state().get("last_received_at")));
+        assertEquals(720, jdbc.queryForObject(hours, Integer.class, zoneA));
+        assertEquals(30, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? "
+                + "and channel = 'soil_moisture_mm' and period_type = 'day' and is_current", Integer.class, zoneA));
     }
 
     /**
@@ -618,7 +722,8 @@ class AggregationTest {
             Instant chunk1End = CATCHUP_FROM.plus(AggregationService.MAX_CHUNK);
             Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
             assertEquals(chunk1End, ((Timestamp) state.get("last_hour_end")).toInstant());
-            assertNull(state.get("last_received_at"));
+            // committed by the late-data pass before the chunks (nothing to recompute, so it moved to M)
+            assertEquals(RECEIVED, ((Timestamp) state.get("last_received_at")).toInstant());
             assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
             assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End.minusSeconds(3600)));
             assertNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End));

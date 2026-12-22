@@ -33,21 +33,30 @@ import java.util.*;
 
 /**
  * Builds hourly (UTC hour) and daily (farm-local day) features per attachment subject and channel from raw readings.
- * Each pass covers (a) every hour that closed since {@code last_hour_end}, (b) every closed hour and farm-local day
- * touched by readings received since {@code last_received_at} (late data), and (c) every farm-local day that closed
- * since the previous pass. Readings are attributed to the attachment valid at the reading's {@code ts}. A feature row
- * is appended (new revision, old row demoted) only when its values differ from the current row; a changed daily
- * feature (new or revised) enqueues {@code late_data} jobs for the channel's consumer modules.
+ * A run covers (b) every already aggregated hour and farm-local day touched by readings received since
+ * {@code last_received_at} (late data), then in chunks (a) every hour that closed since {@code last_hour_end} and (c)
+ * every farm-local day that closed since the previous chunk. Readings are attributed to the attachment valid at the
+ * reading's {@code ts}. A feature row is appended (new revision, old row demoted) only when its values differ from the
+ * current row; a changed daily feature (new or revised) enqueues {@code late_data} jobs for the channel's consumer
+ * modules.
  *
  * <p>First pass ({@code last_hour_end} null): starts at the earliest finite attachment lower bound, else the earliest
  * reading, truncated to the hour. Open periods (hour not ended, local day not ended at the current hour boundary) are
  * never written; they are picked up by (a)/(c) once closed.
  *
+ * <p>(b) Late data runs first in every run, also while catching up, so a period closed before its readings arrived is
+ * fixed on the next run, not only once catch-up reaches the current hour. It reads M = max(received_at) once and takes
+ * readings with received_at in ({@code last_received_at} - {@link #OVERLAP}, M] (no lower bound when the watermark is
+ * null), keeping only periods that end at or before {@code last_hour_end} (later periods are built by the chunks from
+ * all raw readings; with {@code last_hour_end} null there is nothing to recompute). The targets are recomputed in
+ * batches of at most {@link #LATE_BATCH} subject-periods, one transaction each. {@code last_received_at} advances to M
+ * (never backwards) only after every target is done; when the time budget runs out first it stays, and the next run
+ * rescans (recomputes are idempotent).
+ *
  * <p>Catch-up is chunked: one chunk covers at most {@link #MAX_CHUNK} past {@code last_hour_end} and commits in its own
- * transaction, advancing {@code last_hour_end}. The late-data scan (b) and the {@code last_received_at} watermark run
- * only in the chunk that reaches the current hour, so readings received meanwhile are rescanned once caught up (the
- * {@link #OVERLAP} rule is unchanged). {@link #runOnce(Instant)} loops chunks until caught up or {@code time-budget}
- * is spent, so a long backlog never holds one huge transaction or the scheduler thread for long.
+ * transaction, advancing {@code last_hour_end}. {@link #runOnce(Instant)} loops chunks until caught up or
+ * {@code time-budget} is spent (shared with (b)), so a long backlog never holds one huge transaction or the scheduler
+ * thread for long.
  *
  * <p>(d) Re-aggregation requests ({@code aggregation_requests}, recorded by a back-dated attachment change): each chunk
  * recomputes up to {@link #MAX_CHUNK} of requested closed hours (and the closed local days touching them) for the
@@ -67,6 +76,11 @@ public class AggregationService {
     static final Duration OVERLAP = Duration.ofMinutes(2);
     /** Largest span of hours (past last_hour_end, and of requested re-aggregation) handled in one transaction. */
     static final Duration MAX_CHUNK = Duration.ofHours(72);
+    /**
+     * Most late-data targets (one subject and one hour or local day, all channels) recomputed in one transaction:
+     * roughly the cost of a 72 h chunk for a handful of subjects.
+     */
+    static final int LATE_BATCH = 500;
 
     private final JdbcTemplate jdbc;
     private final TelemetryFeatureMapper features;
@@ -121,15 +135,16 @@ public class AggregationService {
     }
 
     /**
-     * Runs chunks, each in its own transaction (the watermark row lock, every demote + insert, enqueued jobs and the
-     * watermark update of a chunk commit together or not at all), until caught up or {@code budget} is spent; at least
-     * one chunk always runs. A failing chunk throws; chunks before it stay committed.
+     * Runs the late-data pass (b), then chunks, each batch and chunk in its own transaction (the watermark row lock,
+     * every demote + insert, enqueued jobs and the watermark update commit together or not at all), until caught up
+     * or {@code budget} is spent; at least one late batch (when there are targets) and one chunk always run. A failing
+     * batch or chunk throws; those before it stay committed.
      *
      * @return number of feature rows written
      */
     public int runOnce(Instant now, Duration budget) {
         long deadline = System.nanoTime() + budget.toNanos();
-        int written = 0;
+        int written = lateData(now, deadline);
         while (true) {
             Chunk c = tx.execute(status -> pass(now));
             if (c == null) return written;
@@ -142,17 +157,24 @@ public class AggregationService {
         }
     }
 
-    private Chunk pass(Instant now) {
-        // row lock serialises concurrent passes (several backend instances)
-        Map<String, Object> state = jdbc.queryForMap(
-                "select last_received_at, last_hour_end from aggregation_state where id = 1 for update");
-        Instant lastHourEnd = instant(state.get("last_hour_end"));
-        Instant lastReceived = instant(state.get("last_received_at"));
-        Instant hourEnd = now.truncatedTo(ChronoUnit.HOURS);
+    private Map<UUID, ZoneId> zones() {
         Map<UUID, ZoneId> zones = new HashMap<>();
         jdbc.query("select id, timezone from farms", rs -> {
             zones.put(rs.getObject("id", UUID.class), ZoneId.of(rs.getString("timezone")));
         });
+        return zones;
+    }
+
+    /** Row lock on the watermark row: serialises chunks and late batches of concurrent runs (several instances). */
+    private Map<String, Object> lockState() {
+        return jdbc.queryForMap("select last_received_at, last_hour_end from aggregation_state where id = 1 for update");
+    }
+
+    private Chunk pass(Instant now) {
+        Map<String, Object> state = lockState();
+        Instant lastHourEnd = instant(state.get("last_hour_end"));
+        Instant hourEnd = now.truncatedTo(ChronoUnit.HOURS);
+        Map<UUID, ZoneId> zones = zones();
 
         Instant from = lastHourEnd != null ? lastHourEnd : firstStart(hourEnd);
         Instant chunkEnd = from.plus(MAX_CHUNK).isBefore(hourEnd) ? from.plus(MAX_CHUNK) : hourEnd;
@@ -161,7 +183,6 @@ public class AggregationService {
         if (from.isBefore(chunkEnd)) {
             closedHours(from, chunkEnd, zones, targets);                             // (a)
         }
-        Instant maxReceived = caughtUp ? lateData(lastReceived, hourEnd, zones, targets) : null;   // (b)
         if (from.isBefore(chunkEnd)) {
             closedDays(from, chunkEnd, zones, targets);                              // (c)
         }
@@ -169,24 +190,26 @@ public class AggregationService {
         boolean moreRequests = requests(hourEnd, zones, requested);                 // (d)
         targets.addAll(requested);
 
+        int written = aggregateAll(targets, requested);
+
+        Instant newHourEnd = lastHourEnd != null && lastHourEnd.isAfter(chunkEnd) ? lastHourEnd : chunkEnd;
+        jdbc.update("update aggregation_state set last_hour_end = ? where id = 1", Timestamp.from(newHourEnd));
+        if (written > 0) {
+            log.info("aggregation: hours up to {}, {} targets, {} features written", newHourEnd, targets.size(), written);
+        }
+        return new Chunk(written, !caughtUp || moreRequests);
+    }
+
+    private int aggregateAll(Collection<Target> targets, Set<Target> reattributed) {
         Map<LocalDate, Double> minCompleteness = new HashMap<>();
         Map<UUID, DeviceTypeVersion> versions = new HashMap<>();
         int written = 0;
         for (Target t : targets) {
             double minC = minCompleteness.computeIfAbsent(t.localDate(), d -> ((Number) configs.resolve(CONFIG, d)
                     .getConfig().get("min_completeness")).doubleValue());
-            written += aggregate(t, minC, versions, requested.contains(t));
+            written += aggregate(t, minC, versions, reattributed.contains(t));
         }
-
-        Instant newHourEnd = lastHourEnd != null && lastHourEnd.isAfter(chunkEnd) ? lastHourEnd : chunkEnd;
-        Instant newReceived = maxReceived == null ? lastReceived
-                : lastReceived != null && lastReceived.isAfter(maxReceived) ? lastReceived : maxReceived;
-        jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
-                Timestamp.from(newHourEnd), newReceived == null ? null : Timestamp.from(newReceived));
-        if (written > 0) {
-            log.info("aggregation: hours up to {}, {} targets, {} features written", newHourEnd, targets.size(), written);
-        }
-        return new Chunk(written, !caughtUp || moreRequests);
+        return written;
     }
 
     /**
@@ -256,33 +279,79 @@ public class AggregationService {
     }
 
     /**
-     * (b) closed hours and local days touched by readings received after the watermark minus {@link #OVERLAP}.
-     * received_at defaults to the ingest transaction's start, so a batch committing after a pass can carry a
-     * received_at below that pass's max; ingest transactions time out after 30 s, and the overlap rescans that window.
-     * Rescans are harmless: unchanged features write nothing and enqueue nothing. M is read once and bounds the scan.
+     * (b) Recomputes the already aggregated hours and local days (ending at or before {@code last_hour_end}) touched by
+     * readings received after the watermark minus {@link #OVERLAP}, in batches of {@link #LATE_BATCH} targets, one
+     * transaction each; then advances {@code last_received_at} to M. received_at defaults to the ingest transaction's
+     * start, so a batch committing after a run can carry a received_at below that run's M; ingest transactions time
+     * out after 30 s, and the overlap rescans that window. Rescans are harmless: unchanged features write nothing and
+     * enqueue nothing. M is read once and bounds the scan.
      *
-     * @return M, the max received_at seen (null when there are no readings in the window)
+     * @return number of feature rows written
      */
-    private Instant lateData(Instant lastReceived, Instant hourEnd, Map<UUID, ZoneId> zones, Set<Target> out) {
-        Timestamp after = Timestamp.from(lastReceived == null ? Instant.EPOCH : lastReceived.minus(OVERLAP));
-        Timestamp max = jdbc.queryForObject("select max(received_at) from telemetry_readings where received_at > ?",
-                Timestamp.class, after);
-        if (max == null) return null;
+    private int lateData(Instant now, long deadline) {
+        Map<String, Object> state = jdbc.queryForMap(
+                "select last_received_at, last_hour_end from aggregation_state where id = 1");
+        Instant lastReceived = instant(state.get("last_received_at"));
+        Instant lastHourEnd = instant(state.get("last_hour_end"));
+        Timestamp after = lastReceived == null ? null : Timestamp.from(lastReceived.minus(OVERLAP));
+        Timestamp max = after == null
+                ? jdbc.queryForObject("select max(received_at) from telemetry_readings", Timestamp.class)
+                : jdbc.queryForObject("select max(received_at) from telemetry_readings where received_at > ?",
+                        Timestamp.class, after);
+        if (max == null) return 0;
+
+        List<Target> targets = List.of();
+        if (lastHourEnd != null) {
+            Instant hourEnd = now.truncatedTo(ChronoUnit.HOURS);
+            Instant bound = lastHourEnd.isAfter(hourEnd) ? hourEnd : lastHourEnd;
+            targets = lateTargets(after, max, bound, zones());
+        }
+        int written = 0;
+        for (int i = 0; i < targets.size(); i += LATE_BATCH) {
+            if (i > 0 && System.nanoTime() - deadline >= 0) {
+                log.info("aggregation: time budget spent after {} of {} late-data targets; rescanning next pass",
+                        i, targets.size());
+                return written;
+            }
+            List<Target> batch = targets.subList(i, Math.min(i + LATE_BATCH, targets.size()));
+            Integer w = tx.execute(status -> {
+                lockState();
+                return aggregateAll(batch, Set.of());
+            });
+            written += w == null ? 0 : w;
+        }
+        tx.executeWithoutResult(status -> jdbc.update(   // greatest() ignores null: never moves backwards
+                "update aggregation_state set last_received_at = greatest(last_received_at, ?) where id = 1", max));
+        if (written > 0) {
+            log.info("aggregation: late data received up to {}, {} targets, {} features written",
+                    max.toInstant(), targets.size(), written);
+        }
+        return written;
+    }
+
+    /** Closed hours and local days ending at or before {@code bound}, touched by readings received in (after, max]. */
+    private List<Target> lateTargets(Timestamp after, Timestamp max, Instant bound, Map<UUID, ZoneId> zones) {
+        Set<Target> out = new LinkedHashSet<>();
+        List<Object> args = new ArrayList<>();
+        if (after != null) args.add(after);
+        args.add(max);
+        args.add(Timestamp.from(bound));
         jdbc.query("""
                 select distinct a.farm_id, a.target_type, a.target_id,
                        date_trunc('hour', r.ts, 'UTC') as hour_start, date_trunc('day', r.ts, f.timezone) as day_start
                 from telemetry_readings r
                 join device_attachments a on a.device_id = r.device_id and a.valid_during @> r.ts
                 join farms f on f.id = a.farm_id
-                where r.received_at > ? and r.received_at <= ?""", rs -> {
+                where %s r.received_at <= ? and r.ts < ?
+                order by hour_start""".formatted(after != null ? "r.received_at > ? and" : ""), rs -> {
             Instant hour = rs.getTimestamp("hour_start").toInstant();
-            if (!hour.plus(HOUR).isAfter(hourEnd)) out.add(hourTarget(rs, hour, zones));
+            if (!hour.plus(HOUR).isAfter(bound)) out.add(hourTarget(rs, hour, zones));
             UUID farm = rs.getObject("farm_id", UUID.class);
             Target day = dayTarget(rs, farm, zones.get(farm),
                     rs.getTimestamp("day_start").toInstant().atZone(zones.get(farm)).toLocalDate());
-            if (!day.end().isAfter(hourEnd)) out.add(day);
-        }, after, max);
-        return max.toInstant();
+            if (!day.end().isAfter(bound)) out.add(day);
+        }, args.toArray());
+        return new ArrayList<>(out);
     }
 
     /** (c) every farm-local day whose end lies in (from, hourEnd], for every attachment active in it. */

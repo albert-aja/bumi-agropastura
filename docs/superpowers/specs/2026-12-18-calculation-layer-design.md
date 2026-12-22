@@ -265,6 +265,11 @@ is the only device.
   `min_completeness` is `missing`. Expected samples use the channel's own `interval_s` when the device type defines
   one (e.g. hourly `battery_v`), else the type's sampling interval. A back-dated attachment change re-aggregates the
   already aggregated hours and days of both the old and the new subject.
+- Late data: every aggregation run first recomputes the already aggregated hours and farm-local days (ending at or
+  before `last_hour_end`) touched by readings received since `last_received_at` minus a 2-minute overlap (longer than
+  the 30 s ingest transaction timeout), in batches of at most 500 subject-periods per transaction, also while
+  catch-up is still behind. `last_received_at` advances to the max `received_at` read at the start of the run only
+  after all those periods are done within the run's time budget; otherwise it stays and the next run rescans.
 - An MQTT bridge (later) only translates MQTT messages into the same ingestion call.
 
 **Simulator (F1):**
