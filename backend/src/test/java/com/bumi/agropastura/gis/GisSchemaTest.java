@@ -124,7 +124,7 @@ class GisSchemaTest {
     }
 
     @Test
-    void hydraulics_enforcesSelfLoopCrossFarmFkAndRls() {
+    void hydraulics_enforcesSelfLoopAndCrossFarmFk() {
         UUID hnWsAlpha = UUID.fromString("98000000-0000-0000-0000-000000000001");
         UUID hnWsBravo = UUID.fromString("98000000-0000-0000-0000-000000000011");
 
@@ -139,8 +139,10 @@ class GisSchemaTest {
                 insert into hydraulic_edges (farm_id, code, name, edge_kind, from_node_id, to_node_id)
                 values (?, 'X-FARM-1', 'Cross farm', 'main_line', ?, ?)
                 """, FARM_ALPHA, hnWsAlpha, hnWsBravo));
+    }
 
-        // RLS isolates hydraulic tables between farms
+    @Test
+    void hydraulics_rlsIsolatesBetweenFarms() {
         jdbc.execute("grant select on water_sources, hydraulic_nodes, hydraulic_edges to authenticated");
         jdbc.execute("set local role authenticated");
         jdbc.execute("select set_config('request.jwt.claim.sub', '" + SUPERVISOR_ALPHA + "', true)");

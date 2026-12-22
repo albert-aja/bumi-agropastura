@@ -648,11 +648,12 @@ class GisApiTest {
                 .andReturn();
         assertTrue(mvt.getResponse().getContentAsByteArray().length > 0, "irrigation MVT tile should be non-empty");
 
-        // Run Flora on Z-CORN-01, then verify /gis/flora-water-balance exposes snapshot + connectivity
+        // Run Flora on Z-NAPIER-01 (2026-03-01 has seeded 12 mm plan + 30,000 L metered event),
+        // then verify /gis/flora-water-balance exposes snapshot + connectivity
         mvc.perform(post("/api/v1/farms/{f}/runs", FARM_ALPHA)
                         .header("Idempotency-Key", "p3-flora-" + UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"zoneId\":\"%s\",\"date\":\"2026-03-01\"}".formatted(ZONE_CORN_01))
+                        .content("{\"zoneId\":\"%s\",\"date\":\"2026-03-01\"}".formatted(ZONE_NAPIER_01))
                         .with(as(SUPERVISOR_ALPHA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("completed"));
@@ -672,13 +673,13 @@ class GisApiTest {
         }
         assertNotNull(cornNode);
         assertNotNull(napierNode);
-        assertFalse(cornNode.get("waterStatus").isNull());
-        assertFalse(cornNode.get("plannedIrrigationMm").isNull());
-        assertFalse(cornNode.get("actualIrrigationMm").isNull());
-        assertFalse(cornNode.get("effectiveIrrigationMm").isNull());
-        assertTrue(cornNode.get("hydraulicallyConnected").asBoolean());
-        assertEquals(1, cornNode.get("connectedWaterSourceCount").asInt());
-        assertTrue(napierNode.get("waterStatus").isNull(), "unrun zone must remain null waterStatus");
+        assertFalse(napierNode.get("waterStatus").isNull());
+        assertFalse(napierNode.get("plannedIrrigationMm").isNull());
+        assertFalse(napierNode.get("actualIrrigationMm").isNull());
+        assertFalse(napierNode.get("effectiveIrrigationMm").isNull());
+        assertTrue(napierNode.get("hydraulicallyConnected").asBoolean());
+        assertEquals(1, napierNode.get("connectedWaterSourceCount").asInt());
+        assertTrue(cornNode.get("waterStatus").isNull(), "unrun zone must remain null waterStatus");
     }
 
     private static int[] lonLatToTile(double lon, double lat, int z) {

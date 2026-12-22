@@ -268,8 +268,9 @@
   - `FarmMapView.tsx`: adds `Hydraulics & Flora` toggle button and MapLibre GeoJSON overlays `bumi-flora-choropleth` and `bumi-hydraulic-trace`.
 - **Verification & Tests:**
   - Added `HydraulicGraphTest.java` (diamond DAG directionality, dedup, cycle termination, invalid direction), extended `GisSchemaTest.java` (6 default layers + self-loop/cross-farm FK + RLS), extended `GisApiTest.java` (full E2E hydraulics + M-1 vs Z-CORN-02 isolation + `irrigation` MVT + Flora spatial integration), extended `mapGeometry.test.ts` and `MapPanels.test.tsx`.
-  - Verified green: Backend unit/contract suite (`ContractTest`, `HydraulicGraphTest`, `GeoMathTest`, `ImportFileParserTest`, `KmlCodecTest`, `GeoPackageCodecTest`, `ShapefileCodecTest`, `WaterBalanceGoldenTest` — **55/55 pass**, `BUILD SUCCESS`); Frontend `npm test` (**29/29 pass**) + `tsc -b && vite build` (**exit 0**).
-  - **Pending DB IT run:** Docker Desktop daemon was offline (`dockerDesktopLinuxEngine` unavailable, port `55432` closed); run `scripts/scratch-db.sh` + `GisSchemaTest,GisApiTest,ApiFlowTest` once Docker is started.
+  - Verified green against live PostGIS 3.4 (`scripts/scratch-db.sh` applied `001`–`006` + seeds `001`–`004` cleanly):
+    - Backend unit/contract + PostGIS IT suite (`ContractTest`, `HydraulicGraphTest`, `GeoMathTest`, `ImportFileParserTest`, `KmlCodecTest`, `GeoPackageCodecTest`, `ShapefileCodecTest`, `WaterBalanceGoldenTest`, `ApiFlowTest`, `MapperSmokeTest`, `SeedSmokeTest`, `GisApiTest`, `GisSchemaTest`): **100/100 pass**, `BUILD SUCCESS` (after splitting `GisSchemaTest.hydraulics_rlsIsolatesBetweenFarms` from aborted tx and running Flora check on `Z-NAPIER-01` which has seeded `2026-03-01` plan + metered event).
+    - Frontend `npm test`: **29/29 pass**; `tsc -b && vite build`: **exit 0**.
 
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
@@ -310,7 +311,6 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
 ### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P4 – P6)
-- [ ] **Verify GIS Phase 3 DB Integration Tests:** Start Docker Desktop, run `scripts/scratch-db.sh` (`001`–`006` + seeds `001`–`004`), and run `GisSchemaTest,GisApiTest,ApiFlowTest` against PostGIS.
 - [ ] **GIS Mobile Path Decision:** Confirm field mobile mapping strategy (offline-capable PWA vs companion Flutter `maplibre` app) before implementing offline tile packs.
 - [ ] **GIS Phase 4 — Terrain & Environmental Intelligence:** Ingest Copernicus GLO-30 DEM via async Python raster worker (GDAL/`rasterio`), persist `terrain_datasets` + `zone_terrain_stats` (min/max/mean elevation, slope, aspect, TWI, runoff class), and serve COG tiles via TiTiler.
 - [ ] **GIS Phase 5 — Satellite & Remote Sensing Intelligence:** Integrate Copernicus Sentinel-2 L2A STAC pipeline with cloud masking (SCL band), NDVI/NDWI/EVI zonal stats (`missing` quality when cloudy — never conflated with crop stress), historical comparison slider, and advisory `f_cover` suggestions for `zone_attribute_versions`.
