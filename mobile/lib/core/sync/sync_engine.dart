@@ -1,0 +1,162 @@
+import '../db/local_database.dart';
+
+/// Entity-specific conflict resolution policy (NO blanket Last-Write-Wins).
+enum ConflictPolicy {
+  appendOnly,
+  serverFsm,
+  stockLedger,
+  biosecurityGate,
+}
+
+ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
+  'field_reading' ||
+  'irrigation_event' ||
+  'crop_observation' ||
+  'livestock_observation' ||
+  'equipment_log' ||
+  'harvest_report' => ConflictPolicy.appendOnly,
+  'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
+  'consumption_intent' => ConflictPolicy.stockLedger,
+  'animal_movement' || 'harvest_release' => ConflictPolicy.biosecurityGate,
+  _ => ConflictPolicy.serverFsm,
+};
+
+/// Result returned by a transport sending one queued mutation.
+class MutationOutcome {
+  const MutationOutcome.success({this.serverId})
+      : status = MutationStatus.success,
+        message = null;
+
+  const MutationOutcome.conflict(this.message)
+      : status = MutationStatus.conflict,
+        serverId = null;
+
+  const MutationOutcome.rejected(this.message)
+      : status = MutationStatus.rejected,
+        serverId = null;
+
+  const MutationOutcome.retryableError(this.message)
+      : status = MutationStatus.retryableError,
+        serverId = null;
+
+  final MutationStatus status;
+  final String? serverId;
+  final String? message;
+}
+
+enum MutationStatus { success, conflict, rejected, retryableError }
+
+abstract class TokenRefresher {
+  /// Must return true ONLY when a valid fresh JWT is ready for outbound HTTP calls.
+  Future<bool> ensureFreshToken();
+}
+
+abstract class MutationTransport {
+  Future<MutationOutcome> send(SyncRecord record);
+}
+
+class SyncFlushResult {
+  const SyncFlushResult({
+    this.authRequired = false,
+    this.synced = 0,
+    this.conflicts = 0,
+    this.rejected = 0,
+    this.retried = 0,
+  });
+
+  final bool authRequired;
+  final int synced;
+  final int conflicts;
+  final int rejected;
+  final int retried;
+}
+
+/// Reusable offline-first sync engine with mandatory JWT refresh gate,
+/// exponential backoff, idempotency keys, and per-entity conflict handling.
+class SyncEngine {
+  SyncEngine({
+    required this._db,
+    required this._tokenRefresher,
+    required this._transport,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
+
+  final LocalDatabase _db;
+  final TokenRefresher _tokenRefresher;
+  final MutationTransport _transport;
+  final DateTime Function() _clock;
+
+  static const List<int> backoffSeconds = [5, 15, 60, 300, 900];
+
+  static Duration computeBackoff(int retryCount) {
+    final idx = (retryCount - 1).clamp(0, backoffSeconds.length - 1);
+    return Duration(seconds: backoffSeconds[idx]);
+  }
+
+  /// Flushes due outbound mutations in FIFO order.
+  /// Pauses immediately with `authRequired: true` if JWT refresh fails —
+  /// preserving EVERY queued record intact until the user re-authenticates.
+  Future<SyncFlushResult> flushQueue() async {
+    final fresh = await _tokenRefresher.ensureFreshToken();
+    if (!fresh) {
+      return const SyncFlushResult(authRequired: true);
+    }
+
+    final now = _clock().toUtc();
+    final queue = await _db.pendingRecords(now: now);
+
+    var synced = 0;
+    var conflicts = 0;
+    var rejected = 0;
+    var retried = 0;
+
+    for (final record in queue) {
+      final outcome = await _transport.send(record);
+      final ts = _clock().toUtc();
+      switch (outcome.status) {
+        case MutationStatus.success:
+          await _db.markSynced(
+            localId: record.localId,
+            serverId: outcome.serverId,
+            syncedAt: ts,
+          );
+          synced++;
+        case MutationStatus.conflict:
+          // Never apply blanket LWW: mark for review with policy context.
+          final policy = policyForRecordType(record.recordType);
+          await _db.markConflict(
+            localId: record.localId,
+            conflictStatus: 'needs_review',
+            detail: '[${policy.name}] ${outcome.message ?? 'conflict'}',
+            now: ts,
+          );
+          conflicts++;
+        case MutationStatus.rejected:
+          await _db.markConflict(
+            localId: record.localId,
+            conflictStatus: 'server_rejected',
+            detail: outcome.message ?? 'rejected by server',
+            now: ts,
+          );
+          rejected++;
+        case MutationStatus.retryableError:
+          final nextAttempt = record.retryCount + 1;
+          await _db.markRetry(
+            localId: record.localId,
+            retryCount: nextAttempt,
+            nextRetryAt: ts.add(computeBackoff(nextAttempt)),
+            error: outcome.message ?? 'network error',
+            now: ts,
+          );
+          retried++;
+      }
+    }
+
+    return SyncFlushResult(
+      synced: synced,
+      conflicts: conflicts,
+      rejected: rejected,
+      retried: retried,
+    );
+  }
+}

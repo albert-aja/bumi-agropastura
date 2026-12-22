@@ -1,0 +1,283 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/auth/offline_session_manager.dart';
+import '../../core/config/app_config.dart';
+import '../../core/db/local_database.dart';
+import '../../core/network/api_client.dart';
+import '../../core/network/api_models.dart';
+
+final secureStoreProvider = Provider<SecureKeyValueStore>(
+  (ref) => FlutterSecureKeyValueStore(),
+);
+
+final offlineSessionManagerProvider = Provider<OfflineSessionManager>(
+  (ref) => OfflineSessionManager(
+    store: ref.watch(secureStoreProvider),
+    graceHours: AppConfig.offlineShiftGraceHours,
+  ),
+);
+
+final localDatabaseProvider = FutureProvider<LocalDatabase>(
+  (ref) => LocalDatabase.open(),
+);
+
+class SessionState {
+  const SessionState({
+    this.isAuthenticated = false,
+    this.isOfflineUnlocked = false,
+    this.isOnline = true,
+    this.authRefreshRequired = false,
+    this.userId,
+    this.farms = const [],
+    this.activeFarmId,
+    this.alerts = const [],
+    this.zonesCount = 0,
+    this.queuedCount = 0,
+    this.conflictCount = 0,
+    this.locale = const Locale('id'),
+  });
+
+  final bool isAuthenticated;
+  final bool isOfflineUnlocked;
+  final bool isOnline;
+  final bool authRefreshRequired;
+  final String? userId;
+  final List<BootstrapFarm> farms;
+  final String? activeFarmId;
+  final List<AlertItem> alerts;
+  final int zonesCount;
+  final int queuedCount;
+  final int conflictCount;
+  final Locale locale;
+
+  BootstrapFarm? get activeFarm {
+    if (farms.isEmpty) return null;
+    for (final f in farms) {
+      if (f.id == activeFarmId) return f;
+    }
+    return farms.first;
+  }
+
+  SessionState copyWith({
+    bool? isAuthenticated,
+    bool? isOfflineUnlocked,
+    bool? isOnline,
+    bool? authRefreshRequired,
+    String? userId,
+    List<BootstrapFarm>? farms,
+    String? activeFarmId,
+    List<AlertItem>? alerts,
+    int? zonesCount,
+    int? queuedCount,
+    int? conflictCount,
+    Locale? locale,
+  }) => SessionState(
+    isAuthenticated: isAuthenticated ?? this.isAuthenticated,
+    isOfflineUnlocked: isOfflineUnlocked ?? this.isOfflineUnlocked,
+    isOnline: isOnline ?? this.isOnline,
+    authRefreshRequired: authRefreshRequired ?? this.authRefreshRequired,
+    userId: userId ?? this.userId,
+    farms: farms ?? this.farms,
+    activeFarmId: activeFarmId ?? this.activeFarmId,
+    alerts: alerts ?? this.alerts,
+    zonesCount: zonesCount ?? this.zonesCount,
+    queuedCount: queuedCount ?? this.queuedCount,
+    conflictCount: conflictCount ?? this.conflictCount,
+    locale: locale ?? this.locale,
+  );
+}
+
+class SessionController extends StateNotifier<SessionState> {
+  SessionController(this._ref) : super(const SessionState());
+
+  final Ref _ref;
+  String? _accessToken;
+
+  ApiClient get apiClient => ApiClient(
+    tokenProvider: () async => _accessToken,
+  );
+
+  void toggleLocale() {
+    final next = state.locale.languageCode == 'id'
+        ? const Locale('en')
+        : const Locale('id');
+    state = state.copyWith(locale: next);
+  }
+
+  void setOnline(bool online) {
+    state = state.copyWith(isOnline: online);
+  }
+
+  void selectFarm(String farmId) {
+    state = state.copyWith(activeFarmId: farmId);
+    _loadCachedFarmData(farmId);
+  }
+
+  Future<void> completeOnlineSignIn({
+    required String accessToken,
+    required String userId,
+  }) async {
+    _accessToken = accessToken;
+    final mgr = _ref.read(offlineSessionManagerProvider);
+    await mgr.recordOnlineAuth(userId: userId, now: DateTime.now());
+
+    final boot = await apiClient.bootstrap();
+    final db = await _ref.read(localDatabaseProvider.future);
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await db.cacheFarms(
+      boot.farms
+          .map(
+            (f) => {
+              'id': f.id,
+              'organization_id': f.organizationId,
+              'code': f.code,
+              'name': f.name,
+              'timezone': f.timezone,
+              'role': f.role,
+              'scopes_json': jsonEncode(f.scopes),
+              'modules_json': jsonEncode(f.enabledModules),
+              'updated_at': nowIso,
+            },
+          )
+          .toList(),
+    );
+
+    final activeId = boot.farms.isEmpty ? null : boot.farms.first.id;
+    state = state.copyWith(
+      isAuthenticated: true,
+      isOfflineUnlocked: false,
+      isOnline: true,
+      authRefreshRequired: false,
+      userId: boot.userId,
+      farms: boot.farms,
+      activeFarmId: activeId,
+      locale: Locale(boot.defaultLocale),
+      queuedCount: await db.unsyncedCount(),
+      conflictCount: await db.conflictCount(),
+    );
+
+    if (activeId != null) {
+      await refreshActiveFarmOnline(activeId);
+    }
+  }
+
+  Future<void> completeOfflineUnlock() async {
+    final mgr = _ref.read(offlineSessionManagerProvider);
+    final userId = await mgr.cachedUserId();
+    final db = await _ref.read(localDatabaseProvider.future);
+    final cachedFarmRows = await db.readCachedFarms();
+    final farms = cachedFarmRows
+        .map(
+          (r) => BootstrapFarm(
+            id: r['id']! as String,
+            organizationId: r['organization_id']! as String,
+            code: r['code']! as String,
+            name: r['name']! as String,
+            timezone: r['timezone']! as String,
+            role: r['role']! as String,
+            scopes: (jsonDecode(r['scopes_json']! as String) as List<dynamic>)
+                .map((e) => e.toString())
+                .toList(),
+            enabledModules: (jsonDecode(r['modules_json']! as String)
+                    as Map<String, dynamic>)
+                .map((k, v) => MapEntry(k, v == true)),
+          ),
+        )
+        .toList();
+    final activeId = farms.isEmpty ? null : farms.first.id;
+    state = state.copyWith(
+      isAuthenticated: true,
+      isOfflineUnlocked: true,
+      isOnline: false,
+      authRefreshRequired: true,
+      userId: userId,
+      farms: farms,
+      activeFarmId: activeId,
+      queuedCount: await db.unsyncedCount(),
+      conflictCount: await db.conflictCount(),
+    );
+    if (activeId != null) {
+      await _loadCachedFarmData(activeId);
+    }
+  }
+
+  Future<void> refreshActiveFarmOnline(String farmId) async {
+    if (_accessToken == null || _accessToken!.isEmpty) return;
+    final db = await _ref.read(localDatabaseProvider.future);
+    final now = DateTime.now().toUtc();
+    final zones = await apiClient.zones(farmId);
+    final cursor = await db.getCursor(farmId, 'alerts');
+    final alerts = await apiClient.alerts(farmId, updatedSince: cursor);
+    await db.cacheZones(farmId, zones, now);
+    await db.upsertAlerts(
+      farmId,
+      alerts.map((a) => a.toJson()).toList(),
+      now,
+    );
+    await db.setCursor(farmId, 'alerts', now.toIso8601String());
+    await _loadCachedFarmData(farmId);
+  }
+
+  Future<void> _loadCachedFarmData(String farmId) async {
+    final db = await _ref.read(localDatabaseProvider.future);
+    final zones = await db.readCachedZones(farmId);
+    final alertRows = await db.readCachedAlerts(farmId);
+    final alerts = alertRows
+        .map((r) => AlertItem.fromJson(Map<String, dynamic>.from(r)))
+        .where((a) => a.status != 'RESOLVED')
+        .toList();
+    state = state.copyWith(
+      zonesCount: zones.length,
+      alerts: alerts,
+      queuedCount: await db.unsyncedCount(),
+      conflictCount: await db.conflictCount(),
+    );
+  }
+
+  Future<void> acknowledgeAlert(String alertId, {String? reason}) async {
+    final farm = state.activeFarm;
+    if (farm == null) return;
+    final updated = await apiClient.acknowledgeAlert(
+      farm.id,
+      alertId,
+      reason: reason,
+    );
+    final db = await _ref.read(localDatabaseProvider.future);
+    await db.upsertAlerts(farm.id, [updated.toJson()], DateTime.now().toUtc());
+    await _loadCachedFarmData(farm.id);
+  }
+
+  Future<void> resolveAlert(String alertId, {required String reason}) async {
+    final farm = state.activeFarm;
+    if (farm == null) return;
+    final updated = await apiClient.resolveAlert(
+      farm.id,
+      alertId,
+      reason: reason,
+    );
+    final db = await _ref.read(localDatabaseProvider.future);
+    await db.upsertAlerts(farm.id, [updated.toJson()], DateTime.now().toUtc());
+    await _loadCachedFarmData(farm.id);
+  }
+
+  Future<int> unsyncedCount() async {
+    final db = await _ref.read(localDatabaseProvider.future);
+    return db.unsyncedCount();
+  }
+
+  Future<void> confirmSignOutAndWipe() async {
+    _accessToken = null;
+    final db = await _ref.read(localDatabaseProvider.future);
+    await db.clearAll();
+    await _ref.read(offlineSessionManagerProvider).wipeSession();
+    state = const SessionState();
+  }
+}
+
+final sessionControllerProvider =
+    StateNotifierProvider<SessionController, SessionState>(
+  (ref) => SessionController(ref),
+);

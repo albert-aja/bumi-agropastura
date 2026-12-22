@@ -15,7 +15,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -85,6 +88,42 @@ public class FarmAccessGuard {
         return effectiveRole(userId, farmId)
                 .filter(r -> r.atLeast(min))
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
+    }
+
+    /** Effective domain scopes on a farm. Org owner/manager always hold {"all"}. */
+    public Set<String> effectiveScopes(UUID userId, UUID farmId) {
+        Farm farm = farms.selectById(farmId);
+        if (farm == null) return Set.of();
+
+        OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
+                .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
+                .eq(OrganizationMembership::getUserId, userId));
+        if (org == null) return Set.of();
+
+        Role orgRole = Role.fromDb(org.getRole());
+        if (orgRole.atLeast(Role.MANAGER)) {
+            return Set.of("all");
+        }
+
+        FarmMembership fm = farmMemberships.selectOne(new LambdaQueryWrapper<FarmMembership>()
+                .eq(FarmMembership::getFarmId, farmId).eq(FarmMembership::getUserId, userId));
+        if (fm == null) return Set.of();
+
+        String[] raw = fm.getScopes();
+        if (raw == null || raw.length == 0) {
+            return Set.of("all");
+        }
+        return new LinkedHashSet<>(Arrays.asList(raw));
+    }
+
+    /** Requires both minimum farm role and matching domain scope (or "all"). */
+    public Role requireScope(UUID userId, UUID farmId, Role min, String requiredScope) {
+        Role role = require(userId, farmId, min);
+        Set<String> scopes = effectiveScopes(userId, farmId);
+        if (!scopes.contains("all") && !scopes.contains(requiredScope)) {
+            throw new AccessDeniedException("access denied");
+        }
+        return role;
     }
 
     /** Farm comes from the URL: check role on it, then make sure the zone really belongs to that farm. */

@@ -1,0 +1,346 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Bumi Agropastura';
+
+  @override
+  String get appSubtitle => 'Field Operations';
+
+  @override
+  String get loginTitle => 'Sign In';
+
+  @override
+  String get loginEmailLabel => 'Email';
+
+  @override
+  String get loginPasswordLabel => 'Password';
+
+  @override
+  String get loginButton => 'Sign In';
+
+  @override
+  String get loginInvalid =>
+      'Invalid email or password. Check credentials and try again.';
+
+  @override
+  String get loginMissingConfig =>
+      'Supabase URL/Key not configured for this build.';
+
+  @override
+  String get loginOfflineHint =>
+      'Offline? Unlock your cached shift session with PIN.';
+
+  @override
+  String get pinUnlockTitle => 'Unlock Field Shift';
+
+  @override
+  String get pinUnlockSubtitle =>
+      'Enter your 4–6 digit shift PIN to access cached assignments offline.';
+
+  @override
+  String get pinSetupTitle => 'Set Offline Shift PIN';
+
+  @override
+  String get pinSetupSubtitle =>
+      'Create a 4–6 digit PIN to unlock your session offline during field shifts.';
+
+  @override
+  String get pinLabel => 'Shift PIN';
+
+  @override
+  String get pinConfirmLabel => 'Confirm PIN';
+
+  @override
+  String get pinUnlockButton => 'Unlock';
+
+  @override
+  String get pinSaveButton => 'Save PIN';
+
+  @override
+  String get pinWrong => 'Incorrect PIN. Try again.';
+
+  @override
+  String get pinMismatch => 'PINs do not match.';
+
+  @override
+  String get pinInvalidLength => 'PIN must be 4 to 6 digits.';
+
+  @override
+  String get pinGraceExpired =>
+      'Offline shift window expired. Connect online and sign in again.';
+
+  @override
+  String get navMyWork => 'My Work';
+
+  @override
+  String get navTasks => 'Tasks';
+
+  @override
+  String get navFieldOps => 'Field Ops';
+
+  @override
+  String get navAlerts => 'Alerts';
+
+  @override
+  String get syncOnline => 'Online';
+
+  @override
+  String get syncOffline => 'Offline';
+
+  @override
+  String syncQueued(int count) {
+    return '$count queued';
+  }
+
+  @override
+  String syncConflict(int count) {
+    return '$count conflict';
+  }
+
+  @override
+  String get syncAuthRequired => 'Sign in to sync';
+
+  @override
+  String get syncNowButton => 'Sync Now';
+
+  @override
+  String get syncRunning => 'Syncing...';
+
+  @override
+  String syncLastSynced(String time) {
+    return 'Last synced: $time';
+  }
+
+  @override
+  String get farmSwitcherTitle => 'Active Farm';
+
+  @override
+  String get farmNoAccess => 'No farms assigned to your account.';
+
+  @override
+  String get roleOwner => 'Owner';
+
+  @override
+  String get roleManager => 'Manager';
+
+  @override
+  String get roleSupervisor => 'Supervisor';
+
+  @override
+  String get roleFieldOperator => 'Field Operator';
+
+  @override
+  String get languageToggleLabel => 'EN / ID';
+
+  @override
+  String get logoutMenu => 'Sign Out';
+
+  @override
+  String get logoutSafeTitle => 'Sign out?';
+
+  @override
+  String get logoutSafeBody =>
+      'Local cached records and session tokens will be cleared from this device.';
+
+  @override
+  String get logoutUnsyncedTitle => 'Unsynced Records Remaining';
+
+  @override
+  String logoutUnsyncedBody(int count) {
+    return 'You have $count unsynced record(s) queued on this device. Signing out now will permanently discard them.';
+  }
+
+  @override
+  String get logoutCancel => 'Cancel';
+
+  @override
+  String get logoutConfirm => 'Sign Out';
+
+  @override
+  String get logoutForceDiscard => 'Discard & Sign Out';
+
+  @override
+  String get homeGreeting => 'Today\'s Overview';
+
+  @override
+  String get homePendingQueue => 'Queued';
+
+  @override
+  String get homeConflicts => 'Conflicts';
+
+  @override
+  String get homeOpenAlerts => 'Open Alerts';
+
+  @override
+  String get homeZonesCount => 'Zones';
+
+  @override
+  String get homeQuickActions => 'Quick Field Actions';
+
+  @override
+  String get homeRecentAlerts => 'Active Alerts';
+
+  @override
+  String get homeNoAlerts => 'No active alerts for this farm.';
+
+  @override
+  String get homeAuthPauseBanner =>
+      'Sync paused: refresh your sign-in before sending queued field records.';
+
+  @override
+  String get tasksTitle => 'Assigned Tasks';
+
+  @override
+  String get tasksPhase2Body =>
+      'Task execution, checklists, and geotagged photo evidence arrive in Phase 2.';
+
+  @override
+  String get fieldOpsTitle => 'Field Operations';
+
+  @override
+  String get fieldOpsSubtitle =>
+      'Actions filtered by active farm modules and your role scope.';
+
+  @override
+  String get fieldOpsCropSection => 'Crop, Garden & Hydroponics';
+
+  @override
+  String get fieldOpsLivestockSection => 'Livestock Operations';
+
+  @override
+  String get fieldOpsResourceSection => 'Resources & Inspections';
+
+  @override
+  String get actionDailyReading => 'Daily Field Reading';
+
+  @override
+  String get actionActualIrrigation => 'Log Actual Irrigation';
+
+  @override
+  String get actionScouting => 'Crop Scouting & Growth';
+
+  @override
+  String get actionHarvest => 'Harvest Report';
+
+  @override
+  String get actionFeedLog => 'Feed Log';
+
+  @override
+  String get actionWeight => 'Animal Weighing';
+
+  @override
+  String get actionHealth => 'Health & Treatment';
+
+  @override
+  String get actionLivestockOutput => 'Milk / Egg / Live Output';
+
+  @override
+  String get actionStockLookup => 'Stock Lookup';
+
+  @override
+  String get actionConsumption => 'Log Consumption';
+
+  @override
+  String get actionInspection => 'Field Inspection';
+
+  @override
+  String get actionIssueReport => 'Report Issue';
+
+  @override
+  String get actionComingSoon => 'Available in next mobile phase.';
+
+  @override
+  String get alertsTitle => 'Alerts & Anomalies';
+
+  @override
+  String get alertsEmpty => 'No open or acknowledged alerts.';
+
+  @override
+  String get alertsViewOnlyNote =>
+      'Field operators can view alerts and report issues. Only supervisors or managers can acknowledge or resolve alerts.';
+
+  @override
+  String get alertsAcknowledge => 'Acknowledge';
+
+  @override
+  String get alertsResolve => 'Resolve';
+
+  @override
+  String get alertsResolveDialogTitle => 'Resolve Alert';
+
+  @override
+  String get alertsResolveReasonLabel => 'Resolution Reason (required)';
+
+  @override
+  String get alertsResolveReasonRequired =>
+      'Please enter a non-empty reason to resolve this alert.';
+
+  @override
+  String get alertsAckDialogTitle => 'Acknowledge Alert';
+
+  @override
+  String get alertsAckNoteLabel => 'Note (optional)';
+
+  @override
+  String get alertsActionSubmit => 'Confirm';
+
+  @override
+  String get alertsStatusOpen => 'OPEN';
+
+  @override
+  String get alertsStatusAcknowledged => 'ACKNOWLEDGED';
+
+  @override
+  String get alertsStatusResolved => 'RESOLVED';
+
+  @override
+  String get alertsSeverityCritical => 'CRITICAL';
+
+  @override
+  String get alertsSeverityWarning => 'WARNING';
+
+  @override
+  String get alertsSeverityInfo => 'INFO';
+
+  @override
+  String get triStateMissing => 'Not recorded (missing)';
+
+  @override
+  String get triStateMeasured => 'Measured';
+
+  @override
+  String get triStateEstimated => 'Estimated';
+
+  @override
+  String get triStateMarkMissing => 'Mark missing';
+
+  @override
+  String get triStateEnterValue => 'Record value';
+
+  @override
+  String get triStateValueHint => 'Enter number (0 is valid)';
+
+  @override
+  String get triStateMissingHelper =>
+      'Blank means missing data. Never recorded as 0.';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get commonRetry => 'Retry';
+
+  @override
+  String get commonOfflineMode => 'Working offline from cached data';
+}

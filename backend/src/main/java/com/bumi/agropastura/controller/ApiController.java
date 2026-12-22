@@ -16,7 +16,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -36,8 +40,28 @@ public class ApiController {
     private final RunService runs;
     private final AlertService alertService;
     private final ZoneAttributeService zoneAttributes;
+    private final ModuleConfigService moduleConfigs;
+    private final IdempotencyService idempotency;
 
     // ---------------------------------------------------------------- reads
+
+    @GetMapping("/me/bootstrap")
+    public BootstrapDto bootstrap(Authentication auth) {
+        UUID user = FarmAccessGuard.userId(auth);
+        List<Farm> accessible = guard.accessibleFarms(user);
+        List<BootstrapFarmDto> farmDtos = new ArrayList<>(accessible.size());
+        Role highest = null;
+        for (Farm f : accessible) {
+            Role role = guard.effectiveRole(user, f.getId()).orElse(Role.FIELD_OPERATOR);
+            highest = Role.max(highest, role);
+            List<String> scopes = List.copyOf(guard.effectiveScopes(user, f.getId()));
+            Map<String, Boolean> modules = moduleConfigs.enabledModules(f.getOrganizationId());
+            farmDtos.add(new BootstrapFarmDto(f.getId(), f.getOrganizationId(), f.getCode(), f.getName(),
+                    f.getTimezone(), role.db(), scopes, modules, f.getLatitude(), f.getLongitude(), f.getUtmSrid()));
+        }
+        String defaultLocale = (highest == null || highest == Role.FIELD_OPERATOR) ? "id" : "en";
+        return new BootstrapDto(user, defaultLocale, OffsetDateTime.now(ZoneOffset.UTC), farmDtos);
+    }
 
     @GetMapping("/farms")
     public List<FarmDto> farms(Authentication auth) {
@@ -76,41 +100,70 @@ public class ApiController {
     @GetMapping("/farms/{farmId}/alerts")
     public List<AnomalyAlertDto> alerts(Authentication auth, @PathVariable UUID farmId,
                                         @RequestParam(required = false) UUID zoneId,
-                                        @RequestParam(defaultValue = "false") boolean includeResolved) {
+                                        @RequestParam(defaultValue = "false") boolean includeResolved,
+                                        @RequestParam(required = false) OffsetDateTime updatedSince) {
         UUID user = FarmAccessGuard.userId(auth);
         if (zoneId != null) guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
         else guard.require(user, farmId, Role.FIELD_OPERATOR);
-        return alertService.list(List.of(farmId), zoneId, includeResolved);
+        return alertService.list(List.of(farmId), zoneId, includeResolved, updatedSince);
+    }
+
+    @GetMapping("/farms/{farmId}/alerts/{id}/transitions")
+    public List<AlertTransitionDto> alertTransitions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        AnomalyAlert a = alertService.get(id);
+        if (!farmId.equals(a.getFarmId())) throw new AccessDeniedException("access denied");
+        return alertService.transitions(id).stream()
+                .map(t -> new AlertTransitionDto(t.getId(), t.getAlertId(), t.getFromStatus(), t.getToStatus(),
+                        t.getActorUserId(), t.getReason(), t.getCreatedAt()))
+                .toList();
     }
 
     // ---------------------------------------------------------------- actual state (inputs)
 
     @PostMapping("/farms/{farmId}/readings")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto saveReading(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody ReadingRequest r) {
+    public IdDto saveReading(Authentication auth, @PathVariable UUID farmId,
+                             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                             @Valid @RequestBody ReadingRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        return new IdDto(inputs.saveReading(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR), r, user));
+        var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
+        return idempotency.execute(farmId, user, "POST /readings", idempotencyKey, r, 201,
+                () -> new IdDto(inputs.saveReading(zone, r, user)), IdDto.class);
     }
 
     @PostMapping("/farms/{farmId}/irrigation-events")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto saveEvent(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody IrrigationEventRequest r) {
+    public IdDto saveEvent(Authentication auth, @PathVariable UUID farmId,
+                           @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                           @Valid @RequestBody IrrigationEventRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        return new IdDto(inputs.saveEvent(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR), r, user));
+        var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
+        return idempotency.execute(farmId, user, "POST /irrigation-events", idempotencyKey, r, 201,
+                () -> new IdDto(inputs.saveEvent(zone, r, user)), IdDto.class);
     }
 
     @PostMapping("/farms/{farmId}/irrigation-plans")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto savePlan(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody IrrigationPlanRequest r) {
+    public IdDto savePlan(Authentication auth, @PathVariable UUID farmId,
+                          @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                          @Valid @RequestBody IrrigationPlanRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        return new IdDto(inputs.savePlan(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR), r, user));
+        var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR);
+        return idempotency.execute(farmId, user, "POST /irrigation-plans", idempotencyKey, r, 201,
+                () -> new IdDto(inputs.savePlan(zone, r, user)), IdDto.class);
     }
 
     @PostMapping("/farms/{farmId}/storage-baselines")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto saveBaseline(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody StorageBaselineRequest r) {
+    public IdDto saveBaseline(Authentication auth, @PathVariable UUID farmId,
+                              @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                              @Valid @RequestBody StorageBaselineRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        return new IdDto(inputs.saveBaseline(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR), r, user));
+        var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR);
+        return idempotency.execute(farmId, user, "POST /storage-baselines", idempotencyKey, r, 201,
+                () -> new IdDto(inputs.saveBaseline(zone, r, user)), IdDto.class);
     }
 
     // ---------------------------------------------------------------- calculated state
@@ -134,7 +187,11 @@ public class ApiController {
 
     @PostMapping("/farms/{farmId}/alerts/{id}/resolve")
     public AnomalyAlertDto resolve(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                   @RequestHeader(value = "X-Client-Platform", required = false) String clientPlatform,
                                    @RequestBody(required = false) AlertActionRequest body) {
+        if ("mobile".equalsIgnoreCase(clientPlatform) && (body == null || body.reason() == null || body.reason().isBlank())) {
+            throw new IllegalArgumentException("reason is required to resolve an alert from mobile");
+        }
         return act(auth, farmId, id, "RESOLVED", body);
     }
 

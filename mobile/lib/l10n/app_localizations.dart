@@ -1,0 +1,764 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_id.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('id'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bumi Agropastura'**
+  String get appTitle;
+
+  /// No description provided for @appSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Operations'**
+  String get appSubtitle;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get loginTitle;
+
+  /// No description provided for @loginEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get loginEmailLabel;
+
+  /// No description provided for @loginPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get loginPasswordLabel;
+
+  /// No description provided for @loginButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get loginButton;
+
+  /// No description provided for @loginInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email or password. Check credentials and try again.'**
+  String get loginInvalid;
+
+  /// No description provided for @loginMissingConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Supabase URL/Key not configured for this build.'**
+  String get loginMissingConfig;
+
+  /// No description provided for @loginOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline? Unlock your cached shift session with PIN.'**
+  String get loginOfflineHint;
+
+  /// No description provided for @pinUnlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Field Shift'**
+  String get pinUnlockTitle;
+
+  /// No description provided for @pinUnlockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your 4–6 digit shift PIN to access cached assignments offline.'**
+  String get pinUnlockSubtitle;
+
+  /// No description provided for @pinSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Offline Shift PIN'**
+  String get pinSetupTitle;
+
+  /// No description provided for @pinSetupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a 4–6 digit PIN to unlock your session offline during field shifts.'**
+  String get pinSetupSubtitle;
+
+  /// No description provided for @pinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift PIN'**
+  String get pinLabel;
+
+  /// No description provided for @pinConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm PIN'**
+  String get pinConfirmLabel;
+
+  /// No description provided for @pinUnlockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get pinUnlockButton;
+
+  /// No description provided for @pinSaveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save PIN'**
+  String get pinSaveButton;
+
+  /// No description provided for @pinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect PIN. Try again.'**
+  String get pinWrong;
+
+  /// No description provided for @pinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'PINs do not match.'**
+  String get pinMismatch;
+
+  /// No description provided for @pinInvalidLength.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN must be 4 to 6 digits.'**
+  String get pinInvalidLength;
+
+  /// No description provided for @pinGraceExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline shift window expired. Connect online and sign in again.'**
+  String get pinGraceExpired;
+
+  /// No description provided for @navMyWork.
+  ///
+  /// In en, this message translates to:
+  /// **'My Work'**
+  String get navMyWork;
+
+  /// No description provided for @navTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get navTasks;
+
+  /// No description provided for @navFieldOps.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Ops'**
+  String get navFieldOps;
+
+  /// No description provided for @navAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get navAlerts;
+
+  /// No description provided for @syncOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get syncOnline;
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get syncOffline;
+
+  /// No description provided for @syncQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} queued'**
+  String syncQueued(int count);
+
+  /// No description provided for @syncConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} conflict'**
+  String syncConflict(int count);
+
+  /// No description provided for @syncAuthRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync'**
+  String get syncAuthRequired;
+
+  /// No description provided for @syncNowButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Now'**
+  String get syncNowButton;
+
+  /// No description provided for @syncRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing...'**
+  String get syncRunning;
+
+  /// No description provided for @syncLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced: {time}'**
+  String syncLastSynced(String time);
+
+  /// No description provided for @farmSwitcherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Farm'**
+  String get farmSwitcherTitle;
+
+  /// No description provided for @farmNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No farms assigned to your account.'**
+  String get farmNoAccess;
+
+  /// No description provided for @roleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get roleOwner;
+
+  /// No description provided for @roleManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get roleManager;
+
+  /// No description provided for @roleSupervisor.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor'**
+  String get roleSupervisor;
+
+  /// No description provided for @roleFieldOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Operator'**
+  String get roleFieldOperator;
+
+  /// No description provided for @languageToggleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'EN / ID'**
+  String get languageToggleLabel;
+
+  /// No description provided for @logoutMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out'**
+  String get logoutMenu;
+
+  /// No description provided for @logoutSafeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get logoutSafeTitle;
+
+  /// No description provided for @logoutSafeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Local cached records and session tokens will be cleared from this device.'**
+  String get logoutSafeBody;
+
+  /// No description provided for @logoutUnsyncedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsynced Records Remaining'**
+  String get logoutUnsyncedTitle;
+
+  /// No description provided for @logoutUnsyncedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count} unsynced record(s) queued on this device. Signing out now will permanently discard them.'**
+  String logoutUnsyncedBody(int count);
+
+  /// No description provided for @logoutCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get logoutCancel;
+
+  /// No description provided for @logoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out'**
+  String get logoutConfirm;
+
+  /// No description provided for @logoutForceDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard & Sign Out'**
+  String get logoutForceDiscard;
+
+  /// No description provided for @homeGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Overview'**
+  String get homeGreeting;
+
+  /// No description provided for @homePendingQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get homePendingQueue;
+
+  /// No description provided for @homeConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts'**
+  String get homeConflicts;
+
+  /// No description provided for @homeOpenAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Alerts'**
+  String get homeOpenAlerts;
+
+  /// No description provided for @homeZonesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones'**
+  String get homeZonesCount;
+
+  /// No description provided for @homeQuickActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Field Actions'**
+  String get homeQuickActions;
+
+  /// No description provided for @homeRecentAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Alerts'**
+  String get homeRecentAlerts;
+
+  /// No description provided for @homeNoAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'No active alerts for this farm.'**
+  String get homeNoAlerts;
+
+  /// No description provided for @homeAuthPauseBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync paused: refresh your sign-in before sending queued field records.'**
+  String get homeAuthPauseBanner;
+
+  /// No description provided for @tasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Tasks'**
+  String get tasksTitle;
+
+  /// No description provided for @tasksPhase2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Task execution, checklists, and geotagged photo evidence arrive in Phase 2.'**
+  String get tasksPhase2Body;
+
+  /// No description provided for @fieldOpsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Operations'**
+  String get fieldOpsTitle;
+
+  /// No description provided for @fieldOpsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions filtered by active farm modules and your role scope.'**
+  String get fieldOpsSubtitle;
+
+  /// No description provided for @fieldOpsCropSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop, Garden & Hydroponics'**
+  String get fieldOpsCropSection;
+
+  /// No description provided for @fieldOpsLivestockSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Livestock Operations'**
+  String get fieldOpsLivestockSection;
+
+  /// No description provided for @fieldOpsResourceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources & Inspections'**
+  String get fieldOpsResourceSection;
+
+  /// No description provided for @actionDailyReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Field Reading'**
+  String get actionDailyReading;
+
+  /// No description provided for @actionActualIrrigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Actual Irrigation'**
+  String get actionActualIrrigation;
+
+  /// No description provided for @actionScouting.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Scouting & Growth'**
+  String get actionScouting;
+
+  /// No description provided for @actionHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest Report'**
+  String get actionHarvest;
+
+  /// No description provided for @actionFeedLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed Log'**
+  String get actionFeedLog;
+
+  /// No description provided for @actionWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal Weighing'**
+  String get actionWeight;
+
+  /// No description provided for @actionHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health & Treatment'**
+  String get actionHealth;
+
+  /// No description provided for @actionLivestockOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk / Egg / Live Output'**
+  String get actionLivestockOutput;
+
+  /// No description provided for @actionStockLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Lookup'**
+  String get actionStockLookup;
+
+  /// No description provided for @actionConsumption.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Consumption'**
+  String get actionConsumption;
+
+  /// No description provided for @actionInspection.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Inspection'**
+  String get actionInspection;
+
+  /// No description provided for @actionIssueReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Issue'**
+  String get actionIssueReport;
+
+  /// No description provided for @actionComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in next mobile phase.'**
+  String get actionComingSoon;
+
+  /// No description provided for @alertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts & Anomalies'**
+  String get alertsTitle;
+
+  /// No description provided for @alertsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open or acknowledged alerts.'**
+  String get alertsEmpty;
+
+  /// No description provided for @alertsViewOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Field operators can view alerts and report issues. Only supervisors or managers can acknowledge or resolve alerts.'**
+  String get alertsViewOnlyNote;
+
+  /// No description provided for @alertsAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge'**
+  String get alertsAcknowledge;
+
+  /// No description provided for @alertsResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve'**
+  String get alertsResolve;
+
+  /// No description provided for @alertsResolveDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve Alert'**
+  String get alertsResolveDialogTitle;
+
+  /// No description provided for @alertsResolveReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution Reason (required)'**
+  String get alertsResolveReasonLabel;
+
+  /// No description provided for @alertsResolveReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a non-empty reason to resolve this alert.'**
+  String get alertsResolveReasonRequired;
+
+  /// No description provided for @alertsAckDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge Alert'**
+  String get alertsAckDialogTitle;
+
+  /// No description provided for @alertsAckNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get alertsAckNoteLabel;
+
+  /// No description provided for @alertsActionSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get alertsActionSubmit;
+
+  /// No description provided for @alertsStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'OPEN'**
+  String get alertsStatusOpen;
+
+  /// No description provided for @alertsStatusAcknowledged.
+  ///
+  /// In en, this message translates to:
+  /// **'ACKNOWLEDGED'**
+  String get alertsStatusAcknowledged;
+
+  /// No description provided for @alertsStatusResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'RESOLVED'**
+  String get alertsStatusResolved;
+
+  /// No description provided for @alertsSeverityCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'CRITICAL'**
+  String get alertsSeverityCritical;
+
+  /// No description provided for @alertsSeverityWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'WARNING'**
+  String get alertsSeverityWarning;
+
+  /// No description provided for @alertsSeverityInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'INFO'**
+  String get alertsSeverityInfo;
+
+  /// No description provided for @triStateMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded (missing)'**
+  String get triStateMissing;
+
+  /// No description provided for @triStateMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured'**
+  String get triStateMeasured;
+
+  /// No description provided for @triStateEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get triStateEstimated;
+
+  /// No description provided for @triStateMarkMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark missing'**
+  String get triStateMarkMissing;
+
+  /// No description provided for @triStateEnterValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Record value'**
+  String get triStateEnterValue;
+
+  /// No description provided for @triStateValueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter number (0 is valid)'**
+  String get triStateValueHint;
+
+  /// No description provided for @triStateMissingHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank means missing data. Never recorded as 0.'**
+  String get triStateMissingHelper;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @commonClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get commonClose;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
+
+  /// No description provided for @commonOfflineMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Working offline from cached data'**
+  String get commonOfflineMode;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'id'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'id':
+      return AppLocalizationsId();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

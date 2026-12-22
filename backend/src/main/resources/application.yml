@@ -17,10 +17,10 @@ spring:
       max-request-size: 26MB
   task:
     scheduling:
-      # JobWorker, NightlyScheduler and AggregationService each get a thread: a long aggregation catch-up must not
-      # block the other scheduled jobs (the default pool has one thread)
+      # 5 @Scheduled workers (JobWorker, NightlyScheduler, AggregationService, TerrainWorker, SatelliteWorker)
+      # plus headroom so heavy catch-up or raster runs never starve calc jobs or schedulers.
       pool:
-        size: 3
+        size: 6
 
 mybatis-plus:
   type-handlers-package: com.bumi.agropastura.config

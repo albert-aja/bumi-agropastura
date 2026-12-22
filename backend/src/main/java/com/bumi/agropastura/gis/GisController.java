@@ -20,6 +20,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.bumi.agropastura.service.IdempotencyService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -148,7 +149,8 @@ public class GisController {
     @GetMapping("/farms/{farmId}/gis/tiles/{layerCode}/{z}/{x}/{y}.mvt")
     public ResponseEntity<byte[]> tile(Authentication auth, @PathVariable UUID farmId,
                                        @PathVariable String layerCode,
-                                       @PathVariable int z, @PathVariable int x, @PathVariable int y) {
+                                       @PathVariable int z, @PathVariable int x, @PathVariable int y,
+                                       @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
         byte[] bytes = mvt.tile(farmId, layerCode, z, x, y);
         if (bytes == null || bytes.length == 0) {
@@ -156,8 +158,16 @@ public class GisController {
                     .header(HttpHeaders.CACHE_CONTROL, "private, max-age=60")
                     .build();
         }
+        String etag = "W/\"" + IdempotencyService.sha256Hex(bytes).substring(0, 16) + "\"";
+        if (etag.equals(ifNoneMatch)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED)
+                    .eTag(etag)
+                    .header(HttpHeaders.CACHE_CONTROL, "private, max-age=60")
+                    .build();
+        }
         return ResponseEntity.ok()
                 .contentType(MVT_MEDIA_TYPE)
+                .eTag(etag)
                 .header(HttpHeaders.CACHE_CONTROL, "private, max-age=60")
                 .body(bytes);
     }

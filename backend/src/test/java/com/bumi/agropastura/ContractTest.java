@@ -198,7 +198,8 @@ class ContractTest {
                 if (m.getAnnotation(GetMapping.class) != null) path = m.getAnnotation(GetMapping.class).value()[0];
                 if (m.getAnnotation(PostMapping.class) != null) path = m.getAnnotation(PostMapping.class).value()[0];
                 if (path == null) continue;
-                assertTrue(path.equals("/farms") || path.startsWith("/farms/{farmId}/"), "not farm-scoped: " + cls.getSimpleName() + " " + path);
+                assertTrue(path.equals("/farms") || path.equals("/me/bootstrap") || path.startsWith("/farms/{farmId}/"),
+                        "not farm-scoped: " + cls.getSimpleName() + " " + path);
                 assertFalse(path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
             }
         }

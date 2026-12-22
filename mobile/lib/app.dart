@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'features/alerts/alerts_screen.dart';
+import 'features/auth/login_screen.dart';
+import 'features/auth/offline_pin_screen.dart';
+import 'features/farm_context/farm_context_provider.dart';
+import 'features/field_ops/field_ops_launcher_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/shell/mobile_shell.dart';
+import 'features/tasks/tasks_placeholder_screen.dart';
+import 'l10n/app_localizations.dart';
+
+final _routerProvider = Provider<GoRouter>((ref) {
+  final isAuth = ref.watch(
+    sessionControllerProvider.select((s) => s.isAuthenticated),
+  );
+
+  return GoRouter(
+    initialLocation: isAuth ? '/home' : '/login',
+    redirect: (context, state) {
+      final path = state.matchedLocation;
+      final public = path == '/login' || path == '/pin-unlock';
+      if (!isAuth && !public) return '/login';
+      if (isAuth && public) return '/home';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/pin-unlock',
+        builder: (_, _) => const OfflinePinScreen(),
+      ),
+      ShellRoute(
+        builder: (_, _, child) => MobileShell(child: child),
+        routes: [
+          GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+          GoRoute(
+            path: '/tasks',
+            builder: (_, _) => const TasksPlaceholderScreen(),
+          ),
+          GoRoute(
+            path: '/field-ops',
+            builder: (_, _) => const FieldOpsLauncherScreen(),
+          ),
+          GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
+        ],
+      ),
+    ],
+  );
+});
+
+class BumiMobileApp extends ConsumerWidget {
+  const BumiMobileApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(_routerProvider);
+    final locale = ref.watch(
+      sessionControllerProvider.select((s) => s.locale),
+    );
+
+    return MaterialApp.router(
+      onGenerateTitle: (ctx) => AppLocalizations.of(ctx)!.appTitle,
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF14532D),
+          brightness: Brightness.light,
+          contrastLevel: 0.5,
+        ),
+        visualDensity: VisualDensity.standard,
+      ),
+      routerConfig: router,
+    );
+  }
+}

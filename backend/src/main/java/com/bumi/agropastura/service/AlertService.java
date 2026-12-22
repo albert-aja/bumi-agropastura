@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,13 +41,30 @@ public class AlertService {
     }
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved) {
+        return list(farmIds, zoneId, includeResolved, null);
+    }
+
+    public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved,
+                                      OffsetDateTime updatedSince) {
         if (farmIds.isEmpty()) return List.of();
         LambdaQueryWrapper<AnomalyAlert> q = new LambdaQueryWrapper<AnomalyAlert>()
                 .in(AnomalyAlert::getFarmId, farmIds)
                 .orderByDesc(AnomalyAlert::getLastSeenDate).orderByDesc(AnomalyAlert::getCreatedAt).last("limit 200");
         if (zoneId != null) q.eq(AnomalyAlert::getZoneId, zoneId);
         if (!includeResolved) q.in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED");
+        if (updatedSince != null) {
+            LocalDate sinceDate = updatedSince.toLocalDate();
+            q.and(w -> w.ge(AnomalyAlert::getCreatedAt, updatedSince)
+                    .or().ge(AnomalyAlert::getResolvedAt, updatedSince)
+                    .or().ge(AnomalyAlert::getLastSeenDate, sinceDate));
+        }
         return alerts.selectList(q).stream().map(RunService::toDto).toList();
+    }
+
+    public List<AlertTransition> transitions(UUID alertId) {
+        return transitions.selectList(new LambdaQueryWrapper<AlertTransition>()
+                .eq(AlertTransition::getAlertId, alertId)
+                .orderByAsc(AlertTransition::getCreatedAt));
     }
 
     /**

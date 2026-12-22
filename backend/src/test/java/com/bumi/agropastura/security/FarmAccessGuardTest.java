@@ -81,6 +81,32 @@ class FarmAccessGuardTest {
     }
 
     @Test
+    void scopedOperator_allowedMatchingScope_rejectedForeignScope() {
+        orgRole("field_operator");
+        FarmMembership m = new FarmMembership();
+        m.setRole("field_operator");
+        m.setScopes(new String[]{"crop"});
+        when(farmMs.selectOne(any())).thenReturn(m);
+
+        assertEquals(Role.FIELD_OPERATOR, guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "crop"));
+        assertThrows(AccessDeniedException.class,
+                () -> guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "livestock"));
+    }
+
+    @Test
+    void allScopeAndOrgManager_bypassDomainScopeRestriction() {
+        orgRole("field_operator");
+        FarmMembership m = new FarmMembership();
+        m.setRole("field_operator");
+        m.setScopes(new String[]{"all"});
+        when(farmMs.selectOne(any())).thenReturn(m);
+        assertEquals(Role.FIELD_OPERATOR, guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "livestock"));
+
+        orgRole("manager");
+        assertEquals(Role.MANAGER, guard.requireScope(user, farmId, Role.MANAGER, "commerce"));
+    }
+
+    @Test
     void farmMembership_withoutOrgMembership_isIgnored() {
         when(orgs.selectOne(any())).thenReturn(null);
         farmRole("manager");

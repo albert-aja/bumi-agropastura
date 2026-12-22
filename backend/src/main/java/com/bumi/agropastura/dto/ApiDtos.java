@@ -103,4 +103,16 @@ public final class ApiDtos {
     public record AlertActionRequest(@Size(max = 500) String reason) {}
 
     public record IdDto(UUID id) {}
+
+    // ------------------------------------------------------------------ mobile / H1 bootstrap & audit
+
+    public record BootstrapFarmDto(UUID id, UUID organizationId, String code, String name, String timezone,
+                                   String role, List<String> scopes, Map<String, Boolean> enabledModules,
+                                   BigDecimal latitude, BigDecimal longitude, Integer utmSrid) {}
+
+    public record BootstrapDto(UUID userId, String defaultLocale, OffsetDateTime serverTime,
+                               List<BootstrapFarmDto> farms) {}
+
+    public record AlertTransitionDto(UUID id, UUID alertId, String fromStatus, String toStatus,
+                                     UUID actorUserId, String reason, OffsetDateTime createdAt) {}
 }

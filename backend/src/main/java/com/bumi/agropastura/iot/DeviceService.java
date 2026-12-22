@@ -31,7 +31,27 @@ public class DeviceService {
 
     @Transactional(readOnly = true)
     public List<DeviceDto> list(UUID farmId) {
-        List<UUID> ids = jdbc.queryForList("select id from devices where farm_id = ? order by created_at, serial", UUID.class, farmId);
+        return list(farmId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeviceDto> list(UUID farmId, OffsetDateTime updatedSince) {
+        List<UUID> ids;
+        if (updatedSince == null) {
+            ids = jdbc.queryForList("select id from devices where farm_id = ? order by created_at, serial",
+                    UUID.class, farmId);
+        } else {
+            Timestamp since = Timestamp.from(updatedSince.toInstant());
+            ids = jdbc.queryForList("""
+                    select d.id from devices d
+                     where d.farm_id = ?
+                       and (d.created_at >= ?
+                            or (d.key_rotated_at is not null and d.key_rotated_at >= ?)
+                            or exists (select 1 from telemetry_readings tr
+                                        where tr.device_id = d.id and tr.received_at >= ?))
+                     order by d.created_at, d.serial""",
+                    UUID.class, farmId, since, since, since);
+        }
         return ids.stream().map(this::toDto).toList();
     }
 

@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,9 +23,10 @@ public class DeviceController {
     private final DeviceService devices;
 
     @GetMapping("/farms/{farmId}/devices")
-    public List<DeviceDto> list(Authentication auth, @PathVariable UUID farmId) {
+    public List<DeviceDto> list(Authentication auth, @PathVariable UUID farmId,
+                                @RequestParam(required = false) OffsetDateTime updatedSince) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
-        return devices.list(farmId);
+        return devices.list(farmId, updatedSince);
     }
 
     @PostMapping("/farms/{farmId}/devices")

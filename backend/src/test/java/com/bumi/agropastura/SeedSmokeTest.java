@@ -65,7 +65,7 @@ class SeedSmokeTest {
         assertEquals(2, jdbc.queryForObject("select count(*) from farms where organization_id='a0000000-0000-0000-0000-000000000001'", Integer.class));
         assertEquals(4, jdbc.queryForObject("select count(*) from zones where farm_id in ('c0000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000002')", Integer.class));
         assertTrue(jdbc.queryForObject("select count(*) from zone_irrigation_lines zl where irrigation_line_id='f3000000-0000-0000-0000-00000000000a'", Integer.class) == 2, "shared line");
-        assertEquals(8, jdbc.queryForObject("select count(*) from (select code from soil_profiles union all select code from crop_profiles union all select code from species_profiles) x", Integer.class));
+        assertEquals(11, jdbc.queryForObject("select count(*) from (select code from soil_profiles union all select code from crop_profiles union all select code from species_profiles) x", Integer.class));
         assertEquals(1, jdbc.queryForObject("select count(*) from field_readings where rainfall_quality='missing' and rainfall_mm is null", Integer.class));
     }
 
