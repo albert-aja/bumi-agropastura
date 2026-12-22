@@ -1,6 +1,7 @@
 package com.bumi.agropastura.gis;
 
 import com.bumi.agropastura.gis.dto.GisDtos.*;
+import com.bumi.agropastura.gis.service.GisDigitalTwinService;
 import com.bumi.agropastura.gis.service.GisHydraulicsService;
 import com.bumi.agropastura.gis.service.GisImportExportService;
 import com.bumi.agropastura.gis.service.GisMvtService;
@@ -45,6 +46,7 @@ public class GisController {
     private final GisHydraulicsService hydraulics;
     private final GisTerrainService terrain;
     private final GisSatelliteService satellite;
+    private final GisDigitalTwinService digitalTwin;
 
     @GetMapping("/farms/{farmId}/gis/summary")
     public GisSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {
@@ -426,5 +428,28 @@ public class GisController {
                                                                @PathVariable UUID zoneId) {
         guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
         return satellite.zoneHistory(farmId, zoneId);
+    }
+
+    // ---------------------------------------------------------------- Phase 6: Farm Digital Twin
+
+    @GetMapping("/farms/{farmId}/gis/digital-twin/state")
+    public DigitalTwinStateDto digitalTwinState(Authentication auth, @PathVariable UUID farmId,
+                                                @RequestParam(required = false) LocalDate asOf) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return digitalTwin.state(farmId, asOf);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/digital-twin/timeline")
+    public DigitalTwinTimelineDto digitalTwinTimeline(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return digitalTwin.timeline(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/digital-twin/compare")
+    public DigitalTwinComparisonDto digitalTwinCompare(Authentication auth, @PathVariable UUID farmId,
+                                                       @RequestParam LocalDate dateA,
+                                                       @RequestParam LocalDate dateB) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return digitalTwin.compare(farmId, dateA, dateB);
     }
 }

@@ -328,6 +328,28 @@
     - Backend suite (15 classes): **115/115 pass**, `BUILD SUCCESS`.
     - Frontend `npm test`: **33/33 pass**; `tsc -b && vite build`: **exit 0**.
 
+### 2.17 Geospatial Intelligence — Phase 6 Farm Digital Twin (`gis/twin/`, `DigitalTwinPanel.tsx`)
+- **Unified Temporal Read-Model (Zero Schema or Flora Duplication):**
+  - Synthesizes every operational & spatial domain at any historical `asOf` date strictly from existing tables: `zones`, `blocks`, `spatial_feature_versions` (`valid_during @> asOfEndTs`), `batches`/`crop_profiles` (`period @> asOfDate`), `water_balance_snapshots` (`is_latest_accepted = true`), `field_readings` (rainfall/`temp_max`/`et0`), `anomaly_alerts`, `hydraulic_nodes`/`hydraulic_edges` (via `HydraulicGraph`), `zone_terrain_stats` (joined on `coalesce(run.finished_at, stat.created_at) <= asOfEndTs`), `vegetation_index_results` (cloud-safe), and active `device_attachments`.
+  - No new DB migration required; reuses `001`–`008` cleanly.
+- **Pure Cross-Domain Insight Engine (`DigitalTwinAnalyzer.java`):**
+  - Classifies each zone's condition band: `attention` (STRESS/CRITICAL or active alerts), `watch` (unconnected hydraulics, waterlogging-prone, or high/very_high runoff), `no_data` (no Flora snapshot & no valid satellite NDVI), or `optimal`.
+  - Emits severity-sorted advisory insights: `WATER_DEFICIT_HOTSPOT`, `HYDRAULIC_COVERAGE_GAP`, `RUNOFF_IRRIGATION_RISK`, `WATERLOGGING_COMPOUND_RISK`, `CANOPY_CLOUD_BLIND` (informational only — never crop stress), and `IOT_COVERAGE_GAP`.
+- **REST API (`GisDigitalTwinService`, `GisController`, `SpatialQueryDao`):**
+  - `GET /farms/{farmId}/gis/digital-twin/state?asOf=YYYY-MM-DD`: unified zone state, KPIs, condition counts, and cross-domain insights.
+  - `GET /farms/{farmId}/gis/digital-twin/timeline`: chronological event feed across geometry, crop, Flora, satellite, terrain, and alert domains (limit 60) plus selectable `availableDates`.
+  - `GET /farms/{farmId}/gis/digital-twin/compare?dateA=YYYY-MM-DD&dateB=YYYY-MM-DD`: zone-by-zone historical deltas (geometry version change, area delta, crop stage shift, Flora closing mm delta, NDVI delta, alert delta).
+  - All endpoints RBAC-gated (`FIELD_OPERATOR+`), tenant-isolated, and `ContractTest`-verified.
+- **Frontend Panel & Condition Overlay (`frontend/src/components/map/`, `frontend/src/i18n/`):**
+  - Extended `api.ts`, `client.ts`, `en.ts`/`id.ts` (100% EN/ID key parity), and `mapGeometry.ts` (`twinConditionColor`, `buildDigitalTwinChoroplethGeoJson`).
+  - Added `DigitalTwinPanel.tsx` (3 tabs: `State` with `asOf` date picker + KPI pills + insights + unified zone table & Flora link, `Timeline` jumping `asOf` date on click, `Compare` delta table) with explicit advisory/missing-data disclaimer.
+  - Wired `Digital twin` toggle button and mutually-exclusive `bumi-twin-choropleth` layer into `FarmMapView.tsx`.
+- **Verification & Tests:**
+  - Added `DigitalTwinAnalyzerTest.java` (2 unit tests covering all 6 insights + severity sort + condition bands), extended `GisApiTest.java` (`phase6DigitalTwin_endToEnd`), extended `mapGeometry.test.ts` and `MapPanels.test.tsx`.
+  - Verified green against live PostGIS 3.4:
+    - Backend suite (16 classes: `ContractTest`, `DigitalTwinAnalyzerTest`, `VegetationIndexCalculatorTest`, `TerrainAnalyzerTest`, `HydraulicGraphTest`, `GeoMathTest`, `ImportFileParserTest`, `KmlCodecTest`, `GeoPackageCodecTest`, `ShapefileCodecTest`, `GisSchemaTest`, `GisApiTest`, `ApiFlowTest`, `WaterBalanceGoldenTest`, `SeedSmokeTest`, `MapperSmokeTest`): **118/118 pass**, `BUILD SUCCESS` (after joining `zone_terrain_stats` with `spatial_processing_runs.finished_at` for accurate historical `asOf` lookup).
+    - Frontend `npm test`: **35/35 pass**; `tsc -b && vite build`: **exit 0**.
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -366,10 +388,9 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
   - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions`, FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
-### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P6)
+### Geospatial Intelligence & Farm Digital Twin Follow-Ups
 - [ ] **GIS Mobile Path Decision:** Confirm field mobile mapping strategy (offline-capable PWA vs companion Flutter `maplibre` app) before implementing offline tile packs.
 - [ ] **Optional External Raster Worker (Phase 4/5 upgrade):** Add Python GDAL/`rasterio` + TiTiler worker container when ingesting full multi-GB GeoTIFF/COG scenes directly from Copernicus GLO-30 or Sentinel-2 STAC endpoints.
-- [ ] **GIS Phase 6 — Farm Digital Twin:** Unified `as_of` Digital Twin query API and timeline UI uniting temporal geometries, crop batches, Flora runs, IoT telemetry, terrain, satellite observations, and cross-farm spatial analytics; evaluate offline mobile map packs once field requirements are confirmed.
 - [ ] **Backend code hardening (from F0/F1 review):**
   - Validate `module_version` against `ModuleRegistry` in `RunService` and reject duplicate `(key, version)` registrations in `ModuleRegistry`.
   - Defensive-copy `inputs` and `flagsApplied` in `TraceStep`.

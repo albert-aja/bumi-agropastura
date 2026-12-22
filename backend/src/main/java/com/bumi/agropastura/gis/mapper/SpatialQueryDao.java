@@ -786,4 +786,242 @@ public class SpatialQueryDao {
                  order by observation_date desc
                 """, (rs, i) -> rs.getDate(1).toLocalDate(), farmId);
     }
+
+    // ------------------------------------------------------------------ Phase 6: Farm Digital Twin
+
+    public List<DigitalTwinZoneRow> queryDigitalTwinZoneSnapshots(UUID farmId, LocalDate asOfDate) {
+        OffsetDateTime asOfEndTs = asOfDate.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC).minusNanos(1000);
+        String sql = """
+                select z.id as zone_id, z.code, z.name, b.code as block_code, z.area_m2,
+                       sfv.id as sfv_id, sfv.version as geom_version, sfv.area_m2 as gis_area_m2,
+                       sfv.centroid_lon, sfv.centroid_lat, ST_AsGeoJSON(sfv.geom) as geojson,
+                       bat.crop_code, bat.stage as crop_stage, bat.status as batch_status,
+                       snap.snapshot_date, snap.water_status, snap.opening_mm, snap.closing_mm,
+                       snap.planned_irrigation_mm, snap.actual_irrigation_mm, snap.effective_irrigation_mm,
+                       fr.rainfall_mm, fr.temp_max_c, fr.et0_mm,
+                       coalesce(al.alert_count, 0) as active_alert_count,
+                       ter.elevation_mean_m, ter.slope_mean_deg, ter.slope_class,
+                       ter.drainage_class, ter.runoff_risk_class,
+                       sat.observation_date as sat_date, sat.observation_quality as sat_quality,
+                       sat.ndvi_mean, sat.ndwi_mean, sat.evi_mean, sat.suggested_f_cover,
+                       coalesce(dev.device_count, 0) as attached_device_count
+                  from zones z
+                  left join blocks b on b.id = z.block_id and b.farm_id = z.farm_id
+                  left join lateral (
+                      select id, version, area_m2, centroid_lon, centroid_lat, geom
+                        from spatial_feature_versions v
+                       where v.farm_id = z.farm_id and v.subject_type = 'zone' and v.subject_id = z.id
+                         and v.valid_during @> ?::timestamptz
+                       order by v.version desc
+                       limit 1
+                  ) sfv on true
+                  left join lateral (
+                      select cp.code as crop_code, bt.stage, bt.status
+                        from batches bt
+                        join crop_profile_versions cpv on cpv.id = bt.crop_profile_version_id
+                        join crop_profiles cp on cp.id = cpv.crop_profile_id
+                       where bt.farm_id = z.farm_id and bt.zone_id = z.id
+                         and bt.status in ('active', 'closed')
+                         and bt.period @> ?::date
+                       order by bt.start_date desc
+                       limit 1
+                  ) bat on true
+                  left join lateral (
+                      select snapshot_date, water_status, opening_mm, closing_mm,
+                             planned_irrigation_mm, actual_irrigation_mm, effective_irrigation_mm
+                        from water_balance_snapshots w
+                       where w.farm_id = z.farm_id and w.zone_id = z.id
+                         and w.is_latest_accepted = true
+                         and w.snapshot_date <= ?::date
+                       order by w.snapshot_date desc
+                       limit 1
+                  ) snap on true
+                  left join lateral (
+                      select rainfall_mm, temp_max_c, et0_mm
+                        from field_readings r
+                       where r.farm_id = z.farm_id and r.zone_id = z.id
+                         and r.is_current = true
+                         and r.reading_date <= ?::date
+                       order by r.reading_date desc
+                       limit 1
+                  ) fr on true
+                  left join lateral (
+                      select count(*)::int as alert_count
+                        from anomaly_alerts a
+                       where a.farm_id = z.farm_id and a.zone_id = z.id
+                         and a.first_seen_date <= ?::date
+                         and (a.status in ('OPEN', 'ACKNOWLEDGED') or a.last_seen_date >= ?::date)
+                  ) al on true
+                  left join lateral (
+                      select t.elevation_mean_m, t.slope_mean_deg, t.slope_class, t.drainage_class, t.runoff_risk_class
+                        from zone_terrain_stats t
+                        join spatial_processing_runs r on r.id = t.run_id and r.farm_id = t.farm_id
+                       where t.farm_id = z.farm_id and t.zone_id = z.id
+                         and coalesce(r.finished_at, t.created_at) <= ?::timestamptz
+                       order by coalesce(r.finished_at, t.created_at) desc, t.created_at desc
+                       limit 1
+                  ) ter on true
+                  left join lateral (
+                      select observation_date, observation_quality, ndvi_mean, ndwi_mean, evi_mean, suggested_f_cover
+                        from vegetation_index_results v
+                       where v.farm_id = z.farm_id and v.zone_id = z.id
+                         and v.is_latest = true
+                         and v.observation_date <= ?::date
+                       order by v.observation_date desc
+                       limit 1
+                  ) sat on true
+                  left join lateral (
+                      select count(distinct da.device_id)::int as device_count
+                        from device_attachments da
+                        join devices d on d.id = da.device_id and d.farm_id = da.farm_id
+                       where da.farm_id = z.farm_id
+                         and da.target_type = 'zone'
+                         and da.target_id = z.id
+                         and d.status = 'active'
+                         and da.valid_during @> ?::timestamptz
+                  ) dev on true
+                 where z.farm_id = ?
+                 order by z.code
+                """;
+
+        return jdbc.query(sql, (rs, i) -> {
+            String rawGeo = rs.getString("geojson");
+            java.sql.Date snapDate = rs.getDate("snapshot_date");
+            java.sql.Date satDate = rs.getDate("sat_date");
+            return new DigitalTwinZoneRow(
+                    rs.getObject("zone_id", UUID.class),
+                    rs.getString("code"),
+                    rs.getString("name"),
+                    rs.getString("block_code"),
+                    rs.getBigDecimal("area_m2"),
+                    rs.getBigDecimal("gis_area_m2"),
+                    rs.getObject("sfv_id", UUID.class),
+                    rs.getObject("geom_version", Integer.class),
+                    rs.getBigDecimal("centroid_lon"),
+                    rs.getBigDecimal("centroid_lat"),
+                    rawGeo != null ? parseJsonMap(rawGeo) : null,
+                    rs.getString("crop_code"),
+                    rs.getString("crop_stage"),
+                    rs.getString("batch_status"),
+                    snapDate != null ? snapDate.toLocalDate() : null,
+                    rs.getString("water_status"),
+                    rs.getBigDecimal("opening_mm"),
+                    rs.getBigDecimal("closing_mm"),
+                    rs.getBigDecimal("planned_irrigation_mm"),
+                    rs.getBigDecimal("actual_irrigation_mm"),
+                    rs.getBigDecimal("effective_irrigation_mm"),
+                    rs.getBigDecimal("rainfall_mm"),
+                    rs.getBigDecimal("temp_max_c"),
+                    rs.getBigDecimal("et0_mm"),
+                    rs.getInt("active_alert_count"),
+                    rs.getBigDecimal("elevation_mean_m"),
+                    rs.getBigDecimal("slope_mean_deg"),
+                    rs.getString("slope_class"),
+                    rs.getString("drainage_class"),
+                    rs.getString("runoff_risk_class"),
+                    satDate != null ? satDate.toLocalDate() : null,
+                    rs.getString("sat_quality"),
+                    rs.getBigDecimal("ndvi_mean"),
+                    rs.getBigDecimal("ndwi_mean"),
+                    rs.getBigDecimal("evi_mean"),
+                    rs.getBigDecimal("suggested_f_cover"),
+                    rs.getInt("attached_device_count")
+            );
+        }, asOfEndTs, asOfDate, asOfDate, asOfDate, asOfDate, asOfDate, asOfEndTs, asOfDate, asOfEndTs, farmId);
+    }
+
+    public List<DigitalTwinTimelineEventDto> queryDigitalTwinTimeline(UUID farmId) {
+        String sql = """
+                select event_date, category, subject_code, event_code, detail from (
+                    select (lower(v.valid_during) at time zone 'UTC')::date as event_date,
+                           'geometry' as category,
+                           coalesce(z.code, v.subject_type) as subject_code,
+                           v.source_type as event_code,
+                           ('v' || v.version || ' ' || v.geom_type) as detail
+                      from spatial_feature_versions v
+                      left join zones z on v.subject_type = 'zone' and z.id = v.subject_id and z.farm_id = v.farm_id
+                     where v.farm_id = ?
+                    union all
+                    select b.start_date, 'crop', z.code, b.status,
+                           (cp.code || ' (' || b.stage || ')')
+                      from batches b
+                      join zones z on z.id = b.zone_id and z.farm_id = b.farm_id
+                      join crop_profile_versions cpv on cpv.id = b.crop_profile_version_id
+                      join crop_profiles cp on cp.id = cpv.crop_profile_id
+                     where b.farm_id = ?
+                    union all
+                    select w.snapshot_date, 'flora', z.code, coalesce(w.water_status, 'incomplete'),
+                           coalesce(w.closing_mm::text || ' mm', 'missing')
+                      from water_balance_snapshots w
+                      join zones z on z.id = w.zone_id and z.farm_id = w.farm_id
+                     where w.farm_id = ? and w.is_latest_accepted = true
+                    union all
+                    select s.observation_date, 'satellite', s.scene_id, s.processing_status,
+                           (s.satellite || ' ' || coalesce(s.cloud_cover_pct::text || '% cloud', ''))
+                      from satellite_observations s
+                     where s.farm_id = ?
+                    union all
+                    select (r.finished_at at time zone 'UTC')::date, 'terrain', r.pipeline_key, r.status,
+                           coalesce(r.result_summary->>'datasetCode', '')
+                      from spatial_processing_runs r
+                     where r.farm_id = ? and r.pipeline_key = 'terrain_zonal_v1' and r.status = 'completed'
+                       and r.finished_at is not null
+                    union all
+                    select a.first_seen_date, 'alert', z.code, a.code, a.severity
+                      from anomaly_alerts a
+                      join zones z on z.id = a.zone_id and z.farm_id = a.farm_id
+                     where a.farm_id = ?
+                ) ev
+                where event_date is not null
+                order by event_date desc, category asc, subject_code asc
+                limit 60
+                """;
+        return jdbc.query(sql, (rs, i) -> new DigitalTwinTimelineEventDto(
+                rs.getDate(1).toLocalDate(),
+                rs.getString(2),
+                rs.getString(3),
+                rs.getString(4),
+                rs.getString(5)
+        ), farmId, farmId, farmId, farmId, farmId, farmId);
+    }
+
+    public record DigitalTwinZoneRow(
+            UUID zoneId,
+            String code,
+            String name,
+            String blockCode,
+            BigDecimal areaM2,
+            BigDecimal gisAreaM2,
+            UUID featureVersionId,
+            Integer geometryVersion,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat,
+            Map<String, Object> geometry,
+            String cropCode,
+            String cropStage,
+            String batchStatus,
+            LocalDate snapshotDate,
+            String waterStatus,
+            BigDecimal openingMm,
+            BigDecimal closingMm,
+            BigDecimal plannedIrrigationMm,
+            BigDecimal actualIrrigationMm,
+            BigDecimal effectiveIrrigationMm,
+            BigDecimal rainfallMm,
+            BigDecimal tempMaxC,
+            BigDecimal et0Mm,
+            int activeAlertCount,
+            BigDecimal elevationMeanM,
+            BigDecimal slopeMeanDeg,
+            String slopeClass,
+            String drainageClass,
+            String runoffRiskClass,
+            LocalDate satelliteDate,
+            String satelliteQuality,
+            BigDecimal ndviMean,
+            BigDecimal ndwiMean,
+            BigDecimal eviMean,
+            BigDecimal suggestedFCover,
+            int attachedDeviceCount
+    ) {}
 }

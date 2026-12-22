@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import type { FeatureVersion, SpatialLayer, ZoneSummary } from '../../types/api'
+import DigitalTwinPanel from './DigitalTwinPanel'
 import FeatureInspector from './FeatureInspector'
 import ImportWizardModal from './ImportWizardModal'
 import IrrigationNetworkPanel from './IrrigationNetworkPanel'
@@ -310,5 +311,47 @@ describe('GIS Phase 2 UI Panels', () => {
     )
     expect(idHtml).toContain('BUKAN diagnosis definitif')
     expect(idHtml).toContain('berawan')
+  })
+
+  it('DigitalTwinPanel renders unified state, insights, and EN/ID disclaimer', () => {
+    const state = {
+      farmId: 'f1', farmCode: 'ALPHA', farmName: 'Alpha', utmSrid: 32748, asOfDate: '2026-03-01',
+      totalZones: 1, mappedZones: 1, activeBatchZones: 1, connectedZones: 1,
+      zonesWithFlora: 1, zonesWithTerrain: 1, zonesWithValidSatellite: 1,
+      totalActiveAlerts: 0, totalAttachedDevices: 0,
+      conditionCounts: { watch: 1 },
+      insights: [{ code: 'IOT_COVERAGE_GAP', severity: 'INFO', zoneId: 'z1', zoneCode: 'Z-1', domain: 'iot', metrics: {} }],
+      zones: [{
+        zoneId: 'z1', code: 'Z-1', name: 'Zone 1', blockCode: 'B-1', areaM2: 1000, gisAreaM2: 1000,
+        featureVersionId: 'fv1', geometryVersion: 1, centroidLon: 107.6, centroidLat: -6.9, geometry: null,
+        cropCode: 'CORN', cropStage: 'growing', batchStatus: 'active', snapshotDate: '2026-03-01',
+        waterStatus: 'OK', openingMm: 100, closingMm: 95, plannedIrrigationMm: 10, actualIrrigationMm: 10,
+        effectiveIrrigationMm: 9, rainfallMm: 5, tempMaxC: 31, et0Mm: 5, activeAlertCount: 0,
+        hydraulicallyConnected: true, connectedWaterSourceCount: 1, elevationMeanM: 770, slopeMeanDeg: 3,
+        slopeClass: 'gentle', drainageClass: 'moderately_drained', runoffRiskClass: 'low',
+        satelliteDate: '2026-03-01', satelliteQuality: 'valid', ndviMean: 0.78, ndwiMean: -0.65,
+        eviMean: 0.55, suggestedFCover: 0.9, attachedDeviceCount: 0, conditionBand: 'watch',
+      }],
+    }
+    const enHtml = renderToString(
+      <DigitalTwinPanel
+        locale="en" state={state} timeline={null} comparison={null} asOfDate="2026-03-01"
+        overlayActive={true} loading={false}
+        onClose={noop} onChangeAsOf={noop} onToggleOverlay={noop} onCompare={noop} onFocusZone={noop} onOpenFlora={noop}
+      />,
+    )
+    expect(enHtml).toContain('Farm digital twin')
+    expect(enHtml).toContain('No IoT sensor attached')
+    expect(enHtml).toContain('0.78')
+
+    const idHtml = renderToString(
+      <DigitalTwinPanel
+        locale="id" state={state} timeline={null} comparison={null} asOfDate="2026-03-01"
+        overlayActive={false} loading={false}
+        onClose={noop} onChangeAsOf={noop} onToggleOverlay={noop} onCompare={noop} onFocusZone={noop} onOpenFlora={noop}
+      />,
+    )
+    expect(idHtml).toContain('Digital twin kebun')
+    expect(idHtml).toContain('Belum ada sensor IoT')
   })
 })

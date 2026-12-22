@@ -5,6 +5,10 @@ import { API_BASE, api, getAccessToken } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { atLeast } from '../../lib/roles'
 import type {
+  DigitalTwinComparison,
+  DigitalTwinState,
+  DigitalTwinTimeline,
+  DigitalTwinZone,
   Farm,
   FarmSatelliteSummary,
   FarmTerrainSummary,
@@ -26,6 +30,7 @@ import type {
   ZoneSummary,
   ZoneTerrainStat,
 } from '../../types/api'
+import DigitalTwinPanel from './DigitalTwinPanel'
 import FeatureInspector from './FeatureInspector'
 import ImportWizardModal from './ImportWizardModal'
 import IrrigationNetworkPanel from './IrrigationNetworkPanel'
@@ -37,6 +42,7 @@ import TerrainIntelligencePanel from './TerrainIntelligencePanel'
 import {
   buildDraftFeatureCollection,
   buildDraftGeometry,
+  buildDigitalTwinChoroplethGeoJson,
   buildFloraChoroplethGeoJson,
   buildHydraulicTraceGeoJson,
   buildMapStyle,
@@ -69,6 +75,7 @@ const DRAFT_SRC = 'bumi-draft'
 const CHOROPLETH_SRC = 'bumi-flora-choropleth'
 const TERRAIN_SRC = 'bumi-terrain-choropleth'
 const SATELLITE_SRC = 'bumi-satellite-choropleth'
+const TWIN_SRC = 'bumi-twin-choropleth'
 const TRACE_SRC = 'bumi-hydraulic-trace'
 
 function mapLayerIds(code: string) {
@@ -166,6 +173,15 @@ export default function FarmMapView({
   const [satMetric, setSatMetric] = useState<SatelliteChoroplethMetric>('none')
   const [satDate, setSatDate] = useState('')
   const [loadingSat, setLoadingSat] = useState(false)
+
+  // Phase 6: Farm Digital Twin state
+  const [showTwin, setShowTwin] = useState(false)
+  const [twinState, setTwinState] = useState<DigitalTwinState | null>(null)
+  const [twinTimeline, setTwinTimeline] = useState<DigitalTwinTimeline | null>(null)
+  const [twinComparison, setTwinComparison] = useState<DigitalTwinComparison | null>(null)
+  const [twinAsOf, setTwinAsOf] = useState('')
+  const [twinOverlay, setTwinOverlay] = useState(false)
+  const [loadingTwin, setLoadingTwin] = useState(false)
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
@@ -265,6 +281,23 @@ export default function FarmMapView({
     }
   }, [])
 
+  const loadTwin = useCallback(async (targetFarmId: string, asOf: string) => {
+    if (!targetFarmId) return
+    setLoadingTwin(true)
+    try {
+      const [st, tl] = await Promise.all([
+        api.gisDigitalTwinState(targetFarmId, asOf || undefined),
+        api.gisDigitalTwinTimeline(targetFarmId),
+      ])
+      setTwinState(st)
+      setTwinTimeline(tl)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoadingTwin(false)
+    }
+  }, [])
+
   useEffect(() => {
     if (!farmId) return
     setSelected(null)
@@ -277,13 +310,16 @@ export default function FarmMapView({
     setActiveTrace(null)
     setSatComparison(null)
     setSatDate('')
+    setTwinComparison(null)
+    setTwinAsOf('')
     setMode('inspect')
     fittedFarmRef.current = null
     void loadFarmMeta(farmId)
     void loadHydraulics(farmId, floraDate)
     void loadTerrain(farmId)
     void loadSatellite(farmId, '')
-  }, [farmId, loadFarmMeta, loadHydraulics, loadTerrain, loadSatellite]) // eslint-disable-line react-hooks/exhaustive-deps
+    void loadTwin(farmId, '')
+  }, [farmId, loadFarmMeta, loadHydraulics, loadTerrain, loadSatellite, loadTwin]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!farmId) return
@@ -554,6 +590,26 @@ export default function FarmMapView({
       })
     }
 
+    if (!map.getSource(TWIN_SRC)) {
+      map.addSource(TWIN_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    }
+    if (!map.getLayer('bumi-twin-fill')) {
+      map.addLayer({
+        id: 'bumi-twin-fill',
+        type: 'fill',
+        source: TWIN_SRC,
+        paint: { 'fill-color': ['get', 'fillColor'], 'fill-opacity': 0.56 },
+      })
+    }
+    if (!map.getLayer('bumi-twin-outline')) {
+      map.addLayer({
+        id: 'bumi-twin-outline',
+        type: 'line',
+        source: TWIN_SRC,
+        paint: { 'line-color': '#111827', 'line-width': 1.5 },
+      })
+    }
+
     if (!map.getSource(TRACE_SRC)) {
       map.addSource(TRACE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     }
@@ -767,6 +823,15 @@ export default function FarmMapView({
     }
   }, [satSummary, satComparison, satMetric, mapReady, styleSeq])
 
+  // Sync Farm Digital Twin condition overlay
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const src = map.getSource(TWIN_SRC) as GeoJSONSource | undefined
+    if (!src) return
+    src.setData(buildDigitalTwinChoroplethGeoJson(twinState?.zones ?? [], twinOverlay) as never)
+  }, [twinState, twinOverlay, mapReady, styleSeq])
+
   // Sync hydraulic trace highlight GeoJSON overlay
   useEffect(() => {
     const map = mapRef.current
@@ -811,6 +876,20 @@ export default function FarmMapView({
     if (!farmId) return
     void api.gisSatelliteCompare(farmId, dateA, dateB)
       .then(setSatComparison)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  }
+
+  const handleFocusTwinZone = (z: DigitalTwinZone) => {
+    setSelected({ subjectType: 'zone', subjectId: z.zoneId, code: z.code, name: z.name })
+    if (z.centroidLon !== null && z.centroidLat !== null && mapRef.current) {
+      mapRef.current.flyTo({ center: [z.centroidLon, z.centroidLat], zoom: 17 })
+    }
+  }
+
+  const handleCompareTwin = (dateA: string, dateB: string) => {
+    if (!farmId) return
+    void api.gisDigitalTwinCompare(farmId, dateA, dateB)
+      .then(setTwinComparison)
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
   }
 
@@ -1018,6 +1097,13 @@ export default function FarmMapView({
           >
             {t(locale, 'gis.sat.toggle')}
           </button>
+          <button
+            type="button"
+            className={`map-chip${showTwin ? ' on' : ''}`}
+            onClick={() => setShowTwin((v) => !v)}
+          >
+            {t(locale, 'gis.twin.toggle')}
+          </button>
         </div>
 
         <div className="map-toolbar-group">
@@ -1121,8 +1207,35 @@ export default function FarmMapView({
           </div>
         </div>
 
-        {(mode !== 'inspect' || selected || showHydraulics || showTerrain || showSatellite) && (
+        {(mode !== 'inspect' || selected || showHydraulics || showTerrain || showSatellite || showTwin) && (
           <aside className="map-drawer">
+            {showTwin && (
+              <DigitalTwinPanel
+                locale={locale}
+                state={twinState}
+                timeline={twinTimeline}
+                comparison={twinComparison}
+                asOfDate={twinAsOf}
+                overlayActive={twinOverlay}
+                loading={loadingTwin}
+                onClose={() => setShowTwin(false)}
+                onChangeAsOf={(d) => {
+                  setTwinAsOf(d)
+                  void loadTwin(farmId, d)
+                }}
+                onToggleOverlay={(active) => {
+                  setTwinOverlay(active)
+                  if (active) {
+                    setChoroplethMetric('none')
+                    setTerrainMetric('none')
+                    setSatMetric('none')
+                  }
+                }}
+                onCompare={handleCompareTwin}
+                onFocusZone={handleFocusTwinZone}
+                onOpenFlora={onOpenZoneFlora}
+              />
+            )}
             {showSatellite && (
               <SatelliteIntelligencePanel
                 locale={locale}
@@ -1141,6 +1254,7 @@ export default function FarmMapView({
                   if (m !== 'none') {
                     setChoroplethMetric('none')
                     setTerrainMetric('none')
+                    setTwinOverlay(false)
                   }
                 }}
                 onChangeDate={(d) => {
@@ -1168,6 +1282,7 @@ export default function FarmMapView({
                   if (m !== 'none') {
                     setChoroplethMetric('none')
                     setSatMetric('none')
+                    setTwinOverlay(false)
                   }
                 }}
                 onFocusZone={handleFocusTerrainZone}
@@ -1195,6 +1310,7 @@ export default function FarmMapView({
                   if (m !== 'none') {
                     setTerrainMetric('none')
                     setSatMetric('none')
+                    setTwinOverlay(false)
                   }
                 }}
                 onChangeFloraDate={setFloraDate}

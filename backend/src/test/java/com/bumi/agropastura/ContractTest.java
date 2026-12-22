@@ -95,6 +95,13 @@ class ContractTest {
         pairs.put("FarmSatelliteSummary", com.bumi.agropastura.gis.dto.GisDtos.FarmSatelliteSummaryDto.class);
         pairs.put("SatelliteZoneDelta", com.bumi.agropastura.gis.dto.GisDtos.SatelliteZoneDeltaDto.class);
         pairs.put("SatelliteComparison", com.bumi.agropastura.gis.dto.GisDtos.SatelliteComparisonDto.class);
+        pairs.put("DigitalTwinInsight", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinInsightDto.class);
+        pairs.put("DigitalTwinZone", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinZoneDto.class);
+        pairs.put("DigitalTwinState", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinStateDto.class);
+        pairs.put("DigitalTwinTimelineEvent", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinTimelineEventDto.class);
+        pairs.put("DigitalTwinTimeline", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinTimelineDto.class);
+        pairs.put("DigitalTwinZoneDelta", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinZoneDeltaDto.class);
+        pairs.put("DigitalTwinComparison", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinComparisonDto.class);
         pairs.forEach((name, cls) -> assertEquals(javaFields(cls), tsFields(ts, name), "field mismatch: " + name + " vs " + cls.getSimpleName()));
     }
 

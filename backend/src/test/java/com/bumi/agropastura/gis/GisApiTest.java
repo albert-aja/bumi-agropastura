@@ -875,4 +875,57 @@ class GisApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(4));
     }
+
+    @Test
+    void phase6DigitalTwin_endToEnd() throws Exception {
+        // Tenant isolation
+        mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/state", FARM_BRAVO)
+                        .with(as(SUPERVISOR_ALPHA)))
+                .andExpect(status().isForbidden());
+
+        // Seed Flora snapshot for Z-NAPIER-01 on 2026-03-01
+        mvc.perform(post("/api/v1/farms/{f}/runs", FARM_ALPHA)
+                        .header("Idempotency-Key", "p6-twin-" + UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"zoneId\":\"%s\",\"date\":\"2026-03-01\"}".formatted(ZONE_NAPIER_01))
+                        .with(as(SUPERVISOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("completed"));
+
+        // Unified state as of 2026-03-01 unites geometry, crop, Flora, hydraulics, terrain, satellite, IoT
+        MvcResult stateRes = mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/state", FARM_ALPHA)
+                        .param("asOf", "2026-03-01")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalZones").value(3))
+                .andExpect(jsonPath("$.mappedZones").value(3))
+                .andExpect(jsonPath("$.connectedZones").value(3))
+                .andExpect(jsonPath("$.zonesWithFlora").value(1))
+                .andExpect(jsonPath("$.zonesWithTerrain").value(3))
+                .andExpect(jsonPath("$.zonesWithValidSatellite").value(3))
+                .andReturn();
+        JsonNode sRoot = json.readTree(stateRes.getResponse().getContentAsString());
+        assertTrue(sRoot.get("totalAttachedDevices").asInt() >= 1);
+        assertFalse(sRoot.get("zones").isEmpty());
+
+        // Timeline returns events + available dates across domains
+        mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/timeline", FARM_ALPHA)
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events.length()").value(org.hamcrest.Matchers.greaterThan(0)))
+                .andExpect(jsonPath("$.availableDates.length()").value(org.hamcrest.Matchers.greaterThan(0)));
+
+        // Compare 2026-02-15 vs 2026-03-01 returns per-zone NDVI deltas
+        MvcResult cmpRes = mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/compare", FARM_ALPHA)
+                        .param("dateA", "2026-02-15")
+                        .param("dateB", "2026-03-01")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalZones").value(3))
+                .andExpect(jsonPath("$.geometryChangedZones").value(0))
+                .andReturn();
+        JsonNode cmpZones = json.readTree(cmpRes.getResponse().getContentAsString()).get("zones");
+        assertEquals(3, cmpZones.size());
+        assertFalse(cmpZones.get(0).get("ndviDelta").isNull());
+    }
 }

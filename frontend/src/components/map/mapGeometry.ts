@@ -1,6 +1,7 @@
 import type { StyleSpecification } from 'maplibre-gl'
 import type { Locale } from '../../i18n'
 import type {
+  DigitalTwinZone,
   FloraZoneSpatial,
   GeoJsonFeature,
   GeoJsonFeatureCollection,
@@ -603,6 +604,40 @@ export function buildSatelliteDeltaChoroplethGeoJson(deltas: SatelliteZoneDelta[
         code: d.code ?? '',
         comparable: d.comparable,
         fillColor: satelliteDeltaColor(d),
+      },
+    })
+  }
+  return { type: 'FeatureCollection', features }
+}
+
+// ------------------------------------------------------------------ Phase 6: Farm Digital Twin
+
+export function twinConditionColor(band: string | null | undefined): string {
+  switch (band) {
+    case 'optimal': return '#2e7d32'
+    case 'watch': return '#ed6c02'
+    case 'attention': return '#c62828'
+    default: return NO_DATA_COLOR
+  }
+}
+
+export function buildDigitalTwinChoroplethGeoJson(
+  zones: DigitalTwinZone[],
+  active: boolean,
+): GeoJsonFeatureCollection {
+  if (!active) return { type: 'FeatureCollection', features: [] }
+  const features: GeoJsonFeature[] = []
+  for (const z of zones) {
+    if (!z.geometry) continue
+    features.push({
+      type: 'Feature',
+      id: z.zoneId,
+      geometry: z.geometry as unknown as GeoJsonGeometry,
+      properties: {
+        zoneId: z.zoneId,
+        code: z.code,
+        conditionBand: z.conditionBand,
+        fillColor: twinConditionColor(z.conditionBand),
       },
     })
   }

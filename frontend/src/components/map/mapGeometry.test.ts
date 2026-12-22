@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { FloraZoneSpatial, HydraulicNetwork, HydraulicTrace, SatelliteZoneDelta, SpatialLayer, VegetationIndexResult, ZoneTerrainStat } from '../../types/api'
+import type { DigitalTwinZone, FloraZoneSpatial, HydraulicNetwork, HydraulicTrace, SatelliteZoneDelta, SpatialLayer, VegetationIndexResult, ZoneTerrainStat } from '../../types/api'
 import {
   NO_DATA_COLOR,
+  buildDigitalTwinChoroplethGeoJson,
   buildDraftFeatureCollection,
   buildDraftGeometry,
   buildFloraChoroplethGeoJson,
@@ -20,6 +21,7 @@ import {
   satelliteColorForZone,
   satelliteDeltaColor,
   terrainColorForZone,
+  twinConditionColor,
 } from './mapGeometry'
 
 describe('mapGeometry', () => {
@@ -196,5 +198,26 @@ describe('mapGeometry', () => {
     expect(satelliteDeltaColor(delta)).toBe('#1b5e20')
     expect(satelliteDeltaColor({ ...delta, comparable: false, ndviDelta: null })).toBe(NO_DATA_COLOR)
     expect(buildSatelliteDeltaChoroplethGeoJson([delta]).features).toHaveLength(1)
+  })
+
+  it('colors Farm Digital Twin condition bands safely', () => {
+    expect(twinConditionColor('optimal')).toBe('#2e7d32')
+    expect(twinConditionColor('watch')).toBe('#ed6c02')
+    expect(twinConditionColor('attention')).toBe('#c62828')
+    expect(twinConditionColor('no_data')).toBe(NO_DATA_COLOR)
+    const z: DigitalTwinZone = {
+      zoneId: 'z1', code: 'Z-1', name: 'Zone 1', blockCode: 'B-1', areaM2: 1000, gisAreaM2: 1000,
+      featureVersionId: 'fv1', geometryVersion: 1, centroidLon: 107.6, centroidLat: -6.9,
+      geometry: { type: 'Polygon', coordinates: [[[107.6, -6.9], [107.61, -6.9], [107.61, -6.91], [107.6, -6.9]]] },
+      cropCode: 'CORN', cropStage: 'growing', batchStatus: 'active', snapshotDate: '2026-03-01',
+      waterStatus: 'OK', openingMm: 100, closingMm: 95, plannedIrrigationMm: 10, actualIrrigationMm: 10,
+      effectiveIrrigationMm: 9, rainfallMm: 5, tempMaxC: 31, et0Mm: 5, activeAlertCount: 0,
+      hydraulicallyConnected: true, connectedWaterSourceCount: 1, elevationMeanM: 770, slopeMeanDeg: 3,
+      slopeClass: 'gentle', drainageClass: 'moderately_drained', runoffRiskClass: 'low',
+      satelliteDate: '2026-03-01', satelliteQuality: 'valid', ndviMean: 0.78, ndwiMean: -0.65,
+      eviMean: 0.55, suggestedFCover: 0.9, attachedDeviceCount: 1, conditionBand: 'optimal',
+    }
+    expect(buildDigitalTwinChoroplethGeoJson([z], true).features).toHaveLength(1)
+    expect(buildDigitalTwinChoroplethGeoJson([z], false).features).toHaveLength(0)
   })
 })

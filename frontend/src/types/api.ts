@@ -729,3 +729,117 @@ export interface SatelliteRunCreateRequest {
   observationId: string
   configJson?: Json
 }
+
+// ------------------------------------------------------------------ GIS Phase 6 (Farm Digital Twin)
+
+export interface DigitalTwinInsight {
+  code: string
+  severity: string
+  zoneId: string
+  zoneCode: string | null
+  domain: string
+  metrics: Json
+}
+
+export interface DigitalTwinZone {
+  zoneId: string
+  code: string
+  name: string
+  blockCode: string | null
+  areaM2: number | null
+  gisAreaM2: number | null
+  featureVersionId: string | null
+  geometryVersion: number | null
+  centroidLon: number | null
+  centroidLat: number | null
+  geometry: Json | null
+  cropCode: string | null
+  cropStage: string | null
+  batchStatus: string | null
+  snapshotDate: string | null
+  waterStatus: string | null
+  openingMm: number | null
+  closingMm: number | null
+  plannedIrrigationMm: number | null
+  actualIrrigationMm: number | null
+  effectiveIrrigationMm: number | null
+  rainfallMm: number | null
+  tempMaxC: number | null
+  et0Mm: number | null
+  activeAlertCount: number
+  hydraulicallyConnected: boolean
+  connectedWaterSourceCount: number
+  elevationMeanM: number | null
+  slopeMeanDeg: number | null
+  slopeClass: string | null
+  drainageClass: string | null
+  runoffRiskClass: string | null
+  satelliteDate: string | null
+  satelliteQuality: string | null
+  ndviMean: number | null
+  ndwiMean: number | null
+  eviMean: number | null
+  suggestedFCover: number | null
+  attachedDeviceCount: number
+  conditionBand: string
+}
+
+export interface DigitalTwinState {
+  farmId: string
+  farmCode: string
+  farmName: string
+  utmSrid: number | null
+  asOfDate: string
+  totalZones: number
+  mappedZones: number
+  activeBatchZones: number
+  connectedZones: number
+  zonesWithFlora: number
+  zonesWithTerrain: number
+  zonesWithValidSatellite: number
+  totalActiveAlerts: number
+  totalAttachedDevices: number
+  conditionCounts: Record<string, number>
+  insights: DigitalTwinInsight[]
+  zones: DigitalTwinZone[]
+}
+
+export interface DigitalTwinTimelineEvent {
+  eventDate: string
+  category: string
+  subjectCode: string
+  eventCode: string
+  detail: string | null
+}
+
+export interface DigitalTwinTimeline {
+  farmId: string
+  availableDates: string[]
+  events: DigitalTwinTimelineEvent[]
+}
+
+export interface DigitalTwinZoneDelta {
+  zoneId: string
+  code: string
+  name: string
+  geometryChanged: boolean
+  areaDeltaM2: number | null
+  cropStageA: string | null
+  cropStageB: string | null
+  waterStatusA: string | null
+  waterStatusB: string | null
+  closingDeltaMm: number | null
+  ndviA: number | null
+  ndviB: number | null
+  ndviDelta: number | null
+  alertDelta: number
+}
+
+export interface DigitalTwinComparison {
+  farmId: string
+  dateA: string
+  dateB: string
+  totalZones: number
+  geometryChangedZones: number
+  zones: DigitalTwinZoneDelta[]
+}

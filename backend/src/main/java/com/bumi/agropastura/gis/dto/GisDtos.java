@@ -632,4 +632,118 @@ public final class GisDtos {
             int comparableZones,
             List<SatelliteZoneDeltaDto> zones
     ) {}
+
+    // ------------------------------------------------------------------ Phase 6: Farm Digital Twin
+
+    public record DigitalTwinInsightDto(
+            String code,
+            String severity,
+            UUID zoneId,
+            String zoneCode,
+            String domain,
+            Map<String, Object> metrics
+    ) {}
+
+    public record DigitalTwinZoneDto(
+            UUID zoneId,
+            String code,
+            String name,
+            String blockCode,
+            BigDecimal areaM2,
+            BigDecimal gisAreaM2,
+            UUID featureVersionId,
+            Integer geometryVersion,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat,
+            Map<String, Object> geometry,
+            String cropCode,
+            String cropStage,
+            String batchStatus,
+            java.time.LocalDate snapshotDate,
+            String waterStatus,
+            BigDecimal openingMm,
+            BigDecimal closingMm,
+            BigDecimal plannedIrrigationMm,
+            BigDecimal actualIrrigationMm,
+            BigDecimal effectiveIrrigationMm,
+            BigDecimal rainfallMm,
+            BigDecimal tempMaxC,
+            BigDecimal et0Mm,
+            int activeAlertCount,
+            boolean hydraulicallyConnected,
+            int connectedWaterSourceCount,
+            BigDecimal elevationMeanM,
+            BigDecimal slopeMeanDeg,
+            String slopeClass,
+            String drainageClass,
+            String runoffRiskClass,
+            java.time.LocalDate satelliteDate,
+            String satelliteQuality,
+            BigDecimal ndviMean,
+            BigDecimal ndwiMean,
+            BigDecimal eviMean,
+            BigDecimal suggestedFCover,
+            int attachedDeviceCount,
+            String conditionBand
+    ) {}
+
+    public record DigitalTwinStateDto(
+            UUID farmId,
+            String farmCode,
+            String farmName,
+            Integer utmSrid,
+            java.time.LocalDate asOfDate,
+            int totalZones,
+            int mappedZones,
+            int activeBatchZones,
+            int connectedZones,
+            int zonesWithFlora,
+            int zonesWithTerrain,
+            int zonesWithValidSatellite,
+            int totalActiveAlerts,
+            int totalAttachedDevices,
+            Map<String, Long> conditionCounts,
+            List<DigitalTwinInsightDto> insights,
+            List<DigitalTwinZoneDto> zones
+    ) {}
+
+    public record DigitalTwinTimelineEventDto(
+            java.time.LocalDate eventDate,
+            String category,
+            String subjectCode,
+            String eventCode,
+            String detail
+    ) {}
+
+    public record DigitalTwinTimelineDto(
+            UUID farmId,
+            List<java.time.LocalDate> availableDates,
+            List<DigitalTwinTimelineEventDto> events
+    ) {}
+
+    public record DigitalTwinZoneDeltaDto(
+            UUID zoneId,
+            String code,
+            String name,
+            boolean geometryChanged,
+            BigDecimal areaDeltaM2,
+            String cropStageA,
+            String cropStageB,
+            String waterStatusA,
+            String waterStatusB,
+            BigDecimal closingDeltaMm,
+            BigDecimal ndviA,
+            BigDecimal ndviB,
+            BigDecimal ndviDelta,
+            int alertDelta
+    ) {}
+
+    public record DigitalTwinComparisonDto(
+            UUID farmId,
+            java.time.LocalDate dateA,
+            java.time.LocalDate dateB,
+            int totalZones,
+            int geometryChangedZones,
+            List<DigitalTwinZoneDeltaDto> zones
+    ) {}
 }

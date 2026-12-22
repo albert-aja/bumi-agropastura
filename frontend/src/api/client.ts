@@ -2,6 +2,9 @@ import { supabase } from '../lib/supabase'
 import type {
   Alert,
   Device,
+  DigitalTwinComparison,
+  DigitalTwinState,
+  DigitalTwinTimeline,
   Farm,
   FarmSatelliteSummary,
   FarmTerrainSummary,
@@ -271,4 +274,17 @@ export const api = {
   },
   gisZoneSatelliteHistory: (farmId: string, zoneId: string) =>
     request<VegetationIndexResult[]>(`/farms/${farmId}/gis/satellite/zones/${zoneId}/history`),
+
+  // GIS Phase 6 — Farm Digital Twin
+  gisDigitalTwinState: (farmId: string, asOf?: string) => {
+    const q = new URLSearchParams()
+    if (asOf) q.set('asOf', asOf)
+    return request<DigitalTwinState>(`/farms/${farmId}/gis/digital-twin/state?${q}`)
+  },
+  gisDigitalTwinTimeline: (farmId: string) =>
+    request<DigitalTwinTimeline>(`/farms/${farmId}/gis/digital-twin/timeline`),
+  gisDigitalTwinCompare: (farmId: string, dateA: string, dateB: string) => {
+    const q = new URLSearchParams({ dateA, dateB })
+    return request<DigitalTwinComparison>(`/farms/${farmId}/gis/digital-twin/compare?${q}`)
+  },
 }
