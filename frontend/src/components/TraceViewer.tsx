@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t, type Locale } from '../i18n'
 import type { Json, Snapshot, TraceEntry, TraceStepV2, TraceValue } from '../types/api'
 
 const fmt = (v: unknown, unit: string) => (typeof v === 'number' ? `${v} ${unit}` : '—')
@@ -28,7 +29,7 @@ function Flags({ flags }: { flags: Json }) {
   return <div>{badges.map((b) => <span key={b} className="badge flag">{b}</span>)}</div>
 }
 
-export default function TraceViewer({ snapshot }: { snapshot: Snapshot }) {
+export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Snapshot; locale?: Locale }) {
   const [open, setOpen] = useState<Set<number>>(new Set())
   const o = snapshot.outputs
   const missing = (snapshot.completeness.missing as string[] | undefined) ?? []
@@ -43,71 +44,80 @@ export default function TraceViewer({ snapshot }: { snapshot: Snapshot }) {
         {snapshot.snapshotDate}{' '}
         <span className={`badge ${snapshot.acceptanceStatus}`}>{snapshot.acceptanceStatus}</span>
         {snapshot.waterStatus && <span className={`badge ${snapshot.waterStatus}`}>{snapshot.waterStatus}</span>}
-        {snapshot.latestAccepted && <span className="badge flag">latest accepted</span>}
+        {snapshot.latestAccepted && <span className="badge flag">{t(locale, 'trace.latestAccepted')}</span>}
       </h3>
 
       {snapshot.acceptanceStatus === 'incomplete' && (
         <div className="warn">
-          Not calculated — missing: <strong>{missing.join(', ') || 'unknown'}</strong>. No closing storage was
-          produced and the previous accepted snapshot is still the reference.
+          {t(locale, 'trace.incompleteBannerPrefix')}
+          <strong>{missing.join(', ') || t(locale, 'trace.unknown')}</strong>
+          {t(locale, 'trace.incompleteBannerSuffix')}
         </div>
       )}
-      {optionalMissing.length > 0 && <div className="muted">Optional input missing (check skipped): {optionalMissing.join(', ')}</div>}
+      {optionalMissing.length > 0 && (
+        <div className="muted">{t(locale, 'trace.optionalMissing', { list: optionalMissing.join(', ') })}</div>
+      )}
       {Object.keys(nonMeasured).length > 0 && (
-        <div className="muted">Not measured: {Object.entries(nonMeasured).map(([k, v]) => `${k} (${v})`).join(', ')}</div>
+        <div className="muted">
+          {t(locale, 'trace.nonMeasured', {
+            list: Object.entries(nonMeasured).map(([k, v]) => `${k} (${v})`).join(', '),
+          })}
+        </div>
       )}
 
       <Flags flags={snapshot.activeFlags} />
 
       <div className="three">
-        <div className="metric">Planned irrigation<strong>{fmt(snapshot.plannedIrrigationMm, 'mm')}</strong></div>
-        <div className="metric">Actual irrigation<strong>{fmt(snapshot.actualIrrigationMm, 'mm')}</strong></div>
-        <div className="metric">Effective irrigation<strong>{fmt(snapshot.effectiveIrrigationMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.plannedIrrigation')}<strong>{fmt(snapshot.plannedIrrigationMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.actualIrrigation')}<strong>{fmt(snapshot.actualIrrigationMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.effectiveIrrigation')}<strong>{fmt(snapshot.effectiveIrrigationMm, 'mm')}</strong></div>
       </div>
 
       <div className="grid">
-        <div className="metric">Opening<br /><strong>{fmt(snapshot.openingMm, 'mm')}</strong></div>
-        <div className="metric">ETc<br /><strong>{fmt(o.etcMm, 'mm')}</strong></div>
-        <div className="metric">R_eff<br /><strong>{fmt(o.effectiveRainMm, 'mm')}</strong></div>
-        <div className="metric">Drainage<br /><strong>{fmt(o.drainageMm, 'mm')}</strong></div>
-        <div className="metric">Advisory refill<br /><strong>{fmt(o.recommendedIrrigationMm, 'mm')}</strong></div>
-        <div className="metric">Closing<br /><strong>{fmt(snapshot.closingMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.opening')}<br /><strong>{fmt(snapshot.openingMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.etc')}<br /><strong>{fmt(o.etcMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.rEff')}<br /><strong>{fmt(o.effectiveRainMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.drainage')}<br /><strong>{fmt(o.drainageMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.advisoryRefill')}<br /><strong>{fmt(o.recommendedIrrigationMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.closing')}<br /><strong>{fmt(snapshot.closingMm, 'mm')}</strong></div>
       </div>
-      <p className="muted">Recommendations are advisory only; nothing here controls pumps or valves.</p>
+      <p className="muted">{t(locale, 'trace.advisoryNote')}</p>
 
-      <h4>Calculation trace</h4>
-      {snapshot.trace.map((t) => {
-        if (isTraceV2(t)) {
-          const note = t.note ?? ''
+      <h4>{t(locale, 'trace.heading')}</h4>
+      {snapshot.trace.map((step) => {
+        if (isTraceV2(step)) {
+          const note = step.note ?? ''
           const skipped = note.startsWith('skipped')
+          const flagsApplied = step.flagsApplied ?? []
+          const inputs = step.inputs ?? {}
           return (
-            <div key={t.seq} className={`step ${skipped ? 'skipped' : ''}`}>
-              <button className="step-head" onClick={() => toggle(t.seq)}>
-                {open.has(t.seq) ? '▾' : '▸'} {t.seq}. {t.step}: <strong>{num(t.outputValue, t.unit)}</strong>{' '}
+            <div key={step.seq} className={`step ${skipped ? 'skipped' : ''}`}>
+              <button className="step-head" onClick={() => toggle(step.seq)}>
+                {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {step.step}: <strong>{num(step.outputValue, step.unit)}</strong>{' '}
                 {note && <span className="muted">— {note}</span>}
               </button>
-              {t.flagsApplied.map((f) => <span key={f} className="badge flag">{f}</span>)}
-              {open.has(t.seq) && (
+              {flagsApplied.map((f) => <span key={f} className="badge flag">{f}</span>)}
+              {open.has(step.seq) && (
                 <div className="step-body">
-                  <div><span className="muted">Formula:</span> <code>{t.formula}</code></div>
-                  <div className="muted">Inputs</div>
-                  {Object.entries(t.inputs).map(([k, v]) => <InputValue key={k} name={k} v={v} />)}
+                  <div><span className="muted">{t(locale, 'trace.formula')}</span> <code>{step.formula}</code></div>
+                  <div className="muted">{t(locale, 'trace.inputs')}</div>
+                  {Object.entries(inputs).map(([k, v]) => <InputValue key={k} name={k} v={v} />)}
                 </div>
               )}
             </div>
           )
         }
-        const skipped = t.note.startsWith('skipped')
+        const skipped = step.note.startsWith('skipped')
         return (
-          <div key={t.seq} className={`step ${skipped ? 'skipped' : ''}`}>
-            <button className="step-head" onClick={() => toggle(t.seq)}>
-              {open.has(t.seq) ? '▾' : '▸'} {t.seq}. {t.step} {t.note && <span className="muted">— {t.note}</span>}
+          <div key={step.seq} className={`step ${skipped ? 'skipped' : ''}`}>
+            <button className="step-head" onClick={() => toggle(step.seq)}>
+              {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {step.step} {step.note && <span className="muted">— {step.note}</span>}
             </button>
-            {open.has(t.seq) && (
+            {open.has(step.seq) && (
               <div className="step-body">
-                <div><span className="muted">Formula:</span> <code>{t.formula}</code></div>
-                <div className="muted">Inputs</div><pre>{JSON.stringify(t.inputs, null, 2)}</pre>
-                <div className="muted">Outputs</div><pre>{JSON.stringify(t.outputs, null, 2)}</pre>
+                <div><span className="muted">{t(locale, 'trace.formula')}</span> <code>{step.formula}</code></div>
+                <div className="muted">{t(locale, 'trace.inputs')}</div><pre>{JSON.stringify(step.inputs, null, 2)}</pre>
+                <div className="muted">{t(locale, 'trace.outputs')}</div><pre>{JSON.stringify(step.outputs, null, 2)}</pre>
               </div>
             )}
           </div>

@@ -378,6 +378,14 @@
   - **Outdoor UX & Workflow-First Shell:** 4-tab nav (`My Work`, `Tasks`, `Field Ops`, `Alerts`), persistent `SyncStatusPill`, farm switcher, EN/ID toggle, safe logout dialog, module/scope-filtered `FieldOpsLauncherScreen`, `TriStateNumberField` (distinguishes blank `null / missing` from explicit `0 / measured`), and role-aware `AlertsScreen` (`field_operator` view-only; `supervisor+` ack/resolve with mandatory reason).
   - **Mobile Verification:** `flutter analyze` **0 issues**; `flutter test` **9/9 pass** (`l10n_parity_test`, `local_database_test`, `sync_engine_test`, `offline_session_manager_test`, `tri_state_number_field_test`, `alerts_role_widget_test`).
 
+### 2.19 H1 Security Hardening, Flyway & Complete Web EN/ID Localization
+- **Flyway Migration Runner (`backend/pom.xml`, `application.yml`):** Added `org.flywaydb:flyway-core` and `flyway-database-postgresql` (versions managed by Spring Boot 3.3.5). Configured opt-in `spring.flyway` (`enabled: ${BUMI_FLYWAY_ENABLED:false}`) baselined at version `009` pointing directly at `filesystem:../supabase/migrations` (`sql-migration-prefix: ""`, `sql-migration-separator: "_"`) so Supabase CLI / `scratch-db.sh` continue working unchanged while standalone deployments can migrate via Flyway.
+- **Defense-in-Depth DB `SET LOCAL` Tenant Context:**
+  - Added `TenantContext` (`ThreadLocal<UUID>`), `TenantContextFilter` (`OncePerRequestFilter` registered after `BearerTokenAuthenticationFilter`), and `TenantAwareDataSourceConfig` (`BeanPostProcessor` wrapping `DataSource` to apply `set_config('request.jwt.claim.sub', ...)` + optional `bumi.security.db-rls-role` with `SET LOCAL ROLE` inside transactions and guaranteed reset on `Connection.close()` for HikariCP pool safety).
+  - Extended `SecurityProperties` with optional `dbRlsRole` (backward-compatible 3-arg constructor preserved) and added `X-Client-Platform` to CORS allowed headers.
+  - Added `H1HardeningTest.java` verifying Flyway discovery of all 9 migrations (`001`–`009`), `DataSource` proxy `auth.uid()` propagation + cleanup, Postgres RLS isolation under `authenticated`, and `MockMvc` filter cleanup.
+- **Complete Web EN/ID Localization:** Localized all 6 remaining legacy web panels (`Login.tsx` w/ login language toggle, `ZoneList.tsx`, `AlertsPanel.tsx`, `DevicesPanel.tsx`, `DailyInputForm.tsx`, `TraceViewer.tsx` + defensive `flagsApplied ?? []` / `inputs ?? {}` guards) and remaining hardcoded strings in `App.tsx`. Added 94 matching EN/ID keys in `en.ts`/`id.ts` (compile-time parity enforced) and Bahasa Indonesia assertions in `DevicesPanel.test.tsx` and `TraceViewer.test.tsx`.
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -400,22 +408,18 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 - **Telemetry-to-Calculation Link:** `AggregationService` builds `telemetry_features` and checks `ModuleRegistry.consumersOf(channel)`, but `water_balance@1` declares zero consumed channels. Consumption begins in F2/F3.
 - **Backend APIs Without Frontend UI:** `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes`, `farm location`, and device mutations (`POST /devices`, `rotate-key`, `attachments`, `retire`) have no UI forms yet.
 - **Schema-Only Placeholders:** `species_profiles/versions`, `product_profiles/versions`, and device attachment targets `cold_room`, `tank`, `herd_pen` exist in SQL only (service rejects those 3 attachment types with 400).
-- **Localization (EN / ID):** Completed in `mobile/` (100% ARB parity, zero hardcoded Dart strings), Web Map UI (`components/map/*`), `App.tsx`, and `ActionQueue.tsx`. Remaining 6 legacy web panels (`AlertsPanel`, `DailyInputForm`, `DevicesPanel`, `Login`, `TraceViewer`, `ZoneList`) still contain hardcoded English copy.
 - **Brand Logo Asset:** `assets/logo/logo.png` exists in the working tree (replacing the deleted generated PNG) but is untracked and not yet referenced in `frontend/`.
 
 ---
 
 ## 4. Todo List & Recommendations
 
-### High Priority — Localization, UI Gaps & F0/F1/H1 Hardening
-- [ ] **Complete Web EN/ID Localization:** Finish translating the 6 remaining legacy web panels (`AlertsPanel`, `DailyInputForm`, `DevicesPanel`, `Login`, `TraceViewer`, `ZoneList`); keep alert/error codes as English constants.
+### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Brand logo integration:** Wire `assets/logo/logo.png` into `Login.tsx`, `mobile/` splash/login, app header, and `frontend/index.html` favicon; clean up git status for `assets/logo/`.
 - [ ] **Frontend forms for existing APIs:** Add UI forms for `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes` (`exposure_index`, `f_cover`), `farm location` (`lat`/`lon`/`elevation`), and Device Management (register device with one-time API key display, attach/move, rotate key, retire).
 - [ ] **Alert audit timeline UI modal:** Wire existing `GET /api/v1/farms/{farmId}/alerts/{id}/transitions` endpoint into web & mobile modal so supervisors can inspect who acknowledged/resolved/reopened each alert and why.
-- [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); guard `t.flagsApplied ?? []` and `t.inputs ?? {}` in `TraceViewer.tsx`; move inline header styles to `style.css`.
+- [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
 - [ ] **Security & DB hardening (from F0/F1/H1 review):**
-  - Adopt **Flyway** migration runner (baseline at `009_h1_foundation_hooks.sql`) replacing manual `psql` ordering.
-  - Add defense-in-depth DB tenant context (`SET LOCAL` org/user per transaction using non-superuser pool role) so Postgres RLS enforces isolation alongside `FarmAccessGuard`.
   - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions` (scoped by `coalesce(organization_id, nil)`), FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
   - Reconcile dual hydraulic schemas (`001` `pumps`/`manifolds`/`irrigation_lines` vs `006` `water_sources`/`hydraulic_nodes`/`hydraulic_edges`).
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).

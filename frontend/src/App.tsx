@@ -19,6 +19,7 @@ type View = 'Zones' | 'Devices' | 'Map'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [loginLocale, setLoginLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
@@ -26,7 +27,14 @@ export default function App() {
   }, [])
 
   if (session === undefined) return null
-  if (!session) return <Login />
+  if (!session) {
+    return (
+      <Login
+        locale={loginLocale}
+        onChangeLocale={(l) => { setLoginLocale(l); saveStoredLocale(l) }}
+      />
+    )
+  }
   return <Workspace email={session.user.email ?? ''} />
 }
 
@@ -155,8 +163,8 @@ function Workspace({ email }: { email: string }) {
           {err && <div className="error">{err}</div>}
           {farms.map((f) => (
             <div key={f.id}>
-              <h2>{f.name} — devices</h2>
-              <DevicesPanel devices={devices[f.id] ?? []} now={now} />
+              <h2>{t(locale, 'workspace.devicesHeading', { farm: f.name })}</h2>
+              <DevicesPanel devices={devices[f.id] ?? []} now={now} locale={locale} />
             </div>
           ))}
         </section>
@@ -171,37 +179,54 @@ function Workspace({ email }: { email: string }) {
             onAck={(i) => void queueAct(i, api.acknowledge)}
             onResolve={(i) => void queueAct(i, api.resolve)}
           />
-          <ZoneList zones={zones} selectedId={zoneId} onSelect={setZoneId} />
+          <ZoneList zones={zones} selectedId={zoneId} onSelect={setZoneId} locale={locale} />
         </aside>
         <section className="right">
           {err && <div className="error">{err}</div>}
-          {!zone ? <p className="muted">Select a zone.</p> : (
+          {!zone ? <p className="muted">{t(locale, 'workspace.selectZone')}</p> : (
             <>
               <h2 style={{ marginTop: 0 }}>{zone.code} — {zone.name}</h2>
               <div className="tabs">
-                {(['Snapshots', 'Daily input', 'Alerts'] as Tab[]).map((t) => (
-                  <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>
-                ))}
+                {(['Snapshots', 'Daily input', 'Alerts'] as Tab[]).map((tb) => {
+                  const key = tb === 'Snapshots'
+                    ? 'workspace.tabSnapshots'
+                    : tb === 'Daily input'
+                      ? 'workspace.tabDailyInput'
+                      : 'workspace.tabAlerts'
+                  return (
+                    <button key={tb} className={tb === tab ? 'on' : ''} onClick={() => setTab(tb)}>
+                      {t(locale, key)}
+                    </button>
+                  )
+                })}
               </div>
 
               {tab === 'Daily input' && (
-                <DailyInputForm farmId={zone.farmId} zoneId={zone.id}
+                <DailyInputForm farmId={zone.farmId} zoneId={zone.id} locale={locale}
                                 canRun={atLeast(roleOf(zone.farmId), 'supervisor')} onRun={afterRun} />
               )}
 
               {tab === 'Alerts' && (
                 <AlertsPanel farmId={zone.farmId} zoneId={zone.id} canAct={canAct(zone.farmId)}
-                             refreshKey={alertKey} onChanged={() => void loadAll()} />
+                             refreshKey={alertKey} onChanged={() => void loadAll()} locale={locale} />
               )}
 
               {tab === 'Snapshots' && (
                 <>
-                  {lastRun?.status === 'failed' && <div className="error">Run failed: {lastRun.errorDetail}</div>}
-                  {lastRun?.replayed && <div className="muted">Replayed an earlier identical request; nothing new was created.</div>}
-                  {history.length === 0 ? <p className="muted">No snapshots yet. Enter a daily reading and run.</p> : (
+                  {lastRun?.status === 'failed' && (
+                    <div className="error">{t(locale, 'workspace.runFailed', { detail: lastRun.errorDetail ?? '' })}</div>
+                  )}
+                  {lastRun?.replayed && <div className="muted">{t(locale, 'workspace.runReplayed')}</div>}
+                  {history.length === 0 ? <p className="muted">{t(locale, 'workspace.noSnapshots')}</p> : (
                     <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 14 }}>
                       <table>
-                        <thead><tr><th>Date</th><th>Status</th><th>Closing</th></tr></thead>
+                        <thead>
+                          <tr>
+                            <th>{t(locale, 'workspace.colDate')}</th>
+                            <th>{t(locale, 'workspace.colStatus')}</th>
+                            <th>{t(locale, 'workspace.colClosing')}</th>
+                          </tr>
+                        </thead>
                         <tbody>
                           {history.map((s) => (
                             <tr key={s.id} onClick={() => setSelected(s)}
@@ -213,7 +238,7 @@ function Workspace({ email }: { email: string }) {
                           ))}
                         </tbody>
                       </table>
-                      {selected && <TraceViewer snapshot={selected} />}
+                      {selected && <TraceViewer snapshot={selected} locale={locale} />}
                     </div>
                   )}
                 </>

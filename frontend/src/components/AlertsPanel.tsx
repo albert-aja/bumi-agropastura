@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
+import { t, type Locale } from '../i18n'
 import type { Alert } from '../types/api'
 
-export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged }: {
+export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, locale = 'en' }: {
   farmId: string
   zoneId: string
   canAct: boolean
   refreshKey: number
   onChanged: () => void
+  locale?: Locale
 }) {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [showResolved, setShowResolved] = useState(false)
@@ -26,12 +28,20 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   return (
     <div className="card">
       <label style={{ flexDirection: 'row', gap: 6 }}>
-        <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> include resolved
+        <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> {t(locale, 'alerts.includeResolved')}
       </label>
       {err && <div className="error">{err}</div>}
-      {alerts.length === 0 ? <p className="muted">No alerts.</p> : (
+      {alerts.length === 0 ? <p className="muted">{t(locale, 'alerts.empty')}</p> : (
         <table>
-          <thead><tr><th>Severity</th><th>Code</th><th>Status</th><th>Seen</th><th /></tr></thead>
+          <thead>
+            <tr>
+              <th>{t(locale, 'alerts.colSeverity')}</th>
+              <th>{t(locale, 'alerts.colCode')}</th>
+              <th>{t(locale, 'alerts.colStatus')}</th>
+              <th>{t(locale, 'alerts.colSeen')}</th>
+              <th />
+            </tr>
+          </thead>
           <tbody>
             {alerts.map((a) => (
               <tr key={a.id}>
@@ -40,8 +50,8 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
                 <td><span className={`badge ${a.status}`}>{a.status}</span></td>
                 <td>{a.firstSeenDate} → {a.lastSeenDate} ({a.occurrenceCount}×)</td>
                 <td>
-                  {canAct && a.status === 'OPEN' && <button onClick={() => act(() => api.acknowledge(farmId, a.id))}>Acknowledge</button>}{' '}
-                  {canAct && a.status !== 'RESOLVED' && <button onClick={() => act(() => api.resolve(farmId, a.id))}>Resolve</button>}
+                  {canAct && a.status === 'OPEN' && <button onClick={() => act(() => api.acknowledge(farmId, a.id))}>{t(locale, 'alerts.acknowledge')}</button>}{' '}
+                  {canAct && a.status !== 'RESOLVED' && <button onClick={() => act(() => api.resolve(farmId, a.id))}>{t(locale, 'alerts.resolve')}</button>}
                 </td>
               </tr>
             ))}

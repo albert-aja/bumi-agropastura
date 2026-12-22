@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import { t, type Locale } from '../i18n'
 import { supabase } from '../lib/supabase'
 
-export default function Login() {
+export default function Login({ locale = 'en', onChangeLocale }: {
+  locale?: Locale
+  onChangeLocale?: (l: Locale) => void
+}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [err, setErr] = useState('')
@@ -17,11 +21,27 @@ export default function Login() {
 
   return (
     <form className="login" onSubmit={submit}>
-      <h2 style={{ margin: 0 }}>Bumi Agropastura</h2>
-      <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-      <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2 style={{ margin: 0 }}>{t(locale, 'login.title')}</h2>
+        {onChangeLocale && (
+          <span className="lang-toggle" role="group" aria-label={t(locale, 'nav.langToggle')}>
+            {(['en', 'id'] as Locale[]).map((l) => (
+              <button
+                key={l}
+                type="button"
+                className={locale === l ? 'on' : ''}
+                onClick={() => onChangeLocale(l)}
+              >
+                {l.toUpperCase()}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+      <label>{t(locale, 'login.email')}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+      <label>{t(locale, 'login.password')}<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {err && <div className="error">{err}</div>}
-      <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      <button className="primary" disabled={busy}>{busy ? t(locale, 'login.signingIn') : t(locale, 'login.signIn')}</button>
     </form>
   )
 }

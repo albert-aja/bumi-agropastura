@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api/client'
+import { t, type Locale } from '../i18n'
 import type { Quality, RunResult, Source } from '../types/api'
 
 const SOURCES: Source[] = ['manual', 'weather_api', 'simulated', 'iot_sensor']
@@ -9,23 +10,23 @@ interface FieldState { value: string; source: Source; quality: Exclude<Quality, 
 const blank = (): FieldState => ({ value: '', source: 'manual', quality: 'measured' })
 
 /** Empty value = missing (sent as null + quality 'missing'). It is never sent as 0. */
-function Measure({ label, unit, f, set, optional }: {
-  label: string; unit: string; f: FieldState; set: (f: FieldState) => void; optional?: boolean
+function Measure({ label, unit, f, set, optional, locale }: {
+  label: string; unit: string; f: FieldState; set: (f: FieldState) => void; optional?: boolean; locale: Locale
 }) {
   const empty = f.value.trim() === ''
   return (
     <div className="field">
-      <label>{label} ({unit}){optional ? ' — optional' : ''}
-        <input type="number" step="0.1" value={f.value} placeholder="leave empty if unknown"
+      <label>{label} ({unit}){optional ? ` — ${t(locale, 'input.optional')}` : ''}
+        <input type="number" step="0.1" value={f.value} placeholder={t(locale, 'input.placeholderMissing')}
                onChange={(e) => set({ ...f, value: e.target.value })} />
       </label>
-      <label>Source
+      <label>{t(locale, 'input.source')}
         <select value={f.source} onChange={(e) => set({ ...f, source: e.target.value as Source })}>
           {SOURCES.map((s) => <option key={s}>{s}</option>)}
         </select>
       </label>
-      <label>Quality
-        {empty ? <input value="missing" disabled /> : (
+      <label>{t(locale, 'input.quality')}
+        {empty ? <input value={t(locale, 'input.qualityMissing')} disabled /> : (
           <select value={f.quality} onChange={(e) => set({ ...f, quality: e.target.value as FieldState['quality'] })}>
             {PRESENT_QUALITIES.map((q) => <option key={q}>{q}</option>)}
           </select>
@@ -37,11 +38,12 @@ function Measure({ label, unit, f, set, optional }: {
 
 const num = (f: FieldState) => (f.value.trim() === '' ? null : Number(f.value))
 
-export default function DailyInputForm({ farmId, zoneId, canRun, onRun }: {
+export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale = 'en' }: {
   farmId: string
   zoneId: string
   canRun: boolean
   onRun: (r: RunResult) => void
+  locale?: Locale
 }) {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
   const [rain, setRain] = useState(blank())
@@ -66,11 +68,11 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun }: {
         soilMoistureQuality: num(soil) === null ? null : soil.quality,
       })
       if (!canRun) {
-        setMsg('Reading saved. A supervisor must run the calculation.')
+        setMsg(t(locale, 'input.savedOperatorMsg'))
         return
       }
       const res = await api.run(farmId, zoneId, date, crypto.randomUUID())
-      setMsg(`Run ${res.status}${res.errorDetail ? `: ${res.errorDetail}` : ''}`)
+      setMsg(`${t(locale, 'input.runStatus', { status: res.status })}${res.errorDetail ? `: ${res.errorDetail}` : ''}`)
       onRun(res)
     } catch (ex) {
       setErr((ex as Error).message)
@@ -81,18 +83,17 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun }: {
 
   return (
     <form className="card" onSubmit={submit}>
-      <label style={{ maxWidth: 200, marginBottom: 10 }}>Date
+      <label style={{ maxWidth: 200, marginBottom: 10 }}>{t(locale, 'input.date')}
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
       </label>
-      <Measure label="Rainfall" unit="mm" f={rain} set={setRain} />
-      <Measure label="Max temperature" unit="°C" f={temp} set={setTemp} optional />
-      <Measure label="ET0" unit="mm" f={et0} set={setEt0} />
-      <Measure label="Soil moisture sensor" unit="mm" f={soil} set={setSoil} optional />
-      <p className="muted">
-        Irrigation plans, logged events and the opening-storage baseline are separate inputs (API ready). A day with
-        planned but unlogged irrigation stays incomplete.
-      </p>
-      <button className="primary" disabled={busy}>{busy ? 'Saving…' : canRun ? 'Save reading & run' : 'Save reading'}</button>
+      <Measure label={t(locale, 'input.rainfall')} unit="mm" f={rain} set={setRain} locale={locale} />
+      <Measure label={t(locale, 'input.tempMax')} unit="°C" f={temp} set={setTemp} optional locale={locale} />
+      <Measure label={t(locale, 'input.et0')} unit="mm" f={et0} set={setEt0} locale={locale} />
+      <Measure label={t(locale, 'input.soilMoisture')} unit="mm" f={soil} set={setSoil} optional locale={locale} />
+      <p className="muted">{t(locale, 'input.note')}</p>
+      <button className="primary" disabled={busy}>
+        {busy ? t(locale, 'input.saving') : canRun ? t(locale, 'input.saveAndRun') : t(locale, 'input.saveOnly')}
+      </button>
       {msg && <p>{msg}</p>}
       {err && <div className="error">{err}</div>}
     </form>

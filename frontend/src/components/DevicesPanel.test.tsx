@@ -45,4 +45,10 @@ describe('DevicesPanel', () => {
     expect(h).toContain('Line A')
     expect(h).toContain('line_meter')
   })
+  it('renders Bahasa Indonesia labels when locale=id', () => {
+    const h = renderToString(<DevicesPanel devices={[base]} now={now} locale="id" />)
+    expect(h).toContain('simulasi')
+    expect(h).toContain('10 mnt lalu')
+    expect(h).toContain('Terakhir aktif')
+  })
 })

@@ -15,6 +15,15 @@ spring:
     multipart:
       max-file-size: 25MB
       max-request-size: 26MB
+  flyway:
+    # Opt-in for standalone deployments; local scratch-db.sh / Supabase CLI manage supabase/migrations directly.
+    enabled: ${BUMI_FLYWAY_ENABLED:false}
+    baseline-on-migrate: true
+    baseline-version: "009"
+    sql-migration-prefix: ""
+    sql-migration-separator: "_"
+    locations: filesystem:../supabase/migrations
+    validate-on-migrate: true
   task:
     scheduling:
       # 5 @Scheduled workers (JobWorker, NightlyScheduler, AggregationService, TerrainWorker, SatelliteWorker)
@@ -35,6 +44,8 @@ bumi:
     jwks-uri: ${SUPABASE_JWKS_URI:}
     jwt-secret: ${SUPABASE_JWT_SECRET:}
     allowed-origins: ${BUMI_ALLOWED_ORIGINS:http://localhost:5173}
+    # Optional restricted DB role (e.g. authenticated) for SET LOCAL ROLE defense-in-depth RLS enforcement.
+    db-rls-role: ${BUMI_DB_RLS_ROLE:}
   jobs:
     # Scheduled calc-job worker (every 30 s). Off in tests (src/test/resources/application.properties).
     enabled: ${BUMI_JOBS_ENABLED:true}

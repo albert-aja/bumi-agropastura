@@ -1,10 +1,17 @@
 package com.bumi.agropastura.security;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 
 import java.util.List;
 
-/** bumi.security.* ; set exactly one of jwksUri or jwtSecret. */
+/** bumi.security.* ; set exactly one of jwksUri or jwtSecret. Optional dbRlsRole enables SET LOCAL ROLE defense-in-depth. */
 @ConfigurationProperties("bumi.security")
-public record SecurityProperties(String jwksUri, String jwtSecret, List<String> allowedOrigins) {
+public record SecurityProperties(String jwksUri, String jwtSecret, List<String> allowedOrigins, String dbRlsRole) {
+    @ConstructorBinding
+    public SecurityProperties {}
+
+    public SecurityProperties(String jwksUri, String jwtSecret, List<String> allowedOrigins) {
+        this(jwksUri, jwtSecret, allowedOrigins, null);
+    }
 }

@@ -88,4 +88,11 @@ describe('TraceViewer', () => {
   it('does not show the incomplete banner for accepted runs', () => {
     expect(renderToString(<TraceViewer snapshot={accepted} />)).not.toContain('Not calculated')
   })
+
+  it('renders Bahasa Indonesia labels when locale=id', () => {
+    const h = renderToString(<TraceViewer snapshot={incomplete} locale="id" />)
+    expect(h).toContain('Tidak dihitung')
+    expect(h).toContain('Irigasi terencana')
+    expect(h).toContain('Jejak perhitungan')
+  })
 })
