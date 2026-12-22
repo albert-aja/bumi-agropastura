@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FloraZoneSpatial, HydraulicNetwork, HydraulicTrace, SpatialLayer, ZoneTerrainStat } from '../../types/api'
+import type { FloraZoneSpatial, HydraulicNetwork, HydraulicTrace, SatelliteZoneDelta, SpatialLayer, VegetationIndexResult, ZoneTerrainStat } from '../../types/api'
 import {
   NO_DATA_COLOR,
   buildDraftFeatureCollection,
@@ -7,6 +7,8 @@ import {
   buildFloraChoroplethGeoJson,
   buildHydraulicTraceGeoJson,
   buildMapStyle,
+  buildSatelliteChoroplethGeoJson,
+  buildSatelliteDeltaChoroplethGeoJson,
   buildTerrainChoroplethGeoJson,
   estimateAreaM2,
   estimateDistanceM,
@@ -15,6 +17,8 @@ import {
   formatDistance,
   layerStyleProps,
   parseCoordSearch,
+  satelliteColorForZone,
+  satelliteDeltaColor,
   terrainColorForZone,
 } from './mapGeometry'
 
@@ -165,5 +169,32 @@ describe('mapGeometry', () => {
     expect(terrainColorForZone({ ...stat, elevationMeanM: null }, 'elevation', 760, 780)).toBe(NO_DATA_COLOR)
     expect(buildTerrainChoroplethGeoJson([stat], 'elevation', 760, 780).features).toHaveLength(1)
     expect(buildTerrainChoroplethGeoJson([stat], 'none', 760, 780).features).toHaveLength(0)
+  })
+
+  it('colors Sentinel-2 indices and always renders cloudy/missing as neutral grey', () => {
+    const base: VegetationIndexResult = {
+      id: 'v1', farmId: 'f1', observationId: 'o1', runId: 'r1', zoneId: 'z1',
+      code: 'Z-1', name: 'Zone 1', spatialFeatureVersionId: 'fv1', observationDate: '2026-03-01',
+      latest: true, observationQuality: 'valid', validPixelRatio: 1, cloudMaskedPct: 0,
+      ndviMean: 0.78, ndviMin: 0.75, ndviMax: 0.8, ndviStd: 0.02,
+      ndwiMean: -0.65, ndwiMin: -0.7, ndwiMax: -0.6,
+      eviMean: 0.55, eviMin: 0.5, eviMax: 0.6,
+      suggestedFCover: 0.9, advisoryNote: null, sampleCount: 2,
+      centroidLon: 107.6, centroidLat: -6.9,
+      geometry: { type: 'Polygon', coordinates: [[[107.6, -6.9], [107.61, -6.9], [107.61, -6.91], [107.6, -6.9]]] },
+    }
+    expect(satelliteColorForZone(base, 'ndvi')).toBe('#1b5e20')
+    expect(satelliteColorForZone({ ...base, observationQuality: 'cloudy_masked', ndviMean: null }, 'ndvi')).toBe(NO_DATA_COLOR)
+    expect(satelliteColorForZone({ ...base, observationQuality: 'missing', ndviMean: null }, 'evi')).toBe(NO_DATA_COLOR)
+    expect(buildSatelliteChoroplethGeoJson([base], 'ndvi').features).toHaveLength(1)
+
+    const delta: SatelliteZoneDelta = {
+      zoneId: 'z1', code: 'Z-1', name: 'Zone 1', qualityA: 'valid', qualityB: 'valid', comparable: true,
+      ndviA: 0.6, ndviB: 0.75, ndviDelta: 0.15, ndwiA: null, ndwiB: null, ndwiDelta: null,
+      eviA: null, eviB: null, eviDelta: null, centroidLon: 107.6, centroidLat: -6.9, geometry: base.geometry,
+    }
+    expect(satelliteDeltaColor(delta)).toBe('#1b5e20')
+    expect(satelliteDeltaColor({ ...delta, comparable: false, ndviDelta: null })).toBe(NO_DATA_COLOR)
+    expect(buildSatelliteDeltaChoroplethGeoJson([delta]).features).toHaveLength(1)
   })
 })

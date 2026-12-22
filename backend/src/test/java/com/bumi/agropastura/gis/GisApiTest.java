@@ -3,6 +3,7 @@ package com.bumi.agropastura.gis;
 import com.bumi.agropastura.gis.format.ExportFeatureRow;
 import com.bumi.agropastura.gis.format.GeoPackageCodec;
 import com.bumi.agropastura.gis.format.KmlCodec;
+import com.bumi.agropastura.gis.service.GisSatelliteService;
 import com.bumi.agropastura.gis.service.GisTerrainService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,7 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Full MockMvc + PostGIS integration tests for GIS Phase 1A endpoints, tenancy, MVT, import/export, and Flora provenance. */
 @SpringBootTest(properties = {
         "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
-        "bumi.gis.terrain-worker-enabled=false"
+        "bumi.gis.terrain-worker-enabled=false",
+        "bumi.gis.satellite-worker-enabled=false"
 })
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
@@ -67,6 +69,7 @@ class GisApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
     @Autowired GisTerrainService terrainService;
+    @Autowired GisSatelliteService satelliteService;
 
     private static RequestPostProcessor as(UUID user) {
         return jwt().jwt(j -> j.subject(user.toString()).audience(List.of("authenticated")));
@@ -78,7 +81,7 @@ class GisApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.utmSrid").value(32748))
                 .andExpect(jsonPath("$.featureCounts.zone").value(3))
-                .andExpect(jsonPath("$.layerCount").value(7));
+                .andExpect(jsonPath("$.layerCount").value(8));
 
         mvc.perform(get("/api/v1/farms/{f}/gis/summary", FARM_BRAVO).with(as(MANAGER)))
                 .andExpect(status().isOk())
@@ -775,5 +778,101 @@ class GisApiTest {
                         .with(as(OPERATOR_ALPHA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void phase5SatelliteIntelligence_endToEnd() throws Exception {
+        // Tenant isolation
+        mvc.perform(get("/api/v1/farms/{f}/gis/satellite/observations", FARM_BRAVO)
+                        .with(as(SUPERVISOR_ALPHA)))
+                .andExpect(status().isForbidden());
+
+        String csv = """
+                zone_code,b02,b03,b04,b08,scl
+                Z-CORN-01,0.03,0.07,0.05,0.45,4
+                Z-NAPIER-01,0.55,0.56,0.57,0.58,9
+                Z-CORN-02,0.50,0.51,0.52,0.53,8
+                """;
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "s2_bands.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+
+        // Operator cannot upload
+        mvc.perform(multipart("/api/v1/farms/{f}/gis/satellite/observations/upload", FARM_ALPHA)
+                        .file(file)
+                        .param("sceneId", "S2A_IT_20260305")
+                        .param("observationDate", "2026-03-05")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isForbidden());
+
+        // Manager uploads scene CSV
+        MvcResult up = mvc.perform(multipart("/api/v1/farms/{f}/gis/satellite/observations/upload", FARM_ALPHA)
+                        .file(file)
+                        .param("sceneId", "S2A_IT_20260305")
+                        .param("satelliteName", "sentinel_2a")
+                        .param("observationDate", "2026-03-05")
+                        .param("cloudCoverPct", "62.5")
+                        .with(as(MANAGER)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sceneId").value("S2A_IT_20260305"))
+                .andReturn();
+        String obsId = json.readTree(up.getResponse().getContentAsString()).get("id").asText();
+
+        // Queue async run (202 Accepted, idempotent)
+        String key = "sat-it-" + UUID.randomUUID();
+        MvcResult q = mvc.perform(post("/api/v1/farms/{f}/gis/satellite/runs", FARM_ALPHA)
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"observationId\":\"%s\"}".formatted(obsId))
+                        .with(as(MANAGER)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("queued"))
+                .andReturn();
+        String runId = json.readTree(q.getResponse().getContentAsString()).get("id").asText();
+
+        mvc.perform(post("/api/v1/farms/{f}/gis/satellite/runs", FARM_ALPHA)
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"observationId\":\"%s\"}".formatted(obsId))
+                        .with(as(MANAGER)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.id").value(runId));
+
+        // Execute worker
+        var done = satelliteService.executeRun(FARM_ALPHA, UUID.fromString(runId));
+        assertEquals("completed", done.status());
+
+        // Verify valid vs cloudy_masked (null indices!)
+        MvcResult idx = mvc.perform(get("/api/v1/farms/{f}/gis/satellite/indices", FARM_ALPHA)
+                        .param("date", "2026-03-05")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validZones").value(1))
+                .andExpect(jsonPath("$.unavailableZones").value(2))
+                .andReturn();
+        JsonNode root = json.readTree(idx.getResponse().getContentAsString());
+        for (JsonNode z : root.get("zones")) {
+            if ("Z-CORN-01".equals(z.get("code").asText())) {
+                assertEquals("valid", z.get("observationQuality").asText());
+                assertFalse(z.get("ndviMean").isNull());
+            } else {
+                assertEquals("cloudy_masked", z.get("observationQuality").asText());
+                assertTrue(z.get("ndviMean").isNull(), "cloudy zone must have NULL ndviMean");
+            }
+        }
+
+        // Compare clear 2026-02-15 vs cloudy 2026-02-25 -> only Z-CORN-01 (partial) comparable
+        mvc.perform(get("/api/v1/farms/{f}/gis/satellite/compare", FARM_ALPHA)
+                        .param("dateA", "2026-02-15")
+                        .param("dateB", "2026-02-25")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalZones").value(3))
+                .andExpect(jsonPath("$.comparableZones").value(1));
+
+        // Zone history returns seeded 3 dates + new 2026-03-05 = 4
+        mvc.perform(get("/api/v1/farms/{f}/gis/satellite/zones/{z}/history", FARM_ALPHA, ZONE_CORN_01)
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(4));
     }
 }

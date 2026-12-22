@@ -6,6 +6,7 @@ import { t, type Locale } from '../../i18n'
 import { atLeast } from '../../lib/roles'
 import type {
   Farm,
+  FarmSatelliteSummary,
   FarmTerrainSummary,
   FeatureVersion,
   FloraSpatialSummary,
@@ -15,10 +16,13 @@ import type {
   HydraulicTrace,
   MeasureResult,
   Role,
+  SatelliteComparison,
+  SatelliteObservation,
   SpatialLayer,
   SpatialProcessingRun,
   SpatialSearchResult,
   TerrainDataset,
+  VegetationIndexResult,
   ZoneSummary,
   ZoneTerrainStat,
 } from '../../types/api'
@@ -28,6 +32,7 @@ import IrrigationNetworkPanel from './IrrigationNetworkPanel'
 import MapLayerPanel from './MapLayerPanel'
 import MapSearchBar from './MapSearchBar'
 import MeasureDrawToolbar from './MeasureDrawToolbar'
+import SatelliteIntelligencePanel from './SatelliteIntelligencePanel'
 import TerrainIntelligencePanel from './TerrainIntelligencePanel'
 import {
   buildDraftFeatureCollection,
@@ -35,6 +40,8 @@ import {
   buildFloraChoroplethGeoJson,
   buildHydraulicTraceGeoJson,
   buildMapStyle,
+  buildSatelliteChoroplethGeoJson,
+  buildSatelliteDeltaChoroplethGeoJson,
   buildTerrainChoroplethGeoJson,
   layerStyleProps,
   parseCoordSearch,
@@ -42,6 +49,7 @@ import {
   type DrawGeomType,
   type FloraChoroplethMetric,
   type MapToolMode,
+  type SatelliteChoroplethMetric,
   type SelectedFeatureRef,
   type TerrainChoroplethMetric,
 } from './mapGeometry'
@@ -60,6 +68,7 @@ const HIGHLIGHT_SRC = 'bumi-highlight'
 const DRAFT_SRC = 'bumi-draft'
 const CHOROPLETH_SRC = 'bumi-flora-choropleth'
 const TERRAIN_SRC = 'bumi-terrain-choropleth'
+const SATELLITE_SRC = 'bumi-satellite-choropleth'
 const TRACE_SRC = 'bumi-hydraulic-trace'
 
 function mapLayerIds(code: string) {
@@ -148,6 +157,16 @@ export default function FarmMapView({
   const [terrainMetric, setTerrainMetric] = useState<TerrainChoroplethMetric>('none')
   const [loadingTerrain, setLoadingTerrain] = useState(false)
 
+  // Phase 5: Satellite Intelligence state
+  const [showSatellite, setShowSatellite] = useState(false)
+  const [satSummary, setSatSummary] = useState<FarmSatelliteSummary | null>(null)
+  const [satObs, setSatObs] = useState<SatelliteObservation[]>([])
+  const [satRuns, setSatRuns] = useState<SpatialProcessingRun[]>([])
+  const [satComparison, setSatComparison] = useState<SatelliteComparison | null>(null)
+  const [satMetric, setSatMetric] = useState<SatelliteChoroplethMetric>('none')
+  const [satDate, setSatDate] = useState('')
+  const [loadingSat, setLoadingSat] = useState(false)
+
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const tokenRef = useRef<string | null>(null)
@@ -227,6 +246,25 @@ export default function FarmMapView({
     }
   }, [])
 
+  const loadSatellite = useCallback(async (targetFarmId: string, targetDate: string) => {
+    if (!targetFarmId) return
+    setLoadingSat(true)
+    try {
+      const [sum, obs, rns] = await Promise.all([
+        api.gisSatelliteIndices(targetFarmId, targetDate || undefined),
+        api.gisSatelliteObservations(targetFarmId),
+        api.gisSatelliteRuns(targetFarmId),
+      ])
+      setSatSummary(sum)
+      setSatObs(obs)
+      setSatRuns(rns)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoadingSat(false)
+    }
+  }, [])
+
   useEffect(() => {
     if (!farmId) return
     setSelected(null)
@@ -237,12 +275,15 @@ export default function FarmMapView({
     setSearchResults([])
     setHasSearched(false)
     setActiveTrace(null)
+    setSatComparison(null)
+    setSatDate('')
     setMode('inspect')
     fittedFarmRef.current = null
     void loadFarmMeta(farmId)
     void loadHydraulics(farmId, floraDate)
     void loadTerrain(farmId)
-  }, [farmId, loadFarmMeta, loadHydraulics, loadTerrain]) // eslint-disable-line react-hooks/exhaustive-deps
+    void loadSatellite(farmId, '')
+  }, [farmId, loadFarmMeta, loadHydraulics, loadTerrain, loadSatellite]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!farmId) return
@@ -493,6 +534,26 @@ export default function FarmMapView({
       })
     }
 
+    if (!map.getSource(SATELLITE_SRC)) {
+      map.addSource(SATELLITE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    }
+    if (!map.getLayer('bumi-sat-fill')) {
+      map.addLayer({
+        id: 'bumi-sat-fill',
+        type: 'fill',
+        source: SATELLITE_SRC,
+        paint: { 'fill-color': ['get', 'fillColor'], 'fill-opacity': 0.62 },
+      })
+    }
+    if (!map.getLayer('bumi-sat-outline')) {
+      map.addLayer({
+        id: 'bumi-sat-outline',
+        type: 'line',
+        source: SATELLITE_SRC,
+        paint: { 'line-color': '#1f2937', 'line-width': 1.25 },
+      })
+    }
+
     if (!map.getSource(TRACE_SRC)) {
       map.addSource(TRACE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     }
@@ -693,6 +754,19 @@ export default function FarmMapView({
     )
   }, [terrainSummary, terrainMetric, mapReady, styleSeq])
 
+  // Sync Satellite choropleth GeoJSON overlay
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const src = map.getSource(SATELLITE_SRC) as GeoJSONSource | undefined
+    if (!src) return
+    if (satMetric === 'ndvi_delta') {
+      src.setData(buildSatelliteDeltaChoroplethGeoJson(satComparison?.zones ?? []) as never)
+    } else {
+      src.setData(buildSatelliteChoroplethGeoJson(satSummary?.zones ?? [], satMetric) as never)
+    }
+  }, [satSummary, satComparison, satMetric, mapReady, styleSeq])
+
   // Sync hydraulic trace highlight GeoJSON overlay
   useEffect(() => {
     const map = mapRef.current
@@ -724,6 +798,20 @@ export default function FarmMapView({
     if (z.centroidLon !== null && z.centroidLat !== null && mapRef.current) {
       mapRef.current.flyTo({ center: [z.centroidLon, z.centroidLat], zoom: 17 })
     }
+  }
+
+  const handleFocusSatelliteZone = (z: VegetationIndexResult) => {
+    setSelected({ subjectType: 'zone', subjectId: z.zoneId, code: z.code, name: z.name })
+    if (z.centroidLon !== null && z.centroidLat !== null && mapRef.current) {
+      mapRef.current.flyTo({ center: [z.centroidLon, z.centroidLat], zoom: 17 })
+    }
+  }
+
+  const handleCompareSatellite = (dateA: string, dateB: string) => {
+    if (!farmId) return
+    void api.gisSatelliteCompare(farmId, dateA, dateB)
+      .then(setSatComparison)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
   }
 
   const handleTraceNode = async (nodeId: string) => {
@@ -923,6 +1011,13 @@ export default function FarmMapView({
           >
             {t(locale, 'gis.terrain.toggle')}
           </button>
+          <button
+            type="button"
+            className={`map-chip${showSatellite ? ' on' : ''}`}
+            onClick={() => setShowSatellite((v) => !v)}
+          >
+            {t(locale, 'gis.sat.toggle')}
+          </button>
         </div>
 
         <div className="map-toolbar-group">
@@ -1026,8 +1121,37 @@ export default function FarmMapView({
           </div>
         </div>
 
-        {(mode !== 'inspect' || selected || showHydraulics || showTerrain) && (
+        {(mode !== 'inspect' || selected || showHydraulics || showTerrain || showSatellite) && (
           <aside className="map-drawer">
+            {showSatellite && (
+              <SatelliteIntelligencePanel
+                locale={locale}
+                farmId={farmId}
+                canManage={canManage}
+                summary={satSummary}
+                observations={satObs}
+                runs={satRuns}
+                comparison={satComparison}
+                metric={satMetric}
+                selectedDate={satDate}
+                loading={loadingSat}
+                onClose={() => setShowSatellite(false)}
+                onChangeMetric={(m) => {
+                  setSatMetric(m)
+                  if (m !== 'none') {
+                    setChoroplethMetric('none')
+                    setTerrainMetric('none')
+                  }
+                }}
+                onChangeDate={(d) => {
+                  setSatDate(d)
+                  void loadSatellite(farmId, d)
+                }}
+                onCompare={handleCompareSatellite}
+                onFocusZone={handleFocusSatelliteZone}
+                onMutated={() => void loadSatellite(farmId, satDate)}
+              />
+            )}
             {showTerrain && (
               <TerrainIntelligencePanel
                 locale={locale}
@@ -1041,7 +1165,10 @@ export default function FarmMapView({
                 onClose={() => setShowTerrain(false)}
                 onChangeMetric={(m) => {
                   setTerrainMetric(m)
-                  if (m !== 'none') setChoroplethMetric('none')
+                  if (m !== 'none') {
+                    setChoroplethMetric('none')
+                    setSatMetric('none')
+                  }
                 }}
                 onFocusZone={handleFocusTerrainZone}
                 onMutated={() => void loadTerrain(farmId)}
@@ -1065,7 +1192,10 @@ export default function FarmMapView({
                 onClearTrace={() => setActiveTrace(null)}
                 onChangeChoropleth={(m) => {
                   setChoroplethMetric(m)
-                  if (m !== 'none') setTerrainMetric('none')
+                  if (m !== 'none') {
+                    setTerrainMetric('none')
+                    setSatMetric('none')
+                  }
                 }}
                 onChangeFloraDate={setFloraDate}
                 onFocusZone={handleFocusFloraZone}

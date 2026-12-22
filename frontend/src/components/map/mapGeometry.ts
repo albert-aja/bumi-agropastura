@@ -7,7 +7,9 @@ import type {
   GeoJsonGeometry,
   HydraulicNetwork,
   HydraulicTrace,
+  SatelliteZoneDelta,
   SpatialLayer,
+  VegetationIndexResult,
   ZoneTerrainStat,
 } from '../../types/api'
 
@@ -29,6 +31,13 @@ export type TerrainChoroplethMetric =
   | 'twi'
   | 'drainage'
   | 'runoff_risk'
+export type SatelliteChoroplethMetric =
+  | 'none'
+  | 'ndvi'
+  | 'ndwi'
+  | 'evi'
+  | 'quality'
+  | 'ndvi_delta'
 
 export interface SelectedFeatureRef {
   subjectType: string
@@ -502,6 +511,98 @@ export function buildTerrainChoroplethGeoJson(
         zoneId: s.zoneId,
         code: s.code ?? '',
         fillColor: terrainColorForZone(s, metric, elevMin, elevMax),
+      },
+    })
+  }
+  return { type: 'FeatureCollection', features }
+}
+
+// ------------------------------------------------------------------ Phase 5: Satellite Vegetation Indices
+
+/** Colors a zone by Sentinel-2 index; cloudy/missing ALWAYS renders neutral grey (never stressed!). */
+export function satelliteColorForZone(z: VegetationIndexResult, metric: SatelliteChoroplethMetric): string {
+  if (metric === 'none' || metric === 'ndvi_delta') return NO_DATA_COLOR
+  if (metric === 'quality') {
+    switch (z.observationQuality) {
+      case 'valid': return '#2e7d32'
+      case 'partial_cloud': return '#ed6c02'
+      default: return NO_DATA_COLOR
+    }
+  }
+  if (z.observationQuality === 'cloudy_masked' || z.observationQuality === 'missing' || z.observationQuality === 'out_of_footprint') {
+    return NO_DATA_COLOR
+  }
+  if (metric === 'ndvi') {
+    const v = z.ndviMean
+    if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
+    if (v < 0.2) return '#d7ccc8'
+    if (v < 0.4) return '#fff176'
+    if (v < 0.6) return '#9ccc65'
+    if (v < 0.75) return '#43a047'
+    return '#1b5e20'
+  }
+  if (metric === 'ndwi') {
+    const v = z.ndwiMean
+    if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
+    if (v < -0.5) return '#ffcc80'
+    if (v < -0.2) return '#fff59d'
+    if (v < 0.0) return '#81d4fa'
+    return '#0277bd'
+  }
+  // EVI
+  const v = z.eviMean
+  if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
+  if (v < 0.2) return '#d7ccc8'
+  if (v < 0.35) return '#dce775'
+  if (v < 0.5) return '#66bb6a'
+  return '#1b5e20'
+}
+
+export function satelliteDeltaColor(delta: SatelliteZoneDelta): string {
+  if (!delta.comparable || delta.ndviDelta === null || !Number.isFinite(delta.ndviDelta)) return NO_DATA_COLOR
+  if (delta.ndviDelta <= -0.1) return '#c62828'
+  if (delta.ndviDelta <= -0.03) return '#f57c00'
+  if (delta.ndviDelta < 0.03) return '#e2e8f0'
+  if (delta.ndviDelta < 0.1) return '#66bb6a'
+  return '#1b5e20'
+}
+
+export function buildSatelliteChoroplethGeoJson(
+  zones: VegetationIndexResult[],
+  metric: SatelliteChoroplethMetric,
+): GeoJsonFeatureCollection {
+  if (metric === 'none' || metric === 'ndvi_delta') return { type: 'FeatureCollection', features: [] }
+  const features: GeoJsonFeature[] = []
+  for (const z of zones) {
+    if (!z.geometry) continue
+    features.push({
+      type: 'Feature',
+      id: z.zoneId,
+      geometry: z.geometry as unknown as GeoJsonGeometry,
+      properties: {
+        zoneId: z.zoneId,
+        code: z.code ?? '',
+        quality: z.observationQuality,
+        fillColor: satelliteColorForZone(z, metric),
+      },
+    })
+  }
+  return { type: 'FeatureCollection', features }
+}
+
+export function buildSatelliteDeltaChoroplethGeoJson(deltas: SatelliteZoneDelta[]): GeoJsonFeatureCollection {
+  const features: GeoJsonFeature[] = []
+  for (const d of deltas) {
+    if (!d.geometry) continue
+    features.push({
+      type: 'Feature',
+      id: d.zoneId,
+      geometry: d.geometry as unknown as GeoJsonGeometry,
+      properties: {
+        zoneId: d.zoneId,
+        code: d.code ?? '',
+        comparable: d.comparable,
+        fillColor: satelliteDeltaColor(d),
       },
     })
   }

@@ -300,6 +300,34 @@
     - Backend suite (14 classes: `ContractTest`, `TerrainAnalyzerTest`, `HydraulicGraphTest`, `GeoMathTest`, `ImportFileParserTest`, `KmlCodecTest`, `GeoPackageCodecTest`, `ShapefileCodecTest`, `GisSchemaTest`, `GisApiTest`, `ApiFlowTest`, `WaterBalanceGoldenTest`, `SeedSmokeTest`, `MapperSmokeTest`): **107/107 pass**, `BUILD SUCCESS`.
     - Frontend `npm test`: **31/31 pass**; `tsc -b && vite build`: **exit 0**.
 
+### 2.16 Geospatial Intelligence — Phase 5 Satellite & Remote Sensing Intelligence (`008_gis_satellite.sql`, `gis/satellite/`)
+- **Cloud-Safe Schema & Seed (`008_gis_satellite.sql`, `006_gis_satellite_seed.sql`):**
+  - `satellite_observations`: farm-scoped scene metadata (`sentinel_2a/2b/2c`, `landsat_8/9`, `planet_scope`, `drone_multispectral`, `other`), `L2A`/`L1C`/`SR`/`ortho`, cloud %, 10 m default resolution, STAC/URI refs, `footprint_geom` GiST index, and inline `band_samples_json`.
+  - `vegetation_index_results`: append-only zonal `NDVI`, `NDWI`, `EVI` stats linked to `observation_id`, `run_id` (`spatial_processing_runs`), and `spatial_feature_version_id`. Enforces DB invariant **`(observation_quality in ('cloudy_masked','missing','out_of_footprint')) = (ndvi_mean is null and ndwi_mean is null and evi_mean is null)`** so unavailable/cloudy pixels are never conflated with stressed or healthy crops. Guard trigger `trg_vir_guard` forbids `DELETE` and allows only `is_latest: true -> false`.
+  - RLS enabled (`satellite_observations`: `field_operator` select / `manager` write; `vegetation_index_results`: read-only via RLS, backend worker is sole writer).
+  - Updated `seed_default_spatial_layers()` and backfilled farms with `'vegetation'` (`geojson`, z-order `34`, default hidden) → **8 default layers/farm**.
+  - Repeatable seed `006_gis_satellite_seed.sql`: seeds 3 Sentinel-2 L2A scenes on ALPHA (`2026-02-15` clear, `2026-02-25` heavy cloud with NULL indices on `Z-NAPIER-01`/`Z-CORN-02`, `2026-03-01` clear growth) and 2 scenes on BRAVO.
+- **Pure Java Index & Cloud-Masking Engine (`VegetationIndexCalculator.java`):**
+  - Masks Sentinel-2 L2A SCL classes (valid: `{2,4,5,6,7}`; invalid cloud/shadow: `{0,1,3,8,9,10,11}`), auto-scales integer DN (`> 1.5` divided by `10000`), computes `NDVI`, `NDWI`, `EVI` clamped to `[-1, 1]`, emits `null` indices when `validRatio < 0.30` (`cloudy_masked`) or `total == 0` (`missing`), and outputs advisory `suggestedFCover` only on valid/partial-cloud observations.
+  - Parses uploaded CSV band samples (`zone_code,b02,b03,b04,b08,scl`, max `100,000` rows).
+- **Async Worker & REST API (`GisSatelliteService`, `SatelliteWorker`, `GisController`):**
+  - `POST /farms/{farmId}/gis/satellite/runs` returns `202 Accepted` and **only enqueues** a `queued` run (`sentinel2_indices_v1`, idempotent on `Idempotency-Key`). `SatelliteWorker` (`@Scheduled`, toggleable via `bumi.gis.satellite-worker-enabled`) executes runs asynchronously via `FOR UPDATE SKIP LOCKED`.
+  - Endpoints (`ContractTest`-compliant, RBAC-gated):
+    - `GET/POST /farms/{farmId}/gis/satellite/observations` & `POST .../observations/upload`
+    - `GET/POST /farms/{farmId}/gis/satellite/runs` & `POST .../runs/{runId}/retry`
+    - `GET /farms/{farmId}/gis/satellite/indices?date=YYYY-MM-DD`
+    - `GET /farms/{farmId}/gis/satellite/compare?dateA=YYYY-MM-DD&dateB=YYYY-MM-DD`
+    - `GET /farms/{farmId}/gis/satellite/zones/{zoneId}/history`
+- **Frontend Panel & Non-Diagnostic Choropleth (`frontend/src/components/map/`, `frontend/src/i18n/`):**
+  - Extended `api.ts`, `client.ts`, `en.ts`/`id.ts` (100% EN/ID parity), and `mapGeometry.ts` (`satelliteColorForZone`, `satelliteDeltaColor`, `buildSatelliteChoroplethGeoJson`, `buildSatelliteDeltaChoroplethGeoJson` — always neutral `#90a4ae` for cloudy/missing/non-comparable zones).
+  - Added `SatelliteIntelligencePanel.tsx` (3 tabs: `Indices`, `Compare`, `Scenes` w/ `manager+` upload/queue) displaying an explicit non-diagnostic disclaimer (`NOT definitive crop-health diagnoses` / `BUKAN diagnosis definitif`).
+  - Wired `Satellite` toggle button and mutually-exclusive `bumi-satellite-choropleth` layer into `FarmMapView.tsx`.
+- **Verification & Tests:**
+  - Added `VegetationIndexCalculatorTest.java` (4 unit tests), extended `GisSchemaTest.java` (8 default layers, cloudy null CHECK, `no_delete`, RLS), extended `GisApiTest.java` (end-to-end CSV upload → queue `202` → idempotent replay → `executeRun` → `valid` vs `cloudy_masked` NULL check → date compare → zone history), extended `mapGeometry.test.ts` and `MapPanels.test.tsx`.
+  - Verified green against live PostGIS 3.4 (`scripts/scratch-db.sh` applied `001`–`008` + seeds `001`–`006`):
+    - Backend suite (15 classes): **115/115 pass**, `BUILD SUCCESS`.
+    - Frontend `npm test`: **33/33 pass**; `tsc -b && vite build`: **exit 0**.
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -338,10 +366,9 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
   - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions`, FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
-### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P5 – P6)
+### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P6)
 - [ ] **GIS Mobile Path Decision:** Confirm field mobile mapping strategy (offline-capable PWA vs companion Flutter `maplibre` app) before implementing offline tile packs.
 - [ ] **Optional External Raster Worker (Phase 4/5 upgrade):** Add Python GDAL/`rasterio` + TiTiler worker container when ingesting full multi-GB GeoTIFF/COG scenes directly from Copernicus GLO-30 or Sentinel-2 STAC endpoints.
-- [ ] **GIS Phase 5 — Satellite & Remote Sensing Intelligence:** Integrate Copernicus Sentinel-2 L2A STAC pipeline with cloud masking (SCL band), NDVI/NDWI/EVI zonal stats (`missing` quality when cloudy — never conflated with crop stress), historical comparison slider, and advisory `f_cover` suggestions for `zone_attribute_versions`.
 - [ ] **GIS Phase 6 — Farm Digital Twin:** Unified `as_of` Digital Twin query API and timeline UI uniting temporal geometries, crop batches, Flora runs, IoT telemetry, terrain, satellite observations, and cross-farm spatial analytics; evaluate offline mobile map packs once field requirements are confirmed.
 - [ ] **Backend code hardening (from F0/F1 review):**
   - Validate `module_version` against `ModuleRegistry` in `RunService` and reject duplicate `(key, version)` registrations in `ModuleRegistry`.

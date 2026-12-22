@@ -3,6 +3,7 @@ import type {
   Alert,
   Device,
   Farm,
+  FarmSatelliteSummary,
   FarmTerrainSummary,
   FeatureVersion,
   FeatureVersionCreateRequest,
@@ -22,6 +23,10 @@ import type {
   MeasureResult,
   ReadingRequest,
   RunResult,
+  SatelliteComparison,
+  SatelliteObservation,
+  SatelliteObservationCreateRequest,
+  SatelliteRunCreateRequest,
   Snapshot,
   SpatialAsset,
   SpatialAssetCreateRequest,
@@ -31,6 +36,7 @@ import type {
   TerrainDataset,
   TerrainDatasetCreateRequest,
   TerrainRunCreateRequest,
+  VegetationIndexResult,
   WaterSource,
   WaterSourceCreateRequest,
   ZoneAreaSyncResult,
@@ -228,4 +234,41 @@ export const api = {
   },
   gisZoneTerrainHistory: (farmId: string, zoneId: string) =>
     request<ZoneTerrainStat[]>(`/farms/${farmId}/gis/terrain/zones/${zoneId}/history`),
+
+  // GIS Phase 5 — Satellite & Remote Sensing Intelligence
+  gisSatelliteObservations: (farmId: string) =>
+    request<SatelliteObservation[]>(`/farms/${farmId}/gis/satellite/observations`),
+  gisCreateSatelliteObservation: (farmId: string, body: SatelliteObservationCreateRequest) =>
+    post<SatelliteObservation>(`/farms/${farmId}/gis/satellite/observations`, body),
+  gisUploadSatelliteBands: (
+    farmId: string,
+    file: File,
+    sceneId: string,
+    observationDate: string,
+    satelliteName?: string,
+    cloudCoverPct?: number,
+  ) => {
+    const q = new URLSearchParams({ sceneId, observationDate })
+    if (satelliteName) q.set('satelliteName', satelliteName)
+    if (cloudCoverPct !== undefined) q.set('cloudCoverPct', String(cloudCoverPct))
+    const form = new FormData()
+    form.append('file', file)
+    return postMultipart<SatelliteObservation>(`/farms/${farmId}/gis/satellite/observations/upload?${q}`, form)
+  },
+  gisSatelliteRuns: (farmId: string) => request<SpatialProcessingRun[]>(`/farms/${farmId}/gis/satellite/runs`),
+  gisQueueSatelliteRun: (farmId: string, idempotencyKey: string, body: SatelliteRunCreateRequest) =>
+    post<SpatialProcessingRun>(`/farms/${farmId}/gis/satellite/runs`, body, { 'Idempotency-Key': idempotencyKey }),
+  gisRetrySatelliteRun: (farmId: string, runId: string) =>
+    post<SpatialProcessingRun>(`/farms/${farmId}/gis/satellite/runs/${runId}/retry`),
+  gisSatelliteIndices: (farmId: string, date?: string) => {
+    const q = new URLSearchParams()
+    if (date) q.set('date', date)
+    return request<FarmSatelliteSummary>(`/farms/${farmId}/gis/satellite/indices?${q}`)
+  },
+  gisSatelliteCompare: (farmId: string, dateA: string, dateB: string) => {
+    const q = new URLSearchParams({ dateA, dateB })
+    return request<SatelliteComparison>(`/farms/${farmId}/gis/satellite/compare?${q}`)
+  },
+  gisZoneSatelliteHistory: (farmId: string, zoneId: string) =>
+    request<VegetationIndexResult[]>(`/farms/${farmId}/gis/satellite/zones/${zoneId}/history`),
 }

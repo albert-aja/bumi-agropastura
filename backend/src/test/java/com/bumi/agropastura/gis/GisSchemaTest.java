@@ -17,7 +17,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /** DB-gated PostGIS schema & RLS verification test for 004_gis_foundation.sql. */
 @SpringBootTest(properties = {
         "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
-        "bumi.gis.terrain-worker-enabled=false"
+        "bumi.gis.terrain-worker-enabled=false",
+        "bumi.gis.satellite-worker-enabled=false"
 })
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional
@@ -123,7 +124,7 @@ class GisSchemaTest {
         var codes = jdbc.queryForList(
                 "select code from spatial_layers where farm_id = ? order by z_order",
                 String.class, newFarmId);
-        assertEquals(java.util.List.of("farms", "blocks", "zones", "flora_water", "terrain", "irrigation", "assets"), codes);
+        assertEquals(java.util.List.of("farms", "blocks", "zones", "flora_water", "terrain", "vegetation", "irrigation", "assets"), codes);
     }
 
     @Test
@@ -180,5 +181,38 @@ class GisSchemaTest {
         assertEquals(0, jdbc.queryForObject("select count(*) from spatial_processing_runs where farm_id = ?", Integer.class, FARM_BRAVO));
         assertTrue(jdbc.queryForObject("select count(*) from zone_terrain_stats where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
         assertEquals(0, jdbc.queryForObject("select count(*) from zone_terrain_stats where farm_id = ?", Integer.class, FARM_BRAVO));
+    }
+
+    @Test
+    void satellite_enforcesCloudyNullCheck() {
+        UUID obs = UUID.fromString("9d000000-0000-0000-0000-000000000002");
+        UUID run = UUID.fromString("9e000000-0000-0000-0000-000000000002");
+        UUID zone = UUID.fromString("e0000000-0000-0000-0000-000000000002");
+        // Storing non-null NDVI with cloudy_masked MUST fail DB CHECK
+        assertThrows(DataAccessException.class, () -> jdbc.update("""
+                insert into vegetation_index_results (
+                    farm_id, observation_id, run_id, zone_id, observation_date, is_latest,
+                    observation_quality, ndvi_mean
+                ) values (?, ?, ?, ?, '2026-02-26', false, 'cloudy_masked', 0.5)
+                """, FARM_ALPHA, obs, run, zone));
+    }
+
+    @Test
+    void satellite_forbidsDeleteAndIsolatesRls() {
+        UUID vir = UUID.fromString("9f000000-0000-0000-0000-000000000001");
+        assertThrows(DataAccessException.class,
+                () -> jdbc.update("delete from vegetation_index_results where id = ?", vir));
+    }
+
+    @Test
+    void satellite_rlsIsolatesBetweenFarms() {
+        jdbc.execute("grant select on satellite_observations, vegetation_index_results to authenticated");
+        jdbc.execute("set local role authenticated");
+        jdbc.execute("select set_config('request.jwt.claim.sub', '" + SUPERVISOR_ALPHA + "', true)");
+
+        assertTrue(jdbc.queryForObject("select count(*) from satellite_observations where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
+        assertEquals(0, jdbc.queryForObject("select count(*) from satellite_observations where farm_id = ?", Integer.class, FARM_BRAVO));
+        assertTrue(jdbc.queryForObject("select count(*) from vegetation_index_results where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
+        assertEquals(0, jdbc.queryForObject("select count(*) from vegetation_index_results where farm_id = ?", Integer.class, FARM_BRAVO));
     }
 }

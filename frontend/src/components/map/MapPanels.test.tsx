@@ -6,6 +6,7 @@ import ImportWizardModal from './ImportWizardModal'
 import IrrigationNetworkPanel from './IrrigationNetworkPanel'
 import MapLayerPanel from './MapLayerPanel'
 import MeasureDrawToolbar from './MeasureDrawToolbar'
+import SatelliteIntelligencePanel from './SatelliteIntelligencePanel'
 import TerrainIntelligencePanel from './TerrainIntelligencePanel'
 
 const noop = () => {}
@@ -273,5 +274,41 @@ describe('GIS Phase 2 UI Panels', () => {
     )
     expect(op).toContain('heuristik DEM')
     expect(op).not.toContain('>Kelola<')
+  })
+
+  it('SatelliteIntelligencePanel shows non-diagnostic disclaimer and cloudy distinction in EN/ID', () => {
+    const sum = {
+      farmId: 'f1', observationDate: '2026-02-25', availableDates: ['2026-02-25'],
+      observationId: 'o1', sceneId: 'S2B_TEST', satellite: 'sentinel_2b', cloudCoverPct: 78, resolutionM: 10,
+      totalZones: 1, validZones: 0, partialCloudZones: 0, unavailableZones: 1,
+      meanNdvi: null, meanNdwi: null, meanEvi: null,
+      zones: [{
+        id: 'v1', farmId: 'f1', observationId: 'o1', runId: 'r1', zoneId: 'z1', code: 'Z-NAPIER-01', name: 'Napier',
+        spatialFeatureVersionId: 'fv1', observationDate: '2026-02-25', latest: true,
+        observationQuality: 'cloudy_masked', validPixelRatio: 0, cloudMaskedPct: 100,
+        ndviMean: null, ndviMin: null, ndviMax: null, ndviStd: null,
+        ndwiMean: null, ndwiMin: null, ndwiMax: null, eviMean: null, eviMin: null, eviMax: null,
+        suggestedFCover: null, advisoryNote: null, sampleCount: 0, centroidLon: 107.6, centroidLat: -6.9, geometry: null,
+      }],
+    }
+    const enHtml = renderToString(
+      <SatelliteIntelligencePanel
+        locale="en" farmId="f1" canManage={false} summary={sum} observations={[]} runs={[]}
+        comparison={null} metric="ndvi" selectedDate="2026-02-25" loading={false}
+        onClose={noop} onChangeMetric={noop} onChangeDate={noop} onCompare={noop} onFocusZone={noop} onMutated={noop}
+      />,
+    )
+    expect(enHtml).toContain('NOT definitive crop-health diagnoses')
+    expect(enHtml).toContain('cloudy')
+
+    const idHtml = renderToString(
+      <SatelliteIntelligencePanel
+        locale="id" farmId="f1" canManage={false} summary={sum} observations={[]} runs={[]}
+        comparison={null} metric="ndvi" selectedDate="2026-02-25" loading={false}
+        onClose={noop} onChangeMetric={noop} onChangeDate={noop} onCompare={noop} onFocusZone={noop} onMutated={noop}
+      />,
+    )
+    expect(idHtml).toContain('BUKAN diagnosis definitif')
+    expect(idHtml).toContain('berawan')
   })
 })

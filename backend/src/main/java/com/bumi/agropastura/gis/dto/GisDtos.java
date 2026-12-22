@@ -507,4 +507,129 @@ public final class GisDtos {
             List<UUID> waterloggingProneZoneIds,
             List<ZoneTerrainStatDto> zones
     ) {}
+
+    // ------------------------------------------------------------------ Phase 5: satellite & remote sensing
+
+    public static final String SATELLITE_RE =
+            "sentinel_2a|sentinel_2b|sentinel_2c|landsat_8|landsat_9|planet_scope|drone_multispectral|other";
+    public static final String PRODUCT_LEVEL_RE = "L1C|L2A|SR|ortho|other";
+
+    public record SatelliteObservationDto(
+            UUID id,
+            UUID farmId,
+            String sceneId,
+            String satellite,
+            String productLevel,
+            java.time.LocalDate observationDate,
+            OffsetDateTime acquiredAt,
+            BigDecimal cloudCoverPct,
+            BigDecimal resolutionM,
+            String stacItemUrl,
+            String sourceUri,
+            String tileUrlTemplate,
+            String processingStatus,
+            Map<String, Object> metadata,
+            OffsetDateTime createdAt
+    ) {}
+
+    public record SatelliteObservationCreateRequest(
+            @NotBlank @Size(max = 160) String sceneId,
+            @NotBlank @Pattern(regexp = SATELLITE_RE) String satellite,
+            @Pattern(regexp = PRODUCT_LEVEL_RE) String productLevel,
+            @NotNull java.time.LocalDate observationDate,
+            OffsetDateTime acquiredAt,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal cloudCoverPct,
+            @DecimalMin(value = "0", inclusive = false) BigDecimal resolutionM,
+            @Size(max = 1000) String stacItemUrl,
+            @Size(max = 1000) String sourceUri,
+            @Size(max = 1000) String tileUrlTemplate,
+            Map<String, Object> bandSamplesJson,
+            Map<String, Object> metadata
+    ) {}
+
+    public record SatelliteRunCreateRequest(
+            @NotNull UUID observationId,
+            Map<String, Object> configJson
+    ) {}
+
+    public record VegetationIndexResultDto(
+            UUID id,
+            UUID farmId,
+            UUID observationId,
+            UUID runId,
+            UUID zoneId,
+            String code,
+            String name,
+            UUID spatialFeatureVersionId,
+            java.time.LocalDate observationDate,
+            boolean latest,
+            String observationQuality,
+            BigDecimal validPixelRatio,
+            BigDecimal cloudMaskedPct,
+            BigDecimal ndviMean,
+            BigDecimal ndviMin,
+            BigDecimal ndviMax,
+            BigDecimal ndviStd,
+            BigDecimal ndwiMean,
+            BigDecimal ndwiMin,
+            BigDecimal ndwiMax,
+            BigDecimal eviMean,
+            BigDecimal eviMin,
+            BigDecimal eviMax,
+            BigDecimal suggestedFCover,
+            String advisoryNote,
+            int sampleCount,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat,
+            Map<String, Object> geometry
+    ) {}
+
+    public record FarmSatelliteSummaryDto(
+            UUID farmId,
+            java.time.LocalDate observationDate,
+            List<java.time.LocalDate> availableDates,
+            UUID observationId,
+            String sceneId,
+            String satellite,
+            BigDecimal cloudCoverPct,
+            BigDecimal resolutionM,
+            int totalZones,
+            int validZones,
+            int partialCloudZones,
+            int unavailableZones,
+            BigDecimal meanNdvi,
+            BigDecimal meanNdwi,
+            BigDecimal meanEvi,
+            List<VegetationIndexResultDto> zones
+    ) {}
+
+    public record SatelliteZoneDeltaDto(
+            UUID zoneId,
+            String code,
+            String name,
+            String qualityA,
+            String qualityB,
+            boolean comparable,
+            BigDecimal ndviA,
+            BigDecimal ndviB,
+            BigDecimal ndviDelta,
+            BigDecimal ndwiA,
+            BigDecimal ndwiB,
+            BigDecimal ndwiDelta,
+            BigDecimal eviA,
+            BigDecimal eviB,
+            BigDecimal eviDelta,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat,
+            Map<String, Object> geometry
+    ) {}
+
+    public record SatelliteComparisonDto(
+            UUID farmId,
+            java.time.LocalDate dateA,
+            java.time.LocalDate dateB,
+            int totalZones,
+            int comparableZones,
+            List<SatelliteZoneDeltaDto> zones
+    ) {}
 }

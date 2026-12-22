@@ -752,4 +752,38 @@ public class SpatialQueryDao {
     ) {}
 
     public record ClaimedRun(UUID runId, UUID farmId) {}
+
+    // ------------------------------------------------------------------ Phase 5: satellite & vegetation indices
+
+    public void demoteLatestVegetationIndex(UUID farmId, UUID zoneId, LocalDate observationDate) {
+        jdbc.update("""
+                update vegetation_index_results
+                   set is_latest = false
+                 where farm_id = ? and zone_id = ? and observation_date = ? and is_latest = true
+                """, farmId, zoneId, observationDate);
+    }
+
+    public Optional<ClaimedRun> claimNextQueuedSatelliteRun() {
+        return jdbc.query("""
+                select id, farm_id
+                  from spatial_processing_runs
+                 where pipeline_key = 'sentinel2_indices_v1'
+                   and status = 'queued'
+                   and attempt_count < max_attempts
+                 order by created_at asc
+                 for update skip locked
+                 limit 1
+                """, rs -> rs.next()
+                ? Optional.of(new ClaimedRun(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)))
+                : Optional.empty());
+    }
+
+    public List<LocalDate> listAvailableSatelliteDates(UUID farmId) {
+        return jdbc.query("""
+                select distinct observation_date
+                  from vegetation_index_results
+                 where farm_id = ? and is_latest = true
+                 order by observation_date desc
+                """, (rs, i) -> rs.getDate(1).toLocalDate(), farmId);
+    }
 }

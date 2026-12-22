@@ -4,6 +4,7 @@ import com.bumi.agropastura.gis.dto.GisDtos.*;
 import com.bumi.agropastura.gis.service.GisHydraulicsService;
 import com.bumi.agropastura.gis.service.GisImportExportService;
 import com.bumi.agropastura.gis.service.GisMvtService;
+import com.bumi.agropastura.gis.service.GisSatelliteService;
 import com.bumi.agropastura.gis.service.GisService;
 import com.bumi.agropastura.gis.service.GisTerrainService;
 import com.bumi.agropastura.security.FarmAccessGuard;
@@ -18,6 +19,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -42,6 +44,7 @@ public class GisController {
     private final GisImportExportService importExport;
     private final GisHydraulicsService hydraulics;
     private final GisTerrainService terrain;
+    private final GisSatelliteService satellite;
 
     @GetMapping("/farms/{farmId}/gis/summary")
     public GisSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {
@@ -348,5 +351,80 @@ public class GisController {
                                                        @PathVariable UUID zoneId) {
         guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
         return terrain.zoneTerrainHistory(farmId, zoneId);
+    }
+
+    // ---------------------------------------------------------------- Phase 5: satellite & vegetation indices
+
+    @GetMapping("/farms/{farmId}/gis/satellite/observations")
+    public List<SatelliteObservationDto> satelliteObservations(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return satellite.listObservations(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/satellite/observations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SatelliteObservationDto createSatelliteObservation(Authentication auth, @PathVariable UUID farmId,
+                                                              @Valid @RequestBody SatelliteObservationCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return satellite.createObservation(farmId, req, user);
+    }
+
+    @PostMapping(value = "/farms/{farmId}/gis/satellite/observations/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public SatelliteObservationDto uploadSatelliteBands(Authentication auth, @PathVariable UUID farmId,
+                                                        @RequestPart("file") MultipartFile file,
+                                                        @RequestParam String sceneId,
+                                                        @RequestParam(required = false) String satelliteName,
+                                                        @RequestParam LocalDate observationDate,
+                                                        @RequestParam(required = false) BigDecimal cloudCoverPct) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return satellite.uploadBandSamples(farmId, file, sceneId, satelliteName, observationDate, cloudCoverPct, user);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/satellite/runs")
+    public List<SpatialProcessingRunDto> satelliteRuns(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return satellite.listRuns(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/satellite/runs")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public SpatialProcessingRunDto queueSatelliteRun(Authentication auth, @PathVariable UUID farmId,
+                                                     @RequestHeader("Idempotency-Key") String idempotencyKey,
+                                                     @Valid @RequestBody SatelliteRunCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return satellite.queueRun(farmId, idempotencyKey, req, user);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/satellite/runs/{runId}/retry")
+    public SpatialProcessingRunDto retrySatelliteRun(Authentication auth, @PathVariable UUID farmId,
+                                                     @PathVariable UUID runId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        return satellite.retryRun(farmId, runId);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/satellite/indices")
+    public FarmSatelliteSummaryDto satelliteIndices(Authentication auth, @PathVariable UUID farmId,
+                                                    @RequestParam(required = false) LocalDate date) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return satellite.farmIndices(farmId, date);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/satellite/compare")
+    public SatelliteComparisonDto satelliteCompare(Authentication auth, @PathVariable UUID farmId,
+                                                   @RequestParam LocalDate dateA,
+                                                   @RequestParam LocalDate dateB) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return satellite.compareDates(farmId, dateA, dateB);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/satellite/zones/{zoneId}/history")
+    public List<VegetationIndexResultDto> zoneSatelliteHistory(Authentication auth, @PathVariable UUID farmId,
+                                                               @PathVariable UUID zoneId) {
+        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        return satellite.zoneHistory(farmId, zoneId);
     }
 }

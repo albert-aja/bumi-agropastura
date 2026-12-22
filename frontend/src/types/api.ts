@@ -608,3 +608,124 @@ export interface TerrainRunCreateRequest {
   datasetId: string
   configJson?: Json
 }
+
+// ------------------------------------------------------------------ GIS Phase 5 (Satellite & Remote Sensing)
+
+export interface SatelliteObservation {
+  id: string
+  farmId: string
+  sceneId: string
+  satellite: string
+  productLevel: string
+  observationDate: string
+  acquiredAt: string | null
+  cloudCoverPct: number | null
+  resolutionM: number
+  stacItemUrl: string | null
+  sourceUri: string | null
+  tileUrlTemplate: string | null
+  processingStatus: string
+  metadata: Json
+  createdAt: string
+}
+
+export interface VegetationIndexResult {
+  id: string | null
+  farmId: string
+  observationId: string | null
+  runId: string | null
+  zoneId: string
+  code: string | null
+  name: string | null
+  spatialFeatureVersionId: string | null
+  observationDate: string | null
+  latest: boolean
+  observationQuality: string
+  validPixelRatio: number | null
+  cloudMaskedPct: number | null
+  ndviMean: number | null
+  ndviMin: number | null
+  ndviMax: number | null
+  ndviStd: number | null
+  ndwiMean: number | null
+  ndwiMin: number | null
+  ndwiMax: number | null
+  eviMean: number | null
+  eviMin: number | null
+  eviMax: number | null
+  suggestedFCover: number | null
+  advisoryNote: string | null
+  sampleCount: number
+  centroidLon: number | null
+  centroidLat: number | null
+  geometry: Json | null
+}
+
+export interface FarmSatelliteSummary {
+  farmId: string
+  observationDate: string | null
+  availableDates: string[]
+  observationId: string | null
+  sceneId: string | null
+  satellite: string | null
+  cloudCoverPct: number | null
+  resolutionM: number | null
+  totalZones: number
+  validZones: number
+  partialCloudZones: number
+  unavailableZones: number
+  meanNdvi: number | null
+  meanNdwi: number | null
+  meanEvi: number | null
+  zones: VegetationIndexResult[]
+}
+
+export interface SatelliteZoneDelta {
+  zoneId: string
+  code: string | null
+  name: string | null
+  qualityA: string | null
+  qualityB: string | null
+  comparable: boolean
+  ndviA: number | null
+  ndviB: number | null
+  ndviDelta: number | null
+  ndwiA: number | null
+  ndwiB: number | null
+  ndwiDelta: number | null
+  eviA: number | null
+  eviB: number | null
+  eviDelta: number | null
+  centroidLon: number | null
+  centroidLat: number | null
+  geometry: Json | null
+}
+
+export interface SatelliteComparison {
+  farmId: string
+  dateA: string
+  dateB: string
+  totalZones: number
+  comparableZones: number
+  zones: SatelliteZoneDelta[]
+}
+
+export interface SatelliteObservationCreateRequest {
+  sceneId: string
+  satellite: string
+  productLevel?: string
+  observationDate: string
+  acquiredAt?: string | null
+  cloudCoverPct?: number | null
+  resolutionM?: number | null
+  stacItemUrl?: string | null
+  sourceUri?: string | null
+  tileUrlTemplate?: string | null
+  bandSamplesJson?: Json | null
+  metadata?: Json
+}
+
+export interface SatelliteRunCreateRequest {
+  observationId: string
+  configJson?: Json
+}
