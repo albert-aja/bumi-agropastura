@@ -8,6 +8,7 @@ import type {
   HydraulicNetwork,
   HydraulicTrace,
   SpatialLayer,
+  ZoneTerrainStat,
 } from '../../types/api'
 
 export type BasemapId = 'osm' | 'topo' | 'blank'
@@ -20,6 +21,14 @@ export type FloraChoroplethMetric =
   | 'actual_irrigation'
   | 'effective_irrigation'
   | 'plan_actual_delta'
+export type TerrainChoroplethMetric =
+  | 'none'
+  | 'elevation'
+  | 'slope'
+  | 'aspect'
+  | 'twi'
+  | 'drainage'
+  | 'runoff_risk'
 
 export interface SelectedFeatureRef {
   subjectType: string
@@ -394,6 +403,105 @@ export function buildHydraulicTraceGeoJson(
         kind: isRoot ? 'root_node' : isUp ? 'upstream_node' : 'downstream_node',
         code: n.code,
         color: isRoot ? '#d97706' : isUp ? '#7c3aed' : '#0284c7',
+      },
+    })
+  }
+  return { type: 'FeatureCollection', features }
+}
+
+// ------------------------------------------------------------------ Phase 4: Terrain Intelligence
+
+export const TERRAIN_PROVIDERS = [
+  'copernicus_glo30', 'srtm_30m', 'demnas_id', 'drone_photogrammetry',
+  'lidar', 'geotiff_upload', 'ascii_grid_upload', 'survey_points', 'other',
+] as const
+
+export function terrainColorForZone(
+  stat: ZoneTerrainStat,
+  metric: TerrainChoroplethMetric,
+  elevMin: number | null | undefined,
+  elevMax: number | null | undefined,
+): string {
+  if (metric === 'none') return NO_DATA_COLOR
+  switch (metric) {
+    case 'elevation': {
+      const v = stat.elevationMeanM
+      if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
+      const min = elevMin ?? v
+      const max = elevMax ?? v
+      const ratio = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0.5
+      if (ratio < 0.25) return '#66bb6a'
+      if (ratio < 0.5) return '#d4e157'
+      if (ratio < 0.75) return '#ffa726'
+      return '#8d6e63'
+    }
+    case 'slope':
+      switch (stat.slopeClass) {
+        case 'flat': return '#2e7d32'
+        case 'gentle': return '#7cb342'
+        case 'moderate': return '#fbc02d'
+        case 'steep': return '#f57c00'
+        case 'very_steep': return '#c62828'
+        default: return NO_DATA_COLOR
+      }
+    case 'aspect':
+      switch (stat.aspectCardinal) {
+        case 'N': return '#1e88e5'
+        case 'NE': return '#26c6da'
+        case 'E': return '#66bb6a'
+        case 'SE': return '#d4e157'
+        case 'S': return '#ffca28'
+        case 'SW': return '#ff7043'
+        case 'W': return '#ab47bc'
+        case 'NW': return '#5c6bc0'
+        case 'flat': return NO_DATA_COLOR
+        default: return NO_DATA_COLOR
+      }
+    case 'twi': {
+      const v = stat.twiMean
+      if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
+      if (v < 6) return '#fef3c7'
+      if (v < 8) return '#93c5fd'
+      if (v < 10) return '#3b82f6'
+      return '#1e3a8a'
+    }
+    case 'drainage':
+      switch (stat.drainageClass) {
+        case 'well_drained': return '#2e7d32'
+        case 'moderately_drained': return '#7cb342'
+        case 'imperfectly_drained': return '#ed6c02'
+        case 'waterlogging_prone': return '#1565c0'
+        default: return NO_DATA_COLOR
+      }
+    case 'runoff_risk':
+      switch (stat.runoffRiskClass) {
+        case 'low': return '#2e7d32'
+        case 'moderate': return '#fbc02d'
+        case 'high': return '#f57c00'
+        case 'very_high': return '#c62828'
+        default: return NO_DATA_COLOR
+      }
+  }
+}
+
+export function buildTerrainChoroplethGeoJson(
+  stats: ZoneTerrainStat[],
+  metric: TerrainChoroplethMetric,
+  elevMin: number | null | undefined,
+  elevMax: number | null | undefined,
+): GeoJsonFeatureCollection {
+  if (metric === 'none') return { type: 'FeatureCollection', features: [] }
+  const features: GeoJsonFeature[] = []
+  for (const s of stats) {
+    if (!s.geometry) continue
+    features.push({
+      type: 'Feature',
+      id: s.zoneId,
+      geometry: s.geometry as unknown as GeoJsonGeometry,
+      properties: {
+        zoneId: s.zoneId,
+        code: s.code ?? '',
+        fillColor: terrainColorForZone(s, metric, elevMin, elevMax),
       },
     })
   }

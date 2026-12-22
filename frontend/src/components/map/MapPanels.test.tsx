@@ -6,6 +6,7 @@ import ImportWizardModal from './ImportWizardModal'
 import IrrigationNetworkPanel from './IrrigationNetworkPanel'
 import MapLayerPanel from './MapLayerPanel'
 import MeasureDrawToolbar from './MeasureDrawToolbar'
+import TerrainIntelligencePanel from './TerrainIntelligencePanel'
 
 const noop = () => {}
 
@@ -235,6 +236,42 @@ describe('GIS Phase 2 UI Panels', () => {
       />,
     )
     expect(op).toContain('Topologi &amp; telusur')
+    expect(op).not.toContain('>Kelola<')
+  })
+
+  it('TerrainIntelligencePanel renders EN/ID metrics and gates Manage tab to managers', () => {
+    const summary = {
+      farmId: 'f1', activeDatasetId: 'd1', activeDatasetCode: 'DEM-1', activeTileUrlTemplate: null, activeRunId: 'r1',
+      totalZones: 1, analyzedZones: 1, elevationMinM: 760, elevationMaxM: 780, elevationMeanM: 770, slopeMeanDeg: 4.5,
+      slopeClassCounts: { gentle: 1 }, drainageClassCounts: { moderately_drained: 1 }, runoffRiskCounts: { moderate: 1 },
+      highRunoffZoneIds: [], waterloggingProneZoneIds: [],
+      zones: [{
+        id: 'st1', farmId: 'f1', runId: 'r1', terrainDatasetId: 'd1', zoneId: 'z1', code: 'Z-CORN-01', name: 'Corn',
+        spatialFeatureVersionId: 'fv1', current: true, centroidLon: 107.6, centroidLat: -6.9, geometry: null,
+        elevationMinM: 760, elevationMaxM: 780, elevationMeanM: 770, elevationReliefM: 20,
+        slopeMeanDeg: 4.5, slopeMaxDeg: 6.0, slopeMeanPct: 7.9, slopeClass: 'gentle',
+        aspectMeanDeg: 148, aspectCardinal: 'SE', twiMean: 7.1, twiMax: 7.6, flowAccumulationMax: 3920,
+        drainageClass: 'moderately_drained', runoffRiskClass: 'moderate', sampleCount: 2, samplingMethod: 'zonal_cells',
+        createdAt: '2026-01-02T00:00:00Z',
+      }],
+    }
+    const mgr = renderToString(
+      <TerrainIntelligencePanel
+        locale="en" farmId="f1" canManage={true} summary={summary} datasets={[]} runs={[]}
+        metric="elevation" loading={false} onClose={noop} onChangeMetric={noop} onFocusZone={noop} onMutated={noop}
+      />,
+    )
+    expect(mgr).toContain('Z-CORN-01')
+    expect(mgr).toContain('DEM terrain heuristics')
+    expect(mgr).toContain('Manage')
+
+    const op = renderToString(
+      <TerrainIntelligencePanel
+        locale="id" farmId="f1" canManage={false} summary={summary} datasets={[]} runs={[]}
+        metric="slope" loading={false} onClose={noop} onChangeMetric={noop} onFocusZone={noop} onMutated={noop}
+      />,
+    )
+    expect(op).toContain('heuristik DEM')
     expect(op).not.toContain('>Kelola<')
   })
 })

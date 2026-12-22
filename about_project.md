@@ -272,6 +272,34 @@
     - Backend unit/contract + PostGIS IT suite (`ContractTest`, `HydraulicGraphTest`, `GeoMathTest`, `ImportFileParserTest`, `KmlCodecTest`, `GeoPackageCodecTest`, `ShapefileCodecTest`, `WaterBalanceGoldenTest`, `ApiFlowTest`, `MapperSmokeTest`, `SeedSmokeTest`, `GisApiTest`, `GisSchemaTest`): **100/100 pass**, `BUILD SUCCESS` (after splitting `GisSchemaTest.hydraulics_rlsIsolatesBetweenFarms` from aborted tx and running Flora check on `Z-NAPIER-01` which has seeded `2026-03-01` plan + metered event).
     - Frontend `npm test`: **29/29 pass**; `tsc -b && vite build`: **exit 0**.
 
+### 2.15 Geospatial Intelligence — Phase 4 Terrain & Environmental Intelligence (`007_gis_terrain.sql`, `gis/terrain/`)
+- **Separated Source / Run / Derived Schema (`007_gis_terrain.sql`, `005_gis_terrain_seed.sql`):**
+  - `terrain_datasets`: farm-scoped DEM registry (`copernicus_glo30`, `srtm_30m`, `demnas_id`, `drone_photogrammetry`, `lidar`, `geotiff_upload`, `ascii_grid_upload`, `survey_points`, `other`) with `bbox_geom` GiST index, optional `tile_url_template` (COG/XYZ/TiTiler), SHA-256 checksum, and inline `grid_payload` for `.asc`/`.csv` grids.
+  - `spatial_processing_runs`: versioned async job ledger (`terrain_zonal_v1`, `sentinel2_indices_v1`, `hydrology_export_v1`), idempotent on `(farm_id, idempotency_key)`, with `trg_spr_no_delete` forbidding deletion.
+  - `zone_terrain_stats`: append-only derived zonal stats referencing exact `spatial_feature_version_id`, `run_id`, and `terrain_dataset_id`, partial unique `ux_zts_current`, and `trg_zts_guard` allowing only `is_current: true -> false`.
+  - RLS enabled on all 3 tables (`terrain_datasets`: `field_operator` select / `manager` write; `spatial_processing_runs` & `zone_terrain_stats`: read-only via RLS, backend worker is sole writer).
+  - Updated `seed_default_spatial_layers()` and backfilled farms with `'terrain'` (`geojson`, z-order `33`, default hidden) → **7 default layers/farm**.
+  - Repeatable seed `005_gis_terrain_seed.sql`: seeds `DEM-ALPHA-GLO30` (West Java highland `760–782 m`) and `DEM-BRAVO-DEMNAS` (Central Kalimantan lowland `22–26 m`), baseline completed runs, and initial `zone_terrain_stats`.
+- **Pure Java DEM Parser & Terrain Analyzer (`backend/src/main/java/com/bumi/agropastura/gis/terrain/`):**
+  - `DemGrid.java`: Esri ASCII Grid (`.asc`) and regular `lon,lat,elevation_m` CSV parser (`MAX_CELLS = 250_000`), bilinear interpolation, `cos(lat)` metric spacing for `EPSG:4326`, JSON payload round-trip.
+  - `TerrainAnalyzer.java`: Horn (1981) 3×3 finite-difference slope (deg/pct) and aspect (0–360° clockwise from N, `-1` flat), D8 steepest-descent flow accumulation, Topographic Wetness Index (`TWI = ln(a / tan(max(beta, 0.005)))`), FAO/agronomic slope/aspect/drainage/runoff classifiers, and `centroid_bilinear` fallback for tiny plots. Explicitly documented as **DEM terrain heuristics, separate from advanced hydrodynamic modeling**.
+- **Async Worker & REST API (`GisTerrainService`, `TerrainWorker`, `GisController`):**
+  - `POST /farms/{farmId}/gis/terrain/runs` returns `202 Accepted` and **only enqueues** a `queued` run (idempotent on `Idempotency-Key`, zero raster math in HTTP request thread).
+  - `TerrainWorker` (`@Scheduled`, toggleable via `bumi.gis.terrain-worker-enabled`) claims queued jobs via `FOR UPDATE SKIP LOCKED` and executes `GisTerrainService.executeRun(...)`.
+  - Endpoints (`ContractTest`-compliant, RBAC-gated):
+    - `GET/POST /farms/{farmId}/gis/terrain/datasets` & `POST .../datasets/upload` (`.asc`/`.csv`)
+    - `GET/POST /farms/{farmId}/gis/terrain/runs` & `POST .../runs/{runId}/retry`
+    - `GET /farms/{farmId}/gis/terrain/zones` & `GET .../zones/{zoneId}/history`
+- **Frontend Choropleth & Terrain Panel (`frontend/src/components/map/`, `frontend/src/i18n/`):**
+  - Extended `api.ts`, `client.ts`, `en.ts`/`id.ts` (100% EN/ID key parity), and `mapGeometry.ts` (`terrainColorForZone`, `buildTerrainChoroplethGeoJson` with neutral grey `#90a4ae` for missing data).
+  - Added `TerrainIntelligencePanel.tsx` (3 tabs: `Overview`, `Datasets & runs`, `Manage` gated to `manager+`) with explicit advisory hydrology separation disclaimer.
+  - Wired `Terrain` toggle button and mutually-exclusive `bumi-terrain-choropleth` layer into `FarmMapView.tsx`.
+- **Verification & Tests:**
+  - Added `TerrainAnalyzerTest.java` (4 unit tests), extended `GisSchemaTest.java` (7 default layers + `no_delete` + RLS), extended `GisApiTest.java` (end-to-end upload `.asc` → queue `202` → idempotent replay → `executeRun` → zonal stats & history), extended `mapGeometry.test.ts` and `MapPanels.test.tsx`.
+  - Verified green against live PostGIS 3.4 (`scripts/scratch-db.sh` applied `001`–`007` + seeds `001`–`005`):
+    - Backend suite (14 classes: `ContractTest`, `TerrainAnalyzerTest`, `HydraulicGraphTest`, `GeoMathTest`, `ImportFileParserTest`, `KmlCodecTest`, `GeoPackageCodecTest`, `ShapefileCodecTest`, `GisSchemaTest`, `GisApiTest`, `ApiFlowTest`, `WaterBalanceGoldenTest`, `SeedSmokeTest`, `MapperSmokeTest`): **107/107 pass**, `BUILD SUCCESS`.
+    - Frontend `npm test`: **31/31 pass**; `tsc -b && vite build`: **exit 0**.
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -310,9 +338,9 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
   - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions`, FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
-### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P4 – P6)
+### Geospatial Intelligence & Farm Digital Twin Roadmap (GIS P5 – P6)
 - [ ] **GIS Mobile Path Decision:** Confirm field mobile mapping strategy (offline-capable PWA vs companion Flutter `maplibre` app) before implementing offline tile packs.
-- [ ] **GIS Phase 4 — Terrain & Environmental Intelligence:** Ingest Copernicus GLO-30 DEM via async Python raster worker (GDAL/`rasterio`), persist `terrain_datasets` + `zone_terrain_stats` (min/max/mean elevation, slope, aspect, TWI, runoff class), and serve COG tiles via TiTiler.
+- [ ] **Optional External Raster Worker (Phase 4/5 upgrade):** Add Python GDAL/`rasterio` + TiTiler worker container when ingesting full multi-GB GeoTIFF/COG scenes directly from Copernicus GLO-30 or Sentinel-2 STAC endpoints.
 - [ ] **GIS Phase 5 — Satellite & Remote Sensing Intelligence:** Integrate Copernicus Sentinel-2 L2A STAC pipeline with cloud masking (SCL band), NDVI/NDWI/EVI zonal stats (`missing` quality when cloudy — never conflated with crop stress), historical comparison slider, and advisory `f_cover` suggestions for `zone_attribute_versions`.
 - [ ] **GIS Phase 6 — Farm Digital Twin:** Unified `as_of` Digital Twin query API and timeline UI uniting temporal geometries, crop batches, Flora runs, IoT telemetry, terrain, satellite observations, and cross-farm spatial analytics; evaluate offline mobile map packs once field requirements are confirmed.
 - [ ] **Backend code hardening (from F0/F1 review):**

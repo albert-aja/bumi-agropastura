@@ -15,7 +15,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** DB-gated PostGIS schema & RLS verification test for 004_gis_foundation.sql. */
-@SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
+@SpringBootTest(properties = {
+        "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
+        "bumi.gis.terrain-worker-enabled=false"
+})
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional
 class GisSchemaTest {
@@ -120,7 +123,7 @@ class GisSchemaTest {
         var codes = jdbc.queryForList(
                 "select code from spatial_layers where farm_id = ? order by z_order",
                 String.class, newFarmId);
-        assertEquals(java.util.List.of("farms", "blocks", "zones", "flora_water", "irrigation", "assets"), codes);
+        assertEquals(java.util.List.of("farms", "blocks", "zones", "flora_water", "terrain", "irrigation", "assets"), codes);
     }
 
     @Test
@@ -153,5 +156,29 @@ class GisSchemaTest {
         assertEquals(0, jdbc.queryForObject("select count(*) from hydraulic_nodes where farm_id = ?", Integer.class, FARM_BRAVO));
         assertTrue(jdbc.queryForObject("select count(*) from hydraulic_edges where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
         assertEquals(0, jdbc.queryForObject("select count(*) from hydraulic_edges where farm_id = ?", Integer.class, FARM_BRAVO));
+    }
+
+    @Test
+    void terrain_forbidsDeleteOnRunsAndStats() {
+        UUID runAlpha = UUID.fromString("9b000000-0000-0000-0000-000000000001");
+        UUID statAlpha = UUID.fromString("9c000000-0000-0000-0000-000000000001");
+        assertThrows(DataAccessException.class,
+                () -> jdbc.update("delete from spatial_processing_runs where id = ?", runAlpha));
+        assertThrows(DataAccessException.class,
+                () -> jdbc.update("delete from zone_terrain_stats where id = ?", statAlpha));
+    }
+
+    @Test
+    void terrain_rlsIsolatesBetweenFarms() {
+        jdbc.execute("grant select on terrain_datasets, spatial_processing_runs, zone_terrain_stats to authenticated");
+        jdbc.execute("set local role authenticated");
+        jdbc.execute("select set_config('request.jwt.claim.sub', '" + SUPERVISOR_ALPHA + "', true)");
+
+        assertTrue(jdbc.queryForObject("select count(*) from terrain_datasets where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
+        assertEquals(0, jdbc.queryForObject("select count(*) from terrain_datasets where farm_id = ?", Integer.class, FARM_BRAVO));
+        assertTrue(jdbc.queryForObject("select count(*) from spatial_processing_runs where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
+        assertEquals(0, jdbc.queryForObject("select count(*) from spatial_processing_runs where farm_id = ?", Integer.class, FARM_BRAVO));
+        assertTrue(jdbc.queryForObject("select count(*) from zone_terrain_stats where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
+        assertEquals(0, jdbc.queryForObject("select count(*) from zone_terrain_stats where farm_id = ?", Integer.class, FARM_BRAVO));
     }
 }

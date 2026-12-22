@@ -6,6 +6,7 @@ import { t, type Locale } from '../../i18n'
 import { atLeast } from '../../lib/roles'
 import type {
   Farm,
+  FarmTerrainSummary,
   FeatureVersion,
   FloraSpatialSummary,
   FloraZoneSpatial,
@@ -15,8 +16,11 @@ import type {
   MeasureResult,
   Role,
   SpatialLayer,
+  SpatialProcessingRun,
   SpatialSearchResult,
+  TerrainDataset,
   ZoneSummary,
+  ZoneTerrainStat,
 } from '../../types/api'
 import FeatureInspector from './FeatureInspector'
 import ImportWizardModal from './ImportWizardModal'
@@ -24,12 +28,14 @@ import IrrigationNetworkPanel from './IrrigationNetworkPanel'
 import MapLayerPanel from './MapLayerPanel'
 import MapSearchBar from './MapSearchBar'
 import MeasureDrawToolbar from './MeasureDrawToolbar'
+import TerrainIntelligencePanel from './TerrainIntelligencePanel'
 import {
   buildDraftFeatureCollection,
   buildDraftGeometry,
   buildFloraChoroplethGeoJson,
   buildHydraulicTraceGeoJson,
   buildMapStyle,
+  buildTerrainChoroplethGeoJson,
   layerStyleProps,
   parseCoordSearch,
   type BasemapId,
@@ -37,6 +43,7 @@ import {
   type FloraChoroplethMetric,
   type MapToolMode,
   type SelectedFeatureRef,
+  type TerrainChoroplethMetric,
 } from './mapGeometry'
 
 interface FarmMapViewProps {
@@ -52,6 +59,7 @@ const DEFAULT_CENTER: [number, number] = [107.606, -6.915]
 const HIGHLIGHT_SRC = 'bumi-highlight'
 const DRAFT_SRC = 'bumi-draft'
 const CHOROPLETH_SRC = 'bumi-flora-choropleth'
+const TERRAIN_SRC = 'bumi-terrain-choropleth'
 const TRACE_SRC = 'bumi-hydraulic-trace'
 
 function mapLayerIds(code: string) {
@@ -132,6 +140,14 @@ export default function FarmMapView({
   const [activeTrace, setActiveTrace] = useState<HydraulicTrace | null>(null)
   const [traceDirection, setTraceDirection] = useState<'both' | 'downstream' | 'upstream'>('both')
 
+  // Phase 4: Terrain Intelligence state
+  const [showTerrain, setShowTerrain] = useState(false)
+  const [terrainSummary, setTerrainSummary] = useState<FarmTerrainSummary | null>(null)
+  const [terrainDatasets, setTerrainDatasets] = useState<TerrainDataset[]>([])
+  const [terrainRuns, setTerrainRuns] = useState<SpatialProcessingRun[]>([])
+  const [terrainMetric, setTerrainMetric] = useState<TerrainChoroplethMetric>('none')
+  const [loadingTerrain, setLoadingTerrain] = useState(false)
+
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const tokenRef = useRef<string | null>(null)
@@ -192,6 +208,25 @@ export default function FarmMapView({
     }
   }, [])
 
+  const loadTerrain = useCallback(async (targetFarmId: string) => {
+    if (!targetFarmId) return
+    setLoadingTerrain(true)
+    try {
+      const [sum, ds, rns] = await Promise.all([
+        api.gisTerrainZones(targetFarmId),
+        api.gisTerrainDatasets(targetFarmId),
+        api.gisTerrainRuns(targetFarmId),
+      ])
+      setTerrainSummary(sum)
+      setTerrainDatasets(ds)
+      setTerrainRuns(rns)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoadingTerrain(false)
+    }
+  }, [])
+
   useEffect(() => {
     if (!farmId) return
     setSelected(null)
@@ -206,7 +241,8 @@ export default function FarmMapView({
     fittedFarmRef.current = null
     void loadFarmMeta(farmId)
     void loadHydraulics(farmId, floraDate)
-  }, [farmId, loadFarmMeta, loadHydraulics]) // eslint-disable-line react-hooks/exhaustive-deps
+    void loadTerrain(farmId)
+  }, [farmId, loadFarmMeta, loadHydraulics, loadTerrain]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!farmId) return
@@ -437,6 +473,26 @@ export default function FarmMapView({
       })
     }
 
+    if (!map.getSource(TERRAIN_SRC)) {
+      map.addSource(TERRAIN_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    }
+    if (!map.getLayer('bumi-terrain-fill')) {
+      map.addLayer({
+        id: 'bumi-terrain-fill',
+        type: 'fill',
+        source: TERRAIN_SRC,
+        paint: { 'fill-color': ['get', 'fillColor'], 'fill-opacity': 0.58 },
+      })
+    }
+    if (!map.getLayer('bumi-terrain-outline')) {
+      map.addLayer({
+        id: 'bumi-terrain-outline',
+        type: 'line',
+        source: TERRAIN_SRC,
+        paint: { 'line-color': '#374151', 'line-width': 1.25 },
+      })
+    }
+
     if (!map.getSource(TRACE_SRC)) {
       map.addSource(TRACE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     }
@@ -621,6 +677,22 @@ export default function FarmMapView({
     src.setData(buildFloraChoroplethGeoJson(floraSummary?.zones ?? [], choroplethMetric) as never)
   }, [floraSummary, choroplethMetric, mapReady, styleSeq])
 
+  // Sync Terrain choropleth GeoJSON overlay
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const src = map.getSource(TERRAIN_SRC) as GeoJSONSource | undefined
+    if (!src) return
+    src.setData(
+      buildTerrainChoroplethGeoJson(
+        terrainSummary?.zones ?? [],
+        terrainMetric,
+        terrainSummary?.elevationMinM,
+        terrainSummary?.elevationMaxM,
+      ) as never,
+    )
+  }, [terrainSummary, terrainMetric, mapReady, styleSeq])
+
   // Sync hydraulic trace highlight GeoJSON overlay
   useEffect(() => {
     const map = mapRef.current
@@ -640,11 +712,19 @@ export default function FarmMapView({
     if (farmId) {
       void loadFarmMeta(farmId)
       void loadHydraulics(farmId, floraDate)
+      void loadTerrain(farmId)
     }
     if (farmId && selected) {
       void api.gisFeatureHistory(farmId, selected.subjectType, selected.subjectId).then(setHistory).catch(() => {})
     }
-  }, [farmId, loadFarmMeta, loadHydraulics, floraDate, selected])
+  }, [farmId, loadFarmMeta, loadHydraulics, loadTerrain, floraDate, selected])
+
+  const handleFocusTerrainZone = (z: ZoneTerrainStat) => {
+    setSelected({ subjectType: 'zone', subjectId: z.zoneId, code: z.code, name: z.name })
+    if (z.centroidLon !== null && z.centroidLat !== null && mapRef.current) {
+      mapRef.current.flyTo({ center: [z.centroidLon, z.centroidLat], zoom: 17 })
+    }
+  }
 
   const handleTraceNode = async (nodeId: string) => {
     if (!farmId) return
@@ -836,6 +916,13 @@ export default function FarmMapView({
           >
             {t(locale, 'gis.hydraulics.toggle')}
           </button>
+          <button
+            type="button"
+            className={`map-chip${showTerrain ? ' on' : ''}`}
+            onClick={() => setShowTerrain((v) => !v)}
+          >
+            {t(locale, 'gis.terrain.toggle')}
+          </button>
         </div>
 
         <div className="map-toolbar-group">
@@ -939,8 +1026,27 @@ export default function FarmMapView({
           </div>
         </div>
 
-        {(mode !== 'inspect' || selected || showHydraulics) && (
+        {(mode !== 'inspect' || selected || showHydraulics || showTerrain) && (
           <aside className="map-drawer">
+            {showTerrain && (
+              <TerrainIntelligencePanel
+                locale={locale}
+                farmId={farmId}
+                canManage={canManage}
+                summary={terrainSummary}
+                datasets={terrainDatasets}
+                runs={terrainRuns}
+                metric={terrainMetric}
+                loading={loadingTerrain}
+                onClose={() => setShowTerrain(false)}
+                onChangeMetric={(m) => {
+                  setTerrainMetric(m)
+                  if (m !== 'none') setChoroplethMetric('none')
+                }}
+                onFocusZone={handleFocusTerrainZone}
+                onMutated={() => void loadTerrain(farmId)}
+              />
+            )}
             {showHydraulics && (
               <IrrigationNetworkPanel
                 locale={locale}
@@ -957,7 +1063,10 @@ export default function FarmMapView({
                 onChangeDirection={setTraceDirection}
                 onTraceNode={(id) => void handleTraceNode(id)}
                 onClearTrace={() => setActiveTrace(null)}
-                onChangeChoropleth={setChoroplethMetric}
+                onChangeChoropleth={(m) => {
+                  setChoroplethMetric(m)
+                  if (m !== 'none') setTerrainMetric('none')
+                }}
                 onChangeFloraDate={setFloraDate}
                 onFocusZone={handleFocusFloraZone}
                 onOpenFlora={onOpenZoneFlora}

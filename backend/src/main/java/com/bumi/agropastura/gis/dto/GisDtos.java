@@ -386,4 +386,125 @@ public final class GisDtos {
             List<UUID> coverageGapZoneIds,
             List<FloraZoneSpatialDto> zones
     ) {}
+
+    // ------------------------------------------------------------------ Phase 4: terrain & environmental intelligence
+
+    public static final String TERRAIN_DATASET_KIND_RE = "dem|elevation|slope|aspect|drainage|flow_accumulation";
+    public static final String TERRAIN_PROVIDER_RE =
+            "copernicus_glo30|srtm_30m|demnas_id|drone_photogrammetry|lidar|geotiff_upload|ascii_grid_upload|survey_points|other";
+    public static final String TERRAIN_FORMAT_RE = "geotiff|cog|ascii_grid|csv_grid|xyz_tiles|wms";
+    public static final String TERRAIN_STATUS_RE = "draft|active|superseded|archived";
+
+    public record TerrainDatasetDto(
+            UUID id,
+            UUID farmId,
+            String code,
+            String name,
+            String datasetKind,
+            String sourceProvider,
+            String format,
+            int sourceSrid,
+            String verticalDatum,
+            BigDecimal resolutionM,
+            BigDecimal minElevationM,
+            BigDecimal maxElevationM,
+            String sourceUri,
+            String tileUrlTemplate,
+            String status,
+            Map<String, Object> metadata,
+            OffsetDateTime createdAt
+    ) {}
+
+    public record TerrainDatasetCreateRequest(
+            @NotBlank @Size(max = 64) String code,
+            @NotBlank @Size(max = 200) String name,
+            @NotBlank @Pattern(regexp = TERRAIN_DATASET_KIND_RE) String datasetKind,
+            @NotBlank @Pattern(regexp = TERRAIN_PROVIDER_RE) String sourceProvider,
+            @NotBlank @Pattern(regexp = TERRAIN_FORMAT_RE) String format,
+            Integer sourceSrid,
+            @Size(max = 32) String verticalDatum,
+            @DecimalMin(value = "0", inclusive = false) BigDecimal resolutionM,
+            BigDecimal minElevationM,
+            BigDecimal maxElevationM,
+            @Size(max = 1000) String sourceUri,
+            @Size(max = 1000) String tileUrlTemplate,
+            @Pattern(regexp = TERRAIN_STATUS_RE) String status,
+            Map<String, Object> metadata
+    ) {}
+
+    public record SpatialProcessingRunDto(
+            UUID id,
+            UUID farmId,
+            String pipelineKey,
+            String pipelineVersion,
+            UUID sourceDatasetId,
+            String status,
+            int attemptCount,
+            int maxAttempts,
+            Map<String, Object> configJson,
+            Map<String, Object> resultSummary,
+            String errorDetail,
+            UUID requestedBy,
+            OffsetDateTime startedAt,
+            OffsetDateTime finishedAt,
+            OffsetDateTime createdAt
+    ) {}
+
+    public record TerrainRunCreateRequest(
+            @NotNull UUID datasetId,
+            Map<String, Object> configJson
+    ) {}
+
+    public record ZoneTerrainStatDto(
+            UUID id,
+            UUID farmId,
+            UUID runId,
+            UUID terrainDatasetId,
+            UUID zoneId,
+            String code,
+            String name,
+            UUID spatialFeatureVersionId,
+            boolean current,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat,
+            Map<String, Object> geometry,
+            BigDecimal elevationMinM,
+            BigDecimal elevationMaxM,
+            BigDecimal elevationMeanM,
+            BigDecimal elevationReliefM,
+            BigDecimal slopeMeanDeg,
+            BigDecimal slopeMaxDeg,
+            BigDecimal slopeMeanPct,
+            String slopeClass,
+            BigDecimal aspectMeanDeg,
+            String aspectCardinal,
+            BigDecimal twiMean,
+            BigDecimal twiMax,
+            BigDecimal flowAccumulationMax,
+            String drainageClass,
+            String runoffRiskClass,
+            int sampleCount,
+            String samplingMethod,
+            OffsetDateTime createdAt
+    ) {}
+
+    public record FarmTerrainSummaryDto(
+            UUID farmId,
+            UUID activeDatasetId,
+            String activeDatasetCode,
+            String activeTileUrlTemplate,
+            UUID activeRunId,
+            int totalZones,
+            int analyzedZones,
+            BigDecimal elevationMinM,
+            BigDecimal elevationMaxM,
+            BigDecimal elevationMeanM,
+            BigDecimal slopeMeanDeg,
+            Map<String, Long> slopeClassCounts,
+            Map<String, Long> drainageClassCounts,
+            Map<String, Long> runoffRiskCounts,
+            List<UUID> highRunoffZoneIds,
+            List<UUID> waterloggingProneZoneIds,
+            List<ZoneTerrainStatDto> zones
+    ) {}
 }

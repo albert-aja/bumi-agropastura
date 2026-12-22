@@ -5,6 +5,7 @@ import com.bumi.agropastura.gis.service.GisHydraulicsService;
 import com.bumi.agropastura.gis.service.GisImportExportService;
 import com.bumi.agropastura.gis.service.GisMvtService;
 import com.bumi.agropastura.gis.service.GisService;
+import com.bumi.agropastura.gis.service.GisTerrainService;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
 import jakarta.validation.Valid;
@@ -40,6 +41,7 @@ public class GisController {
     private final GisMvtService mvt;
     private final GisImportExportService importExport;
     private final GisHydraulicsService hydraulics;
+    private final GisTerrainService terrain;
 
     @GetMapping("/farms/{farmId}/gis/summary")
     public GisSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {
@@ -279,5 +281,72 @@ public class GisController {
                                                     @RequestParam(required = false) LocalDate date) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
         return hydraulics.floraWaterBalance(farmId, date);
+    }
+
+    // ---------------------------------------------------------------- Phase 4: terrain intelligence
+
+    @GetMapping("/farms/{farmId}/gis/terrain/datasets")
+    public List<TerrainDatasetDto> terrainDatasets(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return terrain.listDatasets(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/terrain/datasets")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TerrainDatasetDto createTerrainDataset(Authentication auth, @PathVariable UUID farmId,
+                                                  @Valid @RequestBody TerrainDatasetCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return terrain.createDataset(farmId, req, user);
+    }
+
+    @PostMapping(value = "/farms/{farmId}/gis/terrain/datasets/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public TerrainDatasetDto uploadTerrainDem(Authentication auth, @PathVariable UUID farmId,
+                                              @RequestPart("file") MultipartFile file,
+                                              @RequestParam String code,
+                                              @RequestParam String name,
+                                              @RequestParam(required = false) String sourceProvider,
+                                              @RequestParam(required = false) Integer sourceSrid) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return terrain.uploadDemDataset(farmId, file, code, name, sourceProvider, sourceSrid, user);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/terrain/runs")
+    public List<SpatialProcessingRunDto> terrainRuns(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return terrain.listRuns(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/terrain/runs")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public SpatialProcessingRunDto queueTerrainRun(Authentication auth, @PathVariable UUID farmId,
+                                                   @RequestHeader("Idempotency-Key") String idempotencyKey,
+                                                   @Valid @RequestBody TerrainRunCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return terrain.queueRun(farmId, idempotencyKey, req, user);
+    }
+
+    @PostMapping("/farms/{farmId}/gis/terrain/runs/{runId}/retry")
+    public SpatialProcessingRunDto retryTerrainRun(Authentication auth, @PathVariable UUID farmId,
+                                                   @PathVariable UUID runId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        return terrain.retryRun(farmId, runId);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/terrain/zones")
+    public FarmTerrainSummaryDto terrainZones(Authentication auth, @PathVariable UUID farmId,
+                                              @RequestParam(required = false) UUID runId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return terrain.farmTerrainSummary(farmId, runId);
+    }
+
+    @GetMapping("/farms/{farmId}/gis/terrain/zones/{zoneId}/history")
+    public List<ZoneTerrainStatDto> zoneTerrainHistory(Authentication auth, @PathVariable UUID farmId,
+                                                       @PathVariable UUID zoneId) {
+        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        return terrain.zoneTerrainHistory(farmId, zoneId);
     }
 }

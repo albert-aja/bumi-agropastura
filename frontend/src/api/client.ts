@@ -3,6 +3,7 @@ import type {
   Alert,
   Device,
   Farm,
+  FarmTerrainSummary,
   FeatureVersion,
   FeatureVersionCreateRequest,
   FloraSpatialSummary,
@@ -25,11 +26,16 @@ import type {
   SpatialAsset,
   SpatialAssetCreateRequest,
   SpatialLayer,
+  SpatialProcessingRun,
   SpatialSearchResult,
+  TerrainDataset,
+  TerrainDatasetCreateRequest,
+  TerrainRunCreateRequest,
   WaterSource,
   WaterSourceCreateRequest,
   ZoneAreaSyncResult,
   ZoneSummary,
+  ZoneTerrainStat,
 } from '../types/api'
 
 // Must point at the backend's /api/v1 (CORS allows http://localhost:5173 by default).
@@ -190,4 +196,36 @@ export const api = {
     if (date) q.set('date', date)
     return request<FloraSpatialSummary>(`/farms/${farmId}/gis/flora-water-balance?${q}`)
   },
+
+  // GIS Phase 4 — Terrain & Environmental Intelligence
+  gisTerrainDatasets: (farmId: string) => request<TerrainDataset[]>(`/farms/${farmId}/gis/terrain/datasets`),
+  gisCreateTerrainDataset: (farmId: string, body: TerrainDatasetCreateRequest) =>
+    post<TerrainDataset>(`/farms/${farmId}/gis/terrain/datasets`, body),
+  gisUploadTerrainDem: (
+    farmId: string,
+    file: File,
+    code: string,
+    name: string,
+    sourceProvider?: string,
+    sourceSrid?: number,
+  ) => {
+    const q = new URLSearchParams({ code, name })
+    if (sourceProvider) q.set('sourceProvider', sourceProvider)
+    if (sourceSrid !== undefined) q.set('sourceSrid', String(sourceSrid))
+    const form = new FormData()
+    form.append('file', file)
+    return postMultipart<TerrainDataset>(`/farms/${farmId}/gis/terrain/datasets/upload?${q}`, form)
+  },
+  gisTerrainRuns: (farmId: string) => request<SpatialProcessingRun[]>(`/farms/${farmId}/gis/terrain/runs`),
+  gisQueueTerrainRun: (farmId: string, idempotencyKey: string, body: TerrainRunCreateRequest) =>
+    post<SpatialProcessingRun>(`/farms/${farmId}/gis/terrain/runs`, body, { 'Idempotency-Key': idempotencyKey }),
+  gisRetryTerrainRun: (farmId: string, runId: string) =>
+    post<SpatialProcessingRun>(`/farms/${farmId}/gis/terrain/runs/${runId}/retry`),
+  gisTerrainZones: (farmId: string, runId?: string) => {
+    const q = new URLSearchParams()
+    if (runId) q.set('runId', runId)
+    return request<FarmTerrainSummary>(`/farms/${farmId}/gis/terrain/zones?${q}`)
+  },
+  gisZoneTerrainHistory: (farmId: string, zoneId: string) =>
+    request<ZoneTerrainStat[]>(`/farms/${farmId}/gis/terrain/zones/${zoneId}/history`),
 }

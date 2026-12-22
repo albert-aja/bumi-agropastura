@@ -493,3 +493,118 @@ export interface HydraulicEdgeCreateRequest {
   status?: string
   metadata?: Json
 }
+
+// ------------------------------------------------------------------ GIS Phase 4 (Terrain & Environmental Intelligence)
+
+export interface TerrainDataset {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  datasetKind: string
+  sourceProvider: string
+  format: string
+  sourceSrid: number
+  verticalDatum: string
+  resolutionM: number | null
+  minElevationM: number | null
+  maxElevationM: number | null
+  sourceUri: string | null
+  tileUrlTemplate: string | null
+  status: string
+  metadata: Json
+  createdAt: string
+}
+
+export interface SpatialProcessingRun {
+  id: string
+  farmId: string
+  pipelineKey: string
+  pipelineVersion: string
+  sourceDatasetId: string | null
+  status: string
+  attemptCount: number
+  maxAttempts: number
+  configJson: Json
+  resultSummary: Json
+  errorDetail: string | null
+  requestedBy: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  createdAt: string
+}
+
+export interface ZoneTerrainStat {
+  id: string
+  farmId: string
+  runId: string
+  terrainDatasetId: string
+  zoneId: string
+  code: string | null
+  name: string | null
+  spatialFeatureVersionId: string | null
+  current: boolean
+  centroidLon: number | null
+  centroidLat: number | null
+  geometry: Json | null
+  elevationMinM: number | null
+  elevationMaxM: number | null
+  elevationMeanM: number | null
+  elevationReliefM: number | null
+  slopeMeanDeg: number | null
+  slopeMaxDeg: number | null
+  slopeMeanPct: number | null
+  slopeClass: string | null
+  aspectMeanDeg: number | null
+  aspectCardinal: string | null
+  twiMean: number | null
+  twiMax: number | null
+  flowAccumulationMax: number | null
+  drainageClass: string | null
+  runoffRiskClass: string | null
+  sampleCount: number
+  samplingMethod: string
+  createdAt: string
+}
+
+export interface FarmTerrainSummary {
+  farmId: string
+  activeDatasetId: string | null
+  activeDatasetCode: string | null
+  activeTileUrlTemplate: string | null
+  activeRunId: string | null
+  totalZones: number
+  analyzedZones: number
+  elevationMinM: number | null
+  elevationMaxM: number | null
+  elevationMeanM: number | null
+  slopeMeanDeg: number | null
+  slopeClassCounts: Record<string, number>
+  drainageClassCounts: Record<string, number>
+  runoffRiskCounts: Record<string, number>
+  highRunoffZoneIds: string[]
+  waterloggingProneZoneIds: string[]
+  zones: ZoneTerrainStat[]
+}
+
+export interface TerrainDatasetCreateRequest {
+  code: string
+  name: string
+  datasetKind: string
+  sourceProvider: string
+  format: string
+  sourceSrid?: number
+  verticalDatum?: string
+  resolutionM?: number | null
+  minElevationM?: number | null
+  maxElevationM?: number | null
+  sourceUri?: string | null
+  tileUrlTemplate?: string | null
+  status?: string
+  metadata?: Json
+}
+
+export interface TerrainRunCreateRequest {
+  datasetId: string
+  configJson?: Json
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FloraZoneSpatial, HydraulicNetwork, HydraulicTrace, SpatialLayer } from '../../types/api'
+import type { FloraZoneSpatial, HydraulicNetwork, HydraulicTrace, SpatialLayer, ZoneTerrainStat } from '../../types/api'
 import {
   NO_DATA_COLOR,
   buildDraftFeatureCollection,
@@ -7,6 +7,7 @@ import {
   buildFloraChoroplethGeoJson,
   buildHydraulicTraceGeoJson,
   buildMapStyle,
+  buildTerrainChoroplethGeoJson,
   estimateAreaM2,
   estimateDistanceM,
   floraColorForZone,
@@ -14,6 +15,7 @@ import {
   formatDistance,
   layerStyleProps,
   parseCoordSearch,
+  terrainColorForZone,
 } from './mapGeometry'
 
 describe('mapGeometry', () => {
@@ -143,5 +145,25 @@ describe('mapGeometry', () => {
     expect(traceFc.features.some((f) => f.properties.kind === 'trace_edge')).toBe(true)
     expect(traceFc.features.some((f) => f.properties.kind === 'root_node')).toBe(true)
     expect(traceFc.features.some((f) => f.properties.kind === 'reached_zone')).toBe(true)
+  })
+
+  it('builds Terrain choropleth colors and handles null stats safely', () => {
+    const stat: ZoneTerrainStat = {
+      id: 'st1', farmId: 'f1', runId: 'r1', terrainDatasetId: 'd1', zoneId: 'z1',
+      code: 'Z-1', name: 'Zone 1', spatialFeatureVersionId: 'fv1', current: true,
+      centroidLon: 107.6, centroidLat: -6.9,
+      geometry: { type: 'Polygon', coordinates: [[[107.6, -6.9], [107.61, -6.9], [107.61, -6.91], [107.6, -6.9]]] },
+      elevationMinM: 760, elevationMaxM: 780, elevationMeanM: 775, elevationReliefM: 20,
+      slopeMeanDeg: 6.0, slopeMaxDeg: 8.0, slopeMeanPct: 10.5, slopeClass: 'moderate',
+      aspectMeanDeg: 135, aspectCardinal: 'SE', twiMean: 10.5, twiMax: 11.2, flowAccumulationMax: 5000,
+      drainageClass: 'waterlogging_prone', runoffRiskClass: 'high', sampleCount: 3, samplingMethod: 'zonal_cells',
+      createdAt: '2026-01-02T00:00:00Z',
+    }
+    expect(terrainColorForZone(stat, 'slope', 760, 780)).toBe('#fbc02d')
+    expect(terrainColorForZone(stat, 'drainage', 760, 780)).toBe('#1565c0')
+    expect(terrainColorForZone(stat, 'runoff_risk', 760, 780)).toBe('#f57c00')
+    expect(terrainColorForZone({ ...stat, elevationMeanM: null }, 'elevation', 760, 780)).toBe(NO_DATA_COLOR)
+    expect(buildTerrainChoroplethGeoJson([stat], 'elevation', 760, 780).features).toHaveLength(1)
+    expect(buildTerrainChoroplethGeoJson([stat], 'none', 760, 780).features).toHaveLength(0)
   })
 })

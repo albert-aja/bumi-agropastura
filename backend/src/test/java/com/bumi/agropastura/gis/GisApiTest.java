@@ -3,6 +3,7 @@ package com.bumi.agropastura.gis;
 import com.bumi.agropastura.gis.format.ExportFeatureRow;
 import com.bumi.agropastura.gis.format.GeoPackageCodec;
 import com.bumi.agropastura.gis.format.KmlCodec;
+import com.bumi.agropastura.gis.service.GisTerrainService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Full MockMvc + PostGIS integration tests for GIS Phase 1A endpoints, tenancy, MVT, import/export, and Flora provenance. */
-@SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
+@SpringBootTest(properties = {
+        "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
+        "bumi.gis.terrain-worker-enabled=false"
+})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional
@@ -62,6 +66,7 @@ class GisApiTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
+    @Autowired GisTerrainService terrainService;
 
     private static RequestPostProcessor as(UUID user) {
         return jwt().jwt(j -> j.subject(user.toString()).audience(List.of("authenticated")));
@@ -73,7 +78,7 @@ class GisApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.utmSrid").value(32748))
                 .andExpect(jsonPath("$.featureCounts.zone").value(3))
-                .andExpect(jsonPath("$.layerCount").value(6));
+                .andExpect(jsonPath("$.layerCount").value(7));
 
         mvc.perform(get("/api/v1/farms/{f}/gis/summary", FARM_BRAVO).with(as(MANAGER)))
                 .andExpect(status().isOk())
@@ -688,5 +693,87 @@ class GisApiTest {
         double latRad = Math.toRadians(lat);
         int y = (int) Math.floor((1.0 - Math.log(Math.tan(latRad) + 1.0 / Math.cos(latRad)) / Math.PI) / 2.0 * n);
         return new int[]{z, x, y};
+    }
+
+    @Test
+    void phase4TerrainIntelligence_endToEnd() throws Exception {
+        // RBAC & tenant isolation
+        mvc.perform(get("/api/v1/farms/{f}/gis/terrain/datasets", FARM_BRAVO)
+                        .with(as(SUPERVISOR_ALPHA)))
+                .andExpect(status().isForbidden());
+
+        String asc = """
+                ncols         4
+                nrows         4
+                xllcorner     107.6048
+                yllcorner     -6.9162
+                cellsize      0.0008
+                NODATA_value  -9999
+                785 782 779 776
+                781 778 775 772
+                777 774 771 768
+                773 770 767 764
+                """;
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "alpha_dem.asc", "text/plain", asc.getBytes(StandardCharsets.UTF_8));
+
+        // Operator cannot upload DEM
+        mvc.perform(multipart("/api/v1/farms/{f}/gis/terrain/datasets/upload", FARM_ALPHA)
+                        .file(file)
+                        .param("code", "DEM-IT-1")
+                        .param("name", "IT Test DEM")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isForbidden());
+
+        // Manager uploads DEM
+        MvcResult dsRes = mvc.perform(multipart("/api/v1/farms/{f}/gis/terrain/datasets/upload", FARM_ALPHA)
+                        .file(file)
+                        .param("code", "DEM-IT-1")
+                        .param("name", "IT Test DEM")
+                        .param("sourceProvider", "copernicus_glo30")
+                        .with(as(MANAGER)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("DEM-IT-1"))
+                .andExpect(jsonPath("$.minElevationM").value(764.0))
+                .andExpect(jsonPath("$.maxElevationM").value(785.0))
+                .andReturn();
+        String dsId = json.readTree(dsRes.getResponse().getContentAsString()).get("id").asText();
+
+        // Queue async run (202 Accepted, idempotent)
+        String idemKey = "terrain-it-" + UUID.randomUUID();
+        MvcResult q1 = mvc.perform(post("/api/v1/farms/{f}/gis/terrain/runs", FARM_ALPHA)
+                        .header("Idempotency-Key", idemKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"datasetId\":\"%s\"}".formatted(dsId))
+                        .with(as(MANAGER)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("queued"))
+                .andReturn();
+        String runId = json.readTree(q1.getResponse().getContentAsString()).get("id").asText();
+
+        // Replay returns same run id
+        mvc.perform(post("/api/v1/farms/{f}/gis/terrain/runs", FARM_ALPHA)
+                        .header("Idempotency-Key", idemKey)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"datasetId\":\"%s\"}".formatted(dsId))
+                        .with(as(MANAGER)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.id").value(runId));
+
+        // Execute worker step and verify derived zonal terrain stats + history
+        var done = terrainService.executeRun(FARM_ALPHA, UUID.fromString(runId));
+        assertEquals("completed", done.status());
+
+        mvc.perform(get("/api/v1/farms/{f}/gis/terrain/zones", FARM_ALPHA)
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalZones").value(3))
+                .andExpect(jsonPath("$.analyzedZones").value(3))
+                .andExpect(jsonPath("$.activeDatasetCode").value("DEM-IT-1"));
+
+        mvc.perform(get("/api/v1/farms/{f}/gis/terrain/zones/{z}/history", FARM_ALPHA, ZONE_CORN_01)
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
     }
 }

@@ -686,4 +686,70 @@ public class SpatialQueryDao {
             BigDecimal actualIrrigationMm,
             BigDecimal effectiveIrrigationMm
     ) {}
+
+    // ------------------------------------------------------------------ Phase 4: terrain intelligence
+
+    public void updateTerrainDatasetBbox(UUID datasetId, double minLon, double minLat, double maxLon, double maxLat) {
+        jdbc.update("""
+                update terrain_datasets
+                   set bbox_geom = ST_MakeEnvelope(?, ?, ?, ?, 4326)
+                 where id = ?
+                """, minLon, minLat, maxLon, maxLat, datasetId);
+    }
+
+    public List<ZoneTerrainGeometry> queryZoneGeometriesForTerrain(UUID farmId) {
+        return jdbc.query("""
+                select z.id, z.code, z.name, sfv.id as sfv_id,
+                       ST_AsText(sfv.geom) as wkt, sfv.centroid_lon, sfv.centroid_lat
+                  from zones z
+                  join spatial_feature_versions sfv
+                    on sfv.farm_id = z.farm_id and sfv.subject_type = 'zone'
+                   and sfv.subject_id = z.id and sfv.is_current = true
+                 where z.farm_id = ?
+                 order by z.code
+                """, (rs, i) -> new ZoneTerrainGeometry(
+                rs.getObject("id", UUID.class),
+                rs.getString("code"),
+                rs.getString("name"),
+                rs.getObject("sfv_id", UUID.class),
+                rs.getString("wkt"),
+                rs.getBigDecimal("centroid_lon"),
+                rs.getBigDecimal("centroid_lat")
+        ), farmId);
+    }
+
+    public void demoteCurrentZoneTerrainStat(UUID farmId, UUID zoneId) {
+        jdbc.update("""
+                update zone_terrain_stats
+                   set is_current = false
+                 where farm_id = ? and zone_id = ? and is_current = true
+                """, farmId, zoneId);
+    }
+
+    public Optional<ClaimedRun> claimNextQueuedTerrainRun() {
+        return jdbc.query("""
+                select id, farm_id
+                  from spatial_processing_runs
+                 where pipeline_key = 'terrain_zonal_v1'
+                   and status = 'queued'
+                   and attempt_count < max_attempts
+                 order by created_at asc
+                 for update skip locked
+                 limit 1
+                """, rs -> rs.next()
+                ? Optional.of(new ClaimedRun(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)))
+                : Optional.empty());
+    }
+
+    public record ZoneTerrainGeometry(
+            UUID zoneId,
+            String code,
+            String name,
+            UUID featureVersionId,
+            String wkt,
+            BigDecimal centroidLon,
+            BigDecimal centroidLat
+    ) {}
+
+    public record ClaimedRun(UUID runId, UUID farmId) {}
 }
