@@ -13,6 +13,7 @@ import com.bumi.agropastura.platform.ModuleDescriptor;
 import com.bumi.agropastura.simulator.ScenarioLoader;
 import com.bumi.agropastura.simulator.SimReading;
 import com.bumi.agropastura.simulator.Simulation;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -93,6 +94,11 @@ class AggregationTest {
         Organization org = new Organization(); org.setName("T"); orgs.insert(org);
         farm = new Farm(); farm.setOrganizationId(org.getId()); farm.setCode("F"); farm.setName("F");
         farm.setTimezone("Asia/Jakarta"); farms.insert(farm);
+    }
+
+    @AfterEach
+    void defaultSlice() {
+        aggregation.lateSliceForTest(AggregationService.LATE_SLICE);
     }
 
     private UUID soilProbe(String serial) {
@@ -662,21 +668,96 @@ class AggregationTest {
         // every row written is a first revision of a period inside the one chunk: no late recompute happened
         assertEquals(written, jdbc.queryForObject("select count(*) from telemetry_features", Integer.class)
                 - featuresBefore);
-        assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where revision > 1",
-                Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? "
+                + "and revision > 1", Integer.class, zoneA));
         assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? and "
                 + "period_end > ?", Integer.class, zoneA, ts(hourEnd)));
         assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
     }
 
+    static final Instant LATE_BASE = Instant.parse("2026-03-01T17:06:00Z");
+
+    private int soilFeatures(String periodType) {
+        return jdbc.queryForObject("""
+                select count(*) from telemetry_features where subject_id = ? and channel = 'soil_moisture_mm'
+                and period_type = ? and is_current""", Integer.class, zoneA, periodType);
+    }
+
+    /** 30 local days (720 hours) before DAY_END, one late reading per hour, received one minute apart from LATE_BASE. */
+    private Instant lateMonth(String serial) {
+        Instant from = DAY_END.minus(Duration.ofDays(30));
+        UUID dev = soilProbe(serial);
+        attach(dev, zoneA, from, null);
+        for (int i = 0; i < 720; i++) {
+            reading(dev, "soil_moisture_mm", from.plus(Duration.ofHours(i)), 100.0, LATE_BASE.plus(Duration.ofMinutes(i)));
+        }
+        return LATE_BASE.plus(Duration.ofMinutes(719));   // M
+    }
+
     /**
-     * More late targets than one batch and a zero budget: one batch is recomputed, the watermark stays (the next run
-     * rescans; recomputes are idempotent). A run with budget finishes them all and advances it.
+     * The upgrade path: last_hour_end set, last_received_at null, all history to scan. A tiny budget makes partial
+     * progress and commits the watermark at a slice boundary (never past unprocessed readings); repeated runs
+     * converge to every target done and the watermark at M.
      */
     @Test
-    void lateData_budgetExhausted_keepsWatermark() {
-        Instant from = DAY_END.minus(Duration.ofDays(30));   // 30 local days, 720 hours: > one batch of targets
-        UUID dev = soilProbe("AGG-LATE-BUDGET");
+    void lateData_nullWatermark_withAggregatedHistory_advancesBySlices_andConverges() {
+        Instant m = lateMonth("AGG-LATE-NULLW");
+        jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = null where id = 1", ts(DAY_END));
+        aggregation.lateSliceForTest(100);
+
+        aggregation.runOnce(NOW, Duration.ZERO);   // one slice: readings 0..99
+
+        Instant w = instantOf(state().get("last_received_at"));
+        assertNotNull(w);
+        // next start = w - OVERLAP = received_at of reading 99: readings 0..99 are done for good
+        assertEquals(LATE_BASE.plus(Duration.ofMinutes(99)), w.minus(AggregationService.OVERLAP));
+        assertFalse(w.minus(AggregationService.OVERLAP).isAfter(m.minus(AggregationService.OVERLAP)));
+        assertEquals(100, soilFeatures("hour"));
+
+        for (int run = 0; run < 20 && !m.equals(instantOf(state().get("last_received_at"))); run++) {
+            aggregation.runOnce(NOW, Duration.ZERO);
+        }
+        assertEquals(m, instantOf(state().get("last_received_at")));
+        assertEquals(720, soilFeatures("hour"));
+        assertEquals(30, soilFeatures("day"));
+    }
+
+    /**
+     * Late work larger than one run's budget converges over several runs, and no run redoes a completed slice: each
+     * run reads only readings no earlier run completed.
+     */
+    @Test
+    void lateData_largerThanOneRunsBudget_convergesWithoutRedoingSlices() {
+        Instant m = lateMonth("AGG-LATE-LIVE");
+        jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
+                ts(DAY_END), ts(RECEIVED));
+        aggregation.lateSliceForTest(100);
+        long scanned = aggregation.lateReadingsScanned();
+
+        int runs = 0;
+        while (!m.equals(instantOf(state().get("last_received_at"))) && runs < 20) {
+            int before = soilFeatures("hour");
+            aggregation.runOnce(NOW, Duration.ZERO);
+            runs++;
+            assertTrue(soilFeatures("hour") > before, "run " + runs + " made progress");
+        }
+
+        assertEquals(8, runs);   // slices end at readings 99, 199, ..., 699; run 8 reads 700..719
+        assertEquals(720, aggregation.lateReadingsScanned() - scanned);
+        assertEquals(720, soilFeatures("hour"));
+        assertEquals(30, soilFeatures("day"));
+    }
+
+    /**
+     * One ingest batch (a single received_at) larger than a slice is never split: the slice extends to the whole tie
+     * group, so even a zero budget finishes it in one run (a split group would restart from scratch every run). The
+     * walk is done, but a slice boundary passed M first, so the watermark ends at M + OVERLAP: the next run starts at M
+     * and reads nothing.
+     */
+    @Test
+    void lateData_ingestBatchLargerThanASlice_isNeverSplit() {
+        Instant from = DAY_END.minus(Duration.ofDays(30));
+        UUID dev = soilProbe("AGG-LATE-TIE");
         attach(dev, zoneA, from, null);
         jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
                 ts(DAY_END), ts(RECEIVED));   // caught up at NOW, nothing aggregated yet for zoneA
@@ -684,21 +765,92 @@ class AggregationTest {
         for (Instant t = from; t.isBefore(DAY_END); t = t.plusSeconds(3600)) {
             reading(dev, "soil_moisture_mm", t, 100.0, lateReceived);
         }
-        String hours = "select count(*) from telemetry_features where subject_id = ? and channel = 'soil_moisture_mm' "
-                + "and period_type = 'hour' and is_current";
+        aggregation.lateSliceForTest(100);
+        long scanned = aggregation.lateReadingsScanned();
 
         aggregation.runOnce(NOW, Duration.ZERO);
 
-        assertEquals(RECEIVED, instantOf(state().get("last_received_at")));
-        int partial = jdbc.queryForObject(hours, Integer.class, zoneA);
-        assertTrue(partial > 0 && partial < 720, "one batch only, got " + partial);
-
+        assertEquals(720, aggregation.lateReadingsScanned() - scanned);
+        assertEquals(720, soilFeatures("hour"));
+        assertEquals(30, soilFeatures("day"));
+        assertEquals(lateReceived.plus(AggregationService.OVERLAP), instantOf(state().get("last_received_at")));
+        scanned = aggregation.lateReadingsScanned();
         aggregation.runOnce(NOW);
+        assertEquals(scanned, aggregation.lateReadingsScanned());
+    }
 
-        assertEquals(lateReceived, instantOf(state().get("last_received_at")));
-        assertEquals(720, jdbc.queryForObject(hours, Integer.class, zoneA));
-        assertEquals(30, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? "
-                + "and channel = 'soil_moisture_mm' and period_type = 'day' and is_current", Integer.class, zoneA));
+    /** Late readings for periods after last_hour_end are left to the chunks (which read all raw readings). */
+    @Test
+    void lateReadings_afterLastHourEnd_areLeftToChunks() {
+        UUID dev = soilProbe("AGG-LATE-AFTER");
+        attach(dev, zoneA, DAY_START, null);
+        Instant lastHourEnd = DAY_START.plus(Duration.ofHours(12));
+        jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
+                ts(lastHourEnd), ts(RECEIVED));
+        Instant late = Instant.parse("2026-03-01T17:08:00Z");
+        reading(dev, "soil_moisture_mm", DAY_START.plus(Duration.ofHours(2)), 100.0, late);
+        reading(dev, "soil_moisture_mm", DAY_START.plus(Duration.ofHours(14)), 100.0, late);
+
+        aggregation.lateData(NOW, System.nanoTime() + Duration.ofMinutes(1).toNanos(), new int[1]);
+
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_START.plus(Duration.ofHours(2))));
+        assertNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_START.plus(Duration.ofHours(14))));
+        assertNull(feature(zoneA, "soil_moisture_mm", "day", DAY_START));   // ends after last_hour_end
+        assertEquals(late, instantOf(state().get("last_received_at")));
+        assertEquals(lastHourEnd, instantOf(state().get("last_hour_end")));
+    }
+
+    /**
+     * Late slice 1 commits; slice 2 hits a broken config (local 2026-02-25) and fails. The run does not throw: slice 1's
+     * features and watermark stay committed and the chunks still advance last_hour_end. Committed fixtures are cleaned
+     * up as in {@link #scheduledPath_failedPass_isAtomic()}.
+     */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void lateSliceFailure_keepsEarlierSlices_andChunksStillRun() {
+        UUID dev = soilProbe("AGG-LATE-POISON");
+        attach(dev, zoneA, Instant.parse("2026-02-24T17:00:00Z"), null);   // local 2026-02-25 00:00
+        String good = jdbc.queryForObject("""
+                select config::text from calc_config_versions where module = 'telemetry_aggregation'
+                order by effective_from desc, version desc limit 1""", String.class);
+        UUID broken = jdbc.queryForObject("""
+                insert into calc_config_versions (module, version, config, notes, effective_from)
+                values ('telemetry_aggregation', 9004, '{}'::jsonb, 'AggregationTest: broken late slice', '2026-02-25')
+                returning id""", UUID.class);
+        UUID fixed = jdbc.queryForObject("""
+                insert into calc_config_versions (module, version, config, notes, effective_from)
+                values ('telemetry_aggregation', 9005, ?::jsonb, 'AggregationTest: good again', '2026-02-26')
+                returning id""", UUID.class, good);
+        Instant okHour = Instant.parse("2026-02-26T03:00:00Z"), badHour = Instant.parse("2026-02-25T03:00:00Z");
+        Instant r1 = Instant.parse("2026-02-28T10:00:00Z");
+        reading(dev, "soil_moisture_mm", okHour, 100.0, r1);                         // slice 1
+        reading(dev, "soil_moisture_mm", badHour, 100.0, r1.plusSeconds(60));       // slice 2: broken config
+        jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
+                ts(Instant.parse("2026-02-28T00:00:00Z")), ts(Instant.parse("2026-02-28T09:00:00Z")));
+        aggregation.lateSliceForTest(1);
+        try {
+            Instant now = Instant.parse("2026-02-28T12:00:00Z");
+            assertDoesNotThrow(() -> aggregation.runOnce(now));
+
+            Map<String, Object> st = state();
+            assertEquals(now, instantOf(st.get("last_hour_end")));   // chunks ran
+            assertEquals(r1.plus(AggregationService.OVERLAP), instantOf(st.get("last_received_at")));
+            assertEquals(1, feature(zoneA, "soil_moisture_mm", "hour", okHour).get("sample_count"));   // slice 1 kept
+            assertNull(feature(zoneA, "soil_moisture_mm", "hour", badHour));
+        } finally {
+            new TransactionTemplate(txm).executeWithoutResult(s -> {
+                jdbc.execute("set local session_replication_role = replica");
+                jdbc.update("delete from calc_jobs where subject_id = ?", zoneA);
+                jdbc.update("delete from telemetry_features where subject_id = ?", zoneA);
+                jdbc.update("delete from telemetry_readings where device_id = ?", dev);
+                jdbc.update("delete from calc_config_versions where id in (?, ?)", broken, fixed);
+                jdbc.update("delete from device_attachments where device_id = ?", dev);
+                jdbc.update("delete from devices where id = ?", dev);
+                jdbc.update("delete from farms where id = ?", farm.getId());
+                jdbc.update("delete from organizations where id = ?", farm.getOrganizationId());
+                jdbc.update("update aggregation_state set last_received_at = null, last_hour_end = null where id = 1");
+            });
+        }
     }
 
     /**

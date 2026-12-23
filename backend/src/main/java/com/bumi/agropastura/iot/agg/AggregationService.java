@@ -45,13 +45,31 @@ import java.util.*;
  * never written; they are picked up by (a)/(c) once closed.
  *
  * <p>(b) Late data runs first in every run, also while catching up, so a period closed before its readings arrived is
- * fixed on the next run, not only once catch-up reaches the current hour. It reads M = max(received_at) once and takes
- * readings with received_at in ({@code last_received_at} - {@link #OVERLAP}, M] (no lower bound when the watermark is
- * null), keeping only periods that end at or before {@code last_hour_end} (later periods are built by the chunks from
- * all raw readings; with {@code last_hour_end} null there is nothing to recompute). The targets are recomputed in
- * batches of at most {@link #LATE_BATCH} subject-periods, one transaction each. {@code last_received_at} advances to M
- * (never backwards) only after every target is done; when the time budget runs out first it stays, and the next run
- * rescans (recomputes are idempotent).
+ * fixed on the next run, not only once catch-up reaches the current hour. It reads M = max(received_at) once and walks
+ * the readings with received_at in ({@code last_received_at} - {@link #OVERLAP}, M] (no lower bound when the
+ * watermark is null) in keyset order (received_at, id), in slices of at most {@link #LATE_SLICE} readings. Each slice
+ * is one transaction: it takes the watermark row lock, reads {@code last_hour_end}, recomputes the hours and farm-local
+ * days touched by the slice's readings (attributed to the attachment valid at the reading's ts) that end at or before
+ * {@code last_hour_end} (later periods are built by the chunks from all raw readings; with {@code last_hour_end} null
+ * there is nothing to recompute), and advances the watermark. Memory is bounded to one slice; the time budget is
+ * checked between slices (at least one slice runs).
+ *
+ * <p>Watermark invariant: every reading with received_at &lt;= {@code last_received_at - OVERLAP}, including readings
+ * still to be committed, has been aggregated (so each run starts at {@code last_received_at - OVERLAP}). Ingest
+ * transactions time out after 30 s and received_at is the transaction start, so a reading not yet visible when M was
+ * read (at database time T) has received_at &gt; T - 30 s &gt; T - OVERLAP. Hence:
+ * <ul>
+ *   <li>a slice takes up to {@link #LATE_SLICE} readings and then the rest of the last reading's received_at tie
+ *       group (one ingest transaction, bounded by the ingest body limit), so all readings with received_at &lt;= b,
+ *       its last received_at, are done. When b &lt;= T - OVERLAP the slice's transaction sets the watermark to
+ *       b + OVERLAP, and the next run starts exactly after b. Completed slices are never redone, and at least one
+ *       slice runs per run, so a backlog larger than one run's budget converges over runs. Bounding by T rather than M
+ *       keeps this true for a burst ingested within two minutes, e.g. a backfill;</li>
+ *   <li>when the walk reaches M the watermark becomes M, as before (the 2-minute rescan below M covers readings
+ *       committing late); if a slice boundary already moved it past M, it becomes min(M, T - OVERLAP) + OVERLAP.</li>
+ * </ul>
+ * The watermark never moves backwards ({@code greatest}). A run whose budget runs out keeps the last committed slice's
+ * value. A failing slice is logged, keeps the earlier slices committed, and does not stop the chunks.
  *
  * <p>Catch-up is chunked: one chunk covers at most {@link #MAX_CHUNK} past {@code last_hour_end} and commits in its own
  * transaction, advancing {@code last_hour_end}. {@link #runOnce(Instant)} loops chunks until caught up or
@@ -77,10 +95,10 @@ public class AggregationService {
     /** Largest span of hours (past last_hour_end, and of requested re-aggregation) handled in one transaction. */
     static final Duration MAX_CHUNK = Duration.ofHours(72);
     /**
-     * Most late-data targets (one subject and one hour or local day, all channels) recomputed in one transaction:
-     * roughly the cost of a 72 h chunk for a handful of subjects.
+     * Most readings per late-data slice (one transaction). A slice touches at most two targets (hour, local day) per
+     * reading and attachment: sparse readings stay near a 72 h chunk's work, dense ones touch few periods.
      */
-    static final int LATE_BATCH = 500;
+    static final int LATE_SLICE = 1000;
 
     private final JdbcTemplate jdbc;
     private final TelemetryFeatureMapper features;
@@ -92,6 +110,9 @@ public class AggregationService {
     private final TransactionTemplate tx;
     private final boolean enabled;
     private final Duration timeBudget;
+    private int lateSlice = LATE_SLICE;
+    /** Readings read by late-data slices since startup (tests assert that completed slices are not redone). */
+    private final java.util.concurrent.atomic.AtomicLong lateScanned = new java.util.concurrent.atomic.AtomicLong();
 
     public AggregationService(JdbcTemplate jdbc, TelemetryFeatureMapper features, DeviceTypeVersionMapper typeVersions,
                               ModuleRegistry registry, JobQueue queue, ConfigResolver configs, Clock clock,
@@ -129,22 +150,39 @@ public class AggregationService {
         return runOnce(clock.instant());
     }
 
+    /** Tests only: a small slice exercises multi-slice late data without thousands of readings. */
+    void lateSliceForTest(int readings) {
+        this.lateSlice = readings;
+    }
+
+    long lateReadingsScanned() {
+        return lateScanned.get();
+    }
+
     /** Chunks until caught up (and no requests remain) or the configured time budget is spent. */
     public int runOnce(Instant now) {
         return runOnce(now, timeBudget);
     }
 
     /**
-     * Runs the late-data pass (b), then chunks, each batch and chunk in its own transaction (the watermark row lock,
+     * Runs the late-data pass (b), then chunks, each slice and chunk in its own transaction (the watermark row lock,
      * every demote + insert, enqueued jobs and the watermark update commit together or not at all), until caught up
-     * or {@code budget} is spent; at least one late batch (when there are targets) and one chunk always run. A failing
-     * batch or chunk throws; those before it stay committed.
+     * or {@code budget} is spent; at least one late slice (when there are late readings) and one chunk always run. A
+     * failing late slice is logged and does not stop the chunks; a failing chunk throws. Earlier slices and chunks stay
+     * committed.
      *
      * @return number of feature rows written
      */
     public int runOnce(Instant now, Duration budget) {
         long deadline = System.nanoTime() + budget.toNanos();
-        int written = lateData(now, deadline);
+        int[] late = {0};
+        try {
+            lateData(now, deadline, late);
+        } catch (RuntimeException e) {
+            log.error("aggregation: late-data slice failed; watermark kept at the last committed slice, "
+                    + "running chunks anyway", e);
+        }
+        int written = late[0];
         while (true) {
             Chunk c = tx.execute(status -> pass(now));
             if (c == null) return written;
@@ -279,62 +317,126 @@ public class AggregationService {
     }
 
     /**
-     * (b) Recomputes the already aggregated hours and local days (ending at or before {@code last_hour_end}) touched by
-     * readings received after the watermark minus {@link #OVERLAP}, in batches of {@link #LATE_BATCH} targets, one
-     * transaction each; then advances {@code last_received_at} to M. received_at defaults to the ingest transaction's
-     * start, so a batch committing after a run can carry a received_at below that run's M; ingest transactions time
-     * out after 30 s, and the overlap rescans that window. Rescans are harmless: unchanged features write nothing and
-     * enqueue nothing. M is read once and bounds the scan.
+     * (b) Walks readings received in (watermark - {@link #OVERLAP}, M] in slices of {@link #lateSlice} readings, one
+     * transaction each, recomputing the already aggregated periods they touch and advancing the watermark (see the
+     * class comment for the invariant). Rescans are harmless: unchanged features write nothing and enqueue nothing.
      *
-     * @return number of feature rows written
+     * @param written incremented by the feature rows written, also when a later slice throws
      */
-    private int lateData(Instant now, long deadline) {
-        Map<String, Object> state = jdbc.queryForMap(
-                "select last_received_at, last_hour_end from aggregation_state where id = 1");
-        Instant lastReceived = instant(state.get("last_received_at"));
-        Instant lastHourEnd = instant(state.get("last_hour_end"));
+    void lateData(Instant now, long deadline, int[] written) {
+        // read without the lock: a concurrent run can only have raised the watermark since (greatest() below), and a
+        // lower start just rescans; last_hour_end is re-read under the lock in every slice
+        Instant lastReceived = instant(jdbc.queryForObject(
+                "select last_received_at from aggregation_state where id = 1", Timestamp.class));
         Timestamp after = lastReceived == null ? null : Timestamp.from(lastReceived.minus(OVERLAP));
-        Timestamp max = after == null
-                ? jdbc.queryForObject("select max(received_at) from telemetry_readings", Timestamp.class)
-                : jdbc.queryForObject("select max(received_at) from telemetry_readings where received_at > ?",
-                        Timestamp.class, after);
-        if (max == null) return 0;
+        // M and the database time T of reading it: a reading not visible yet has received_at > T - 30 s
+        Map<String, Object> mt = after == null
+                ? jdbc.queryForMap("select max(received_at) as m, now() as t from telemetry_readings")
+                : jdbc.queryForMap("select max(received_at) as m, now() as t from telemetry_readings "
+                        + "where received_at > ?", after);
+        Timestamp max = mt.get("m") == null ? null : Timestamp.from(instant(mt.get("m")));
+        if (max == null) return;
+        Instant safe = instant(mt.get("t")).minus(OVERLAP);
+        Instant hourEnd = now.truncatedTo(ChronoUnit.HOURS);
 
-        List<Target> targets = List.of();
-        if (lastHourEnd != null) {
-            Instant hourEnd = now.truncatedTo(ChronoUnit.HOURS);
-            Instant bound = lastHourEnd.isAfter(hourEnd) ? hourEnd : lastHourEnd;
-            targets = lateTargets(after, max, bound, zones());
-        }
-        int written = 0;
-        for (int i = 0; i < targets.size(); i += LATE_BATCH) {
-            if (i > 0 && System.nanoTime() - deadline >= 0) {
-                log.info("aggregation: time budget spent after {} of {} late-data targets; rescanning next pass",
-                        i, targets.size());
-                return written;
+        // keyset cursor (received_at, id); id Long.MAX_VALUE: strictly after `after`
+        Timestamp curTs = after;
+        long curId = Long.MAX_VALUE;
+        int slices = 0;
+        while (true) {
+            if (slices > 0 && System.nanoTime() - deadline >= 0) {
+                log.info("aggregation: time budget spent after {} late-data slices; continuing next pass", slices);
+                return;
             }
-            List<Target> batch = targets.subList(i, Math.min(i + LATE_BATCH, targets.size()));
-            Integer w = tx.execute(status -> {
-                lockState();
-                return aggregateAll(batch, Set.of());
-            });
-            written += w == null ? 0 : w;
+            Timestamp fromTs = curTs;
+            long fromId = curId;
+            Slice sl = tx.execute(status -> lateSlice(fromTs, fromId, max, safe, hourEnd));
+            slices++;
+            if (sl == null) return;
+            written[0] += sl.written();
+            if (sl.done()) return;
+            curTs = sl.lastTs();
+            curId = sl.lastId();
         }
-        tx.executeWithoutResult(status -> jdbc.update(   // greatest() ignores null: never moves backwards
-                "update aggregation_state set last_received_at = greatest(last_received_at, ?) where id = 1", max));
-        if (written > 0) {
-            log.info("aggregation: late data received up to {}, {} targets, {} features written",
-                    max.toInstant(), targets.size(), written);
-        }
-        return written;
     }
 
-    /** Closed hours and local days ending at or before {@code bound}, touched by readings received in (after, max]. */
-    private List<Target> lateTargets(Timestamp after, Timestamp max, Instant bound, Map<UUID, ZoneId> zones) {
-        Set<Target> out = new LinkedHashSet<>();
+    /** One late-data slice's outcome; {@code done}: the walk reached M and the watermark is M. */
+    private record Slice(int written, boolean done, Timestamp lastTs, long lastId) {}
+
+    private Slice lateSlice(Timestamp fromTs, long fromId, Timestamp max, Instant safe, Instant hourEnd) {
+        Map<String, Object> state = lockState();
+        Instant lastHourEnd = instant(state.get("last_hour_end"));
+        String lower = fromTs == null ? "" : "(r.received_at, r.id) > (?, ?) and ";
         List<Object> args = new ArrayList<>();
-        if (after != null) args.add(after);
+        if (fromTs != null) { args.add(fromTs); args.add(fromId); }
         args.add(max);
+        args.add(lateSlice);
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select r.received_at, r.id from telemetry_readings r
+                where %s r.received_at <= ? order by r.received_at, r.id limit ?""".formatted(lower), args.toArray());
+        lateScanned.addAndGet(rows.size());
+        if (rows.isEmpty()) {
+            finish(instant(state.get("last_received_at")), max.toInstant(), safe);
+            return new Slice(0, true, null, 0);
+        }
+        Map<String, Object> last = rows.get(rows.size() - 1);
+        Timestamp lastTs = (Timestamp) last.get("received_at");
+        long lastId = ((Number) last.get("id")).longValue();
+        boolean full = rows.size() >= lateSlice;
+        if (full) {
+            // never split a tie group (one ingest transaction): the slice ends after every reading at lastTs
+            Map<String, Object> tail = jdbc.queryForMap("""
+                    select count(*) as n, max(id) as id from telemetry_readings where received_at = ? and id > ?""",
+                    lastTs, lastId);
+            if (tail.get("id") != null) {
+                lateScanned.addAndGet(((Number) tail.get("n")).longValue());
+                lastId = ((Number) tail.get("id")).longValue();
+            }
+        }
+
+        int written = 0;
+        if (lastHourEnd != null) {
+            Instant bound = lastHourEnd.isAfter(hourEnd) ? hourEnd : lastHourEnd;
+            written = aggregateAll(lateTargets(fromTs, fromId, lastTs, lastId, bound, zones()), Set.of());
+        }
+
+        if (!full) {   // reached M: every reading in (start, M] is done
+            finish(instant(state.get("last_received_at")), max.toInstant(), safe);
+            return new Slice(written, true, lastTs, lastId);
+        }
+        // all readings with received_at <= b are done (the slice ends with a whole tie group)
+        Instant b = lastTs.toInstant();
+        if (!b.isAfter(safe)) {
+            jdbc.update("update aggregation_state set last_received_at = greatest(last_received_at, ?) where id = 1",
+                    Timestamp.from(b.plus(OVERLAP)));
+        }
+        return new Slice(written, false, lastTs, lastId);
+    }
+
+    /**
+     * The walk reached M: the watermark becomes M (the 2-minute rescan below M covers readings committing late). When
+     * a slice boundary already moved it past M, it becomes min(M, T - OVERLAP) + OVERLAP instead, so the next run
+     * starts at M, or at T - OVERLAP while M is that recent, rather than redoing the last slices.
+     */
+    private void finish(Instant current, Instant m, Instant safe) {
+        Instant value = m;
+        if (current != null && current.isAfter(m)) value = (m.isAfter(safe) ? safe : m).plus(OVERLAP);
+        jdbc.update("update aggregation_state set last_received_at = greatest(last_received_at, ?) where id = 1",
+                Timestamp.from(value));
+    }
+
+    /**
+     * Closed hours and local days ending at or before {@code bound}, touched by the readings in the keyset range
+     * ((fromTs, fromId), (toTs, toId)].
+     */
+    private List<Target> lateTargets(Timestamp fromTs, long fromId, Timestamp toTs, long toId, Instant bound,
+                                     Map<UUID, ZoneId> zones) {
+        Set<Target> out = new LinkedHashSet<>();
+        String lower = fromTs == null ? "" : "(r.received_at, r.id) > (?, ?) and ";
+        List<Object> args = new ArrayList<>();
+        if (fromTs != null) { args.add(fromTs); args.add(fromId); }
+        args.add(toTs);
+        args.add(toId);
         args.add(Timestamp.from(bound));
         jdbc.query("""
                 select distinct a.farm_id, a.target_type, a.target_id,
@@ -342,8 +444,8 @@ public class AggregationService {
                 from telemetry_readings r
                 join device_attachments a on a.device_id = r.device_id and a.valid_during @> r.ts
                 join farms f on f.id = a.farm_id
-                where %s r.received_at <= ? and r.ts < ?
-                order by hour_start""".formatted(after != null ? "r.received_at > ? and" : ""), rs -> {
+                where %s (r.received_at, r.id) <= (?, ?) and r.ts < ?
+                order by hour_start""".formatted(lower), rs -> {
             Instant hour = rs.getTimestamp("hour_start").toInstant();
             if (!hour.plus(HOUR).isAfter(bound)) out.add(hourTarget(rs, hour, zones));
             UUID farm = rs.getObject("farm_id", UUID.class);

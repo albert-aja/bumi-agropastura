@@ -267,9 +267,13 @@ is the only device.
   already aggregated hours and days of both the old and the new subject.
 - Late data: every aggregation run first recomputes the already aggregated hours and farm-local days (ending at or
   before `last_hour_end`) touched by readings received since `last_received_at` minus a 2-minute overlap (longer than
-  the 30 s ingest transaction timeout), in batches of at most 500 subject-periods per transaction, also while
-  catch-up is still behind. `last_received_at` advances to the max `received_at` read at the start of the run only
-  after all those periods are done within the run's time budget; otherwise it stays and the next run rescans.
+  the 30 s ingest transaction timeout), also while catch-up is still behind. It walks those readings in
+  `(received_at, id)` order in slices of 1000 readings plus the rest of the last reading's `received_at` tie group (an
+  ingest transaction is never split), one transaction each, with the time budget checked between slices. Invariant: every reading with `received_at <= last_received_at - 2 min` (including readings not yet
+  committed) is aggregated. A slice that completes all readings up to `b`, with `b` at least 2 minutes before the
+  database time at which the run read the max `received_at` (M), sets `last_received_at = b + 2 min`, so the next run
+  starts at `b` and a backlog larger than one run's budget converges without redoing finished slices. When the walk
+  reaches M, `last_received_at` becomes M. A failing late slice is logged and does not block the chunks.
 - An MQTT bridge (later) only translates MQTT messages into the same ingestion call.
 
 **Simulator (F1):**
