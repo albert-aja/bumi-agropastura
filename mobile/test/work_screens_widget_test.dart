@@ -1,0 +1,137 @@
+import 'package:bumi_mobile/core/network/api_models.dart';
+import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
+import 'package:bumi_mobile/features/work/field_work_controller.dart';
+import 'package:bumi_mobile/features/work/report_screen.dart';
+import 'package:bumi_mobile/features/work/work_models.dart';
+import 'package:bumi_mobile/features/work/work_order_screen.dart';
+import 'package:bumi_mobile/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _Session extends SessionController {
+  _Session(super.ref) {
+    state = const SessionState(
+      isAuthenticated: true,
+      userId: 'me',
+      activeFarmId: 'f',
+      farms: [
+        BootstrapFarm(
+          id: 'f',
+          organizationId: 'o',
+          code: 'A',
+          name: 'A',
+          timezone: 'Asia/Jakarta',
+          role: 'field_operator',
+          scopes: ['all'],
+          enabledModules: {'field_ops': true},
+        ),
+      ],
+    );
+  }
+}
+
+class _Work extends FieldWorkController {
+  _Work(super.ref, FieldWorkState initial) {
+    state = initial;
+  }
+  final submitted = <Map<String, Object?>>[];
+
+  @override
+  Future<String> submitReport({
+    required String templateId,
+    required Map<String, Object?> answers,
+    String? workOrderId,
+    GpsFix? gps,
+    List<CapturedPhoto> photos = const [],
+  }) async {
+    submitted.add(answers);
+    return 'r';
+  }
+
+  @override
+  Future<void> sync() async {}
+}
+
+const _order = WorkOrder(
+  id: 'wo1',
+  title: 'Flush lines',
+  status: 'in_progress',
+  checklist: [ChecklistItem(id: 'i1', label: 'Close valve', required: true, done: false)],
+);
+
+const _template = ReportTemplate(
+  id: 't1',
+  kind: 'inspection',
+  nameEn: 'Pump inspection',
+  nameId: 'Inspeksi pompa',
+  fields: [
+    TemplateField(key: 'running', type: 'boolean', required: true, labelEn: 'Pump runs', labelId: 'x'),
+    TemplateField(key: 'bar', type: 'number', required: false, labelEn: 'Pressure', labelId: 'x'),
+  ],
+);
+
+late _Work _work;
+
+Widget _wrap(Widget screen, FieldWorkState work) => ProviderScope(
+  overrides: [
+    sessionControllerProvider.overrideWith(_Session.new),
+    fieldWorkProvider.overrideWith((ref) => _work = _Work(ref, work)),
+  ],
+  child: MaterialApp(
+    locale: const Locale('en'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: screen,
+  ),
+);
+
+void _tallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  testWidgets('cannot complete while a required item is open', (tester) async {
+    _tallScreen(tester);
+    await tester.pumpWidget(
+      _wrap(const WorkOrderScreen(orderId: 'wo1'), const FieldWorkState(orders: [_order])),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Finish all required items first.'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.ancestor(of: find.text('Complete work'), matching: find.bySubtype<FilledButton>()),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('required answer blocks save; blank number is left out, not 0', (tester) async {
+    _tallScreen(tester);
+    await tester.pumpWidget(
+      _wrap(
+        const ReportScreen(kind: 'inspection'),
+        const FieldWorkState(templates: [_template]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose a form'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pump inspection').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save report'));
+    await tester.pumpAndSettle();
+    expect(find.text('This answer is required.'), findsOneWidget);
+    expect(_work.submitted, isEmpty);
+
+    await tester.tap(find.text('Pump runs *'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save report'));
+    await tester.pumpAndSettle();
+    expect(_work.submitted.single, {'running': false});
+  });
+}

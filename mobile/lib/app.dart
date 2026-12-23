@@ -10,7 +10,9 @@ import 'features/farm_context/farm_context_provider.dart';
 import 'features/field_ops/field_ops_launcher_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/shell/mobile_shell.dart';
-import 'features/tasks/tasks_placeholder_screen.dart';
+import 'features/tasks/tasks_screen.dart';
+import 'features/work/report_screen.dart';
+import 'features/work/work_order_screen.dart';
 import 'l10n/app_localizations.dart';
 
 final _routerProvider = Provider<GoRouter>((ref) {
@@ -33,13 +35,24 @@ final _routerProvider = Provider<GoRouter>((ref) {
         path: '/pin-unlock',
         builder: (_, _) => const OfflinePinScreen(),
       ),
+      GoRoute(
+        path: '/work/:id',
+        builder: (_, state) => WorkOrderScreen(orderId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/report',
+        builder: (_, state) => ReportScreen(
+          kind: state.uri.queryParameters['kind'] ?? 'report',
+          workOrderId: state.uri.queryParameters['workOrderId'],
+        ),
+      ),
       ShellRoute(
         builder: (_, _, child) => MobileShell(child: child),
         routes: [
           GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
           GoRoute(
             path: '/tasks',
-            builder: (_, _) => const TasksPlaceholderScreen(),
+            builder: (_, _) => const TasksScreen(),
           ),
           GoRoute(
             path: '/field-ops',

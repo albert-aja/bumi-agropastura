@@ -1,0 +1,140 @@
+package com.bumi.agropastura;
+
+import com.bumi.agropastura.service.IdempotencyService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Arrays;
+import java.util.UUID;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Mobile Phase 2: work orders, configurable field reports, resumable photo upload. */
+@SpringBootTest(properties = {
+        "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
+        "bumi.gis.terrain-worker-enabled=false",
+        "bumi.gis.satellite-worker-enabled=false",
+        "bumi.attachments.dir=target/test-attachments"
+})
+@AutoConfigureMockMvc
+@EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
+@Transactional
+class FieldOpsApiTest {
+
+    static final String ALPHA = "/api/v1/farms/c0000000-0000-0000-0000-000000000001";
+    static final String BRAVO = "/api/v1/farms/c0000000-0000-0000-0000-000000000002";
+    static final String SUPERVISOR = "b0000000-0000-0000-0000-000000000003";
+    static final String OPERATOR = "b0000000-0000-0000-0000-000000000004";
+    static final String ORDER = "/work-orders/00000000-0000-0000-0010-000000000101";
+    static final String ITEM_1 = "/checklist/00000000-0000-0000-0010-000000000201";
+    static final String ITEM_2 = "/checklist/00000000-0000-0000-0010-000000000202";
+    static final String PROBLEM = "00000000-0000-0000-0010-000000000001";
+
+    @DynamicPropertySource
+    static void db(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> System.getenv("BUMI_IT_DB_URL"));
+        r.add("spring.datasource.username", () -> System.getenv("BUMI_IT_DB_USER"));
+        r.add("spring.datasource.password", () -> System.getenv("BUMI_IT_DB_PASSWORD"));
+    }
+
+    @Autowired MockMvc mvc;
+
+    ResultActions send(String user, String url, String body) throws Exception {
+        return mvc.perform(post(url).with(jwt().jwt(j -> j.subject(user)))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void workOrder_movesForwardOnly_andRepeatsAreNoOps() throws Exception {
+        String start = "{\"at\":\"2026-04-01T08:00:00Z\"}";
+        String done = "{\"done\":true,\"at\":\"2026-04-01T09:00:00Z\"}";
+        String finish = "{\"at\":\"2026-04-01T10:00:00Z\",\"note\":\"ok\"}";
+
+        send(OPERATOR, ALPHA + ORDER + "/complete", finish).andExpect(status().isConflict());
+        send(OPERATOR, ALPHA + ORDER + "/begin", start).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("in_progress"));
+        send(OPERATOR, ALPHA + ORDER + "/begin", "{\"at\":\"2026-04-02T08:00:00Z\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.startedAt").value("2026-04-01T08:00:00Z"));
+        send(OPERATOR, ALPHA + ORDER + "/complete", finish).andExpect(status().isConflict());
+        send(OPERATOR, ALPHA + ORDER + ITEM_1, done).andExpect(status().isOk());
+        send(OPERATOR, ALPHA + ORDER + ITEM_2, done).andExpect(status().isOk());
+        send(OPERATOR, ALPHA + ORDER + "/complete", finish).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("completed"));
+        send(OPERATOR, ALPHA + ORDER + "/complete", finish).andExpect(status().isOk());
+        send(OPERATOR, ALPHA + ORDER + "/begin", start).andExpect(status().isConflict());
+    }
+
+    @Test
+    void workOrder_rolesAndFarmIsolation() throws Exception {
+        String create = "{\"title\":\"Weed row 3\",\"assignedTo\":\"" + SUPERVISOR + "\"}";
+        send(OPERATOR, ALPHA + "/work-orders", create).andExpect(status().isForbidden());
+        send(OPERATOR, BRAVO + "/work-orders", create).andExpect(status().isForbidden());
+        String id = send(SUPERVISOR, ALPHA + "/work-orders", create).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        send(OPERATOR, ALPHA + "/work-orders/" + id + "/begin", "{\"at\":\"2026-04-01T08:00:00Z\"}")
+                .andExpect(status().isForbidden());
+        send(SUPERVISOR, ALPHA + "/work-orders/" + id + "/begin", "{\"at\":\"2099-01-01T00:00:00Z\"}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void fieldReport_validatesAgainstTemplate_andDeduplicatesOnId() throws Exception {
+        mvc.perform(get(ALPHA + "/report-templates").with(jwt().jwt(j -> j.subject(OPERATOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("PROBLEM"))
+                .andExpect(jsonPath("$[0].fields[0].options[0]").value("pest"));
+
+        String id = UUID.randomUUID().toString();
+        String report = """
+                {"id":"%s","templateId":"%s","observedAt":"2026-04-01T08:00:00Z",
+                 "answers":{"category":"leak","description":"Pipe split"},"latitude":-6.5,"longitude":107.1}
+                """.formatted(id, PROBLEM);
+        send(OPERATOR, ALPHA + "/field-reports", report.replace("\"leak\"", "\"fire\""))
+                .andExpect(status().isBadRequest());
+        send(OPERATOR, ALPHA + "/field-reports", report).andExpect(status().isCreated());
+        send(OPERATOR, ALPHA + "/field-reports", report).andExpect(status().isCreated());
+        send(OPERATOR, ALPHA + "/field-reports", report.replace("Pipe split", "Other"))
+                .andExpect(status().isConflict());
+        send(OPERATOR, ALPHA + "/report-templates", "{}").andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void upload_resumesByOffset_andChecksHash() throws Exception {
+        byte[] file = new byte[300 * 1024];
+        new java.util.Random(7).nextBytes(file);
+        String init = """
+                {"clientId":"%s","subjectType":"work_order","subjectId":"00000000-0000-0000-0010-000000000101",
+                 "fileName":"a.jpg","contentType":"image/jpeg","byteSize":%d,"sha256":"%s"}
+                """.formatted(UUID.randomUUID(), file.length, IdempotencyService.sha256Hex(file));
+        String id = send(OPERATOR, ALPHA + "/attachments/init", init).andExpect(status().isOk())
+                .andExpect(jsonPath("$.receivedBytes").value(0))
+                .andReturn().getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        String url = ALPHA + "/attachments/" + id;
+        int cut = 256 * 1024;
+
+        chunk(url, 0, Arrays.copyOfRange(file, 0, cut)).andExpect(status().isOk());
+        send(OPERATOR, url + "/complete", "").andExpect(status().isConflict());
+        chunk(url, 0, Arrays.copyOfRange(file, 0, cut)).andExpect(status().isConflict());
+        send(OPERATOR, ALPHA + "/attachments/init", init).andExpect(jsonPath("$.receivedBytes").value(cut));
+        chunk(url, cut, Arrays.copyOfRange(file, cut, file.length)).andExpect(status().isOk());
+        send(OPERATOR, url + "/complete", "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("complete"));
+        send(SUPERVISOR, url + "/complete", "").andExpect(status().isForbidden());
+    }
+
+    ResultActions chunk(String url, long offset, byte[] bytes) throws Exception {
+        return mvc.perform(put(url + "/chunks?offset=" + offset).with(jwt().jwt(j -> j.subject(OPERATOR)))
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content(bytes));
+    }
+}

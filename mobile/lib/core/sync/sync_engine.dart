@@ -14,12 +14,16 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'crop_observation' ||
   'livestock_observation' ||
   'equipment_log' ||
-  'harvest_report' => ConflictPolicy.appendOnly,
+  'harvest_report' ||
+  'field_report' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
   'consumption_intent' => ConflictPolicy.stockLedger,
   'animal_movement' || 'harvest_release' => ConflictPolicy.biosecurityGate,
   _ => ConflictPolicy.serverFsm,
 };
+
+/// Records sharing a group (one work order, one report) must reach the server in order.
+String? syncGroupOf(SyncRecord record) => record.payload['group'] as String?;
 
 /// Result returned by a transport sending one queued mutation.
 class MutationOutcome {
@@ -110,7 +114,18 @@ class SyncEngine {
     var rejected = 0;
     var retried = 0;
 
-    for (final record in queue) {
+    // A backed-off or refused record holds back everything after it in its group.
+    final due = {for (final r in queue) r.localId};
+    final blocked = <String>{};
+    final ordered = await _db.unsyncedRecords();
+
+    for (final record in ordered) {
+      final group = syncGroupOf(record);
+      if (group != null && blocked.contains(group)) continue;
+      if (!due.contains(record.localId)) {
+        if (group != null) blocked.add(group);
+        continue;
+      }
       final outcome = await _transport.send(record);
       final ts = _clock().toUtc();
       switch (outcome.status) {
@@ -121,6 +136,7 @@ class SyncEngine {
             syncedAt: ts,
           );
           synced++;
+          continue;
         case MutationStatus.conflict:
           // Never apply blanket LWW: mark for review with policy context.
           final policy = policyForRecordType(record.recordType);
@@ -150,6 +166,7 @@ class SyncEngine {
           );
           retried++;
       }
+      if (group != null) blocked.add(group);
     }
 
     return SyncFlushResult(

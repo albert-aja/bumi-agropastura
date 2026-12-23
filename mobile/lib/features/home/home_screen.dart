@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../work/field_work_controller.dart';
+import '../work/work_list.dart';
+import '../work/work_models.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -25,6 +28,12 @@ class HomeScreen extends ConsumerWidget {
       return Center(child: Text(l10n.farmNoAccess));
     }
 
+    final mine = myWork(
+      ref.watch(fieldWorkProvider).orders,
+      state.userId,
+      DateTime.now(),
+    );
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -44,6 +53,16 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text('${farm.name} • ${_roleLabel(l10n, farm.role)}'),
+        const SizedBox(height: 16),
+        Text(
+          l10n.myWorkTitle,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (mine.isEmpty) Text(l10n.myWorkEmpty),
+        ...mine.map(WorkOrderTile.new),
         const SizedBox(height: 16),
         Row(
           children: [

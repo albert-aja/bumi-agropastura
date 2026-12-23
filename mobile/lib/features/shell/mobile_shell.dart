@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,12 +8,38 @@ import 'package:go_router/go_router.dart';
 import '../../core/widgets/sync_status_pill.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../work/field_work_controller.dart';
+import '../work/sync_sheet.dart';
 
 /// Workflow-first 4-tab mobile shell: My Work, Tasks, Field Ops, Alerts.
-class MobileShell extends ConsumerWidget {
+class MobileShell extends ConsumerStatefulWidget {
   const MobileShell({super.key, required this.child});
 
   final Widget child;
+
+  @override
+  ConsumerState<MobileShell> createState() => _MobileShellState();
+}
+
+class _MobileShellState extends ConsumerState<MobileShell> {
+  StreamSubscription<List<ConnectivityResult>>? _network;
+
+  @override
+  void initState() {
+    super.initState();
+    // Coming back into coverage flushes the queue without the user doing anything.
+    _network = Connectivity().onConnectivityChanged.listen((results) {
+      final online = results.any((r) => r != ConnectivityResult.none);
+      ref.read(sessionControllerProvider.notifier).setOnline(online);
+      if (online) ref.read(fieldWorkProvider.notifier).sync();
+    }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _network?.cancel();
+    super.dispose();
+  }
 
   int _indexForLocation(String location) {
     if (location.startsWith('/tasks')) return 1;
@@ -58,7 +87,9 @@ class MobileShell extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    // Keeps field work loaded while any tab is open.
+    ref.watch(fieldWorkProvider);
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(sessionControllerProvider);
     final activeFarm = state.activeFarm;
@@ -102,6 +133,10 @@ class MobileShell extends ConsumerWidget {
                 queuedCount: state.queuedCount,
                 conflictCount: state.conflictCount,
                 authRequired: state.authRefreshRequired,
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  builder: (_) => const SyncSheet(),
+                ),
               ),
             ),
           ),
@@ -118,7 +153,7 @@ class MobileShell extends ConsumerWidget {
           ),
         ],
       ),
-      body: SafeArea(child: child),
+      body: SafeArea(child: widget.child),
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (idx) {

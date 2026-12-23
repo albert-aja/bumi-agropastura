@@ -200,10 +200,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get tasksTitle => 'Tugas Ditugaskan';
 
   @override
-  String get tasksPhase2Body =>
-      'Eksekusi tugas, daftar periksa, dan bukti foto bergeotag hadir di Fase 2.';
-
-  @override
   String get fieldOpsTitle => 'Operasi Lapangan';
 
   @override
@@ -344,4 +340,152 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get commonOfflineMode => 'Bekerja offline dari data tersimpan';
+
+  @override
+  String get myWorkTitle => 'Pekerjaan saya hari ini';
+
+  @override
+  String get myWorkEmpty => 'Tidak ada perintah kerja terbuka untuk Anda.';
+
+  @override
+  String get tasksEmpty =>
+      'Belum ada perintah kerja. Tarik ke bawah untuk memuat.';
+
+  @override
+  String get workStatusAssigned => 'Belum mulai';
+
+  @override
+  String get workStatusInProgress => 'Sedang dikerjakan';
+
+  @override
+  String get workStatusCompleted => 'Selesai';
+
+  @override
+  String get workStatusCancelled => 'Dibatalkan';
+
+  @override
+  String get workOverdue => 'Terlambat';
+
+  @override
+  String get workPriorityHigh => 'Prioritas tinggi';
+
+  @override
+  String workDue(String date) {
+    return 'Tenggat $date';
+  }
+
+  @override
+  String get workDetailTitle => 'Perintah kerja';
+
+  @override
+  String get workNotFound => 'Perintah kerja tidak ditemukan.';
+
+  @override
+  String get workStart => 'Mulai kerja';
+
+  @override
+  String get workComplete => 'Selesaikan kerja';
+
+  @override
+  String get workNoteLabel => 'Catatan penyelesaian (opsional)';
+
+  @override
+  String get workChecklist => 'Daftar periksa';
+
+  @override
+  String get workOptional => 'Opsional';
+
+  @override
+  String get workRequiredOpen => 'Selesaikan semua butir wajib dulu.';
+
+  @override
+  String get workNotYours => 'Ditugaskan ke orang lain.';
+
+  @override
+  String workStartedAt(String time) {
+    return 'Mulai $time';
+  }
+
+  @override
+  String workCompletedAt(String time) {
+    return 'Selesai $time';
+  }
+
+  @override
+  String get photoAdd => 'Ambil foto';
+
+  @override
+  String photoQueued(int count) {
+    return '$count foto menunggu diunggah';
+  }
+
+  @override
+  String get photoFailed => 'Foto gagal diambil.';
+
+  @override
+  String get reportTitle => 'Laporan baru';
+
+  @override
+  String get reportChoose => 'Pilih formulir';
+
+  @override
+  String get reportNoTemplates =>
+      'Belum ada formulir. Sambungkan sekali untuk mengunduh.';
+
+  @override
+  String get reportLocationAdd => 'Tambahkan lokasi saya';
+
+  @override
+  String reportLocation(int accuracy) {
+    return 'Lokasi ditambahkan (±$accuracy m)';
+  }
+
+  @override
+  String get reportLocationFailed =>
+      'Lokasi tidak tersedia. Periksa GPS dan izin.';
+
+  @override
+  String get reportSubmit => 'Simpan laporan';
+
+  @override
+  String get reportSaved => 'Laporan tersimpan. Akan disinkronkan.';
+
+  @override
+  String get reportRequired => 'Jawaban ini wajib diisi.';
+
+  @override
+  String get reportUnanswered => 'Belum dijawab';
+
+  @override
+  String get reportYes => 'Ya';
+
+  @override
+  String get reportNo => 'Tidak';
+
+  @override
+  String get syncTitle => 'Sinkronisasi';
+
+  @override
+  String get syncNow => 'Sinkronkan sekarang';
+
+  @override
+  String get syncNoProblems => 'Tidak ada masalah sinkronisasi.';
+
+  @override
+  String get syncDiscard => 'Buang';
+
+  @override
+  String get syncItemStart => 'Mulai kerja';
+
+  @override
+  String get syncItemChecklist => 'Butir periksa';
+
+  @override
+  String get syncItemComplete => 'Selesaikan kerja';
+
+  @override
+  String get syncItemReport => 'Laporan lapangan';
+
+  @override
+  String get syncItemPhoto => 'Foto';
 }

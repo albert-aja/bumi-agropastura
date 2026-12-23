@@ -1,0 +1,291 @@
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/db/local_database.dart';
+import '../../core/sync/attachment_uploader.dart';
+import '../../core/sync/sync_engine.dart';
+import '../farm_context/farm_context_provider.dart';
+import 'work_models.dart';
+
+class GpsFix {
+  const GpsFix(this.latitude, this.longitude, this.accuracyM);
+  final double latitude;
+  final double longitude;
+  final double accuracyM;
+}
+
+class CapturedPhoto {
+  const CapturedPhoto(this.path, this.mimeType);
+  final String path;
+  final String mimeType;
+}
+
+/// One position read, only when the user asks. Null if GPS or permission is unavailable.
+final gpsReaderProvider = Provider<Future<GpsFix?> Function()>(
+  (ref) => () async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return null;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 30),
+        ),
+      );
+      return GpsFix(pos.latitude, pos.longitude, pos.accuracy);
+    } catch (_) {
+      return null;
+    }
+  },
+);
+
+/// Camera capture, resized and re-encoded so uploads stay small. Null if cancelled.
+final photoCaptureProvider = Provider<Future<CapturedPhoto?> Function()>(
+  (ref) => () async {
+    final shot = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 70,
+    );
+    if (shot == null) return null;
+    final png = shot.path.toLowerCase().endsWith('.png');
+    return CapturedPhoto(shot.path, png ? 'image/png' : 'image/jpeg');
+  },
+);
+
+class FieldWorkState {
+  const FieldWorkState({
+    this.orders = const [],
+    this.templates = const [],
+    this.records = const [],
+    this.attachments = const [],
+  });
+
+  final List<WorkOrder> orders;
+  final List<ReportTemplate> templates;
+
+  /// Mutations not yet accepted by the server, all farms.
+  final List<SyncRecord> records;
+  final List<PendingAttachment> attachments;
+
+  WorkOrder? order(String id) => orders.where((o) => o.id == id).firstOrNull;
+
+  int photosFor(String subjectId) =>
+      attachments.where((a) => a.subjectId == subjectId).length;
+}
+
+/// Field work for the active farm. Every write is queued locally first, then synced.
+class FieldWorkController extends StateNotifier<FieldWorkState> {
+  FieldWorkController(this._ref) : super(const FieldWorkState());
+
+  final Ref _ref;
+  bool _syncing = false;
+  bool _syncAgain = false;
+  static const _uuid = Uuid();
+
+  SessionController get _session => _ref.read(sessionControllerProvider.notifier);
+  SessionState get _sessionState => _ref.read(sessionControllerProvider);
+  Future<LocalDatabase> get _db => _ref.read(localDatabaseProvider.future);
+
+  /// Cached data plus queued actions.
+  Future<void> load() async {
+    final farm = _sessionState.activeFarm;
+    if (farm == null) return;
+    final db = await _db;
+    final records = await db.unsyncedRecords();
+    final orders = (await db.readDocs(farm.id, 'work_order')).map(WorkOrder.fromJson).toList();
+    final templates =
+        (await db.readDocs(farm.id, 'report_template')).map(ReportTemplate.fromJson).toList();
+    final attachments = await db.pendingAttachments();
+    if (!mounted) return;
+    state = FieldWorkState(
+      orders: applyPending(orders, records),
+      templates: templates,
+      records: records,
+      attachments: attachments,
+    );
+  }
+
+  /// Sends the queue, uploads photos, then pulls fresh server state. Safe to call often.
+  Future<void> sync() async {
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _syncAgain = false;
+        await _syncOnce();
+      } while (_syncAgain);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _syncOnce() async {
+    final farm = _sessionState.activeFarm;
+    if (farm == null) return;
+    final db = await _db;
+    try {
+      if (await _session.ensureFreshToken()) {
+        final api = _session.apiClient;
+        final queued = await db.unsyncedRecords();
+        await SyncEngine(db: db, tokenRefresher: _Ready(), transport: api).flushQueue();
+        await keepSent(db, queued);
+        await AttachmentUploader(db: db, transport: api).flush();
+        if (farm.isModuleEnabled('field_ops')) {
+          await db.cacheDocs(farm.id, 'work_order', await api.workOrders(farm.id));
+          await db.cacheDocs(farm.id, 'report_template', await api.reportTemplates(farm.id));
+        }
+        _session.setOnline(true);
+      }
+    } catch (_) {
+      _session.setOnline(false); // queued work stays; next trigger retries
+    }
+    await _session.refreshCounts();
+    await load();
+  }
+
+  Future<void> _enqueue(String type, String group, String path, Map<String, Object?> body,
+      {Map<String, Object?> extra = const {}}) async {
+    final farm = _sessionState.activeFarm!;
+    final now = DateTime.now().toUtc();
+    final id = _uuid.v4();
+    await (await _db).enqueue(SyncRecord(
+      localId: id,
+      tenantId: farm.organizationId,
+      farmId: farm.id,
+      recordType: type,
+      payload: {'group': group, 'path': '/farms/${farm.id}$path', 'body': body, ...extra},
+      createdAt: now,
+      updatedAt: now,
+      syncStatus: 'pending',
+      idempotencyKey: id,
+    ));
+    await _session.refreshCounts();
+    await load();
+  }
+
+  String _now() => DateTime.now().toUtc().toIso8601String();
+
+  Future<void> start(String orderId) => _enqueue(
+        'work_order_start', orderId, '/work-orders/$orderId/begin', {'at': _now()});
+
+  Future<void> setItem(String orderId, String itemId, bool done) => _enqueue(
+        'work_order_checklist', orderId, '/work-orders/$orderId/checklist/$itemId',
+        {'done': done, 'at': _now()},
+        extra: {'itemId': itemId});
+
+  Future<void> complete(String orderId, String? note) => _enqueue(
+        'work_order_complete', orderId, '/work-orders/$orderId/complete',
+        {'at': _now(), if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
+
+  /// Returns the report id, so photos can be attached to it.
+  Future<String> submitReport({
+    required String templateId,
+    required Map<String, Object?> answers,
+    String? workOrderId,
+    GpsFix? gps,
+    List<CapturedPhoto> photos = const [],
+  }) async {
+    final id = _uuid.v4();
+    for (final photo in photos) {
+      await queuePhoto('field_report', id, photo);
+    }
+    await _enqueue('field_report', id, '/field-reports', {
+      'id': id,
+      'templateId': templateId,
+      'answers': answers,
+      'workOrderId': ?workOrderId,
+      if (gps != null) ...{
+        'latitude': gps.latitude,
+        'longitude': gps.longitude,
+        'accuracyM': gps.accuracyM,
+      },
+      'observedAt': _now(),
+    });
+    return id;
+  }
+
+  /// Copies the photo out of the camera cache (the OS may purge it) and queues it.
+  Future<void> queuePhoto(String subjectType, String subjectId, CapturedPhoto photo) async {
+    final farm = _sessionState.activeFarm!;
+    final id = _uuid.v4();
+    final dir = Directory(p.join(await getDatabasesPath(), 'photos'));
+    await dir.create(recursive: true);
+    final copy = await File(photo.path).copy(p.join(dir.path, id));
+    final bytes = await copy.readAsBytes();
+    await (await _db).enqueueAttachment(PendingAttachment(
+      id: id,
+      farmId: farm.id,
+      subjectType: subjectType,
+      subjectId: subjectId,
+      filePath: copy.path,
+      mimeType: photo.mimeType,
+      byteSize: bytes.length,
+      sha256: sha256.convert(bytes).toString(),
+      createdAt: DateTime.now().toUtc(),
+    ));
+    await _session.refreshCounts();
+    await load();
+  }
+
+  Future<void> discardRecord(String localId) async {
+    await (await _db).discardRecord(localId);
+    await _session.refreshCounts();
+    await load();
+  }
+
+  Future<void> discardAttachment(PendingAttachment a) async {
+    await (await _db).discardAttachment(a.id);
+    final file = File(a.filePath);
+    if (file.existsSync()) await file.delete();
+    await _session.refreshCounts();
+    await load();
+  }
+}
+
+/// Writes accepted actions into the cached orders, so they stay visible even when
+/// the refresh after sending fails on a weak connection.
+Future<void> keepSent(LocalDatabase db, List<SyncRecord> queued) async {
+  final waiting = {for (final r in await db.unsyncedRecords()) r.localId};
+  final sent = queued.where((r) => !waiting.contains(r.localId)).toList();
+  for (final farmId in {for (final r in sent) r.farmId}) {
+    final orders = (await db.readDocs(farmId, 'work_order')).map(WorkOrder.fromJson).toList();
+    final updated = applyPending(orders, sent.where((r) => r.farmId == farmId).toList());
+    await db.cacheDocs(farmId, 'work_order', [for (final o in updated) o.toJson()]);
+  }
+}
+
+/// The token was already refreshed by the caller.
+class _Ready implements TokenRefresher {
+  @override
+  Future<bool> ensureFreshToken() async => true;
+}
+
+/// Rebuilt when the user or farm changes, so one farm never shows another's work.
+final fieldWorkProvider = StateNotifierProvider<FieldWorkController, FieldWorkState>((ref) {
+  ref.watch(sessionControllerProvider.select((s) => (s.userId, s.activeFarm?.id)));
+  final controller = FieldWorkController(ref);
+  Future.microtask(() async {
+    await controller.load();
+    await controller.sync();
+  });
+  return controller;
+});

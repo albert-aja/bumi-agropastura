@@ -386,6 +386,13 @@
   - Added `H1HardeningTest.java` verifying Flyway discovery of all 9 migrations (`001`–`009`), `DataSource` proxy `auth.uid()` propagation + cleanup, Postgres RLS isolation under `authenticated`, and `MockMvc` filter cleanup.
 - **Complete Web EN/ID Localization:** Localized all 6 remaining legacy web panels (`Login.tsx` w/ login language toggle, `ZoneList.tsx`, `AlertsPanel.tsx`, `DevicesPanel.tsx`, `DailyInputForm.tsx`, `TraceViewer.tsx` + defensive `flagsApplied ?? []` / `inputs ?? {}` guards) and remaining hardcoded strings in `App.tsx`. Added 94 matching EN/ID keys in `en.ts`/`id.ts` (compile-time parity enforced) and Bahasa Indonesia assertions in `DevicesPanel.test.tsx` and `TraceViewer.test.tsx`.
 
+### 2.20 Mobile Phase 2 — Field Operations (`010_field_operations.sql`, `mobile/lib/features/work/`)
+- **Data:** `work_orders`, `work_order_checklist_items`, append-only `field_report_templates` and `field_reports`, `attachments` (bytes on local disk, `bumi.attachments.dir`). Seed `008_field_operations_seed.sql`.
+- **API (module `field_ops`):** work orders (`/begin`, `/complete`, `/checklist/{itemId}`), report templates, field reports, resumable photo upload (`/attachments/init`, `/{id}/chunks`, `/{id}/complete`). State only moves forward; repeats are no-ops; contradictions return `409`.
+- **Mobile:** My Work, Tasks, work order and report screens, on-tap GPS, compressed photo queue, sync on reconnect, list of refused changes with discard. The sync engine is now wired to the network and keeps order within one work order or report.
+- **Not done:** web UI to create work orders or templates, photo download/viewing, shared object storage, recovery of a photo if Android kills the app while the camera is open. Not yet tried on a physical device.
+- **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase2-field-ops.md`.
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -425,7 +432,7 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
 ### Mobile Application Roadmap (Flutter + SQLite + MapLibre — Phases 2–5)
-- [ ] **Mobile Phase 2 — Field Operations:** `My Work` action center, Task/Work Order execution with checklists & start/completion timestamps, backend-configurable Field Reports & inspections, explicit action-bound GPS capture (no continuous background tracking), and decoupled photo compression + resumable upload queue (`POST /farms/{farmId}/attachments/init` & `/complete`).
+- [x] **Mobile Phase 2 — Field Operations:** Done, see §2.20.
 - [ ] **Mobile Phase 3 — Core Agricultural Operations:** Universal plant ops (crop, garden, orchard, greenhouse, hydroponics: tri-state readings, EC/pH/DO, scouting, harvest reporting; strict `irrigation_plans` vs `irrigation_events` separation), livestock ops (feeding, weights, health, vaccinations/treatments, births/mortality, movements, milk/egg/live outputs), and quarantine/withdrawal `409` conflict UX.
 - [ ] **Mobile Phase 4 — Resources & Infrastructure:** Warehouse stock lookup, queued consumption intents linked to tasks/zones/herds (reconciled server-side against authoritative stock ledger; never local balance overwrite), material/transfer requests, equipment/facility lookup, engine-hours, fuel, and maintenance/repair logs.
 - [ ] **Mobile Phase 5 — Spatial, QR/NFC & Advanced Sync:** Flutter `maplibre_gl` integration with PostGIS MVT tiles (`ETag` ready) & cached GeoJSON Tier 1 offline map, self-hosted farm-bbox PMTiles Tier 2 offline basemap packs, optional configurable QR/NFC scanning (`bumi://v1/{type}/{id}`), push/configurable alerts, and expanded conflict diff inspector.

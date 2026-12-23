@@ -1,0 +1,140 @@
+package com.bumi.agropastura.controller;
+
+import com.bumi.agropastura.dto.ApiDtos.IdDto;
+import com.bumi.agropastura.dto.FieldOpsDtos.*;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.*;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/** Mobile Phase 2 field operations. Every handler checks role and the field_ops module first. */
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+public class FieldOpsController {
+
+    private static final String MODULE = "field_ops";
+
+    private final FarmAccessGuard guard;
+    private final ModuleConfigService modules;
+    private final WorkOrderService workOrders;
+    private final FieldReportService reports;
+    private final AttachmentService attachments;
+
+    private record Caller(UUID user, UUID organizationId, Role role) {
+    }
+
+    private Caller caller(Authentication auth, UUID farmId, Role min) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, min);
+        UUID org = guard.accessibleFarms(user).stream()
+                .filter(f -> f.getId().equals(farmId)).findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"))
+                .getOrganizationId();
+        modules.requireEnabled(org, MODULE);
+        return new Caller(user, org, guard.effectiveRole(user, farmId).orElse(Role.FIELD_OPERATOR));
+    }
+
+    private void requireZone(Caller c, UUID farmId, UUID zoneId) {
+        if (zoneId != null) guard.requireZoneInFarm(c.user(), farmId, zoneId, Role.FIELD_OPERATOR);
+    }
+
+    // ---------------------------------------------------------------- work orders
+    @GetMapping("/farms/{farmId}/work-orders")
+    public List<WorkOrderDto> workOrders(Authentication auth, @PathVariable UUID farmId,
+                                         @RequestParam(required = false) OffsetDateTime updatedSince) {
+        caller(auth, farmId, Role.FIELD_OPERATOR);
+        return workOrders.list(farmId, updatedSince);
+    }
+
+    @PostMapping("/farms/{farmId}/work-orders")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createWorkOrder(Authentication auth, @PathVariable UUID farmId,
+                                 @Valid @RequestBody WorkOrderRequest r) {
+        Caller c = caller(auth, farmId, Role.SUPERVISOR);
+        requireZone(c, farmId, r.zoneId());
+        return new IdDto(workOrders.create(farmId, r, c.user()));
+    }
+
+    @PostMapping("/farms/{farmId}/work-orders/{id}/begin")
+    public WorkOrderDto start(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                              @Valid @RequestBody StartRequest r) {
+        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        return workOrders.start(farmId, id, r.at(), c.user(), c.role());
+    }
+
+    @PostMapping("/farms/{farmId}/work-orders/{id}/complete")
+    public WorkOrderDto complete(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                 @Valid @RequestBody CompleteRequest r) {
+        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        return workOrders.complete(farmId, id, r, c.user(), c.role());
+    }
+
+    @PostMapping("/farms/{farmId}/work-orders/{id}/checklist/{itemId}")
+    public WorkOrderDto checklist(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                  @PathVariable UUID itemId, @Valid @RequestBody ChecklistRequest r) {
+        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        return workOrders.setChecklistItem(farmId, id, itemId, r, c.user(), c.role());
+    }
+
+    // ---------------------------------------------------------------- field reports
+    @GetMapping("/farms/{farmId}/report-templates")
+    public List<TemplateDto> templates(Authentication auth, @PathVariable UUID farmId) {
+        return reports.templates(caller(auth, farmId, Role.FIELD_OPERATOR).organizationId());
+    }
+
+    @PostMapping("/farms/{farmId}/report-templates")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createTemplate(Authentication auth, @PathVariable UUID farmId,
+                                @Valid @RequestBody TemplateRequest r) {
+        Caller c = caller(auth, farmId, Role.MANAGER);
+        return new IdDto(reports.createTemplate(c.organizationId(), r, c.user()));
+    }
+
+    @GetMapping("/farms/{farmId}/field-reports")
+    public List<FieldReportDto> fieldReports(Authentication auth, @PathVariable UUID farmId) {
+        caller(auth, farmId, Role.FIELD_OPERATOR);
+        return reports.recent(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/field-reports")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto submitReport(Authentication auth, @PathVariable UUID farmId,
+                              @Valid @RequestBody FieldReportRequest r) {
+        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        requireZone(c, farmId, r.zoneId());
+        return new IdDto(reports.submit(farmId, c.organizationId(), r, c.user()));
+    }
+
+    // ---------------------------------------------------------------- attachments
+    @PostMapping("/farms/{farmId}/attachments/init")
+    public AttachmentDto initUpload(Authentication auth, @PathVariable UUID farmId,
+                                    @Valid @RequestBody AttachmentInitRequest r) {
+        return attachments.init(farmId, r, caller(auth, farmId, Role.FIELD_OPERATOR).user());
+    }
+
+    @PutMapping(value = "/farms/{farmId}/attachments/{id}/chunks", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public AttachmentDto uploadChunk(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                     @RequestParam long offset, InputStream body) throws IOException {
+        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        // one byte over the limit is enough to reject, without buffering an unbounded body
+        return attachments.chunk(farmId, id, offset, body.readNBytes(256 * 1024 + 1), c.user());
+    }
+
+    @PostMapping("/farms/{farmId}/attachments/{id}/complete")
+    public AttachmentDto completeUpload(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        return attachments.complete(farmId, id, caller(auth, farmId, Role.FIELD_OPERATOR).user());
+    }
+}

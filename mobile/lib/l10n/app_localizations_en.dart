@@ -199,10 +199,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tasksTitle => 'Assigned Tasks';
 
   @override
-  String get tasksPhase2Body =>
-      'Task execution, checklists, and geotagged photo evidence arrive in Phase 2.';
-
-  @override
   String get fieldOpsTitle => 'Field Operations';
 
   @override
@@ -343,4 +339,151 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonOfflineMode => 'Working offline from cached data';
+
+  @override
+  String get myWorkTitle => 'My work today';
+
+  @override
+  String get myWorkEmpty => 'No open work orders for you.';
+
+  @override
+  String get tasksEmpty => 'No work orders yet. Pull down to refresh.';
+
+  @override
+  String get workStatusAssigned => 'Not started';
+
+  @override
+  String get workStatusInProgress => 'In progress';
+
+  @override
+  String get workStatusCompleted => 'Completed';
+
+  @override
+  String get workStatusCancelled => 'Cancelled';
+
+  @override
+  String get workOverdue => 'Overdue';
+
+  @override
+  String get workPriorityHigh => 'High priority';
+
+  @override
+  String workDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get workDetailTitle => 'Work order';
+
+  @override
+  String get workNotFound => 'Work order not found.';
+
+  @override
+  String get workStart => 'Start work';
+
+  @override
+  String get workComplete => 'Complete work';
+
+  @override
+  String get workNoteLabel => 'Completion note (optional)';
+
+  @override
+  String get workChecklist => 'Checklist';
+
+  @override
+  String get workOptional => 'Optional';
+
+  @override
+  String get workRequiredOpen => 'Finish all required items first.';
+
+  @override
+  String get workNotYours => 'Assigned to someone else.';
+
+  @override
+  String workStartedAt(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String workCompletedAt(String time) {
+    return 'Completed $time';
+  }
+
+  @override
+  String get photoAdd => 'Take photo';
+
+  @override
+  String photoQueued(int count) {
+    return '$count photo(s) waiting to upload';
+  }
+
+  @override
+  String get photoFailed => 'Could not take the photo.';
+
+  @override
+  String get reportTitle => 'New report';
+
+  @override
+  String get reportChoose => 'Choose a form';
+
+  @override
+  String get reportNoTemplates =>
+      'No forms available. Connect once to download them.';
+
+  @override
+  String get reportLocationAdd => 'Add my location';
+
+  @override
+  String reportLocation(int accuracy) {
+    return 'Location added (±$accuracy m)';
+  }
+
+  @override
+  String get reportLocationFailed =>
+      'Location unavailable. Check GPS and permission.';
+
+  @override
+  String get reportSubmit => 'Save report';
+
+  @override
+  String get reportSaved => 'Report saved. It will sync.';
+
+  @override
+  String get reportRequired => 'This answer is required.';
+
+  @override
+  String get reportUnanswered => 'Not answered';
+
+  @override
+  String get reportYes => 'Yes';
+
+  @override
+  String get reportNo => 'No';
+
+  @override
+  String get syncTitle => 'Sync';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncNoProblems => 'No sync problems.';
+
+  @override
+  String get syncDiscard => 'Discard';
+
+  @override
+  String get syncItemStart => 'Start work';
+
+  @override
+  String get syncItemChecklist => 'Checklist item';
+
+  @override
+  String get syncItemComplete => 'Complete work';
+
+  @override
+  String get syncItemReport => 'Field report';
+
+  @override
+  String get syncItemPhoto => 'Photo';
 }

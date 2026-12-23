@@ -1,0 +1,86 @@
+package com.bumi.agropastura.dto;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public final class FieldOpsDtos {
+
+    private FieldOpsDtos() {
+    }
+
+    public record ChecklistItemDto(UUID id, int position, String label, boolean required, boolean done,
+                                   OffsetDateTime doneAt) {
+    }
+
+    public record WorkOrderDto(UUID id, UUID zoneId, String title, String description, String status,
+                               String priority, UUID assignedTo, LocalDate dueDate, OffsetDateTime startedAt,
+                               OffsetDateTime completedAt, String completionNote, OffsetDateTime updatedAt,
+                               List<ChecklistItemDto> checklist) {
+    }
+
+    public record ChecklistItemRequest(@NotBlank @Size(max = 200) String label, Boolean required) {
+    }
+
+    public record WorkOrderRequest(UUID zoneId, @NotBlank @Size(max = 200) String title,
+                                   @Size(max = 2000) String description,
+                                   @Pattern(regexp = "low|normal|high") String priority,
+                                   UUID assignedTo, LocalDate dueDate,
+                                   @Size(max = 50) List<@Valid @NotNull ChecklistItemRequest> checklist) {
+    }
+
+    /** {@code at} is the device time of the action, so offline work keeps its real timestamp. */
+    public record StartRequest(@NotNull OffsetDateTime at) {
+    }
+
+    public record CompleteRequest(@NotNull OffsetDateTime at, @Size(max = 2000) String note) {
+    }
+
+    public record ChecklistRequest(@NotNull Boolean done, @NotNull OffsetDateTime at) {
+    }
+
+    public record TemplateFieldDto(@NotBlank @Pattern(regexp = "[a-zA-Z][a-zA-Z0-9_]{0,39}") String key,
+                                   @NotBlank @Pattern(regexp = "text|number|boolean|choice") String type,
+                                   boolean required, @NotBlank String labelEn, @NotBlank String labelId,
+                                   List<String> options) {
+    }
+
+    public record TemplateDto(UUID id, String code, int version, String kind, String nameEn, String nameId,
+                              List<TemplateFieldDto> fields) {
+    }
+
+    public record TemplateRequest(@NotBlank @Pattern(regexp = "[A-Z0-9_]{1,40}") String code,
+                                  @NotBlank @Pattern(regexp = "report|inspection") String kind,
+                                  @NotBlank String nameEn, @NotBlank String nameId,
+                                  @NotEmpty @Size(max = 40) List<@Valid @NotNull TemplateFieldDto> fields) {
+    }
+
+    public record FieldReportRequest(@NotNull UUID id, @NotNull UUID templateId, UUID zoneId, UUID workOrderId,
+                                     @NotNull Map<String, Object> answers,
+                                     @DecimalMin("-90") @DecimalMax("90") Double latitude,
+                                     @DecimalMin("-180") @DecimalMax("180") Double longitude,
+                                     @PositiveOrZero Double accuracyM,
+                                     @NotNull OffsetDateTime observedAt) {
+    }
+
+    public record FieldReportDto(UUID id, UUID templateId, UUID zoneId, UUID workOrderId,
+                                 Map<String, Object> answers, Double latitude, Double longitude, Double accuracyM,
+                                 OffsetDateTime observedAt, UUID reportedBy) {
+    }
+
+    public record AttachmentInitRequest(@NotNull UUID clientId,
+                                        @NotBlank @Pattern(regexp = "work_order|field_report") String subjectType,
+                                        @NotNull UUID subjectId, @NotBlank @Size(max = 200) String fileName,
+                                        @NotBlank @Pattern(regexp = "image/jpeg|image/png") String contentType,
+                                        @Positive long byteSize,
+                                        @NotBlank @Pattern(regexp = "[0-9a-f]{64}") String sha256) {
+    }
+
+    public record AttachmentDto(UUID id, long receivedBytes, long byteSize, String status, int chunkSize) {
+    }
+}

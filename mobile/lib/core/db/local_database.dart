@@ -86,12 +86,70 @@ class SyncRecord {
   );
 }
 
+/// A compressed photo waiting to upload, kept apart from data mutations.
+class PendingAttachment {
+  const PendingAttachment({
+    required this.id,
+    required this.farmId,
+    required this.subjectType,
+    required this.subjectId,
+    required this.filePath,
+    required this.mimeType,
+    required this.byteSize,
+    required this.sha256,
+    required this.createdAt,
+    this.status = 'pending',
+    this.lastError,
+  });
+
+  /// Also the server `clientId`, which makes upload init repeatable.
+  final String id;
+  final String farmId;
+  final String subjectType;
+  final String subjectId;
+  final String filePath;
+  final String mimeType;
+  final int byteSize;
+  final String sha256;
+  final DateTime createdAt;
+  final String status; // pending | rejected | uploaded
+  final String? lastError;
+
+  Map<String, Object?> toRow() => {
+    'local_attachment_id': id,
+    'farm_id': farmId,
+    'subject_type': subjectType,
+    'parent_local_id': subjectId,
+    'local_file_path': filePath,
+    'mime_type': mimeType,
+    'byte_size': byteSize,
+    'sha256': sha256,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'upload_status': status,
+    'last_error': lastError,
+  };
+
+  factory PendingAttachment.fromRow(Map<String, Object?> r) => PendingAttachment(
+    id: r['local_attachment_id']! as String,
+    farmId: r['farm_id']! as String,
+    subjectType: r['subject_type']! as String,
+    subjectId: r['parent_local_id']! as String,
+    filePath: r['local_file_path']! as String,
+    mimeType: r['mime_type']! as String,
+    byteSize: r['byte_size']! as int,
+    sha256: r['sha256']! as String,
+    createdAt: DateTime.parse(r['created_at']! as String),
+    status: r['upload_status']! as String,
+    lastError: r['last_error'] as String?,
+  );
+}
+
 /// Local SQLite store with explicit sync metadata, caches, cursors, and attachment queue.
 class LocalDatabase {
   LocalDatabase._(this._db);
 
   final Database _db;
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   static Future<LocalDatabase> open({
     DatabaseFactory? factory,
@@ -104,6 +162,9 @@ class LocalDatabase {
       dbPath,
       options: OpenDatabaseOptions(
         version: schemaVersion,
+        onUpgrade: (db, from, to) async {
+          if (from < 2) await _upgradeToV2(db);
+        },
         onCreate: (db, version) async {
           await db.execute('''
             CREATE TABLE sync_records (
@@ -181,10 +242,102 @@ class LocalDatabase {
               created_at           TEXT NOT NULL
             )
           ''');
+          await _upgradeToV2(db);
         },
       ),
     );
     return LocalDatabase._(db);
+  }
+
+  static Future<void> _upgradeToV2(Database db) async {
+    await db.execute('''
+      CREATE TABLE cached_docs (
+        farm_id   TEXT NOT NULL,
+        kind      TEXT NOT NULL,
+        id        TEXT NOT NULL,
+        data_json TEXT NOT NULL,
+        PRIMARY KEY (farm_id, kind, id)
+      )
+    ''');
+    await db.execute(
+      "ALTER TABLE attachment_queue ADD COLUMN farm_id TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      "ALTER TABLE attachment_queue ADD COLUMN subject_type TEXT NOT NULL DEFAULT ''",
+    );
+  }
+
+  /// Replaces the cached server list of one kind (work orders, templates).
+  Future<void> cacheDocs(String farmId, String kind, List<Map<String, Object?>> docs) async {
+    final batch = _db.batch();
+    batch.delete('cached_docs', where: 'farm_id = ? AND kind = ?', whereArgs: [farmId, kind]);
+    for (final d in docs) {
+      batch.insert('cached_docs', {
+        'farm_id': farmId,
+        'kind': kind,
+        'id': d['id']! as String,
+        'data_json': jsonEncode(d),
+      });
+    }
+    await batch.commit(noResult: true);
+  }
+
+  /// Server order is preserved.
+  Future<List<Map<String, Object?>>> readDocs(String farmId, String kind) async {
+    final rows = await _db.query(
+      'cached_docs',
+      where: 'farm_id = ? AND kind = ?',
+      whereArgs: [farmId, kind],
+      orderBy: 'rowid',
+    );
+    return rows
+        .map((r) => Map<String, Object?>.from(jsonDecode(r['data_json']! as String) as Map))
+        .toList();
+  }
+
+  /// Every mutation not yet accepted by the server, oldest first.
+  Future<List<SyncRecord>> unsyncedRecords() async {
+    final rows = await _db.query(
+      'sync_records',
+      where: "sync_status != 'synced'",
+      orderBy: 'created_at ASC, rowid ASC',
+    );
+    return rows.map(SyncRecord.fromRow).toList();
+  }
+
+  /// Drops a mutation the server refused, after the user chose to discard it.
+  Future<void> discardRecord(String localId) async {
+    await _db.delete(
+      'sync_records',
+      where: "local_id = ? AND sync_status = 'conflict'",
+      whereArgs: [localId],
+    );
+  }
+
+  Future<void> enqueueAttachment(PendingAttachment a) async {
+    await _db.insert('attachment_queue', a.toRow());
+  }
+
+  Future<List<PendingAttachment>> pendingAttachments() async {
+    final rows = await _db.query(
+      'attachment_queue',
+      where: "upload_status != 'uploaded'",
+      orderBy: 'created_at ASC',
+    );
+    return rows.map(PendingAttachment.fromRow).toList();
+  }
+
+  Future<void> markAttachment(String id, String status, {String? error}) async {
+    await _db.update(
+      'attachment_queue',
+      {'upload_status': status, 'last_error': error},
+      where: 'local_attachment_id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> discardAttachment(String id) async {
+    await _db.delete('attachment_queue', where: 'local_attachment_id = ?', whereArgs: [id]);
   }
 
   Future<void> enqueue(SyncRecord record) async {
@@ -282,14 +435,16 @@ class LocalDatabase {
 
   Future<int> unsyncedCount() async {
     final res = await _db.rawQuery(
-      "SELECT COUNT(*) AS cnt FROM sync_records WHERE sync_status != 'synced'",
+      "SELECT (SELECT COUNT(*) FROM sync_records WHERE sync_status != 'synced') + "
+      "(SELECT COUNT(*) FROM attachment_queue WHERE upload_status != 'uploaded') AS cnt",
     );
     return Sqflite.firstIntValue(res) ?? 0;
   }
 
   Future<int> conflictCount() async {
     final res = await _db.rawQuery(
-      "SELECT COUNT(*) AS cnt FROM sync_records WHERE sync_status = 'conflict'",
+      "SELECT (SELECT COUNT(*) FROM sync_records WHERE sync_status = 'conflict') + "
+      "(SELECT COUNT(*) FROM attachment_queue WHERE upload_status = 'rejected') AS cnt",
     );
     return Sqflite.firstIntValue(res) ?? 0;
   }
@@ -378,6 +533,7 @@ class LocalDatabase {
       await txn.delete('cached_alerts');
       await txn.delete('sync_cursors');
       await txn.delete('attachment_queue');
+      await txn.delete('cached_docs');
     });
   }
 

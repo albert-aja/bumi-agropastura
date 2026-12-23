@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
@@ -75,8 +76,14 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
         const SizedBox(height: 8),
         _ActionTile(Icons.warehouse_outlined, l10n.actionStockLookup, notifyComingSoon),
         _ActionTile(Icons.output_outlined, l10n.actionConsumption, notifyComingSoon),
-        _ActionTile(Icons.fact_check_outlined, l10n.actionInspection, notifyComingSoon),
-        _ActionTile(Icons.report_problem_outlined, l10n.actionIssueReport, notifyComingSoon),
+        _ActionTile(Icons.fact_check_outlined, l10n.actionInspection,
+            farm?.isModuleEnabled('field_ops') ?? false
+                ? () => context.push('/report?kind=inspection')
+                : notifyComingSoon),
+        _ActionTile(Icons.report_problem_outlined, l10n.actionIssueReport,
+            farm?.isModuleEnabled('field_ops') ?? false
+                ? () => context.push('/report?kind=report')
+                : notifyComingSoon),
       ],
     );
   }

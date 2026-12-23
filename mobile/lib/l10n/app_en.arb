@@ -30,13 +30,17 @@
   "syncQueued": "{count} queued",
   "@syncQueued": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "syncConflict": "{count} conflict",
   "@syncConflict": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "syncAuthRequired": "Sign in to sync",
@@ -45,7 +49,9 @@
   "syncLastSynced": "Last synced: {time}",
   "@syncLastSynced": {
     "placeholders": {
-      "time": { "type": "String" }
+      "time": {
+        "type": "String"
+      }
     }
   },
   "farmSwitcherTitle": "Active Farm",
@@ -62,7 +68,9 @@
   "logoutUnsyncedBody": "You have {count} unsynced record(s) queued on this device. Signing out now will permanently discard them.",
   "@logoutUnsyncedBody": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "logoutCancel": "Cancel",
@@ -78,7 +86,6 @@
   "homeNoAlerts": "No active alerts for this farm.",
   "homeAuthPauseBanner": "Sync paused: refresh your sign-in before sending queued field records.",
   "tasksTitle": "Assigned Tasks",
-  "tasksPhase2Body": "Task execution, checklists, and geotagged photo evidence arrive in Phase 2.",
   "fieldOpsTitle": "Field Operations",
   "fieldOpsSubtitle": "Actions filtered by active farm modules and your role scope.",
   "fieldOpsCropSection": "Crop, Garden & Hydroponics",
@@ -124,5 +131,85 @@
   "commonCancel": "Cancel",
   "commonClose": "Close",
   "commonRetry": "Retry",
-  "commonOfflineMode": "Working offline from cached data"
+  "commonOfflineMode": "Working offline from cached data",
+  "myWorkTitle": "My work today",
+  "myWorkEmpty": "No open work orders for you.",
+  "tasksEmpty": "No work orders yet. Pull down to refresh.",
+  "workStatusAssigned": "Not started",
+  "workStatusInProgress": "In progress",
+  "workStatusCompleted": "Completed",
+  "workStatusCancelled": "Cancelled",
+  "workOverdue": "Overdue",
+  "workPriorityHigh": "High priority",
+  "workDue": "Due {date}",
+  "@workDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "workDetailTitle": "Work order",
+  "workNotFound": "Work order not found.",
+  "workStart": "Start work",
+  "workComplete": "Complete work",
+  "workNoteLabel": "Completion note (optional)",
+  "workChecklist": "Checklist",
+  "workOptional": "Optional",
+  "workRequiredOpen": "Finish all required items first.",
+  "workNotYours": "Assigned to someone else.",
+  "workStartedAt": "Started {time}",
+  "@workStartedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workCompletedAt": "Completed {time}",
+  "@workCompletedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "photoAdd": "Take photo",
+  "photoQueued": "{count} photo(s) waiting to upload",
+  "@photoQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoFailed": "Could not take the photo.",
+  "reportTitle": "New report",
+  "reportChoose": "Choose a form",
+  "reportNoTemplates": "No forms available. Connect once to download them.",
+  "reportLocationAdd": "Add my location",
+  "reportLocation": "Location added (±{accuracy} m)",
+  "@reportLocation": {
+    "placeholders": {
+      "accuracy": {
+        "type": "int"
+      }
+    }
+  },
+  "reportLocationFailed": "Location unavailable. Check GPS and permission.",
+  "reportSubmit": "Save report",
+  "reportSaved": "Report saved. It will sync.",
+  "reportRequired": "This answer is required.",
+  "reportUnanswered": "Not answered",
+  "reportYes": "Yes",
+  "reportNo": "No",
+  "syncTitle": "Sync",
+  "syncNow": "Sync now",
+  "syncNoProblems": "No sync problems.",
+  "syncDiscard": "Discard",
+  "syncItemStart": "Start work",
+  "syncItemChecklist": "Checklist item",
+  "syncItemComplete": "Complete work",
+  "syncItemReport": "Field report",
+  "syncItemPhoto": "Photo"
 }

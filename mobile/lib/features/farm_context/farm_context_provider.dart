@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/auth/offline_session_manager.dart';
 import '../../core/config/app_config.dart';
@@ -99,6 +101,32 @@ class SessionController extends StateNotifier<SessionState> {
   ApiClient get apiClient => ApiClient(
     tokenProvider: () async => _accessToken,
   );
+
+  /// True only when a JWT for the signed-in user is ready to send.
+  /// After an offline PIN unlock this restores it from the stored Supabase session.
+  Future<bool> ensureFreshToken() async {
+    if (!AppConfig.hasSupabaseConfig) return _accessToken != null;
+    try {
+      final auth = Supabase.instance.client.auth;
+      var session = auth.currentSession;
+      if (session == null || session.user.id != state.userId) return false;
+      if (session.isExpired) session = (await auth.refreshSession()).session;
+      if (session == null) return false;
+      _accessToken = session.accessToken;
+      state = state.copyWith(authRefreshRequired: false);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> refreshCounts() async {
+    final db = await _ref.read(localDatabaseProvider.future);
+    state = state.copyWith(
+      queuedCount: await db.unsyncedCount(),
+      conflictCount: await db.conflictCount(),
+    );
+  }
 
   void toggleLocale() {
     final next = state.locale.languageCode == 'id'
@@ -271,6 +299,10 @@ class SessionController extends StateNotifier<SessionState> {
   Future<void> confirmSignOutAndWipe() async {
     _accessToken = null;
     final db = await _ref.read(localDatabaseProvider.future);
+    for (final a in await db.pendingAttachments()) {
+      final file = File(a.filePath);
+      if (file.existsSync()) file.deleteSync();
+    }
     await db.clearAll();
     await _ref.read(offlineSessionManagerProvider).wipeSession();
     state = const SessionState();

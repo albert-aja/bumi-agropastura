@@ -30,13 +30,17 @@
   "syncQueued": "{count} antre",
   "@syncQueued": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "syncConflict": "{count} konflik",
   "@syncConflict": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "syncAuthRequired": "Masuk untuk sinkron",
@@ -45,7 +49,9 @@
   "syncLastSynced": "Sinkron terakhir: {time}",
   "@syncLastSynced": {
     "placeholders": {
-      "time": { "type": "String" }
+      "time": {
+        "type": "String"
+      }
     }
   },
   "farmSwitcherTitle": "Kebun / Unit Aktif",
@@ -62,7 +68,9 @@
   "logoutUnsyncedBody": "Ada {count} catatan belum tersinkron di perangkat ini. Keluar sekarang akan menghapusnya permanen.",
   "@logoutUnsyncedBody": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "logoutCancel": "Batal",
@@ -78,7 +86,6 @@
   "homeNoAlerts": "Tidak ada peringatan aktif untuk unit ini.",
   "homeAuthPauseBanner": "Sinkronisasi dijeda: perbarui login Anda sebelum mengirim catatan lapangan.",
   "tasksTitle": "Tugas Ditugaskan",
-  "tasksPhase2Body": "Eksekusi tugas, daftar periksa, dan bukti foto bergeotag hadir di Fase 2.",
   "fieldOpsTitle": "Operasi Lapangan",
   "fieldOpsSubtitle": "Aksi disaring sesuai modul aktif unit dan cakupan peran Anda.",
   "fieldOpsCropSection": "Tanaman, Kebun & Hidroponik",
@@ -124,5 +131,85 @@
   "commonCancel": "Batal",
   "commonClose": "Tutup",
   "commonRetry": "Coba Lagi",
-  "commonOfflineMode": "Bekerja offline dari data tersimpan"
+  "commonOfflineMode": "Bekerja offline dari data tersimpan",
+  "myWorkTitle": "Pekerjaan saya hari ini",
+  "myWorkEmpty": "Tidak ada perintah kerja terbuka untuk Anda.",
+  "tasksEmpty": "Belum ada perintah kerja. Tarik ke bawah untuk memuat.",
+  "workStatusAssigned": "Belum mulai",
+  "workStatusInProgress": "Sedang dikerjakan",
+  "workStatusCompleted": "Selesai",
+  "workStatusCancelled": "Dibatalkan",
+  "workOverdue": "Terlambat",
+  "workPriorityHigh": "Prioritas tinggi",
+  "workDue": "Tenggat {date}",
+  "@workDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "workDetailTitle": "Perintah kerja",
+  "workNotFound": "Perintah kerja tidak ditemukan.",
+  "workStart": "Mulai kerja",
+  "workComplete": "Selesaikan kerja",
+  "workNoteLabel": "Catatan penyelesaian (opsional)",
+  "workChecklist": "Daftar periksa",
+  "workOptional": "Opsional",
+  "workRequiredOpen": "Selesaikan semua butir wajib dulu.",
+  "workNotYours": "Ditugaskan ke orang lain.",
+  "workStartedAt": "Mulai {time}",
+  "@workStartedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workCompletedAt": "Selesai {time}",
+  "@workCompletedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "photoAdd": "Ambil foto",
+  "photoQueued": "{count} foto menunggu diunggah",
+  "@photoQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoFailed": "Foto gagal diambil.",
+  "reportTitle": "Laporan baru",
+  "reportChoose": "Pilih formulir",
+  "reportNoTemplates": "Belum ada formulir. Sambungkan sekali untuk mengunduh.",
+  "reportLocationAdd": "Tambahkan lokasi saya",
+  "reportLocation": "Lokasi ditambahkan (±{accuracy} m)",
+  "@reportLocation": {
+    "placeholders": {
+      "accuracy": {
+        "type": "int"
+      }
+    }
+  },
+  "reportLocationFailed": "Lokasi tidak tersedia. Periksa GPS dan izin.",
+  "reportSubmit": "Simpan laporan",
+  "reportSaved": "Laporan tersimpan. Akan disinkronkan.",
+  "reportRequired": "Jawaban ini wajib diisi.",
+  "reportUnanswered": "Belum dijawab",
+  "reportYes": "Ya",
+  "reportNo": "Tidak",
+  "syncTitle": "Sinkronisasi",
+  "syncNow": "Sinkronkan sekarang",
+  "syncNoProblems": "Tidak ada masalah sinkronisasi.",
+  "syncDiscard": "Buang",
+  "syncItemStart": "Mulai kerja",
+  "syncItemChecklist": "Butir periksa",
+  "syncItemComplete": "Selesaikan kerja",
+  "syncItemReport": "Laporan lapangan",
+  "syncItemPhoto": "Foto"
 }

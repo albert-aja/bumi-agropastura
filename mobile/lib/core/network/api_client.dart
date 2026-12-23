@@ -1,12 +1,15 @@
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
+import '../db/local_database.dart';
+import '../sync/attachment_uploader.dart';
+import '../sync/sync_engine.dart';
 import 'api_models.dart';
 
 /// Thin REST client wrapping `/api/v1`.
 /// Always sends `X-Client-Platform: mobile` and Bearer JWT when available.
 /// Never duplicates authoritative backend calculations or RBAC checks.
-class ApiClient {
+class ApiClient implements MutationTransport, UploadTransport {
   ApiClient({
     required this._tokenProvider,
     Dio? dio,
@@ -36,6 +39,76 @@ class ApiClient {
 
   final Future<String?> Function() _tokenProvider;
   final Dio _dio;
+
+  Future<List<Map<String, Object?>>> workOrders(String farmId) =>
+      _list('/farms/$farmId/work-orders');
+
+  Future<List<Map<String, Object?>>> reportTemplates(String farmId) =>
+      _list('/farms/$farmId/report-templates');
+
+  Future<List<Map<String, Object?>>> _list(String path) async {
+    final res = await _dio.get<List<dynamic>>(path);
+    return (res.data ?? const [])
+        .map((e) => Map<String, Object?>.from(e as Map))
+        .toList();
+  }
+
+  /// Sends a queued mutation; the record carries its own path and body.
+  @override
+  Future<MutationOutcome> send(SyncRecord record) async {
+    try {
+      await _dio.post<Object?>(
+        record.payload['path']! as String,
+        data: record.payload['body'],
+        options: Options(headers: {'Idempotency-Key': record.idempotencyKey}),
+      );
+      return const MutationOutcome.success();
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final message = (data is Map ? data['detail'] as String? : null) ?? e.message;
+      return switch (e.response?.statusCode) {
+        409 => MutationOutcome.conflict(message),
+        400 || 403 || 404 || 422 => MutationOutcome.rejected(message),
+        _ => MutationOutcome.retryableError(message),
+      };
+    }
+  }
+
+  @override
+  Future<UploadState> initUpload(PendingAttachment a) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/farms/${a.farmId}/attachments/init',
+      data: {
+        'clientId': a.id,
+        'subjectType': a.subjectType,
+        'subjectId': a.subjectId,
+        'fileName': '${a.id}.${a.mimeType == 'image/png' ? 'png' : 'jpg'}',
+        'contentType': a.mimeType,
+        'byteSize': a.byteSize,
+        'sha256': a.sha256,
+      },
+    );
+    return UploadState.fromJson(res.data!);
+  }
+
+  @override
+  Future<void> uploadChunk(String farmId, String uploadId, int offset, List<int> bytes) async {
+    await _dio.put<Object?>(
+      '/farms/$farmId/attachments/$uploadId/chunks',
+      queryParameters: {'offset': offset},
+      data: Stream.value(bytes),
+      options: Options(
+        contentType: 'application/octet-stream',
+        headers: {Headers.contentLengthHeader: bytes.length},
+        sendTimeout: const Duration(seconds: 60),
+      ),
+    );
+  }
+
+  @override
+  Future<void> completeUpload(String farmId, String uploadId) async {
+    await _dio.post<Object?>('/farms/$farmId/attachments/$uploadId/complete');
+  }
 
   Future<BootstrapResponse> bootstrap() async {
     final res = await _dio.get<Map<String, dynamic>>('/me/bootstrap');

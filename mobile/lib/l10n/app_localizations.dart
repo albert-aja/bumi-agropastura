@@ -446,12 +446,6 @@ abstract class AppLocalizations {
   /// **'Assigned Tasks'**
   String get tasksTitle;
 
-  /// No description provided for @tasksPhase2Body.
-  ///
-  /// In en, this message translates to:
-  /// **'Task execution, checklists, and geotagged photo evidence arrive in Phase 2.'**
-  String get tasksPhase2Body;
-
   /// No description provided for @fieldOpsTitle.
   ///
   /// In en, this message translates to:
@@ -727,6 +721,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Working offline from cached data'**
   String get commonOfflineMode;
+
+  /// No description provided for @myWorkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My work today'**
+  String get myWorkTitle;
+
+  /// No description provided for @myWorkEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open work orders for you.'**
+  String get myWorkEmpty;
+
+  /// No description provided for @tasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No work orders yet. Pull down to refresh.'**
+  String get tasksEmpty;
+
+  /// No description provided for @workStatusAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get workStatusAssigned;
+
+  /// No description provided for @workStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get workStatusInProgress;
+
+  /// No description provided for @workStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get workStatusCompleted;
+
+  /// No description provided for @workStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get workStatusCancelled;
+
+  /// No description provided for @workOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get workOverdue;
+
+  /// No description provided for @workPriorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High priority'**
+  String get workPriorityHigh;
+
+  /// No description provided for @workDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String workDue(String date);
+
+  /// No description provided for @workDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Work order'**
+  String get workDetailTitle;
+
+  /// No description provided for @workNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Work order not found.'**
+  String get workNotFound;
+
+  /// No description provided for @workStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start work'**
+  String get workStart;
+
+  /// No description provided for @workComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete work'**
+  String get workComplete;
+
+  /// No description provided for @workNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion note (optional)'**
+  String get workNoteLabel;
+
+  /// No description provided for @workChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get workChecklist;
+
+  /// No description provided for @workOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get workOptional;
+
+  /// No description provided for @workRequiredOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish all required items first.'**
+  String get workRequiredOpen;
+
+  /// No description provided for @workNotYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to someone else.'**
+  String get workNotYours;
+
+  /// No description provided for @workStartedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String workStartedAt(String time);
+
+  /// No description provided for @workCompletedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed {time}'**
+  String workCompletedAt(String time);
+
+  /// No description provided for @photoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get photoAdd;
+
+  /// No description provided for @photoQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} photo(s) waiting to upload'**
+  String photoQueued(int count);
+
+  /// No description provided for @photoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not take the photo.'**
+  String get photoFailed;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New report'**
+  String get reportTitle;
+
+  /// No description provided for @reportChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a form'**
+  String get reportChoose;
+
+  /// No description provided for @reportNoTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'No forms available. Connect once to download them.'**
+  String get reportNoTemplates;
+
+  /// No description provided for @reportLocationAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my location'**
+  String get reportLocationAdd;
+
+  /// No description provided for @reportLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location added (±{accuracy} m)'**
+  String reportLocation(int accuracy);
+
+  /// No description provided for @reportLocationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Location unavailable. Check GPS and permission.'**
+  String get reportLocationFailed;
+
+  /// No description provided for @reportSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save report'**
+  String get reportSubmit;
+
+  /// No description provided for @reportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Report saved. It will sync.'**
+  String get reportSaved;
+
+  /// No description provided for @reportRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This answer is required.'**
+  String get reportRequired;
+
+  /// No description provided for @reportUnanswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered'**
+  String get reportUnanswered;
+
+  /// No description provided for @reportYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get reportYes;
+
+  /// No description provided for @reportNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get reportNo;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get syncTitle;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncNoProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'No sync problems.'**
+  String get syncNoProblems;
+
+  /// No description provided for @syncDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get syncDiscard;
+
+  /// No description provided for @syncItemStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start work'**
+  String get syncItemStart;
+
+  /// No description provided for @syncItemChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist item'**
+  String get syncItemChecklist;
+
+  /// No description provided for @syncItemComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete work'**
+  String get syncItemComplete;
+
+  /// No description provided for @syncItemReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Field report'**
+  String get syncItemReport;
+
+  /// No description provided for @syncItemPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get syncItemPhoto;
 }
 
 class _AppLocalizationsDelegate
