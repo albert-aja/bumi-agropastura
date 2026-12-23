@@ -84,6 +84,18 @@ public class FarmAccessGuard {
                 .toList();
     }
 
+    /**
+     * Farms the user can access in the same organization as {@code farmId} (that farm included).
+     * Never returns another organization's farms. Empty when the user cannot access {@code farmId}.
+     */
+    public java.util.List<Farm> accessibleFarmsInSameOrganization(UUID userId, UUID farmId) {
+        java.util.List<Farm> accessible = accessibleFarms(userId);
+        UUID orgId = accessible.stream().filter(f -> farmId.equals(f.getId()))
+                .map(Farm::getOrganizationId).findFirst().orElse(null);
+        if (orgId == null) return java.util.List.of();
+        return accessible.stream().filter(f -> orgId.equals(f.getOrganizationId())).toList();
+    }
+
     public Role require(UUID userId, UUID farmId, Role min) {
         return effectiveRole(userId, farmId)
                 .filter(r -> r.atLeast(min))

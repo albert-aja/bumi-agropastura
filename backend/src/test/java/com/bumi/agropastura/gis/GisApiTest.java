@@ -928,4 +928,73 @@ class GisApiTest {
         assertEquals(3, cmpZones.size());
         assertFalse(cmpZones.get(0).get("ndviDelta").isNull());
     }
+
+    @Test
+    void digitalTwinBenchmark_peersAreSameOrgAccessibleFarmsOnly() throws Exception {
+        UUID owner = UUID.fromString("b0000000-0000-0000-0000-000000000001");
+        UUID stranger = UUID.fromString("b0000000-0000-0000-0000-0000000000b9");
+        UUID otherOrg = UUID.fromString("a0000000-0000-0000-0000-0000000000b9");
+        UUID farmCharlie = UUID.fromString("c0000000-0000-0000-0000-0000000000b9");
+        jdbc.update("insert into auth.users (id) values (?) on conflict (id) do nothing", stranger);
+        jdbc.update("insert into organizations (id, name) values (?, 'Other Org')", otherOrg);
+        jdbc.update("insert into farms (id, organization_id, code, name) values (?, ?, 'CHARLIE', 'Farm Charlie')", farmCharlie, otherOrg);
+        // the demo-org owner also owns a second organization: its farm must never leak into the demo-org benchmark
+        jdbc.update("insert into organization_memberships (organization_id, user_id, role) values (?, ?, 'owner')", otherOrg, owner);
+
+        // org owner and org manager: both farms of the demo org, reference flagged, never the other org's farm
+        for (UUID user : List.of(owner, MANAGER)) {
+            MvcResult res = mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/benchmark", FARM_ALPHA)
+                            .param("asOf", "2026-03-01")
+                            .with(as(user)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.referenceFarmId").value(FARM_ALPHA.toString()))
+                    .andExpect(jsonPath("$.asOfDate").value("2026-03-01"))
+                    .andExpect(jsonPath("$.kpiOrder.length()").value(11))
+                    .andExpect(jsonPath("$.kpiDirection.meanNdvi").value("higher"))
+                    .andExpect(jsonPath("$.farms.length()").value(2))
+                    .andReturn();
+            JsonNode farms = json.readTree(res.getResponse().getContentAsString()).get("farms");
+            List<String> ids = new java.util.ArrayList<>();
+            for (JsonNode f : farms) {
+                ids.add(f.get("farmId").asText());
+                assertEquals(f.get("farmId").asText().equals(FARM_ALPHA.toString()), f.get("reference").asBoolean());
+                if (f.get("reference").asBoolean()) assertEquals(3, f.get("kpis").get("zones").asInt());
+            }
+            assertTrue(ids.contains(FARM_ALPHA.toString()) && ids.contains(FARM_BRAVO.toString()), "ids: " + ids);
+            assertFalse(ids.contains(farmCharlie.toString()));
+        }
+
+        // farm-scoped field operator: only the farms they belong to
+        mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/benchmark", FARM_ALPHA)
+                        .param("asOf", "2026-03-01")
+                        .with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.farms.length()").value(1))
+                .andExpect(jsonPath("$.farms[0].farmId").value(FARM_ALPHA.toString()))
+                .andExpect(jsonPath("$.farms[0].reference").value(true));
+
+        // the other org's owner view: only that org's farm; a zone-less farm reports null KPIs, not zero
+        mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/benchmark", farmCharlie)
+                        .param("asOf", "2026-03-01")
+                        .with(as(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.farms.length()").value(1))
+                .andExpect(jsonPath("$.farms[0].farmId").value(farmCharlie.toString()))
+                .andExpect(jsonPath("$.farms[0].kpis.zones").value(0))
+                .andExpect(jsonPath("$.farms[0].kpis.meanNdvi").isEmpty())
+                .andExpect(jsonPath("$.farms[0].ranks.meanNdvi").isEmpty());
+
+        // asOf optional: resolves like the state endpoint
+        mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/benchmark", FARM_ALPHA).with(as(MANAGER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.asOfDate").isNotEmpty());
+
+        // no access to the reference farm, stranger, unknown farm -> 403
+        mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/benchmark", FARM_BRAVO).with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/benchmark", FARM_ALPHA).with(as(stranger)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/benchmark", UUID.randomUUID()).with(as(MANAGER)))
+                .andExpect(status().isForbidden());
+    }
 }

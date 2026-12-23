@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase'
 import type {
   Alert,
   Device,
+  DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
   DigitalTwinTimeline,
@@ -286,5 +287,10 @@ export const api = {
   gisDigitalTwinCompare: (farmId: string, dateA: string, dateB: string) => {
     const q = new URLSearchParams({ dateA, dateB })
     return request<DigitalTwinComparison>(`/farms/${farmId}/gis/digital-twin/compare?${q}`)
+  },
+  gisDigitalTwinBenchmark: (farmId: string, asOf?: string) => {
+    const q = new URLSearchParams()
+    if (asOf) q.set('asOf', asOf)
+    return request<DigitalTwinBenchmark>(`/farms/${farmId}/gis/digital-twin/benchmark?${q}`)
   },
 }

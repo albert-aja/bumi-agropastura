@@ -10,6 +10,7 @@ import com.bumi.agropastura.gis.mapper.HydraulicEdgeMapper;
 import com.bumi.agropastura.gis.mapper.HydraulicNodeMapper;
 import com.bumi.agropastura.gis.mapper.SpatialQueryDao;
 import com.bumi.agropastura.gis.twin.DigitalTwinAnalyzer;
+import com.bumi.agropastura.gis.twin.DigitalTwinBenchmark;
 import com.bumi.agropastura.mapper.FarmMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -67,7 +68,7 @@ public class GisDigitalTwinService {
             if (isConnected) connected++;
             if (r.snapshotDate() != null) withFlora++;
             if (r.elevationMeanM() != null) withTerrain++;
-            if ("valid".equals(r.satelliteQuality()) || "partial_cloud".equals(r.satelliteQuality())) withValidSat++;
+            if (DigitalTwinAnalyzer.isValidSatellite(r.satelliteQuality())) withValidSat++;
             totalAlerts += r.activeAlertCount();
             totalDevices += r.attachedDeviceCount();
 
@@ -102,6 +103,22 @@ public class GisDigitalTwinService {
                 rows.size(), mapped, activeBatch, connected, withFlora, withTerrain, withValidSat,
                 totalAlerts, totalDevices, conditionCounts, insights, zoneDtos
         );
+    }
+
+    /**
+     * Multi-farm benchmark at one as-of date. The reference farm's date resolves exactly like {@link #state}
+     * (null asOf -> its latest twin event date, else today UTC); every peer is evaluated at that same date.
+     * Callers pass only farms the user may see in the reference farm's organization; the reference is always included.
+     */
+    public DigitalTwinBenchmarkDto benchmark(UUID referenceFarmId, LocalDate requestedDate, Collection<UUID> peerFarmIds) {
+        DigitalTwinStateDto reference = state(referenceFarmId, requestedDate);
+        LocalDate asOfDate = reference.asOfDate();
+        List<DigitalTwinStateDto> states = new ArrayList<>();
+        states.add(reference);
+        new LinkedHashSet<>(peerFarmIds).stream()
+                .filter(id -> !referenceFarmId.equals(id))
+                .forEach(id -> states.add(state(id, asOfDate)));
+        return DigitalTwinBenchmark.build(referenceFarmId, asOfDate, states);
     }
 
     public DigitalTwinTimelineDto timeline(UUID farmId) {

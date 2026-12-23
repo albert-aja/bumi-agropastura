@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { t, type Locale } from '../../i18n'
+import DigitalTwinBenchmarkTable from './DigitalTwinBenchmarkTable'
 import type {
+  DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
   DigitalTwinTimeline,
@@ -21,11 +23,24 @@ interface DigitalTwinPanelProps {
   onCompare: (dateA: string, dateB: string) => void
   onFocusZone: (zone: DigitalTwinZone) => void
   onOpenFlora: (zoneId: string) => void
+  /** Same-organization farm benchmark at the as-of date; null until loaded. */
+  benchmark?: DigitalTwinBenchmark | null
+  /** Called with the as-of date ('' = let the server resolve it) when the Benchmark tab needs data. */
+  onLoadBenchmark?: (asOf: string) => void
+  initialTab?: TwinTab
 }
+
+type TwinTab = 'state' | 'timeline' | 'compare' | 'benchmark'
 
 export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
   const { locale, state, timeline, comparison, asOfDate, overlayActive } = props
-  const [tab, setTab] = useState<'state' | 'timeline' | 'compare'>('state')
+  const [tab, setTab] = useState<TwinTab>(props.initialTab ?? 'state')
+  const benchmark = props.benchmark ?? null
+  const effAsOf = asOfDate || state?.asOfDate || ''
+  const openBenchmark = () => {
+    setTab('benchmark')
+    if (!benchmark || (effAsOf && benchmark.asOfDate !== effAsOf)) props.onLoadBenchmark?.(effAsOf)
+  }
   const avail = timeline?.availableDates ?? []
   const [dateA, setDateA] = useState(avail[avail.length - 1] ?? '')
   const [dateB, setDateB] = useState(avail[0] ?? '')
@@ -51,6 +66,9 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
         </button>
         <button type="button" className={tab === 'compare' ? 'on' : ''} onClick={() => setTab('compare')}>
           {t(locale, 'gis.twin.tabCompare')}
+        </button>
+        <button type="button" className={tab === 'benchmark' ? 'on' : ''} onClick={openBenchmark}>
+          {t(locale, 'gis.twin.tabBenchmark')}
         </button>
       </div>
 
@@ -240,6 +258,38 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                   ))}
                 </tbody>
               </table>
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === 'benchmark' && (
+        <div>
+          <p className="muted" style={{ fontSize: 11, margin: '0 0 6px' }}>{t(locale, 'gis.twin.bench.hint')}</p>
+          <div className="map-form-grid">
+            <label>
+              {t(locale, 'gis.twin.asOf')}
+              <input
+                type="date"
+                value={effAsOf || benchmark?.asOfDate || ''}
+                onChange={(e) => {
+                  props.onChangeAsOf(e.target.value)
+                  props.onLoadBenchmark?.(e.target.value)
+                }}
+              />
+            </label>
+            <button type="button" className="primary" onClick={() => props.onLoadBenchmark?.(effAsOf)}>
+              {t(locale, 'gis.twin.bench.load')}
+            </button>
+          </div>
+          {!benchmark ? (
+            <p className="muted">{t(locale, 'gis.twin.bench.empty')}</p>
+          ) : (
+            <>
+              {benchmark.farms.length <= 1 && (
+                <p className="muted" style={{ fontSize: 11 }}>{t(locale, 'gis.twin.bench.onlyFarm')}</p>
+              )}
+              <DigitalTwinBenchmarkTable locale={locale} benchmark={benchmark} />
             </>
           )}
         </div>

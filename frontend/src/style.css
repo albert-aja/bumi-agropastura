@@ -134,5 +134,10 @@ th { background: #e8efe4; }
 .hyd-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 6px 8px; background: #f7faf5; border: 1px solid #e0e6dc; border-radius: 4px; font-size: 11px; }
 .hyd-legend-item { display: inline-flex; align-items: center; gap: 4px; }
 .hyd-table th, .hyd-table td { padding: 4px 5px; font-size: 11px; }
+.bench-wrap { overflow-x: auto; }
+.bench-table td, .bench-table th { white-space: nowrap; }
+.bench-table tr.bench-ref td { background: #eef6e8; font-weight: 600; }
+.bench-table tr.bench-ref td:first-child { box-shadow: inset 3px 0 0 #2f5d34; }
+.bench-table tr.bench-median td { border-top: 2px solid #c9d6c2; font-style: italic; color: #4a5a46; }
 .hyd-subform { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #e0e6dc; border-radius: 4px; background: #f7faf5; }
 .map-link-btn { background: none; border: 0; padding: 0; color: #2f5d34; font-size: 10px; text-decoration: underline; cursor: pointer; }

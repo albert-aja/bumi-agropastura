@@ -843,3 +843,25 @@ export interface DigitalTwinComparison {
   geometryChangedZones: number
   zones: DigitalTwinZoneDelta[]
 }
+
+export type DigitalTwinBenchmarkDirection = 'higher' | 'lower' | 'info'
+
+export interface DigitalTwinBenchmarkFarm {
+  farmId: string
+  farmCode: string
+  farmName: string
+  reference: boolean
+  /** null = unknown (zero denominator or missing inputs), never 0 */
+  kpis: Record<string, number | null>
+  /** 1 = best; null = unranked (informational KPI or unknown value) */
+  ranks: Record<string, number | null>
+}
+
+export interface DigitalTwinBenchmark {
+  referenceFarmId: string
+  asOfDate: string
+  kpiOrder: string[]
+  kpiDirection: Record<string, DigitalTwinBenchmarkDirection>
+  medians: Record<string, number | null>
+  farms: DigitalTwinBenchmarkFarm[]
+}
