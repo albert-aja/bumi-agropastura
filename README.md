@@ -81,7 +81,8 @@ Options: `--scenario=` (classpath `sim/scenarios/*.yaml` or a file path), `--ing
 `http://localhost:8080/api/v1/ingest`), `--mode=fast|realtime`, `--replay=<csv>`. Scenarios: `normal_week`,
 `heatwave`, `clogged_line`, `pipe_burst`, `battery_drain`, `sensor_silent`, `sensor_bias`, `late_data`.
 Exit codes (of `SimulatorMain`): 0 all accepted, 1 something rejected (including readings stored as missing), 2 usage
-error or endpoint failure, **3 duplicates** (some readings already stored, warning printed; takes precedence over 1).
+error, unreadable input file or endpoint failure, **3 duplicates** (some readings already stored, warning printed;
+takes precedence over 1).
 
 All scenarios use the **same three dev devices and the same dates** (from 2026-03-01), so a second scenario run on
 the same database mostly hits keys that already exist: the simulator prints a warning and exits 3. Reset with
@@ -104,6 +105,7 @@ Inspect the result with `docker exec bumi-pg psql -U postgres -c "select ..."` (
 cd backend;  mvn test      # no DB: golden GT-01..06, incomplete data, alert lifecycle, guard, JWT, contract audit
 cd frontend; npm test; npm run build
 ```
+`SimulatorE2ETest` is tagged `e2e`; skip it with `mvn test "-DexcludedGroups=e2e"` (plain `mvn test` runs everything).
 Add a scratch DB (all migrations + seeds applied, plus any `auth.users(id)`) to run the DB-backed suites too:
 `BUMI_IT_DB_URL` (with `?stringtype=unspecified`), `BUMI_IT_DB_USER`, `BUMI_IT_DB_PASSWORD`, and `BUMI_IT_SEEDED=1` for
 the seed tests. Easiest: `bash scripts/scratch-db.sh && source scripts/scratch-db.env` before `mvn test` (Git Bash).

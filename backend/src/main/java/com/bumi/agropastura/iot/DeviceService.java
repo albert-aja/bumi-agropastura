@@ -11,6 +11,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -36,23 +38,15 @@ public class DeviceService {
 
     @Transactional(readOnly = true)
     public List<DeviceDto> list(UUID farmId, OffsetDateTime updatedSince) {
-        List<UUID> ids;
-        if (updatedSince == null) {
-            ids = jdbc.queryForList("select id from devices where farm_id = ? order by created_at, serial",
-                    UUID.class, farmId);
-        } else {
-            Timestamp since = Timestamp.from(updatedSince.toInstant());
-            ids = jdbc.queryForList("""
-                    select d.id from devices d
-                     where d.farm_id = ?
-                       and (d.created_at >= ?
-                            or (d.key_rotated_at is not null and d.key_rotated_at >= ?)
-                            or exists (select 1 from telemetry_readings tr
-                                        where tr.device_id = d.id and tr.received_at >= ?))
-                     order by d.created_at, d.serial""",
-                    UUID.class, farmId, since, since, since);
-        }
-        return ids.stream().map(this::toDto).toList();
+        if (updatedSince == null) return query("d.farm_id = ?", farmId);
+        Timestamp since = Timestamp.from(updatedSince.toInstant());
+        return query("""
+                d.farm_id = ?
+                   and (d.created_at >= ?
+                        or (d.key_rotated_at is not null and d.key_rotated_at >= ?)
+                        or exists (select 1 from telemetry_readings tr
+                                    where tr.device_id = d.id and tr.received_at >= ?))""",
+                farmId, since, since, since);
     }
 
     @Transactional
@@ -71,7 +65,7 @@ public class DeviceService {
         d.setIsSimulated(r.simulated());
         d.setKeyHash(DeviceKeys.hash(key));
         devices.insert(d);   // duplicate serial -> DuplicateKeyException -> 409
-        return new DeviceCreatedDto(toDto(d.getId()), key);
+        return new DeviceCreatedDto(query("d.id = ?", d.getId()).get(0), key);
     }
 
     @Transactional
@@ -120,16 +114,24 @@ public class DeviceService {
         jdbc.update("insert into device_attachments (id, farm_id, device_id, target_type, target_id, meter_role, valid_during) " +
                         "values (?, ?, ?, ?, ?, ?, tstzrange(?, null))",
                 a.getId(), farmId, deviceId, r.targetType(), r.targetId(), r.meterRole(), from);
-        return currentAttachment(deviceId);
+        // the row just written, which is not the current one when it starts in the future
+        return jdbc.queryForObject("""
+                select a.target_type, a.target_id, a.meter_role, lower(a.valid_during) as from_ts,
+                """ + TARGET_NAME + " as target_name from device_attachments a where a.id = ?",
+                (rs, i) -> attachment(rs), a.getId());
     }
 
     @Transactional
     public void retire(UUID farmId, UUID deviceId) {
         inFarm(farmId, deviceId);
         jdbc.update("update devices set status = 'retired' where id = ?", deviceId);
-        // close the open attachment now (if it started in the past; a future-dated one is dropped to an empty-safe no-op)
+        // Nothing may stay attached past now: what has started is closed now; a future-dated attachment never took
+        // effect, so it becomes the empty range (the row is kept, and empty matches no @> or && lookup).
         jdbc.update("update device_attachments set valid_during = tstzrange(lower(valid_during), now()) " +
-                "where device_id = ? and upper_inf(valid_during) and lower(valid_during) < now()", deviceId);
+                "where device_id = ? and lower(valid_during) < now() and (upper_inf(valid_during) or upper(valid_during) > now())",
+                deviceId);
+        jdbc.update("update device_attachments set valid_during = 'empty' where device_id = ? and lower(valid_during) >= now()",
+                deviceId);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -160,35 +162,45 @@ public class DeviceService {
         return d;
     }
 
-    private AttachmentDto currentAttachment(UUID deviceId) {
-        List<AttachmentDto> out = jdbc.query("""
-                select a.target_type, a.target_id, a.meter_role, lower(a.valid_during) as from_ts,
-                       case a.target_type
-                         when 'zone' then (select name from zones where id = a.target_id)
-                         when 'irrigation_line' then (select name from irrigation_lines where id = a.target_id)
-                         when 'pump' then (select name from pumps where id = a.target_id) end as target_name
-                from device_attachments a
-                where a.device_id = ? and (a.valid_during @> now() or upper_inf(a.valid_during))
-                order by lower(a.valid_during) desc limit 1""",
-                (rs, i) -> new AttachmentDto(rs.getString("target_type"), rs.getObject("target_id", UUID.class),
-                        rs.getString("target_name"), rs.getString("meter_role"),
-                        rs.getObject("from_ts", OffsetDateTime.class)),
-                deviceId);
-        return out.isEmpty() ? null : out.get(0);
+    private static final String TARGET_NAME = """
+            case a.target_type
+              when 'zone' then (select name from zones where id = a.target_id)
+              when 'irrigation_line' then (select name from irrigation_lines where id = a.target_id)
+              when 'pump' then (select name from pumps where id = a.target_id) end""";
+
+    private static AttachmentDto attachment(ResultSet rs) throws SQLException {
+        return new AttachmentDto(rs.getString("target_type"), rs.getObject("target_id", UUID.class),
+                rs.getString("target_name"), rs.getString("meter_role"), rs.getObject("from_ts", OffsetDateTime.class));
     }
 
-    private DeviceDto toDto(UUID id) {
-        Device d = devices.selectById(id);
-        String typeCode = jdbc.queryForObject("""
-                select t.code from device_type_versions v join device_types t on t.id = v.device_type_id where v.id = ?""",
-                String.class, d.getDeviceTypeVersionId());
-        OffsetDateTime lastSeen = jdbc.queryForObject("select max(received_at) from telemetry_readings where device_id = ?",
-                OffsetDateTime.class, id);
-        List<java.math.BigDecimal> battery = jdbc.queryForList("""
-                select value from telemetry_readings where device_id = ? and channel = 'battery_v' and quality = 'measured'
-                order by ts desc, seq desc limit 1""", java.math.BigDecimal.class, id);
-        return new DeviceDto(d.getId(), d.getSerial(), d.getName(), typeCode, d.getStatus(), Boolean.TRUE.equals(d.getIsSimulated()),
-                currentAttachment(id), lastSeen == null ? null : lastSeen.withOffsetSameInstant(ZoneOffset.UTC),
-                battery.isEmpty() ? null : battery.get(0));
+    /** Devices matching {@code where} (over alias d) with type, last seen, battery and current attachment, in one query. */
+    private List<DeviceDto> query(String where, Object... args) {
+        return jdbc.query("""
+                select d.id, d.serial, d.name, t.code as type_code, d.status, d.is_simulated, seen.last_seen,
+                       bat.value as battery_v, att.*
+                from devices d
+                join device_type_versions v on v.id = d.device_type_version_id
+                join device_types t on t.id = v.device_type_id
+                left join lateral (
+                    select max(received_at) as last_seen from telemetry_readings where device_id = d.id) seen on true
+                left join lateral (
+                    select value from telemetry_readings
+                    where device_id = d.id and channel = 'battery_v' and quality = 'measured'
+                    order by ts desc, seq desc limit 1) bat on true
+                left join lateral (
+                    select a.target_type, a.target_id, a.meter_role, lower(a.valid_during) as from_ts,
+                    """ + TARGET_NAME + """
+                     as target_name
+                    from device_attachments a
+                    where a.device_id = d.id and a.valid_during @> now()) att on true
+                where\s""" + where + " order by d.created_at, d.serial",
+                (rs, i) -> {
+                    OffsetDateTime lastSeen = rs.getObject("last_seen", OffsetDateTime.class);
+                    return new DeviceDto(rs.getObject("id", UUID.class), rs.getString("serial"), rs.getString("name"),
+                            rs.getString("type_code"), rs.getString("status"), rs.getBoolean("is_simulated"),
+                            rs.getString("target_type") == null ? null : attachment(rs),
+                            lastSeen == null ? null : lastSeen.withOffsetSameInstant(ZoneOffset.UTC),
+                            rs.getBigDecimal("battery_v"));
+                }, args);
     }
 }

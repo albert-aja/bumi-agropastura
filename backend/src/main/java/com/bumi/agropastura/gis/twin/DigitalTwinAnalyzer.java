@@ -18,6 +18,11 @@ public final class DigitalTwinAnalyzer {
 
     private DigitalTwinAnalyzer() {}
 
+    /** A satellite observation counts as usable when it is clear or only partially clouded. */
+    public static boolean isValidSatellite(String satelliteQuality) {
+        return "valid".equals(satelliteQuality) || "partial_cloud".equals(satelliteQuality);
+    }
+
     public static String classifyConditionBand(
             String waterStatus,
             int activeAlertCount,

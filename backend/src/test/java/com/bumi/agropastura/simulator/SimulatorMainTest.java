@@ -176,4 +176,26 @@ class SimulatorMainTest {
     static PrintStream nullOut() {
         return new PrintStream(java.io.OutputStream.nullOutputStream());
     }
+
+    @Test
+    void missingReplayFile_printsClearError_andExitsTwo() {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        PrintStream out = new PrintStream(buf, true, StandardCharsets.UTF_8);
+        int code = SimulatorMain.exec(new String[]{"--scenario=sim/scenarios/normal_week.yaml",
+                "--replay=no-such-dir/readings.csv"}, url -> null, out);
+        assertEquals(2, code);
+        String text = buf.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("error: cannot read") && text.contains("readings.csv"), text);
+        assertFalse(text.contains("\tat "), text);
+    }
+
+    @Test
+    void malformedScenarioPath_printsCleanError_andExitsTwo() {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        PrintStream out = new PrintStream(buf, true, StandardCharsets.UTF_8);
+        String bad = "bad\u0000path.yaml";   // NUL is invalid in a path on every OS
+        assertEquals(2, SimulatorMain.exec(new String[]{"--scenario=" + bad}, url -> null, out));
+        String text = buf.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("error: invalid scenario path"), text);
+    }
 }

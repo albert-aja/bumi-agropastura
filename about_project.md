@@ -133,6 +133,9 @@
   - `devices`: farm-scoped, unique `serial`, `status` (`active | retired`), `is_simulated`, SHA-256 hex `key_hash`, `key_rotated_at`.
   - `device_attachments`: non-overlapping `tstzrange` (`exclude using gist (device_id with =, valid_during with &&)`). Supports `zone`, `irrigation_line` (with optional `meter_role`: `line_meter | zone_meter`), and `pump`. Targets `cold_room`, `tank`, and `herd_pen` are allowed by schema check but rejected with 400 (`"attachment target not available yet"`) until F5/F6/M4/M10.
   - Endpoints: `GET /api/v1/farms/{farmId}/devices` (`field_operator+`, returns `lastSeenAt` from `max(received_at)` and `lastBatteryV`), `POST /farms/{farmId}/devices`, `POST .../devices/{id}/rotate-key`, `POST .../devices/{id}/attachments`, `POST .../devices/{id}/retire` (`manager+`).
+  - The device list is one SQL query with lateral joins (type code, last seen, latest measured `battery_v`, current attachment and its target name), so its cost no longer grows with the number of devices (see §2.22).
+  - "Current attachment" means the attachment valid right now (`valid_during @> now()`); a planned future move is not shown as current until it starts.
+  - Retiring a device closes every attachment still open past "now" and empties attachments that had not started yet, so a retired device never keeps a live or planned target.
   - Back-dated attachment changes (`from < last_hour_end`) insert rows into `aggregation_requests` so both old and new subjects are re-aggregated.
 - **Ingestion API (`POST /api/v1/ingest`, `iot/ingest/`):**
   - `IngestBodyLimitFilter` caps request body at **2 MiB** (413 on overflow, both `Content-Length` and chunked).
@@ -141,12 +144,13 @@
     - Idempotent on `(device_id, channel, ts, seq)` (`seq` defaults to `0`).
     - Rejected and **not stored**: `device_mismatch`, `unknown_channel`, `missing_timestamp`.
     - Stored in append-only `telemetry_readings` with `quality = 'missing'`, `value = null`, `raw_value` preserved, `reject_reason` set, and listed in `rejected`: `null_value`, `unit_mismatch`, `out_of_range`, `future_timestamp` (> 5 min skew).
+    - Units are compared after Unicode NFC normalisation of both sides, so the same unit written in composed or decomposed form (e.g. `°C`) is not a `unit_mismatch`. The stored `unit` is still the sender's original string.
     - Sets `source` from device (`simulated` or `iot_sensor`).
     - Returns `{ accepted, duplicates, rejected: [{ index, reason }] }`. Resent stored-missing readings increment `duplicates` and remain listed in `rejected`.
 - **Telemetry Aggregation (`AggregationService.java`, `FeatureMath.java`):**
   - Runs every 5 min (`PT5M`, own scheduler thread), locking singleton `aggregation_state` (`id = 1 FOR UPDATE`).
   - Processes closed UTC hours and closed farm-local days in **72-hour transactional chunks** (`MAX_CHUNK = PT72H`) until caught up or `bumi.aggregation.time-budget` (`PT60S`) is spent.
-  - Performs a **2-minute overlap rescan** below `last_received_at` (`OVERLAP = PT2M`, exceeding ingest tx timeout of 30s) to catch late-committing readings.
+  - **Late-data pass first, every run (see §2.24):** before catching up, each run re-checks readings received since the `last_received_at` bookmark (minus a **2-minute overlap**, `OVERLAP = PT2M`, longer than the 30 s ingest timeout) and recomputes every already-closed hour/day they touch, even while catch-up is still behind. It walks readings in `(received_at, id)` order in bounded slices, one transaction per slice, and moves the bookmark forward after each committed slice, so no run repeats finished work.
   - Drains `aggregation_requests` (from back-dated attachment changes), writing `missing` revisions if a channel no longer has attached devices.
   - Computes `min`, `max`, `mean`, `sum`, `time_above_min`, `sample_count`, `expected_count` (using per-channel `interval_s` when set, else device type `sample_interval_s`), `completeness`, and `device_ids` lineage. Features below `min_completeness` (`0.8`) are marked `quality = 'missing'`.
   - Appends revisioned rows to `telemetry_features` (immutable except `is_current: true -> false`, unique index scoped by `farm_id`) only when values change; enqueues `late_data` jobs for modules consuming changed daily channels via `ModuleRegistry.consumersOf(channel)`.
@@ -154,7 +158,8 @@
 ### 2.8 Standalone IoT Device Simulator & CSV Replay (`simulator/`)
 - Plain Java CLI (`SimulatorMain.java`) with **zero Spring or database dependencies** — communicates strictly via HTTP `POST /api/v1/ingest` using device keys (`HttpIngestSink.java`).
 - Flags: `--scenario=<classpath or file>`, `--ingest-url=<url>` (default `http://localhost:8080/api/v1/ingest`), `--mode=fast|realtime`, `--replay=<csv>` (`CsvReplay.java`).
-- Exit codes: `0` all accepted, `1` any rejected (including stored as missing), `2` usage or endpoint error, `3` any duplicates (takes precedence over `1`).
+- Exit codes: `0` all accepted, `1` any rejected (including stored as missing), `2` usage or endpoint error (also a missing/unreadable `--replay` file or a malformed scenario path, reported as a clean message instead of a stack trace), `3` any duplicates (takes precedence over `1`).
+- Reading `seq` is the index among readings sharing the same `(channel, ts)`, so re-running a scenario hits the ingest idempotency key and reports duplicates (exit `3`) instead of doubling data. Reset the scratch DB (`bash scripts/scratch-db.sh`) between scenario runs.
 - Batches up to 500 readings per device in `deliverAt` order.
 - Deterministic physics-plausible generators (`WeatherGenerator`, `SoilProbeGenerator` coupled to rain, `FlowMeterGenerator` with scheduled windows and clog/burst faults).
 - 8 built-in YAML scenarios in `backend/src/main/resources/sim/scenarios/`: `normal_week`, `heatwave`, `clogged_line`, `pipe_burst`, `battery_drain`, `sensor_silent`, `sensor_bias`, `late_data`.
@@ -344,6 +349,7 @@
   - Extended `api.ts`, `client.ts`, `en.ts`/`id.ts` (100% EN/ID key parity), and `mapGeometry.ts` (`twinConditionColor`, `buildDigitalTwinChoroplethGeoJson`).
   - Added `DigitalTwinPanel.tsx` (3 tabs: `State` with `asOf` date picker + KPI pills + insights + unified zone table & Flora link, `Timeline` jumping `asOf` date on click, `Compare` delta table) with explicit advisory/missing-data disclaimer.
   - Wired `Digital twin` toggle button and mutually-exclusive `bumi-twin-choropleth` layer into `FarmMapView.tsx`.
+  - A 4th `Benchmark` tab compares this farm with the other farms of the same organization (see §2.23).
 - **Verification & Tests:**
   - Added `DigitalTwinAnalyzerTest.java` (2 unit tests covering all 6 insights + severity sort + condition bands), extended `GisApiTest.java` (`phase6DigitalTwin_endToEnd`), extended `mapGeometry.test.ts` and `MapPanels.test.tsx`.
   - Verified green against live PostGIS 3.4:
@@ -388,9 +394,10 @@
 
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
-  - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
+  - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `IngestUnitNormalizationTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `DigitalTwinBenchmarkTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
+  - Fast run without the slow simulator end-to-end test: `mvn test -DexcludedGroups=e2e` (`SimulatorE2ETest` is tagged `e2e`).
   - DB-backed integration tests (using `BUMI_IT_DB_URL` / `_USER` / `_PASSWORD`, `BUMI_IT_SEEDED=1`): `ApiFlowTest`, `MapperSmokeTest`, `SeedSmokeTest`, `CalcPlatformSchemaTest`, `ConfigResolverTest`, `JobQueueTest`, `CascadeServiceTest`, `TriggersTest`, `IotSchemaTest`, `DeviceApiTest`, `IngestTest`, `AggregationTest`, `SimulatorE2ETest`.
-- **Frontend Tests (`frontend/src/components/`):** `ActionQueue.test.ts`, `TraceViewer.test.tsx`, `DevicesPanel.test.tsx` (Vitest) + `tsc -b && vite build`.
+- **Frontend Tests (`frontend/src/components/`):** `ActionQueue.test.ts`, `TraceViewer.test.tsx`, `DevicesPanel.test.tsx`, `map/DigitalTwinBenchmark.test.tsx` (Vitest) + `tsc -b && vite build`.
 - **Dev Seeds & Scripts:**
   - `supabase/seed/001_v1_dev_seed.sql`: repeatable org, 2 farms (`ALPHA`, `BRAVO`), 4 dev users (`owner@bumi.test`, `manager@bumi.test`, `supervisor@bumi.test`, `operator@bumi.test`, password `bumi-dev-123`; supervisor/operator restricted to `ALPHA`), blocks, zones, shared N:M irrigation topology, batches, baselines, readings, plans, events.
   - `supabase/seed/002_iot_dev_seed.sql`: 3 simulated devices on Farm `ALPHA` (`SIM-WS-01`, `SIM-SP-CORN-01`, `SIM-FM-LA-01`) with public dev keys attached from `2026-03-01 00:00+07`.
@@ -417,7 +424,75 @@
 **Limits:** no web UI for work orders or templates; photos cannot be viewed; a photo is lost if Android kills the app while the camera is open; not tried on a physical device.
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase2-field-ops.md`.
 
-### 2.21 Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)
+### 2.21 Dual-Track Homemade Fertilizer (`011_fertilizer_dual_track.sql`, `backend/.../fertilizer/`)
+Backend and database only; there is no web or mobile screen yet. The migration is `011` because `002` was already taken.
+
+- **Two tracks:** an internal circular loop (manure/residue -> fertilizer -> estate block) and an optional surplus sale track (B2B/retail). The internal loop needs module `inventory`; anything touching a customer also needs module `commerce_b2b` (off by default) and the `commerce` farm scope.
+- **Batches and BOM:** a batch lists its inputs (`internal_manure`, `internal_residue`, `purchased_booster`) with quantity, cost and N/P/K %, plus output quantity, labor and inbound freight. Yield % is stored. Unit cost = (inputs + labor + freight) / output. The batch is also a `trace_lots` row, linked to source lots when given. Solid batches are in kg, liquid in L.
+- **Lot states:** `CURING`, `QA_HOLD`, `INTERNAL_READY`, `SELLABLE`, `DEPLETED`, enforced in Java and by a database trigger, each change audited in `fertilizer_lot_transitions`. A batch becomes `DEPLETED` by itself when nothing is left.
+- **QA release rules (`QaPolicy`, outside the calculation engine):** judged on the latest QA log. Solid: cured >= 21 days, temperature <= 40 C, moisture <= 50 %, C:N <= 25. Liquid: cured >= 14 days. Sale also needs a lab certificate, lab N-P-K and a future expiry date. **These thresholds are starting defaults; an agronomist must confirm them.** An optional weighed quantity on release posts curing loss and raises the unit cost.
+- **Estimated vs lab NPK:** block nutrient credits (`fertilizer_nutrient_credits`, always `ESTIMATED`) come from the BOM; buyers only ever see lab values. The estimate assumes no nutrient is lost during curing, so nitrogen is likely overstated.
+- **Internal transfer:** posts an append-only `internal_transfers` row (cost = quantity x unit cost + freight) and the block's N/P/K credit. Safe to retry with `Idempotency-Key`.
+- **Packaging:** SKUs (`bulk`, `tote`, `bag`) with bagging loss % and per-pack material/labor costs. Packing draws bulk = packs x net / (1 - loss), and gives a cost per pack. Packs stay traceable to their batch; availability is listed first-expiry-first.
+- **Reservations:** bulk or packed holds. Stock held for a block cannot be taken by a sale, by packing or by another transfer (`409`). Customer holds need a `SELLABLE`, in-date batch. Holds can be released.
+- **Stock ledger:** `fertilizer_stock_movements` is append-only; on hand = sum of movements. Historical calculation runs, harvest records and earlier ledger rows are not changed.
+- **Security:** RLS is read-only for app users on every new table; customer holds are hidden without the `commerce` scope; all writes go through the API with role checks.
+- **API (`/api/v1/farms/{farmId}/fertilizer`):** `batches`, `batches/{id}`, `batches/{id}/qa-logs`, `batches/{id}/disposition`, `internal-transfers`, `nutrient-credits`, `skus`, `packing-runs`, `reservations`, `reservations/{id}/release`, `commercial/availability`.
+- **Tests:** `FertilizerApiTest` (DB-backed, 11 cases) and `FertilizerMathTest`.
+- **Not done:** web/mobile UI, sale dispatch (packed or reserved stock never leaves), soil NPK balance that reads the credits.
+
+### 2.22 Backend Hardening Follow-Ups from the F0/F1 Review (commit `1f4b08e`)
+Small correctness and robustness fixes that were left over from the F0/F1 whole-branch review. No schema change.
+
+- **Module version check (`RunService`, `ModuleRegistry`):**
+  - Before a run row is created, `RunService` looks up the resolved config's `module_version` with `ModuleRegistry.find(key, version)`. A config that points at a version no module implements fails with `IllegalStateException("unregistered module version: water_balance@N")` and **no run row is written**. Replays of an existing idempotency key are unaffected.
+  - `ModuleRegistry` refuses to start when two descriptors register the same `key@version`, so a duplicate registration can never silently shadow another.
+  - Known limitation: through `POST /runs` this surfaces as a generic `500`; through the job queue the job is retried up to 3 times and then marked `failed` with the message in `last_error` (see the todo list).
+- **Immutable trace steps (`TraceStep`, `CalculationContext.step`):** a recorded Trace v2 step now keeps its own copies of `inputs` (ordered, null values allowed) and `flagsApplied`, so a caller changing its map or list afterwards cannot alter a step already in the trace. Null `inputs`/`flags` are treated as empty instead of throwing.
+- **Devices (`DeviceService`):**
+  - `list` is a single query (constant number of queries regardless of device count), returning the same fields as before: type code, `lastSeenAt` (`max(received_at)`), latest measured battery voltage, current attachment and target name. Tenant scoping is unchanged (`farm_id` filter plus the `(device_id, farm_id)` foreign key).
+  - Current attachment = the row whose `valid_during` contains "now"; a planned future attachment is no longer reported as current. `attach` returns the row it just created.
+  - `retire` closes at "now" every attachment that has started and is still open (open-ended, or ending later through a scheduled move) and sets not-yet-started attachments to an empty range. The target and creation time are kept for audit, but the planned start time of an emptied attachment is lost (Postgres normalises `[x, x)` to empty).
+- **Ingest units (`IngestService`):** both the sent unit and the channel's unit are NFC-normalised before comparing (`java.text.Normalizer`), so composed vs decomposed Unicode spellings of the same unit are accepted. Only the comparison changes; the stored `unit` is the raw string.
+- **Simulator CLI (`SimulatorMain`, `ScenarioLoader`, `CsvReplay`):** an unreadable `--replay` file and a malformed scenario path (`InvalidPathException`, including NUL characters) now print a clear message and exit `2`.
+- **Fast test runs:** `SimulatorE2ETest` is tagged `@Tag("e2e")`. `mvn test -DexcludedGroups=e2e` skips it (it takes 2–5 min); the default `mvn test` still runs everything. No `pom.xml` change was needed.
+- **Already done earlier and only re-confirmed:** farm location partial updates (`ZoneAttributeService.updateLocation` keeps omitted fields, requires latitude and longitude together, rejects an empty body) and the simulator `seq`/exit-code-3 documentation in `README.md`.
+- **Tests:** `ModuleRegistryTest` (duplicate rejection), `ApiFlowTest.run_withUnregisteredModuleVersion_…` (no run row), `TraceV2Test` (copy, immutability, nulls), `DeviceApiTest` (future-dated attachments, retire, constant query count), `IngestUnitNormalizationTest`, `SimulatorMainTest` (exit `2` cases). Full backend suite on the branch: 318 run, 0 failures, 0 skipped.
+
+### 2.23 Digital Twin — Same-Organization Benchmark (commits `1e76494`, `055751a`)
+Compares one farm with the other farms of the same organization on the same date, using the existing twin state. No new table or migration.
+
+- **API:** `GET /api/v1/farms/{farmId}/gis/digital-twin/benchmark?asOf=YYYY-MM-DD`.
+  - Needs `FIELD_OPERATOR+` on `{farmId}`.
+  - Compared farms = the farms the caller can access (`FarmAccessGuard.accessibleFarmsInSameOrganization`) that belong to the **same organization** as `{farmId}`. The organization comes from the caller's own access list, never from the request. Farms of another organization never appear. The service also checks every compared farm's organization itself and refuses (`403`) if any differs, so a future caller cannot leak across organizations.
+  - When `asOf` is omitted it uses the same default as the `State` tab: the reference farm's latest twin event date, otherwise today (UTC). Every farm is evaluated at that one date for a like-for-like comparison.
+  - **Cap:** at most **25 farms** per request: the reference farm first, then the others by farm code. The response carries `totalPeerFarms` and `truncated`.
+- **Metrics per farm (pure class `gis/twin/DigitalTwinBenchmark.java`):**
+  - `zones`; `mappedAreaHa` = sum of zone area (GIS area, else recorded area) / 10 000.
+  - `attentionShare`, `watchShare`, `optimalShare`, `noDataShare` = zones per condition band / total zones.
+  - `waterStressShare` = zones in `STRESS`/`CRITICAL` / zones with a known water status.
+  - `meanNdvi` = mean NDVI over zones with **valid** satellite data (same validity rule as the twin, now shared as `DigitalTwinAnalyzer.isValidSatellite`).
+  - `alertsPer100Ha` = active alerts / mapped area × 100.
+  - `hydraulicCoverage` = hydraulically connected zones / total zones; `floraCoverage` = zones with a Flora snapshot / total zones.
+  - **Missing stays missing:** a zero denominator or absent input gives `null`, never `0` or `NaN`.
+  - Rounding: shares 4 decimals, hectares and per-100-ha 2 decimals, NDVI 3 decimals.
+- **Medians and ranks:** each metric gets the organization **median** over non-null values and a **rank** per farm (1 = best, ties share a rank: 1, 1, 3). Lower is better for `attention`/`watch`/`noData`/`waterStress` shares and `alertsPer100Ha`; higher is better for `optimalShare`, `meanNdvi`, `hydraulicCoverage`, `floraCoverage`; `zones` and `mappedAreaHa` are informational and unranked. Null values get no rank.
+- **Web UI (`DigitalTwinPanel.tsx` → `Benchmark` tab, `DigitalTwinBenchmarkTable.tsx`):** one row per farm with the reference farm highlighted, a medians row, each cell as `value (#rank)`. Shares and coverages show as percentages with 2 decimals (`25.00%`) so what is shown matches the precision used for ranking. Unknown values show `—`. A "Showing N of M farms" note appears when capped. Out-of-date responses (when the date changes quickly) are dropped. All strings are in both `en.ts` and `id.ts`.
+- **Tests:** `DigitalTwinBenchmarkTest` (metric math, nulls, medians, competition ranks, cap), `GisApiTest` (owner sees all org farms, farm-scoped operator only their farms, another organization never, stranger/unknown farm `403`, cross-organization peers refused, cap), `ContractTest` pairs, `DigitalTwinBenchmark.test.tsx`.
+- **Known limits:** each compared farm costs one full twin state computation (bounded by the 25-farm cap); shares are ranked on 4-decimal values.
+
+### 2.24 Telemetry Late-Data Catch-Up Fix (commits `02a6b31`, `819aef5`)
+Fixes a gap seen in a live simulator run: if the aggregation job closed an hour or day **before** its readings arrived (for example the backend starts, then a past week is backfilled), those periods stayed `missing` until the chunked catch-up reached "now" — hours with a long backlog.
+
+- **Late-data pass runs first, every run:** before chunk catch-up, `AggregationService.runOnce` re-checks readings received since the `last_received_at` bookmark minus the 2-minute overlap, finds the closed hours and farm-local days they touch (only periods already processed, i.e. ending at or before `last_hour_end`; later periods are built by the normal chunks), and recomputes them with the usual rules (new revision only when values change; changed daily features enqueue `late_data` jobs).
+- **Progress in slices (no stall):** readings are walked in `(received_at, id)` order, one bounded slice per transaction. After each committed slice the bookmark moves to that slice's end — but only while the slice end is at least 2 minutes older than the moment the pass started, so a still-committing ingest (30 s timeout) can never be skipped. Readings that share one `received_at` (one ingest batch) are never split across slices. Each run continues where the last one stopped, so a backlog larger than one run's 60 s budget converges over several runs instead of repeating the same work forever. Memory is bounded to one slice.
+- **Failure isolation:** if the late pass fails, the error is logged, the bookmark stays at the last committed slice, and the normal chunk catch-up still runs.
+- **No migration:** reuses `aggregation_state.last_received_at`.
+- **Verified live:** with the backend started first and March 1–9 already closed with no readings, a 7-day simulator backfill (40 152 readings) was corrected to `measured` for zone `Z-CORN-01` and line `L-A` within about 1.5 minutes, while catch-up was still at March 15.
+- **Tests (`AggregationTest`):** late readings for an already-closed period fixed on the next run while still catching up; null bookmark with existing history advances slice by slice and converges; a backlog bigger than one run's budget converges with no slice redone; one ingest batch larger than a slice is never split; a failing slice keeps earlier slices and chunks still run.
+- **Known limits:** on a brand-new install the pass walks every reading once with nothing to recompute; there is no `(received_at, id)` index yet; the "latest 2 minutes" branch is checked by reasoning, not by a test.
+
+### 2.25 Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)
 **Data**
 - Append-only `crop_observations` (EC, pH, dissolved oxygen, water temperature, pest/disease, severity), `harvest_reports` (kg, t, bunch, crate, piece; grade) and `livestock_events`.
 - `livestock_pens` (with quarantine pens), `animal_groups` (head count = initial + births - deaths - live output), `quarantine_holds`. Seed `009_core_operations_seed.sql`.
@@ -436,7 +511,7 @@
 **Limits:** no individual animal registry; no crop pre-harvest interval lock; quarantine is API-only; a treatment synced after an accepted output does not flag that output; not tried on a physical device.
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase3-core-ops.md`.
 
-### 2.22 Mobile Phase 4 (part 1) — Equipment & Facilities (`020_equipment_operations.sql`)
+### 2.26 Mobile Phase 4 (part 1) — Equipment & Facilities (`020_equipment_operations.sql`)
 **Data and API**
 - `equipment` (tractor, vehicle, pump, generator, implement, facility, other) and append-only `equipment_logs`. Seed `010_equipment_seed.sql`.
 - `GET /equipment`, `POST /equipment` (supervisor+), `GET|POST /equipment/{id}/logs`. Module `field_ops`, scope `equipment`. Records only; nothing commands a machine.
@@ -448,7 +523,7 @@
 **Limits:** no log history view on mobile (API exists); no web UI to register or retire equipment.
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase4-equipment.md`.
 
-### 2.23 Mobile Phase 5 (part 1) — Offline Map, QR Labels & Conflict Compare (`mobile/lib/features/map/`, `scan/`)
+### 2.27 Mobile Phase 5 (part 1) — Offline Map, QR Labels & Conflict Compare (`mobile/lib/features/map/`, `scan/`)
 **Offline farm map (Field Ops > Farm Map)**
 - `maplibre_gl` draws the farm's current GeoJSON (`GET /farms/{farmId}/gis/features`), cached in SQLite on every sync. No base tiles and no tile server, so it works with no connection.
 - Farm, block, zone and asset shapes are coloured by type; the view fits the data; tapping a shape shows name, code and area; `My location` reads GPS only on tap.
@@ -466,7 +541,7 @@
 
 ## 3. Current Half-Built / Partially Wired Status
 
-As of commit `e53d369`, these areas are intentionally scaffolded or only partially connected:
+As of commit `1f4b08e`, these areas are intentionally scaffolded or only partially connected:
 
 - **Generic `calculation_results` Table (F0):** Schema and triggers exist in `002_calc_platform.sql`, but `RunService` and `JobWorker` only execute `water_balance@1` into `water_balance_snapshots`. Multi-module execution is not wired yet.
 - **Trace v2 Format:** `TraceStep`/`TraceValue` exist in Java and are rendered by `TraceViewer.tsx`, but `water_balance@1` still emits Trace v1 (`TraceEntry`). Trace v2 activates with `water_balance@2` (F2).
@@ -505,16 +580,14 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 
 ### Geospatial Intelligence & Farm Digital Twin Follow-Ups
 - [ ] **Optional External Raster Worker (Phase 4/5 upgrade):** Add Python GDAL/`rasterio` + TiTiler worker container when ingesting full multi-GB GeoTIFF/COG scenes directly from Copernicus GLO-30 or Sentinel-2 STAC endpoints.
-- [ ] **Digital Twin Multi-Domain & Multi-Farm Expansion:** Wire H2 domains (livestock, gardens/hydroponics, inventory, work orders, cost) and cross-estate benchmarking into `GisDigitalTwinService`.
-- [ ] **Backend code hardening (from F0/F1 review):**
-  - Validate `module_version` against `ModuleRegistry` in `RunService` and reject duplicate `(key, version)` registrations in `ModuleRegistry`.
-  - Defensive-copy `inputs` and `flagsApplied` in `TraceStep`.
-  - Fix `DeviceService.retire` to close future-dated attachments, filter `currentAttachment` by `lower(valid_during) <= now()`, and eliminate N+1 queries in `DeviceService.list`.
-  - Add lat/lon pair validation and preserve omitted fields on partial updates in `ZoneAttributeService.updateLocation`.
-  - NFC-normalize unit strings before comparison in `IngestService`.
-  - Catch `UncheckedIOException` in `SimulatorMain` (`--replay`) and `InvalidPathException` in `ScenarioLoader` (return clean exit code `2`).
-  - Add `@Tag("e2e")` to `SimulatorE2ETest` so fast unit runs can exclude it.
-  - Ensure `SimulatorMain` sequence handling and cross-scenario docs stay aligned (`README.md` already documents exit code `3`).
+- [ ] **Digital Twin Multi-Domain Expansion:** Wire H2 domains (livestock, gardens/hydroponics, inventory, work orders, cost) into `GisDigitalTwinService` once those domains exist. (Same-organization benchmarking is done, see §2.23.)
+- [ ] **Benchmark trends over time:** Add a date range to the benchmark so each farm's rank and metrics can be plotted over weeks/seasons (small sparkline per cell), not just one `asOf` date.
+- [ ] **Faster benchmark:** Replace the per-farm full twin computation with one aggregate SQL query (or a short cache keyed by `(farmId, asOf)`) so organizations with more than 25 farms can be compared without a cap.
+- [ ] **Benchmark CSV export & mobile view:** Download the benchmark table as CSV for managers, and show a compact read-only version in the mobile app.
+- [ ] **Clear error for an unregistered module version:** Map it to a `409`/`503` with the message (today a generic `500`) and mark the job `failed` immediately instead of retrying it 3 times, since the error is permanent until the config is fixed.
+- [ ] **Late-data pass tuning:** Add a `(received_at, id)` index on `telemetry_readings` for the slice walk, skip the walk on a brand-new install (no `last_hour_end`), and add a test for the "latest 2 minutes" branch where the bookmark deliberately waits.
+- [ ] **Store normalised units:** Save the NFC-normalised (or the channel's canonical) unit in `telemetry_readings.unit`, so grouping or filtering by unit never sees two spellings of the same unit.
+- [ ] **Device attachment history UI:** Show each device's attachment timeline (past, current, planned, emptied on retire) in the Devices screen, including who moved it and when; keep the planned start of a cancelled move in an audit row.
 
 ### Scientific Calculation Layer Roadmap (F2 – F7)
 - [ ] **F2 — Water Balance v2 & Hydraulics:** Implement `water_balance@2` (FAO-56 dual-Kc `Kcb` + surface evaporation `Ke` with carried `De`, Hargreaves ET0 fallback without double-counting heat, heat multiplier on transpiration only, canopy interception + FAO-56 eq. 88 drainage order, tomorrow-targeted irrigation recommendation & duration per candidate line, Trace v2 output, telemetry channel consumption) + v1→v2 cutover migration closing v1-only alerts (`WATER_STRESS`, `BELOW_WILTING_POINT`, `WATERLOGGING_RISK`, `SENSOR_DRIFT`) + `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`.
@@ -533,6 +606,14 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
+
+### Fertilizer Follow-Ups (after §2.21)
+- [ ] **Sale dispatch:** ship a customer hold, post the stock movement, deplete the batch, record revenue and freight.
+- [ ] **Web screens (EN/ID):** batch board by lot state, QA log form, block transfer, availability and reservation list.
+- [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.
+- [ ] **Agronomist review:** confirm QA thresholds and make them configurable per organization.
+- [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.
+- [ ] **Expiry alerts:** flag batches near shelf-life end so they are used first.
 
 ### Agricultural Enterprise Horizons (H2 – H6 Dependency Order)
 *Supersedes legacy M8 built-in double-entry GL: Bumi is an agriculture-first operational platform, NOT a generic ERP or statutory accounting ledger.*

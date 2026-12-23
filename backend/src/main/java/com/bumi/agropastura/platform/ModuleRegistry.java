@@ -3,6 +3,7 @@ package com.bumi.agropastura.platform;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -14,6 +15,12 @@ public class ModuleRegistry {
 
     public ModuleRegistry(List<ModuleDescriptor> descriptors) {
         this.descriptors = List.copyOf(descriptors);
+        Set<String> seen = new HashSet<>();
+        for (ModuleDescriptor d : this.descriptors) {
+            if (!seen.add(d.key() + "@" + d.version())) {
+                throw new IllegalStateException("duplicate module descriptor: " + d.key() + "@" + d.version());
+            }
+        }
     }
 
     public Optional<ModuleDescriptor> find(String key, int version) {

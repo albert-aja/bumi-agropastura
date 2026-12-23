@@ -1,5 +1,6 @@
 package com.bumi.agropastura.gis;
 
+import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.gis.dto.GisDtos.*;
 import com.bumi.agropastura.gis.service.GisDigitalTwinService;
 import com.bumi.agropastura.gis.service.GisHydraulicsService;
@@ -461,5 +462,15 @@ public class GisController {
                                                        @RequestParam LocalDate dateB) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
         return digitalTwin.compare(farmId, dateA, dateB);
+    }
+
+    /** Same-organization benchmark: peers are only farms the caller can access in {farmId}'s organization. */
+    @GetMapping("/farms/{farmId}/gis/digital-twin/benchmark")
+    public DigitalTwinBenchmarkDto digitalTwinBenchmark(Authentication auth, @PathVariable UUID farmId,
+                                                        @RequestParam(required = false) LocalDate asOf) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        List<Farm> peers = guard.accessibleFarmsInSameOrganization(user, farmId);
+        return digitalTwin.benchmark(farmId, asOf, peers);
     }
 }

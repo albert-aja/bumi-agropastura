@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -35,6 +36,8 @@ public final class ScenarioLoader {
                 if (in == null) throw new IllegalArgumentException("scenario not found: " + classpathOrFile);
                 return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
             }
+        } catch (InvalidPathException e) {
+            throw new IllegalArgumentException("invalid scenario path: " + classpathOrFile.replace('\0', '?'), e);
         } catch (IOException e) {
             throw new IllegalArgumentException("cannot read scenario " + classpathOrFile, e);
         }

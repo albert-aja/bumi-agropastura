@@ -21,4 +21,14 @@ class ModuleRegistryTest {
         assertTrue(reg.find("a", 1).isPresent());
         assertTrue(reg.find("a", 2).isEmpty());
     }
+
+    @Test
+    void duplicateKeyAndVersion_isRejected_butOtherVersionsAreNot() {
+        ModuleDescriptor v1 = new ModuleDescriptor("a", 1, "zone", List.of(), Set.of());
+        ModuleDescriptor v2 = new ModuleDescriptor("a", 2, "zone", List.of(), Set.of());
+        assertDoesNotThrow(() -> new ModuleRegistry(List.of(v1, v2)));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> new ModuleRegistry(List.of(v1, v2, v1)));
+        assertTrue(e.getMessage().contains("a@1"), e.getMessage());
+    }
 }

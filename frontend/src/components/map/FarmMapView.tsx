@@ -5,6 +5,7 @@ import { API_BASE, api, getAccessToken } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { atLeast } from '../../lib/roles'
 import type {
+  DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
   DigitalTwinTimeline,
@@ -179,6 +180,7 @@ export default function FarmMapView({
   const [twinState, setTwinState] = useState<DigitalTwinState | null>(null)
   const [twinTimeline, setTwinTimeline] = useState<DigitalTwinTimeline | null>(null)
   const [twinComparison, setTwinComparison] = useState<DigitalTwinComparison | null>(null)
+  const [twinBenchmark, setTwinBenchmark] = useState<DigitalTwinBenchmark | null>(null)
   const [twinAsOf, setTwinAsOf] = useState('')
   const [twinOverlay, setTwinOverlay] = useState(false)
   const [loadingTwin, setLoadingTwin] = useState(false)
@@ -190,6 +192,9 @@ export default function FarmMapView({
   const drawGeomTypeRef = useRef<DrawGeomType>(drawGeomType)
   const layersRef = useRef<SpatialLayer[]>(layers)
   const fittedFarmRef = useRef<string | null>(null)
+  const benchmarkFarmRef = useRef<string>('')
+  benchmarkFarmRef.current = farmId
+  const benchmarkRequestRef = useRef(0)
 
   modeRef.current = mode
   drawGeomTypeRef.current = drawGeomType
@@ -311,6 +316,7 @@ export default function FarmMapView({
     setSatComparison(null)
     setSatDate('')
     setTwinComparison(null)
+    setTwinBenchmark(null)
     setTwinAsOf('')
     setMode('inspect')
     fittedFarmRef.current = null
@@ -886,6 +892,19 @@ export default function FarmMapView({
     }
   }
 
+  const handleLoadTwinBenchmark = (asOf: string) => {
+    if (!farmId) return
+    const requestedFarm = farmId
+    const requestId = ++benchmarkRequestRef.current
+    void api.gisDigitalTwinBenchmark(requestedFarm, asOf || undefined)
+      .then((b) => {
+        // drop out-of-order responses (a newer date/farm was requested) and responses for a farm the user has left
+        if (requestId !== benchmarkRequestRef.current) return
+        if (b.referenceFarmId === benchmarkFarmRef.current) setTwinBenchmark(b)
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  }
+
   const handleCompareTwin = (dateA: string, dateB: string) => {
     if (!farmId) return
     void api.gisDigitalTwinCompare(farmId, dateA, dateB)
@@ -1215,6 +1234,8 @@ export default function FarmMapView({
                 state={twinState}
                 timeline={twinTimeline}
                 comparison={twinComparison}
+                benchmark={twinBenchmark}
+                onLoadBenchmark={handleLoadTwinBenchmark}
                 asOfDate={twinAsOf}
                 overlayActive={twinOverlay}
                 loading={loadingTwin}

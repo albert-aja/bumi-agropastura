@@ -3,6 +3,7 @@ package com.bumi.agropastura.simulator;
 import com.bumi.agropastura.iot.agg.AggregationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional
+@Tag("e2e")
 class SimulatorE2ETest {
 
     static final ZoneId JKT = ZoneId.of("Asia/Jakarta");
