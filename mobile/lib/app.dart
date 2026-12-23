@@ -9,6 +9,8 @@ import 'features/auth/offline_pin_screen.dart';
 import 'features/farm_context/farm_context_provider.dart';
 import 'features/field_ops/field_ops_launcher_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/ops/ops_forms.dart';
+import 'features/ops/ops_screen.dart';
 import 'features/shell/mobile_shell.dart';
 import 'features/tasks/tasks_screen.dart';
 import 'features/work/report_screen.dart';
@@ -44,6 +46,12 @@ final _routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => ReportScreen(
           kind: state.uri.queryParameters['kind'] ?? 'report',
           workOrderId: state.uri.queryParameters['workOrderId'],
+        ),
+      ),
+      GoRoute(
+        path: '/ops/:action',
+        builder: (_, state) => OpsScreen(
+          action: OpsAction.byName(state.pathParameters['action']!) ?? OpsAction.reading,
         ),
       ),
       ShellRoute(

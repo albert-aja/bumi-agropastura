@@ -13,6 +13,12 @@ class SyncSheet extends ConsumerWidget {
     'work_order_checklist' => l10n.syncItemChecklist,
     'work_order_complete' => l10n.syncItemComplete,
     'field_report' => l10n.syncItemReport,
+    'field_reading' => l10n.actionDailyReading,
+    'irrigation_event' => l10n.actionActualIrrigation,
+    'irrigation_plan' => l10n.actionIrrigationPlan,
+    'crop_observation' => l10n.actionScouting,
+    'harvest_report' => l10n.actionHarvest,
+    'livestock_event' => l10n.fieldOpsLivestockSection,
     _ => type,
   };
 
@@ -33,7 +39,8 @@ class SyncSheet extends ConsumerWidget {
         for (final r in records)
           ListTile(
             title: Text(_label(l10n, r.recordType)),
-            subtitle: Text(r.conflictDetail ?? ''),
+            // the sync engine prefixes its policy name; the user only needs the reason
+            subtitle: Text((r.conflictDetail ?? '').replaceFirst(RegExp(r'^\[\w+\] '), '')),
             trailing: TextButton(
               onPressed: () => controller.discardRecord(r.localId),
               child: Text(l10n.syncDiscard),

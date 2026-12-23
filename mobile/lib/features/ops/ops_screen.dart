@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/widgets/outdoor_button.dart';
+import '../../core/widgets/tri_state_number_field.dart';
+import '../../l10n/app_localizations.dart';
+import '../work/field_work_controller.dart';
+import 'ops_forms.dart';
+import 'ops_labels.dart';
+
+class OpsScreen extends ConsumerStatefulWidget {
+  const OpsScreen({super.key, required this.action});
+
+  final OpsAction action;
+
+  @override
+  ConsumerState<OpsScreen> createState() => _OpsScreenState();
+}
+
+class _OpsScreenState extends ConsumerState<OpsScreen> {
+  final Map<String, Object?> _values = {};
+  bool _busy = false;
+  bool _showErrors = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (opsFields[widget.action]!.any((f) => f.kind == FieldKind.date)) {
+      _values['date'] = _day(DateTime.now());
+    }
+  }
+
+  String _day(DateTime d) =>
+      '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    if (invalidFields(widget.action, _values).isNotEmpty) {
+      setState(() => _showErrors = true);
+      return;
+    }
+    setState(() => _busy = true);
+    final l10n = AppLocalizations.of(context)!;
+    final controller = ref.read(fieldWorkProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    await controller.submitOp(widget.action, _values);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
+    navigator.pop();
+    controller.sync();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final work = ref.watch(fieldWorkProvider);
+    final errors = _showErrors ? invalidFields(widget.action, _values) : const <String>[];
+    final held = work.isHeld(_values['groupId'] as String?);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(opsTitle(l10n, widget.action))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (widget.action == OpsAction.reading) Text(l10n.opsReadingReplaces),
+          if (held)
+            Card(
+              color: const Color(0xFFFEF2F2),
+              child: ListTile(
+                leading: const Icon(Icons.block, color: Color(0xFFB91C1C)),
+                title: Text(l10n.opsHeld),
+              ),
+            ),
+          for (final field in opsFields[widget.action]!)
+            if (isVisible(field, _values)) ...[
+              const SizedBox(height: 14),
+              KeyedSubtree(key: ValueKey(field.key), child: _input(l10n, work, field)),
+              if (errors.contains(field.key))
+                Text(l10n.opsInvalid, style: const TextStyle(color: Color(0xFFB91C1C))),
+            ],
+          const SizedBox(height: 20),
+          OutdoorButton(label: l10n.opsSave, onPressed: _busy ? null : _submit),
+        ],
+      ),
+    );
+  }
+
+  Widget _input(AppLocalizations l10n, FieldWorkState work, OpsField field) {
+    final name = opsFieldLabel(l10n, widget.action, field.key);
+    final label = field.required ? '$name *' : name;
+
+    Widget pick(Map<String, String> items, {ValueChanged<String?>? onPicked}) {
+      if (items.isEmpty) return Text('$label: ${l10n.opsNoChoices}');
+      return DropdownButtonFormField<String>(
+        isExpanded: true,
+        decoration: InputDecoration(labelText: label),
+        initialValue: items.containsKey(_values[field.key]) ? _values[field.key] as String : null,
+        items: [
+          for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+        ],
+        onChanged: (v) => setState(() {
+          _values[field.key] = v;
+          onPicked?.call(v);
+        }),
+      );
+    }
+
+    switch (field.kind) {
+      case FieldKind.zone:
+        return pick(
+          {for (final z in work.zones) z['id']! as String: '${z['code']} · ${z['name']}'},
+          onPicked: (_) => _values.remove('lineId'),
+        );
+      case FieldKind.line:
+        return KeyedSubtree(
+          key: ValueKey('line:${_values['zoneId']}'),
+          child: pick({
+            for (final l in work.lines)
+              if (l['zoneId'] == _values['zoneId'])
+                l['lineId']! as String: '${l['code']} · ${l['name']}',
+          }),
+        );
+      case FieldKind.group:
+        return pick({
+          for (final g in work.groups) g['id']! as String: '${g['name']} (${g['headCount']})',
+        });
+      case FieldKind.pen:
+        return pick({for (final p in work.pens) p['id']! as String: p['name']! as String});
+      case FieldKind.choice:
+        return pick({for (final o in field.options) o: opsOptionLabel(l10n, o)});
+      case FieldKind.date:
+        return OutlinedButton.icon(
+          icon: const Icon(Icons.event),
+          label: Text('$name: ${_values[field.key]}'),
+          onPressed: () async {
+            final now = DateTime.now();
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: DateTime.parse(_values[field.key]! as String),
+              firstDate: now.subtract(const Duration(days: 60)),
+              lastDate: now.add(const Duration(days: 60)),
+            );
+            if (picked != null && mounted) setState(() => _values[field.key] = _day(picked));
+          },
+        );
+      case FieldKind.measure:
+        return TriStateNumberField(
+          label: label,
+          unit: '',
+          value: _values[field.key] as TriStateReadingValue? ??
+              const TriStateReadingValue.missing(),
+          onChanged: (v) => setState(() => _values[field.key] = v),
+        );
+      case FieldKind.number || FieldKind.whole:
+        return TextFormField(
+          decoration: InputDecoration(labelText: label),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+          onChanged: (v) => setState(() => _values[field.key] = v.trim().replaceAll(',', '.')),
+        );
+      case FieldKind.text:
+        return TextFormField(
+          decoration: InputDecoration(labelText: label),
+          maxLength: field.key == 'note' ? 2000 : 200,
+          minLines: 1,
+          maxLines: field.key == 'note' ? 4 : 1,
+          onChanged: (v) => setState(() => _values[field.key] = v),
+        );
+    }
+  }
+}

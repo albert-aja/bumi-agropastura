@@ -486,4 +486,159 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncItemPhoto => 'Photo';
+
+  @override
+  String get actionIrrigationPlan => 'Plan Irrigation';
+
+  @override
+  String get actionBirthDeath => 'Birth / Death';
+
+  @override
+  String get actionMovement => 'Move Group';
+
+  @override
+  String get opsSave => 'Save';
+
+  @override
+  String get opsSaved => 'Saved. It will sync.';
+
+  @override
+  String get opsInvalid => 'Fill this in with a valid value.';
+
+  @override
+  String get opsNoChoices => 'nothing cached yet. Connect once.';
+
+  @override
+  String get opsHeld =>
+      'On quarantine or withdrawal hold. Milk, eggs, animals and moves out may be refused.';
+
+  @override
+  String get opsReadingReplaces =>
+      'Saving replaces this zone\'s entry for that day. Fill in every value you have.';
+
+  @override
+  String get opsFieldZoneId => 'Zone';
+
+  @override
+  String get opsFieldLineId => 'Irrigation line';
+
+  @override
+  String get opsFieldGroupId => 'Herd or flock';
+
+  @override
+  String get opsFieldToPenId => 'Destination pen';
+
+  @override
+  String get opsFieldDate => 'Date';
+
+  @override
+  String get opsFieldRainfallMm => 'Rainfall (mm)';
+
+  @override
+  String get opsFieldTempMaxC => 'Max temperature (°C)';
+
+  @override
+  String get opsFieldEt0Mm => 'ET0 (mm)';
+
+  @override
+  String get opsFieldSoilMoistureMm => 'Soil moisture (mm)';
+
+  @override
+  String get opsFieldDurationMin => 'Duration (minutes)';
+
+  @override
+  String get opsFieldVolumeL => 'Volume (L)';
+
+  @override
+  String get opsFieldPlannedDepthMm => 'Planned depth (mm)';
+
+  @override
+  String get opsFieldProblem => 'Pest or disease seen';
+
+  @override
+  String get opsFieldSeverity => 'Severity';
+
+  @override
+  String get opsFieldEcMsCm => 'EC (mS/cm)';
+
+  @override
+  String get opsFieldPh => 'pH';
+
+  @override
+  String get opsFieldDoMgL => 'Dissolved oxygen (mg/L)';
+
+  @override
+  String get opsFieldWaterTempC => 'Water temperature (°C)';
+
+  @override
+  String get opsFieldQuantity => 'Quantity';
+
+  @override
+  String get opsFieldWeightKg => 'Average weight (kg)';
+
+  @override
+  String get opsFieldUom => 'Unit';
+
+  @override
+  String get opsFieldGrade => 'Grade';
+
+  @override
+  String get opsFieldNote => 'Note';
+
+  @override
+  String get opsFieldItem => 'Feed, medicine or vaccine';
+
+  @override
+  String get opsFieldType => 'Type';
+
+  @override
+  String get opsFieldWithdrawalDays => 'Withdrawal days (0 if none)';
+
+  @override
+  String get opsFieldProduct => 'Product';
+
+  @override
+  String get opsFieldHead => 'Number of animals';
+
+  @override
+  String get opsOptLow => 'Low';
+
+  @override
+  String get opsOptMedium => 'Medium';
+
+  @override
+  String get opsOptHigh => 'High';
+
+  @override
+  String get opsOptHealth => 'Health check';
+
+  @override
+  String get opsOptTreatment => 'Treatment';
+
+  @override
+  String get opsOptVaccination => 'Vaccination';
+
+  @override
+  String get opsOptBirth => 'Birth';
+
+  @override
+  String get opsOptMortality => 'Death';
+
+  @override
+  String get opsOptMilk => 'Milk';
+
+  @override
+  String get opsOptEgg => 'Eggs';
+
+  @override
+  String get opsOptLiveAnimal => 'Live animals';
+
+  @override
+  String get opsOptBunch => 'Bunches';
+
+  @override
+  String get opsOptCrate => 'Crates';
+
+  @override
+  String get opsOptPiece => 'Pieces';
 }

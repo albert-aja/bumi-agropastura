@@ -488,4 +488,160 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get syncItemPhoto => 'Foto';
+
+  @override
+  String get actionIrrigationPlan => 'Rencanakan irigasi';
+
+  @override
+  String get actionBirthDeath => 'Kelahiran / Kematian';
+
+  @override
+  String get actionMovement => 'Pindahkan kelompok';
+
+  @override
+  String get opsSave => 'Simpan';
+
+  @override
+  String get opsSaved => 'Tersimpan. Akan disinkronkan.';
+
+  @override
+  String get opsInvalid => 'Isi dengan nilai yang benar.';
+
+  @override
+  String get opsNoChoices => 'belum ada data. Sambungkan sekali.';
+
+  @override
+  String get opsHeld =>
+      'Dalam karantina atau masa henti obat. Susu, telur, ternak, dan pemindahan keluar bisa ditolak.';
+
+  @override
+  String get opsReadingReplaces =>
+      'Menyimpan akan mengganti catatan zona pada hari itu. Isi semua nilai yang ada.';
+
+  @override
+  String get opsFieldZoneId => 'Zona';
+
+  @override
+  String get opsFieldLineId => 'Jalur irigasi';
+
+  @override
+  String get opsFieldGroupId => 'Kelompok ternak';
+
+  @override
+  String get opsFieldToPenId => 'Kandang tujuan';
+
+  @override
+  String get opsFieldDate => 'Tanggal';
+
+  @override
+  String get opsFieldRainfallMm => 'Curah hujan (mm)';
+
+  @override
+  String get opsFieldTempMaxC => 'Suhu maksimum (°C)';
+
+  @override
+  String get opsFieldEt0Mm => 'ET0 (mm)';
+
+  @override
+  String get opsFieldSoilMoistureMm => 'Kelembapan tanah (mm)';
+
+  @override
+  String get opsFieldDurationMin => 'Durasi (menit)';
+
+  @override
+  String get opsFieldVolumeL => 'Volume (L)';
+
+  @override
+  String get opsFieldPlannedDepthMm => 'Kedalaman rencana (mm)';
+
+  @override
+  String get opsFieldProblem => 'Hama atau penyakit';
+
+  @override
+  String get opsFieldSeverity => 'Tingkat keparahan';
+
+  @override
+  String get opsFieldEcMsCm => 'EC (mS/cm)';
+
+  @override
+  String get opsFieldPh => 'pH';
+
+  @override
+  String get opsFieldDoMgL => 'Oksigen terlarut (mg/L)';
+
+  @override
+  String get opsFieldWaterTempC => 'Suhu air (°C)';
+
+  @override
+  String get opsFieldQuantity => 'Jumlah';
+
+  @override
+  String get opsFieldWeightKg => 'Bobot rata-rata (kg)';
+
+  @override
+  String get opsFieldUom => 'Satuan';
+
+  @override
+  String get opsFieldGrade => 'Mutu';
+
+  @override
+  String get opsFieldNote => 'Catatan';
+
+  @override
+  String get opsFieldItem => 'Pakan, obat, atau vaksin';
+
+  @override
+  String get opsFieldType => 'Jenis';
+
+  @override
+  String get opsFieldWithdrawalDays =>
+      'Masa henti obat, hari (0 jika tidak ada)';
+
+  @override
+  String get opsFieldProduct => 'Produk';
+
+  @override
+  String get opsFieldHead => 'Jumlah ekor';
+
+  @override
+  String get opsOptLow => 'Rendah';
+
+  @override
+  String get opsOptMedium => 'Sedang';
+
+  @override
+  String get opsOptHigh => 'Tinggi';
+
+  @override
+  String get opsOptHealth => 'Pemeriksaan';
+
+  @override
+  String get opsOptTreatment => 'Pengobatan';
+
+  @override
+  String get opsOptVaccination => 'Vaksinasi';
+
+  @override
+  String get opsOptBirth => 'Kelahiran';
+
+  @override
+  String get opsOptMortality => 'Kematian';
+
+  @override
+  String get opsOptMilk => 'Susu';
+
+  @override
+  String get opsOptEgg => 'Telur';
+
+  @override
+  String get opsOptLiveAnimal => 'Ternak hidup';
+
+  @override
+  String get opsOptBunch => 'Tandan';
+
+  @override
+  String get opsOptCrate => 'Peti';
+
+  @override
+  String get opsOptPiece => 'Butir/buah';
 }

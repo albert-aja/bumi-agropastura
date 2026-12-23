@@ -12,6 +12,7 @@ import '../../core/db/local_database.dart';
 import '../../core/sync/attachment_uploader.dart';
 import '../../core/sync/sync_engine.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../ops/ops_forms.dart';
 import 'work_models.dart';
 
 class GpsFix {
@@ -74,7 +75,34 @@ class FieldWorkState {
     this.templates = const [],
     this.records = const [],
     this.attachments = const [],
+    this.zones = const [],
+    this.lines = const [],
+    this.pens = const [],
+    this.groups = const [],
   });
+
+  final List<Map<String, Object?>> zones;
+  final List<Map<String, Object?>> lines;
+  final List<Map<String, Object?>> pens;
+  final List<Map<String, Object?>> groups;
+
+  /// Under quarantine or withdrawal, including a treatment still waiting to sync.
+  /// A warning only: the server decides from the time the event happened.
+  bool isHeld(String? groupId) {
+    if (groupId == null) return false;
+    final now = DateTime.now();
+    final server = groups.any((g) =>
+        g['id'] == groupId &&
+        (g['quarantined'] == true ||
+            (DateTime.tryParse(g['withdrawalUntil'] as String? ?? '')?.isAfter(now) ?? false)));
+    return server ||
+        records.any((r) {
+          final body = r.payload['body'] as Map?;
+          return r.syncStatus != 'conflict' &&
+              r.payload['group'] == groupId &&
+              ((body?['withdrawalDays'] as num?) ?? 0) > 0;
+        });
+  }
 
   final List<WorkOrder> orders;
   final List<ReportTemplate> templates;
@@ -112,12 +140,20 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final templates =
         (await db.readDocs(farm.id, 'report_template')).map(ReportTemplate.fromJson).toList();
     final attachments = await db.pendingAttachments();
+    final zones = await db.readCachedZones(farm.id);
+    final lines = await db.readDocs(farm.id, 'irrigation_line');
+    final pens = await db.readDocs(farm.id, 'pen');
+    final groups = await db.readDocs(farm.id, 'animal_group');
     if (!mounted) return;
     state = FieldWorkState(
       orders: applyPending(orders, records),
       templates: templates,
       records: records,
       attachments: attachments,
+      zones: zones,
+      lines: lines,
+      pens: pens,
+      groups: groups,
     );
   }
 
@@ -153,6 +189,15 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
           await db.cacheDocs(farm.id, 'work_order', await api.workOrders(farm.id));
           await db.cacheDocs(farm.id, 'report_template', await api.reportTemplates(farm.id));
         }
+        if (farm.hasScope('crop') &&
+            (farm.isModuleEnabled('crop_plantation') ||
+                farm.isModuleEnabled('horticulture_hydroponics'))) {
+          await db.cacheDocs(farm.id, 'irrigation_line', await api.irrigationLines(farm.id));
+        }
+        if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
+          await db.cacheDocs(farm.id, 'pen', await api.pens(farm.id));
+          await db.cacheDocs(farm.id, 'animal_group', await api.animalGroups(farm.id));
+        }
         _session.setOnline(true);
       }
     } catch (_) {
@@ -163,10 +208,10 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   }
 
   Future<void> _enqueue(String type, String group, String path, Map<String, Object?> body,
-      {Map<String, Object?> extra = const {}}) async {
+      {Map<String, Object?> extra = const {}, String? recordId}) async {
     final farm = _sessionState.activeFarm!;
     final now = DateTime.now().toUtc();
-    final id = _uuid.v4();
+    final id = recordId ?? _uuid.v4();
     await (await _db).enqueue(SyncRecord(
       localId: id,
       tenantId: farm.organizationId,
@@ -195,6 +240,13 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   Future<void> complete(String orderId, String? note) => _enqueue(
         'work_order_complete', orderId, '/work-orders/$orderId/complete',
         {'at': _now(), if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
+
+  Future<void> submitOp(OpsAction action, Map<String, Object?> values) {
+    final id = _uuid.v4();
+    final r = buildRequest(action, values, id: id, now: DateTime.now());
+    return _enqueue(r.recordType, r.group, r.path, r.body,
+        extra: {'holdOnRefusal': r.holdOnRefusal}, recordId: id);
+  }
 
   /// Returns the report id, so photos can be attached to it.
   Future<String> submitReport({

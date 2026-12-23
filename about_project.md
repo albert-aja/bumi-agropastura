@@ -393,6 +393,13 @@
 - **Not done:** web UI to create work orders or templates, photo download/viewing, shared object storage, recovery of a photo if Android kills the app while the camera is open. Not yet tried on a physical device.
 - **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase2-field-ops.md`.
 
+### 2.21 Mobile Phase 3 — Core Agricultural Operations (`012_core_operations.sql`, `mobile/lib/features/ops/`)
+- **Data:** append-only `crop_observations`, `harvest_reports`, `livestock_events`; `livestock_pens`, `animal_groups` (head count derived), `quarantine_holds`. Seed `009_core_operations_seed.sql`.
+- **API:** crop observations, harvest reports, irrigation lines, pens, animal groups, group events, quarantine place/release. Withdrawal, quarantine and negative head count return `409` with the reason.
+- **Mobile:** one field-driven form for daily reading, actual irrigation, irrigation plan (supervisor+), scouting with EC/pH/DO, harvest, feeding, weighing, health/treatment/vaccination, outputs, birth/death and movement. A refused treatment or movement holds the herd's later records; a refused output does not.
+- **Not done:** individual animal registry, crop pre-harvest interval locks, mobile quarantine management, web UI for pens/groups/quarantine. A treatment synced after an already accepted output does not flag that output. Not tried on a physical device.
+- **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase3-core-ops.md`.
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -433,7 +440,7 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 
 ### Mobile Application Roadmap (Flutter + SQLite + MapLibre — Phases 2–5)
 - [x] **Mobile Phase 2 — Field Operations:** Done, see §2.20.
-- [ ] **Mobile Phase 3 — Core Agricultural Operations:** Universal plant ops (crop, garden, orchard, greenhouse, hydroponics: tri-state readings, EC/pH/DO, scouting, harvest reporting; strict `irrigation_plans` vs `irrigation_events` separation), livestock ops (feeding, weights, health, vaccinations/treatments, births/mortality, movements, milk/egg/live outputs), and quarantine/withdrawal `409` conflict UX.
+- [x] **Mobile Phase 3 — Core Agricultural Operations:** Done, see §2.21.
 - [ ] **Mobile Phase 4 — Resources & Infrastructure:** Warehouse stock lookup, queued consumption intents linked to tasks/zones/herds (reconciled server-side against authoritative stock ledger; never local balance overwrite), material/transfer requests, equipment/facility lookup, engine-hours, fuel, and maintenance/repair logs.
 - [ ] **Mobile Phase 5 — Spatial, QR/NFC & Advanced Sync:** Flutter `maplibre_gl` integration with PostGIS MVT tiles (`ETag` ready) & cached GeoJSON Tier 1 offline map, self-hosted farm-bbox PMTiles Tier 2 offline basemap packs, optional configurable QR/NFC scanning (`bumi://v1/{type}/{id}`), push/configurable alerts, and expanded conflict diff inspector.
 

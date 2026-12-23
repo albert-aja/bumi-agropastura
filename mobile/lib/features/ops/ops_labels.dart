@@ -1,0 +1,67 @@
+import '../../l10n/app_localizations.dart';
+import 'ops_forms.dart';
+
+String opsTitle(AppLocalizations l10n, OpsAction action) => switch (action) {
+  OpsAction.reading => l10n.actionDailyReading,
+  OpsAction.irrigation => l10n.actionActualIrrigation,
+  OpsAction.irrigationPlan => l10n.actionIrrigationPlan,
+  OpsAction.scouting => l10n.actionScouting,
+  OpsAction.harvest => l10n.actionHarvest,
+  OpsAction.feed => l10n.actionFeedLog,
+  OpsAction.weight => l10n.actionWeight,
+  OpsAction.health => l10n.actionHealth,
+  OpsAction.output => l10n.actionLivestockOutput,
+  OpsAction.birthDeath => l10n.actionBirthDeath,
+  OpsAction.movement => l10n.actionMovement,
+};
+
+String opsFieldLabel(AppLocalizations l10n, OpsAction action, String key) => switch (key) {
+  'quantity' when action == OpsAction.weight => l10n.opsFieldWeightKg,
+  'zoneId' => l10n.opsFieldZoneId,
+  'lineId' => l10n.opsFieldLineId,
+  'groupId' => l10n.opsFieldGroupId,
+  'toPenId' => l10n.opsFieldToPenId,
+  'date' => l10n.opsFieldDate,
+  'rainfallMm' => l10n.opsFieldRainfallMm,
+  'tempMaxC' => l10n.opsFieldTempMaxC,
+  'et0Mm' => l10n.opsFieldEt0Mm,
+  'soilMoistureMm' => l10n.opsFieldSoilMoistureMm,
+  'durationMin' => l10n.opsFieldDurationMin,
+  'volumeL' => l10n.opsFieldVolumeL,
+  'plannedDepthMm' => l10n.opsFieldPlannedDepthMm,
+  'problem' => l10n.opsFieldProblem,
+  'severity' => l10n.opsFieldSeverity,
+  'ecMsCm' => l10n.opsFieldEcMsCm,
+  'ph' => l10n.opsFieldPh,
+  'doMgL' => l10n.opsFieldDoMgL,
+  'waterTempC' => l10n.opsFieldWaterTempC,
+  'quantity' => l10n.opsFieldQuantity,
+  'uom' => l10n.opsFieldUom,
+  'grade' => l10n.opsFieldGrade,
+  'note' => l10n.opsFieldNote,
+  'item' => l10n.opsFieldItem,
+  'type' => l10n.opsFieldType,
+  'withdrawalDays' => l10n.opsFieldWithdrawalDays,
+  'product' => l10n.opsFieldProduct,
+  'head' => l10n.opsFieldHead,
+  _ => key,
+};
+
+/// Unit codes such as kg and l need no translation.
+String opsOptionLabel(AppLocalizations l10n, String option) => switch (option) {
+  'low' => l10n.opsOptLow,
+  'medium' => l10n.opsOptMedium,
+  'high' => l10n.opsOptHigh,
+  'health' => l10n.opsOptHealth,
+  'treatment' => l10n.opsOptTreatment,
+  'vaccination' => l10n.opsOptVaccination,
+  'birth' => l10n.opsOptBirth,
+  'mortality' => l10n.opsOptMortality,
+  'milk' => l10n.opsOptMilk,
+  'egg' => l10n.opsOptEgg,
+  'live_animal' => l10n.opsOptLiveAnimal,
+  'bunch' => l10n.opsOptBunch,
+  'crate' => l10n.opsOptCrate,
+  'piece' => l10n.opsOptPiece,
+  _ => option,
+};

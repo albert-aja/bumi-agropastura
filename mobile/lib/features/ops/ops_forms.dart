@@ -1,0 +1,261 @@
+/// Field lists for every Phase 3 action, and how each becomes a queued request.
+library;
+
+import '../../core/widgets/tri_state_number_field.dart';
+
+enum OpsAction {
+  reading,
+  irrigation,
+  irrigationPlan,
+  scouting,
+  harvest,
+  feed,
+  weight,
+  health,
+  output,
+  birthDeath,
+  movement;
+
+  bool get isLivestock => index >= feed.index;
+
+  static OpsAction? byName(String name) =>
+      values.where((a) => a.name == name).firstOrNull;
+}
+
+/// zone, line, group and pen are picked from cached lists. `measure` is a tri-state number.
+enum FieldKind { zone, line, group, pen, date, choice, number, whole, measure, text }
+
+class OpsField {
+  const OpsField(this.key, this.kind, {this.required = false, this.options = const [], this.when});
+
+  final String key;
+  final FieldKind kind;
+  final bool required;
+  final List<String> options;
+
+  /// Show (and require) the field only for some answers.
+  final bool Function(Map<String, Object?> values)? when;
+}
+
+const _zone = OpsField('zoneId', FieldKind.zone, required: true);
+const _group = OpsField('groupId', FieldKind.group, required: true);
+const _date = OpsField('date', FieldKind.date, required: true);
+const _note = OpsField('note', FieldKind.text);
+
+bool _isTreatment(Map<String, Object?> v) => v['type'] == 'treatment';
+bool _isDrug(Map<String, Object?> v) => v['type'] == 'treatment' || v['type'] == 'vaccination';
+bool _isLive(Map<String, Object?> v) => v['product'] == 'live_animal';
+bool _isProduce(Map<String, Object?> v) => v['product'] == 'milk' || v['product'] == 'egg';
+
+final Map<OpsAction, List<OpsField>> opsFields = {
+  OpsAction.reading: const [
+    _zone,
+    _date,
+    OpsField('rainfallMm', FieldKind.measure),
+    OpsField('tempMaxC', FieldKind.measure),
+    OpsField('et0Mm', FieldKind.measure),
+    OpsField('soilMoistureMm', FieldKind.measure),
+  ],
+  OpsAction.irrigation: const [
+    _zone,
+    OpsField('lineId', FieldKind.line, required: true),
+    _date,
+    OpsField('durationMin', FieldKind.number, required: true),
+    OpsField('volumeL', FieldKind.number),
+  ],
+  OpsAction.irrigationPlan: const [
+    _zone,
+    _date,
+    OpsField('plannedDepthMm', FieldKind.number, required: true),
+    _note,
+  ],
+  OpsAction.scouting: const [
+    _zone,
+    OpsField('problem', FieldKind.text),
+    OpsField('severity', FieldKind.choice, options: ['low', 'medium', 'high']),
+    OpsField('ecMsCm', FieldKind.number),
+    OpsField('ph', FieldKind.number),
+    OpsField('doMgL', FieldKind.number),
+    OpsField('waterTempC', FieldKind.number),
+    _note,
+  ],
+  OpsAction.harvest: const [
+    _zone,
+    OpsField('quantity', FieldKind.number, required: true),
+    OpsField('uom', FieldKind.choice, required: true, options: ['kg', 't', 'bunch', 'crate', 'piece']),
+    OpsField('grade', FieldKind.text),
+    _note,
+  ],
+  OpsAction.feed: const [
+    _group,
+    OpsField('item', FieldKind.text, required: true),
+    OpsField('quantity', FieldKind.number, required: true),
+    OpsField('uom', FieldKind.choice, required: true, options: ['kg', 'l', 'piece']),
+    _note,
+  ],
+  OpsAction.weight: const [
+    _group,
+    OpsField('quantity', FieldKind.number, required: true),
+    _note,
+  ],
+  OpsAction.health: const [
+    _group,
+    OpsField('type', FieldKind.choice, required: true, options: ['health', 'treatment', 'vaccination']),
+    OpsField('item', FieldKind.text, required: true, when: _isDrug),
+    OpsField('withdrawalDays', FieldKind.whole, required: true, when: _isTreatment),
+    _note,
+  ],
+  OpsAction.output: const [
+    _group,
+    OpsField('product', FieldKind.choice, required: true, options: ['milk', 'egg', 'live_animal']),
+    OpsField('quantity', FieldKind.number, required: true, when: _isProduce),
+    OpsField('uom', FieldKind.choice, required: true, options: ['l', 'kg', 'piece'], when: _isProduce),
+    OpsField('head', FieldKind.whole, required: true, when: _isLive),
+    _note,
+  ],
+  OpsAction.birthDeath: const [
+    _group,
+    OpsField('type', FieldKind.choice, required: true, options: ['birth', 'mortality']),
+    OpsField('head', FieldKind.whole, required: true),
+    _note,
+  ],
+  OpsAction.movement: const [
+    _group,
+    OpsField('toPenId', FieldKind.pen, required: true),
+    _note,
+  ],
+};
+
+bool isVisible(OpsField f, Map<String, Object?> values) => f.when?.call(values) ?? true;
+
+bool isAnswered(Object? v) => switch (v) {
+  null => false,
+  String s => s.trim().isNotEmpty,
+  TriStateReadingValue t => !t.isMissing,
+  _ => true,
+};
+
+/// Keys of visible fields that are required but empty, or hold an impossible number.
+List<String> invalidFields(OpsAction action, Map<String, Object?> values) => [
+  for (final f in opsFields[action]!)
+    if (isVisible(f, values))
+      if ((f.required && !isAnswered(values[f.key])) || !_numberOk(f, values[f.key])) f.key,
+];
+
+bool _numberOk(OpsField f, Object? v) {
+  if (!isAnswered(v)) return true;
+  if (f.kind == FieldKind.whole) {
+    final n = num.tryParse('$v');
+    // a withdrawal of 0 days is valid; a head count of 0 is not
+    return n != null && n == n.roundToDouble() && n >= (f.key == 'withdrawalDays' ? 0 : 1);
+  }
+  if (f.kind == FieldKind.number) return num.tryParse('$v') != null;
+  return true;
+}
+
+class OpsRequest {
+  const OpsRequest({
+    required this.recordType,
+    required this.group,
+    required this.path,
+    required this.body,
+    this.holdOnRefusal = false,
+  });
+
+  final String recordType;
+
+  /// Records of one zone or herd are sent in order.
+  final String group;
+  final String path;
+  final Map<String, Object?> body;
+
+  /// True when later records depend on this one: a refused treatment must hold back the
+  /// milk recorded after it.
+  final bool holdOnRefusal;
+}
+
+/// Unanswered fields are left out of the body; a blank number is never sent as 0.
+OpsRequest buildRequest(
+  OpsAction action,
+  Map<String, Object?> values, {
+  required String id,
+  required DateTime now,
+}) {
+  final given = <String, Object?>{
+    for (final f in opsFields[action]!)
+      if (isVisible(f, values) && isAnswered(values[f.key]))
+        f.key: switch (f.kind) {
+          FieldKind.number => num.parse('${values[f.key]}'),
+          FieldKind.whole => num.parse('${values[f.key]}').toInt(),
+          FieldKind.text => (values[f.key]! as String).trim(),
+          _ => values[f.key],
+        },
+  };
+  final observedAt = now.toUtc().toIso8601String();
+  final date = given.remove('date');
+
+  if (action.isLivestock) {
+    final groupId = given.remove('groupId')! as String;
+    final type = switch (action) {
+      OpsAction.feed => 'feeding',
+      OpsAction.weight => 'weighing',
+      OpsAction.output => 'output',
+      OpsAction.movement => 'movement',
+      _ => given.remove('type')! as String,
+    };
+    return OpsRequest(
+      recordType: 'livestock_event',
+      group: groupId,
+      path: '/animal-groups/$groupId/events',
+      body: {
+        ...given,
+        if (action == OpsAction.weight) 'uom': 'kg',
+        'id': id,
+        'type': type,
+        'observedAt': observedAt,
+      },
+      holdOnRefusal: const {'treatment', 'movement', 'birth', 'mortality'}.contains(type),
+    );
+  }
+
+  final zoneId = given['zoneId']! as String;
+  OpsRequest request(String recordType, String path, Map<String, Object?> body) =>
+      OpsRequest(recordType: recordType, group: zoneId, path: path, body: body);
+
+  switch (action) {
+    case OpsAction.reading:
+      final body = <String, Object?>{'zoneId': zoneId, 'readingDate': date};
+      for (final (key, prefix) in const [
+        ('rainfallMm', 'rainfall'),
+        ('tempMaxC', 'tempMax'),
+        ('et0Mm', 'et0'),
+        ('soilMoistureMm', 'soilMoisture'),
+      ]) {
+        final v = given[key] as TriStateReadingValue?;
+        // soil moisture is optional as a whole; the other three state that they are missing
+        if (v == null && key == 'soilMoistureMm') continue;
+        body[key] = v?.value;
+        body['${prefix}Source'] = 'manual';
+        body['${prefix}Quality'] = v?.quality ?? 'missing';
+      }
+      return request('field_reading', '/readings', body);
+    case OpsAction.irrigation:
+      given.remove('zoneId');
+      return request('irrigation_event', '/irrigation-events', {
+        'zoneId': zoneId,
+        'irrigationLineId': given.remove('lineId'),
+        ...given,
+        'eventDate': date,
+        'source': 'manual',
+        'quality': 'measured',
+      });
+    case OpsAction.irrigationPlan:
+      return request('irrigation_plan', '/irrigation-plans', {...given, 'planDate': date});
+    case OpsAction.scouting:
+      return request('crop_observation', '/crop-observations',
+          {...given, 'id': id, 'observedAt': observedAt});
+    default:
+      return request('harvest_report', '/harvest-reports',
+          {...given, 'id': id, 'observedAt': observedAt});
+  }
+}

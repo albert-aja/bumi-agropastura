@@ -25,6 +25,9 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
 /// Records sharing a group (one work order, one report) must reach the server in order.
 String? syncGroupOf(SyncRecord record) => record.payload['group'] as String?;
 
+/// Whether a refused record holds back the rest of its group.
+bool holdsOnRefusal(SyncRecord record) => record.payload['holdOnRefusal'] != false;
+
 /// Result returned by a transport sending one queued mutation.
 class MutationOutcome {
   const MutationOutcome.success({this.serverId})
@@ -123,7 +126,9 @@ class SyncEngine {
       final group = syncGroupOf(record);
       if (group != null && blocked.contains(group)) continue;
       if (!due.contains(record.localId)) {
-        if (group != null) blocked.add(group);
+        if (group != null && (record.syncStatus != 'conflict' || holdsOnRefusal(record))) {
+          blocked.add(group);
+        }
         continue;
       }
       final outcome = await _transport.send(record);
@@ -166,7 +171,10 @@ class SyncEngine {
           );
           retried++;
       }
-      if (group != null) blocked.add(group);
+      if (group != null &&
+          (outcome.status == MutationStatus.retryableError || holdsOnRefusal(record))) {
+        blocked.add(group);
+      }
     }
 
     return SyncFlushResult(

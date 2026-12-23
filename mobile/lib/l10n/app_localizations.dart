@@ -991,6 +991,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo'**
   String get syncItemPhoto;
+
+  /// No description provided for @actionIrrigationPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Irrigation'**
+  String get actionIrrigationPlan;
+
+  /// No description provided for @actionBirthDeath.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth / Death'**
+  String get actionBirthDeath;
+
+  /// No description provided for @actionMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Group'**
+  String get actionMovement;
+
+  /// No description provided for @opsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get opsSave;
+
+  /// No description provided for @opsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It will sync.'**
+  String get opsSaved;
+
+  /// No description provided for @opsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill this in with a valid value.'**
+  String get opsInvalid;
+
+  /// No description provided for @opsNoChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing cached yet. Connect once.'**
+  String get opsNoChoices;
+
+  /// No description provided for @opsHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'On quarantine or withdrawal hold. Milk, eggs, animals and moves out may be refused.'**
+  String get opsHeld;
+
+  /// No description provided for @opsReadingReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving replaces this zone\'s entry for that day. Fill in every value you have.'**
+  String get opsReadingReplaces;
+
+  /// No description provided for @opsFieldZoneId.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get opsFieldZoneId;
+
+  /// No description provided for @opsFieldLineId.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation line'**
+  String get opsFieldLineId;
+
+  /// No description provided for @opsFieldGroupId.
+  ///
+  /// In en, this message translates to:
+  /// **'Herd or flock'**
+  String get opsFieldGroupId;
+
+  /// No description provided for @opsFieldToPenId.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination pen'**
+  String get opsFieldToPenId;
+
+  /// No description provided for @opsFieldDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get opsFieldDate;
+
+  /// No description provided for @opsFieldRainfallMm.
+  ///
+  /// In en, this message translates to:
+  /// **'Rainfall (mm)'**
+  String get opsFieldRainfallMm;
+
+  /// No description provided for @opsFieldTempMaxC.
+  ///
+  /// In en, this message translates to:
+  /// **'Max temperature (°C)'**
+  String get opsFieldTempMaxC;
+
+  /// No description provided for @opsFieldEt0Mm.
+  ///
+  /// In en, this message translates to:
+  /// **'ET0 (mm)'**
+  String get opsFieldEt0Mm;
+
+  /// No description provided for @opsFieldSoilMoistureMm.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil moisture (mm)'**
+  String get opsFieldSoilMoistureMm;
+
+  /// No description provided for @opsFieldDurationMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (minutes)'**
+  String get opsFieldDurationMin;
+
+  /// No description provided for @opsFieldVolumeL.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume (L)'**
+  String get opsFieldVolumeL;
+
+  /// No description provided for @opsFieldPlannedDepthMm.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned depth (mm)'**
+  String get opsFieldPlannedDepthMm;
+
+  /// No description provided for @opsFieldProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Pest or disease seen'**
+  String get opsFieldProblem;
+
+  /// No description provided for @opsFieldSeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get opsFieldSeverity;
+
+  /// No description provided for @opsFieldEcMsCm.
+  ///
+  /// In en, this message translates to:
+  /// **'EC (mS/cm)'**
+  String get opsFieldEcMsCm;
+
+  /// No description provided for @opsFieldPh.
+  ///
+  /// In en, this message translates to:
+  /// **'pH'**
+  String get opsFieldPh;
+
+  /// No description provided for @opsFieldDoMgL.
+  ///
+  /// In en, this message translates to:
+  /// **'Dissolved oxygen (mg/L)'**
+  String get opsFieldDoMgL;
+
+  /// No description provided for @opsFieldWaterTempC.
+  ///
+  /// In en, this message translates to:
+  /// **'Water temperature (°C)'**
+  String get opsFieldWaterTempC;
+
+  /// No description provided for @opsFieldQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get opsFieldQuantity;
+
+  /// No description provided for @opsFieldWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Average weight (kg)'**
+  String get opsFieldWeightKg;
+
+  /// No description provided for @opsFieldUom.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get opsFieldUom;
+
+  /// No description provided for @opsFieldGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade'**
+  String get opsFieldGrade;
+
+  /// No description provided for @opsFieldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get opsFieldNote;
+
+  /// No description provided for @opsFieldItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed, medicine or vaccine'**
+  String get opsFieldItem;
+
+  /// No description provided for @opsFieldType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get opsFieldType;
+
+  /// No description provided for @opsFieldWithdrawalDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days (0 if none)'**
+  String get opsFieldWithdrawalDays;
+
+  /// No description provided for @opsFieldProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get opsFieldProduct;
+
+  /// No description provided for @opsFieldHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of animals'**
+  String get opsFieldHead;
+
+  /// No description provided for @opsOptLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get opsOptLow;
+
+  /// No description provided for @opsOptMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get opsOptMedium;
+
+  /// No description provided for @opsOptHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get opsOptHigh;
+
+  /// No description provided for @opsOptHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health check'**
+  String get opsOptHealth;
+
+  /// No description provided for @opsOptTreatment.
+  ///
+  /// In en, this message translates to:
+  /// **'Treatment'**
+  String get opsOptTreatment;
+
+  /// No description provided for @opsOptVaccination.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination'**
+  String get opsOptVaccination;
+
+  /// No description provided for @opsOptBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth'**
+  String get opsOptBirth;
+
+  /// No description provided for @opsOptMortality.
+  ///
+  /// In en, this message translates to:
+  /// **'Death'**
+  String get opsOptMortality;
+
+  /// No description provided for @opsOptMilk.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk'**
+  String get opsOptMilk;
+
+  /// No description provided for @opsOptEgg.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs'**
+  String get opsOptEgg;
+
+  /// No description provided for @opsOptLiveAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Live animals'**
+  String get opsOptLiveAnimal;
+
+  /// No description provided for @opsOptBunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunches'**
+  String get opsOptBunch;
+
+  /// No description provided for @opsOptCrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Crates'**
+  String get opsOptCrate;
+
+  /// No description provided for @opsOptPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get opsOptPiece;
 }
 
 class _AppLocalizationsDelegate

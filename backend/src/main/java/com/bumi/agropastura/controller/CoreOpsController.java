@@ -1,0 +1,120 @@
+package com.bumi.agropastura.controller;
+
+import com.bumi.agropastura.dto.ApiDtos.IdDto;
+import com.bumi.agropastura.dto.CoreOpsDtos.*;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.CropOpsService;
+import com.bumi.agropastura.service.LivestockService;
+import com.bumi.agropastura.service.ModuleConfigService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Mobile Phase 3. Each handler checks role, domain scope and tenant module first. */
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+public class CoreOpsController {
+
+    private final FarmAccessGuard guard;
+    private final ModuleConfigService modules;
+    private final CropOpsService crops;
+    private final LivestockService livestock;
+
+    private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, min, scope);
+        UUID org = guard.accessibleFarms(user).stream()
+                .filter(f -> f.getId().equals(farmId)).findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"))
+                .getOrganizationId();
+        for (String module : anyModule) {
+            if (modules.isEnabled(org, module)) return user;
+        }
+        throw new AccessDeniedException("module not enabled: " + anyModule[0]);
+    }
+
+    private UUID crop(Authentication auth, UUID farmId) {
+        return require(auth, farmId, Role.FIELD_OPERATOR, "crop", "crop_plantation", "horticulture_hydroponics");
+    }
+
+    private UUID stock(Authentication auth, UUID farmId, Role min) {
+        return require(auth, farmId, min, "livestock", "livestock");
+    }
+
+    // ---------------------------------------------------------------- crops
+    @PostMapping("/farms/{farmId}/crop-observations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto observe(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody ObservationRequest r) {
+        UUID user = crop(auth, farmId);
+        guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
+        return new IdDto(crops.observe(farmId, r, user));
+    }
+
+    @PostMapping("/farms/{farmId}/harvest-reports")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto harvest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody HarvestRequest r) {
+        UUID user = crop(auth, farmId);
+        guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
+        return new IdDto(crops.harvest(farmId, r, user));
+    }
+
+    @GetMapping("/farms/{farmId}/irrigation-lines")
+    public List<IrrigationLineDto> irrigationLines(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.irrigationLines(farmId);
+    }
+
+    // ---------------------------------------------------------------- livestock
+    @GetMapping("/farms/{farmId}/pens")
+    public List<PenDto> pens(Authentication auth, @PathVariable UUID farmId) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return livestock.pens(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/pens")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createPen(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody PenRequest r) {
+        stock(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(livestock.createPen(farmId, r));
+    }
+
+    @GetMapping("/farms/{farmId}/animal-groups")
+    public List<GroupDto> groups(Authentication auth, @PathVariable UUID farmId) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return livestock.groups(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/animal-groups")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createGroup(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody GroupRequest r) {
+        stock(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(livestock.createGroup(farmId, r));
+    }
+
+    @PostMapping("/farms/{farmId}/animal-groups/{id}/events")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto event(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                       @Valid @RequestBody LivestockEventRequest r) {
+        return new IdDto(livestock.record(farmId, id, r, stock(auth, farmId, Role.FIELD_OPERATOR)));
+    }
+
+    @PostMapping("/farms/{farmId}/animal-groups/{id}/quarantine")
+    public void quarantine(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                           @Valid @RequestBody QuarantineRequest r) {
+        livestock.quarantine(farmId, id, r, stock(auth, farmId, Role.SUPERVISOR));
+    }
+
+    @PostMapping("/farms/{farmId}/animal-groups/{id}/quarantine/release")
+    public void release(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                        @Valid @RequestBody ReleaseRequest r) {
+        livestock.release(farmId, id, r, stock(auth, farmId, Role.SUPERVISOR));
+    }
+}

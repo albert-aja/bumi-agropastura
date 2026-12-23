@@ -3,12 +3,10 @@ package com.bumi.agropastura.service;
 import com.bumi.agropastura.dto.FieldOpsDtos.*;
 import com.bumi.agropastura.security.Role;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -79,7 +77,7 @@ public class WorkOrderService {
             jdbc.update("update work_orders set status = 'in_progress', started_at = ?, started_by = ?,"
                     + " updated_at = now() where id = ?", deviceTime(at), user, id);
         } else if (!o.status.equals("in_progress")) {
-            throw conflict("work order is " + o.status);
+            throw new ConflictException("work order is " + o.status);
         }
         return get(farmId, id);
     }
@@ -88,10 +86,10 @@ public class WorkOrderService {
     public WorkOrderDto complete(UUID farmId, UUID id, CompleteRequest r, UUID user, Role role) {
         Locked o = lock(farmId, id, user, role);
         if (o.status.equals("completed")) return get(farmId, id);
-        if (!o.status.equals("in_progress")) throw conflict("work order is " + o.status);
+        if (!o.status.equals("in_progress")) throw new ConflictException("work order is " + o.status);
         Integer open = jdbc.queryForObject("select count(*) from work_order_checklist_items"
                 + " where work_order_id = ? and required and not done", Integer.class, id);
-        if (open != null && open > 0) throw conflict("required checklist items are not done");
+        if (open != null && open > 0) throw new ConflictException("required checklist items are not done");
         Timestamp at = deviceTime(r.at());
         if (at.before(o.startedAt)) throw new IllegalArgumentException("completion is before start");
         jdbc.update("update work_orders set status = 'completed', completed_at = ?, completed_by = ?,"
@@ -107,7 +105,7 @@ public class WorkOrderService {
                 Boolean.class, itemId, id);
         if (current.isEmpty()) throw new AccessDeniedException("access denied");
         if (current.get(0).equals(r.done())) return get(farmId, id);
-        if (!o.status.equals("in_progress")) throw conflict("work order is " + o.status);
+        if (!o.status.equals("in_progress")) throw new ConflictException("work order is " + o.status);
         jdbc.update("update work_order_checklist_items set done = ?, done_at = ?, done_by = ? where id = ?",
                 r.done(), r.done() ? deviceTime(r.at()) : null, r.done() ? user : null, itemId);
         jdbc.update("update work_orders set updated_at = now() where id = ?", id);
@@ -138,9 +136,6 @@ public class WorkOrderService {
         return Timestamp.from(at.toInstant());
     }
 
-    private static ResponseStatusException conflict(String reason) {
-        return new ResponseStatusException(HttpStatus.CONFLICT, reason);
-    }
 
     private static OffsetDateTime time(ResultSet rs, String column) throws SQLException {
         Timestamp t = rs.getTimestamp(column);

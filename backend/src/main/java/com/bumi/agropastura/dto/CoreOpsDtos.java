@@ -1,0 +1,68 @@
+package com.bumi.agropastura.dto;
+
+import jakarta.validation.constraints.*;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+public final class CoreOpsDtos {
+
+    private CoreOpsDtos() {
+    }
+
+    /** Every measurement is optional: blank stays missing, never 0. */
+    public record ObservationRequest(@NotNull UUID id, @NotNull UUID zoneId,
+                                     @DecimalMin("0") BigDecimal ecMsCm,
+                                     @DecimalMin("0") @DecimalMax("14") BigDecimal ph,
+                                     @DecimalMin("0") BigDecimal doMgL, BigDecimal waterTempC,
+                                     @Size(max = 200) String problem,
+                                     @Pattern(regexp = "low|medium|high") String severity,
+                                     @Size(max = 2000) String note,
+                                     @NotNull OffsetDateTime observedAt) {
+    }
+
+    public record HarvestRequest(@NotNull UUID id, @NotNull UUID zoneId,
+                                 @NotNull @DecimalMin("0") BigDecimal quantity,
+                                 @NotNull @Pattern(regexp = "kg|t|bunch|crate|piece") String uom,
+                                 @Size(max = 40) String grade, @Size(max = 2000) String note,
+                                 @NotNull OffsetDateTime observedAt) {
+    }
+
+    public record IrrigationLineDto(String id, UUID zoneId, UUID lineId, String code, String name) {
+    }
+
+    public record PenRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
+                             boolean quarantine) {
+    }
+
+    public record PenDto(UUID id, String code, String name, boolean quarantine) {
+    }
+
+    public record GroupRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
+                               @NotBlank @Pattern(regexp = "cattle|buffalo|goat|sheep|pig|poultry|fish|other")
+                               String species,
+                               @NotNull UUID penId, @PositiveOrZero int initialHead) {
+    }
+
+    public record GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
+                           boolean quarantined, OffsetDateTime withdrawalUntil) {
+    }
+
+    public record LivestockEventRequest(
+            @NotNull UUID id,
+            @NotBlank @Pattern(regexp = "feeding|weighing|health|treatment|vaccination|birth|mortality|movement|output")
+            String type,
+            @Positive Integer head, @DecimalMin("0") BigDecimal quantity,
+            @Pattern(regexp = "kg|l|piece|head") String uom, @Size(max = 200) String item,
+            @Pattern(regexp = "milk|egg|live_animal") String product, UUID toPenId,
+            @Min(0) @Max(3650) Integer withdrawalDays, @Size(max = 2000) String note,
+            @NotNull OffsetDateTime observedAt) {
+    }
+
+    public record QuarantineRequest(@NotBlank @Size(max = 500) String reason, @NotNull OffsetDateTime at) {
+    }
+
+    public record ReleaseRequest(@NotNull OffsetDateTime at) {
+    }
+}
