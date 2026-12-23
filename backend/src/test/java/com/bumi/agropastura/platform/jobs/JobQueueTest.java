@@ -59,7 +59,9 @@ class JobQueueTest {
     }
 
     private CalcJob job(UUID zone, LocalDate d) {
+        // water_balance only: an accepted water run also queues a telemetry.residual dependency job
         return jobs.selectOne(new LambdaQueryWrapper<CalcJob>().eq(CalcJob::getSubjectId, zone)
+                .eq(CalcJob::getModuleKey, "water_balance")
                 .eq(CalcJob::getPeriodDate, d).orderByDesc(CalcJob::getId).last("limit 1"));
     }
 
@@ -107,6 +109,8 @@ class JobQueueTest {
         worker.runOnce(50);
         CalcJob j = job(CORN01, d);
         assertEquals("done", j.getStatus());
+        // the accepted water run queued its telemetry.residual dependency job: let it run first
+        worker.runOnce(50);
         assertEquals(0, worker.runOnce(50), "a done job is not claimed again");
 
         // simulate a redelivery of the same job (e.g. crash after the run committed)

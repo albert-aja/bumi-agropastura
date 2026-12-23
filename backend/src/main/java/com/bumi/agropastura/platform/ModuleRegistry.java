@@ -41,5 +41,24 @@ public class ModuleRegistry {
         ModuleDescriptor waterBalanceV1() {
             return new ModuleDescriptor("water_balance", 1, "zone", List.of(), Set.of());
         }
+
+        /** Per device: staleness and battery runway. Re-run every 15 min by TelemetryAnalyticsScheduler. */
+        @Bean
+        ModuleDescriptor telemetryHealthV1() {
+            return new ModuleDescriptor("telemetry.health", 1, "device", List.of(), Set.of());
+        }
+
+        /** Per zone with temp + RH: hourly Magnus dew point and condensation risk; re-run on late temp/RH data. */
+        @Bean
+        ModuleDescriptor telemetryDewpointV1() {
+            return new ModuleDescriptor("telemetry.dewpoint", 1, "zone", List.of(), Set.of("temp_c", "rh_pct"));
+        }
+
+        /** Per zone with a soil probe: sensor vs water-balance residual; re-run when water or soil moisture changes. */
+        @Bean
+        ModuleDescriptor telemetryResidualV1() {
+            return new ModuleDescriptor("telemetry.residual", 1, "zone", List.of("water_balance"),
+                    Set.of("soil_moisture_mm"));
+        }
     }
 }
