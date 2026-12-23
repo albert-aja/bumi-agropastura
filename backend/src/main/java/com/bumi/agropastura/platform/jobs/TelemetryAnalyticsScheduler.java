@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -93,9 +94,9 @@ public class TelemetryAnalyticsScheduler {
                 Instant yEnd = today.atStartOfDay(tz).toInstant();
                 for (Map.Entry<UUID, Set<String>> z : zoneChannels(farm, yStart, yEnd).entrySet()) {
                     if (hasDew(z.getValue())
-                            && onceFor(farm, TelemetryAnalyticsService.DEWPOINT, z.getKey(), yesterday)) count++;
+                            && onceFor(farm, TelemetryAnalyticsService.DEWPOINT, z.getKey(), yesterday, yEnd)) count++;
                     if (z.getValue().contains("soil_moisture_mm")
-                            && onceFor(farm, TelemetryAnalyticsService.RESIDUAL, z.getKey(), yesterday)) count++;
+                            && onceFor(farm, TelemetryAnalyticsService.RESIDUAL, z.getKey(), yesterday, yEnd)) count++;
                 }
             }
         }
@@ -111,12 +112,17 @@ public class TelemetryAnalyticsScheduler {
         return queue.enqueue(new JobRequest(farm.getId(), module, subjectType, subject, date, date, REASON));
     }
 
-    /** Yesterday's job is scheduled once per zone and day (enqueue alone only dedupes pending jobs). */
-    private boolean onceFor(Farm farm, String module, UUID zone, LocalDate date) {
+    /**
+     * Yesterday's closed-day job is scheduled once per zone and day (enqueue alone only dedupes pending jobs).
+     * Only jobs created after that day ended count: the partial "today" jobs run during the day itself must not
+     * stand in for the final run, since a partial-day run may raise but never resolve an alert.
+     */
+    private boolean onceFor(Farm farm, String module, UUID zone, LocalDate date, Instant dayEnd) {
         boolean exists = jobs.selectCount(new LambdaQueryWrapper<CalcJob>()
                 .eq(CalcJob::getReason, REASON).eq(CalcJob::getModuleKey, module)
                 .eq(CalcJob::getSubjectType, "zone").eq(CalcJob::getSubjectId, zone)
-                .eq(CalcJob::getPeriodDate, date)) > 0;
+                .eq(CalcJob::getPeriodDate, date)
+                .ge(CalcJob::getCreatedAt, dayEnd.atOffset(ZoneOffset.UTC))) > 0;
         return !exists && enqueue(farm, module, "zone", zone, date);
     }
 

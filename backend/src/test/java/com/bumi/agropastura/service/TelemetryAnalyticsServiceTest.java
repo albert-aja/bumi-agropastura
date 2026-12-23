@@ -458,16 +458,25 @@ class TelemetryAnalyticsServiceTest {
         assertEquals(0, count(js, "telemetry.dewpoint", zoneC.getId(), TODAY), "its sensor is no longer attached");
         assertEquals(5, js.size());
 
+        // yesterday (D2) already ran partial "today" dewpoint jobs during D2 itself: they must not count as the
+        // closed-day run, otherwise D2's final job never queues and its alerts can never resolve
+        jdbc.update("""
+                insert into calc_jobs (farm_id, module_key, subject_type, subject_id, period_date, origin_date, reason,
+                    status, created_at)
+                values (?, 'telemetry.dewpoint', 'zone', ?, ?, ?, 'scheduled', 'done', ?)""",
+                farm.getId(), zoneA.getId(), java.sql.Date.valueOf(D2), java.sql.Date.valueOf(D2),
+                Timestamp.from(Instant.parse("2026-03-02T06:00:00Z")));
+
         TelemetryAnalyticsScheduler noon = new TelemetryAnalyticsScheduler(farms, devices, jobs, queue, jdbc,
                 Clock.fixed(NOW, ZoneOffset.UTC), true);
         noon.tick();
         js = scheduled();
-        assertEquals(1, count(js, "telemetry.dewpoint", zoneA.getId(), D2));
+        assertEquals(2, count(js, "telemetry.dewpoint", zoneA.getId(), D2), "partial D2 job + closed-day D2 job");
         assertEquals(1, count(js, "telemetry.residual", zoneB.getId(), D2));
         assertEquals(0, count(js, "telemetry.residual", zoneA.getId(), D2));
         assertEquals(1, count(js, "telemetry.dewpoint", zoneC.getId(), D2), "attached during yesterday");
         assertEquals(0, count(js, "telemetry.dewpoint", zoneC.getId(), TODAY));
-        assertEquals(8, js.size(), "today's jobs were still pending and collapsed");
+        assertEquals(9, js.size(), "today's jobs were still pending and collapsed; +1 seeded partial D2 job");
         js.forEach(j -> assertEquals(j.getPeriodDate(), j.getOriginDate()));
 
         // yesterday's jobs are scheduled once per day, even after they ran
@@ -475,7 +484,7 @@ class TelemetryAnalyticsServiceTest {
                 java.sql.Date.valueOf(D2));
         // nothing new anywhere: today's jobs are still pending, yesterday's already exist (done or not)
         assertEquals(0, noon.tick());
-        assertEquals(8, scheduled().size());
+        assertEquals(9, scheduled().size());
         assertEquals(1, count(scheduled(), "telemetry.residual", zoneB.getId(), D2));
     }
 
