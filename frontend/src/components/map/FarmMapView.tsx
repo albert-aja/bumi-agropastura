@@ -194,6 +194,7 @@ export default function FarmMapView({
   const fittedFarmRef = useRef<string | null>(null)
   const benchmarkFarmRef = useRef<string>('')
   benchmarkFarmRef.current = farmId
+  const benchmarkRequestRef = useRef(0)
 
   modeRef.current = mode
   drawGeomTypeRef.current = drawGeomType
@@ -894,9 +895,11 @@ export default function FarmMapView({
   const handleLoadTwinBenchmark = (asOf: string) => {
     if (!farmId) return
     const requestedFarm = farmId
+    const requestId = ++benchmarkRequestRef.current
     void api.gisDigitalTwinBenchmark(requestedFarm, asOf || undefined)
       .then((b) => {
-        // ignore a late response for a farm the user has already navigated away from
+        // drop out-of-order responses (a newer date/farm was requested) and responses for a farm the user has left
+        if (requestId !== benchmarkRequestRef.current) return
         if (b.referenceFarmId === benchmarkFarmRef.current) setTwinBenchmark(b)
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))

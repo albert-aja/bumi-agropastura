@@ -8,13 +8,28 @@ const DECIMALS: Record<string, number> = {
   meanNdvi: 3,
 }
 
+/** Fractions (0..1, 4 dp on the wire) shown as percentages with 2 dp so the displayed precision matches the ranking. */
+const PERCENT_KPIS = new Set([
+  'attentionShare',
+  'watchShare',
+  'optimalShare',
+  'noDataShare',
+  'waterStressShare',
+  'hydraulicCoverage',
+  'floraCoverage',
+])
+
 const DASH = '—'
 
 /** Display one benchmark cell: value plus rank ("0.25 (#1)"); unknown values (null/undefined/NaN) are an em dash. */
 export function formatBenchmarkCell(kpi: string, value: number | null | undefined, rank: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return DASH
   const digits = DECIMALS[kpi] ?? 2
-  const text = kpi === 'zones' && !Number.isInteger(value) ? value.toFixed(1) : value.toFixed(digits)
+  const text = PERCENT_KPIS.has(kpi)
+    ? `${(value * 100).toFixed(2)}%`
+    : kpi === 'zones' && !Number.isInteger(value)
+      ? value.toFixed(1)
+      : value.toFixed(digits)
   return rank !== null && rank !== undefined && Number.isFinite(rank) ? `${text} (#${rank})` : text
 }
 
@@ -27,6 +42,11 @@ export default function DigitalTwinBenchmarkTable({ locale, benchmark }: Digital
   const kpis = benchmark.kpiOrder
   return (
     <div className="bench-wrap">
+      {benchmark.truncated && (
+        <p className="muted" style={{ fontSize: 11, margin: '0 0 6px' }}>
+          {t(locale, 'gis.twin.bench.truncated', { shown: benchmark.farms.length, total: benchmark.totalPeerFarms })}
+        </p>
+      )}
       <table className="hyd-table bench-table">
         <thead>
           <tr>

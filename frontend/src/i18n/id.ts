@@ -434,6 +434,7 @@ export const id: Record<TranslationKey, string> = {
   'gis.twin.tabBenchmark': 'Tolok ukur',
   'gis.twin.bench.hint': 'Membandingkan kebun ini dengan kebun lain dalam organisasi yang sama yang dapat Anda akses, pada tanggal acuan. Peringkat #1 terbaik; kolom ukuran tidak diberi peringkat.',
   'gis.twin.bench.farm': 'Kebun',
+  'gis.twin.bench.truncated': 'Menampilkan {shown} dari {total} kebun (urut kode kebun; kebun ini selalu disertakan).',
   'gis.twin.bench.you': 'kebun ini',
   'gis.twin.bench.median': 'Median organisasi',
   'gis.twin.bench.load': 'Muat tolok ukur',

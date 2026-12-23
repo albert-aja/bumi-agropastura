@@ -13,6 +13,7 @@ import com.bumi.agropastura.gis.twin.DigitalTwinAnalyzer;
 import com.bumi.agropastura.gis.twin.DigitalTwinBenchmark;
 import com.bumi.agropastura.mapper.FarmMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -109,16 +110,28 @@ public class GisDigitalTwinService {
      * Multi-farm benchmark at one as-of date. The reference farm's date resolves exactly like {@link #state}
      * (null asOf -> its latest twin event date, else today UTC); every peer is evaluated at that same date.
      * Callers pass only farms the user may see in the reference farm's organization; the reference is always included.
+     * Fails closed (AccessDenied) if any peer belongs to another organization. At most
+     * {@link DigitalTwinBenchmark#MAX_FARMS} farms are computed (reference first, then by farm code).
      */
-    public DigitalTwinBenchmarkDto benchmark(UUID referenceFarmId, LocalDate requestedDate, Collection<UUID> peerFarmIds) {
+    public DigitalTwinBenchmarkDto benchmark(UUID referenceFarmId, LocalDate requestedDate, Collection<Farm> peerFarms) {
+        Farm ref = farms.selectById(referenceFarmId);
+        if (ref == null) throw new IllegalArgumentException("farm not found: " + referenceFarmId);
+        Map<UUID, String> codes = new LinkedHashMap<>();
+        for (Farm f : peerFarms) {
+            if (f == null || !Objects.equals(ref.getOrganizationId(), f.getOrganizationId())) {
+                throw new AccessDeniedException("benchmark peer outside the reference farm's organization");
+            }
+            codes.put(f.getId(), f.getCode());
+        }
+        codes.put(referenceFarmId, ref.getCode());
+
+        List<UUID> selected = DigitalTwinBenchmark.selectFarms(referenceFarmId, codes, DigitalTwinBenchmark.MAX_FARMS);
         DigitalTwinStateDto reference = state(referenceFarmId, requestedDate);
         LocalDate asOfDate = reference.asOfDate();
         List<DigitalTwinStateDto> states = new ArrayList<>();
         states.add(reference);
-        new LinkedHashSet<>(peerFarmIds).stream()
-                .filter(id -> !referenceFarmId.equals(id))
-                .forEach(id -> states.add(state(id, asOfDate)));
-        return DigitalTwinBenchmark.build(referenceFarmId, asOfDate, states);
+        selected.stream().skip(1).forEach(id -> states.add(state(id, asOfDate)));
+        return DigitalTwinBenchmark.build(referenceFarmId, asOfDate, states, codes.size());
     }
 
     public DigitalTwinTimelineDto timeline(UUID farmId) {

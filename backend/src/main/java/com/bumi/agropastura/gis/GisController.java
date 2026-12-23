@@ -1,5 +1,6 @@
 package com.bumi.agropastura.gis;
 
+import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.gis.dto.GisDtos.*;
 import com.bumi.agropastura.gis.service.GisDigitalTwinService;
 import com.bumi.agropastura.gis.service.GisHydraulicsService;
@@ -469,9 +470,7 @@ public class GisController {
                                                         @RequestParam(required = false) LocalDate asOf) {
         UUID user = FarmAccessGuard.userId(auth);
         guard.require(user, farmId, Role.FIELD_OPERATOR);
-        List<UUID> peers = guard.accessibleFarmsInSameOrganization(user, farmId).stream()
-                .map(com.bumi.agropastura.entity.Farm::getId)
-                .toList();
+        List<Farm> peers = guard.accessibleFarmsInSameOrganization(user, farmId);
         return digitalTwin.benchmark(farmId, asOf, peers);
     }
 }

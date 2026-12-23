@@ -196,4 +196,40 @@ class DigitalTwinBenchmarkTest {
         assertNum("0.800", dto.medians().get("meanNdvi"));
         assertNum("0.5", dto.medians().get("zones"));                // zones 1 and 0
     }
+
+    @Test
+    void selectFarms_capsAtMaxWithReferenceFirstThenFarmCode() {
+        UUID ref = UUID.randomUUID();
+        Map<UUID, String> codes = new LinkedHashMap<>();
+        codes.put(ref, "ZZ-REF");                               // sorts last by code but is always kept
+        for (int i = 30; i >= 1; i--) codes.put(UUID.randomUUID(), "F%02d".formatted(i));
+
+        List<UUID> picked = DigitalTwinBenchmark.selectFarms(ref, codes, DigitalTwinBenchmark.MAX_FARMS);
+        assertEquals(25, DigitalTwinBenchmark.MAX_FARMS);
+        assertEquals(25, picked.size());
+        assertEquals(ref, picked.get(0));
+        assertEquals(25, new HashSet<>(picked).size());
+        List<String> pickedCodes = picked.subList(1, picked.size()).stream().map(codes::get).toList();
+        List<String> expected = new ArrayList<>();
+        for (int i = 1; i <= 24; i++) expected.add("F%02d".formatted(i));
+        assertEquals(expected, pickedCodes);
+
+        // reference not in the map is still included; under the cap nothing is dropped
+        Map<UUID, String> small = new LinkedHashMap<>();
+        UUID a = UUID.randomUUID();
+        small.put(a, "A");
+        assertEquals(List.of(ref, a), DigitalTwinBenchmark.selectFarms(ref, small, 25));
+    }
+
+    @Test
+    void build_reportsTruncationAgainstTotalFarms() {
+        UUID ref = UUID.randomUUID();
+        var refState = state(ref, "R", 0, 0, 0, Map.of(), List.of());
+        DigitalTwinBenchmarkDto capped = DigitalTwinBenchmark.build(ref, AS_OF, List.of(refState), 31);
+        assertTrue(capped.truncated());
+        assertEquals(31, capped.totalPeerFarms());
+        DigitalTwinBenchmarkDto full = DigitalTwinBenchmark.build(ref, AS_OF, List.of(refState));
+        assertFalse(full.truncated());
+        assertEquals(1, full.totalPeerFarms());
+    }
 }

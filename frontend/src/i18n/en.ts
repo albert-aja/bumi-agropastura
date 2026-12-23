@@ -432,6 +432,7 @@ export const en = {
   'gis.twin.tabBenchmark': 'Benchmark',
   'gis.twin.bench.hint': 'Compares this farm with the other farms of the same organization you can access, at the as-of date. Rank #1 is best; size columns are not ranked.',
   'gis.twin.bench.farm': 'Farm',
+  'gis.twin.bench.truncated': 'Showing {shown} of {total} farms (first by farm code; this farm always included).',
   'gis.twin.bench.you': 'this farm',
   'gis.twin.bench.median': 'Org median',
   'gis.twin.bench.load': 'Load benchmark',

@@ -14,6 +14,8 @@ const order = [
 const bench: DigitalTwinBenchmark = {
   referenceFarmId: 'f-alpha',
   asOfDate: '2026-03-01',
+  totalPeerFarms: 2,
+  truncated: false,
   kpiOrder: order,
   kpiDirection: {
     zones: 'info', mappedAreaHa: 'info', attentionShare: 'lower', watchShare: 'lower', optimalShare: 'higher',
@@ -53,11 +55,13 @@ const bench: DigitalTwinBenchmark = {
 
 describe('Digital twin benchmark', () => {
   it('formats values with rank, and unknown values as an em dash', () => {
-    expect(formatBenchmarkCell('attentionShare', 0.25, 2)).toBe('0.25 (#2)')
+    expect(formatBenchmarkCell('attentionShare', 0.25, 2)).toBe('25.00% (#2)')
+    expect(formatBenchmarkCell('attentionShare', 0.2501, 1)).toBe('25.01% (#1)')
+    expect(formatBenchmarkCell('floraCoverage', 0.3333, null)).toBe('33.33%')
     expect(formatBenchmarkCell('zones', 3, null)).toBe('3')
     expect(formatBenchmarkCell('meanNdvi', 0.715, 1)).toBe('0.715 (#1)')
     expect(formatBenchmarkCell('mappedAreaHa', 2.57, null)).toBe('2.57')
-    expect(formatBenchmarkCell('noDataShare', 0, 1)).toBe('0.00 (#1)')
+    expect(formatBenchmarkCell('noDataShare', 0, 1)).toBe('0.00% (#1)')
     expect(formatBenchmarkCell('meanNdvi', null, null)).toBe('—')
     expect(formatBenchmarkCell('meanNdvi', undefined, undefined)).toBe('—')
     expect(formatBenchmarkCell('meanNdvi', Number.NaN, null)).toBe('—')
@@ -70,7 +74,8 @@ describe('Digital twin benchmark', () => {
     expect(html).toContain('Org median')
     expect(html).toContain('Mean NDVI')
     expect(html).toContain('0.715 (#1)')
-    expect(html).toContain('0.25 (#2)')
+    expect(html).toContain('25.00% (#2)')
+    expect(html).not.toContain('Showing')
     expect(html).toContain('—')
     // reference farm row is highlighted, the peer row is not
     expect(html).toMatch(/<tr[^>]*data-reference="true"[^>]*>(?:(?!<\/tr>).)*Farm Alpha/)
@@ -97,5 +102,11 @@ describe('Digital twin benchmark', () => {
     expect(id).toContain('Tolok ukur')
     expect(id).toContain('Median organisasi')
     expect(id).toContain('Rerata NDVI')
+  })
+
+  it('notes truncation when the organization has more farms than the cap', () => {
+    const capped = { ...bench, totalPeerFarms: 40, truncated: true }
+    expect(renderToString(<DigitalTwinBenchmarkTable locale="en" benchmark={capped} />)).toContain('Showing 2 of 40 farms')
+    expect(renderToString(<DigitalTwinBenchmarkTable locale="id" benchmark={capped} />)).toContain('Menampilkan 2 dari 40 kebun')
   })
 })

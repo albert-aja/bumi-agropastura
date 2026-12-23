@@ -757,13 +757,17 @@ public final class GisDtos {
             Map<String, Integer> ranks
     ) {}
 
-    /** Same-organization farm benchmark at one as-of date; kpiDirection values: higher | lower | info. */
+    /** Same-organization farm benchmark at one as-of date; kpiDirection values: higher | lower | info. Capped at 25 farms. */
     public record DigitalTwinBenchmarkDto(
             UUID referenceFarmId,
             java.time.LocalDate asOfDate,
             List<String> kpiOrder,
             Map<String, String> kpiDirection,
             Map<String, BigDecimal> medians,
-            List<DigitalTwinBenchmarkFarmDto> farms
+            List<DigitalTwinBenchmarkFarmDto> farms,
+            /** Farms eligible for the comparison (reference included), before the per-request cap. */
+            int totalPeerFarms,
+            /** True when totalPeerFarms exceeds the farms returned. */
+            boolean truncated
     ) {}
 }

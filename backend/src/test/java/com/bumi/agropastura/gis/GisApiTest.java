@@ -952,6 +952,8 @@ class GisApiTest {
                     .andExpect(jsonPath("$.kpiOrder.length()").value(11))
                     .andExpect(jsonPath("$.kpiDirection.meanNdvi").value("higher"))
                     .andExpect(jsonPath("$.farms.length()").value(2))
+                    .andExpect(jsonPath("$.totalPeerFarms").value(2))
+                    .andExpect(jsonPath("$.truncated").value(false))
                     .andReturn();
             JsonNode farms = json.readTree(res.getResponse().getContentAsString()).get("farms");
             List<String> ids = new java.util.ArrayList<>();
@@ -996,5 +998,34 @@ class GisApiTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/farms/{f}/gis/digital-twin/benchmark", UUID.randomUUID()).with(as(MANAGER)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Autowired com.bumi.agropastura.gis.service.GisDigitalTwinService digitalTwinService;
+    @Autowired com.bumi.agropastura.mapper.FarmMapper farmMapper;
+
+    @Test
+    void digitalTwinBenchmark_serviceFailsClosedOnCrossOrganizationPeer_andCapsFarms() {
+        UUID otherOrg = UUID.fromString("a0000000-0000-0000-0000-0000000000c9");
+        jdbc.update("insert into organizations (id, name) values (?, 'Other Org C')", otherOrg);
+        UUID foreign = UUID.fromString("c0000000-0000-0000-0000-0000000000c9");
+        jdbc.update("insert into farms (id, organization_id, code, name) values (?, ?, 'FOREIGN', 'Foreign')", foreign, otherOrg);
+        var peers = List.of(farmMapper.selectById(FARM_ALPHA), farmMapper.selectById(foreign));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> digitalTwinService.benchmark(FARM_ALPHA, java.time.LocalDate.of(2026, 3, 1), peers));
+
+        // 30 extra farms in the demo org: capped at 25 shown, reference included, total reported
+        UUID demoOrg = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        for (int i = 1; i <= 30; i++) {
+            jdbc.update("insert into farms (id, organization_id, code, name) values (?, ?, ?, ?)",
+                    UUID.fromString("c0000000-0000-0000-0000-0000000010%02d".formatted(i)), demoOrg,
+                    "CAP%02d".formatted(i), "Cap farm " + i);
+        }
+        var all = farmMapper.selectList(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.bumi.agropastura.entity.Farm>()
+                .eq(com.bumi.agropastura.entity.Farm::getOrganizationId, demoOrg));
+        var dto = digitalTwinService.benchmark(FARM_BRAVO, java.time.LocalDate.of(2026, 3, 1), all);
+        assertEquals(25, dto.farms().size());
+        assertEquals(32, dto.totalPeerFarms());
+        assertTrue(dto.truncated());
+        assertTrue(dto.farms().stream().anyMatch(f -> f.reference() && f.farmId().equals(FARM_BRAVO)));
     }
 }

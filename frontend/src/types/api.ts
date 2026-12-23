@@ -864,4 +864,7 @@ export interface DigitalTwinBenchmark {
   kpiDirection: Record<string, DigitalTwinBenchmarkDirection>
   medians: Record<string, number | null>
   farms: DigitalTwinBenchmarkFarm[]
+  /** farms eligible for the comparison (reference included), before the server's 25-farm cap */
+  totalPeerFarms: number
+  truncated: boolean
 }

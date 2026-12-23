@@ -21,6 +21,9 @@ public final class DigitalTwinBenchmark {
     public static final String LOWER = "lower";
     public static final String INFO = "info";
 
+    /** Per-request cap on farms in one benchmark (reference included): each farm costs a full twin state computation. */
+    public static final int MAX_FARMS = 25;
+
     public static final List<String> KPI_ORDER = List.of(
             "zones", "mappedAreaHa",
             "attentionShare", "watchShare", "optimalShare", "noDataShare",
@@ -133,8 +136,30 @@ public final class DigitalTwinBenchmark {
         return out;
     }
 
-    /** Assembles the benchmark; farms are ordered by farm code. */
+    /**
+     * Picks at most {@code max} farms: the reference first (always, even if absent from {@code farmCodes}),
+     * then the others ordered by farm code (nulls last), then id.
+     */
+    public static List<UUID> selectFarms(UUID referenceFarmId, Map<UUID, String> farmCodes, int max) {
+        List<UUID> out = new ArrayList<>();
+        out.add(referenceFarmId);
+        farmCodes.entrySet().stream()
+                .filter(e -> !referenceFarmId.equals(e.getKey()))
+                .sorted(Map.Entry.<UUID, String>comparingByValue(Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(e -> e.getKey().toString()))
+                .limit(Math.max(0, max - 1))
+                .forEach(e -> out.add(e.getKey()));
+        return out;
+    }
+
+    /** Assembles the benchmark with no truncation (total = states given). */
     public static DigitalTwinBenchmarkDto build(UUID referenceFarmId, LocalDate asOfDate, List<DigitalTwinStateDto> states) {
+        return build(referenceFarmId, asOfDate, states, states.size());
+    }
+
+    /** Assembles the benchmark; farms are ordered by farm code. {@code totalPeerFarms} counts eligible farms before the cap. */
+    public static DigitalTwinBenchmarkDto build(UUID referenceFarmId, LocalDate asOfDate, List<DigitalTwinStateDto> states,
+                                                int totalPeerFarms) {
         List<DigitalTwinStateDto> sorted = new ArrayList<>(states);
         sorted.sort(Comparator.comparing(DigitalTwinStateDto::farmCode, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(s -> s.farmId().toString()));
@@ -158,7 +183,9 @@ public final class DigitalTwinBenchmark {
                     s.farmId(), s.farmCode(), s.farmName(), s.farmId().equals(referenceFarmId),
                     kpisByFarm.get(s.farmId()), ranksByFarm.get(s.farmId())));
         }
-        return new DigitalTwinBenchmarkDto(referenceFarmId, asOfDate, KPI_ORDER, KPI_DIRECTION, medians, farms);
+        int total = Math.max(totalPeerFarms, farms.size());
+        return new DigitalTwinBenchmarkDto(referenceFarmId, asOfDate, KPI_ORDER, KPI_DIRECTION, medians, farms,
+                total, total > farms.size());
     }
 
     private static BigDecimal ratio(long numerator, long denominator) {
