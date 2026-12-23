@@ -1,0 +1,162 @@
+package com.bumi.agropastura.inventory;
+
+import com.bumi.agropastura.dto.ApiDtos.IdDto;
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.inventory.InventoryDtos.*;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.ModuleConfigService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Generic inventory (H2 / D6). Reads need field-operator access. Writes need the inventory scope,
+ * and stock issues from the field use the field-operator role.
+ */
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+public class InventoryController {
+
+    private static final String INVENTORY = "inventory";
+
+    private final FarmAccessGuard guard;
+    private final FarmMapper farms;
+    private final ModuleConfigService modules;
+    private final InventoryService inventory;
+
+    private record Caller(UUID user, UUID organizationId) {
+    }
+
+    private Caller reader(Authentication auth, UUID farmId) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        return caller(user, farmId);
+    }
+
+    private Caller writer(Authentication auth, UUID farmId, Role min) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, min, INVENTORY);
+        return caller(user, farmId);
+    }
+
+    private Caller caller(UUID user, UUID farmId) {
+        Farm farm = farms.selectById(farmId);
+        modules.requireEnabled(farm.getOrganizationId(), INVENTORY);
+        return new Caller(user, farm.getOrganizationId());
+    }
+
+    // ------------------------------------------------------------------ catalog
+
+    @PostMapping("/farms/{farmId}/inventory/warehouses")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createWarehouse(Authentication auth, @PathVariable UUID farmId,
+                                 @Valid @RequestBody WarehouseRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(inventory.createWarehouse(farmId, c.organizationId(), c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/warehouses")
+    public List<WarehouseDto> warehouses(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return inventory.warehouses(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/inventory/bins")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createBin(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody BinRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(inventory.createBin(farmId, c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/bins")
+    public List<BinDto> bins(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return inventory.bins(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/inventory/items")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createItem(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody ItemRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(inventory.createItem(c.organizationId(), c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/items")
+    public List<ItemDto> items(Authentication auth, @PathVariable UUID farmId) {
+        Caller c = reader(auth, farmId);
+        return inventory.items(c.organizationId());
+    }
+
+    // ------------------------------------------------------------------ movements
+
+    @PostMapping("/farms/{farmId}/inventory/receipts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto receive(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody ReceiptRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(inventory.receive(farmId, c.organizationId(), c.user(), r));
+    }
+
+    @PostMapping("/farms/{farmId}/inventory/issues")
+    public IssueResultDto issue(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody IssueRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return inventory.issue(farmId, c.organizationId(), c.user(), r);
+    }
+
+    @PostMapping("/farms/{farmId}/inventory/transfers")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto transfer(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody TransferRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return new IdDto(inventory.transfer(farmId, c.organizationId(), c.user(), r));
+    }
+
+    @PostMapping("/farms/{farmId}/inventory/adjustments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto adjust(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody AdjustmentRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(inventory.adjust(farmId, c.organizationId(), c.user(), r));
+    }
+
+    // ------------------------------------------------------------------ reservations
+
+    @PostMapping("/farms/{farmId}/inventory/reservations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReservationDto reserve(Authentication auth, @PathVariable UUID farmId,
+                                  @Valid @RequestBody ReservationRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return inventory.reserve(farmId, c.organizationId(), c.user(), r);
+    }
+
+    @PostMapping("/farms/{farmId}/inventory/reservations/{id}/release")
+    public ReservationDto release(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return inventory.release(farmId, c.organizationId(), id);
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/reservations")
+    public List<ReservationDto> reservations(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return inventory.reservations(farmId);
+    }
+
+    // ------------------------------------------------------------------ reads
+
+    @GetMapping("/farms/{farmId}/inventory/stock")
+    public List<StockDto> stock(Authentication auth, @PathVariable UUID farmId) {
+        Caller c = reader(auth, farmId);
+        return inventory.stock(farmId, c.organizationId());
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/items/{itemId}/lots")
+    public List<LotDto> lots(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID itemId) {
+        reader(auth, farmId);
+        return inventory.lots(farmId, itemId);
+    }
+}
