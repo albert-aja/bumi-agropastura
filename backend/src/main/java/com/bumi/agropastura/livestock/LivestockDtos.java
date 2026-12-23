@@ -1,0 +1,139 @@
+package com.bumi.agropastura.livestock;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/** Request and response shapes for the livestock API. */
+public final class LivestockDtos {
+
+    private LivestockDtos() {
+    }
+
+    public record GroupRequest(
+            @NotBlank @Size(max = 40) String code,
+            @NotBlank @Size(max = 120) String name,
+            @NotBlank String species,
+            @NotBlank String purpose) {
+    }
+
+    public record GroupDto(UUID id, String code, String name, String species, String purpose,
+                           int headCount, int registered) {
+    }
+
+    /** Identifies a head that is already counted in the group. It does not change the head count. */
+    public record AnimalRequest(
+            @NotNull UUID groupId,
+            @NotBlank @Size(max = 60) String tag,
+            @Size(max = 60) String rfid,
+            @NotBlank String sex,
+            LocalDate birthDate,
+            UUID damId,
+            UUID sireId) {
+    }
+
+    public record AnimalDto(UUID id, UUID groupId, String tag, String rfid, String sex, LocalDate birthDate,
+                            UUID damId, UUID sireId, String status) {
+    }
+
+    /**
+     * Head change: opening, purchase, sale, death, cull or adjustment. {@code heads} is positive except
+     * for an adjustment, where it is signed. With {@code animalId} the animal leaves the registry.
+     */
+    public record HeadEventRequest(
+            @NotNull UUID groupId,
+            UUID animalId,
+            @NotBlank String eventType,
+            @NotNull Integer heads,
+            @NotNull LocalDate eventDate,
+            @Size(max = 300) String reason) {
+    }
+
+    /** Move heads, or one registered animal, between groups of the same species. */
+    public record MovementRequest(
+            @NotNull UUID fromGroupId,
+            @NotNull UUID toGroupId,
+            UUID animalId,
+            @NotNull @Positive Integer heads,
+            @NotNull LocalDate eventDate) {
+    }
+
+    public record Offspring(
+            @NotBlank @Size(max = 60) String tag,
+            @Size(max = 60) String rfid,
+            @NotBlank String sex) {
+    }
+
+    /** Live births. Tagged offspring are registered; the rest are counted only. */
+    public record BirthRequest(
+            @NotNull UUID damId,
+            UUID sireId,
+            @NotNull LocalDate bornOn,
+            @NotNull @Positive Integer liveBorn,
+            List<@jakarta.validation.Valid Offspring> offspring) {
+    }
+
+    public record MatingRequest(
+            @NotNull UUID damId,
+            UUID sireId,
+            @NotNull LocalDate bredOn,
+            @NotBlank String method) {
+    }
+
+    public record MatingDto(UUID id, UUID damId, UUID sireId, LocalDate bredOn, String method,
+                            LocalDate expectedDueOn) {
+    }
+
+    public record WeighingRequest(
+            @NotNull UUID groupId,
+            UUID animalId,
+            @NotNull LocalDate weighedOn,
+            @NotNull @Positive Integer headCount,
+            @NotNull @Positive BigDecimal totalWeightKg) {
+    }
+
+    public record RationRequest(
+            @NotNull UUID groupId,
+            @NotNull UUID itemId,
+            @NotNull @PositiveOrZero BigDecimal kgPerHeadDay,
+            @NotNull LocalDate validFrom) {
+    }
+
+    /** Current plan line with the daily need for the whole group. */
+    public record RationDto(UUID itemId, String itemCode, BigDecimal kgPerHeadDay, LocalDate validFrom,
+                            BigDecimal kgPerDay) {
+    }
+
+    /** {@code quantity} is in the item's unit. Stock is drawn FEFO from inventory. */
+    public record FeedingRequest(
+            @NotNull UUID groupId,
+            @NotNull UUID itemId,
+            @NotNull @Positive BigDecimal quantity,
+            @NotNull LocalDate fedOn) {
+    }
+
+    public record GrazingRequest(
+            @NotNull UUID groupId,
+            @NotNull UUID blockId,
+            @NotNull LocalDate enteredOn) {
+    }
+
+    public record GrazingExitRequest(@NotNull LocalDate exitedOn) {
+    }
+
+    public record GrazingDto(UUID id, UUID groupId, UUID blockId, LocalDate enteredOn, LocalDate exitedOn) {
+    }
+
+    /** ADG and FCR between the first and last weighing day. FCR is an estimate from group averages. */
+    public record PerformanceDto(UUID groupId, LocalDate firstWeighedOn, LocalDate lastWeighedOn,
+                                 BigDecimal firstAvgKg, BigDecimal lastAvgKg, BigDecimal adgKg,
+                                 BigDecimal feedKg, BigDecimal fcr) {
+    }
+}
