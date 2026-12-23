@@ -89,6 +89,8 @@ class H1HardeningTest {
 
     @Test
     void dbRlsUnderAuthenticatedRole_isolatesAlphaOperatorFromBravo() {
+        // Scratch DB creates bare `authenticated` role without Supabase's default table grants; grant inside rolled-back tx.
+        jdbc.execute("grant select on farms, organizations, organization_memberships, farm_memberships to authenticated");
         jdbc.execute("set local role authenticated");
         jdbc.execute("select set_config('request.jwt.claim.sub', '" + USER_OP_ALPHA + "', true)");
         assertEquals(1, jdbc.queryForObject("select count(*) from farms", Integer.class));
