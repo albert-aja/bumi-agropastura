@@ -5,7 +5,7 @@ import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.CropOpsService;
-import com.bumi.agropastura.service.LivestockService;
+import com.bumi.agropastura.service.HerdEventService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class CoreOpsController {
     private final FarmAccessGuard guard;
     private final ModuleConfigService modules;
     private final CropOpsService crops;
-    private final LivestockService livestock;
+    private final HerdEventService livestock;
 
     private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
         UUID user = FarmAccessGuard.userId(auth);

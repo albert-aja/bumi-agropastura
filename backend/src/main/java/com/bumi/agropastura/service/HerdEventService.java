@@ -18,7 +18,7 @@ import java.util.UUID;
  */
 @Service
 @RequiredArgsConstructor
-public class LivestockService {
+public class HerdEventService {
 
     private static final String HEAD_COUNT = "g.initial_head + coalesce((select sum(case"
             + " when e.event_type = 'birth' then e.head"
