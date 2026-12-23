@@ -1,5 +1,5 @@
 -- =====================================================================
--- 012_core_operations.sql
+-- 019_core_operations.sql
 -- Mobile Phase 3: crop observations, harvest reports, livestock groups,
 -- append-only livestock events and quarantine holds.
 -- All writes go through the Java API; RLS grants read only.

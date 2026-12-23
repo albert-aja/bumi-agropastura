@@ -393,7 +393,7 @@
 - **Not done:** web UI to create work orders or templates, photo download/viewing, shared object storage, recovery of a photo if Android kills the app while the camera is open. Not yet tried on a physical device.
 - **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase2-field-ops.md`.
 
-### 2.21 Mobile Phase 3 — Core Agricultural Operations (`012_core_operations.sql`, `mobile/lib/features/ops/`)
+### 2.21 Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)
 - **Data:** append-only `crop_observations`, `harvest_reports`, `livestock_events`; `livestock_pens`, `animal_groups` (head count derived), `quarantine_holds`. Seed `009_core_operations_seed.sql`.
 - **API:** crop observations, harvest reports, irrigation lines, pens, animal groups, group events, quarantine place/release. Withdrawal, quarantine and negative head count return `409` with the reason.
 - **Mobile:** one field-driven form for daily reading, actual irrigation, irrigation plan (supervisor+), scouting with EC/pH/DO, harvest, feeding, weighing, health/treatment/vaccination, outputs, birth/death and movement. A refused treatment or movement holds the herd's later records; a refused output does not.
