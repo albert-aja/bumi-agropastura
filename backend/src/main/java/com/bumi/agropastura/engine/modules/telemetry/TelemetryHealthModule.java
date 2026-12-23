@@ -186,13 +186,19 @@ public class TelemetryHealthModule extends TelemetryModule {
                 return;
             }
             double vNow = ctx.get("batteryNowV");
-            double runway = Math.max(0, (vNow - in.vMin()) / -slope);
+            // V_now is the last hourly point, which may be hours or days old for a quiet device: the runway is
+            // counted from that point, so the time already elapsed until evaluation is taken off
+            Instant lastAt = in.battery().get(in.battery().size() - 1).at();
+            double elapsedDays = Math.max(0, Duration.between(lastAt, in.evaluatedAt()).toMillis() / 86_400_000.0);
+            double runway = Math.max(0, (vNow - in.vMin()) / -slope - elapsedDays);
             ctx.put("batteryRunwayDays", runway);
             Map<String, TraceValue> inputs = new LinkedHashMap<>();
             inputs.put("V_now", new TraceValue(r(vNow), "V", "telemetry_readings", "measured"));
             inputs.put("V_min", new TraceValue(in.vMin(), "V", "device_type_version", null));
             inputs.put("slope", TraceValue.of(r6(slope), "V/d"));
-            ctx.step("battery_runway", "runway = max(0, (V_now - V_min) / -slope)", inputs, List.of(), r(runway), "d");
+            inputs.put("elapsed_since_last_point", TraceValue.of(r6(elapsedDays), "d"));
+            ctx.step("battery_runway", "runway = max(0, (V_now - V_min) / -slope - elapsed_since_last_point)", inputs,
+                    List.of(), r(runway), "d");
         });
     }
 

@@ -231,7 +231,7 @@ class TelemetryAnalyticsServiceTest {
         var o = at(NOW).run("telemetry.health", farm.getId(), dev, TODAY, "kb", null);
         CalculationResult r = result(o.runId());
         assertEquals(-0.05, num(r.getOutputs().get("batterySlopeVPerDay")), 1e-6);
-        assertEquals(12.042, num(r.getOutputs().get("batteryRunwayDays")), 1e-3);
+        assertEquals(12.000, num(r.getOutputs().get("batteryRunwayDays")), 1e-3);   // counted from NOW, not the last point
         List<AnomalyAlert> due = alertsOf(zoneA.getId(), "BATTERY_SERVICE_DUE");
         assertEquals(1, due.size());
         assertEquals("OPEN", due.get(0).getStatus());
@@ -436,6 +436,13 @@ class TelemetryAnalyticsServiceTest {
         jdbc.update("update devices set status = 'retired' where id = ?", retired);
         attach(ws, zoneA.getId());
         attach(sp, zoneB.getId());
+        // a weather station on zone C that was detached yesterday evening (19:00 local on 03-02)
+        Zone zoneC = zone("ZC");
+        UUID ws2 = device("WEATHER_STATION", "TS-WS2");
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'zone', ?, tstzrange(?, ?))""", farm.getId(), ws2, zoneC.getId(),
+                Timestamp.from(Instant.parse("2026-02-01T00:00:00Z")), Timestamp.from(Instant.parse("2026-03-02T12:00:00Z")));
 
         // 00:30 local on 03-03: today's jobs only, yesterday waits for 01:00
         TelemetryAnalyticsScheduler early = new TelemetryAnalyticsScheduler(farms, devices, jobs, queue, jdbc,
@@ -448,7 +455,8 @@ class TelemetryAnalyticsServiceTest {
         assertEquals(0, count(js, "telemetry.health", retired, TODAY));
         assertEquals(1, count(js, "telemetry.dewpoint", zoneA.getId(), TODAY));
         assertEquals(0, count(js, "telemetry.dewpoint", zoneB.getId(), TODAY), "soil probe has no temp/RH");
-        assertEquals(4, js.size());
+        assertEquals(0, count(js, "telemetry.dewpoint", zoneC.getId(), TODAY), "its sensor is no longer attached");
+        assertEquals(5, js.size());
 
         TelemetryAnalyticsScheduler noon = new TelemetryAnalyticsScheduler(farms, devices, jobs, queue, jdbc,
                 Clock.fixed(NOW, ZoneOffset.UTC), true);
@@ -457,15 +465,18 @@ class TelemetryAnalyticsServiceTest {
         assertEquals(1, count(js, "telemetry.dewpoint", zoneA.getId(), D2));
         assertEquals(1, count(js, "telemetry.residual", zoneB.getId(), D2));
         assertEquals(0, count(js, "telemetry.residual", zoneA.getId(), D2));
-        assertEquals(6, js.size(), "today's jobs were still pending and collapsed");
+        assertEquals(1, count(js, "telemetry.dewpoint", zoneC.getId(), D2), "attached during yesterday");
+        assertEquals(0, count(js, "telemetry.dewpoint", zoneC.getId(), TODAY));
+        assertEquals(8, js.size(), "today's jobs were still pending and collapsed");
         js.forEach(j -> assertEquals(j.getPeriodDate(), j.getOriginDate()));
 
         // yesterday's jobs are scheduled once per day, even after they ran
         jdbc.update("update calc_jobs set status = 'done' where farm_id = ? and period_date = ?", farm.getId(),
                 java.sql.Date.valueOf(D2));
-        int again = noon.tick();
-        assertEquals(6, scheduled().size(), "nothing new for this farm (today's jobs still pending)");
-        assertTrue(again >= 0);
+        // nothing new anywhere: today's jobs are still pending, yesterday's already exist (done or not)
+        assertEquals(0, noon.tick());
+        assertEquals(8, scheduled().size());
+        assertEquals(1, count(scheduled(), "telemetry.residual", zoneB.getId(), D2));
     }
 
     // ------------------------------------------------------------------ cross-module isolation (seeded story)
@@ -498,5 +509,221 @@ class TelemetryAnalyticsServiceTest {
         UUID sup = runs.selectById(water.runId()).getSupersedesRunId();
         if (sup != null) assertEquals("water_balance", runs.selectById(sup).getModule());
         assertNotEquals(dew.runId(), sup);
+    }
+
+    // ------------------------------------------------------------------ fix round 1: dates and isolation
+
+    static final ZoneId JKT = ZoneId.of("Asia/Jakarta");
+
+    private static LocalDate mar(int day) {
+        return LocalDate.of(2026, 3, day);
+    }
+
+    /** Daily soil feature = 100 + residual, water closing = 100, for each listed March day. */
+    private void residualDays(int fromDay, double... residuals) {
+        for (int i = 0; i < residuals.length; i++) {
+            LocalDate d = mar(fromDay + i);
+            feature(zoneA.getId(), "soil_moisture_mm", "day", d.atStartOfDay(JKT).toInstant(), 100 + residuals[i],
+                    99 + residuals[i]);
+            waterSnapshot(zoneA, d, 100);
+        }
+    }
+
+    private void acknowledge(AnomalyAlert a) {
+        jdbc.update("""
+                insert into alert_transitions (alert_id, from_status, to_status, actor_type, actor_user_id, reason)
+                values (?, 'OPEN', 'ACKNOWLEDGED', 'user', ?, 'seen')""", a.getId(), UUID.randomUUID());
+    }
+
+    static final Instant MAR11 = Instant.parse("2026-03-11T05:00:00Z");
+
+    @Test
+    void residual_olderDayRun_neverTouchesNewerAlert_andRerunKeepsAcknowledgement() {
+        // 03-01..03-03 clean, 03-04..03-10 biased by +20 mm
+        residualDays(1, 0, 0, 0, 20, 21, 19, 20, 22, 18, 20);
+        TelemetryAnalyticsService svc = at(MAR11);
+        svc.run("telemetry.residual", farm.getId(), zoneA.getId(), mar(10), "r10a", null);
+        AnomalyAlert a = alertsOf(zoneA.getId(), "SENSOR_BIAS_SUSPECT").get(0);
+        assertEquals(mar(10), a.getLastSeenDate());
+        acknowledge(a);
+
+        // cascade rerun of an older day whose window is clean (03-01..03-05: mean 8 mm) is accepted ...
+        var old = svc.run("telemetry.residual", farm.getId(), zoneA.getId(), mar(5), "r5", null);
+        assertEquals("completed", old.status());
+        assertTrue(((List<?>) result(old.runId()).getOutputs().get("days")).size() > 0);
+        // ... but must not resolve, re-open, bump or duplicate the newer day's alert
+        AnomalyAlert after = alerts.selectById(a.getId());
+        assertEquals("ACKNOWLEDGED", after.getStatus());
+        assertEquals(1, after.getOccurrenceCount());
+        assertEquals(mar(10), after.getLastSeenDate());
+        assertEquals(1, alertsOf(zoneA.getId(), "SENSOR_BIAS_SUSPECT").size());
+
+        // an older day that is itself biased (03-09 window 03-03..03-09: mean 17.1) does not touch it either
+        var r9 = svc.run("telemetry.residual", farm.getId(), zoneA.getId(), mar(9), "r9", null);
+        assertEquals(List.of("SENSOR_BIAS_SUSPECT"), result(r9.runId()).getFlags().get("alertCodes"));
+        after = alerts.selectById(a.getId());
+        assertEquals("ACKNOWLEDGED", after.getStatus());
+        assertEquals(1, after.getOccurrenceCount());
+
+        // the same day re-run by a cascade (still biased): acknowledged stays acknowledged, occurrence + 1
+        svc.run("telemetry.residual", farm.getId(), zoneA.getId(), mar(10), "r10b", null);
+        after = alerts.selectById(a.getId());
+        assertEquals("ACKNOWLEDGED", after.getStatus());
+        assertEquals(2, after.getOccurrenceCount());
+        assertEquals(1, alertsOf(zoneA.getId(), "SENSOR_BIAS_SUSPECT").size());
+    }
+
+    @Test
+    void residual_newerCleanDay_resolves_andOlderRerunDoesNotRecreate() {
+        // 03-01..03-05 biased, 03-06..03-10 clean: 03-05 window biased, 03-10 window (03-04..03-10) clean
+        residualDays(1, 20, 21, 19, 20, 20, 0, 1, -1, 0, 0);
+        TelemetryAnalyticsService svc = at(MAR11);
+        svc.run("telemetry.residual", farm.getId(), zoneA.getId(), mar(5), "o5a", null);
+        AnomalyAlert a = alertsOf(zoneA.getId(), "SENSOR_BIAS_SUSPECT").get(0);
+        assertEquals("OPEN", a.getStatus());
+
+        // newer day (date >= last_seen) proves the condition cleared
+        svc.run("telemetry.residual", farm.getId(), zoneA.getId(), mar(10), "o10", null);
+        assertEquals("RESOLVED", alerts.selectById(a.getId()).getStatus());
+
+        // a late rerun of 03-05 is still biased, but a newer closed day already evaluated the code: no new alert
+        svc.run("telemetry.residual", farm.getId(), zoneA.getId(), mar(5), "o5b", null);
+        List<AnomalyAlert> all = alertsOf(zoneA.getId(), "SENSOR_BIAS_SUSPECT");
+        assertEquals(1, all.size());
+        assertEquals("RESOLVED", all.get(0).getStatus());
+    }
+
+    private void dewHours(Instant from, int hours, boolean wet) {
+        for (int h = 0; h < hours; h++) {
+            Instant start = from.plus(Duration.ofHours(h));
+            feature(zoneA.getId(), "temp_c", "hour", start, wet ? 15.0 : 25.0, wet ? 15.1 : 24.0);
+            feature(zoneA.getId(), "rh_pct", "hour", start, wet ? 95.0 : 60.0, null);
+        }
+    }
+
+    static final Instant TODAY_START = Instant.parse("2026-03-02T17:00:00Z");
+
+    @Test
+    void dewpoint_partialTodayRun_neverResolvesYesterdaysAlert() {
+        dewHours(D2_START, 24, true);                              // 03-02 wet all day
+        dewHours(TODAY_START, 1, false);                           // 03-03 00:00-01:00 local: dry
+        Instant oneAm = Instant.parse("2026-03-02T18:10:00Z");     // 01:10 local on 03-03
+        at(oneAm).run("telemetry.dewpoint", farm.getId(), zoneA.getId(), D2, "y", null);
+        AnomalyAlert a = alertsOf(zoneA.getId(), "CONDENSATION_RISK").get(0);
+
+        var partial = at(oneAm).run("telemetry.dewpoint", farm.getId(), zoneA.getId(), TODAY, "t", null);
+        assertEquals("completed", partial.status(), "one valid hour is accepted ...");
+        assertEquals(false, result(partial.runId()).getFlags().get("periodClosed"));
+        assertEquals("OPEN", alerts.selectById(a.getId()).getStatus(), "... but cannot prove the risk cleared");
+
+        // the whole of 03-03 closes dry: that full-day run may resolve
+        dewHours(TODAY_START.plus(Duration.ofHours(1)), 23, false);
+        var full = at(Instant.parse("2026-03-03T18:10:00Z")).run("telemetry.dewpoint", farm.getId(), zoneA.getId(),
+                TODAY, "t-full", null);
+        assertEquals(true, result(full.runId()).getFlags().get("periodClosed"));
+        assertEquals("RESOLVED", alerts.selectById(a.getId()).getStatus());
+    }
+
+    @Test
+    void dewpoint_yesterdaysFinalRun_leavesTodaysNewerAlertAlone() {
+        dewHours(D2_START, 24, false);                             // 03-02 dry
+        dewHours(TODAY_START, 1, true);                            // 03-03 first hour wet
+        Instant oneAm = Instant.parse("2026-03-02T18:10:00Z");
+        at(oneAm).run("telemetry.dewpoint", farm.getId(), zoneA.getId(), TODAY, "t", null);
+        AnomalyAlert a = alertsOf(zoneA.getId(), "CONDENSATION_RISK").get(0);
+        assertEquals(TODAY, a.getLastSeenDate());
+
+        // yesterday's (older) run is accepted and dry: it must not resolve the newer day's alert
+        var y = at(oneAm).run("telemetry.dewpoint", farm.getId(), zoneA.getId(), D2, "y", null);
+        assertEquals("completed", y.status());
+        AnomalyAlert after = alerts.selectById(a.getId());
+        assertEquals("OPEN", after.getStatus());
+        assertEquals(1, after.getOccurrenceCount());
+        assertEquals(TODAY, after.getLastSeenDate());
+    }
+
+    @Test
+    void telemetryRuns_leaveWaterBalanceAlertsAlone() {
+        // a water_balance run on zoneA raised an alert, even with a code a telemetry module also evaluates
+        CalculationRun water = new CalculationRun();
+        water.setFarmId(farm.getId()); water.setZoneId(zoneA.getId()); water.setSubjectType("zone");
+        water.setSubjectId(zoneA.getId()); water.setCalcDate(D2); water.setModule("water_balance");
+        water.setCalcConfigVersionId(configResolver.resolve("water_balance", D2).getId());
+        water.setIdempotencyKey("w-" + UUID.randomUUID()); water.setStatus("completed");
+        runs.insert(water);
+        UUID waterAlert = UUID.randomUUID();
+        jdbc.update("""
+                insert into anomaly_alerts (id, farm_id, zone_id, dedup_key, code, severity, message, first_seen_date,
+                    last_seen_date, opened_by_run_id, last_run_id)
+                values (?, ?, ?, ?, 'CONDENSATION_RISK', 'WARNING', 'water', ?, ?, ?, ?)""",
+                waterAlert, farm.getId(), zoneA.getId(), zoneA.getId() + ":CONDENSATION_RISK:water",
+                java.sql.Date.valueOf(D2), java.sql.Date.valueOf(D2), water.getId(), water.getId());
+        jdbc.update("insert into alert_transitions (alert_id, to_status, actor_type, run_id) values (?, 'OPEN', 'system', ?)",
+                waterAlert, water.getId());
+
+        dewHours(D2_START, 24, false);                             // dry: dewpoint accepted, nothing fired
+        var dew = at(NOW).run("telemetry.dewpoint", farm.getId(), zoneA.getId(), D2, "dw", null);
+        assertEquals("completed", dew.status());
+        residualDays(2, 0);                                        // too few pairs: incomplete, harmless
+        at(NOW).run("telemetry.residual", farm.getId(), zoneA.getId(), D2, "rw", null);
+        UUID dev = device("SOIL_PROBE", "TW-1");
+        attach(dev, zoneA.getId());
+        reading(dev, "soil_moisture_mm", NOW.minusSeconds(60), 100, NOW.minusSeconds(60));
+        at(NOW).run("telemetry.health", farm.getId(), dev, TODAY, "hw", null);
+
+        assertEquals("OPEN", alerts.selectById(waterAlert).getStatus());
+    }
+
+    private void moveAttachment(UUID device, Instant at, UUID toZone) {
+        jdbc.update("""
+                update device_attachments set valid_during = tstzrange(lower(valid_during), ?)
+                where device_id = ? and upper_inf(valid_during)""", Timestamp.from(at), device);
+        if (toZone != null) jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'zone', ?, tstzrange(?, null))""", farm.getId(), device, toZone, Timestamp.from(at));
+    }
+
+    @Test
+    void health_deviceMovedThenDetached_alertsFollowTheDevice() {
+        UUID dev = device("SOIL_PROBE", "TM-1");                   // never seen: stale
+        attach(dev, zoneA.getId());
+        at(NOW).run("telemetry.health", farm.getId(), dev, TODAY, "m1", null);
+        AnomalyAlert onA = alertsOf(zoneA.getId(), "TELEMETRY_STALE").get(0);
+
+        moveAttachment(dev, NOW.plusSeconds(60), zoneB.getId());
+        at(NOW.plusSeconds(120)).run("telemetry.health", farm.getId(), dev, TODAY, "m2", null);
+        assertEquals("RESOLVED", alerts.selectById(onA.getId()).getStatus());
+        List<AnomalyAlert> onB = alertsOf(zoneB.getId(), "TELEMETRY_STALE");
+        assertEquals(1, onB.size());
+        assertEquals("OPEN", onB.get(0).getStatus());
+        assertEquals(zoneB.getId() + ":TELEMETRY_STALE:" + dev, onB.get(0).getDedupKey());
+
+        moveAttachment(dev, NOW.plusSeconds(180), null);           // detached
+        var o = at(NOW.plusSeconds(240)).run("telemetry.health", farm.getId(), dev, TODAY, "m3", null);
+        assertEquals(true, result(o.runId()).getOutputs().get("stale"));
+        assertEquals("RESOLVED", alerts.selectById(onB.get(0).getId()).getStatus());
+        assertEquals(0, farmAlerts().stream().filter(x -> !"RESOLVED".equals(x.getStatus())).count(),
+                "a detached device gets results only");
+    }
+
+    @Test
+    void residual_zoneWithoutSoilProbe_isSkipped() {
+        var o = at(NOW).run("telemetry.residual", farm.getId(), zoneB.getId(), D2, "nosoil", null);
+        assertEquals("skipped", o.status());
+        assertNull(o.runId());
+        assertEquals(0, runs.selectCount(new LambdaQueryWrapper<CalculationRun>()
+                .eq(CalculationRun::getSubjectId, zoneB.getId()).eq(CalculationRun::getModule, "telemetry.residual")));
+    }
+
+    @Test
+    void waterRun_rejectsIdempotencyKeyOfATelemetryRun() {
+        dewHours(D2_START, 2, false);
+        at(NOW).run("telemetry.dewpoint", farm.getId(), zoneA.getId(), D2, "shared-zone", null);
+        assertThrows(IllegalArgumentException.class, () -> runService.run(zoneA, D2, "shared-zone", null),
+                "a dewpoint run must never be replayed as a water result");
+        UUID dev = device("SOIL_PROBE", "TK-1");
+        at(NOW).run("telemetry.health", farm.getId(), dev, TODAY, "shared-device", null);
+        assertThrows(IllegalArgumentException.class, () -> runService.run(zoneA, TODAY, "shared-device", null),
+                "a device run has no zone: 400, not an NPE");
     }
 }

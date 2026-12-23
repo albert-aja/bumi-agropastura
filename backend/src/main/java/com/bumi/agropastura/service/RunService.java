@@ -79,8 +79,10 @@ public class RunService {
 
         CalculationRun existing = findByKey(zone.getFarmId(), key);
         if (existing != null) {
-            if (!existing.getZoneId().equals(zone.getId()) || !existing.getCalcDate().equals(date)) {
-                throw new IllegalArgumentException("idempotency key already used for a different zone/date");
+            // the key may belong to another module's run (telemetry.*: a device run has no zone at all)
+            if (!MODULE.equals(existing.getModule()) || !zone.getId().equals(existing.getZoneId())
+                    || !existing.getCalcDate().equals(date)) {
+                throw new IllegalArgumentException("idempotency key already used for a different module/zone/date");
             }
             return replay(existing, zone);
         }

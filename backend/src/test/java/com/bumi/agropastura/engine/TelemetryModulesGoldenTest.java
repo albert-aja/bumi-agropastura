@@ -156,12 +156,13 @@ class TelemetryModulesGoldenTest {
     @Test
     void health_linearDischarge_runwayAndServiceDue() {
         // 48 hourly points, V = 4.0 - 0.05 V/day * t. V_now = 4.0 - 0.05 * 47/24 = 3.902083
-        // runway = (3.902083 - 3.3) / 0.05 = 12.042 days < 14 -> BATTERY_SERVICE_DUE
+        // runway at the last point = (3.902083 - 3.3) / 0.05 = 12.042 d; the last point is 1 h before evaluation,
+        // so the runway left at evaluation = 12.042 - 1/24 = 12.000 days < 14 -> BATTERY_SERVICE_DUE
         List<BatteryPoint> pts = discharge(48, 4.0, -0.05);
         Run r = health(T0.plus(Duration.ofHours(48)), T0.plus(Duration.ofHours(47)), 60, pts, 3.3);
         assertEquals(-0.05, num(r.result().outputs().get("batterySlopeVPerDay")), 1e-9);
         assertEquals(3.902, num(r.result().outputs().get("batteryNowV")), 1e-3);
-        assertEquals(12.042, num(r.result().outputs().get("batteryRunwayDays")), 1e-3);
+        assertEquals(12.000, num(r.result().outputs().get("batteryRunwayDays")), 1e-3);
         assertEquals(48, num(r.result().outputs().get("batteryPoints")));
         assertEquals(List.of("BATTERY_SERVICE_DUE"), codes(r));
         assertTrue(r.result().evaluatedCodes().contains("BATTERY_SERVICE_DUE"));
@@ -169,9 +170,9 @@ class TelemetryModulesGoldenTest {
 
     @Test
     void health_slowDischarge_runwayAboveThreshold_noAlert() {
-        // slope -0.02 V/day: V_now = 4.0 - 0.02*47/24 = 3.960833; runway = 0.660833/0.02 = 33.042
+        // slope -0.02 V/day: V_now = 4.0 - 0.02*47/24 = 3.960833; runway = 0.660833/0.02 - 1/24 = 33.000
         Run r = health(T0.plus(Duration.ofHours(48)), T0.plus(Duration.ofHours(47)), 60, discharge(48, 4.0, -0.02), 3.3);
-        assertEquals(33.042, num(r.result().outputs().get("batteryRunwayDays")), 1e-3);
+        assertEquals(33.000, num(r.result().outputs().get("batteryRunwayDays")), 1e-3);
         assertTrue(codes(r).isEmpty());
         assertTrue(r.result().evaluatedCodes().contains("BATTERY_SERVICE_DUE"));
     }

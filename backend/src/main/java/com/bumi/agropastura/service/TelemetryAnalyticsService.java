@@ -184,6 +184,11 @@ public class TelemetryAnalyticsService {
                 alertZone = zone.getId();
             }
             case RESIDUAL -> {
+                if (!hasSoilMoisture(zone, date, tz, ResidualConfig.from(cfg.getConfig()).windowDays())) {
+                    // every water_balance change queues residual for its zone; without a probe there is nothing
+                    // to compare, so no run is recorded (a 'skipped' outcome, the job still completes)
+                    return new Outcome(null, "skipped", false, null);
+                }
                 module = residualModule(zone, cfg, date, tz, provenance);
                 alertZone = zone.getId();
             }
@@ -229,12 +234,15 @@ public class TelemetryAnalyticsService {
         row.setOutputs(outputs);
         Map<String, Object> flags = new LinkedHashMap<>(res.flags());
         flags.put("evaluatedCodes", List.copyOf(res.evaluatedCodes()));
+        boolean periodClosed = !evalAt.isBefore(dayEnd);
+        flags.put("periodClosed", periodClosed);
         row.setFlags(flags);
         row.setCompleteness(res.completeness());
         row.setCalculationTraceJson(ctx.traceV2().stream().map(t -> json.convertValue(t, MAP)).toList());
         results.insert(row); // DB trigger decides is_latest_accepted
 
-        applyAlerts(key, farmId, subjectId, device, alertZone, date, run.getId(), ctx.alerts(), res);
+        applyAlerts(key, farmId, subjectId, device, alertZone, date, dayStart, periodClosed, run.getId(), ctx.alerts(),
+                res);
         return new Outcome(run.getId(), run.getStatus(), false, row.getId());
     }
 
@@ -292,7 +300,9 @@ public class TelemetryAnalyticsService {
             }
         }, zone.getFarmId(), zone.getId(), Timestamp.from(dayStart), Timestamp.from(dayEnd), Timestamp.from(evalAt));
 
-        // every closed UTC hour of the local day is listed; an hour without features is skipped and counted
+        // every closed UTC hour of the local day is listed; an hour without features is skipped and counted.
+        // Assumes a whole-hour UTC offset (true for WIB/WITA/WIT): hourly features are UTC-hour aligned, so with a
+        // :30/:45 offset the first partial hour is dropped and the last one straddles local midnight.
         List<HourSample> hours = new ArrayList<>();
         Instant h = dayStart.truncatedTo(ChronoUnit.HOURS);
         if (h.isBefore(dayStart)) h = h.plus(Duration.ofHours(1));
@@ -355,12 +365,31 @@ public class TelemetryAnalyticsService {
 
     // ------------------------------------------------------------------ alerts
 
+    /**
+     * Date rules (a run for day D):
+     * <ul>
+     *   <li>a live alert last seen on a day after D belongs to a newer day: D's run neither updates, resolves,
+     *       re-opens nor duplicates it;</li>
+     *   <li>when a newer, fully closed day already has the latest accepted result that evaluated a code, D's run
+     *       does not raise or touch that code at all (the newer day decides the current state);</li>
+     *   <li>auto-resolve needs an accepted run, and for dewpoint additionally a closed day: a partial "today" run
+     *       (possibly one hour) cannot prove that a night-time condensation risk has cleared.</li>
+     * </ul>
+     */
     private void applyAlerts(String key, UUID farmId, UUID subjectId, Device device, UUID alertZone, LocalDate date,
-                             UUID runId, List<AlertDraft> fired, TelemetryResult res) {
+                             Instant periodStart, boolean periodClosed, UUID runId, List<AlertDraft> fired,
+                             TelemetryResult res) {
+        Set<String> decidedByNewerDay = newerClosedEvaluatedCodes(key, subjectId, periodStart);
+        boolean mayResolve = res.accepted() && (periodClosed || !DEWPOINT.equals(key));
         List<AnomalyAlert> own = ownLiveAlerts(key, farmId, subjectId);
+        Set<String> blocked = new HashSet<>(decidedByNewerDay);
         List<LiveAlert> here = new ArrayList<>();
         List<Action> actions = new ArrayList<>();
         for (AnomalyAlert a : own) {
+            if (a.getLastSeenDate().isAfter(date) || decidedByNewerDay.contains(a.getCode())) {
+                blocked.add(a.getCode());      // a newer day owns it: leave it exactly as it is
+                continue;
+            }
             if (alertZone != null && alertZone.equals(a.getZoneId())) {
                 // only codes this run decided may be updated or auto-resolved
                 if (res.evaluatedCodes().contains(a.getCode()))
@@ -372,8 +401,9 @@ public class TelemetryAnalyticsService {
             }
         }
         if (alertZone != null) {
-            List<AlertDraft> drafts = device == null ? fired : fired.stream().map(d -> withDevice(d, device)).toList();
-            actions.addAll(0, AlertLifecycle.plan(here, drafts, res.accepted()));
+            List<AlertDraft> drafts = fired.stream().filter(d -> !blocked.contains(d.code()))
+                    .map(d -> device == null ? d : withDevice(d, device)).toList();
+            actions.addAll(0, AlertLifecycle.plan(here, drafts, mayResolve));
             String suffix = device == null ? "" : ":" + device.getId();
             alertApplier.apply(farmId, alertZone, date, runId, actions, code -> alertZone + ":" + code + suffix);
         } else {
@@ -381,6 +411,33 @@ public class TelemetryAnalyticsService {
                 throw new IllegalStateException("no zone to raise " + code + " on");
             });
         }
+    }
+
+    /** Codes evaluated by the latest accepted result of a later, fully closed day of this module and subject. */
+    private Set<String> newerClosedEvaluatedCodes(String key, UUID subjectId, Instant periodStart) {
+        return new HashSet<>(jdbc.queryForList("""
+                select distinct c.code from calculation_results r
+                cross join lateral jsonb_array_elements_text(coalesce(r.flags->'evaluatedCodes', '[]'::jsonb)) c(code)
+                where r.module_key = ? and r.subject_type = ? and r.subject_id = ? and r.is_latest_accepted
+                  and r.period_start > ? and coalesce((r.flags->>'periodClosed')::boolean, false)""", String.class,
+                key, subjectTypeOf(key), subjectId, Timestamp.from(periodStart)));
+    }
+
+    /** A soil_moisture_mm channel attached to the zone, or soil features, anywhere in the residual window. */
+    private boolean hasSoilMoisture(Zone zone, LocalDate date, ZoneId tz, int windowDays) {
+        Timestamp from = Timestamp.from(date.minusDays(windowDays - 1L).atStartOfDay(tz).toInstant());
+        Timestamp to = Timestamp.from(date.plusDays(1).atStartOfDay(tz).toInstant());
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from device_attachments a
+                               join devices d on d.id = a.device_id
+                               join device_type_versions v on v.id = d.device_type_version_id
+                               cross join lateral jsonb_array_elements(v.channels) ch
+                               where a.target_type = 'zone' and a.target_id = ? and a.valid_during && tstzrange(?, ?)
+                                 and ch->>'channel' = 'soil_moisture_mm')
+                    or exists (select 1 from telemetry_features f
+                               where f.subject_type = 'zone' and f.subject_id = ? and f.channel = 'soil_moisture_mm'
+                                 and f.period_start >= ? and f.period_start < ?)""", Boolean.class,
+                zone.getId(), from, to, zone.getId(), from, to));
     }
 
     private static AlertDraft withDevice(AlertDraft d, Device device) {

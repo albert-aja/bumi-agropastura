@@ -83,19 +83,28 @@ public class TelemetryAnalyticsScheduler {
                 if (enqueue(farm, TelemetryAnalyticsService.HEALTH, "device", d.getId(), today)) count++;
             }
 
-            Map<UUID, Set<String>> channels = zoneChannels(farm, yesterday.atStartOfDay(tz).toInstant(), now);
-            boolean doYesterday = !local.toLocalTime().isBefore(YESTERDAY_FROM);
-            for (Map.Entry<UUID, Set<String>> z : channels.entrySet()) {
-                boolean dew = z.getValue().contains("temp_c") && z.getValue().contains("rh_pct");
-                boolean soil = z.getValue().contains("soil_moisture_mm");
-                if (dew && enqueue(farm, TelemetryAnalyticsService.DEWPOINT, "zone", z.getKey(), today)) count++;
-                if (!doYesterday) continue;
-                if (dew && onceFor(farm, TelemetryAnalyticsService.DEWPOINT, z.getKey(), yesterday)) count++;
-                if (soil && onceFor(farm, TelemetryAnalyticsService.RESIDUAL, z.getKey(), yesterday)) count++;
+            // today: sensors attached now; yesterday: sensors attached at any time during yesterday
+            for (Map.Entry<UUID, Set<String>> z : zoneChannels(farm, now, now.plusMillis(1)).entrySet()) {
+                if (hasDew(z.getValue())
+                        && enqueue(farm, TelemetryAnalyticsService.DEWPOINT, "zone", z.getKey(), today)) count++;
+            }
+            if (!local.toLocalTime().isBefore(YESTERDAY_FROM)) {
+                Instant yStart = yesterday.atStartOfDay(tz).toInstant();
+                Instant yEnd = today.atStartOfDay(tz).toInstant();
+                for (Map.Entry<UUID, Set<String>> z : zoneChannels(farm, yStart, yEnd).entrySet()) {
+                    if (hasDew(z.getValue())
+                            && onceFor(farm, TelemetryAnalyticsService.DEWPOINT, z.getKey(), yesterday)) count++;
+                    if (z.getValue().contains("soil_moisture_mm")
+                            && onceFor(farm, TelemetryAnalyticsService.RESIDUAL, z.getKey(), yesterday)) count++;
+                }
             }
         }
         if (count > 0) log.info("telemetry analytics: enqueued {} jobs", count);
         return count;
+    }
+
+    private static boolean hasDew(Set<String> channels) {
+        return channels.contains("temp_c") && channels.contains("rh_pct");
     }
 
     private boolean enqueue(Farm farm, String module, String subjectType, UUID subject, LocalDate date) {
