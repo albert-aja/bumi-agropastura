@@ -14,16 +14,28 @@ enum OpsAction {
   health,
   output,
   birthDeath,
-  movement;
+  movement,
+  engineHours,
+  fuel,
+  maintenance,
+  equipmentFault;
 
-  bool get isLivestock => index >= feed.index;
+  bool get isLivestock => index >= feed.index && index <= movement.index;
+  bool get isEquipment => index >= engineHours.index;
 
   static OpsAction? byName(String name) =>
       values.where((a) => a.name == name).firstOrNull;
 }
 
+/// A facility has no hour meter or fuel tank.
+List<OpsAction> equipmentActions(String? category) => [
+  if (category != 'facility') ...[OpsAction.engineHours, OpsAction.fuel],
+  OpsAction.maintenance,
+  OpsAction.equipmentFault,
+];
+
 /// zone, line, group and pen are picked from cached lists. `measure` is a tri-state number.
-enum FieldKind { zone, line, group, pen, date, choice, number, whole, measure, text }
+enum FieldKind { zone, line, group, pen, equipment, date, choice, number, whole, measure, text }
 
 class OpsField {
   const OpsField(this.key, this.kind, {this.required = false, this.options = const [], this.when});
@@ -41,9 +53,13 @@ const _zone = OpsField('zoneId', FieldKind.zone, required: true);
 const _group = OpsField('groupId', FieldKind.group, required: true);
 const _date = OpsField('date', FieldKind.date, required: true);
 const _note = OpsField('note', FieldKind.text);
+const _unit = OpsField('equipmentId', FieldKind.equipment, required: true);
+const _hours = OpsField('engineHours', FieldKind.number);
+const _work = OpsField('description', FieldKind.text, required: true);
 
 bool _isTreatment(Map<String, Object?> v) => v['type'] == 'treatment';
 bool _isDrug(Map<String, Object?> v) => v['type'] == 'treatment' || v['type'] == 'vaccination';
+bool _isRepair(Map<String, Object?> v) => v['type'] == 'repair';
 bool _isLive(Map<String, Object?> v) => v['product'] == 'live_animal';
 bool _isProduce(Map<String, Object?> v) => v['product'] == 'milk' || v['product'] == 'egg';
 
@@ -123,6 +139,23 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     _group,
     OpsField('toPenId', FieldKind.pen, required: true),
     _note,
+  ],
+  OpsAction.engineHours: const [
+    _unit,
+    OpsField('engineHours', FieldKind.number, required: true),
+  ],
+  OpsAction.fuel: const [
+    _unit,
+    OpsField('fuelLitres', FieldKind.number, required: true),
+    _hours,
+  ],
+  OpsAction.maintenance: const [_unit, _work, _hours],
+  OpsAction.equipmentFault: const [
+    _unit,
+    OpsField('type', FieldKind.choice, required: true, options: ['breakdown', 'repair']),
+    _work,
+    OpsField('backInService', FieldKind.choice, required: true, options: ['yes', 'no'], when: _isRepair),
+    _hours,
   ],
 };
 
@@ -215,6 +248,28 @@ OpsRequest buildRequest(
         'observedAt': observedAt,
       },
       holdOnRefusal: const {'treatment', 'movement', 'birth', 'mortality'}.contains(type),
+    );
+  }
+
+  if (action.isEquipment) {
+    final unit = given.remove('equipmentId')! as String;
+    final back = given.remove('backInService');
+    return OpsRequest(
+      recordType: 'equipment_log',
+      group: unit,
+      path: '/equipment/$unit/logs',
+      body: {
+        ...given,
+        'id': id,
+        'type': switch (action) {
+          OpsAction.engineHours => 'hours',
+          OpsAction.fuel => 'fuel',
+          OpsAction.maintenance => 'maintenance',
+          _ => given['type'],
+        },
+        'backInService': back == 'yes',
+        'observedAt': observedAt,
+      },
     );
   }
 

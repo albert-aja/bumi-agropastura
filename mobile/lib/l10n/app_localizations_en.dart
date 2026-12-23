@@ -641,4 +641,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsOptPiece => 'Pieces';
+
+  @override
+  String get actionEquipment => 'Equipment & Facilities';
+
+  @override
+  String get actionEngineHours => 'Engine Hours';
+
+  @override
+  String get actionFuel => 'Fuel';
+
+  @override
+  String get actionMaintenance => 'Maintenance';
+
+  @override
+  String get actionEquipmentFault => 'Breakdown / Repair';
+
+  @override
+  String get equipmentSearch => 'Search code, name or place';
+
+  @override
+  String get equipmentEmpty => 'No equipment found. Connect once to download.';
+
+  @override
+  String get equipmentOperational => 'Operational';
+
+  @override
+  String get equipmentUnderRepair => 'Under repair';
+
+  @override
+  String get equipmentRetired => 'Retired';
+
+  @override
+  String equipmentHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get opsFieldEquipmentId => 'Equipment or facility';
+
+  @override
+  String get opsFieldEngineHours => 'Hour meter reading';
+
+  @override
+  String get opsFieldFuelLitres => 'Fuel added (L)';
+
+  @override
+  String get opsFieldDescription => 'What was done or seen';
+
+  @override
+  String get opsFieldBackInService => 'Back in service';
+
+  @override
+  String get opsOptBreakdown => 'Breakdown';
+
+  @override
+  String get opsOptRepair => 'Repair';
 }

@@ -1,0 +1,94 @@
+package com.bumi.agropastura;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Mobile Phase 4: equipment logs, hour meter and repair status. */
+@SpringBootTest(properties = {
+        "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
+        "bumi.gis.terrain-worker-enabled=false",
+        "bumi.gis.satellite-worker-enabled=false"
+})
+@AutoConfigureMockMvc
+@EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
+@Transactional
+class EquipmentApiTest {
+
+    static final String ALPHA = "/api/v1/farms/c0000000-0000-0000-0000-000000000001";
+    static final String BRAVO = "/api/v1/farms/c0000000-0000-0000-0000-000000000002";
+    static final String SUPERVISOR = "b0000000-0000-0000-0000-000000000003";
+    static final String OPERATOR = "b0000000-0000-0000-0000-000000000004";
+    static final String TRACTOR = "/equipment/00000000-0000-0000-0020-000000000001";
+    static final String STORE = "/equipment/00000000-0000-0000-0020-000000000002";
+
+    @DynamicPropertySource
+    static void db(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> System.getenv("BUMI_IT_DB_URL"));
+        r.add("spring.datasource.username", () -> System.getenv("BUMI_IT_DB_USER"));
+        r.add("spring.datasource.password", () -> System.getenv("BUMI_IT_DB_PASSWORD"));
+    }
+
+    @Autowired MockMvc mvc;
+
+    ResultActions send(String user, String url, String body) throws Exception {
+        return mvc.perform(post(url).with(jwt().jwt(j -> j.subject(user)))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    ResultActions log(String unit, String type, String day, String extra) throws Exception {
+        return send(OPERATOR, ALPHA + unit + "/logs",
+                "{\"id\":\"%s\",\"type\":\"%s\",\"observedAt\":\"2026-04-%sT08:00:00Z\"%s}"
+                        .formatted(UUID.randomUUID(), type, day, extra));
+    }
+
+    ResultActions list() throws Exception {
+        return mvc.perform(get(ALPHA + "/equipment").with(jwt().jwt(j -> j.subject(OPERATOR))));
+    }
+
+    @Test
+    void hourMeterOnlyCountsUp_evenForLateEntries() throws Exception {
+        log(TRACTOR, "hours", "01", ",\"engineHours\":1199").andExpect(status().isConflict());
+        log(TRACTOR, "hours", "02", ",\"engineHours\":1210").andExpect(status().isCreated());
+        log(TRACTOR, "hours", "05", ",\"engineHours\":1230").andExpect(status().isCreated());
+        log(TRACTOR, "hours", "03", ",\"engineHours\":1240").andExpect(status().isConflict());
+        log(TRACTOR, "hours", "03", ",\"engineHours\":1220").andExpect(status().isCreated());
+        list().andExpect(jsonPath("$[0].engineHours").value(1230.0));
+    }
+
+    @Test
+    void breakdownStaysUntilRepairSaysBackInService() throws Exception {
+        log(TRACTOR, "breakdown", "02", ",\"description\":\"Flat tyre\"").andExpect(status().isCreated());
+        log(TRACTOR, "repair", "03", ",\"description\":\"Waiting for part\"").andExpect(status().isCreated());
+        list().andExpect(jsonPath("$[0].status").value("under_repair"));
+        log(TRACTOR, "repair", "04", ",\"description\":\"Tyre changed\",\"backInService\":true")
+                .andExpect(status().isCreated());
+        list().andExpect(jsonPath("$[0].status").value("operational"));
+    }
+
+    @Test
+    void facilityHasNoFuel_andRolesAndFarmsAreChecked() throws Exception {
+        log(STORE, "fuel", "01", ",\"fuelLitres\":5").andExpect(status().isBadRequest());
+        log(TRACTOR, "fuel", "01", ",\"fuelLitres\":0").andExpect(status().isBadRequest());
+        log(TRACTOR, "fuel", "01", ",\"fuelLitres\":35.5").andExpect(status().isCreated());
+        send(OPERATOR, ALPHA + "/equipment", "{\"code\":\"X\",\"name\":\"X\",\"category\":\"pump\"}")
+                .andExpect(status().isForbidden());
+        mvc.perform(get(BRAVO + "/equipment").with(jwt().jwt(j -> j.subject(OPERATOR))))
+                .andExpect(status().isForbidden());
+    }
+}

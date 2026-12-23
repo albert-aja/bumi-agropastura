@@ -13,6 +13,10 @@ String opsTitle(AppLocalizations l10n, OpsAction action) => switch (action) {
   OpsAction.output => l10n.actionLivestockOutput,
   OpsAction.birthDeath => l10n.actionBirthDeath,
   OpsAction.movement => l10n.actionMovement,
+  OpsAction.engineHours => l10n.actionEngineHours,
+  OpsAction.fuel => l10n.actionFuel,
+  OpsAction.maintenance => l10n.actionMaintenance,
+  OpsAction.equipmentFault => l10n.actionEquipmentFault,
 };
 
 String opsFieldLabel(AppLocalizations l10n, OpsAction action, String key) => switch (key) {
@@ -44,6 +48,11 @@ String opsFieldLabel(AppLocalizations l10n, OpsAction action, String key) => swi
   'withdrawalDays' => l10n.opsFieldWithdrawalDays,
   'product' => l10n.opsFieldProduct,
   'head' => l10n.opsFieldHead,
+  'equipmentId' => l10n.opsFieldEquipmentId,
+  'engineHours' => l10n.opsFieldEngineHours,
+  'fuelLitres' => l10n.opsFieldFuelLitres,
+  'description' => l10n.opsFieldDescription,
+  'backInService' => l10n.opsFieldBackInService,
   _ => key,
 };
 
@@ -63,5 +72,9 @@ String opsOptionLabel(AppLocalizations l10n, String option) => switch (option) {
   'bunch' => l10n.opsOptBunch,
   'crate' => l10n.opsOptCrate,
   'piece' => l10n.opsOptPiece,
+  'breakdown' => l10n.opsOptBreakdown,
+  'repair' => l10n.opsOptRepair,
+  'yes' => l10n.reportYes,
+  'no' => l10n.reportNo,
   _ => option,
 };

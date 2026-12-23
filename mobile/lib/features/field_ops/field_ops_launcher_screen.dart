@@ -78,6 +78,9 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 8),
+        if ((farm?.isModuleEnabled('field_ops') ?? false) && farm!.hasScope('equipment'))
+          _ActionTile(Icons.agriculture_outlined, l10n.actionEquipment,
+              () => context.push('/equipment')),
         _ActionTile(Icons.warehouse_outlined, l10n.actionStockLookup, notifyComingSoon),
         _ActionTile(Icons.output_outlined, l10n.actionConsumption, notifyComingSoon),
         _ActionTile(Icons.fact_check_outlined, l10n.actionInspection,

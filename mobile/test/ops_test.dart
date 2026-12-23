@@ -129,6 +129,22 @@ void main() {
     expect(await run(hold: false), ['first', 'second']);
   });
 
+  test('equipment logs: facility gets no meter actions, repair says if usable', () {
+    expect(equipmentActions('facility'), [OpsAction.maintenance, OpsAction.equipmentFault]);
+    expect(OpsAction.fuel.isLivestock, isFalse);
+
+    final r = buildRequest(
+      OpsAction.equipmentFault,
+      {'equipmentId': 'e1', 'type': 'repair', 'description': 'fixed', 'backInService': 'yes', 'engineHours': ''},
+      id: 'i',
+      now: _now,
+    );
+    expect(r.path, '/equipment/e1/logs');
+    expect(r.body['type'], 'repair');
+    expect(r.body['backInService'], isTrue);
+    expect(r.body.containsKey('engineHours'), isFalse);
+  });
+
   testWidgets('held herd shows a warning and required fields block save', (tester) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1;

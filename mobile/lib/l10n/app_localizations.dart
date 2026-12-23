@@ -1297,6 +1297,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pieces'**
   String get opsOptPiece;
+
+  /// No description provided for @actionEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment & Facilities'**
+  String get actionEquipment;
+
+  /// No description provided for @actionEngineHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine Hours'**
+  String get actionEngineHours;
+
+  /// No description provided for @actionFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get actionFuel;
+
+  /// No description provided for @actionMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get actionMaintenance;
+
+  /// No description provided for @actionEquipmentFault.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown / Repair'**
+  String get actionEquipmentFault;
+
+  /// No description provided for @equipmentSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search code, name or place'**
+  String get equipmentSearch;
+
+  /// No description provided for @equipmentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No equipment found. Connect once to download.'**
+  String get equipmentEmpty;
+
+  /// No description provided for @equipmentOperational.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational'**
+  String get equipmentOperational;
+
+  /// No description provided for @equipmentUnderRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Under repair'**
+  String get equipmentUnderRepair;
+
+  /// No description provided for @equipmentRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get equipmentRetired;
+
+  /// No description provided for @equipmentHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String equipmentHours(String hours);
+
+  /// No description provided for @opsFieldEquipmentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment or facility'**
+  String get opsFieldEquipmentId;
+
+  /// No description provided for @opsFieldEngineHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour meter reading'**
+  String get opsFieldEngineHours;
+
+  /// No description provided for @opsFieldFuelLitres.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel added (L)'**
+  String get opsFieldFuelLitres;
+
+  /// No description provided for @opsFieldDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'What was done or seen'**
+  String get opsFieldDescription;
+
+  /// No description provided for @opsFieldBackInService.
+  ///
+  /// In en, this message translates to:
+  /// **'Back in service'**
+  String get opsFieldBackInService;
+
+  /// No description provided for @opsOptBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown'**
+  String get opsOptBreakdown;
+
+  /// No description provided for @opsOptRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair'**
+  String get opsOptRepair;
 }
 
 class _AppLocalizationsDelegate

@@ -262,5 +262,30 @@
   "opsOptLiveAnimal": "Ternak hidup",
   "opsOptBunch": "Tandan",
   "opsOptCrate": "Peti",
-  "opsOptPiece": "Butir/buah"
+  "opsOptPiece": "Butir/buah",
+  "actionEquipment": "Alat & Fasilitas",
+  "actionEngineHours": "Jam mesin",
+  "actionFuel": "Bahan bakar",
+  "actionMaintenance": "Perawatan",
+  "actionEquipmentFault": "Kerusakan / Perbaikan",
+  "equipmentSearch": "Cari kode, nama, atau lokasi",
+  "equipmentEmpty": "Alat tidak ditemukan. Sambungkan sekali untuk mengunduh.",
+  "equipmentOperational": "Siap pakai",
+  "equipmentUnderRepair": "Dalam perbaikan",
+  "equipmentRetired": "Tidak dipakai",
+  "equipmentHours": "{hours} jam",
+  "opsFieldEquipmentId": "Alat atau fasilitas",
+  "opsFieldEngineHours": "Angka hour meter",
+  "opsFieldFuelLitres": "Bahan bakar diisi (L)",
+  "opsFieldDescription": "Yang dikerjakan atau ditemukan",
+  "opsFieldBackInService": "Sudah bisa dipakai",
+  "opsOptBreakdown": "Kerusakan",
+  "opsOptRepair": "Perbaikan",
+  "@equipmentHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -79,7 +79,10 @@ class FieldWorkState {
     this.lines = const [],
     this.pens = const [],
     this.groups = const [],
+    this.equipment = const [],
   });
+
+  final List<Map<String, Object?>> equipment;
 
   final List<Map<String, Object?>> zones;
   final List<Map<String, Object?>> lines;
@@ -144,6 +147,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final lines = await db.readDocs(farm.id, 'irrigation_line');
     final pens = await db.readDocs(farm.id, 'pen');
     final groups = await db.readDocs(farm.id, 'animal_group');
+    final equipment = await db.readDocs(farm.id, 'equipment');
     if (!mounted) return;
     state = FieldWorkState(
       orders: applyPending(orders, records),
@@ -154,6 +158,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       lines: lines,
       pens: pens,
       groups: groups,
+      equipment: equipment,
     );
   }
 
@@ -197,6 +202,9 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
           await db.cacheDocs(farm.id, 'pen', await api.pens(farm.id));
           await db.cacheDocs(farm.id, 'animal_group', await api.animalGroups(farm.id));
+        }
+        if (farm.hasScope('equipment') && farm.isModuleEnabled('field_ops')) {
+          await db.cacheDocs(farm.id, 'equipment', await api.equipment(farm.id));
         }
         _session.setOnline(true);
       }

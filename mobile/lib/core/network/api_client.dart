@@ -54,6 +54,9 @@ class ApiClient implements MutationTransport, UploadTransport {
   Future<List<Map<String, Object?>>> animalGroups(String farmId) =>
       _list('/farms/$farmId/animal-groups');
 
+  Future<List<Map<String, Object?>>> equipment(String farmId) =>
+      _list('/farms/$farmId/equipment');
+
   Future<List<Map<String, Object?>>> _list(String path) async {
     final res = await _dio.get<List<dynamic>>(path);
     return (res.data ?? const [])

@@ -1,0 +1,111 @@
+package com.bumi.agropastura.service;
+
+import com.bumi.agropastura.dto.EquipmentDtos.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+
+/** Equipment and facilities. Hour meter and status are derived from the append-only log. */
+@Service
+@RequiredArgsConstructor
+public class EquipmentService {
+
+    private final JdbcTemplate jdbc;
+
+    public List<EquipmentDto> list(UUID farmId) {
+        return jdbc.query("select e.*,"
+                        + " greatest(e.initial_hours, (select max(l.engine_hours) from equipment_logs l"
+                        + "   where l.equipment_id = e.id)) as hours,"
+                        + " exists (select 1 from equipment_logs b where b.equipment_id = e.id"
+                        + "   and b.log_type = 'breakdown' and not exists (select 1 from equipment_logs r"
+                        + "   where r.equipment_id = e.id and r.back_in_service"
+                        + "   and r.observed_at >= b.observed_at)) as down"
+                        + " from equipment e where e.farm_id = ? order by e.code",
+                (rs, i) -> new EquipmentDto(rs.getObject("id", UUID.class), rs.getString("code"),
+                        rs.getString("name"), rs.getString("category"), rs.getString("location"),
+                        rs.getString("category").equals("facility") ? null : rs.getBigDecimal("hours"),
+                        rs.getBoolean("retired") ? "retired" : rs.getBoolean("down") ? "under_repair" : "operational"),
+                farmId);
+    }
+
+    public UUID create(UUID farmId, EquipmentRequest r) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into equipment (id, farm_id, code, name, category, location, initial_hours)"
+                        + " values (?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.category(), r.location(),
+                r.initialHours() == null ? BigDecimal.ZERO : r.initialHours());
+        return id;
+    }
+
+    private record Unit(String category, BigDecimal initialHours) {
+    }
+
+    @Transactional
+    public UUID log(UUID farmId, UUID equipmentId, LogRequest r, UUID user) {
+        // the row lock serializes readings of one unit
+        Unit unit = jdbc.query("select category, initial_hours from equipment where id = ? and farm_id = ? for update",
+                        (rs, i) -> new Unit(rs.getString(1), rs.getBigDecimal(2)), equipmentId, farmId)
+                .stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+        List<Boolean> existing = jdbc.queryForList(
+                "select equipment_id = ? and log_type = ? and recorded_by = ? from equipment_logs where id = ?",
+                Boolean.class, equipmentId, r.type(), user, r.id());
+        if (!existing.isEmpty()) {
+            if (existing.get(0)) return r.id();
+            throw new ConflictException("log id already used");
+        }
+        Timestamp at = WorkOrderService.deviceTime(r.observedAt());
+        validate(unit.category(), r);
+        if (r.engineHours() != null) requireMeterFits(equipmentId, unit.initialHours(), r.engineHours(), at);
+
+        jdbc.update("insert into equipment_logs (id, farm_id, equipment_id, log_type, engine_hours, fuel_litres,"
+                        + " description, back_in_service, observed_at, recorded_by) values (?,?,?,?,?,?,?,?,?,?)",
+                r.id(), farmId, equipmentId, r.type(), r.engineHours(), r.fuelLitres(), r.description(),
+                r.type().equals("repair") && r.backInService(), at, user);
+        return r.id();
+    }
+
+    public List<LogDto> logs(UUID farmId, UUID equipmentId) {
+        return jdbc.query("select * from equipment_logs where farm_id = ? and equipment_id = ?"
+                        + " order by observed_at desc limit 100",
+                (rs, i) -> new LogDto(rs.getObject("id", UUID.class), rs.getString("log_type"),
+                        rs.getBigDecimal("engine_hours"), rs.getBigDecimal("fuel_litres"),
+                        rs.getString("description"), rs.getBoolean("back_in_service"),
+                        rs.getTimestamp("observed_at").toInstant().atOffset(ZoneOffset.UTC)),
+                farmId, equipmentId);
+    }
+
+    static void validate(String category, LogRequest r) {
+        if (category.equals("facility") && (r.engineHours() != null || r.fuelLitres() != null
+                || r.type().equals("hours") || r.type().equals("fuel"))) {
+            throw new IllegalArgumentException("a facility has no hour meter or fuel");
+        }
+        String missing = switch (r.type()) {
+            case "hours" -> r.engineHours() == null ? "engineHours" : null;
+            case "fuel" -> r.fuelLitres() == null ? "fuelLitres" : null;
+            default -> r.description() == null || r.description().isBlank() ? "description" : null;
+        };
+        if (missing != null) throw new IllegalArgumentException(r.type() + " needs: " + missing);
+    }
+
+    /** A meter only counts up: compare with the readings before and after this one in time. */
+    private void requireMeterFits(UUID equipmentId, BigDecimal initial, BigDecimal hours, Timestamp at) {
+        BigDecimal before = jdbc.queryForObject("select greatest(?, max(engine_hours)) from equipment_logs"
+                + " where equipment_id = ? and observed_at <= ?", BigDecimal.class, initial, equipmentId, at);
+        BigDecimal after = jdbc.queryForObject("select min(engine_hours) from equipment_logs"
+                + " where equipment_id = ? and observed_at > ?", BigDecimal.class, equipmentId, at);
+        if (hours.compareTo(before) < 0) {
+            throw new ConflictException("hour meter is below the earlier reading " + before.toPlainString());
+        }
+        if (after != null && hours.compareTo(after) > 0) {
+            throw new ConflictException("hour meter is above the later reading " + after.toPlainString());
+        }
+    }
+}

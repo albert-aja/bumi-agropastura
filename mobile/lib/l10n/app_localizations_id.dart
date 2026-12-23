@@ -644,4 +644,61 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsOptPiece => 'Butir/buah';
+
+  @override
+  String get actionEquipment => 'Alat & Fasilitas';
+
+  @override
+  String get actionEngineHours => 'Jam mesin';
+
+  @override
+  String get actionFuel => 'Bahan bakar';
+
+  @override
+  String get actionMaintenance => 'Perawatan';
+
+  @override
+  String get actionEquipmentFault => 'Kerusakan / Perbaikan';
+
+  @override
+  String get equipmentSearch => 'Cari kode, nama, atau lokasi';
+
+  @override
+  String get equipmentEmpty =>
+      'Alat tidak ditemukan. Sambungkan sekali untuk mengunduh.';
+
+  @override
+  String get equipmentOperational => 'Siap pakai';
+
+  @override
+  String get equipmentUnderRepair => 'Dalam perbaikan';
+
+  @override
+  String get equipmentRetired => 'Tidak dipakai';
+
+  @override
+  String equipmentHours(String hours) {
+    return '$hours jam';
+  }
+
+  @override
+  String get opsFieldEquipmentId => 'Alat atau fasilitas';
+
+  @override
+  String get opsFieldEngineHours => 'Angka hour meter';
+
+  @override
+  String get opsFieldFuelLitres => 'Bahan bakar diisi (L)';
+
+  @override
+  String get opsFieldDescription => 'Yang dikerjakan atau ditemukan';
+
+  @override
+  String get opsFieldBackInService => 'Sudah bisa dipakai';
+
+  @override
+  String get opsOptBreakdown => 'Kerusakan';
+
+  @override
+  String get opsOptRepair => 'Perbaikan';
 }

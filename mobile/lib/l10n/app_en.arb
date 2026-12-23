@@ -262,5 +262,30 @@
   "opsOptLiveAnimal": "Live animals",
   "opsOptBunch": "Bunches",
   "opsOptCrate": "Crates",
-  "opsOptPiece": "Pieces"
+  "opsOptPiece": "Pieces",
+  "actionEquipment": "Equipment & Facilities",
+  "actionEngineHours": "Engine Hours",
+  "actionFuel": "Fuel",
+  "actionMaintenance": "Maintenance",
+  "actionEquipmentFault": "Breakdown / Repair",
+  "equipmentSearch": "Search code, name or place",
+  "equipmentEmpty": "No equipment found. Connect once to download.",
+  "equipmentOperational": "Operational",
+  "equipmentUnderRepair": "Under repair",
+  "equipmentRetired": "Retired",
+  "equipmentHours": "{hours} h",
+  "opsFieldEquipmentId": "Equipment or facility",
+  "opsFieldEngineHours": "Hour meter reading",
+  "opsFieldFuelLitres": "Fuel added (L)",
+  "opsFieldDescription": "What was done or seen",
+  "opsFieldBackInService": "Back in service",
+  "opsOptBreakdown": "Breakdown",
+  "opsOptRepair": "Repair",
+  "@equipmentHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  }
 }

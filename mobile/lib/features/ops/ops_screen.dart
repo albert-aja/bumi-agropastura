@@ -9,9 +9,10 @@ import 'ops_forms.dart';
 import 'ops_labels.dart';
 
 class OpsScreen extends ConsumerStatefulWidget {
-  const OpsScreen({super.key, required this.action});
+  const OpsScreen({super.key, required this.action, this.equipmentId});
 
   final OpsAction action;
+  final String? equipmentId;
 
   @override
   ConsumerState<OpsScreen> createState() => _OpsScreenState();
@@ -25,6 +26,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.equipmentId != null) _values['equipmentId'] = widget.equipmentId;
     if (opsFields[widget.action]!.any((f) => f.kind == FieldKind.date)) {
       _values['date'] = _day(DateTime.now());
     }
@@ -123,6 +125,13 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       case FieldKind.group:
         return pick({
           for (final g in work.groups) g['id']! as String: '${g['name']} (${g['headCount']})',
+        });
+      case FieldKind.equipment:
+        return pick({
+          for (final e in work.equipment)
+            if (e['status'] != 'retired' &&
+                equipmentActions(e['category'] as String?).contains(widget.action))
+              e['id']! as String: '${e['code']} · ${e['name']}',
         });
       case FieldKind.pen:
         return pick({for (final p in work.pens) p['id']! as String: p['name']! as String});

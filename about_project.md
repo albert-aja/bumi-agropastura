@@ -386,20 +386,6 @@
   - Added `H1HardeningTest.java` verifying Flyway discovery of all 9 migrations (`001`–`009`), `DataSource` proxy `auth.uid()` propagation + cleanup, Postgres RLS isolation under `authenticated`, and `MockMvc` filter cleanup.
 - **Complete Web EN/ID Localization:** Localized all 6 remaining legacy web panels (`Login.tsx` w/ login language toggle, `ZoneList.tsx`, `AlertsPanel.tsx`, `DevicesPanel.tsx`, `DailyInputForm.tsx`, `TraceViewer.tsx` + defensive `flagsApplied ?? []` / `inputs ?? {}` guards) and remaining hardcoded strings in `App.tsx`. Added 94 matching EN/ID keys in `en.ts`/`id.ts` (compile-time parity enforced) and Bahasa Indonesia assertions in `DevicesPanel.test.tsx` and `TraceViewer.test.tsx`.
 
-### 2.20 Mobile Phase 2 — Field Operations (`010_field_operations.sql`, `mobile/lib/features/work/`)
-- **Data:** `work_orders`, `work_order_checklist_items`, append-only `field_report_templates` and `field_reports`, `attachments` (bytes on local disk, `bumi.attachments.dir`). Seed `008_field_operations_seed.sql`.
-- **API (module `field_ops`):** work orders (`/begin`, `/complete`, `/checklist/{itemId}`), report templates, field reports, resumable photo upload (`/attachments/init`, `/{id}/chunks`, `/{id}/complete`). State only moves forward; repeats are no-ops; contradictions return `409`.
-- **Mobile:** My Work, Tasks, work order and report screens, on-tap GPS, compressed photo queue, sync on reconnect, list of refused changes with discard. The sync engine is now wired to the network and keeps order within one work order or report.
-- **Not done:** web UI to create work orders or templates, photo download/viewing, shared object storage, recovery of a photo if Android kills the app while the camera is open. Not yet tried on a physical device.
-- **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase2-field-ops.md`.
-
-### 2.21 Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)
-- **Data:** append-only `crop_observations`, `harvest_reports`, `livestock_events`; `livestock_pens`, `animal_groups` (head count derived), `quarantine_holds`. Seed `009_core_operations_seed.sql`.
-- **API:** crop observations, harvest reports, irrigation lines, pens, animal groups, group events, quarantine place/release. Withdrawal, quarantine and negative head count return `409` with the reason.
-- **Mobile:** one field-driven form for daily reading, actual irrigation, irrigation plan (supervisor+), scouting with EC/pH/DO, harvest, feeding, weighing, health/treatment/vaccination, outputs, birth/death and movement. A refused treatment or movement holds the herd's later records; a refused output does not.
-- **Not done:** individual animal registry, crop pre-harvest interval locks, mobile quarantine management, web UI for pens/groups/quarantine. A treatment synced after an already accepted output does not flag that output. Not tried on a physical device.
-- **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase3-core-ops.md`.
-
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -411,6 +397,57 @@
   - `DevSeedRunner.java`: optional `--spring.profiles.active=dev-seed` runner to compute seeded days.
   - `scripts/scratch-db.sh` & `scripts/scratch-db.env`: clean Docker Postgres 16 container `bumi-pg` on port `55432`, creates minimal `auth` schema, applies all migrations and seeds in order.
 
+### 2.20 Mobile Phase 2 — Field Operations (`010_field_operations.sql`, `mobile/lib/features/work/`)
+**Data**
+- `work_orders` + `work_order_checklist_items`: status `assigned -> in_progress -> completed` (or `cancelled`), priority, due date, assignee, start/completion time and note.
+- `field_report_templates`: append-only versions, global or per organization; fields are JSON (`text`, `number`, `boolean`, `choice`). `field_reports`: append-only, with optional GPS position and accuracy.
+- `attachments`: metadata only; bytes on local disk under `bumi.attachments.dir` (default `data/attachments`). RLS is read-only for `authenticated`. Seed `008_field_operations_seed.sql`.
+
+**API** (`/api/v1/farms/{farmId}`, module `field_ops`)
+- `GET|POST /work-orders` (create: supervisor+), `POST /work-orders/{id}/begin`, `/complete`, `/checklist/{itemId}`. Operators act only on their own or unassigned orders.
+- `GET|POST /report-templates` (publish: manager+), `GET|POST /field-reports` (answers validated against the template).
+- Resumable upload: `POST /attachments/init` (idempotent on a client UUID, returns bytes received), `PUT /attachments/{id}/chunks?offset=` (256 KiB), `POST /attachments/{id}/complete` (size and SHA-256 check). JPEG/PNG up to 10 MB.
+- State only moves forward; a repeated action is a no-op; a contradiction returns `409` with the reason. Device timestamps are kept, rejected if more than 5 minutes in the future. Required checklist items must be done before completion.
+
+**Mobile**
+- `My Work` (own open orders: overdue, then high priority, then due date), `Tasks`, work order screen (start, checklist, photo, note, complete, report a problem), report/inspection form built from the template.
+- GPS is read only when the user taps the button. Photos are resized to 1600 px / quality 70, queued apart from data, and resumed by offset.
+- The sync engine is wired to the network: flush on reconnect and after each action, order kept within one work order or report, refused changes listed with reason and discard.
+
+**Limits:** no web UI for work orders or templates; photos cannot be viewed; a photo is lost if Android kills the app while the camera is open; not tried on a physical device.
+**Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase2-field-ops.md`.
+
+### 2.21 Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)
+**Data**
+- Append-only `crop_observations` (EC, pH, dissolved oxygen, water temperature, pest/disease, severity), `harvest_reports` (kg, t, bunch, crate, piece; grade) and `livestock_events`.
+- `livestock_pens` (with quarantine pens), `animal_groups` (head count = initial + births - deaths - live output), `quarantine_holds`. Seed `009_core_operations_seed.sql`.
+
+**API** (`/api/v1/farms/{farmId}`; scopes `crop` / `livestock` and matching tenant modules)
+- `POST /crop-observations`, `/harvest-reports`; `GET /irrigation-lines`.
+- `GET|POST /pens`, `/animal-groups` (create: supervisor+); `POST /animal-groups/{id}/events` (feeding, weighing, health, treatment, vaccination, birth, mortality, movement, output); `POST .../quarantine` and `.../quarantine/release` (supervisor+).
+- `409` with reason: milk/egg/live output during a withdrawal period or quarantine, moving a quarantined group out of quarantine pens, head count below zero. Holds are judged by the time the event happened. Events are idempotent on a client UUID.
+- Irrigation plans (supervisor+) and actual irrigation events stay separate endpoints and screens.
+
+**Mobile**
+- One field-driven form for: daily reading, actual irrigation, irrigation plan, scouting, harvest, feeding, weighing, health/treatment/vaccination, output, birth/death, movement. All queued offline.
+- Blank numbers stay missing, never `0`. Held herds show a warning. A refused treatment, movement, birth or death holds that herd's later records; a refused output or crop record does not.
+- Saving a daily reading replaces the zone's entry for that day (form says so).
+
+**Limits:** no individual animal registry; no crop pre-harvest interval lock; quarantine is API-only; a treatment synced after an accepted output does not flag that output; not tried on a physical device.
+**Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase3-core-ops.md`.
+
+### 2.22 Mobile Phase 4 (part 1) — Equipment & Facilities (`020_equipment_operations.sql`)
+**Data and API**
+- `equipment` (tractor, vehicle, pump, generator, implement, facility, other) and append-only `equipment_logs`. Seed `010_equipment_seed.sql`.
+- `GET /equipment`, `POST /equipment` (supervisor+), `GET|POST /equipment/{id}/logs`. Module `field_ops`, scope `equipment`. Records only; nothing commands a machine.
+- Log types: engine hours, fuel, maintenance, breakdown, repair. Current hours and status (operational / under repair / retired) are derived. A reading that does not fit between earlier and later ones returns `409`. A breakdown stays open until a repair says "back in service". Facilities take no hours or fuel.
+
+**Mobile**
+- Offline equipment list searchable by code, name or place; four actions on the shared Phase 3 form.
+
+**Limits:** no log history view on mobile (API exists); no web UI to register or retire equipment.
+**Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase4-equipment.md`.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -421,6 +458,7 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 - **Trace v2 Format:** `TraceStep`/`TraceValue` exist in Java and are rendered by `TraceViewer.tsx`, but `water_balance@1` still emits Trace v1 (`TraceEntry`). Trace v2 activates with `water_balance@2` (F2).
 - **Telemetry-to-Calculation Link:** `AggregationService` builds `telemetry_features` and checks `ModuleRegistry.consumersOf(channel)`, but `water_balance@1` declares zero consumed channels. Consumption begins in F2/F3.
 - **Backend APIs Without Frontend UI:** `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes`, `farm location`, and device mutations (`POST /devices`, `rotate-key`, `attachments`, `retire`) have no UI forms yet.
+- **Mobile Backends Without Web UI:** work orders, report templates, pens, animal groups, quarantine and equipment are created through the API or dev seed only.
 - **Schema-Only Placeholders:** `species_profiles/versions`, `product_profiles/versions`, and device attachment targets `cold_room`, `tank`, `herd_pen` exist in SQL only (service rejects those 3 attachment types with 400).
 - **Brand Logo Asset:** `assets/logo/logo.png` exists in the working tree (replacing the deleted generated PNG) but is untracked and not yet referenced in `frontend/`.
 
@@ -439,10 +477,14 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
 ### Mobile Application Roadmap (Flutter + SQLite + MapLibre — Phases 2–5)
-- [x] **Mobile Phase 2 — Field Operations:** Done, see §2.20.
-- [x] **Mobile Phase 3 — Core Agricultural Operations:** Done, see §2.21.
-- [ ] **Mobile Phase 4 — Resources & Infrastructure:** Warehouse stock lookup, queued consumption intents linked to tasks/zones/herds (reconciled server-side against authoritative stock ledger; never local balance overwrite), material/transfer requests, equipment/facility lookup, engine-hours, fuel, and maintenance/repair logs.
+- [ ] **Mobile Phase 4 (part 2) — Stock:** warehouse stock lookup, queued consumption intents linked to tasks/zones/herds (reconciled server-side against the stock ledger, never a local balance overwrite), material/transfer requests. Waits for the inventory ledger.
 - [ ] **Mobile Phase 5 — Spatial, QR/NFC & Advanced Sync:** Flutter `maplibre_gl` integration with PostGIS MVT tiles (`ETag` ready) & cached GeoJSON Tier 1 offline map, self-hosted farm-bbox PMTiles Tier 2 offline basemap packs, optional configurable QR/NFC scanning (`bumi://v1/{type}/{id}`), push/configurable alerts, and expanded conflict diff inspector.
+- [ ] **Mobile device test:** run the app on a real Android/iOS phone against a live Supabase login (camera, GPS, offline unlock, reconnect sync).
+- [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
+- [ ] **Translate report choice options:** template options (e.g. `pest`, `leak`) show as raw codes; give each option `labelEn`/`labelId`.
+- [ ] *(Idea)* **Equipment service reminders:** service interval in hours or days, shown in `My Work` when due.
+- [ ] *(Idea)* **QR on pens and equipment:** scan to open the matching form pre-filled.
+- [ ] *(Idea)* **Repeat last entry:** one tap to reuse yesterday's feed or reading values.
 
 ### Geospatial Intelligence & Farm Digital Twin Follow-Ups
 - [ ] **Optional External Raster Worker (Phase 4/5 upgrade):** Add Python GDAL/`rasterio` + TiTiler worker container when ingesting full multi-GB GeoTIFF/COG scenes directly from Copernicus GLO-30 or Sentinel-2 STAC endpoints.
