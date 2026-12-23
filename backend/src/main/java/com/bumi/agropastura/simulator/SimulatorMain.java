@@ -1,6 +1,7 @@
 package com.bumi.agropastura.simulator;
 
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -21,7 +22,7 @@ import java.util.function.Function;
  * </pre>
  * {@code --scenario} is a file path or a classpath resource; with {@code --replay} the readings come from the CSV
  * (see {@link CsvReplay}) and only the scenario's device keys are used. Exit code: 0 all accepted, 1 something was
- * rejected (including readings stored as missing), 2 usage error or the endpoint failed, 3 some readings were
+ * rejected (including readings stored as missing), 2 usage error, unreadable input file or the endpoint failed, 3 some readings were
  * duplicates (already stored: scenarios share devices and dates, so re-running one without resetting the scratch DB
  * with {@code bash scripts/scratch-db.sh} sends keys that exist; a retry after a lost response also counts). 3 takes
  * precedence over 1.
@@ -84,6 +85,9 @@ public final class SimulatorMain {
             return usage(out, e.getMessage());
         } catch (IngestException e) {
             out.println("error: " + e.getMessage());
+            return 2;
+        } catch (UncheckedIOException e) {   // missing or unreadable --replay file
+            out.println("error: " + e.getMessage() + " (" + e.getCause().getClass().getSimpleName() + ")");
             return 2;
         }
     }

@@ -76,4 +76,30 @@ class TraceV2Test {
             assertTrue(n.has(k), k);
         }
     }
+
+    @Test
+    void stepCopiesInputsAndFlags_soLaterMutationCannotChangeTheTrace() {
+        java.util.Map<String, com.bumi.agropastura.engine.trace.TraceValue> in = new java.util.LinkedHashMap<>();
+        in.put("b", null);   // null values are allowed
+        in.put("a", null);
+        java.util.List<String> flags = new java.util.ArrayList<>(java.util.List.of("F1"));
+        CalculationContext ctx = new CalculationContext();
+        ctx.step("s", "f", in, flags, 1.0, "mm");
+        in.put("c", null);
+        flags.add("F2");
+
+        var step = ctx.traceV2().get(0);
+        assertEquals(java.util.List.of("b", "a"), java.util.List.copyOf(step.inputs().keySet()));
+        assertEquals(java.util.List.of("F1"), step.flagsApplied());
+        assertThrows(UnsupportedOperationException.class, () -> step.inputs().put("x", null));
+        assertThrows(UnsupportedOperationException.class, () -> step.flagsApplied().add("x"));
+    }
+
+    @Test
+    void stepTreatsNullInputsAndFlagsAsEmpty() {
+        CalculationContext ctx = new CalculationContext();
+        ctx.step("s", "f", null, null, 1.0, "mm");
+        assertEquals(java.util.Map.of(), ctx.traceV2().get(0).inputs());
+        assertEquals(java.util.List.of(), ctx.traceV2().get(0).flagsApplied());
+    }
 }

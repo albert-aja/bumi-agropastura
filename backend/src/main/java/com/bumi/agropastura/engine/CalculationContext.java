@@ -81,7 +81,7 @@ public class CalculationContext {
     public void step(String step, String formula, Map<String, TraceValue> inputs, List<String> flagsApplied,
                      double outputValue, String unit) {
         if (!Double.isFinite(outputValue)) throw new IllegalStateException("non-finite output in step " + step);
-        for (TraceValue tv : inputs.values()) {
+        for (TraceValue tv : inputs == null ? List.<TraceValue>of() : inputs.values()) {
             if (tv != null && tv.value() != null && !Double.isFinite(tv.value())) {
                 throw new IllegalStateException("non-finite input in step " + step);
             }

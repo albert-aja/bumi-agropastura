@@ -14,6 +14,7 @@ import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.gis.mapper.SpatialQueryDao;
 import com.bumi.agropastura.mapper.*;
 import com.bumi.agropastura.platform.ConfigResolver;
+import com.bumi.agropastura.platform.ModuleRegistry;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ public class RunService {
     private final SoilProfileVersionMapper soilVersions;
     private final CropProfileVersionMapper cropVersions;
     private final ConfigResolver configResolver;
+    private final ModuleRegistry registry;
     private final BatchMapper batches;
     private final FieldReadingMapper readings;
     private final IrrigationPlanMapper plans;
@@ -84,6 +86,9 @@ public class RunService {
         }
 
         CalcConfigVersion cfg = configResolver.resolve(MODULE, date);
+        if (registry.find(MODULE, cfg.getModuleVersion()).isEmpty()) {
+            throw new IllegalStateException("unregistered module version: " + MODULE + "@" + cfg.getModuleVersion());
+        }
 
         CalculationRun prevRun = runs.selectOne(new LambdaQueryWrapper<CalculationRun>()
                 .eq(CalculationRun::getZoneId, zone.getId()).eq(CalculationRun::getCalcDate, date)

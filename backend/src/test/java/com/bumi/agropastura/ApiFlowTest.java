@@ -489,4 +489,16 @@ class ApiFlowTest {
         mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
                 .content("{}")).andExpect(status().isBadRequest());
     }
+
+    @Test
+    void run_withUnregisteredModuleVersion_failsNamingIt_andCreatesNoRun() {
+        jdbc.update("""
+                insert into calc_config_versions (module, version, config, effective_from, module_version)
+                select module, 99, config, date '2026-03-01', 99 from calc_config_versions
+                where module = 'water_balance' and version = 1""");
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> run(D1, "unregistered"));
+        assertTrue(e.getMessage().contains("water_balance@99"), e.getMessage());
+        assertEquals(0, jdbc.queryForObject("select count(*) from calculation_runs where zone_id = ?",
+                Integer.class, zone.getId()));
+    }
 }

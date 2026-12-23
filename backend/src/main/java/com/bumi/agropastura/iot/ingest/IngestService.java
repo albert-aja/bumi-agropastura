@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -81,11 +82,16 @@ public class IngestService {
     /** Null when the reading is a valid measurement, else the reason it is stored as missing. */
     static String missingReason(IngestReading r, Map<String, Object> ch, Instant latestAllowed) {
         if (r.value() == null) return "null_value";
-        if (!Objects.equals(ch.get("unit"), r.unit())) return "unit_mismatch";
+        if (!Objects.equals(nfc(ch.get("unit")), nfc(r.unit()))) return "unit_mismatch";
         if (ch.get("min") instanceof Number min && r.value().compareTo(new BigDecimal(min.toString())) < 0) return "out_of_range";
         if (ch.get("max") instanceof Number max && r.value().compareTo(new BigDecimal(max.toString())) > 0) return "out_of_range";
         if (r.ts().toInstant().isAfter(latestAllowed)) return "future_timestamp";
         return null;
+    }
+
+    /** Canonically equivalent spellings of a unit (composed vs decomposed) must compare equal. */
+    private static Object nfc(Object unit) {
+        return unit instanceof String s ? Normalizer.normalize(s, Normalizer.Form.NFC) : unit;
     }
 
     private Map<String, Map<String, Object>> channels(Device d) {

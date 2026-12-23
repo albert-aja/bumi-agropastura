@@ -6,6 +6,8 @@ import com.bumi.agropastura.mapper.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.mockito.AdditionalAnswers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,6 +47,8 @@ class DeviceApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @Autowired DeviceMapper deviceMapper;
+    @Autowired DeviceAttachmentMapper attachmentMapper;
     @Autowired OrganizationMapper orgs;
     @Autowired FarmMapper farms;
     @Autowired ZoneMapper zones;
@@ -226,5 +230,66 @@ class DeviceApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].lastSeenAt").value(startsWith("2026-03-05T10:00:00")))
                 .andExpect(jsonPath("$[0].lastBatteryV").value(nullValue()));
+    }
+
+    private void attachOk(String deviceId, UUID zoneId, String from) throws Exception {
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), deviceId).with(as(manager))
+                .contentType(MediaType.APPLICATION_JSON).content(attachBody("zone", zoneId, from)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.targetId").value(zoneId.toString()));
+    }
+
+    @Test
+    void currentAttachment_ignoresFutureDatedOnes_butAttachStillReturnsTheNewOne() throws Exception {
+        String id = createDevice("SN-10");
+        attachOk(id, zoneA.getId(), "2099-01-01T00:00:00Z");
+        mvc.perform(get("/api/v1/farms/{f}/devices", farm.getId()).with(as(operator)))
+                .andExpect(jsonPath("$[0].attachment").value(nullValue()));
+    }
+
+    @Test
+    void list_showsTheAttachmentActiveNow_whenAMoveIsScheduled() throws Exception {
+        String id = createDevice("SN-12");
+        attachOk(id, zoneA.getId(), "2026-03-01T00:00:00Z");
+        attachOk(id, zoneB.getId(), "2099-01-01T00:00:00Z");
+        mvc.perform(get("/api/v1/farms/{f}/devices", farm.getId()).with(as(operator)))
+                .andExpect(jsonPath("$[0].attachment.targetId").value(zoneA.getId().toString()));
+    }
+
+    @Test
+    void retire_leavesNoAttachmentOpenPastNow_includingFutureDatedOnes() throws Exception {
+        String id = createDevice("SN-13");
+        attachOk(id, zoneA.getId(), "2026-03-01T00:00:00Z");
+        attachOk(id, zoneB.getId(), "2099-01-01T00:00:00Z");
+        mvc.perform(post("/api/v1/farms/{f}/devices/{d}/retire", farm.getId(), id).with(as(manager))).andExpect(status().isOk());
+
+        assertEquals(0, jdbc.queryForObject("""
+                select count(*) from device_attachments where device_id = ?::uuid
+                 and not isempty(valid_during) and (upper_inf(valid_during) or upper(valid_during) > now())""",
+                Integer.class, id));
+        // history is kept: two rows, the future one neutralised to the empty range
+        assertEquals(2, jdbc.queryForObject("select count(*) from device_attachments where device_id = ?::uuid",
+                Integer.class, id));
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from device_attachments where device_id = ?::uuid and isempty(valid_during)",
+                Integer.class, id));
+    }
+
+    @Test
+    void list_usesAConstantNumberOfQueries() throws Exception {
+        createDevice("SN-14");
+        int one = queriesForList();
+        createDevice("SN-15");
+        createDevice("SN-16");
+        assertEquals(one, queriesForList());
+    }
+
+    private int queriesForList() {
+        JdbcTemplate spyJdbc = Mockito.spy(jdbc);
+        DeviceMapper spyMapper = Mockito.mock(DeviceMapper.class,
+                AdditionalAnswers.delegatesTo(deviceMapper));
+        new DeviceService(spyMapper, attachmentMapper, spyJdbc).list(farm.getId());
+        return Mockito.mockingDetails(spyJdbc).getInvocations().size()
+                + Mockito.mockingDetails(spyMapper).getInvocations().size();
     }
 }
