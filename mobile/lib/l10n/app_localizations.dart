@@ -1405,6 +1405,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Repair'**
   String get opsOptRepair;
+
+  /// No description provided for @actionFarmMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm Map'**
+  String get actionFarmMap;
+
+  /// No description provided for @actionScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR Label'**
+  String get actionScan;
+
+  /// No description provided for @mapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No farm map yet. Connect once to download it.'**
+  String get mapEmpty;
+
+  /// No description provided for @mapMyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'My location'**
+  String get mapMyLocation;
+
+  /// No description provided for @mapArea.
+  ///
+  /// In en, this message translates to:
+  /// **'{hectares} ha'**
+  String mapArea(String hectares);
+
+  /// No description provided for @scanNotBumi.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a Bumi label.'**
+  String get scanNotBumi;
+
+  /// No description provided for @scanUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on this farm. Sync and try again.'**
+  String get scanUnknown;
+
+  /// No description provided for @scanNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable. Allow camera access.'**
+  String get scanNoCamera;
+
+  /// No description provided for @compareSent.
+  ///
+  /// In en, this message translates to:
+  /// **'You sent'**
+  String get compareSent;
+
+  /// No description provided for @compareServer.
+  ///
+  /// In en, this message translates to:
+  /// **'On the server now'**
+  String get compareServer;
+
+  /// No description provided for @compareNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No current details available.'**
+  String get compareNothing;
+
+  /// No description provided for @compareHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get compareHold;
+
+  /// No description provided for @compareQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine'**
+  String get compareQuarantine;
+
+  /// No description provided for @compareWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal until {date}'**
+  String compareWithdrawal(String date);
 }
 
 class _AppLocalizationsDelegate

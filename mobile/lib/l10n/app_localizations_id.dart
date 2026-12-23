@@ -701,4 +701,51 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsOptRepair => 'Perbaikan';
+
+  @override
+  String get actionFarmMap => 'Peta kebun';
+
+  @override
+  String get actionScan => 'Pindai label QR';
+
+  @override
+  String get mapEmpty => 'Belum ada peta. Sambungkan sekali untuk mengunduh.';
+
+  @override
+  String get mapMyLocation => 'Lokasi saya';
+
+  @override
+  String mapArea(String hectares) {
+    return '$hectares ha';
+  }
+
+  @override
+  String get scanNotBumi => 'Bukan label Bumi.';
+
+  @override
+  String get scanUnknown =>
+      'Tidak ditemukan di kebun ini. Sinkronkan lalu coba lagi.';
+
+  @override
+  String get scanNoCamera => 'Kamera tidak tersedia. Izinkan akses kamera.';
+
+  @override
+  String get compareSent => 'Yang Anda kirim';
+
+  @override
+  String get compareServer => 'Di server sekarang';
+
+  @override
+  String get compareNothing => 'Belum ada rincian terbaru.';
+
+  @override
+  String get compareHold => 'Penahanan';
+
+  @override
+  String get compareQuarantine => 'Karantina';
+
+  @override
+  String compareWithdrawal(String date) {
+    return 'Masa henti obat sampai $date';
+  }
 }

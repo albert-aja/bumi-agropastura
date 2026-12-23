@@ -25,6 +25,8 @@ dependencies:
   supabase_flutter: ^2.8.1
   image_picker: ^1.2.4
   geolocator: ^14.0.2
+  maplibre_gl: ^0.28.1
+  mobile_scanner: ^7.5.1
 
 dev_dependencies:
   flutter_test:

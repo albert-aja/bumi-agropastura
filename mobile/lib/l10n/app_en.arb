@@ -287,5 +287,33 @@
         "type": "String"
       }
     }
+  },
+  "actionFarmMap": "Farm Map",
+  "actionScan": "Scan QR Label",
+  "mapEmpty": "No farm map yet. Connect once to download it.",
+  "mapMyLocation": "My location",
+  "mapArea": "{hectares} ha",
+  "@mapArea": {
+    "placeholders": {
+      "hectares": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotBumi": "Not a Bumi label.",
+  "scanUnknown": "Not found on this farm. Sync and try again.",
+  "scanNoCamera": "Camera unavailable. Allow camera access.",
+  "compareSent": "You sent",
+  "compareServer": "On the server now",
+  "compareNothing": "No current details available.",
+  "compareHold": "Hold",
+  "compareQuarantine": "Quarantine",
+  "compareWithdrawal": "Withdrawal until {date}",
+  "@compareWithdrawal": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

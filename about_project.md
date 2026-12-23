@@ -448,6 +448,20 @@
 **Limits:** no log history view on mobile (API exists); no web UI to register or retire equipment.
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase4-equipment.md`.
 
+### 2.23 Mobile Phase 5 (part 1) — Offline Map, QR Labels & Conflict Compare (`mobile/lib/features/map/`, `scan/`)
+**Offline farm map (Field Ops > Farm Map)**
+- `maplibre_gl` draws the farm's current GeoJSON (`GET /farms/{farmId}/gis/features`), cached in SQLite on every sync. No base tiles and no tile server, so it works with no connection.
+- Farm, block, zone and asset shapes are coloured by type; the view fits the data; tapping a shape shows name, code and area; `My location` reads GPS only on tap.
+
+**QR labels (Field Ops > Scan QR Label)**
+- `mobile_scanner` reads `bumi://v1/{type}/{id}` with type `work_order`, `equipment`, `group` or `zone`. Any other content is rejected and never opened.
+- A work order opens directly; equipment, herd or zone offer their actions with the record pre-filled. Only records cached for the active farm and inside the user's scope are offered.
+
+**Conflict compare (Sync sheet > tap a refused change)**
+- Shows the values the user sent (names instead of ids, translated) next to what the server holds now (work order status; herd head count, quarantine, withdrawal; equipment hour meter). Discard stays a separate, explicit action.
+
+**Limits:** no basemap imagery; no way to print labels yet; herd/equipment/zone compare uses the last download; map and camera not tried on a physical device.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -478,12 +492,15 @@ As of commit `e53d369`, these areas are intentionally scaffolded or only partial
 
 ### Mobile Application Roadmap (Flutter + SQLite + MapLibre — Phases 2–5)
 - [ ] **Mobile Phase 4 (part 2) — Stock:** warehouse stock lookup, queued consumption intents linked to tasks/zones/herds (reconciled server-side against the stock ledger, never a local balance overwrite), material/transfer requests. Waits for the inventory ledger.
-- [ ] **Mobile Phase 5 — Spatial, QR/NFC & Advanced Sync:** Flutter `maplibre_gl` integration with PostGIS MVT tiles (`ETag` ready) & cached GeoJSON Tier 1 offline map, self-hosted farm-bbox PMTiles Tier 2 offline basemap packs, optional configurable QR/NFC scanning (`bumi://v1/{type}/{id}`), push/configurable alerts, and expanded conflict diff inspector.
+- [ ] **Mobile Phase 5 (part 2) — Basemap & MVT:** PostGIS MVT tiles with `ETag` for large farms, self-hosted farm-bbox PMTiles offline basemap packs (needs a tile data source).
+- [ ] **Mobile Phase 5 (part 2) — Push alerts:** configurable push notifications (needs a Firebase/APNs project and a backend sender).
+- [ ] **Mobile Phase 5 (part 2) — NFC tags:** same `bumi://v1/{type}/{id}` payload as QR.
+- [ ] **QR label printing (web):** generate printable labels for pens, groups, equipment, zones and work orders.
 - [ ] **Mobile device test:** run the app on a real Android/iOS phone against a live Supabase login (camera, GPS, offline unlock, reconnect sync).
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
 - [ ] **Translate report choice options:** template options (e.g. `pest`, `leak`) show as raw codes; give each option `labelEn`/`labelId`.
 - [ ] *(Idea)* **Equipment service reminders:** service interval in hours or days, shown in `My Work` when due.
-- [ ] *(Idea)* **QR on pens and equipment:** scan to open the matching form pre-filled.
+- [ ] *(Idea)* **Map actions:** tap a zone on the map to start a reading or scouting entry; show open work orders and alerts as map markers.
 - [ ] *(Idea)* **Repeat last entry:** one tap to reuse yesterday's feed or reading values.
 
 ### Geospatial Intelligence & Farm Digital Twin Follow-Ups

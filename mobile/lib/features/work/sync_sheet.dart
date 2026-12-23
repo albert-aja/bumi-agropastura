@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/db/local_database.dart';
 import '../../l10n/app_localizations.dart';
+import 'conflict_compare.dart';
 import 'field_work_controller.dart';
 
 /// Refused changes, with the server's reason. The user decides; nothing is overwritten.
@@ -23,6 +25,42 @@ class SyncSheet extends ConsumerWidget {
     _ => type,
   };
 
+  /// Side by side: what was sent and what the server holds now.
+  void _compare(BuildContext context, AppLocalizations l10n, SyncRecord r, FieldWorkState work) {
+    Widget section(String title, List<(String, String)> rows) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        if (rows.isEmpty) Text(l10n.compareNothing),
+        for (final (label, value) in rows) Text('$label: $value'),
+        const SizedBox(height: 12),
+      ],
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(_label(l10n, r.recordType)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              section(l10n.compareSent, sentRows(l10n, r, work)),
+              section(l10n.compareServer, serverRows(l10n, r, work)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: Text(l10n.commonClose),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
@@ -42,6 +80,7 @@ class SyncSheet extends ConsumerWidget {
             title: Text(_label(l10n, r.recordType)),
             // the sync engine prefixes its policy name; the user only needs the reason
             subtitle: Text((r.conflictDetail ?? '').replaceFirst(RegExp(r'^\[\w+\] '), '')),
+            onTap: () => _compare(context, l10n, r, work),
             trailing: TextButton(
               onPressed: () => controller.discardRecord(r.localId),
               child: Text(l10n.syncDiscard),

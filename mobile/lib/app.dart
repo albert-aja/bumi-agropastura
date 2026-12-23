@@ -9,9 +9,11 @@ import 'features/auth/offline_pin_screen.dart';
 import 'features/farm_context/farm_context_provider.dart';
 import 'features/field_ops/field_ops_launcher_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/map/farm_map_screen.dart';
 import 'features/ops/equipment_screen.dart';
 import 'features/ops/ops_forms.dart';
 import 'features/ops/ops_screen.dart';
+import 'features/scan/scan_screen.dart';
 import 'features/shell/mobile_shell.dart';
 import 'features/tasks/tasks_screen.dart';
 import 'features/work/report_screen.dart';
@@ -53,10 +55,12 @@ final _routerProvider = Provider<GoRouter>((ref) {
         path: '/ops/:action',
         builder: (_, state) => OpsScreen(
           action: OpsAction.byName(state.pathParameters['action']!) ?? OpsAction.reading,
-          equipmentId: state.uri.queryParameters['equipmentId'],
+          initial: state.uri.queryParameters,
         ),
       ),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
+      GoRoute(path: '/map', builder: (_, _) => const FarmMapScreen()),
+      GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
       ShellRoute(
         builder: (_, _, child) => MobileShell(child: child),
         routes: [

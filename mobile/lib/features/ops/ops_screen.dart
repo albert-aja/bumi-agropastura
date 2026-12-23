@@ -9,10 +9,12 @@ import 'ops_forms.dart';
 import 'ops_labels.dart';
 
 class OpsScreen extends ConsumerStatefulWidget {
-  const OpsScreen({super.key, required this.action, this.equipmentId});
+  const OpsScreen({super.key, required this.action, this.initial = const {}});
 
   final OpsAction action;
-  final String? equipmentId;
+
+  /// Pre-picked zone, herd or equipment, e.g. from a QR label.
+  final Map<String, String> initial;
 
   @override
   ConsumerState<OpsScreen> createState() => _OpsScreenState();
@@ -26,7 +28,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.equipmentId != null) _values['equipmentId'] = widget.equipmentId;
+    for (final key in const ['zoneId', 'groupId', 'equipmentId']) {
+      if (widget.initial[key] != null) _values[key] = widget.initial[key];
+    }
     if (opsFields[widget.action]!.any((f) => f.kind == FieldKind.date)) {
       _values['date'] = _day(DateTime.now());
     }

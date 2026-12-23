@@ -697,4 +697,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsOptRepair => 'Repair';
+
+  @override
+  String get actionFarmMap => 'Farm Map';
+
+  @override
+  String get actionScan => 'Scan QR Label';
+
+  @override
+  String get mapEmpty => 'No farm map yet. Connect once to download it.';
+
+  @override
+  String get mapMyLocation => 'My location';
+
+  @override
+  String mapArea(String hectares) {
+    return '$hectares ha';
+  }
+
+  @override
+  String get scanNotBumi => 'Not a Bumi label.';
+
+  @override
+  String get scanUnknown => 'Not found on this farm. Sync and try again.';
+
+  @override
+  String get scanNoCamera => 'Camera unavailable. Allow camera access.';
+
+  @override
+  String get compareSent => 'You sent';
+
+  @override
+  String get compareServer => 'On the server now';
+
+  @override
+  String get compareNothing => 'No current details available.';
+
+  @override
+  String get compareHold => 'Hold';
+
+  @override
+  String get compareQuarantine => 'Quarantine';
+
+  @override
+  String compareWithdrawal(String date) {
+    return 'Withdrawal until $date';
+  }
 }

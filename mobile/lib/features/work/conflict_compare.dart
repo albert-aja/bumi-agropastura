@@ -1,0 +1,83 @@
+import '../../core/db/local_database.dart';
+import '../../l10n/app_localizations.dart';
+import '../ops/ops_forms.dart';
+import '../ops/ops_labels.dart';
+import 'field_work_controller.dart';
+import 'work_list.dart';
+
+/// Keys that are bookkeeping, not something the user typed.
+const _hidden = {
+  'id', 'observedAt', 'at', 'templateId', 'workOrderId', 'latitude', 'longitude', 'accuracyM',
+};
+
+/// What the user sent, as label/value rows with names instead of ids.
+List<(String, String)> sentRows(AppLocalizations l10n, SyncRecord record, FieldWorkState work) {
+  final body = Map<String, Object?>.from(record.payload['body'] as Map? ?? const {});
+  String named(List<Map<String, Object?>> list, Object? id) =>
+      '${list.where((e) => e['id'] == id).firstOrNull?['name'] ?? id}';
+  return [
+    for (final e in body.entries)
+      if (!_hidden.contains(e.key) && e.value != null && !e.key.endsWith('Source') &&
+          !(e.key == 'backInService' && body['type'] != 'repair') &&
+          !e.key.endsWith('Quality'))
+        (
+          switch (e.key) {
+            'readingDate' || 'eventDate' || 'planDate' => l10n.opsFieldDate,
+            'irrigationLineId' => l10n.opsFieldLineId,
+            'answers' => l10n.syncItemReport,
+            'done' => l10n.workChecklist,
+            _ => opsFieldLabel(l10n, OpsAction.reading, e.key),
+          },
+          switch (e.key) {
+            'irrigationLineId' =>
+              '${work.lines.where((l) => l['lineId'] == e.value).firstOrNull?['name'] ?? e.value}',
+            'type' => switch (e.value) {
+              'feeding' => l10n.actionFeedLog,
+              'weighing' => l10n.actionWeight,
+              'output' => l10n.actionLivestockOutput,
+              'movement' => l10n.actionMovement,
+              'hours' => l10n.actionEngineHours,
+              'fuel' => l10n.actionFuel,
+              'maintenance' => l10n.actionMaintenance,
+              _ => opsOptionLabel(l10n, '${e.value}'),
+            },
+            'zoneId' => named(work.zones, e.value),
+            'toPenId' => named(work.pens, e.value),
+            'done' || 'backInService' => e.value == true ? l10n.reportYes : l10n.reportNo,
+            _ => e.value is Map
+                ? (e.value! as Map).values.join(', ')
+                : opsOptionLabel(l10n, '${e.value}'),
+          },
+        ),
+  ];
+}
+
+/// The server's current view of the same subject, from the last download.
+List<(String, String)> serverRows(AppLocalizations l10n, SyncRecord record, FieldWorkState work) {
+  final group = record.payload['group'];
+  Map<String, Object?>? find(List<Map<String, Object?>> list) =>
+      list.where((e) => e['id'] == group).firstOrNull;
+
+  final order = work.order('$group');
+  if (order != null) {
+    return [(order.title, workStatusLabel(l10n, order.status))];
+  }
+  final herd = find(work.groups);
+  if (herd != null) {
+    return [
+      (l10n.opsFieldGroupId, '${herd['name']}'),
+      (l10n.opsFieldHead, '${herd['headCount']}'),
+      if (herd['quarantined'] == true) (l10n.compareHold, l10n.compareQuarantine),
+      if (herd['withdrawalUntil'] != null)
+        (l10n.compareHold, l10n.compareWithdrawal('${herd['withdrawalUntil']}'.split('T').first)),
+    ];
+  }
+  final unit = find(work.equipment);
+  if (unit != null) {
+    return [
+      (l10n.opsFieldEquipmentId, '${unit['name']}'),
+      if (unit['engineHours'] != null) (l10n.opsFieldEngineHours, '${unit['engineHours']}'),
+    ];
+  }
+  return const [];
+}

@@ -67,7 +67,7 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Take photo evidence for work orders and field reports. / Ambil foto bukti untuk perintah kerja dan laporan lapangan.</string>
+	<string>Take photo evidence and scan Bumi QR labels. / Ambil foto bukti dan pindai label QR Bumi.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Add your position to a report when you tap the location button. / Tambahkan posisi Anda ke laporan saat tombol lokasi ditekan.</string>
 </dict>

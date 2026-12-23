@@ -38,6 +38,9 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         Text(l10n.fieldOpsSubtitle),
+        const SizedBox(height: 12),
+        _ActionTile(Icons.map_outlined, l10n.actionFarmMap, () => context.push('/map')),
+        _ActionTile(Icons.qr_code_scanner, l10n.actionScan, () => context.push('/scan')),
         if (showCrop) ...[
           const SizedBox(height: 20),
           Text(

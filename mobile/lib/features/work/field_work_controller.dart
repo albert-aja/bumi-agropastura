@@ -80,7 +80,11 @@ class FieldWorkState {
     this.pens = const [],
     this.groups = const [],
     this.equipment = const [],
+    this.mapFeatures,
   });
+
+  /// Cached GeoJSON FeatureCollection of the farm; null until first download.
+  final Map<String, Object?>? mapFeatures;
 
   final List<Map<String, Object?>> equipment;
 
@@ -148,6 +152,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final pens = await db.readDocs(farm.id, 'pen');
     final groups = await db.readDocs(farm.id, 'animal_group');
     final equipment = await db.readDocs(farm.id, 'equipment');
+    final map = await db.readDocs(farm.id, 'map');
     if (!mounted) return;
     state = FieldWorkState(
       orders: applyPending(orders, records),
@@ -159,6 +164,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       pens: pens,
       groups: groups,
       equipment: equipment,
+      mapFeatures: map.firstOrNull,
     );
   }
 
@@ -206,6 +212,9 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         if (farm.hasScope('equipment') && farm.isModuleEnabled('field_ops')) {
           await db.cacheDocs(farm.id, 'equipment', await api.equipment(farm.id));
         }
+        await db.cacheDocs(farm.id, 'map', [
+          {...await api.mapFeatures(farm.id), 'id': 'features'},
+        ]);
         _session.setOnline(true);
       }
     } catch (_) {

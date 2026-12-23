@@ -287,5 +287,33 @@
         "type": "String"
       }
     }
+  },
+  "actionFarmMap": "Peta kebun",
+  "actionScan": "Pindai label QR",
+  "mapEmpty": "Belum ada peta. Sambungkan sekali untuk mengunduh.",
+  "mapMyLocation": "Lokasi saya",
+  "mapArea": "{hectares} ha",
+  "@mapArea": {
+    "placeholders": {
+      "hectares": {
+        "type": "String"
+      }
+    }
+  },
+  "scanNotBumi": "Bukan label Bumi.",
+  "scanUnknown": "Tidak ditemukan di kebun ini. Sinkronkan lalu coba lagi.",
+  "scanNoCamera": "Kamera tidak tersedia. Izinkan akses kamera.",
+  "compareSent": "Yang Anda kirim",
+  "compareServer": "Di server sekarang",
+  "compareNothing": "Belum ada rincian terbaru.",
+  "compareHold": "Penahanan",
+  "compareQuarantine": "Karantina",
+  "compareWithdrawal": "Masa henti obat sampai {date}",
+  "@compareWithdrawal": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

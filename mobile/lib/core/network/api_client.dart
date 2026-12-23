@@ -57,6 +57,12 @@ class ApiClient implements MutationTransport, UploadTransport {
   Future<List<Map<String, Object?>>> equipment(String farmId) =>
       _list('/farms/$farmId/equipment');
 
+  /// GeoJSON FeatureCollection of everything mapped on the farm.
+  Future<Map<String, Object?>> mapFeatures(String farmId) async {
+    final res = await _dio.get<Map<String, dynamic>>('/farms/$farmId/gis/features');
+    return Map<String, Object?>.from(res.data!);
+  }
+
   Future<List<Map<String, Object?>>> _list(String path) async {
     final res = await _dio.get<List<dynamic>>(path);
     return (res.data ?? const [])
