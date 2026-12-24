@@ -749,4 +749,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String compareWithdrawal(String date) {
     return 'Withdrawal until $date';
   }
+
+  @override
+  String get stockSearch => 'Search code or name';
+
+  @override
+  String get stockEmpty => 'No stock downloaded yet.';
+
+  @override
+  String stockBalance(String available, String onHand, String uom) {
+    return 'Available: $available $uom · On hand: $onHand $uom';
+  }
+
+  @override
+  String stockExpired(String qty, String uom) {
+    return 'Expired: $qty $uom';
+  }
+
+  @override
+  String stockQueued(String qty, String uom) {
+    return 'Waiting to send: $qty $uom';
+  }
+
+  @override
+  String get stockItem => 'Item';
+
+  @override
+  String get stockUsedFor => 'Used for';
+
+  @override
+  String get stockTarget => 'Which one';
+
+  @override
+  String get stockWorkOrder => 'Work order';
+
+  @override
+  String get stockOverAvailable =>
+      'More than the last known available stock. The server may refuse it.';
+
+  @override
+  String get stockNoAccess => 'You do not have access to record stock usage.';
+
+  @override
+  String get stockUnconfirmed =>
+      'No answer from the server. Check the stock balance before entering this again, then discard it.';
 }

@@ -754,4 +754,49 @@ class AppLocalizationsId extends AppLocalizations {
   String compareWithdrawal(String date) {
     return 'Masa henti obat sampai $date';
   }
+
+  @override
+  String get stockSearch => 'Cari kode atau nama';
+
+  @override
+  String get stockEmpty => 'Belum ada data stok.';
+
+  @override
+  String stockBalance(String available, String onHand, String uom) {
+    return 'Tersedia: $available $uom · Di gudang: $onHand $uom';
+  }
+
+  @override
+  String stockExpired(String qty, String uom) {
+    return 'Kedaluwarsa: $qty $uom';
+  }
+
+  @override
+  String stockQueued(String qty, String uom) {
+    return 'Menunggu dikirim: $qty $uom';
+  }
+
+  @override
+  String get stockItem => 'Barang';
+
+  @override
+  String get stockUsedFor => 'Dipakai untuk';
+
+  @override
+  String get stockTarget => 'Yang mana';
+
+  @override
+  String get stockWorkOrder => 'Perintah kerja';
+
+  @override
+  String get stockOverAvailable =>
+      'Melebihi stok tersedia terakhir. Server mungkin menolaknya.';
+
+  @override
+  String get stockNoAccess =>
+      'Anda tidak punya akses untuk mencatat pemakaian stok.';
+
+  @override
+  String get stockUnconfirmed =>
+      'Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini.';
 }

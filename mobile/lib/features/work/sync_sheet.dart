@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/local_database.dart';
+import '../../core/sync/sync_engine.dart';
 import '../../l10n/app_localizations.dart';
 import 'conflict_compare.dart';
 import 'field_work_controller.dart';
@@ -22,8 +23,15 @@ class SyncSheet extends ConsumerWidget {
     'harvest_report' => l10n.actionHarvest,
     'livestock_event' => l10n.fieldOpsLivestockSection,
     'equipment_log' => l10n.actionEquipment,
+    consumptionType => l10n.actionConsumption,
     _ => type,
   };
+
+  /// The sync engine prefixes its policy name; the user only needs the reason.
+  String _reason(AppLocalizations l10n, SyncRecord r) {
+    final detail = (r.conflictDetail ?? '').replaceFirst(RegExp(r'^\[\w+\] '), '');
+    return detail == stockUnconfirmed ? l10n.stockUnconfirmed : detail;
+  }
 
   /// Side by side: what was sent and what the server holds now.
   void _compare(BuildContext context, AppLocalizations l10n, SyncRecord r, FieldWorkState work) {
@@ -78,8 +86,7 @@ class SyncSheet extends ConsumerWidget {
         for (final r in records)
           ListTile(
             title: Text(_label(l10n, r.recordType)),
-            // the sync engine prefixes its policy name; the user only needs the reason
-            subtitle: Text((r.conflictDetail ?? '').replaceFirst(RegExp(r'^\[\w+\] '), '')),
+            subtitle: Text(_reason(l10n, r)),
             onTap: () => _compare(context, l10n, r, work),
             trailing: TextButton(
               onPressed: () => controller.discardRecord(r.localId),

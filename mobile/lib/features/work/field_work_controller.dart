@@ -81,6 +81,7 @@ class FieldWorkState {
     this.groups = const [],
     this.animals = const [],
     this.equipment = const [],
+    this.stock = const [],
     this.mapFeatures,
   });
 
@@ -88,6 +89,9 @@ class FieldWorkState {
   final Map<String, Object?>? mapFeatures;
 
   final List<Map<String, Object?>> equipment;
+
+  /// Warehouse balance per item, as last downloaded.
+  final List<Map<String, Object?>> stock;
 
   final List<Map<String, Object?>> zones;
   final List<Map<String, Object?>> lines;
@@ -168,6 +172,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final animals = await db.readDocs(farm.id, 'animal');
     final equipment = await db.readDocs(farm.id, 'equipment');
     final map = await db.readDocs(farm.id, 'map');
+    final stock = await db.readDocs(farm.id, 'stock');
     if (!mounted) return;
     state = FieldWorkState(
       orders: applyPending(orders, records),
@@ -180,6 +185,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       groups: groups,
       animals: animals,
       equipment: equipment,
+      stock: stock,
       mapFeatures: map.firstOrNull,
     );
   }
@@ -228,6 +234,9 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         }
         if (farm.hasScope('equipment') && farm.isModuleEnabled('field_ops')) {
           await db.cacheDocs(farm.id, 'equipment', await api.equipment(farm.id));
+        }
+        if (farm.isModuleEnabled('inventory')) {
+          await db.cacheDocs(farm.id, 'stock', await api.stock(farm.id));
         }
         await db.cacheDocs(farm.id, 'map', [
           {...await api.mapFeatures(farm.id), 'id': 'features'},
@@ -281,6 +290,20 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     return _enqueue(r.recordType, r.group, r.path, r.body,
         extra: {'holdOnRefusal': r.holdOnRefusal}, recordId: id);
   }
+
+  /// Queues a stock usage. The local balance is never changed; the server ledger decides.
+  Future<void> consume({
+    required String itemId,
+    required num quantity,
+    required String referenceType,
+    required String referenceId,
+  }) =>
+      _enqueue(consumptionType, 'stock:$itemId', '/inventory/issues', {
+        'itemId': itemId,
+        'quantity': quantity,
+        'referenceType': referenceType,
+        'referenceId': referenceId,
+      }, extra: {'holdOnRefusal': false});
 
   /// Returns the report id, so photos can be attached to it.
   Future<String> submitReport({

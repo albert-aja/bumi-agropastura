@@ -84,8 +84,13 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
         if ((farm?.isModuleEnabled('field_ops') ?? false) && farm!.hasScope('equipment'))
           _ActionTile(Icons.agriculture_outlined, l10n.actionEquipment,
               () => context.push('/equipment')),
-        _ActionTile(Icons.warehouse_outlined, l10n.actionStockLookup, notifyComingSoon),
-        _ActionTile(Icons.output_outlined, l10n.actionConsumption, notifyComingSoon),
+        if (farm?.isModuleEnabled('inventory') ?? false) ...[
+          _ActionTile(Icons.warehouse_outlined, l10n.actionStockLookup,
+              () => context.push('/stock')),
+          if (farm!.hasScope('inventory'))
+            _ActionTile(Icons.output_outlined, l10n.actionConsumption,
+                () => context.push('/stock/use')),
+        ],
         _ActionTile(Icons.fact_check_outlined, l10n.actionInspection,
             farm?.isModuleEnabled('field_ops') ?? false
                 ? () => context.push('/report?kind=inspection')
