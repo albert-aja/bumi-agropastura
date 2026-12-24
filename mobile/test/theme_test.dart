@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// Files still holding their own colours. Each screen task empties part of it.
 const pending = <String>{
   'lib/core/widgets/outdoor_button.dart',
-  'lib/core/widgets/sync_status_pill.dart',
   'lib/features/alerts/alerts_screen.dart',
   'lib/features/auth/login_screen.dart',
   'lib/features/auth/offline_pin_screen.dart',

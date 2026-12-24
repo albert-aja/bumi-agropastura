@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+
+typedef NavItem = ({IconData icon, IconData selectedIcon, String label, int badge});
+
+/// Dark floating bar. Only the selected tab spells out its name; the others
+/// keep it as tooltip and screen-reader label.
+class FloatingNavBar extends StatelessWidget {
+  const FloatingNavBar({super.key, required this.index, required this.onSelected, required this.items});
+
+  final int index;
+  final ValueChanged<int> onSelected;
+  final List<NavItem> items;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+      padding: const EdgeInsets.all(6),
+      decoration: const ShapeDecoration(color: AppColors.side, shape: StadiumBorder()),
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++)
+            if (i == index) Expanded(child: _tab(i)) else SizedBox(width: 56, child: _tab(i)),
+        ],
+      ),
+    ),
+  );
+
+  Widget _tab(int i) {
+    final item = items[i];
+    final selected = i == index;
+    final color = selected ? AppColors.side : AppColors.track;
+    final icon = Badge(
+      isLabelVisible: item.badge > 0,
+      label: ExcludeSemantics(child: Text('${item.badge}')),
+      backgroundColor: AppColors.critical,
+      child: Icon(selected ? item.selectedIcon : item.icon, color: color),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: item.label,
+      onTap: () => onSelected(i),
+      excludeSemantics: true,
+      child: Tooltip(
+        message: item.label,
+        excludeFromSemantics: true,
+        child: Material(
+          color: selected ? AppColors.card : AppColors.side,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => onSelected(i),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  icon,
+                  if (selected) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
