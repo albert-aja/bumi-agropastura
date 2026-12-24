@@ -44,6 +44,23 @@ B picked by the product owner on 2026-12-24.
 
 ## Design
 
+### Look
+
+The product owner asked for a modern, minimal, clean view and shared farm-app references (2026-12-24). Taken from them:
+
+- Generous white space; big numbers; one main action per screen.
+- White cards without borders, very soft shadow, radius 20. Buttons are pills, at least 52 dp high.
+  This is rounder than the web (radius 14); colours and status language stay the same.
+- Home: dark green header with rounded bottom; one white stat card overlapping it.
+- Floating dark green bottom bar; only the selected tab shows its label (other tabs keep it for screen readers
+  and long press).
+- Full-screen pages: round back button, no app bar line. Map fills the screen with floating buttons and a rounded sheet.
+- Login: full-height farm illustration with headline, form in a rounded panel. A licensed or own farm photo can
+  replace the illustration later.
+
+Not taken: weather, field photos, field health, soil pH, marketplace, prices, search on map, satellite imagery.
+The app has no data or function for them.
+
 ### One colour file and theme
 
 - `mobile/lib/core/theme/app_colors.dart` is the only file with `Color(0x…)` or `Colors.*`. A test fails otherwise.
@@ -51,8 +68,8 @@ B picked by the product owner on 2026-12-24.
   side (top bar) `#122a1c`, water `#2477b3`, ok `#2e8b4f`, warning `#c77d0a`, critical `#c0392b`,
   ok tint `#e8f4ec`, warning tint `#fdf1dd`, critical tint `#fbe9e7`, track `#eceee9`.
   Info tint `#e6f0f7` is new (builder's mockup call; the web spec has none).
-- `core/theme/app_theme.dart` builds `ThemeData` from those colours: card radius 14, control radius 8,
-  buttons at least 48 dp high, inputs, app bar, navigation bar, chips, dialogs, sheets, snack bars.
+- `core/theme/app_theme.dart` builds `ThemeData` from those colours: card radius 20, input radius 16,
+  pill buttons at least 52 dp high, inputs, app bar, navigation bar, chips, dialogs, sheets, snack bars.
   Screens take styling from the theme and do not restyle locally.
 - Inter, bundled as an asset (not fetched at runtime), tabular figures for numbers.
 - Outdoor readability: warning text on its tint is low contrast. Web colours are kept; check on a real phone in sunlight.
@@ -63,7 +80,7 @@ B picked by the product owner on 2026-12-24.
 |---|---|
 | `AppCard` | every boxed block, with info, warning and error variants |
 | `StatusChip` | status as colour plus a word |
-| `KpiTile` | Home numbers |
+| `KpiCard` | Home numbers |
 | `ActionTile` | Field Ops grid |
 | `ListRowCard` | rows: work, stock, equipment, sync items |
 | `SectionHeader`, `PageTitle` | headings |
@@ -76,16 +93,16 @@ Form inputs are styled by the theme.
 
 ### Frame
 
-- Dark green top bar: farm selector, sync pill (opens sync sheet), scan button, overflow menu with language and sign out.
-- Bottom bar unchanged: My Work, Tasks, Field Ops, Alerts, with the alert badge.
-- Full-screen pages use a white app bar with back; the main action sits in a bottom bar.
+- Dark green top bar (on Home it is the header): farm selector, sync pill (opens sync sheet), scan button, overflow menu with language and sign out.
+- Bottom bar: same four tabs (My Work, Tasks, Field Ops, Alerts) and alert badge, in the floating style.
+- Full-screen pages use a flat page-coloured app bar with a round back button; the main action sits at the bottom.
 
 ### Screens (all of them; the plan ticks each off)
 
-- **Login:** green banner with the logo, form below; offline PIN link and language switch stay.
+- **Login:** illustration with the real logo and the web headline, form in the panel below; offline PIN link and language switch stay.
 - **PIN unlock:** same components, centred.
-- **Home:** auth-pause banner when it applies, title and role, four number tiles (queued, conflicts, open alerts,
-  zones), my work, active alerts. The "Field Ops" shortcut button goes: the tab does the same.
+- **Home:** auth-pause banner when it applies, title and role, one card with four numbers (queued, conflicts, open
+  alerts, zones), my work, active alerts, each list with "See all" to its tab. With large text the card becomes 2×2. The "Field Ops" shortcut button goes: the tab does the same.
   The no-farm-access state stays.
 - **Tasks, work order, new report:** shared cards and chips; start, complete and save in the bottom bar.
 - **Field Ops:** two-column tile grid under the same sections and the same gates. Farm Map and Scan stay here too.
