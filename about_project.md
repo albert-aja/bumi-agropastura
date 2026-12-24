@@ -627,7 +627,7 @@ The web Devices page now shows what the F3 health calculation (§2.25) finds, so
 - **Holds:** active holds are listed with a release button.
 - **Limits:** no movement history view, no stock per bin, no CSV export. Saves carry no idempotency key, so after a lost connection check the stock before retrying.
 
-### 2.32 Alert History Popup (web, `AlertHistory.tsx`, `AlertsPanel.tsx`)
+### 2.37 Alert History Popup (web, `AlertHistory.tsx`, `AlertsPanel.tsx`)
 Each row of a zone's Alerts table has a **History** button that opens a popup with the alert's audit trail, so a supervisor can see who acknowledged or resolved it, when and why.
 - **Content:** oldest first. Each entry shows the old and new status, the local date and time, the actor and the reason (when the server recorded one; reason text is shown as stored, not translated).
 - **Actor:** the API returns only a user id, so the popup shows `You`, `System` (no user id) or `User <first 8 characters of the id>`. Real names need a backend change.
@@ -699,7 +699,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export, idempotency keys on inventory writes so a retry cannot post twice.
 - [ ] **Brand logo integration:** Wire `assets/logo/logo.png` into `Login.tsx`, `mobile/` splash/login, app header, and `frontend/index.html` favicon; clean up git status for `assets/logo/`.
-- [ ] **Alert history on mobile:** show the alert audit trail (web has it, §2.32) in the mobile app.
+- [ ] **Alert history on mobile:** show the alert audit trail (web has it, §2.37) in the mobile app.
 - [ ] **Actor names in alert history:** return the actor's name from the transitions endpoint instead of only the user id.
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
 - [ ] **Security & DB hardening (from F0/F1/H1 review):**
