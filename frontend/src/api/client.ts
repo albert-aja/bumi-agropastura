@@ -1,8 +1,9 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
-import type { InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
+import type {
+  InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
-  Device,
+  DeviceHealth,
   DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
@@ -143,7 +144,7 @@ export const api = {
     equipment: () => request<LabelRow[]>(`/farms/${farmId}/equipment`),
     work_order: () => request<LabelRow[]>(`/farms/${farmId}/work-orders`),
   })[type](),
-  devices: (farmId: string) => request<Device[]>(`/farms/${farmId}/devices`),
+  deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
   zoneSnapshots: (farmId: string, zoneId: string) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),
   alerts: (farmId: string, zoneId?: string, includeResolved = false) => {

@@ -49,6 +49,12 @@ public class DeviceService {
                 farmId, since, since, since);
     }
 
+    /** The farm's devices that are not retired, for the health screen. */
+    @Transactional(readOnly = true)
+    public List<DeviceDto> listActive(UUID farmId) {
+        return query("d.farm_id = ? and d.status <> 'retired'", farmId);
+    }
+
     @Transactional
     public DeviceCreatedDto create(UUID farmId, DeviceCreateRequest r) {
         List<UUID> version = jdbc.queryForList("""
@@ -182,10 +188,11 @@ public class DeviceService {
                 join device_type_versions v on v.id = d.device_type_version_id
                 join device_types t on t.id = v.device_type_id
                 left join lateral (
-                    select max(received_at) as last_seen from telemetry_readings where device_id = d.id) seen on true
+                    select max(received_at) as last_seen from telemetry_readings
+                    where device_id = d.id and farm_id = d.farm_id) seen on true
                 left join lateral (
                     select value from telemetry_readings
-                    where device_id = d.id and channel = 'battery_v' and quality = 'measured'
+                    where device_id = d.id and farm_id = d.farm_id and channel = 'battery_v' and quality = 'measured'
                     order by ts desc, seq desc limit 1) bat on true
                 left join lateral (
                     select a.target_type, a.target_id, a.meter_role, lower(a.valid_during) as from_ts,

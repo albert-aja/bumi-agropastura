@@ -493,7 +493,7 @@ Fixes a gap seen in a live simulator run: if the aggregation job closed an hour 
 - **Known limits:** on a brand-new install the pass walks every reading once with nothing to recompute; there is no `(received_at, id)` index yet; the "latest 2 minutes" branch is checked by reasoning, not by a test.
 
 ### 2.25 F3 Telemetry Analytics (`020_telemetry_analytics.sql`, `engine/modules/telemetry/`, `TelemetryAnalyticsService`)
-Three advisory calculation modules that turn raw sensor data into device-health and sensor-trust signals. They are the first modules to write the generic `calculation_results` table and the first that are not `water_balance`. Backend only; results and alerts show in existing alert screens, there is no dedicated UI yet.
+Three advisory calculation modules that turn raw sensor data into device-health and sensor-trust signals. They are the first modules to write the generic `calculation_results` table and the first that are not `water_balance`. Results and alerts show in the alert screens; device health also has its own web screen (§2.31).
 
 - **`telemetry.health@1` (subject: device):**
   - Runs for the farm-local "today" every 15 minutes for each active device.
@@ -599,14 +599,25 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **Changed from the first D3 design:** species are those of §2.26 (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that ran the old `013` migration must be rebuilt.
 - **Not done:** web and mobile screens for these features, animal picking in the mobile app, herd purpose (meat, dairy, ...), vet records (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
 
-### 2.31 Web QR Label Printing (`frontend/src/components/LabelsPanel.tsx`)
+### 2.31 Device Health Screen (web, `DeviceHealthService`, `DevicesPanel.tsx`)
+The web Devices page now shows what the F3 health calculation (§2.25) finds, so a manager can see which devices need attention without waiting for an alert.
+
+- **API:** `GET /api/v1/farms/{farmId}/devices/health` (`field_operator+`, farm-scoped). Returns every non-retired device with its attachment, last seen, last battery voltage, health status and the last 7 days of battery readings (hourly average of measured `battery_v`). The number of queries does not grow with the number of devices, and only the latest health result per device is read.
+- **Columns:** serial, type, attached to, last seen, battery volts, days left, a 7-day battery line and status badges (needs battery service, gone quiet, simulated).
+- **Order:** needs battery service first, then gone quiet, then fewest days left; unknown days last; ties by serial.
+- **"Gone quiet" is worked out on every page load** from last seen and the device type's `stale_after_min`, so it stays correct even if the background health job stops.
+- **Days left is only shown when checked within the last hour.** Older results show "—" with a "not checked since" note; an existing "needs battery service" badge stays. Unknown values are never shown as 0.
+- One farm failing to load does not blank the other farms; each shows its own loading and error state. All text is in English and Bahasa Indonesia.
+- **Known limits:** not yet checked in a real browser; no mobile version; after a long silence a new result can drop the service badge (the gone-quiet badge still shows).
+
+### 2.32 Web QR Label Printing (`frontend/src/components/LabelsPanel.tsx`)
 - **Where:** web app > `Labels` tab, EN/ID. Pick a farm and a kind (zone, animal group, equipment, work order), untick what is not needed, print.
 - **Content:** each label carries a QR with `bumi://v1/{type}/{id}` (the format the mobile scanner accepts), the name, the code and the kind, 50 mm wide. Page header and controls are hidden in print.
 - **Rules:** retired equipment and completed or cancelled work orders get no label. Data comes from the existing APIs, so module and scope access rules apply.
 - **Library:** `qrcode-generator` (in-browser; nothing is sent to any outside service).
 - **Limits:** no pen labels (the scanner has no pen type); one fixed label size.
 
-### 2.32 Web Inventory Page (`frontend/src/components/InventoryPanel.tsx`)
+### 2.33 Web Inventory Page (`frontend/src/components/InventoryPanel.tsx`)
 - **Where:** web app > `Inventory` tab, EN/ID, per farm.
 - **Stock table:** on hand, expired (highlighted), held and available per item; click an item to see its lots and expiry dates.
 - **Actions:** receive, issue, hold, move between bins, correct (reason required, may be negative), and create item, warehouse or bin. Issue and hold are tied to a work order, zone or animal group picked from a list.
@@ -667,7 +678,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Clear error for an unregistered module version:** Map it to a `409`/`503` with the message (today a generic `500`) and mark the job `failed` immediately instead of retrying it 3 times, since the error is permanent until the config is fixed.
 - [ ] **Late-data pass tuning:** Add a `(received_at, id)` index on `telemetry_readings` for the slice walk, skip the walk on a brand-new install (no `last_hour_end`), and add a test for the "latest 2 minutes" branch where the bookmark deliberately waits.
 - [ ] **Telemetry result retention:** Health and today's dewpoint store about 96 rows per device/zone per day. Keep only the final row per day after it closes (or skip storing when outputs are unchanged).
-- [ ] **Device health screen:** Web + mobile list of devices with stale status, battery runway (days) and a battery trend chart, sorted by "needs service first", built on the `telemetry.health` results.
+- [ ] **Device health follow-ups:** Browser check of the health screen, a compact mobile version, and a larger battery chart per device (click the small line).
 - [ ] **Condensation & sensor-bias views:** Show the hourly dew point vs minimum temperature chart for a zone, and a measured-vs-modelled soil moisture chart for zones flagged `SENSOR_BIAS_SUSPECT`, linked from the alert.
 - [ ] **Organization-specific calc configs:** Make `ConfigResolver` prefer an organization's own config over the global one (affects water balance and telemetry thresholds), with an admin form to tune thresholds.
 - [ ] **Store normalised units:** Save the NFC-normalised (or the channel's canonical) unit in `telemetry_readings.unit`, so grouping or filtering by unit never sees two spellings of the same unit.

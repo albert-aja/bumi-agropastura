@@ -68,6 +68,8 @@ class ContractTest {
         pairs.put("TraceStepV2", com.bumi.agropastura.engine.trace.TraceStep.class);
         pairs.put("Device", com.bumi.agropastura.dto.IotDtos.DeviceDto.class);
         pairs.put("Attachment", com.bumi.agropastura.dto.IotDtos.AttachmentDto.class);
+        pairs.put("DeviceHealth", com.bumi.agropastura.dto.IotDtos.DeviceHealthDto.class);
+        pairs.put("BatteryHour", com.bumi.agropastura.dto.IotDtos.BatteryHourDto.class);
         pairs.put("TraceValue", com.bumi.agropastura.engine.trace.TraceValue.class);
         pairs.put("GisSummary", com.bumi.agropastura.gis.dto.GisDtos.GisSummaryDto.class);
         pairs.put("HierarchyNode", com.bumi.agropastura.gis.dto.GisDtos.HierarchyNodeDto.class);
