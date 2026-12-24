@@ -722,6 +722,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Work.** Task cards show status, overdue and priority as worded chips; checklist in one card; start, complete and save sit in a bottom bar above the keyboard.
 - **Field Ops.** Tiles two to a row (one with large text) under the same module, scope and role gates; entry forms use shared cards and a bottom Save bar. The measured-value field no longer overflows on a narrow screen.
 - **Alerts and sync.** Severity as a coloured chip with its word, shared dialogs for acknowledge, resolve and record comparison, same supervisor-only rule.
+- **Stock and equipment.** Expired and waiting-to-send quantities and equipment status are chips; consumption saves from a bottom bar. The old outdoor button is gone.
 
 ## 3. Current Half-Built / Partially Wired Status
 

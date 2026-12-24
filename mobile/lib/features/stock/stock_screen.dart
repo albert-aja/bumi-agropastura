@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/widgets/outdoor_button.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/states.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
@@ -34,7 +39,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.actionStockLookup)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.screen),
         children: [
           TextField(
             decoration: InputDecoration(
@@ -42,7 +47,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
             onChanged: (v) => setState(() => _query = v),
           ),
           const SizedBox(height: 8),
-          if (items.isEmpty) Text(l10n.stockEmpty),
+          if (items.isEmpty) EmptyState(icon: Icons.inventory_2_outlined, message: l10n.stockEmpty),
           for (final s in items)
             _StockTile(
               item: s,
@@ -72,18 +77,37 @@ class _StockTile extends StatelessWidget {
     String qty(String key) => formatQuantity(item[key]);
     final expired = (item['expired'] as num?) ?? 0;
 
-    return Card(
-      child: ListTile(
-        minVerticalPadding: 14,
-        title: Text('${item['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text([
-          '${item['code']}',
-          l10n.stockBalance(qty('available'), qty('onHand'), uom),
-          if (expired > 0) l10n.stockExpired(qty('expired'), uom),
-          if (queued > 0) l10n.stockQueued(formatQuantity(queued), uom),
-        ].join('\n')),
-        trailing: onTap == null ? null : const Icon(Icons.chevron_right),
-        onTap: onTap,
+    return AppCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${item['name']}', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  '${item['code']}\n${l10n.stockBalance(qty('available'), qty('onHand'), uom)}',
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+                if (expired > 0 || queued > 0) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (expired > 0)
+                        StatusChip(label: l10n.stockExpired(qty('expired'), uom), tone: Tone.critical),
+                      if (queued > 0)
+                        StatusChip(label: l10n.stockQueued(formatQuantity(queued), uom), tone: Tone.warning),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (onTap != null) const Icon(Icons.chevron_right),
+        ],
       ),
     );
   }
@@ -170,9 +194,9 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.actionConsumption)),
       body: !_canUse(ref)
-          ? Padding(padding: const EdgeInsets.all(16), child: Text(l10n.stockNoAccess))
+          ? EmptyState(icon: Icons.lock_outline, message: l10n.stockNoAccess)
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.screen),
               children: [
                 _pick(
                     const Key('stockItem'),
@@ -195,7 +219,7 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
                   onChanged: (v) => setState(() => _quantity = v),
                 ),
                 if (left != null && (_amount ?? 0) > left)
-                  Text(l10n.stockOverAvailable, style: const TextStyle(color: Color(0xFFB45309))),
+                  ErrorBanner(message: l10n.stockOverAvailable, tone: Tone.warning),
                 const SizedBox(height: 14),
                 _pick(
                     const Key('stockTargetType'),
@@ -218,9 +242,12 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
                         (v) => setState(() => _target = v)),
                   ),
                 ],
-                const SizedBox(height: 20),
-                OutdoorButton(label: l10n.opsSave, onPressed: _busy ? null : _submit),
               ],
+            ),
+      bottomNavigationBar: !_canUse(ref)
+          ? null
+          : BottomActionBar(
+              child: PrimaryButton(label: l10n.opsSave, onPressed: _busy ? null : _submit),
             ),
     );
   }

@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/list_row_card.dart';
+import '../../core/widgets/states.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
 import 'ops_forms.dart';
@@ -27,8 +34,8 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
   void _actions(Map<String, Object?> unit) {
     final l10n = AppLocalizations.of(context)!;
     final router = GoRouter.of(context);
-    showModalBottomSheet<void>(
-      context: context,
+    showAppSheet<void>(
+      context,
       builder: (sheet) => ListView(
         shrinkWrap: true,
         children: [
@@ -61,7 +68,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.read(fieldWorkProvider.notifier).sync(),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpace.screen),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             TextField(
@@ -72,18 +79,40 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
               onChanged: (v) => setState(() => _query = v),
             ),
             const SizedBox(height: 8),
-            if (units.isEmpty) Text(l10n.equipmentEmpty),
+            if (units.isEmpty) EmptyState(icon: Icons.agriculture_outlined, message: l10n.equipmentEmpty),
             for (final e in units)
-              Card(
-                child: ListTile(
-                  title: Text('${e['code']} · ${e['name']}'),
-                  subtitle: Text([
-                    _status(l10n, e['status']),
-                    if (e['engineHours'] != null) l10n.equipmentHours('${e['engineHours']}'),
-                    if (e['location'] != null) '${e['location']}',
-                  ].join(' · ')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: e['status'] == 'retired' ? null : () => _actions(e),
+              AppCard(
+                onTap: e['status'] == 'retired' ? null : () => _actions(e),
+                child: Row(
+                  children: [
+                    const IconBadge(Icons.agriculture_outlined),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${e['code']} · ${e['name']}', style: Theme.of(context).textTheme.titleMedium),
+                          Text(
+                            [
+                              if (e['engineHours'] != null) l10n.equipmentHours('${e['engineHours']}'),
+                              if (e['location'] != null) '${e['location']}',
+                            ].join(' · '),
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
+                          const SizedBox(height: 6),
+                          StatusChip(
+                            label: _status(l10n, e['status']),
+                            tone: switch (e['status']) {
+                              'under_repair' => Tone.warning,
+                              'retired' => Tone.neutral,
+                              _ => Tone.ok,
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (e['status'] != 'retired') const Icon(Icons.chevron_right),
+                  ],
                 ),
               ),
           ],

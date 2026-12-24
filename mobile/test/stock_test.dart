@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:bumi_mobile/core/widgets/buttons.dart';
+import 'package:bumi_mobile/core/widgets/status_chip.dart';
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/core/network/api_client.dart';
 import 'package:bumi_mobile/core/network/api_models.dart';
@@ -248,6 +250,15 @@ void main() {
     await tester.pump();
     expect(find.text('Urea'), findsNothing);
     expect(find.text('Salt'), findsOneWidget);
+  });
+
+  testWidgets('expired stock is a chip with words, and Save sits in the bottom bar', (tester) async {
+    await tester.pumpWidget(_app(const StockScreen(), state: FieldWorkState(stock: _stock)));
+    expect(find.widgetWithText(StatusChip, 'Expired: 10 kg'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(const StockUseScreen(), state: FieldWorkState(stock: _stock)));
+    expect(find.descendant(of: find.byType(BottomActionBar), matching: find.text('Save')), findsOneWidget);
   });
 
   testWidgets('without the inventory scope usage cannot be recorded', (tester) async {
