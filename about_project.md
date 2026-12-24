@@ -714,6 +714,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 
 - **One colour file.** `core/theme/app_colors.dart` holds every hex code, the same values as the web; `test/theme_test.dart` fails if a colour appears elsewhere.
 - **One theme.** `core/theme/app_theme.dart`: bundled Inter font, white 20 dp cards, pill buttons at least 52 dp high, rounded inputs, sheets and dialogs.
+- **Shared widgets.** Cards, status chips (colour plus word), headings, list rows, action tiles, number card, buttons with a bottom action bar, empty/error/loading states, sheets and dialogs. Screens are built only from these.
 
 ## 3. Current Half-Built / Partially Wired Status
 
