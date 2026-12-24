@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
+import type { SetupAction } from '../lib/setup'
+import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -91,7 +93,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     },
   })
   if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res))
-  return res.json() as Promise<T>
+  const text = await res.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }
 
 const post = <T,>(path: string, body?: unknown, headers?: Record<string, string>) =>
@@ -126,6 +129,36 @@ type LabelRow = { id: string; code?: string; name?: string; title?: string; stat
 export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
+  zoneAttributes: (farmId: string, zoneId: string) => request<ZoneAttribute[]>(`/farms/${farmId}/zones/${zoneId}/attributes`),
+  setup: (farmId: string, action: SetupAction, body: unknown, key: string) => ({
+    event: () => post<unknown>(`/farms/${farmId}/irrigation-events`, body, { 'Idempotency-Key': key }),
+    plan: () => post<unknown>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
+    baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
+    attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
+    location: () => post<unknown>(`/farms/${farmId}/location`, body),
+  })[action](),
+  registerDevice: (farmId: string, body: unknown) =>
+    post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),
+  rotateKey: (farmId: string, id: string) => post<{ apiKey: string }>(`/farms/${farmId}/devices/${id}/rotate-key`),
+  attachDevice: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/devices/${id}/attachments`, body),
+  retireDevice: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/devices/${id}/retire`),
+  fertBatches: (farmId: string) => request<FertBatch[]>(`/farms/${farmId}/fertilizer/batches`),
+  nutrientCredits: (farmId: string) => request<NutrientCredit[]>(`/farms/${farmId}/fertilizer/nutrient-credits`),
+  fertAvailability: (farmId: string) => request<FertAvailability[]>(`/farms/${farmId}/fertilizer/commercial/availability`),
+  fertCreateBatch: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/batches`, body),
+  fertQaLog: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/fertilizer/batches/${id}/qa-logs`, body),
+  fertDisposition: (farmId: string, id: string, body: unknown) =>
+    post<unknown>(`/farms/${farmId}/fertilizer/batches/${id}/disposition`, body),
+  fertTransfer: (farmId: string, body: unknown, key: string) =>
+    post<{ totalCost: number; estimatedNKg: number; estimatedPKg: number; estimatedKKg: number }>(
+      `/farms/${farmId}/fertilizer/internal-transfers`, body, { 'Idempotency-Key': key }),
+  fertCreateSku: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/skus`, body),
+  fertPack: (farmId: string, body: unknown) =>
+    post<{ bulkConsumed: number; lossQuantity: number; unitCostPerPack: number }>(`/farms/${farmId}/fertilizer/packing-runs`, body),
+  fertReserve: (farmId: string, body: unknown) =>
+    post<{ id: string; landedUnitCost: number | null }>(`/farms/${farmId}/fertilizer/reservations`, body),
+  fertRelease: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/fertilizer/reservations/${id}/release`),
   invStock: (farmId: string) => request<InvStock[]>(`/farms/${farmId}/inventory/stock`),
   invItems: (farmId: string) => request<InvItem[]>(`/farms/${farmId}/inventory/items`),
   invWarehouses: (farmId: string) => request<InvWarehouse[]>(`/farms/${farmId}/inventory/warehouses`),
