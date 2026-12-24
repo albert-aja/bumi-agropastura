@@ -83,9 +83,11 @@ public final class LiveRunner {
     private void pass(Instant now) {
         down = false;
         accepted = duplicates = rejected = 0;
+        int done = 0, total = feeds.size();
         for (Iterator<Feed> it = feeds.iterator(); it.hasNext(); ) {
             Feed f = it.next();
             boolean ok = true;
+            boolean history = f.next.isBefore(now.minus(Duration.ofHours(1)));   // backfill, or waking after a sleep
             while (ok && !f.next.isAfter(now)) {
                 List<SimReading> readings = f.device.tick(f.next, world);
                 f.next = f.next.plusSeconds(f.device.intervalS());
@@ -96,6 +98,10 @@ public final class LiveRunner {
             }
             if (ok) ok = flush(f, now);
             if (!ok) it.remove();
+            done++;
+            if (history && ok && !down) {
+                out.println(f.device.serial() + ": history sent (" + done + " of " + total + " devices)");
+            }
         }
         if (lost && !down && accepted + duplicates > 0) {
             lost = false;

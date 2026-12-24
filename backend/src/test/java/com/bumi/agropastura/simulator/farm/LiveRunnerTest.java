@@ -94,6 +94,13 @@ class LiveRunnerTest {
     }
 
     @Test
+    void longBackfillReportsEachDevice() {
+        runUntil(runner("A", "B"), 1, NOW);
+        assertTrue(log.toString().contains("A: history sent (1 of 2 devices)"), log.toString());
+        assertTrue(log.toString().contains("B: history sent (2 of 2 devices)"), log.toString());
+    }
+
+    @Test
     void outageKeepsThenDelivers() {
         Instant back = NOW.plus(Duration.ofHours(2));
         sink.fail = s -> clock.now.isBefore(back);

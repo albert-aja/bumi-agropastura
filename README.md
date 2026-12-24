@@ -95,6 +95,8 @@ target of farm ALPHA. It runs until Ctrl+C:
 ```powershell
 mvn -q compile exec:java "-Dexec.args=--scenario=sim/scenarios/full_farm.yaml --mode=live --backfill-days=2"
 ```
+History is sent first, about 100 readings per second on a local Docker database (2 days take around 15 minutes; a
+line is printed per device).
 `--backfill-days=0..365` (default 0) sends the past first; `--fault-rate=0..1` (default 0.05) is the daily chance per
 device of a random fault (lost connection, stuck or spiking value). Restarting reports duplicates, which is normal.
 The seed attaches the new devices 30 days before it is applied: older readings are stored but not aggregated. On a
