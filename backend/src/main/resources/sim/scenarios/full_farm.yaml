@@ -1,0 +1,51 @@
+name: full_farm
+seed: 500
+start: 2026-03-01
+days: 1
+engine: farm
+timezone: Asia/Jakarta
+devices:
+  - {serial: SIM-WS-01, key: bk_dev_sim_ws_01, type: WEATHER_STATION}
+  - {serial: SIM-SP-CORN-01, key: bk_dev_sim_sp_corn_01, type: SOIL_PROBE}
+  - {serial: SIM-RG-Z-CORN-01, key: bk_dev_sim_rg_z_corn_01, type: RAIN_GAUGE}
+  - {serial: SIM-WIND-Z-CORN-01, key: bk_dev_sim_wind_z_corn_01, type: WIND_SENSOR}
+  - {serial: SIM-SUN-Z-CORN-01, key: bk_dev_sim_sun_z_corn_01, type: SUNLIGHT_SENSOR}
+  - {serial: SIM-WS-Z-NAPIER-01, key: bk_dev_sim_ws_z_napier_01, type: WEATHER_STATION}
+  - {serial: SIM-SP-Z-NAPIER-01, key: bk_dev_sim_sp_z_napier_01, type: SOIL_PROBE}
+  - {serial: SIM-RG-Z-NAPIER-01, key: bk_dev_sim_rg_z_napier_01, type: RAIN_GAUGE}
+  - {serial: SIM-WIND-Z-NAPIER-01, key: bk_dev_sim_wind_z_napier_01, type: WIND_SENSOR}
+  - {serial: SIM-SUN-Z-NAPIER-01, key: bk_dev_sim_sun_z_napier_01, type: SUNLIGHT_SENSOR}
+  - {serial: SIM-WS-Z-CORN-02, key: bk_dev_sim_ws_z_corn_02, type: WEATHER_STATION}
+  - {serial: SIM-SP-Z-CORN-02, key: bk_dev_sim_sp_z_corn_02, type: SOIL_PROBE}
+  - {serial: SIM-RG-Z-CORN-02, key: bk_dev_sim_rg_z_corn_02, type: RAIN_GAUGE}
+  - {serial: SIM-WIND-Z-CORN-02, key: bk_dev_sim_wind_z_corn_02, type: WIND_SENSOR}
+  - {serial: SIM-SUN-Z-CORN-02, key: bk_dev_sim_sun_z_corn_02, type: SUNLIGHT_SENSOR}
+  - {serial: SIM-FM-LA-01, key: bk_dev_sim_fm_la_01, type: FLOW_METER, params: {expected_l_min: 100}}
+  - {serial: SIM-WQ-L-A, key: bk_dev_sim_wq_l_a, type: WATER_QUALITY}
+  - {serial: SIM-FM-L-B, key: bk_dev_sim_fm_l_b, type: FLOW_METER, params: {expected_l_min: 250}}
+  - {serial: SIM-WQ-L-B, key: bk_dev_sim_wq_l_b, type: WATER_QUALITY}
+  - {serial: SIM-FM-L-C, key: bk_dev_sim_fm_l_c, type: FLOW_METER, params: {expected_l_min: 80}}
+  - {serial: SIM-WQ-L-C, key: bk_dev_sim_wq_l_c, type: WATER_QUALITY}
+  - {serial: SIM-PM-P-1, key: bk_dev_sim_pm_p_1, type: PUMP_MONITOR}
+  - {serial: SIM-PM-P-2, key: bk_dev_sim_pm_p_2, type: PUMP_MONITOR}
+  - {serial: SIM-TL-WT-1, key: bk_dev_sim_tl_wt_1, type: TANK_LEVEL}
+  - {serial: SIM-WQ-WT-1, key: bk_dev_sim_wq_wt_1, type: WATER_QUALITY}
+  - {serial: SIM-TL-WT-2, key: bk_dev_sim_tl_wt_2, type: TANK_LEVEL}
+  - {serial: SIM-WQ-WT-2, key: bk_dev_sim_wq_wt_2, type: WATER_QUALITY}
+  - {serial: SIM-FUEL-FT-1, key: bk_dev_sim_fuel_ft_1, type: FUEL_TANK}
+  - {serial: SIM-CRS-CR-1, key: bk_dev_sim_crs_cr_1, type: COLD_ROOM_SENSOR}
+  - {serial: SIM-CRS-CR-2, key: bk_dev_sim_crs_cr_2, type: COLD_ROOM_SENSOR}
+  - {serial: SIM-SILO-WH-SIM, key: bk_dev_sim_silo_wh_sim, type: SILO_SENSOR}
+  - {serial: SIM-WM-P1, key: bk_dev_sim_wm_p1, type: WATER_METER}
+  - {serial: SIM-PC-P1, key: bk_dev_sim_pc_p1, type: PEN_CLIMATE}
+  - {serial: SIM-AS-P1, key: bk_dev_sim_as_p1, type: ANIMAL_SCALE}
+  - {serial: SIM-EGG-P1, key: bk_dev_sim_egg_p1, type: EGG_COUNTER}
+  - {serial: SIM-WM-Q1, key: bk_dev_sim_wm_q1, type: WATER_METER}
+  - {serial: SIM-PC-Q1, key: bk_dev_sim_pc_q1, type: PEN_CLIMATE}
+  - {serial: SIM-AS-Q1, key: bk_dev_sim_as_q1, type: ANIMAL_SCALE}
+  - {serial: SIM-EGG-Q1, key: bk_dev_sim_egg_q1, type: EGG_COUNTER}
+  - {serial: SIM-WM-P2, key: bk_dev_sim_wm_p2, type: WATER_METER}
+  - {serial: SIM-PC-P2, key: bk_dev_sim_pc_p2, type: PEN_CLIMATE}
+  - {serial: SIM-AS-P2, key: bk_dev_sim_as_p2, type: ANIMAL_SCALE}
+  - {serial: SIM-EGG-P2, key: bk_dev_sim_egg_p2, type: EGG_COUNTER}
+events: []

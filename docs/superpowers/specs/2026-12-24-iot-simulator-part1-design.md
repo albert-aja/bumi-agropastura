@@ -129,9 +129,9 @@ The 8 existing scenarios and the `fast` and `realtime` modes keep producing the 
 ### 5. Dev seed (never for production)
 
 Tanks, cold rooms, pens, a warehouse (where missing) and simulated devices with public dev keys for farm `ALPHA`.
-New devices are attached from 2026-03-01, the same date as the 3 existing ones, so any backfill inside that range
-reaches the aggregated features (builder's call). Existing tests must still pass; if the extra devices slow or break
-them, the new seed is kept out of the test database.
+New devices are attached from 30 days before the seed is applied (changed during the build: attaching them from
+2026-03-01 made aggregation write months of empty features per target). Older backfilled readings are stored but not
+aggregated. Existing tests must still pass.
 
 ### 6. Tests
 
