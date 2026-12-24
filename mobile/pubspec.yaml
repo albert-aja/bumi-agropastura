@@ -39,3 +39,7 @@ flutter:
   generate: true
   assets:
     - assets/logo.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf

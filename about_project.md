@@ -708,6 +708,13 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 
 ---
 
+### 2.39 Mobile UI Revamp (`mobile/lib/core/theme/`, `mobile/lib/core/widgets/`)
+
+The field app shares the web visual system. Design: `docs/superpowers/specs/2026-12-24-mobile-ui-revamp-design.md`.
+
+- **One colour file.** `core/theme/app_colors.dart` holds every hex code, the same values as the web; `test/theme_test.dart` fails if a colour appears elsewhere.
+- **One theme.** `core/theme/app_theme.dart`: bundled Inter font, white 20 dp cards, pill buttons at least 52 dp high, rounded inputs, sheets and dialogs.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
