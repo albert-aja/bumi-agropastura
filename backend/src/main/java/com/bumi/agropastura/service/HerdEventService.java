@@ -2,6 +2,7 @@ package com.bumi.agropastura.service;
 
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -20,12 +21,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class HerdEventService {
 
-    private static final String HEAD_COUNT = "g.initial_head + coalesce((select sum(case"
-            + " when e.event_type = 'birth' then e.head"
-            + " when e.event_type = 'mortality' or e.product = 'live_animal' then -e.head end)"
+    /** Opening head plus every ledger event; the SQL function (022) is the only definition of the sign. */
+    private static final String HEAD_COUNT = "g.initial_head + coalesce((select sum(livestock_head_delta(e))"
             + " from livestock_events e where e.group_id = g.id), 0)";
 
     private final JdbcTemplate jdbc;
+
+    @Value("${bumi.livestock.aquaculture-enabled:false}")
+    private boolean aquacultureEnabled;
 
     public List<PenDto> pens(UUID farmId) {
         return jdbc.query("select * from livestock_pens where farm_id = ? order by code",
@@ -42,6 +45,9 @@ public class HerdEventService {
     }
 
     public UUID createGroup(UUID farmId, GroupRequest r) {
+        if (r.species().equals("fish") && !aquacultureEnabled) {
+            throw new AccessDeniedException("aquaculture is not enabled");
+        }
         requirePen(farmId, r.penId());
         UUID id = UUID.randomUUID();
         jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head)"
@@ -81,21 +87,18 @@ public class HerdEventService {
         validate(r);
 
         if (r.type().equals("output")) {
-            requireNotQuarantined(groupId, at);
-            requireNoWithdrawal(groupId, at);
+            requireNotQuarantined(groupId, at, at);
+            requireNoWithdrawal(groupId, at, at);
+        }
+        if (r.type().equals("mortality") || "live_animal".equals(r.product())) {
+            requireCanRemove(groupId, r.head(), at);
         }
         UUID toPen = null;
         if (r.type().equals("movement")) {
             boolean toQuarantine = requirePen(farmId, r.toPenId());
-            if (!toQuarantine) requireNotQuarantined(groupId, at);
+            if (!toQuarantine) requireNotQuarantined(groupId, at, at);
             toPen = r.toPenId();
         }
-        if (r.type().equals("mortality") || "live_animal".equals(r.product())) {
-            Long head = jdbc.queryForObject("select " + HEAD_COUNT + " from animal_groups g where g.id = ?",
-                    Long.class, groupId);
-            if (head == null || r.head() > head) throw new ConflictException("only " + head + " head in this group");
-        }
-
         jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item,"
                         + " product, from_pen_id, to_pen_id, withdrawal_days, note, observed_at, recorded_by)"
                         + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -120,6 +123,45 @@ public class HerdEventService {
                 + " where group_id = ? and released_at is null", WorkOrderService.deviceTime(r.at()), user, groupId);
     }
 
+    /**
+     * Call after writing a head change, inside the same transaction and with the group locked.
+     * The count may not be negative on any day, nor below the number of registered active animals.
+     */
+    public void checkBalance(UUID groupId) {
+        Long lowest = jdbc.queryForObject("select g.initial_head + least(0, coalesce((select min(running) from"
+                + " (select sum(sum(livestock_head_delta(e))) over (order by livestock_day(e.farm_id, e.observed_at)) as running"
+                + " from livestock_events e where e.group_id = g.id group by livestock_day(e.farm_id, e.observed_at)) t), 0))"
+                + " from animal_groups g where g.id = ?", Long.class, groupId);
+        if (lowest < 0) throw new ConflictException("head count would become negative");
+        Long registered = jdbc.queryForObject(
+                "select count(*) from lvs_animals where group_id = ? and status = 'active'", Long.class, groupId);
+        if (headCount(groupId) < registered) {
+            throw new ConflictException("head count would drop below the registered animals; name the animal");
+        }
+    }
+
+    /** Checked before writing: {@code head} must be there on that day and on every later day. */
+    private void requireCanRemove(UUID groupId, int head, Timestamp at) {
+        Long lowest = jdbc.queryForObject("select min(balance) from (select g.initial_head + coalesce(sum("
+                        + "livestock_head_delta(e)) filter (where livestock_day(e.farm_id, e.observed_at) <= d.day), 0) as balance"
+                        + " from (select livestock_day((select farm_id from animal_groups where id = ?), ?) as day union select livestock_day(farm_id, observed_at)"
+                        + " from livestock_events where group_id = ? and observed_at > ?) d"
+                        + " cross join animal_groups g left join livestock_events e on e.group_id = g.id"
+                        + " where g.id = ? group by d.day, g.initial_head) t",
+                Long.class, groupId, at, groupId, at, groupId);
+        if (head > lowest) throw new ConflictException("only " + lowest + " head in this group");
+        Long registered = jdbc.queryForObject(
+                "select count(*) from lvs_animals where group_id = ? and status = 'active'", Long.class, groupId);
+        if (headCount(groupId) - head < registered) {
+            throw new ConflictException("head count would drop below the registered animals; name the animal");
+        }
+    }
+
+    public int headCount(UUID groupId) {
+        return jdbc.queryForObject("select " + HEAD_COUNT + " from animal_groups g where g.id = ?",
+                Integer.class, groupId);
+    }
+
     static void validate(LivestockEventRequest r) {
         String missing = switch (r.type()) {
             case "feeding" -> r.quantity() == null || r.uom() == null || r.item() == null ? "item, quantity, uom" : null;
@@ -141,7 +183,7 @@ public class HerdEventService {
     }
 
     /** Returns the group's current pen; the row lock serializes events of one group. */
-    private UUID lockGroup(UUID farmId, UUID groupId) {
+    public UUID lockGroup(UUID farmId, UUID groupId) {
         return jdbc.query("select pen_id from animal_groups where id = ? and farm_id = ? for update",
                         (rs, i) -> rs.getObject("pen_id", UUID.class), groupId, farmId)
                 .stream().findFirst()
@@ -156,18 +198,19 @@ public class HerdEventService {
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
     }
 
-    private void requireNotQuarantined(UUID groupId, Timestamp at) {
+    /** Refused when a hold overlaps {@code from}..{@code to}; pass the same instant twice for one moment. */
+    public void requireNotQuarantined(UUID groupId, Timestamp from, Timestamp to) {
         List<String> reason = jdbc.queryForList("select reason from quarantine_holds where group_id = ?"
                         + " and starts_at <= ? and (released_at is null or released_at > ?)",
-                String.class, groupId, at, at);
+                String.class, groupId, to, from);
         if (!reason.isEmpty()) throw new ConflictException("group is under quarantine: " + reason.get(0));
     }
 
-    private void requireNoWithdrawal(UUID groupId, Timestamp at) {
+    public void requireNoWithdrawal(UUID groupId, Timestamp from, Timestamp to) {
         List<String> item = jdbc.queryForList("select item from livestock_events where group_id = ?"
                         + " and withdrawal_days > 0 and observed_at <= ?"
                         + " and observed_at + make_interval(days => withdrawal_days) > ?",
-                String.class, groupId, at, at);
+                String.class, groupId, to, from);
         if (!item.isEmpty()) throw new ConflictException("withdrawal period after treatment: " + item.get(0));
     }
 }

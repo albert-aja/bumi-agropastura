@@ -17,17 +17,6 @@ public final class LivestockDtos {
     private LivestockDtos() {
     }
 
-    public record GroupRequest(
-            @NotBlank @Size(max = 40) String code,
-            @NotBlank @Size(max = 120) String name,
-            @NotBlank String species,
-            @NotBlank String purpose) {
-    }
-
-    public record GroupDto(UUID id, String code, String name, String species, String purpose,
-                           int headCount, int registered) {
-    }
-
     /** Identifies a head that is already counted in the group. It does not change the head count. */
     public record AnimalRequest(
             @NotNull UUID groupId,
@@ -44,7 +33,7 @@ public final class LivestockDtos {
     }
 
     /**
-     * Head change: opening, purchase, sale, death, cull or adjustment. {@code heads} is positive except
+     * Head change: purchase, sale, death, cull or adjustment. {@code heads} is positive except
      * for an adjustment, where it is signed. With {@code animalId} the animal leaves the registry.
      */
     public record HeadEventRequest(

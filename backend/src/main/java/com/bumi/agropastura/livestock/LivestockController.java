@@ -20,6 +20,7 @@ import java.util.UUID;
 
 /**
  * Livestock (H2 / D3). Reads need field-operator access; writes need the livestock scope. Daily field
+ * Herds themselves are created and listed through {@code /animal-groups}. Daily field
  * work is field operator; registry, plans, sales, culls and corrections are supervisor.
  */
 @RestController
@@ -28,7 +29,7 @@ import java.util.UUID;
 public class LivestockController {
 
     private static final String LIVESTOCK = "livestock";
-    private static final Set<String> SUPERVISOR_EVENTS = Set.of("opening", "purchase", "sale", "cull", "adjustment");
+    private static final Set<String> SUPERVISOR_EVENTS = Set.of("purchase", "sale", "cull", "adjustment");
 
     private final FarmAccessGuard guard;
     private final FarmMapper farms;
@@ -57,19 +58,6 @@ public class LivestockController {
     }
 
     // ------------------------------------------------------------------ registry
-
-    @PostMapping("/farms/{farmId}/livestock/groups")
-    @ResponseStatus(HttpStatus.CREATED)
-    public IdDto createGroup(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody GroupRequest r) {
-        Caller c = writer(auth, farmId, Role.SUPERVISOR);
-        return new IdDto(livestock.createGroup(farmId, c.organizationId(), c.user(), r));
-    }
-
-    @GetMapping("/farms/{farmId}/livestock/groups")
-    public List<GroupDto> groups(Authentication auth, @PathVariable UUID farmId) {
-        reader(auth, farmId);
-        return livestock.groups(farmId);
-    }
 
     @PostMapping("/farms/{farmId}/livestock/animals")
     @ResponseStatus(HttpStatus.CREATED)

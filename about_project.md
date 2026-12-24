@@ -579,21 +579,25 @@ First slice of the H2 domain set. Covers the generic stock of feed, seed, crop p
 - **Not done:** procurement intake / goods receipt note (GRN), costing and valuation, automatic consumption from work orders (only the reference fields exist), checking reference ids, web and mobile screens, cycle counting, and linking to fertilizer stock.
 - **Plan / context:** `about_project.md` section 4 (H2 to H6 roadmap). D6 is the root dependency for D3, D5, D8 and D9.
 
-### 2.30 H2 / D3 Livestock Intelligence (`013_livestock.sql`, `backend/.../livestock/`)
-Herds and flocks, individual animals, head counts, weighing, feeding, breeding and grazing. Backend and database only.
-- **Groups (`lvs_groups`):** herd, flock or pond with code, name, species and purpose. Immutable once created.
-- **Animal registry (`lvs_animals`):** ear tag (unique per farm), optional RFID (unique per organization), sex, birth date, dam and sire for lineage. Only the current group and status (`active`, `sold`, `dead`, `culled`) can change. Registering identifies a head that is already counted; it never changes the head count.
-- **Head count ledger (`lvs_head_ledger`):** append-only signed rows (`opening`, `birth`, `purchase`, `transfer_in`, `transfer_out`, `sale`, `death`, `cull`, `adjustment` with a reason). Head count is the sum. It can never be negative on any date (backdated entries are checked too) and never lower than the number of registered active animals; to remove a registered animal the event must name it.
-- **Movements:** heads or one named animal move between groups of the same species as a paired `transfer_out`/`transfer_in`.
-- **Breeding and calving:** matings (natural or AI) store an expected due date from species gestation (cattle 283, buffalo 310, goat 150, sheep 147, pig 114, horse 340, rabbit 31 days; none for poultry and fish). A birth adds the live born to the dam's group and registers tagged offspring with dam and sire.
-- **Weighing, ADG and FCR:** group sample or single-animal weighings. Performance compares the first and last group weighing days: average daily gain (kg per head per day) and feed conversion ratio = feed kg / (gain per head x mean head count of those two days). FCR is an estimate and is empty without feed or gain.
-- **Rations and feeding:** ration plans give kg per head per day per feed item (latest `valid_from` wins) and show the group's daily need. A feeding log draws the same quantity from D6 inventory (FEFO) in one transaction, so no log exists without the stock movement. Feed items must use a mass unit; kg is stored for FCR.
-- **Grazing rotation:** enter and exit a paddock (`blocks`); a group is in at most one paddock at a time.
-- **Aquaculture:** species `fish` and `shrimp` are refused unless `bumi.livestock.aquaculture-enabled=true` (default off).
+### 2.30 H2 / D3 Livestock Intelligence (`022_livestock.sql`, `backend/.../livestock/`)
+Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breeding and grazing. Backend and database only.
+- **One herd registry and one ledger:** herds are the `animal_groups` of §2.26, created and listed through `/animal-groups`. Every head change, weighing and feeding is a `livestock_events` row, so the mobile app and the livestock API see the same head count.
+- **Head count:** `initial_head` plus every event. The sign of each event is defined once, in the SQL function `livestock_head_delta`. New event types: `purchase`, `sale`, `cull`, `adjustment` (signed, needs a reason), `transfer_in`, `transfer_out`. A death is stored as `mortality`.
+- **Head count rules (both APIs):** never negative on any day, and never below the number of registered active animals. So on a fully tagged herd the mobile app's anonymous death report is refused with `409` until the animal is named; mobile cannot name an animal yet.
+- **Quarantine and withdrawal:** sales are refused under a quarantine hold or a treatment withdrawal period. Moving heads out of such a herd is refused too, so a lock cannot be avoided by moving animals to a clean herd. Culling is refused during a withdrawal period but allowed under quarantine (disease control). A backdated event is refused if a lock overlaps any part of that day.
+- **Dates:** the day of an event is the farm's calendar day (`farms.timezone`), for both APIs.
+- **Animal registry (`lvs_animals`):** ear tag (unique per farm), optional RFID (unique per organization), sex, birth date, dam and sire. Only the current herd and status (`active`, `sold`, `dead`, `culled`) can change. Registering identifies a head already counted.
+- **Movements:** heads or one named animal move between herds of the same species as a paired `transfer_out` / `transfer_in`. This differs from the mobile `movement` event, which moves a whole herd to another pen.
+- **Breeding and calving:** matings (natural or AI) store an expected due date from species gestation (cattle 283, buffalo 310, goat 150, sheep 147, pig 114 days). A birth adds the live born to the dam's herd and registers tagged offspring with lineage.
+- **Weighing, ADG and FCR:** stored as average kg per head, like the mobile weighing form, so both sources count. Mobile weighings carry no sample size: on a day that has sized samples only those are used. ADG compares the first and last weighing days; FCR = feed kg / (gain per head x mean head count of those days), and is an estimate.
+- **Rations and feeding:** ration plans give kg per head per day per feed item and the herd's daily need. A feeding through this API also draws the quantity from D6 inventory (FEFO) in the same transaction and needs a mass unit. Mobile feedings in kg count toward FCR but do not draw stock. The same feed logged in both places counts twice; record it once.
+- **Grazing rotation:** enter and exit a paddock (`blocks`), one at a time per herd. Pens (§2.26) are housing.
+- **Aquaculture:** `fish` herds are refused unless `bumi.livestock.aquaculture-enabled=true` (default off), on both APIs.
 - **Safety of retries:** head events, movements, births, weighings and feedings accept an `Idempotency-Key` header.
-- **API (`/api/v1/farms/{farmId}/livestock`):** `groups`, `animals`, `head-events`, `movements`, `matings`, `births`, `weighings`, `rations`, `feedings`, `grazing` (and `grazing/{id}/exit`), `groups/{groupId}/ration`, `groups/{groupId}/performance`. Reads need `field_operator`. Writes need the `livestock` scope and module; feeding also needs the `inventory` module. Registry, rations, matings and opening/purchase/sale/cull/adjustment events need `supervisor`.
-- **Tests:** `LivestockMathTest` (pure) and `LivestockApiTest` (DB-backed, env-gated).
-- **Not done:** web and mobile screens, health/vet records and withdrawal or quarantine locks (D8), milk/egg/wool output lots (D4), grazing capacity or rest-period rules, RFID reader integration, correcting a wrong registry entry, and using species parameter profiles instead of the built-in gestation table.
+- **API (`/api/v1/farms/{farmId}/livestock`):** `animals`, `head-events`, `movements`, `matings`, `births`, `weighings`, `rations`, `feedings`, `grazing` (and `grazing/{id}/exit`), `groups/{groupId}/ration`, `groups/{groupId}/performance`. Reads need `field_operator`; writes need the `livestock` scope and module; feeding also needs `inventory`. Registry, rations, matings and purchase/sale/cull/adjustment need `supervisor`.
+- **Tests:** `LivestockMathTest` (pure) and `LivestockApiTest` (DB-backed), including shared head count between both APIs and the quarantine and withdrawal locks.
+- **Changed from the first D3 design:** species are those of §2.26 (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that ran the old `013` migration must be rebuilt.
+- **Not done:** web and mobile screens for these features, animal picking in the mobile app, herd purpose (meat, dairy, ...), vet records (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
 
 ---
 
@@ -678,7 +682,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 
 ### Agricultural Enterprise Horizons (H2 – H6 Dependency Order)
 *Supersedes legacy M8 built-in double-entry GL: Bumi is an agriculture-first operational platform, NOT a generic ERP or statutory accounting ledger.*
-- [ ] **Unify the two herd registries (do this before more livestock work):** `animal_groups` / `livestock_events` / `quarantine_holds` (`019`, used by mobile, §2.26) and `lvs_*` (`013`, §2.30) both keep a herd list and a head count. Pick one as the source of truth so counts cannot disagree and quarantine or withdrawal locks cannot be bypassed.
+- [ ] **Mobile animal picking:** let field crews name a tagged animal on a death or sale report, so fully tagged herds are not refused.
 - [ ] **H2 — D2 Universal Crop, Plantation, Garden & Hydroponics:** Annual row crops, perennial plantation age/maturity cohorts, vegetable/fruit/herb gardens, nursery/seedbeds, protected greenhouse/polyhouse & hydroponic/aeroponic/substrate cycles, phenology/growth logs, and replanting plans.
 - [ ] **H2 — D5 Field & Farm Operations Intelligence:** Work orders, schedules, crews/contractors, attendance & piece-rate earnings export (no statutory payroll filing), machinery/fleet usage, fuel, maintenance & downtime.
 - [ ] **H2 — D8 Health, Quality & Biosecurity Intelligence:** Crop IPM scouting, livestock vet/treatment logs linked to D6 lots, Pre-Harvest Interval (PHI) & vet withdrawal-period locks, quarantine movement locks, GAP/HACCP audit evidence (**advisory alerts only — never definitive vet/agronomic diagnoses**).

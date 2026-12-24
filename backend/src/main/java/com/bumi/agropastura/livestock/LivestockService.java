@@ -4,9 +4,9 @@ import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.inventory.InventoryDtos.IssueRequest;
 import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.livestock.LivestockDtos.*;
+import com.bumi.agropastura.service.HerdEventService;
 import com.bumi.agropastura.service.IdempotencyService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -17,7 +17,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,29 +27,25 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Herds, animals, head count ledger, weighing, feeding, breeding and grazing.
- * Rules: head count is the sum of the ledger and may never be negative on any date, and it may never
- * be lower than the number of registered active animals in the group. Every change locks the group row.
+ * Animals, head changes, weighing, feeding, breeding and grazing on the herds of {@code animal_groups}.
+ * Every herd fact is a {@code livestock_events} row, the same ledger the mobile app writes, so head count,
+ * quarantine and withdrawal rules are shared ({@link HerdEventService}). Every change locks the group row.
  */
 @Service
 @RequiredArgsConstructor
 public class LivestockService {
 
-    private static final Set<String> SPECIES = Set.of("cattle", "buffalo", "goat", "sheep", "pig", "horse",
-            "rabbit", "chicken", "duck", "quail", "fish", "shrimp", "other");
-    private static final Set<String> AQUATIC = Set.of("fish", "shrimp");
-    private static final Set<String> PURPOSES = Set.of("meat", "dairy", "eggs", "wool", "breeding", "draft", "other");
     private static final Set<String> SEXES = Set.of("female", "male", "unknown");
     /** Events a caller may post directly; births and transfers have their own calls. */
-    static final Set<String> HEAD_EVENTS = Set.of("opening", "purchase", "sale", "death", "cull", "adjustment");
+    static final Set<String> HEAD_EVENTS = Set.of("purchase", "sale", "death", "cull", "adjustment");
     private static final Map<String, String> ANIMAL_STATUS = Map.of("sale", "sold", "death", "dead", "cull", "culled");
+    /** API name to ledger name; the ledger already calls a death "mortality". */
+    private static final Map<String, String> LEDGER_TYPE = Map.of("death", "mortality");
 
     private final JdbcTemplate jdbc;
     private final InventoryService inventory;
     private final IdempotencyService idempotency;
-
-    @Value("${bumi.livestock.aquaculture-enabled:false}")
-    private boolean aquacultureEnabled;
+    private final HerdEventService herds;
 
     private record Group(UUID id, String species) {
     }
@@ -55,36 +53,12 @@ public class LivestockService {
     private record Animal(UUID id, UUID groupId, String sex, String status) {
     }
 
-    // ------------------------------------------------------------------ groups and animals
-
-    @Transactional
-    public UUID createGroup(UUID farmId, UUID orgId, UUID user, GroupRequest r) {
-        requireOneOf(SPECIES, r.species(), "species");
-        requireOneOf(PURPOSES, r.purpose(), "purpose");
-        if (AQUATIC.contains(r.species()) && !aquacultureEnabled) {
-            throw new AccessDeniedException("aquaculture is not enabled");
-        }
-        return jdbc.queryForObject(
-                "insert into lvs_groups (organization_id, farm_id, code, name, species, purpose, created_by)"
-                        + " values (?,?,?,?,?,?,?) returning id",
-                UUID.class, orgId, farmId, r.code().trim(), r.name().trim(), r.species(), r.purpose(), user);
-    }
-
-    public List<GroupDto> groups(UUID farmId) {
-        return jdbc.query(
-                "select g.id, g.code, g.name, g.species, g.purpose,"
-                        + " (select coalesce(sum(quantity), 0) from lvs_head_ledger l where l.group_id = g.id) heads,"
-                        + " (select count(*) from lvs_animals a where a.group_id = g.id and a.status = 'active') tagged"
-                        + " from lvs_groups g where g.farm_id = ? order by g.code",
-                (rs, n) -> new GroupDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
-                        rs.getString("species"), rs.getString("purpose"), rs.getInt("heads"), rs.getInt("tagged")),
-                farmId);
-    }
+    // ------------------------------------------------------------------ animals
 
     @Transactional
     public UUID registerAnimal(UUID farmId, UUID orgId, UUID user, AnimalRequest r) {
         Group group = lockGroup(farmId, r.groupId());
-        if (registered(group.id()) >= headCount(group.id())) {
+        if (registered(group.id()) >= herds.headCount(group.id())) {
             throw conflict("every head in this group is already registered; record the head first");
         }
         requireParent(farmId, r.damId(), "female");
@@ -118,7 +92,7 @@ public class LivestockService {
             if (adjustment && (r.reason() == null || r.reason().isBlank())) {
                 throw bad("an adjustment needs a reason");
             }
-            requireNotFuture(r.eventDate());
+            requireNotFuture(farmId, r.eventDate());
             Group group = lockGroup(farmId, r.groupId());
             if (r.animalId() != null) {
                 if (!ANIMAL_STATUS.containsKey(r.eventType()) || r.heads() != 1) {
@@ -131,10 +105,16 @@ public class LivestockService {
                 jdbc.update("update lvs_animals set status = ? where id = ?",
                         ANIMAL_STATUS.get(r.eventType()), a.id());
             }
-            boolean removal = ANIMAL_STATUS.containsKey(r.eventType());
-            UUID id = insertHead(farmId, group.id(), r.animalId(), r.eventType(),
-                    removal ? -r.heads() : r.heads(), r.eventDate(), r.reason(), null, user);
-            checkBalance(group.id());
+            if ("sale".equals(r.eventType())) {
+                requireFreeToLeave(farmId, group.id(), r.eventDate());
+            } else if ("cull".equals(r.eventType())) {
+                // culling under quarantine is disease control; a treated animal must not be culled into food
+                Window day = window(farmId, r.eventDate());
+                herds.requireNoWithdrawal(group.id(), day.from(), day.to());
+            }
+            UUID id = insertEvent(farmId, group.id(), LEDGER_TYPE.getOrDefault(r.eventType(), r.eventType()),
+                    r.heads(), r.animalId(), null, r.reason(), r.eventDate(), user);
+            herds.checkBalance(group.id());
             return new IdDto(id);
         });
     }
@@ -145,7 +125,7 @@ public class LivestockService {
             if (r.fromGroupId().equals(r.toGroupId())) {
                 throw bad("from and to group must differ");
             }
-            requireNotFuture(r.eventDate());
+            requireNotFuture(farmId, r.eventDate());
             // lock in id order so two opposite moves cannot deadlock
             boolean fromFirst = r.fromGroupId().compareTo(r.toGroupId()) < 0;
             Group first = lockGroup(farmId, fromFirst ? r.fromGroupId() : r.toGroupId());
@@ -153,6 +133,8 @@ public class LivestockService {
             if (!first.species().equals(second.species())) {
                 throw conflict("cannot move animals between species");
             }
+            // moving heads out must not launder a quarantine or a withdrawal period
+            requireFreeToLeave(farmId, r.fromGroupId(), r.eventDate());
             if (r.animalId() != null) {
                 if (r.heads() != 1) {
                     throw bad("one animal is one head");
@@ -164,12 +146,12 @@ public class LivestockService {
                 jdbc.update("update lvs_animals set group_id = ? where id = ?", r.toGroupId(), a.id());
             }
             UUID movement = UUID.randomUUID();
-            insertHead(farmId, r.fromGroupId(), r.animalId(), "transfer_out", -r.heads(), r.eventDate(),
-                    null, movement, user);
-            insertHead(farmId, r.toGroupId(), r.animalId(), "transfer_in", r.heads(), r.eventDate(),
-                    null, movement, user);
-            checkBalance(r.fromGroupId());
-            checkBalance(r.toGroupId());
+            insertEvent(farmId, r.fromGroupId(), "transfer_out", r.heads(), r.animalId(), movement, null,
+                    r.eventDate(), user);
+            insertEvent(farmId, r.toGroupId(), "transfer_in", r.heads(), r.animalId(), movement, null,
+                    r.eventDate(), user);
+            herds.checkBalance(r.fromGroupId());
+            herds.checkBalance(r.toGroupId());
             return new IdDto(movement);
         });
     }
@@ -179,7 +161,7 @@ public class LivestockService {
     @Transactional
     public UUID mate(UUID farmId, UUID user, MatingRequest r) {
         requireOneOf(Set.of("natural", "ai"), r.method(), "method");
-        requireNotFuture(r.bredOn());
+        requireNotFuture(farmId, r.bredOn());
         Animal dam = activeAnimal(farmId, r.damId());
         requireParent(farmId, r.damId(), "female");
         requireParent(farmId, r.sireId(), "male");
@@ -205,7 +187,7 @@ public class LivestockService {
     @Transactional
     public IdDto birth(UUID farmId, UUID orgId, UUID user, BirthRequest r, String key) {
         return once(farmId, user, "livestock/births", key, r, () -> {
-            requireNotFuture(r.bornOn());
+            requireNotFuture(farmId, r.bornOn());
             List<Offspring> offspring = r.offspring() == null ? List.of() : r.offspring();
             if (offspring.size() > r.liveBorn()) {
                 throw bad("more tagged offspring than live born");
@@ -213,8 +195,8 @@ public class LivestockService {
             Group group = lockGroup(farmId, activeAnimal(farmId, r.damId()).groupId());
             requireParent(farmId, r.damId(), "female");
             requireParent(farmId, r.sireId(), "male");
-            UUID event = insertHead(farmId, group.id(), null, "birth", r.liveBorn(), r.bornOn(), null,
-                    r.damId(), user);
+            UUID event = insertEvent(farmId, group.id(), "birth", r.liveBorn(), null, r.damId(), null,
+                    r.bornOn(), user);
             for (Offspring o : offspring) {
                 insertAnimal(farmId, orgId, user, group.id(), o.tag(), o.rfid(), o.sex(), r.bornOn(),
                         r.damId(), r.sireId());
@@ -228,20 +210,22 @@ public class LivestockService {
     @Transactional
     public IdDto weigh(UUID farmId, UUID user, WeighingRequest r, String key) {
         return once(farmId, user, "livestock/weighings", key, r, () -> {
-            requireNotFuture(r.weighedOn());
+            requireNotFuture(farmId, r.weighedOn());
             Group group = lockGroup(farmId, r.groupId());
             if (r.animalId() != null) {
                 if (r.headCount() != 1 || !activeAnimal(farmId, r.animalId()).groupId().equals(group.id())) {
                     throw bad("an animal weighing is one head of this group");
                 }
-            } else if (r.headCount() > headCount(group.id())) {
+            } else if (r.headCount() > herds.headCount(group.id())) {
                 throw conflict("more heads weighed than the group holds");
             }
+            // the ledger stores the average per head, as the mobile weighing form does
+            BigDecimal average = r.totalWeightKg().divide(BigDecimal.valueOf(r.headCount()), 3, RoundingMode.HALF_UP);
             return new IdDto(jdbc.queryForObject(
-                    "insert into lvs_weighings (farm_id, group_id, animal_id, weighed_on, head_count,"
-                            + " total_weight_kg, recorded_by) values (?,?,?,?,?,?,?) returning id",
-                    UUID.class, farmId, group.id(), r.animalId(), r.weighedOn(), r.headCount(),
-                    r.totalWeightKg(), user));
+                    "insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom,"
+                            + " animal_id, observed_at, recorded_by)"
+                            + " values (gen_random_uuid(),?,?,'weighing',?,?,'kg',?,?,?) returning id",
+                    UUID.class, farmId, group.id(), r.headCount(), average, r.animalId(), at(farmId, r.weighedOn()), user));
         });
     }
 
@@ -258,7 +242,7 @@ public class LivestockService {
     /** The plan in force today, one line per feed item. */
     public List<RationDto> ration(UUID farmId, UUID groupId) {
         requireGroup(farmId, groupId);
-        BigDecimal heads = BigDecimal.valueOf(headCount(groupId));
+        BigDecimal heads = BigDecimal.valueOf(herds.headCount(groupId));
         return jdbc.query(
                 "select distinct on (p.item_id) p.item_id, i.code, p.kg_per_head_day, p.valid_from"
                         + " from lvs_ration_plans p join inv_items i on i.id = p.item_id"
@@ -268,16 +252,16 @@ public class LivestockService {
                     BigDecimal perHead = rs.getBigDecimal("kg_per_head_day");
                     return new RationDto(rs.getObject("item_id", UUID.class), rs.getString("code"), perHead,
                             rs.getObject("valid_from", LocalDate.class), perHead.multiply(heads));
-                }, farmId, groupId, LocalDate.now());
+                }, farmId, groupId, LocalDate.now(zone(farmId)));
     }
 
     /** Logs the feed and draws the same quantity from inventory, both or neither. */
     @Transactional
     public IdDto feed(UUID farmId, UUID orgId, UUID user, FeedingRequest r, String key) {
         return once(farmId, user, "livestock/feedings", key, r, () -> {
-            requireNotFuture(r.fedOn());
+            requireNotFuture(farmId, r.fedOn());
             Group group = lockGroup(farmId, r.groupId());
-            int heads = headCount(group.id());
+            int heads = herds.headCount(group.id());
             if (heads <= 0) {
                 throw conflict("group has no animals to feed");
             }
@@ -285,9 +269,10 @@ public class LivestockService {
             inventory.issue(farmId, orgId, user,
                     new IssueRequest(r.itemId(), r.quantity(), "herd", group.id(), null));
             return new IdDto(jdbc.queryForObject(
-                    "insert into lvs_feeding_logs (farm_id, group_id, item_id, fed_on, quantity, quantity_kg,"
-                            + " head_count, recorded_by) values (?,?,?,?,?,?,?,?) returning id",
-                    UUID.class, farmId, group.id(), r.itemId(), r.fedOn(), r.quantity(), kg, heads, user));
+                    "insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item,"
+                            + " item_id, observed_at, recorded_by) values (gen_random_uuid(),?,?,'feeding',?,?,'kg',"
+                            + " (select name from inv_items where id = ?),?,?,?) returning id",
+                    UUID.class, farmId, group.id(), heads, kg, r.itemId(), r.itemId(), at(farmId, r.fedOn()), user));
         });
     }
 
@@ -300,9 +285,10 @@ public class LivestockService {
         record Day(LocalDate on, BigDecimal avgKg) {
         }
         List<Day> days = jdbc.query(
-                "select weighed_on, sum(total_weight_kg) / sum(head_count) avg_kg from lvs_weighings"
-                        + " where farm_id = ? and group_id = ? and animal_id is null"
-                        + " group by weighed_on order by weighed_on",
+                "select livestock_day(farm_id, observed_at) weighed_on,"
+                        + " coalesce(sum(quantity * head) / sum(head), avg(quantity)) avg_kg from livestock_events"
+                        + " where farm_id = ? and group_id = ? and event_type = 'weighing' and animal_id is null"
+                        + " and uom = 'kg' group by 1 order by 1",
                 (rs, n) -> new Day(rs.getObject("weighed_on", LocalDate.class),
                         rs.getBigDecimal("avg_kg").setScale(3, RoundingMode.HALF_UP)),
                 farmId, groupId);
@@ -313,8 +299,9 @@ public class LivestockService {
         Day first = days.get(0);
         Day last = days.get(days.size() - 1);
         BigDecimal feedKg = jdbc.queryForObject(
-                "select coalesce(sum(quantity_kg), 0) from lvs_feeding_logs"
-                        + " where farm_id = ? and group_id = ? and fed_on > ? and fed_on <= ?",
+                "select coalesce(sum(quantity), 0) from livestock_events where farm_id = ? and group_id = ?"
+                        + " and event_type = 'feeding' and uom = 'kg'"
+                        + " and livestock_day(farm_id, observed_at) > ? and livestock_day(farm_id, observed_at) <= ?",
                 BigDecimal.class, farmId, groupId, first.on(), last.on());
         BigDecimal meanHeads = BigDecimal.valueOf(headCountOn(groupId, first.on()) + headCountOn(groupId, last.on()))
                 .divide(BigDecimal.valueOf(2));
@@ -328,7 +315,7 @@ public class LivestockService {
 
     @Transactional
     public UUID enterPaddock(UUID farmId, UUID user, GrazingRequest r) {
-        requireNotFuture(r.enteredOn());
+        requireNotFuture(farmId, r.enteredOn());
         Group group = lockGroup(farmId, r.groupId());
         if (count("select count(*) from blocks where id = ? and farm_id = ?", r.blockId(), farmId) == 0) {
             throw new AccessDeniedException("access denied");
@@ -344,7 +331,7 @@ public class LivestockService {
 
     @Transactional
     public GrazingDto exitPaddock(UUID farmId, UUID id, GrazingExitRequest r) {
-        requireNotFuture(r.exitedOn());
+        requireNotFuture(farmId, r.exitedOn());
         List<GrazingDto> rows = jdbc.query(
                 "select id, group_id, block_id, entered_on, exited_on from lvs_grazing"
                         + " where id = ? and farm_id = ? for update",
@@ -384,17 +371,13 @@ public class LivestockService {
     }
 
     private Group lockGroup(UUID farmId, UUID groupId) {
-        List<Group> rows = jdbc.query(
-                "select id, species from lvs_groups where id = ? and farm_id = ? for update",
-                (rs, n) -> new Group(rs.getObject("id", UUID.class), rs.getString("species")), groupId, farmId);
-        if (rows.isEmpty()) {
-            throw new AccessDeniedException("access denied");
-        }
-        return rows.get(0);
+        herds.lockGroup(farmId, groupId);
+        return new Group(groupId, jdbc.queryForObject("select species from animal_groups where id = ?",
+                String.class, groupId));
     }
 
     private void requireGroup(UUID farmId, UUID groupId) {
-        if (count("select count(*) from lvs_groups where id = ? and farm_id = ?", groupId, farmId) == 0) {
+        if (count("select count(*) from animal_groups where id = ? and farm_id = ?", groupId, farmId) == 0) {
             throw new AccessDeniedException("access denied");
         }
     }
@@ -439,35 +422,50 @@ public class LivestockService {
                 rfid == null || rfid.isBlank() ? null : rfid.trim(), sex, birthDate, damId, sireId, user);
     }
 
-    private UUID insertHead(UUID farmId, UUID groupId, UUID animalId, String type, int quantity,
-                            LocalDate date, String reason, UUID reference, UUID user) {
+    private UUID insertEvent(UUID farmId, UUID groupId, String type, int head, UUID animalId, UUID reference,
+                             String note, LocalDate date, UUID user) {
         return jdbc.queryForObject(
-                "insert into lvs_head_ledger (farm_id, group_id, animal_id, event_type, quantity, event_date,"
-                        + " reason, reference_id, recorded_by) values (?,?,?,?,?,?,?,?,?) returning id",
-                UUID.class, farmId, groupId, animalId, type, quantity, date, reason, reference, user);
+                "insert into livestock_events (id, farm_id, group_id, event_type, head, animal_id, reference_id,"
+                        + " note, observed_at, recorded_by) values (gen_random_uuid(),?,?,?,?,?,?,?,?,?) returning id",
+                UUID.class, farmId, groupId, type, head, animalId, reference, note, at(farmId, date), user);
     }
 
-    /** Runs after the insert; the exception rolls the whole change back. */
-    private void checkBalance(UUID groupId) {
-        int lowest = count(
-                "select coalesce(min(running), 0) from (select sum(sum(quantity)) over (order by event_date) running"
-                        + " from lvs_head_ledger where group_id = ? group by event_date) t",
-                groupId);
-        if (lowest < 0) {
-            throw conflict("head count would become negative");
-        }
-        if (headCount(groupId) < registered(groupId)) {
-            throw conflict("head count would drop below the registered animals; name the animal");
-        }
+    private record Window(Timestamp from, Timestamp to) {
     }
 
-    private int headCount(UUID groupId) {
-        return count("select coalesce(sum(quantity), 0) from lvs_head_ledger where group_id = ?", groupId);
+    private ZoneId zone(UUID farmId) {
+        return ZoneId.of(jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId));
+    }
+
+    /** A date becomes now when it is the farm's today, otherwise noon of that day. */
+    private Timestamp at(UUID farmId, LocalDate date) {
+        ZoneId zone = zone(farmId);
+        return date.equals(LocalDate.now(zone))
+                ? new Timestamp(System.currentTimeMillis())
+                : Timestamp.from(date.atTime(12, 0).atZone(zone).toInstant());
+    }
+
+    /** Now for today; for a past date the whole day, since the hour is unknown. */
+    private Window window(UUID farmId, LocalDate date) {
+        ZoneId zone = zone(farmId);
+        if (date.equals(LocalDate.now(zone))) {
+            Timestamp now = new Timestamp(System.currentTimeMillis());
+            return new Window(now, now);
+        }
+        return new Window(Timestamp.from(date.atStartOfDay(zone).toInstant()),
+                Timestamp.from(date.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1)));
+    }
+
+    private void requireFreeToLeave(UUID farmId, UUID groupId, LocalDate date) {
+        Window day = window(farmId, date);
+        herds.requireNotQuarantined(groupId, day.from(), day.to());
+        herds.requireNoWithdrawal(groupId, day.from(), day.to());
     }
 
     private int headCountOn(UUID groupId, LocalDate day) {
-        return count("select coalesce(sum(quantity), 0) from lvs_head_ledger where group_id = ? and event_date <= ?",
-                groupId, day);
+        return count("select g.initial_head + coalesce((select sum(livestock_head_delta(e)) from livestock_events e"
+                        + " where e.group_id = g.id and livestock_day(e.farm_id, e.observed_at) <= ?), 0) from animal_groups g where g.id = ?",
+                day, groupId);
     }
 
     private int registered(UUID groupId) {
@@ -492,8 +490,8 @@ public class LivestockService {
         return (BigDecimal) rows.get(0).get("to_base_factor");
     }
 
-    private static void requireNotFuture(LocalDate date) {
-        if (date.isAfter(LocalDate.now())) {
+    private void requireNotFuture(UUID farmId, LocalDate date) {
+        if (date.isAfter(LocalDate.now(zone(farmId)))) {
             throw bad("date cannot be in the future");
         }
     }

@@ -84,9 +84,19 @@ class LivestockApiTest {
         return UUID.randomUUID().toString().substring(0, 8);
     }
 
-    String group(String species) throws Exception {
-        return idOf(send(SUPERVISOR, BASE + "/groups", "{'code':'G-" + suffix() + "','name':'Pen','species':'"
-                + species + "','purpose':'meat'}"));
+    static final String FARM_API = "/api/v1/farms/" + FARM;
+
+    String group(String species, int head) throws Exception {
+        String pen = idOf(send(SUPERVISOR, FARM_API + "/pens", "{'code':'P-" + suffix()
+                + "','name':'Barn','quarantine':false}"));
+        return idOf(send(SUPERVISOR, FARM_API + "/animal-groups", "{'code':'G-" + suffix() + "','name':'Herd',"
+                + "'species':'" + species + "','penId':'" + pen + "','initialHead':" + head + "}"));
+    }
+
+    /** The event call the mobile app uses. */
+    ResultActions fieldEvent(String group, String type, String rest) throws Exception {
+        return send(OPERATOR, FARM_API + "/animal-groups/" + group + "/events", "{'id':'" + UUID.randomUUID()
+                + "','type':'" + type + "','observedAt':'" + java.time.OffsetDateTime.now() + "'," + rest + "}");
     }
 
     ResultActions headEvent(String user, String group, String type, int heads, LocalDate on) throws Exception {
@@ -100,16 +110,15 @@ class LivestockApiTest {
     }
 
     void expectHeads(String group, int heads) throws Exception {
-        read(BASE + "/groups").andExpect(jsonPath("$[?(@.id == '" + group + "')].headCount").value(heads));
+        read(FARM_API + "/animal-groups").andExpect(jsonPath("$[?(@.id == '" + group + "')].headCount").value(heads));
     }
 
     // ------------------------------------------------------------------ tests
 
     @Test
     void movementKeepsTotalHeads() throws Exception {
-        String a = group("cattle");
-        String b = group("cattle");
-        idOf(headEvent(SUPERVISOR, a, "opening", 10, TODAY.minusDays(5)));
+        String a = group("cattle", 10);
+        String b = group("cattle", 0);
 
         idOf(send(OPERATOR, BASE + "/movements", "{'fromGroupId':'" + a + "','toGroupId':'" + b
                 + "','heads':4,'eventDate':'" + TODAY + "'}"));
@@ -120,7 +129,7 @@ class LivestockApiTest {
 
     @Test
     void headCountCannotGoNegativeOnAnyDate() throws Exception {
-        String a = group("goat");
+        String a = group("goat", 0);
         idOf(headEvent(SUPERVISOR, a, "purchase", 5, TODAY.minusDays(2)));
         // five now, but none on that earlier day
         headEvent(OPERATOR, a, "death", 1, TODAY.minusDays(10)).andExpect(status().isConflict());
@@ -128,15 +137,13 @@ class LivestockApiTest {
 
     @Test
     void operatorCannotSell() throws Exception {
-        String a = group("goat");
-        idOf(headEvent(SUPERVISOR, a, "opening", 5, TODAY));
+        String a = group("goat", 5);
         headEvent(OPERATOR, a, "sale", 1, TODAY).andExpect(status().isForbidden());
     }
 
     @Test
     void registryCannotExceedHeadCount() throws Exception {
-        String a = group("cattle");
-        idOf(headEvent(SUPERVISOR, a, "opening", 1, TODAY));
+        String a = group("cattle", 1);
         animal(a, "female");
         send(SUPERVISOR, BASE + "/animals", "{'groupId':'" + a + "','tag':'X-" + suffix() + "','sex':'male'}")
                 .andExpect(status().isConflict());
@@ -144,8 +151,7 @@ class LivestockApiTest {
 
     @Test
     void birthAddsHeadsAndRecordsLineage() throws Exception {
-        String a = group("cattle");
-        idOf(headEvent(SUPERVISOR, a, "opening", 1, TODAY.minusDays(300)));
+        String a = group("cattle", 1);
         String dam = animal(a, "female");
         idOf(send(SUPERVISOR, BASE + "/matings", "{'damId':'" + dam + "','bredOn':'" + TODAY.minusDays(283)
                 + "','method':'ai'}"));
@@ -162,8 +168,7 @@ class LivestockApiTest {
 
     @Test
     void deadAnimalLeavesRegistryAndCount() throws Exception {
-        String a = group("sheep");
-        idOf(headEvent(SUPERVISOR, a, "opening", 2, TODAY));
+        String a = group("sheep", 2);
         String ewe = animal(a, "female");
 
         idOf(send(OPERATOR, BASE + "/head-events", "{'groupId':'" + a + "','animalId':'" + ewe
@@ -175,7 +180,7 @@ class LivestockApiTest {
 
     @Test
     void retriedRequestIsAppliedOnce() throws Exception {
-        String a = group("pig");
+        String a = group("pig", 0);
         String body = "{'groupId':'" + a + "','eventType':'purchase','heads':3,'eventDate':'" + TODAY + "'}";
         String key = UUID.randomUUID().toString();
         for (int i = 0; i < 2; i++) {
@@ -195,8 +200,7 @@ class LivestockApiTest {
                 + "','name':'Concentrate','category':'feed','uomCode':'t'}"));
         idOf(send(SUPERVISOR, INV + "/receipts", "{'itemId':'" + feed + "','binId':'" + bin
                 + "','lotCode':'L1','quantity':2}"));
-        String a = group("cattle");
-        idOf(headEvent(SUPERVISOR, a, "opening", 10, TODAY.minusDays(30)));
+        String a = group("cattle", 10);
         weigh(a, TODAY.minusDays(20), 10, 2000);
 
         idOf(send(OPERATOR, BASE + "/feedings", "{'groupId':'" + a + "','itemId':'" + feed
@@ -220,7 +224,7 @@ class LivestockApiTest {
 
     @Test
     void paddockHoldsOneStayAtATime() throws Exception {
-        String a = group("cattle");
+        String a = group("cattle", 0);
         send(OPERATOR, BASE + "/grazing", "{'groupId':'" + a + "','blockId':'" + OTHER_FARM_BLOCK
                 + "','enteredOn':'" + TODAY + "'}").andExpect(status().isForbidden());
         String stay = idOf(send(OPERATOR, BASE + "/grazing", "{'groupId':'" + a + "','blockId':'" + BLOCK
@@ -233,7 +237,70 @@ class LivestockApiTest {
 
     @Test
     void aquacultureIsOffByDefault() throws Exception {
-        send(SUPERVISOR, BASE + "/groups", "{'code':'P-" + suffix() + "','name':'Pond','species':'fish',"
-                + "'purpose':'meat'}").andExpect(status().isForbidden());
+        String pen = idOf(send(SUPERVISOR, FARM_API + "/pens", "{'code':'P-" + suffix()
+                + "','name':'Pond','quarantine':false}"));
+        send(SUPERVISOR, FARM_API + "/animal-groups", "{'code':'F-" + suffix() + "','name':'Pond','species':'fish',"
+                + "'penId':'" + pen + "','initialHead':0}").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void fieldAndLivestockEventsShareOneHeadCount() throws Exception {
+        String a = group("cattle", 10);
+        fieldEvent(a, "mortality", "'head':2").andExpect(status().isCreated());
+        idOf(headEvent(SUPERVISOR, a, "sale", 3, TODAY));
+        expectHeads(a, 5);
+        fieldEvent(a, "mortality", "'head':6").andExpect(status().isConflict());
+    }
+
+    @Test
+    void fieldDeathCannotOrphanATaggedAnimal() throws Exception {
+        String a = group("cattle", 1);
+        animal(a, "female");
+        fieldEvent(a, "mortality", "'head':1").andExpect(status().isConflict());
+    }
+
+    @Test
+    void fieldDeathCannotBeDatedBeforeTheHeadsArrived() throws Exception {
+        String a = group("cattle", 0);
+        idOf(headEvent(SUPERVISOR, a, "purchase", 5, TODAY));
+        send(OPERATOR, FARM_API + "/animal-groups/" + a + "/events", "{'id':'" + UUID.randomUUID()
+                + "','type':'mortality','head':1,'observedAt':'" + java.time.OffsetDateTime.now().minusDays(3) + "'}")
+                .andExpect(status().isConflict());
+        expectHeads(a, 5);
+    }
+
+    @Test
+    void withdrawalBlocksCull() throws Exception {
+        String a = group("cattle", 5);
+        fieldEvent(a, "treatment", "'item':'antibiotic','withdrawalDays':7").andExpect(status().isCreated());
+        headEvent(SUPERVISOR, a, "cull", 1, TODAY).andExpect(status().isConflict());
+    }
+
+    @Test
+    void backdatedSaleSeesTreatmentLaterThatDay() throws Exception {
+        String a = group("cattle", 5);
+        String evening = TODAY.minusDays(1).atTime(18, 0).atZone(java.time.ZoneId.of("Asia/Jakarta"))
+                .toOffsetDateTime().toString();
+        send(OPERATOR, FARM_API + "/animal-groups/" + a + "/events", "{'id':'" + UUID.randomUUID()
+                + "','type':'treatment','item':'antibiotic','withdrawalDays':3,'observedAt':'" + evening + "'}")
+                .andExpect(status().isCreated());
+        headEvent(SUPERVISOR, a, "sale", 1, TODAY.minusDays(1)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void quarantineBlocksSale() throws Exception {
+        String a = group("cattle", 5);
+        send(SUPERVISOR, FARM_API + "/animal-groups/" + a + "/quarantine", "{'reason':'cough','at':'"
+                + java.time.OffsetDateTime.now().minusHours(1) + "'}").andExpect(status().is2xxSuccessful());
+        headEvent(SUPERVISOR, a, "sale", 1, TODAY).andExpect(status().isConflict());
+    }
+
+    @Test
+    void withdrawalBlocksMovingHeadsAway() throws Exception {
+        String a = group("cattle", 5);
+        String b = group("cattle", 0);
+        fieldEvent(a, "treatment", "'item':'antibiotic','withdrawalDays':7").andExpect(status().isCreated());
+        send(OPERATOR, BASE + "/movements", "{'fromGroupId':'" + a + "','toGroupId':'" + b
+                + "','heads':1,'eventDate':'" + TODAY + "'}").andExpect(status().isConflict());
     }
 }
