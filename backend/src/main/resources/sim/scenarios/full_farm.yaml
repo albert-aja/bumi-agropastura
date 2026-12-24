@@ -39,13 +39,9 @@ devices:
   - {serial: SIM-WM-P1, key: bk_dev_sim_wm_p1, type: WATER_METER}
   - {serial: SIM-PC-P1, key: bk_dev_sim_pc_p1, type: PEN_CLIMATE}
   - {serial: SIM-AS-P1, key: bk_dev_sim_as_p1, type: ANIMAL_SCALE}
-  - {serial: SIM-EGG-P1, key: bk_dev_sim_egg_p1, type: EGG_COUNTER}
   - {serial: SIM-WM-Q1, key: bk_dev_sim_wm_q1, type: WATER_METER}
   - {serial: SIM-PC-Q1, key: bk_dev_sim_pc_q1, type: PEN_CLIMATE}
-  - {serial: SIM-AS-Q1, key: bk_dev_sim_as_q1, type: ANIMAL_SCALE}
-  - {serial: SIM-EGG-Q1, key: bk_dev_sim_egg_q1, type: EGG_COUNTER}
   - {serial: SIM-WM-P2, key: bk_dev_sim_wm_p2, type: WATER_METER}
   - {serial: SIM-PC-P2, key: bk_dev_sim_pc_p2, type: PEN_CLIMATE}
-  - {serial: SIM-AS-P2, key: bk_dev_sim_as_p2, type: ANIMAL_SCALE}
   - {serial: SIM-EGG-P2, key: bk_dev_sim_egg_p2, type: EGG_COUNTER}
 events: []

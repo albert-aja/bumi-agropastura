@@ -211,7 +211,8 @@ class DeviceApiTest {
     @ValueSource(strings = {"tank", "cold_room", "herd_pen", "warehouse"})
     void attach_acceptsNewTargets(String type) throws Exception {
         attach(createDevice("NT-" + type), attachBody(type, target(type, farm), "2026-03-01T00:00:00Z"))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.targetName").isNotEmpty());
     }
 
     @ParameterizedTest

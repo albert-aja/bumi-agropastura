@@ -93,6 +93,34 @@ class VirtualDeviceTest {
     }
 
     @Test
+    void emptyBatteryIsReplacedAfterADay() {
+        VirtualDevice d = device(Map.of("battery_v0", 3.3015, "drain_v_per_h", 0.001), 0);
+        var r = run(d, 30, "battery_v");
+        assertEquals(6, r.size());                                  // hours 0,1, then 26..29
+        assertEquals(START.plusSeconds(26 * 3600), r.get(2).ts());
+        assertEquals(4.2, r.get(2).value(), 1e-9);
+    }
+
+    @Test
+    void randomSpikeIsOneModestSampleAndNeverAFlag() {
+        for (String unit : List.of("u", "flag")) {
+            DeviceType type = new DeviceType("T", 3600, Map.of("v", new DeviceType.Channel(unit, 0, 1_000_000, Map.of())));
+            VirtualDevice d = new VirtualDevice(new ScenarioSpec.DeviceSpec("D1", "k", "T", Map.of("drain_v_per_h", 0.0)),
+                    type, (ts, w) -> Map.of("v", 10.0), List.of(), ZONE, 1.0, 1);
+            Map<LocalDate, Integer> spikes = new HashMap<>();
+            for (SimReading r : run(d, 200 * 24, "v")) {
+                if (r.value() != 10.0 && r.deliverAt().equals(r.ts())) {
+                    assertEquals("u", unit, "flag channels do not spike");
+                    assertTrue(r.value() <= 20, "spike " + r.value());
+                    spikes.merge(r.ts().atZone(ZONE).toLocalDate(), 1, Integer::sum);
+                }
+            }
+            if (unit.equals("u")) assertFalse(spikes.isEmpty());
+            assertTrue(spikes.values().stream().allMatch(n -> n == 1), spikes.toString());
+        }
+    }
+
+    @Test
     void zeroFaultRateNeverFaults() {
         var r = run(device(Map.of("drain_v_per_h", 0.0), 0), 30 * 24, "v");
         assertEquals(720, r.size());

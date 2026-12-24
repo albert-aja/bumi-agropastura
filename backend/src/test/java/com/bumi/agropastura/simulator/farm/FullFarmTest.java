@@ -26,6 +26,16 @@ class FullFarmTest {
     }
 
     @Test
+    void eggCountersSitOnPoultryAndScalesOnCattle() {
+        assertEquals(java.util.List.of("SIM-EGG-P2"), serials("EGG_COUNTER"));
+        assertEquals(java.util.List.of("SIM-AS-P1"), serials("ANIMAL_SCALE"));
+    }
+
+    private static java.util.List<String> serials(String type) {
+        return spec().devices().stream().filter(d -> d.type().equals(type)).map(ScenarioSpec.DeviceSpec::serial).toList();
+    }
+
+    @Test
     @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
     void scenarioMatchesSeed() throws Exception {
         try (Connection c = DriverManager.getConnection(System.getenv("BUMI_IT_DB_URL"),

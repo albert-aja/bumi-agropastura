@@ -112,13 +112,37 @@ class LiveRunnerTest {
 
     @Test
     void bufferIsCapped() {
-        Instant back = NOW.plus(Duration.ofHours(1));
-        sink.fail = s -> clock.now.isBefore(back);
-        LiveRunner r = runner("A");
+        // held readings (device offline) are what can pile up: an unreachable backend stops generation instead
+        VirtualDevice offline = new VirtualDevice(new ScenarioSpec.DeviceSpec("A", "k", "T", Map.of()), TYPE,
+                (ts, w) -> Map.of("v", 1.0), List.of(new ScenarioSpec.EventSpec("offline", "A",
+                "2026-12-24T09:00", "2026-12-24T11:00", 1)), ZONE, 0, 1);
+        LiveRunner r = new LiveRunner(List.of(offline), new World(1, ZONE, 0), sink, clock,
+                d -> clock.now = clock.now.plus(d), new PrintStream(log, true));
         r.bufferCap = 10;
-        runUntil(r, 0, back);
-        assertTrue(sink.got.size() <= 10, "" + sink.got.size());
+        runUntil(r, 0, Instant.parse("2026-12-24T04:00:30Z"));
+        assertTrue(sink.got.size() <= 12, "" + sink.got.size());   // 10 held, plus the slot after the outage (value + battery)
         assertTrue(log.toString().contains("dropping the oldest"));
+    }
+
+    @Test
+    void outageDuringBackfillLosesNothing() {
+        Instant back = NOW.plusSeconds(120);
+        sink.fail = s -> clock.now.isBefore(back);
+        LiveRunner r = runner("A", "B");
+        r.bufferCap = 600;
+        runUntil(r, 3, back.plusSeconds(10));
+        assertEquals(3 * 1440 + 3, count("A"));
+        assertEquals(3 * 1440 + 3, count("B"));
+    }
+
+    @Test
+    void serverErrorForOneDeviceDoesNotStarveTheOthers() {
+        sink.fail = "A"::equals;
+        sink.status = 500;
+        LiveRunner r = runner("A", "B");
+        runUntil(r, 1, NOW.plusSeconds(60));
+        assertEquals(1440 + 2, count("B"));
+        assertEquals(2, r.alive());
     }
 
     @Test

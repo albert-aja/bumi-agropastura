@@ -173,7 +173,11 @@ public class DeviceService {
             case a.target_type
               when 'zone' then (select name from zones where id = a.target_id)
               when 'irrigation_line' then (select name from irrigation_lines where id = a.target_id)
-              when 'pump' then (select name from pumps where id = a.target_id) end""";
+              when 'pump' then (select name from pumps where id = a.target_id)
+              when 'tank' then (select name from tanks where id = a.target_id)
+              when 'cold_room' then (select name from cold_rooms where id = a.target_id)
+              when 'herd_pen' then (select name from livestock_pens where id = a.target_id)
+              when 'warehouse' then (select name from inv_warehouses where id = a.target_id) end""";
 
     private static AttachmentDto attachment(ResultSet rs) throws SQLException {
         return new AttachmentDto(rs.getString("target_type"), rs.getObject("target_id", UUID.class),

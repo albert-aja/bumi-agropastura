@@ -13,7 +13,8 @@ import java.util.*;
 
 /** One piece of hardware: sends its sensor's values, has a battery, loses connection and misbehaves. */
 public final class VirtualDevice {
-    private static final double DEAD_V = 3.3;
+    private static final double DEAD_V = 3.3, FULL_V = 4.2;
+    private static final Duration REPLACE_AFTER = Duration.ofHours(24);
     private static final List<String> RANDOM_FAULTS = List.of("offline", "stuck", "spike");
 
     /** magnitude null: a random spike, sized from each channel's range. */
@@ -34,7 +35,7 @@ public final class VirtualDevice {
     private Fault randomFault;
     private LocalDate faultDay;
     private double battery;
-    private Instant last;
+    private Instant last, emptySince;
 
     public VirtualDevice(ScenarioSpec.DeviceSpec spec, DeviceType type, Sensor sensor,
                          List<ScenarioSpec.EventSpec> events, ZoneId zone, double faultRatePerDay, long seed) {
@@ -44,7 +45,7 @@ public final class VirtualDevice {
         this.zone = zone;
         this.faultRatePerDay = faultRatePerDay;
         this.seed = seed ^ (spec.serial().hashCode() * 0x9E3779B97F4A7C15L);
-        this.battery = GenContext.num(spec.params(), "battery_v0", 4.2);
+        this.battery = GenContext.num(spec.params(), "battery_v0", FULL_V);
         this.drainVPerH = GenContext.num(spec.params(), "drain_v_per_h", 0.0002);
         for (ScenarioSpec.EventSpec e : events) {
             if (e.device().equals(spec.serial())) {
@@ -74,7 +75,12 @@ public final class VirtualDevice {
             battery -= drainVPerH * multiplier * Duration.between(last, ts).toSeconds() / 3600.0;
         }
         last = ts;
-        if (battery <= DEAD_V) return List.of();
+        if (battery <= DEAD_V) {                                  // silent until someone changes the battery
+            if (emptySince == null) emptySince = ts;
+            if (Duration.between(emptySince, ts).compareTo(REPLACE_AFTER) < 0) return List.of();
+            battery = FULL_V;
+            emptySince = null;
+        }
         Map<String, Double> values = sensor.sample(ts, world);   // sampled even when unsent: the farm goes on
 
         List<Fault> active = new ArrayList<>();
@@ -101,7 +107,9 @@ public final class VirtualDevice {
             for (Fault f : active) {
                 switch (f.type()) {
                     case "stuck" -> v = stuck.computeIfAbsent(e.getKey() + "|" + f.from(), k -> e.getValue());
-                    case "spike" -> v += f.magnitude() != null ? f.magnitude() : 0.3 * (ch.max() - ch.min());
+                    case "spike" -> {
+                        if (!"flag".equals(ch.unit())) v += f.magnitude() != null ? f.magnitude() : 0.5 * Math.abs(v);
+                    }
                     case "drift" -> v += f.magnitude() * Duration.between(f.from(), ts).toSeconds() / 3600.0;
                     default -> { }
                 }
@@ -125,7 +133,13 @@ public final class VirtualDevice {
             if (r.nextDouble() < faultRatePerDay) {
                 String kind = RANDOM_FAULTS.get(r.nextInt(RANDOM_FAULTS.size()));
                 Instant from = day.atStartOfDay(zone).toInstant().plusSeconds(60L * r.nextInt(1320));
-                randomFault = new Fault(kind, from, from.plusSeconds(60L * r.nextInt(15, 121)), null);
+                long seconds = 60L * r.nextInt(15, 121);
+                if (kind.equals("spike")) {               // one sample: sums (litres, eggs, rain) must stay believable
+                    long step = type.intervalS();
+                    from = Instant.ofEpochSecond(Math.floorDiv(from.getEpochSecond(), step) * step);
+                    seconds = step;
+                }
+                randomFault = new Fault(kind, from, from.plusSeconds(seconds), null);
             }
         }
         return randomFault != null && randomFault.contains(ts) ? randomFault : null;

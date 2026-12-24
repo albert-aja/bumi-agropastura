@@ -37,6 +37,8 @@ public final class LiveRunner {
         }
     }
 
+    private enum Flush { OK, RETRY, DROP }
+
     private final List<Feed> feeds = new ArrayList<>();
     private final World world;
     private final IngestSink sink;
@@ -86,20 +88,22 @@ public final class LiveRunner {
         int done = 0, total = feeds.size();
         for (Iterator<Feed> it = feeds.iterator(); it.hasNext(); ) {
             Feed f = it.next();
-            boolean ok = true;
+            // the backlog of an earlier failure goes first: nothing new is generated until it is accepted
+            Flush result = flush(f, now);
             boolean history = f.next.isBefore(now.minus(Duration.ofHours(1)));   // backfill, or waking after a sleep
-            while (ok && !f.next.isAfter(now)) {
+            // while sending fails nothing new is generated: the slots can be computed later, so nothing is lost
+            while (result == Flush.OK && !down && !f.next.isAfter(now)) {
                 List<SimReading> readings = f.device.tick(f.next, world);
                 f.next = f.next.plusSeconds(f.device.intervalS());
                 f.pending.addAll(readings);
                 f.sinceFlush += readings.size();
                 trim(f);
-                if (f.sinceFlush >= MAX_BATCH) ok = flush(f, now);   // during a long catch-up, send as we go
+                if (f.sinceFlush >= MAX_BATCH) result = flush(f, now);   // during a long catch-up, send as we go
             }
-            if (ok) ok = flush(f, now);
-            if (!ok) it.remove();
+            if (result == Flush.OK) result = flush(f, now);
+            if (result == Flush.DROP) it.remove();
             done++;
-            if (history && ok && !down) {
+            if (history && result == Flush.OK && !down) {
                 out.println(f.device.serial() + ": history sent (" + done + " of " + total + " devices)");
             }
         }
@@ -122,13 +126,14 @@ public final class LiveRunner {
         }
     }
 
-    /** Sends everything due. False when the backend refuses this device for good. */
-    private boolean flush(Feed f, Instant now) {
+    /** Sends everything due. DROP when the backend refuses this device for good. */
+    private Flush flush(Feed f, Instant now) {
         f.sinceFlush = 0;
-        if (down) return true;
+        if (down) return Flush.RETRY;
         List<SimReading> due = new ArrayList<>(), held = new ArrayList<>();
         for (SimReading r : f.pending) (r.deliverAt().isAfter(now) ? held : due).add(r);
         int sent = 0;
+        Flush result = Flush.OK;
         try {
             while (sent < due.size()) {
                 List<SimReading> batch = due.subList(sent, Math.min(sent + MAX_BATCH, due.size()));
@@ -142,9 +147,10 @@ public final class LiveRunner {
         } catch (IngestException e) {
             if (e.status() >= 400 && e.status() < 500) {
                 out.println(f.device.serial() + " stopped: " + e.getMessage());
-                return false;
+                return Flush.DROP;
             }
-            down = true;
+            result = Flush.RETRY;
+            down = e.status() == 0;                // unreachable; a 5xx may concern this device alone
             if (!lost) {
                 lost = true;
                 out.println(now + " connection lost, keeping readings: " + e.getMessage());
@@ -154,6 +160,6 @@ public final class LiveRunner {
         f.pending.addAll(due.subList(sent, due.size()));
         f.pending.addAll(held);
         f.pending.sort(Comparator.comparing(SimReading::ts));
-        return true;
+        return result;
     }
 }

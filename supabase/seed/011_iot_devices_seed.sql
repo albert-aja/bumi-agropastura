@@ -1,5 +1,5 @@
 -- IoT simulator part 1 - LOCAL DEV seed: tanks, cold rooms, a warehouse and one simulated device per type and target
--- on Farm ALPHA (40 devices, plus the 3 of 002_iot_dev_seed.sql). Repeatable: fixed UUIDs + ON CONFLICT DO NOTHING.
+-- on Farm ALPHA (36 devices, plus the 3 of 002_iot_dev_seed.sql). Repeatable: fixed UUIDs + ON CONFLICT DO NOTHING.
 -- Never run this against production: the device keys are public dev keys (bk_dev_ + serial, lower case, '-' as '_').
 -- Used by sim/scenarios/full_farm.yaml. Devices are attached from 30 days before the seed is applied: a longer window
 -- makes the aggregation job write months of empty features for every target.
@@ -55,15 +55,11 @@ from (values
     ('fa000000-0000-0000-0000-000000000032', 'SIM-WM-P1', 'Simulated water meter P1', 'WATER_METER', 'bk_dev_sim_wm_p1'),
     ('fa000000-0000-0000-0000-000000000033', 'SIM-PC-P1', 'Simulated pen climate P1', 'PEN_CLIMATE', 'bk_dev_sim_pc_p1'),
     ('fa000000-0000-0000-0000-000000000034', 'SIM-AS-P1', 'Simulated animal scale P1', 'ANIMAL_SCALE', 'bk_dev_sim_as_p1'),
-    ('fa000000-0000-0000-0000-000000000035', 'SIM-EGG-P1', 'Simulated egg counter P1', 'EGG_COUNTER', 'bk_dev_sim_egg_p1'),
-    ('fa000000-0000-0000-0000-000000000036', 'SIM-WM-Q1', 'Simulated water meter Q1', 'WATER_METER', 'bk_dev_sim_wm_q1'),
-    ('fa000000-0000-0000-0000-000000000037', 'SIM-PC-Q1', 'Simulated pen climate Q1', 'PEN_CLIMATE', 'bk_dev_sim_pc_q1'),
-    ('fa000000-0000-0000-0000-000000000038', 'SIM-AS-Q1', 'Simulated animal scale Q1', 'ANIMAL_SCALE', 'bk_dev_sim_as_q1'),
-    ('fa000000-0000-0000-0000-000000000039', 'SIM-EGG-Q1', 'Simulated egg counter Q1', 'EGG_COUNTER', 'bk_dev_sim_egg_q1'),
-    ('fa000000-0000-0000-0000-000000000040', 'SIM-WM-P2', 'Simulated water meter P2', 'WATER_METER', 'bk_dev_sim_wm_p2'),
-    ('fa000000-0000-0000-0000-000000000041', 'SIM-PC-P2', 'Simulated pen climate P2', 'PEN_CLIMATE', 'bk_dev_sim_pc_p2'),
-    ('fa000000-0000-0000-0000-000000000042', 'SIM-AS-P2', 'Simulated animal scale P2', 'ANIMAL_SCALE', 'bk_dev_sim_as_p2'),
-    ('fa000000-0000-0000-0000-000000000043', 'SIM-EGG-P2', 'Simulated egg counter P2', 'EGG_COUNTER', 'bk_dev_sim_egg_p2')
+    ('fa000000-0000-0000-0000-000000000035', 'SIM-WM-Q1', 'Simulated water meter Q1', 'WATER_METER', 'bk_dev_sim_wm_q1'),
+    ('fa000000-0000-0000-0000-000000000036', 'SIM-PC-Q1', 'Simulated pen climate Q1', 'PEN_CLIMATE', 'bk_dev_sim_pc_q1'),
+    ('fa000000-0000-0000-0000-000000000037', 'SIM-WM-P2', 'Simulated water meter P2', 'WATER_METER', 'bk_dev_sim_wm_p2'),
+    ('fa000000-0000-0000-0000-000000000038', 'SIM-PC-P2', 'Simulated pen climate P2', 'PEN_CLIMATE', 'bk_dev_sim_pc_p2'),
+    ('fa000000-0000-0000-0000-000000000039', 'SIM-EGG-P2', 'Simulated egg counter P2', 'EGG_COUNTER', 'bk_dev_sim_egg_p2')
 ) as x(id, serial, name, type_code, dev_key)
 join device_types t on t.code = x.type_code
 join device_type_versions v on v.device_type_id = t.id and v.version = 1
@@ -104,15 +100,11 @@ from (values
     ('fb000000-0000-0000-0000-000000000032', 'fa000000-0000-0000-0000-000000000032', 'herd_pen', '00000000-0000-0000-0012-000000000001', null::text),
     ('fb000000-0000-0000-0000-000000000033', 'fa000000-0000-0000-0000-000000000033', 'herd_pen', '00000000-0000-0000-0012-000000000001', null::text),
     ('fb000000-0000-0000-0000-000000000034', 'fa000000-0000-0000-0000-000000000034', 'herd_pen', '00000000-0000-0000-0012-000000000001', null::text),
-    ('fb000000-0000-0000-0000-000000000035', 'fa000000-0000-0000-0000-000000000035', 'herd_pen', '00000000-0000-0000-0012-000000000001', null::text),
+    ('fb000000-0000-0000-0000-000000000035', 'fa000000-0000-0000-0000-000000000035', 'herd_pen', '00000000-0000-0000-0012-000000000002', null::text),
     ('fb000000-0000-0000-0000-000000000036', 'fa000000-0000-0000-0000-000000000036', 'herd_pen', '00000000-0000-0000-0012-000000000002', null::text),
-    ('fb000000-0000-0000-0000-000000000037', 'fa000000-0000-0000-0000-000000000037', 'herd_pen', '00000000-0000-0000-0012-000000000002', null::text),
-    ('fb000000-0000-0000-0000-000000000038', 'fa000000-0000-0000-0000-000000000038', 'herd_pen', '00000000-0000-0000-0012-000000000002', null::text),
-    ('fb000000-0000-0000-0000-000000000039', 'fa000000-0000-0000-0000-000000000039', 'herd_pen', '00000000-0000-0000-0012-000000000002', null::text),
-    ('fb000000-0000-0000-0000-000000000040', 'fa000000-0000-0000-0000-000000000040', 'herd_pen', '00000000-0000-0000-0012-000000000003', null::text),
-    ('fb000000-0000-0000-0000-000000000041', 'fa000000-0000-0000-0000-000000000041', 'herd_pen', '00000000-0000-0000-0012-000000000003', null::text),
-    ('fb000000-0000-0000-0000-000000000042', 'fa000000-0000-0000-0000-000000000042', 'herd_pen', '00000000-0000-0000-0012-000000000003', null::text),
-    ('fb000000-0000-0000-0000-000000000043', 'fa000000-0000-0000-0000-000000000043', 'herd_pen', '00000000-0000-0000-0012-000000000003', null::text)
+    ('fb000000-0000-0000-0000-000000000037', 'fa000000-0000-0000-0000-000000000037', 'herd_pen', '00000000-0000-0000-0012-000000000003', null::text),
+    ('fb000000-0000-0000-0000-000000000038', 'fa000000-0000-0000-0000-000000000038', 'herd_pen', '00000000-0000-0000-0012-000000000003', null::text),
+    ('fb000000-0000-0000-0000-000000000039', 'fa000000-0000-0000-0000-000000000039', 'herd_pen', '00000000-0000-0000-0012-000000000003', null::text)
 ) as x(id, device_id, target_type, target_id, meter_role)
 where not exists (select 1 from device_attachments a where a.id = x.id::uuid)
 on conflict do nothing;
