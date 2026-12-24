@@ -157,3 +157,7 @@ th { background: #e8efe4; }
 /* Inventory */
 .inv-item-btn { font-size: inherit; }
 .inv-warn { color: #a33a1f; }
+
+/* Device management */
+.key-notice { border: 2px solid #c98a00; background: #fff8e1; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
+.key-notice code { display: block; margin: 6px 0; overflow-wrap: anywhere; user-select: all; }

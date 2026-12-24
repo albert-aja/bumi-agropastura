@@ -10,6 +10,7 @@ import AlertsPanel from './components/AlertsPanel'
 import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
 import InventoryPanel from './components/InventoryPanel'
+import DeviceAdmin from './components/DeviceAdmin'
 import SetupPanel from './components/SetupPanel'
 import LabelsPanel from './components/LabelsPanel'
 import FarmMapView from './components/map/FarmMapView'
@@ -60,6 +61,7 @@ function Workspace({ email }: { email: string }) {
   const [localeSeeded, setLocaleSeeded] = useState(() => loadStoredLocale() !== null)
   const [devices, setDevices] = useState<Record<string, FarmDevices>>({})
   const [now, setNow] = useState(() => new Date())
+  const [deviceReload, setDeviceReload] = useState(0)
 
   const changeLocale = (next: Locale) => {
     setLocale(next)
@@ -99,7 +101,7 @@ function Workspace({ email }: { email: string }) {
       setNow(new Date())
       setDevices((cur) => ({ ...cur, [farmId]: mergeFarm(cur[farmId], state) }))
     }, DEVICE_RELOAD_MS)
-  }, [view, farms])
+  }, [view, farms, deviceReload])
 
   const zone = zones.find((z) => z.id === zoneId) ?? null
 
@@ -179,6 +181,15 @@ function Workspace({ email }: { email: string }) {
             <div key={f.id}>
               <h2>{t(locale, 'workspace.devicesHeading', { farm: f.name })}</h2>
               <DevicesPanel {...devices[f.id]} now={now} locale={locale} />
+              {atLeast(f.role, 'manager') && (
+                <DeviceAdmin
+                  farmId={f.id}
+                  devices={devices[f.id]?.devices ?? []}
+                  zones={zones}
+                  locale={locale}
+                  onChanged={() => setDeviceReload((n) => n + 1)}
+                />
+              )}
             </div>
           ))}
         </section>

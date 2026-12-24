@@ -138,6 +138,11 @@ export const api = {
     attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
     location: () => post<unknown>(`/farms/${farmId}/location`, body),
   })[action](),
+  registerDevice: (farmId: string, body: unknown) =>
+    post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),
+  rotateKey: (farmId: string, id: string) => post<{ apiKey: string }>(`/farms/${farmId}/devices/${id}/rotate-key`),
+  attachDevice: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/devices/${id}/attachments`, body),
+  retireDevice: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/devices/${id}/retire`),
   invStock: (farmId: string) => request<InvStock[]>(`/farms/${farmId}/inventory/stock`),
   invItems: (farmId: string) => request<InvItem[]>(`/farms/${farmId}/inventory/items`),
   invWarehouses: (farmId: string) => request<InvWarehouse[]>(`/farms/${farmId}/inventory/warehouses`),
