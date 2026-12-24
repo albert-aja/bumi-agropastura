@@ -1,0 +1,3 @@
+interval_s: 900
+channels:
+  egg_count: {unit: eggs, min: 0, max: 100000, base: 0, from_hour: 5, to_hour: 11, on_value: 6, noise: 1.5, integer: true}

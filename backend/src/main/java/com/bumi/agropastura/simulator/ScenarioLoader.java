@@ -2,6 +2,8 @@ package com.bumi.agropastura.simulator;
 
 import org.yaml.snakeyaml.Yaml;
 
+import com.bumi.agropastura.simulator.farm.DeviceType;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +22,8 @@ public final class ScenarioLoader {
     static final Map<String, String> EVENT_TYPES = Map.of(
             "heatwave", "WEATHER_STATION", "bias", "SOIL_PROBE", "clog", "FLOW_METER", "burst", "FLOW_METER",
             "silence", "", "battery_drain", "", "late", "");
+    /** Events only the farm engine knows (any device type). */
+    static final Set<String> FARM_EVENT_TYPES = Set.of("offline", "stuck", "spike", "drift");
 
     private ScenarioLoader() {
     }
@@ -54,12 +58,20 @@ public final class ScenarioLoader {
         } catch (DateTimeException e) {
             throw new IllegalArgumentException("bad timezone " + tz);
         }
+        String engine = str(map, "engine", "legacy");
+        if (!engine.equals("legacy") && !engine.equals("farm")) throw new IllegalArgumentException("unknown engine " + engine);
+        boolean farm = engine.equals("farm");
         List<ScenarioSpec.DeviceSpec> devices = new ArrayList<>();
         Set<String> serials = new HashSet<>();
         for (Object o : list(map, "devices")) {
             Map<String, Object> d = (Map<String, Object>) o;
             String type = str(d, "type", null);
-            if (!DEVICE_TYPES.contains(type)) throw new IllegalArgumentException("unknown device type " + type);
+            if (farm ? DeviceType.load(type).isEmpty() : !DEVICE_TYPES.contains(type)) {
+                if (!farm && DeviceType.load(type).isPresent()) {
+                    throw new IllegalArgumentException("device type " + type + " needs engine: farm");
+                }
+                throw new IllegalArgumentException("unknown device type " + type);
+            }
             String serial = str(d, "serial", null);
             if (!serials.add(serial)) throw new IllegalArgumentException("duplicate device " + serial);
             Object p = d.get("params");
@@ -71,7 +83,12 @@ public final class ScenarioLoader {
             Map<String, Object> e = (Map<String, Object>) o;
             String type = str(e, "type", null);
             String need = EVENT_TYPES.get(type);
+            if (FARM_EVENT_TYPES.contains(type)) {
+                if (!farm) throw new IllegalArgumentException("event " + type + " needs engine: farm");
+                need = "";
+            }
             if (need == null) throw new IllegalArgumentException("unknown event type " + type);
+            if (farm && !need.isEmpty()) throw new IllegalArgumentException("event " + type + " is not available with engine: farm");
             String dev = str(e, "device", null);
             ScenarioSpec.DeviceSpec ds = devices.stream().filter(x -> x.serial().equals(dev)).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("event references unknown device " + dev));
@@ -90,7 +107,7 @@ public final class ScenarioLoader {
         int days = ((Number) req(map, "days")).intValue();
         if (days < 1) throw new IllegalArgumentException("days must be >= 1");
         return new ScenarioSpec(str(map, "name", null), ((Number) req(map, "seed")).longValue(),
-                startDate(req(map, "start")), days, tz, List.copyOf(devices), List.copyOf(events));
+                startDate(req(map, "start")), days, tz, List.copyOf(devices), List.copyOf(events), farm);
     }
 
     /** SnakeYAML turns an unquoted date into a java.util.Date at 00:00 UTC. */

@@ -1,0 +1,44 @@
+import 'package:bumi_mobile/core/theme/app_theme.dart';
+import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
+import 'package:bumi_mobile/features/work/field_work_controller.dart';
+import 'package:bumi_mobile/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'fake_session.dart';
+
+/// A router app around [routes], with a fake session and field work.
+Widget wrapRoutes(
+  List<RouteBase> routes, {
+  required SessionState state,
+  String initial = '/home',
+  Locale locale = const Locale('en'),
+  double textScale = 1.0,
+  FieldWorkState? work,
+}) => ProviderScope(
+  key: UniqueKey(),
+  overrides: [
+    sessionControllerProvider.overrideWith((ref) => FakeSession(ref, state)),
+    fieldWorkProvider.overrideWith((ref) => FakeWork(ref, work)),
+  ],
+  child: MaterialApp.router(
+    debugShowCheckedModeBanner: false,
+    theme: buildAppTheme(),
+    locale: locale,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    routerConfig: GoRouter(initialLocation: initial, routes: routes),
+    builder: (context, app) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(textScale)),
+      child: app!,
+    ),
+  ),
+);
+
+GoRoute stub(String path) => GoRoute(
+  path: path,
+  builder: (_, _) => Scaffold(body: Text('at $path')),
+);

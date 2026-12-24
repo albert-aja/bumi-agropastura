@@ -81,7 +81,6 @@
   "homeConflicts": "Conflicts",
   "homeOpenAlerts": "Open Alerts",
   "homeZonesCount": "Zones",
-  "homeQuickActions": "Quick Field Actions",
   "homeRecentAlerts": "Active Alerts",
   "homeNoAlerts": "No active alerts for this farm.",
   "homeAuthPauseBanner": "Sync paused: refresh your sign-in before sending queued field records.",
@@ -362,5 +361,8 @@
   "stockWorkOrder": "Work order",
   "stockOverAvailable": "More than the last known available stock. The server may refuse it.",
   "stockNoAccess": "You do not have access to record stock usage.",
-  "stockUnconfirmed": "No answer from the server. Check the stock balance before entering this again, then discard it."
+  "stockUnconfirmed": "No answer from the server. Check the stock balance before entering this again, then discard it.",
+  "menuTooltip": "Menu",
+  "seeAll": "See all",
+  "loginHeadline": "Crops, herds, and field proof — in one place."
 }

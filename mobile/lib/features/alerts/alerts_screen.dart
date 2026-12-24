@@ -2,6 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_models.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/headings.dart';
+import '../../core/widgets/states.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 
@@ -21,6 +29,29 @@ class AlertsScreen extends ConsumerWidget {
     _ => l10n.alertsStatusOpen,
   };
 
+  /// Side by side; one under the other with large text, so words stay whole.
+  Widget _actions(BuildContext context, List<Widget> buttons) {
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, b) in buttons.indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            b,
+          ],
+        ],
+      );
+    }
+    return Row(
+      children: [
+        for (final (i, b) in buttons.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: b),
+        ],
+      ],
+    );
+  }
+
   Future<void> _showResolveDialog(
     BuildContext context,
     WidgetRef ref,
@@ -33,15 +64,14 @@ class AlertsScreen extends ConsumerWidget {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocalState) => AlertDialog(
-          title: Text(l10n.alertsResolveDialogTitle),
+        builder: (ctx, setLocalState) => AppDialog(
+          title: l10n.alertsResolveDialogTitle,
           content: TextField(
             controller: ctrl,
             maxLines: 3,
             decoration: InputDecoration(
               labelText: l10n.alertsResolveReasonLabel,
               errorText: error,
-              border: const OutlineInputBorder(),
             ),
           ),
           actions: [
@@ -81,15 +111,12 @@ class AlertsScreen extends ConsumerWidget {
     final ctrl = TextEditingController();
     final note = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.alertsAckDialogTitle),
+      builder: (ctx) => AppDialog(
+        title: l10n.alertsAckDialogTitle,
         content: TextField(
           controller: ctrl,
           maxLines: 2,
-          decoration: InputDecoration(
-            labelText: l10n.alertsAckNoteLabel,
-            border: const OutlineInputBorder(),
-          ),
+          decoration: InputDecoration(labelText: l10n.alertsAckNoteLabel),
         ),
         actions: [
           TextButton(
@@ -118,76 +145,65 @@ class AlertsScreen extends ConsumerWidget {
     final canAct = state.activeFarm?.isSupervisorOrAbove ?? false;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.screen),
       children: [
-        Text(
-          l10n.alertsTitle,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        if (!canAct) ...[
-          const SizedBox(height: 8),
-          Card(
-            color: const Color(0xFFF1F5F9),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(l10n.alertsViewOnlyNote),
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
+        PageTitle(l10n.alertsTitle),
+        if (!canAct)
+          AppCard(tone: Tone.info, child: Text(l10n.alertsViewOnlyNote)),
         if (state.alerts.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(l10n.alertsEmpty),
-            ),
-          )
+          EmptyState(icon: Icons.notifications_none, message: l10n.alertsEmpty)
         else
           ...state.alerts.map(
-            (alert) => Card(
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Chip(label: Text(_severityLabel(l10n, alert.severity))),
-                        const SizedBox(width: 8),
-                        Chip(label: Text(_statusLabel(l10n, alert.status))),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      alert.code,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(alert.message),
-                    if (canAct && state.isOnline) ...[
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          if (alert.status == 'OPEN')
-                            OutlinedButton(
-                              onPressed: () =>
-                                  _showAckDialog(context, ref, alert),
-                              child: Text(l10n.alertsAcknowledge),
-                            ),
-                          FilledButton(
-                            onPressed: () =>
-                                _showResolveDialog(context, ref, alert),
-                            child: Text(l10n.alertsResolve),
+            (alert) => AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      StatusChip(
+                        label: _severityLabel(l10n, alert.severity),
+                        tone: switch (alert.severity) {
+                          'CRITICAL' => Tone.critical,
+                          'WARNING' => Tone.warning,
+                          _ => Tone.info,
+                        },
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _statusLabel(l10n, alert.status),
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
                           ),
-                        ],
+                        ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    alert.code,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(alert.message),
+                  if (canAct && state.isOnline) ...[
+                    const SizedBox(height: AppSpace.gap),
+                    _actions(context, [
+                      if (alert.status == 'OPEN')
+                        SecondaryButton(
+                          label: l10n.alertsAcknowledge,
+                          onPressed: () => _showAckDialog(context, ref, alert),
+                        ),
+                      PrimaryButton(
+                        label: l10n.alertsResolve,
+                        onPressed: () =>
+                            _showResolveDialog(context, ref, alert),
+                      ),
+                    ]),
                   ],
-                ),
+                ],
               ),
             ),
           ),

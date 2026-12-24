@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/widgets/outdoor_button.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/states.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import 'field_work_controller.dart';
@@ -63,7 +67,7 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
     if (order == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.workDetailTitle)),
-        body: Center(child: Text(l10n.workNotFound)),
+        body: EmptyState(icon: Icons.search_off, message: l10n.workNotFound),
       );
     }
 
@@ -74,11 +78,27 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.workDetailTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.screen),
         children: [
           Text(order.title, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 4),
-          Text(workStatusLabel(l10n, order.status)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              StatusChip(
+                label: workStatusLabel(l10n, order.status),
+                tone: order.status == 'in_progress'
+                    ? Tone.warning
+                    : order.status == 'completed'
+                    ? Tone.ok
+                    : Tone.neutral,
+              ),
+              if (order.priority == 'high') StatusChip(label: l10n.workPriorityHigh, tone: Tone.critical),
+            ],
+          ),
+          const SizedBox(height: 8),
           if (order.startedAt != null)
             Text(l10n.workStartedAt(_time(context, order.startedAt!))),
           if (order.completedAt != null)
@@ -91,58 +111,76 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
           if (order.checklist.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(l10n.workChecklist, style: Theme.of(context).textTheme.titleMedium),
-            for (final item in order.checklist)
-              CheckboxListTile(
-                value: item.done,
-                title: Text(item.label),
-                subtitle: item.required ? null : Text(l10n.workOptional),
-                controlAffinity: ListTileControlAffinity.leading,
-                onChanged: editable && !_busy
-                    ? (v) => _run((c) => c.setItem(order.id, item.id, v ?? false))
-                    : null,
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                children: [
+                  for (final item in order.checklist)
+                    CheckboxListTile(
+                      value: item.done,
+                      title: Text(item.label),
+                      subtitle: item.required ? null : Text(l10n.workOptional),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: editable && !_busy
+                          ? (v) => _run((c) => c.setItem(order.id, item.id, v ?? false))
+                          : null,
+                    ),
+                ],
               ),
-          ],
-          const SizedBox(height: 16),
-          if (allowed && order.status == 'assigned')
-            OutdoorButton(
-              label: l10n.workStart,
-              icon: Icons.play_arrow,
-              onPressed: _busy ? null : () => _run((c) => c.start(order.id)),
             ),
+          ],
           if (editable) ...[
+            const SizedBox(height: AppSpace.gap),
             TextField(
               controller: _note,
               maxLength: 2000,
               maxLines: 3,
               decoration: InputDecoration(labelText: l10n.workNoteLabel),
             ),
-            if (!order.requiredDone) Text(l10n.workRequiredOpen),
-            const SizedBox(height: 8),
-            OutdoorButton(
-              label: l10n.workComplete,
-              icon: Icons.check,
-              onPressed: order.requiredDone && !_busy
-                  ? () => _run((c) => c.complete(order.id, _note.text))
-                  : null,
-            ),
           ],
           if (allowed) ...[
             const SizedBox(height: 12),
-            OutlinedButton.icon(
+            SecondaryButton(
+              label: l10n.photoAdd,
+              icon: Icons.photo_camera_outlined,
               onPressed: _busy ? null : _addPhoto,
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(l10n.photoAdd),
             ),
           ],
           if (photos > 0) Text(l10n.photoQueued(photos)),
           const SizedBox(height: 8),
-          TextButton.icon(
+          SecondaryButton(
+            label: l10n.actionIssueReport,
+            icon: Icons.report_problem_outlined,
             onPressed: () => context.push('/report?kind=report&workOrderId=${order.id}'),
-            icon: const Icon(Icons.report_problem_outlined),
-            label: Text(l10n.actionIssueReport),
           ),
         ],
       ),
+      bottomNavigationBar: allowed && order.status == 'assigned'
+          ? BottomActionBar(
+              child: PrimaryButton(
+                label: l10n.workStart,
+                icon: Icons.play_arrow,
+                onPressed: _busy ? null : () => _run((c) => c.start(order.id)),
+              ),
+            )
+          : editable
+          ? BottomActionBar(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!order.requiredDone) Text(l10n.workRequiredOpen),
+                  const SizedBox(height: 8),
+                  PrimaryButton(
+                    label: l10n.workComplete,
+                    icon: Icons.check,
+                    onPressed: order.requiredDone && !_busy
+                        ? () => _run((c) => c.complete(order.id, _note.text))
+                        : null,
+                  ),
+                ],
+              ),
+            )
+          : null,
     );
   }
 

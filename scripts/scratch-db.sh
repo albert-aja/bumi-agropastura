@@ -17,7 +17,7 @@ if [ "${#MIGRATIONS[@]}" -eq 0 ]; then
 fi
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-docker run -d --name "$NAME" -e POSTGRES_PASSWORD=pw -p "127.0.0.1:$PORT:5432" "$IMAGE" >/dev/null
+docker run -d --name "$NAME" -e POSTGRES_PASSWORD=pw -p "127.0.0.1:$PORT:5432" "$IMAGE" -c max_connections=400 >/dev/null
 
 psql_in() { docker exec -i "$NAME" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
 
@@ -50,6 +50,11 @@ for f in $(printf '%s\n' "${MIGRATIONS[@]}" | sort); do
 done
 
 for f in $(printf '%s\n' "${SEEDS[@]}" | sort); do
+  # 43 extra devices make SimulatorE2ETest's aggregation about three times slower, so they are opt-in
+  if [[ "$f" == *_iot_devices_seed.sql && "${BUMI_SIM_FARM:-}" != 1 ]]; then
+    echo "skipping seed/$(basename "$f") (set BUMI_SIM_FARM=1 for the full simulated farm)"
+    continue
+  fi
   echo "applying seed/$(basename "$f")"
   psql_in < "$f"
 done

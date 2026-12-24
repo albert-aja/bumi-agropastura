@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/headings.dart';
+import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
@@ -18,17 +21,11 @@ class TasksScreen extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.read(fieldWorkProvider.notifier).sync(),
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.screen),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          Text(
-            l10n.tasksTitle,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (sorted.isEmpty) Text(l10n.tasksEmpty),
+          PageTitle(l10n.tasksTitle),
+        if (sorted.isEmpty) EmptyState(icon: Icons.checklist_outlined, message: l10n.tasksEmpty),
           ...sorted.map(WorkOrderTile.new),
         ],
       ),

@@ -1,0 +1,28 @@
+import 'dart:io';
+
+import 'package:bumi_mobile/core/theme/app_colors.dart';
+import 'package:bumi_mobile/core/theme/app_theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('colour literals live only in app_colors.dart', () {
+    final literal = RegExp(r"""Color\(0x|Color\.from|\bColors\.|'#[0-9A-Fa-f]{6}""");
+    final offenders = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => f.path.replaceAll('\\', '/'))
+        .where((p) => p.endsWith('.dart') && !p.startsWith('lib/l10n/') && p != 'lib/core/theme/app_colors.dart')
+        .where((p) => literal.hasMatch(File(p).readAsStringSync()))
+        .toSet();
+
+    expect(offenders, isEmpty);
+  });
+
+  test('theme uses the palette', () {
+    final t = buildAppTheme();
+    expect(t.scaffoldBackgroundColor, AppColors.page);
+    expect(t.colorScheme.primary, AppColors.brand);
+    expect(AppColors.hex(AppColors.brand), '#1F6B3A');
+    expect(t.filledButtonTheme.style!.minimumSize!.resolve({})!.height, greaterThanOrEqualTo(52));
+  });
+}

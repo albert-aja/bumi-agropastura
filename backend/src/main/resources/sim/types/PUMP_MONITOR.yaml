@@ -1,0 +1,6 @@
+interval_s: 60
+channels:
+  power_kw: {unit: kW, min: 0, max: 500}
+  vibration_mm_s: {unit: mm/s, min: 0, max: 50}
+  motor_temp_c: {unit: "°C", min: -20, max: 150}
+  running: {unit: flag, min: 0, max: 1}

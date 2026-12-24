@@ -1,0 +1,3 @@
+interval_s: 900
+channels:
+  last_weight_kg: {unit: kg, min: 0, max: 2000, base: 350, noise: 25}

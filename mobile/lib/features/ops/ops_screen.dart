@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/widgets/outdoor_button.dart';
 import '../../core/widgets/tri_state_number_field.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
 import 'ops_forms.dart';
@@ -60,33 +64,39 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final work = ref.watch(fieldWorkProvider);
-    final errors = _showErrors ? invalidFields(widget.action, _values) : const <String>[];
+    final errors = _showErrors
+        ? invalidFields(widget.action, _values)
+        : const <String>[];
     final held = work.isHeld(_values['groupId'] as String?);
 
     return Scaffold(
       appBar: AppBar(title: Text(opsTitle(l10n, widget.action))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.screen),
         children: [
-          if (widget.action == OpsAction.reading) Text(l10n.opsReadingReplaces),
-          if (held)
-            Card(
-              color: const Color(0xFFFEF2F2),
-              child: ListTile(
-                leading: const Icon(Icons.block, color: Color(0xFFB91C1C)),
-                title: Text(l10n.opsHeld),
-              ),
-            ),
+          if (widget.action == OpsAction.reading)
+            AppCard(tone: Tone.info, child: Text(l10n.opsReadingReplaces)),
+          if (held) ErrorBanner(message: l10n.opsHeld, icon: Icons.block),
           for (final field in opsFields[widget.action]!)
             if (isVisible(field, _values)) ...[
-              const SizedBox(height: 14),
-              KeyedSubtree(key: ValueKey(field.key), child: _input(l10n, work, field)),
+              const SizedBox(height: AppSpace.gap),
+              KeyedSubtree(
+                key: ValueKey(field.key),
+                child: _input(l10n, work, field),
+              ),
               if (errors.contains(field.key))
-                Text(l10n.opsInvalid, style: const TextStyle(color: Color(0xFFB91C1C))),
+                Text(
+                  l10n.opsInvalid,
+                  style: const TextStyle(color: AppColors.critical),
+                ),
             ],
-          const SizedBox(height: 20),
-          OutdoorButton(label: l10n.opsSave, onPressed: _busy ? null : _submit),
         ],
+      ),
+      bottomNavigationBar: BottomActionBar(
+        child: PrimaryButton(
+          label: l10n.opsSave,
+          onPressed: _busy ? null : _submit,
+        ),
       ),
     );
   }
@@ -100,9 +110,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       return DropdownButtonFormField<String>(
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
-        initialValue: items.containsKey(_values[field.key]) ? _values[field.key] as String : null,
+        initialValue: items.containsKey(_values[field.key])
+            ? _values[field.key] as String
+            : null,
         items: [
-          for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+          for (final e in items.entries)
+            DropdownMenuItem(value: e.key, child: Text(e.value)),
         ],
         onChanged: (v) => setState(() {
           _values[field.key] = v;
@@ -113,10 +126,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
 
     switch (field.kind) {
       case FieldKind.zone:
-        return pick(
-          {for (final z in work.zones) z['id']! as String: '${z['code']} · ${z['name']}'},
-          onPicked: (_) => _values.remove('lineId'),
-        );
+        return pick({
+          for (final z in work.zones)
+            z['id']! as String: '${z['code']} · ${z['name']}',
+        }, onPicked: (_) => _values.remove('lineId'));
       case FieldKind.line:
         return KeyedSubtree(
           key: ValueKey('line:${_values['zoneId']}'),
@@ -127,10 +140,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           }),
         );
       case FieldKind.group:
-        return pick(
-          {for (final g in work.groups) g['id']! as String: '${g['name']} (${g['headCount']})'},
-          onPicked: (_) => _values.remove('animalId'),
-        );
+        return pick({
+          for (final g in work.groups)
+            g['id']! as String: '${g['name']} (${g['headCount']})',
+        }, onPicked: (_) => _values.remove('animalId'));
       case FieldKind.animal:
         final tagged = work.taggedAnimals(_values['groupId'] as String?);
         if (tagged.isEmpty) return const SizedBox.shrink();
@@ -145,15 +158,27 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         return pick({
           for (final e in work.equipment)
             if (e['status'] != 'retired' &&
-                equipmentActions(e['category'] as String?).contains(widget.action))
+                equipmentActions(
+                  e['category'] as String?,
+                ).contains(widget.action))
               e['id']! as String: '${e['code']} · ${e['name']}',
         });
       case FieldKind.pen:
-        return pick({for (final p in work.pens) p['id']! as String: p['name']! as String});
+        return pick({
+          for (final p in work.pens) p['id']! as String: p['name']! as String,
+        });
       case FieldKind.choice:
-        return pick({for (final o in field.options) o: opsOptionLabel(l10n, o)});
+        return pick({
+          for (final o in field.options) o: opsOptionLabel(l10n, o),
+        });
       case FieldKind.date:
         return OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            alignment: AlignmentDirectional.centerStart,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.input),
+            ),
+          ),
           icon: const Icon(Icons.event),
           label: Text('$name: ${_values[field.key]}'),
           onPressed: () async {
@@ -164,22 +189,30 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               firstDate: now.subtract(const Duration(days: 60)),
               lastDate: now.add(const Duration(days: 60)),
             );
-            if (picked != null && mounted) setState(() => _values[field.key] = _day(picked));
+            if (picked != null && mounted) {
+              setState(() => _values[field.key] = _day(picked));
+            }
           },
         );
       case FieldKind.measure:
         return TriStateNumberField(
           label: label,
           unit: '',
-          value: _values[field.key] as TriStateReadingValue? ??
+          value:
+              _values[field.key] as TriStateReadingValue? ??
               const TriStateReadingValue.missing(),
           onChanged: (v) => setState(() => _values[field.key] = v),
         );
       case FieldKind.number || FieldKind.whole:
         return TextFormField(
           decoration: InputDecoration(labelText: label),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-          onChanged: (v) => setState(() => _values[field.key] = v.trim().replaceAll(',', '.')),
+          keyboardType: const TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
+          ),
+          onChanged: (v) => setState(
+            () => _values[field.key] = v.trim().replaceAll(',', '.'),
+          ),
         );
       case FieldKind.text:
         return TextFormField(

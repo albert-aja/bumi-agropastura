@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/theme/app_theme.dart';
 import 'features/alerts/alerts_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/offline_pin_screen.dart';
@@ -103,15 +104,7 @@ class BumiMobileApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF14532D),
-          brightness: Brightness.light,
-          contrastLevel: 0.5,
-        ),
-        visualDensity: VisualDensity.standard,
-      ),
+      theme: buildAppTheme(),
       routerConfig: router,
     );
   }

@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth/offline_session_manager.dart';
-import '../../core/widgets/outdoor_button.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/list_row_card.dart';
+import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 
@@ -51,41 +55,36 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.pinUnlockTitle)),
+      appBar: AppBar(),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpace.screen),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.pinUnlockSubtitle),
-              const SizedBox(height: 20),
+              const Center(child: IconBadge(Icons.lock_outline)),
+              const SizedBox(height: AppSpace.gap),
+              Text(
+                l10n.pinUnlockTitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              Text(
+                l10n.pinUnlockSubtitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.muted),
+              ),
+              const SizedBox(height: 24),
               TextField(
                 controller: _pinCtrl,
                 keyboardType: TextInputType.number,
                 obscureText: true,
                 maxLength: 6,
-                decoration: InputDecoration(
-                  labelText: l10n.pinLabel,
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(labelText: l10n.pinLabel),
               ),
-              if (_error != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _error!,
-                  style: const TextStyle(
-                    color: Color(0xFFB91C1C),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              OutdoorButton(
-                label: l10n.pinUnlockButton,
-                onPressed: _unlock,
-                icon: Icons.lock_open_rounded,
-              ),
+              const SizedBox(height: AppSpace.gap),
+              if (_error != null) ErrorBanner(message: _error!),
+              PrimaryButton(label: l10n.pinUnlockButton, onPressed: _unlock, icon: Icons.lock_open_rounded),
             ],
           ),
         ),

@@ -4,7 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/app_config.dart';
-import '../../core/widgets/outdoor_button.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/photo_banner.dart';
+import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 
@@ -66,81 +70,118 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+      backgroundColor: AppColors.brand,
+      body: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: PhotoBanner(
+            photo: Photos.paddy,
+            top: .7,
+            bottom: .5,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: BoxConstraints(
+                minHeight: box.maxHeight,
+                minWidth: box.maxWidth,
+              ),
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        onPressed: () => ref
-                            .read(sessionControllerProvider.notifier)
-                            .toggleLocale(),
-                        icon: const Icon(Icons.language),
-                        label: Text(l10n.languageToggleLabel),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Image.asset(
-                    'assets/logo.png',
-                    height: 180,
-                    semanticLabel: l10n.appTitle,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.appSubtitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 28),
-                  TextField(
-                    controller: _emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      labelText: l10n.loginEmailLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _passwordCtrl,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.loginPasswordLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: const TextStyle(
-                        color: Color(0xFFB91C1C),
-                        fontWeight: FontWeight.w600,
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppColors.card,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.card,
+                              ),
+                            ),
+                            child: Image.asset(
+                              'assets/logo.png',
+                              height: 76,
+                              semanticLabel: l10n.appTitle,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          Text(
+                            l10n.loginHeadline,
+                            style: Theme.of(context).textTheme.headlineLarge
+                                ?.copyWith(
+                                  color: AppColors.card,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.15,
+                                ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 20),
-                  OutdoorButton(
-                    label: l10n.loginButton,
-                    onPressed: _busy ? null : _signIn,
-                    icon: Icons.login,
                   ),
-                  const SizedBox(height: 12),
-                  TextButton.icon(
-                    onPressed: () => context.push('/pin-unlock'),
-                    icon: const Icon(Icons.pin_outlined),
-                    label: Text(l10n.loginOfflineHint),
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: AppColors.page,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(30),
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(AppSpace.screen),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            l10n.appSubtitle,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpace.gap),
+                          TextField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: InputDecoration(
+                              labelText: l10n.loginEmailLabel,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.gap),
+                          TextField(
+                            controller: _passwordCtrl,
+                            obscureText: true,
+                            decoration: InputDecoration(
+                              labelText: l10n.loginPasswordLabel,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.gap),
+                          if (_error != null) ErrorBanner(message: _error!),
+                          PrimaryButton(
+                            label: l10n.loginButton,
+                            onPressed: _busy ? null : _signIn,
+                            icon: Icons.login,
+                          ),
+                          const SizedBox(height: 4),
+                          TextButton.icon(
+                            onPressed: () => context.push('/pin-unlock'),
+                            icon: const Icon(Icons.pin_outlined),
+                            label: Text(
+                              l10n.loginOfflineHint,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => ref
+                                .read(sessionControllerProvider.notifier)
+                                .toggleLocale(),
+                            icon: const Icon(Icons.language),
+                            label: Text(l10n.languageToggleLabel),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),

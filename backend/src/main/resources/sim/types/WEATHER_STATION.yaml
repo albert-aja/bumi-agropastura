@@ -1,0 +1,6 @@
+interval_s: 300
+channels:
+  temp_c: {unit: "°C", min: -20, max: 60}
+  rh_pct: {unit: "%", min: 0, max: 100}
+  rain_mm: {unit: mm, min: 0, max: 200}
+  leaf_wetness_pct: {unit: "%", min: 0, max: 100}

@@ -1,0 +1,3 @@
+interval_s: 900
+channels:
+  fuel_level_pct: {unit: "%", min: 0, max: 100, base: 90, drift_per_hour: -0.4, reset_at: 20, reset_to: 95, noise: 0.3}

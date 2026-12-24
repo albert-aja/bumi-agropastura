@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'app_card.dart';
 
 /// Explicit tri-state reading value preserving scientific data quality.
 /// Blank / missing MUST stay `value == null` & `quality == 'missing'` — NEVER 0.
 class TriStateReadingValue {
-  const TriStateReadingValue.missing()
-      : value = null,
-        quality = 'missing';
+  const TriStateReadingValue.missing() : value = null, quality = 'missing';
 
   const TriStateReadingValue.recorded(
     double this.value, {
@@ -88,7 +87,9 @@ class _TriStateNumberFieldState extends State<TriStateNumberField> {
     }
     final parsed = double.tryParse(trimmed);
     if (parsed != null) {
-      widget.onChanged(TriStateReadingValue.recorded(parsed, quality: _quality));
+      widget.onChanged(
+        TriStateReadingValue.recorded(parsed, quality: _quality),
+      );
     }
   }
 
@@ -97,76 +98,67 @@ class _TriStateNumberFieldState extends State<TriStateNumberField> {
     final l10n = AppLocalizations.of(context)!;
     final missing = widget.value.isMissing;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${widget.label} (${widget.unit})',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                ChoiceChip(
-                  label: Text(l10n.triStateMissing),
-                  selected: missing,
-                  onSelected: (selected) {
-                    if (selected) {
-                      _controller.clear();
-                      widget.onChanged(const TriStateReadingValue.missing());
-                    }
-                  },
-                ),
-              ],
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.unit.isEmpty
+                ? widget.label
+                : '${widget.label} (${widget.unit})',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _controller,
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+              signed: true,
             ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _controller,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              decoration: InputDecoration(
-                hintText: l10n.triStateValueHint,
-                helperText: missing ? l10n.triStateMissingHelper : null,
-                border: const OutlineInputBorder(),
-                suffixText: widget.unit,
-              ),
-              onChanged: _emitFromText,
+            decoration: InputDecoration(
+              hintText: l10n.triStateValueHint,
+              helperText: missing ? l10n.triStateMissingHelper : null,
+              suffixText: widget.unit,
             ),
-            if (!missing) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
+            onChanged: _emitFromText,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (!missing)
+                for (final (quality, label) in [
+                  ('measured', l10n.triStateMeasured),
+                  ('estimated', l10n.triStateEstimated),
+                ])
                   ChoiceChip(
-                    label: Text(l10n.triStateMeasured),
-                    selected: _quality == 'measured',
+                    visualDensity: VisualDensity.compact,
+                    label: Text(label),
+                    selected: _quality == quality,
                     onSelected: (_) {
-                      setState(() => _quality = 'measured');
+                      setState(() => _quality = quality);
                       _emitFromText(_controller.text);
                     },
                   ),
-                  ChoiceChip(
-                    label: Text(l10n.triStateEstimated),
-                    selected: _quality == 'estimated',
-                    onSelected: (_) {
-                      setState(() => _quality = 'estimated');
-                      _emitFromText(_controller.text);
-                    },
-                  ),
-                ],
+              ChoiceChip(
+                visualDensity: VisualDensity.compact,
+                label: Text(
+                  l10n.triStateMissing,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                selected: missing,
+                onSelected: (selected) {
+                  if (selected) {
+                    _controller.clear();
+                    widget.onChanged(const TriStateReadingValue.missing());
+                  }
+                },
               ),
             ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

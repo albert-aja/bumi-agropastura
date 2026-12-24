@@ -157,12 +157,22 @@
 
 ### 2.8 Standalone IoT Device Simulator & CSV Replay (`simulator/`)
 - Plain Java CLI (`SimulatorMain.java`) with **zero Spring or database dependencies** — communicates strictly via HTTP `POST /api/v1/ingest` using device keys (`HttpIngestSink.java`).
-- Flags: `--scenario=<classpath or file>`, `--ingest-url=<url>` (default `http://localhost:8080/api/v1/ingest`), `--mode=fast|realtime`, `--replay=<csv>` (`CsvReplay.java`).
+- Flags: `--scenario=<classpath or file>`, `--ingest-url=<url>` (default `http://localhost:8080/api/v1/ingest`), `--mode=fast|realtime|live`, `--replay=<csv>` (`CsvReplay.java`), and for live mode `--backfill-days`, `--fault-rate`.
 - Exit codes: `0` all accepted, `1` any rejected (including stored as missing), `2` usage or endpoint error (also a missing/unreadable `--replay` file or a malformed scenario path, reported as a clean message instead of a stack trace), `3` any duplicates (takes precedence over `1`).
 - Reading `seq` is the index among readings sharing the same `(channel, ts)`, so re-running a scenario hits the ingest idempotency key and reports duplicates (exit `3`) instead of doubling data. Reset the scratch DB (`bash scripts/scratch-db.sh`) between scenario runs.
 - Batches up to 500 readings per device in `deliverAt` order.
 - Deterministic physics-plausible generators (`WeatherGenerator`, `SoilProbeGenerator` coupled to rain, `FlowMeterGenerator` with scheduled windows and clog/burst faults).
 - 8 built-in YAML scenarios in `backend/src/main/resources/sim/scenarios/`: `normal_week`, `heatwave`, `clogged_line`, `pipe_burst`, `battery_drain`, `sensor_silent`, `sensor_bias`, `late_data`.
+
+#### Farm engine and live mode (`simulator/farm/`)
+- **16 device types** (`023_iot_devices.sql` + `sim/types/<CODE>.yaml`; `DeviceTypeFilesTest` keeps the two equal): weather station, soil probe, flow meter, rain gauge, water quality, pump monitor, tank level, water meter, cold room, silo, pen climate, animal scale, wind, sunlight, fuel tank, egg counter. All sensors only read; nothing is controlled.
+- **Where they sit:** zones, irrigation lines, pumps, and the new `tanks` (`contents` water or fuel) and `cold_rooms` records, livestock pens and inventory warehouses (new attachment target `warehouse`). `DeviceService.attach` checks every target belongs to the farm; `meterRole` stays limited to zones and lines. There is no screen or API to manage tanks and cold rooms yet.
+- **Three layers:** a shared `World` (sun, wind, temperature, humidity, rain, pump schedule; pure in seed and time), sensors (own code for linked ones, a YAML recipe for the others, so a simple new sensor is a type row plus a recipe file), and `VirtualDevice` (send interval, battery that drains, dies and is replaced a day later, lost connection with later delivery, stuck/spike/drift/silence faults).
+- **Linked behaviour:** rain wets soil and fills the water tank; the pump raises line flow and pump power and drains the tank; outside heat warms pens and silo; an open cold room door warms the room.
+- **Separate rain channel:** rain gauges send `gauge_rain_mm`, not `rain_mm`, so a zone with a weather station is not counted twice (aggregation merges by channel name).
+- **Scenarios with `engine: farm`** use this engine (`full_farm.yaml` lists every dev device); the 8 older scenarios are unchanged.
+- **Live mode** (`LiveRunner`): timestamps are now, aligned to each device's interval, so a restart creates no duplicate rows. While the backend is unreachable readings are kept (20 000 per device) and sent later; a refused key stops that device only.
+- **Dev seed** `011_iot_devices_seed.sql` (never production; applied by `scratch-db.sh` only with `BUMI_SIM_FARM=1`): tanks, cold rooms, a warehouse and the devices, attached from 30 days before seeding.
 
 ### 2.9 Frontend Web Application (`frontend/src/`)
 - **`Login.tsx`:** Supabase email/password sign-in.
@@ -708,6 +718,24 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 
 ---
 
+### 2.39 Mobile UI Revamp (`mobile/lib/core/theme/`, `mobile/lib/core/widgets/`)
+
+The field app shares the web visual system. Design: `docs/superpowers/specs/2026-12-24-mobile-ui-revamp-design.md`.
+
+- **One colour file.** `core/theme/app_colors.dart` holds every hex code, the same values as the web; `test/theme_test.dart` fails if a colour appears elsewhere.
+- **One theme.** `core/theme/app_theme.dart`: bundled Inter font, white 20 dp cards, pill buttons at least 52 dp high, rounded inputs, sheets and dialogs.
+- **Shared widgets.** Cards, status chips (colour plus word), headings, list rows, action tiles, number card, buttons with a bottom action bar, empty/error/loading states, sheets and dialogs. Screens are built only from these.
+- **Floating bottom bar and sync pill.** The bar shows the name of the selected tab only (others stay readable by screen readers and on long press); the sync pill keeps its five states as tinted chips.
+- **Frame.** Dark green top bar (farm selector, sync pill, scan button, menu with language and sign out) over the floating bottom bar.
+- **Home.** Photo header running under the top bar with the date, title and role; one card with queued, conflicts, open alerts and zones, each with an icon; then my work and active alerts (severity, message, code) with "See all". The Field Ops shortcut button is gone (the tab does it).
+- **Sign-in.** Full-screen farm photo with the logo and the headline "Crops, herds, and field proof — in one place.", form in a rounded panel; PIN unlock uses the same components.
+- **Work.** Task cards show status, overdue and priority as worded chips; checklist in one card; start, complete and save sit in a bottom bar above the keyboard.
+- **Field Ops.** Tiles two to a row (one with large text) under the same module, scope and role gates; entry forms use shared cards and a bottom Save bar. The measured-value field no longer overflows on a narrow screen.
+- **Alerts and sync.** Severity as a coloured chip with its word, shared dialogs for acknowledge, resolve and record comparison, same supervisor-only rule.
+- **Stock and equipment.** Expired and waiting-to-send quantities and equipment status are chips; consumption saves from a bottom bar. The old outdoor button is gone.
+- **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
+- **Photos.** Four bundled CC0 photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
@@ -779,6 +807,11 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
+- [ ] **Faster ingest:** `IngestService` inserts one row per statement (about 100 readings/s on a local Docker database); insert each batch in one statement.
+- [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
+- [ ] **IoT simulator, part 2 (screens):** Manage tanks and cold rooms; show the new readings on web and mobile (EN/ID).
+- [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
+- [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
 
 ### Fertilizer Follow-Ups (after §2.21)
 - [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.

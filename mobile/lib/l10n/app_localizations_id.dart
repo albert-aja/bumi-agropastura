@@ -184,9 +184,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeZonesCount => 'Zona';
 
   @override
-  String get homeQuickActions => 'Aksi Cepat Lapangan';
-
-  @override
   String get homeRecentAlerts => 'Peringatan Aktif';
 
   @override
@@ -799,4 +796,14 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get stockUnconfirmed =>
       'Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini.';
+
+  @override
+  String get menuTooltip => 'Menu';
+
+  @override
+  String get seeAll => 'Lihat semua';
+
+  @override
+  String get loginHeadline =>
+      'Tanaman, ternak, dan bukti lapangan — dalam satu tempat.';
 }

@@ -1,0 +1,5 @@
+interval_s: 60
+channels:
+  flow_l_min: {unit: L/min, min: 0, max: 5000}
+  volume_l: {unit: L, min: 0, max: 1000000}
+  pressure_kpa: {unit: kPa, min: 0, max: 1000}

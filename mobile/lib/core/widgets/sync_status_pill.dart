@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'status_chip.dart';
 
 /// Persistent outdoor-readable sync status indicator.
 class SyncStatusPill extends StatelessWidget {
@@ -23,66 +24,33 @@ class SyncStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    final Color bg;
-    final Color fg;
-    final IconData icon;
-    final String label;
-
-    if (authRequired) {
-      bg = const Color(0xFF7C2D12);
-      fg = Colors.white;
-      icon = Icons.lock_clock;
-      label = l10n.syncAuthRequired;
-    } else if (conflictCount > 0) {
-      bg = const Color(0xFFB91C1C);
-      fg = Colors.white;
-      icon = Icons.warning_amber_rounded;
-      label = l10n.syncConflict(conflictCount);
-    } else if (queuedCount > 0) {
-      bg = const Color(0xFFB45309);
-      fg = Colors.white;
-      icon = Icons.cloud_upload_outlined;
-      label = l10n.syncQueued(queuedCount);
-    } else if (!isOnline) {
-      bg = const Color(0xFF334155);
-      fg = Colors.white;
-      icon = Icons.cloud_off;
-      label = l10n.syncOffline;
-    } else {
-      bg = const Color(0xFF166534);
-      fg = Colors.white;
-      icon = Icons.cloud_done_outlined;
-      label = l10n.syncOnline;
-    }
+    final (Tone tone, IconData icon, String label) = authRequired
+        ? (Tone.critical, Icons.lock_clock, l10n.syncAuthRequired)
+        : conflictCount > 0
+        ? (
+            Tone.critical,
+            Icons.warning_amber_rounded,
+            l10n.syncConflict(conflictCount),
+          )
+        : queuedCount > 0
+        ? (
+            Tone.warning,
+            Icons.cloud_upload_outlined,
+            l10n.syncQueued(queuedCount),
+          )
+        : !isOnline
+        ? (Tone.neutral, Icons.cloud_off, l10n.syncOffline)
+        : (Tone.ok, Icons.cloud_done_outlined, l10n.syncOnline);
 
     return Semantics(
       button: onTap != null,
       label: label,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        customBorder: const StadiumBorder(),
         onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 36),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: fg),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: StatusChip(label: label, tone: tone, icon: icon),
         ),
       ),
     );
