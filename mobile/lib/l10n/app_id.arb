@@ -224,6 +224,8 @@
   "opsFieldZoneId": "Zona",
   "opsFieldLineId": "Jalur irigasi",
   "opsFieldGroupId": "Kelompok ternak",
+  "opsFieldAnimalId": "Hewan bertanda",
+  "opsNoTag": "Bukan hewan bertanda",
   "opsFieldToPenId": "Kandang tujuan",
   "opsFieldDate": "Tanggal",
   "opsFieldRainfallMm": "Curah hujan (mm)",

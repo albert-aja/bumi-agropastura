@@ -1064,6 +1064,18 @@ abstract class AppLocalizations {
   /// **'Herd or flock'**
   String get opsFieldGroupId;
 
+  /// No description provided for @opsFieldAnimalId.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged animal'**
+  String get opsFieldAnimalId;
+
+  /// No description provided for @opsNoTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a tagged animal'**
+  String get opsNoTag;
+
   /// No description provided for @opsFieldToPenId.
   ///
   /// In en, this message translates to:

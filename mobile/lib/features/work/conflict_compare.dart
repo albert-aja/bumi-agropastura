@@ -43,6 +43,8 @@ List<(String, String)> sentRows(AppLocalizations l10n, SyncRecord record, FieldW
             },
             'zoneId' => named(work.zones, e.value),
             'toPenId' => named(work.pens, e.value),
+            'animalId' =>
+              '${work.animals.where((a) => a['id'] == e.value).firstOrNull?['tag'] ?? e.value}',
             'done' || 'backInService' => e.value == true ? l10n.reportYes : l10n.reportNo,
             _ => e.value is Map
                 ? (e.value! as Map).values.join(', ')

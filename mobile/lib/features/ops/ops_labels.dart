@@ -24,6 +24,7 @@ String opsFieldLabel(AppLocalizations l10n, OpsAction action, String key) => swi
   'zoneId' => l10n.opsFieldZoneId,
   'lineId' => l10n.opsFieldLineId,
   'groupId' => l10n.opsFieldGroupId,
+  'animalId' => l10n.opsFieldAnimalId,
   'toPenId' => l10n.opsFieldToPenId,
   'date' => l10n.opsFieldDate,
   'rainfallMm' => l10n.opsFieldRainfallMm,

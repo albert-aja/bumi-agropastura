@@ -583,7 +583,8 @@ First slice of the H2 domain set. Covers the generic stock of feed, seed, crop p
 Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breeding and grazing. Backend and database only.
 - **One herd registry and one ledger:** herds are the `animal_groups` of §2.26, created and listed through `/animal-groups`. Every head change, weighing and feeding is a `livestock_events` row, so the mobile app and the livestock API see the same head count.
 - **Head count:** `initial_head` plus every event. The sign of each event is defined once, in the SQL function `livestock_head_delta`. New event types: `purchase`, `sale`, `cull`, `adjustment` (signed, needs a reason), `transfer_in`, `transfer_out`. A death is stored as `mortality`.
-- **Head count rules (both APIs):** never negative on any day, and never below the number of registered active animals. So on a fully tagged herd the mobile app's anonymous death report is refused with `409` until the animal is named; mobile cannot name an animal yet.
+- **Head count rules (both APIs):** never negative on any day, and never below the number of registered active animals. So on a fully tagged herd a death or live-animal sale must name the animal (see below), otherwise it is refused with `409`.
+- **Mobile animal picking:** the app downloads the tagged animals with the herds, so it works offline. On a death or a live-animal sale the crew can pick a tag; the head count is then fixed at 1 and the animal becomes `dead` or `sold`. "Not a tagged animal" keeps the old count-only report. Animals already named in a report waiting to sync are not offered again. The server refuses an animal that is in another herd or already gone, and it shows in the conflict list with its tag (EN and ID).
 - **Quarantine and withdrawal:** sales are refused under a quarantine hold or a treatment withdrawal period. Moving heads out of such a herd is refused too, so a lock cannot be avoided by moving animals to a clean herd. Culling is refused during a withdrawal period but allowed under quarantine (disease control). A backdated event is refused if a lock overlaps any part of that day.
 - **Dates:** the day of an event is the farm's calendar day (`farms.timezone`), for both APIs.
 - **Animal registry (`lvs_animals`):** ear tag (unique per farm), optional RFID (unique per organization), sex, birth date, dam and sire. Only the current herd and status (`active`, `sold`, `dead`, `culled`) can change. Registering identifies a head already counted.
@@ -597,7 +598,7 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **API (`/api/v1/farms/{farmId}/livestock`):** `animals`, `head-events`, `movements`, `matings`, `births`, `weighings`, `rations`, `feedings`, `grazing` (and `grazing/{id}/exit`), `groups/{groupId}/ration`, `groups/{groupId}/performance`. Reads need `field_operator`; writes need the `livestock` scope and module; feeding also needs `inventory`. Registry, rations, matings and purchase/sale/cull/adjustment need `supervisor`.
 - **Tests:** `LivestockMathTest` (pure) and `LivestockApiTest` (DB-backed), including shared head count between both APIs and the quarantine and withdrawal locks.
 - **Changed from the first D3 design:** species are those of §2.26 (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that ran the old `013` migration must be rebuilt.
-- **Not done:** web and mobile screens for these features, animal picking in the mobile app, herd purpose (meat, dairy, ...), vet records (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
+- **Not done:** web and mobile screens for these features, herd purpose (meat, dairy, ...), vet records (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
 
 ### 2.31 Device Health Screen (web, `DeviceHealthService`, `DevicesPanel.tsx`)
 The web Devices page now shows what the F3 health calculation (§2.25) finds, so a manager can see which devices need attention without waiting for an alert.
@@ -693,7 +694,6 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 
 ### Agricultural Enterprise Horizons (H2 – H6 Dependency Order)
 *Supersedes legacy M8 built-in double-entry GL: Bumi is an agriculture-first operational platform, NOT a generic ERP or statutory accounting ledger.*
-- [ ] **Mobile animal picking:** let field crews name a tagged animal on a death or sale report, so fully tagged herds are not refused.
 - [ ] **H2 — D2 Universal Crop, Plantation, Garden & Hydroponics:** Annual row crops, perennial plantation age/maturity cohorts, vegetable/fruit/herb gardens, nursery/seedbeds, protected greenhouse/polyhouse & hydroponic/aeroponic/substrate cycles, phenology/growth logs, and replanting plans.
 - [ ] **H2 — D5 Field & Farm Operations Intelligence:** Work orders, schedules, crews/contractors, attendance & piece-rate earnings export (no statutory payroll filing), machinery/fleet usage, fuel, maintenance & downtime.
 - [ ] **H2 — D8 Health, Quality & Biosecurity Intelligence:** Crop IPM scouting, livestock vet/treatment logs linked to D6 lots, Pre-Harvest Interval (PHI) & vet withdrawal-period locks, quarantine movement locks, GAP/HACCP audit evidence (**advisory alerts only — never definitive vet/agronomic diagnoses**).

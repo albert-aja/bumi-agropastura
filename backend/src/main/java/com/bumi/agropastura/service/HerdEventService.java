@@ -90,8 +90,12 @@ public class HerdEventService {
             requireNotQuarantined(groupId, at, at);
             requireNoWithdrawal(groupId, at, at);
         }
-        if (r.type().equals("mortality") || "live_animal".equals(r.product())) {
-            requireCanRemove(groupId, r.head(), at);
+        boolean removal = r.type().equals("mortality") || "live_animal".equals(r.product());
+        if (r.animalId() != null) {
+            requireActiveAnimal(groupId, r.animalId());
+        }
+        if (removal) {
+            requireCanRemove(groupId, r.head(), at, r.animalId() == null ? 0 : 1);
         }
         UUID toPen = null;
         if (r.type().equals("movement")) {
@@ -100,10 +104,14 @@ public class HerdEventService {
             toPen = r.toPenId();
         }
         jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item,"
-                        + " product, from_pen_id, to_pen_id, withdrawal_days, note, observed_at, recorded_by)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " product, from_pen_id, to_pen_id, withdrawal_days, note, observed_at, recorded_by, animal_id)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(), farmId, groupId, r.type(), r.head(), r.quantity(), r.uom(), r.item(), r.product(),
-                toPen == null ? null : pen, toPen, r.withdrawalDays(), r.note(), at, user);
+                toPen == null ? null : pen, toPen, r.withdrawalDays(), r.note(), at, user, r.animalId());
+        if (r.animalId() != null) {
+            jdbc.update("update lvs_animals set status = ? where id = ?",
+                    r.type().equals("mortality") ? "dead" : "sold", r.animalId());
+        }
         if (toPen != null) jdbc.update("update animal_groups set pen_id = ? where id = ?", toPen, groupId);
         return r.id();
     }
@@ -141,7 +149,7 @@ public class HerdEventService {
     }
 
     /** Checked before writing: {@code head} must be there on that day and on every later day. */
-    private void requireCanRemove(UUID groupId, int head, Timestamp at) {
+    private void requireCanRemove(UUID groupId, int head, Timestamp at, int namedAnimals) {
         Long lowest = jdbc.queryForObject("select min(balance) from (select g.initial_head + coalesce(sum("
                         + "livestock_head_delta(e)) filter (where livestock_day(e.farm_id, e.observed_at) <= d.day), 0) as balance"
                         + " from (select livestock_day((select farm_id from animal_groups where id = ?), ?) as day union select livestock_day(farm_id, observed_at)"
@@ -152,9 +160,16 @@ public class HerdEventService {
         if (head > lowest) throw new ConflictException("only " + lowest + " head in this group");
         Long registered = jdbc.queryForObject(
                 "select count(*) from lvs_animals where group_id = ? and status = 'active'", Long.class, groupId);
-        if (headCount(groupId) - head < registered) {
+        if (headCount(groupId) - head < registered - namedAnimals) {
             throw new ConflictException("head count would drop below the registered animals; name the animal");
         }
+    }
+
+    private void requireActiveAnimal(UUID groupId, UUID animalId) {
+        List<String> status = jdbc.queryForList("select status from lvs_animals where id = ? and group_id = ?",
+                String.class, animalId, groupId);
+        if (status.isEmpty()) throw new ConflictException("animal is not in this group");
+        if (!status.get(0).equals("active")) throw new ConflictException("animal is already " + status.get(0));
     }
 
     public int headCount(UUID groupId) {
@@ -177,6 +192,10 @@ public class HerdEventService {
             default -> "type";
         };
         if (missing != null) throw new IllegalArgumentException(r.type() + " needs: " + missing);
+        if (r.animalId() != null && !((r.type().equals("mortality") || "live_animal".equals(r.product()))
+                && r.head() != null && r.head() == 1)) {
+            throw new IllegalArgumentException("animalId is one head of a death or a live animal sale");
+        }
         if (!r.type().equals("output") && r.product() != null) {
             throw new IllegalArgumentException("product is only valid for output");
         }

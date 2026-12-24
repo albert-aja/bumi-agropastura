@@ -288,6 +288,32 @@ class LivestockApiTest {
     }
 
     @Test
+    void fieldReportCanNameTheTaggedAnimal() throws Exception {
+        String a = group("cattle", 2);
+        String cow = animal(a, "female");
+        String bull = animal(a, "male");
+
+        fieldEvent(a, "mortality", "'head':1,'animalId':'" + cow + "'").andExpect(status().isCreated());
+        fieldEvent(a, "output", "'product':'live_animal','head':1,'animalId':'" + bull + "'")
+                .andExpect(status().isCreated());
+
+        expectHeads(a, 0);
+        read(BASE + "/animals?groupId=" + a)
+                .andExpect(jsonPath("$[?(@.id == '" + cow + "')].status").value("dead"))
+                .andExpect(jsonPath("$[?(@.id == '" + bull + "')].status").value("sold"));
+        fieldEvent(a, "mortality", "'head':1,'animalId':'" + cow + "'").andExpect(status().isConflict());
+    }
+
+    @Test
+    void namedAnimalIsOneHeadOfThatHerd() throws Exception {
+        String a = group("cattle", 3);
+        String b = group("cattle", 1);
+        String other = animal(b, "female");
+        fieldEvent(a, "mortality", "'head':2,'animalId':'" + other + "'").andExpect(status().isBadRequest());
+        fieldEvent(a, "mortality", "'head':1,'animalId':'" + other + "'").andExpect(status().isConflict());
+    }
+
+    @Test
     void quarantineBlocksSale() throws Exception {
         String a = group("cattle", 5);
         send(SUPERVISOR, FARM_API + "/animal-groups/" + a + "/quarantine", "{'reason':'cough','at':'"
