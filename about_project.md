@@ -710,6 +710,10 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
+- [ ] **IoT simulator, part 1 (base):** 13 new device types (16 in total), tank and cold room records, real-device behaviour (battery, lost connection, faults), shared farm world and a live "now" mode (design: `docs/superpowers/specs/2026-12-24-iot-simulator-part1-design.md`).
+- [ ] **IoT simulator, part 2 (screens):** Manage tanks and cold rooms; show the new readings on web and mobile (EN/ID).
+- [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
+- [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
 
 ### Fertilizer Follow-Ups (after §2.21)
 - [ ] **Sale dispatch:** ship a customer hold, post the stock movement, deplete the batch, record revenue and freight.
