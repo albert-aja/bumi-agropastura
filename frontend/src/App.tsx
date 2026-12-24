@@ -86,7 +86,7 @@ function Workspace({ email }: { email: string }) {
       }
       const perFarm = await Promise.all(fs.map(async (f) => ({
         zones: await api.zones(f.id),
-        alerts: await api.alerts(f.id),
+        alerts: (await api.alerts(f.id)).map((a) => ({ ...a, farmId: f.id })),
       })))
       const zs = perFarm.flatMap((p) => p.zones)
       setZones(zs)
@@ -117,7 +117,7 @@ function Workspace({ email }: { email: string }) {
     if (zone) { setSelected(null); setLastRun(null); loadHistory(zone.farmId, zone.id) }
   }, [zone?.id, zone?.farmId, loadHistory]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const queue = useMemo(() => buildQueue(alerts, zones), [alerts, zones])
+  const queue = useMemo(() => buildQueue(alerts, zones, farms), [alerts, zones, farms])
 
   const queueAct = async (item: QueueItem, fn: typeof api.acknowledge) => {
     try { await fn(item.farmId, item.alert.id); setAlertKey((k) => k + 1); await loadAll() } catch (e) { fail(e) }

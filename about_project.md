@@ -703,7 +703,7 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 - **How:** an hourly job (off with `bumi.jobs.enabled=false`) uses the shared alert lifecycle: one live alert per batch, no repeat count inflation within a day, an acknowledged alert reopens when it escalates, and it resolves when the stock is gone or the date moves out.
 - **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`. The mobile app's `AlertItem.zoneId` is optional, so it lists them like any other alert.
 - **Tests:** dispatch and expiry cases in `FertilizerApiTest`.
-- **Not done:** web screens. The web action queue only lists alerts that have a zone, so it does not show these yet. Alert text is English only, like other alerts.
+- **Not done:** web screens for dispatch. The web action queue lists these under the farm's name; there is no screen to open from them. Alert text is English only, like other alerts.
 
 
 ---
