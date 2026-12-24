@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { t, type Locale } from '../../i18n'
+import { Bell, Boxes, Cpu, Leaf, Link2, MapPinned, Satellite } from 'lucide-react'
+import { formatEnumLabel } from '../../lib/format'
+import { SegmentedTabs } from '../ui'
+import { PanelHead, StatTile } from './panelUi'
 import DigitalTwinBenchmarkTable from './DigitalTwinBenchmarkTable'
 import type {
   DigitalTwinBenchmark,
@@ -50,29 +54,21 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
   return (
     <div className="map-drawer-card">
-      <div className="map-drawer-head">
-        <strong>{t(locale, 'gis.twin.title')}</strong>
-        <button type="button" className="map-btn" onClick={props.onClose} aria-label={t(locale, 'common.close')}>
-          ×
-        </button>
-      </div>
+      <PanelHead icon={Boxes} title={t(locale, 'gis.twin.title')} locale={locale} onClose={props.onClose} />
 
-      <div className="tabs" style={{ marginBottom: 8 }}>
-        <button type="button" className={tab === 'state' ? 'on' : ''} onClick={() => setTab('state')}>
-          {t(locale, 'gis.twin.tabState')}
-        </button>
-        <button type="button" className={tab === 'timeline' ? 'on' : ''} onClick={() => setTab('timeline')}>
-          {t(locale, 'gis.twin.tabTimeline')}
-        </button>
-        <button type="button" className={tab === 'compare' ? 'on' : ''} onClick={() => setTab('compare')}>
-          {t(locale, 'gis.twin.tabCompare')}
-        </button>
-        <button type="button" className={tab === 'benchmark' ? 'on' : ''} onClick={openBenchmark}>
-          {t(locale, 'gis.twin.tabBenchmark')}
-        </button>
-      </div>
+      <SegmentedTabs
+        label={t(locale, 'gis.twin.title')}
+        value={tab}
+        onChange={(id) => (id === 'benchmark' ? openBenchmark() : setTab(id))}
+        tabs={[
+          { id: 'state', label: t(locale, 'gis.twin.tabState') },
+          { id: 'timeline', label: t(locale, 'gis.twin.tabTimeline') },
+          { id: 'compare', label: t(locale, 'gis.twin.tabCompare') },
+          { id: 'benchmark', label: t(locale, 'gis.twin.tabBenchmark') },
+        ]}
+      />
 
-      <div className="warn" style={{ fontSize: 11, padding: '6px 8px', margin: '0 0 8px' }}>
+      <div className="warn text-[11px] [padding:6px_8px] [margin:0_0_8px]">
         {t(locale, 'gis.twin.disclaimer')}
       </div>
 
@@ -101,35 +97,36 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
           {state && (
             <>
-              <div className="hyd-pills" style={{ marginTop: 8 }}>
-                <span className="metric"><strong>{state.mappedZones}/{state.totalZones}</strong> <span className="muted">{t(locale, 'gis.twin.kpi.mapped')}</span></span>
-                <span className="metric"><strong>{state.connectedZones}/{state.totalZones}</strong> <span className="muted">{t(locale, 'gis.twin.kpi.connected')}</span></span>
-                <span className="metric"><strong>{state.zonesWithFlora}/{state.totalZones}</strong> <span className="muted">{t(locale, 'gis.twin.kpi.flora')}</span></span>
-                <span className="metric"><strong>{state.zonesWithValidSatellite}/{state.totalZones}</strong> <span className="muted">{t(locale, 'gis.twin.kpi.satellite')}</span></span>
-                <span className="metric"><strong>{state.totalActiveAlerts}</strong> <span className="muted">{t(locale, 'gis.twin.kpi.alerts')}</span></span>
-                <span className="metric"><strong>{state.totalAttachedDevices}</strong> <span className="muted">{t(locale, 'gis.twin.kpi.devices')}</span></span>
+              <div className="map-stat-grid mt-[8px]">
+                <StatTile icon={MapPinned} label={t(locale, 'gis.twin.kpi.mapped')} value={`${state.mappedZones}/${state.totalZones}`} />
+                <StatTile icon={Link2} label={t(locale, 'gis.twin.kpi.connected')} value={`${state.connectedZones}/${state.totalZones}`} />
+                <StatTile icon={Leaf} label={t(locale, 'gis.twin.kpi.flora')} value={`${state.zonesWithFlora}/${state.totalZones}`} />
+                <StatTile icon={Satellite} label={t(locale, 'gis.twin.kpi.satellite')} value={`${state.zonesWithValidSatellite}/${state.totalZones}`} />
+                <StatTile icon={Bell} tone={state.totalActiveAlerts ? 'warn' : undefined} label={t(locale, 'gis.twin.kpi.alerts')} value={state.totalActiveAlerts} />
+                <StatTile icon={Cpu} label={t(locale, 'gis.twin.kpi.devices')} value={state.totalAttachedDevices} />
               </div>
 
-              <div className="map-section-title" style={{ marginTop: 10 }}>
+              <div className="map-section-title mt-[10px]">
                 {t(locale, 'gis.twin.insights', { count: state.insights.length })}
               </div>
               {state.insights.length === 0 ? (
-                <p className="muted" style={{ margin: '4px 0' }}>{t(locale, 'gis.twin.noInsights')}</p>
+                <p className="muted [margin:4px_0]">{t(locale, 'gis.twin.noInsights')}</p>
               ) : (
-                <div className="map-history-list" style={{ maxHeight: 150, overflowY: 'auto' }}>
+                <div className="map-history-list max-h-[150px] [overflow-y:auto]">
                   {state.insights.map((ins, idx) => (
                     <div key={`${ins.code}-${ins.zoneId}-${idx}`} className="hyd-row">
                       <div>
-                        <span className={`badge ${ins.severity}`} style={{ fontSize: 10 }}>{ins.severity}</span>
+                        <span className={`text-[10px] badge ${ins.severity}`}>{formatEnumLabel(ins.severity, locale)}</span>
                         <strong>{ins.zoneCode ?? ''}</strong>
-                        <div className="meta">{t(locale, `gis.twin.insight.${ins.code}`)} · {ins.domain}</div>
+                        <div className="meta">{t(locale, `gis.twin.insight.${ins.code}`)} · {ins.domain === 'iot' ? 'IoT' : formatEnumLabel(ins.domain, locale)}</div>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
 
-              <div className="map-section-title" style={{ marginTop: 10 }}>{t(locale, 'gis.twin.zones')}</div>
+              <div className="map-section-title mt-[10px]">{t(locale, 'gis.twin.zones')}</div>
+              <div className="overflow-x-auto">
               <table className="hyd-table">
                 <thead>
                   <tr>
@@ -143,7 +140,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                 </thead>
                 <tbody>
                   {state.zones.map((z) => (
-                    <tr key={z.zoneId} onClick={() => props.onFocusZone(z)} style={{ cursor: 'pointer' }}>
+                    <tr className="[cursor:pointer]" key={z.zoneId} onClick={() => props.onFocusZone(z)}>
                       <td>
                         <strong>{z.code}</strong>
                         <div>
@@ -164,14 +161,15 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                           {t(locale, `gis.twin.band.${z.conditionBand}`)}
                         </span>
                       </td>
-                      <td>{z.cropCode ?? '—'}</td>
-                      <td>{z.waterStatus ?? '—'}</td>
+                      <td>{formatEnumLabel(z.cropCode, locale)}</td>
+                      <td>{formatEnumLabel(z.waterStatus, locale)}</td>
                       <td>{z.ndviMean !== null ? z.ndviMean.toFixed(2) : '—'}</td>
                       <td>{z.attachedDeviceCount}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
             </>
           )}
         </div>
@@ -179,11 +177,11 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
       {tab === 'timeline' && (
         <div>
-          <p className="muted" style={{ fontSize: 11, margin: '0 0 6px' }}>{t(locale, 'gis.twin.timelineHint')}</p>
+          <p className="muted text-[11px] [margin:0_0_6px]">{t(locale, 'gis.twin.timelineHint')}</p>
           {!timeline || timeline.events.length === 0 ? (
             <p className="muted">{t(locale, 'gis.twin.noTimeline')}</p>
           ) : (
-            <div className="map-history-list" style={{ maxHeight: 340, overflowY: 'auto' }}>
+            <div className="map-history-list max-h-[340px] [overflow-y:auto]">
               {timeline.events.map((ev, idx) => (
                 <button
                   key={`${ev.eventDate}-${ev.category}-${ev.subjectCode}-${idx}`}
@@ -195,10 +193,10 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                   }}
                 >
                   <div>
-                    <strong>{ev.eventDate}</strong> · <span className="badge flag" style={{ fontSize: 10 }}>{ev.category}</span>
+                    <strong>{ev.eventDate}</strong> · <span className="badge flag text-[10px]">{formatEnumLabel(ev.category, locale)}</span>
                     {ev.subjectCode}
                   </div>
-                  <div className="meta">{ev.eventCode}{ev.detail ? ` — ${ev.detail}` : ''}</div>
+                  <div className="meta">{formatEnumLabel(ev.eventCode, locale)}{ev.detail ? ` — ${ev.detail}` : ''}</div>
                 </button>
               ))}
             </div>
@@ -229,7 +227,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
           {comparison && (
             <>
-              <div className="muted" style={{ fontSize: 11, margin: '8px 0 4px' }}>
+              <div className="muted text-[11px] [margin:8px_0_4px]">
                 {t(locale, 'gis.twin.geomChanged', { count: comparison.geometryChangedZones })}
               </div>
               <table className="hyd-table">
@@ -251,7 +249,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                           {t(locale, d.geometryChanged ? 'gis.twin.changed' : 'gis.twin.same')}
                         </span>
                       </td>
-                      <td>{d.cropStageA ?? '—'} → {d.cropStageB ?? '—'}</td>
+                      <td>{formatEnumLabel(d.cropStageA, locale)} → {formatEnumLabel(d.cropStageB, locale)}</td>
                       <td>{d.closingDeltaMm !== null ? `${d.closingDeltaMm >= 0 ? '+' : ''}${d.closingDeltaMm.toFixed(1)}` : '—'}</td>
                       <td>{d.ndviDelta !== null ? `${d.ndviDelta >= 0 ? '+' : ''}${d.ndviDelta.toFixed(2)}` : '—'}</td>
                     </tr>
@@ -265,7 +263,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
       {tab === 'benchmark' && (
         <div>
-          <p className="muted" style={{ fontSize: 11, margin: '0 0 6px' }}>{t(locale, 'gis.twin.bench.hint')}</p>
+          <p className="muted text-[11px] [margin:0_0_6px]">{t(locale, 'gis.twin.bench.hint')}</p>
           <div className="map-form-grid">
             <label>
               {t(locale, 'gis.twin.asOf')}
@@ -287,7 +285,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
           ) : (
             <>
               {benchmark.farms.length <= 1 && (
-                <p className="muted" style={{ fontSize: 11 }}>{t(locale, 'gis.twin.bench.onlyFarm')}</p>
+                <p className="muted text-[11px]">{t(locale, 'gis.twin.bench.onlyFarm')}</p>
               )}
               <DigitalTwinBenchmarkTable locale={locale} benchmark={benchmark} />
             </>

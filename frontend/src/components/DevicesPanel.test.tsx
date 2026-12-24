@@ -16,6 +16,7 @@ const dev = (over: Partial<DeviceHealth>): DeviceHealth => ({ ...base, ...over }
 const clean = (s: string) => s.replace(/<!-- -->/g, '')
 const html = (d: DeviceHealth, locale: 'en' | 'id' = 'en') =>
   clean(renderToString(<DevicesPanel devices={[d]} now={now} locale={locale} />))
+const sparkSvg = (h: string) => h.match(/<svg[^>]*role="img"[\s\S]*?<\/svg>/)?.[0] ?? ''
 const series = (...volts: number[]) =>
   volts.map((v, i) => ({ at: `2026-12-18T0${i}:00:00Z`, volts: v }))
 
@@ -128,11 +129,11 @@ describe('sparkline', () => {
   })
 
   it('draws nothing for no points', () => {
-    expect(html(base)).not.toContain('<svg')
+    expect(sparkSvg(html(base))).toBe('') // device-type icons are svg too
   })
 
   it('draws a dot for one point', () => {
-    const h = html(dev({ batterySeries: series(3.8) }))
+    const h = sparkSvg(html(dev({ batterySeries: series(3.8) })))
     expect(h).toContain('<circle')
     expect(h).not.toContain('<path')
     expect(h).not.toContain('NaN')

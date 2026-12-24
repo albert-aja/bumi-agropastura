@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
+import { X } from 'lucide-react'
 import type { ImportSummary } from '../../types/api'
 import { ASSET_CATEGORIES, IMPORT_TARGET_TYPES } from './mapGeometry'
 
@@ -137,13 +138,13 @@ export default function ImportWizardModal({
     <div className="map-modal-backdrop" role="dialog" aria-modal="true" aria-label={t(locale, 'gis.import.title')}>
       <div className="map-modal">
         <div className="map-drawer-head">
-          <h3 style={{ margin: 0 }}>{t(locale, 'gis.import.title')}</h3>
-          <button type="button" className="map-btn" onClick={onClose} aria-label={t(locale, 'common.close')}>
-            ×
+          <h3 className="m-[0]">{t(locale, 'gis.import.title')}</h3>
+          <button type="button" className="map-icon-btn" onClick={onClose} aria-label={t(locale, 'common.close')}>
+            <X size={15} aria-hidden />
           </button>
         </div>
 
-        <div className="tabs" style={{ marginTop: 10 }}>
+        <div className="tabs mt-[10px]">
           <button type="button" className={tab === 'upload' ? 'on' : ''} onClick={() => setTab('upload')}>
             {t(locale, 'gis.import.tabUpload')}
           </button>
@@ -161,7 +162,7 @@ export default function ImportWizardModal({
               <p className="warn">{t(locale, 'gis.import.managerOnly')}</p>
             ) : (
               <form className="map-import-form" onSubmit={(e) => void handleUpload(e)}>
-                <p className="muted" style={{ margin: 0, fontSize: 12 }}>{t(locale, 'gis.import.formatsHint')}</p>
+                <p className="muted m-[0] text-[12px]">{t(locale, 'gis.import.formatsHint')}</p>
                 <div className="grid">
                   <label>
                     {t(locale, 'gis.import.file')}
@@ -201,7 +202,7 @@ export default function ImportWizardModal({
               <div className="map-staged-box">
                 <div className="map-section-title">{t(locale, 'gis.import.summary')}</div>
                 <div className="grid">
-                  <div className="metric"><div className="muted">{t(locale, 'gis.import.format')}</div><strong>{staged.format}</strong></div>
+                  <div className="metric"><div className="muted">{t(locale, 'gis.import.format')}</div><strong>{staged.format.toUpperCase()}</strong></div>
                   <div className="metric"><div className="muted">{t(locale, 'gis.import.detectedSrid')}</div><strong>{staged.detectedSrid ? `EPSG:${staged.detectedSrid}` : '—'}</strong></div>
                   <div className="metric"><div className="muted">{t(locale, 'gis.import.total')}</div><strong>{staged.featureCount}</strong></div>
                   <div className="metric"><div className="muted">{t(locale, 'gis.import.valid')}</div><strong>{staged.validCount}</strong></div>
@@ -209,9 +210,9 @@ export default function ImportWizardModal({
                 </div>
 
                 {staged.validationReport.length > 0 && (
-                  <div className="warn" style={{ marginTop: 10 }}>
+                  <div className="warn mt-[10px]">
                     <strong>{t(locale, 'gis.import.issues', { count: staged.validationReport.length })}</strong>
-                    <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 12 }}>
+                    <ul className="[margin:4px_0_0] [padding-left:18px] text-[12px]">
                       {staged.validationReport.slice(0, 8).map((iss, idx) => (
                         <li key={idx}>#{iss.featureIndex + 1} [{iss.code}] {iss.message}</li>
                       ))}
@@ -220,18 +221,18 @@ export default function ImportWizardModal({
                 )}
 
                 {previewRows.length > 0 && (
-                  <div style={{ marginTop: 10 }}>
+                  <div className="mt-[10px]">
                     <div className="map-section-title">{t(locale, 'gis.import.preview', { count: previewRows.length })}</div>
                     <table>
                       <thead>
-                        <tr><th>#</th><th>Geom</th><th>Properties</th></tr>
+                        <tr><th>#</th><th>{t(locale, 'gis.import.colGeom')}</th><th>{t(locale, 'gis.import.colProps')}</th></tr>
                       </thead>
                       <tbody>
                         {previewRows.map((row, idx) => (
                           <tr key={idx}>
                             <td>{idx + 1}</td>
                             <td>{String(row.geomType ?? '—')}</td>
-                            <td style={{ fontSize: 12 }}>{JSON.stringify(row.properties ?? {})}</td>
+                            <td className="text-[12px]">{JSON.stringify(row.properties ?? {})}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -240,7 +241,7 @@ export default function ImportWizardModal({
                 )}
 
                 {staged.status === 'validated' && staged.validCount > 0 && canManage && (
-                  <div style={{ marginTop: 12 }}>
+                  <div className="mt-[12px]">
                     <div className="map-section-title">{t(locale, 'gis.import.mapping')}</div>
                     <div className="grid">
                       <label>
@@ -278,7 +279,7 @@ export default function ImportWizardModal({
                         <span>{t(locale, 'gis.import.updateExisting')}</span>
                       </label>
                     </div>
-                    <button type="button" className="primary" style={{ marginTop: 10 }} disabled={committing} onClick={() => void handleCommit()}>
+                    <button type="button" className="primary mt-[10px]" disabled={committing} onClick={() => void handleCommit()}>
                       {committing ? t(locale, 'gis.import.committing') : t(locale, 'gis.import.commitBtn')}
                     </button>
                   </div>
@@ -309,7 +310,7 @@ export default function ImportWizardModal({
                 {history.map((imp) => (
                   <tr key={imp.id}>
                     <td>{imp.fileName}</td>
-                    <td>{imp.format}</td>
+                    <td>{imp.format.toUpperCase()}</td>
                     <td>
                       <span className={`badge ${imp.status === 'committed' ? 'OK' : imp.status === 'rolled_back' ? 'WARNING' : 'OPEN'}`}>
                         {t(locale, `gis.import.status.${imp.status}`)}

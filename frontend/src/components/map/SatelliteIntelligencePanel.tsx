@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
+import { Cloud, CloudOff, CloudSun, Leaf, Satellite } from 'lucide-react'
+import { formatEnumLabel } from '../../lib/format'
+import { SegmentedTabs } from '../ui'
+import { PanelHead, StatTile } from './panelUi'
 import type {
   FarmSatelliteSummary,
   SatelliteComparison,
@@ -90,26 +94,20 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
 
   return (
     <div className="map-drawer-card">
-      <div className="map-drawer-head">
-        <strong>{t(locale, 'gis.sat.title')}</strong>
-        <button type="button" className="map-btn" onClick={props.onClose} aria-label={t(locale, 'common.close')}>
-          ×
-        </button>
-      </div>
+      <PanelHead icon={Satellite} title={t(locale, 'gis.sat.title')} locale={locale} onClose={props.onClose} />
 
-      <div className="tabs" style={{ marginBottom: 8 }}>
-        <button type="button" className={tab === 'indices' ? 'on' : ''} onClick={() => setTab('indices')}>
-          {t(locale, 'gis.sat.tabIndices')}
-        </button>
-        <button type="button" className={tab === 'compare' ? 'on' : ''} onClick={() => setTab('compare')}>
-          {t(locale, 'gis.sat.tabCompare')}
-        </button>
-        <button type="button" className={tab === 'manage' ? 'on' : ''} onClick={() => setTab('manage')}>
-          {t(locale, 'gis.sat.tabManage')}
-        </button>
-      </div>
+      <SegmentedTabs
+        label={t(locale, 'gis.sat.title')}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'indices', label: t(locale, 'gis.sat.tabIndices') },
+          { id: 'compare', label: t(locale, 'gis.sat.tabCompare') },
+          { id: 'manage', label: t(locale, 'gis.sat.tabManage') },
+        ]}
+      />
 
-      <div className="warn" style={{ fontSize: 11, padding: '6px 8px', margin: '0 0 8px' }}>
+      <div className="warn text-[11px] [padding:6px_8px] [margin:0_0_8px]">
         {t(locale, 'gis.sat.disclaimer')}
       </div>
 
@@ -139,11 +137,11 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
           </div>
 
           {summary?.sceneId && (
-            <div className="muted" style={{ fontSize: 11, margin: '6px 0' }}>
+            <div className="muted text-[11px] [margin:6px_0]">
               {summary.sceneId}
               <div>
                 {t(locale, 'gis.sat.sceneMeta', {
-                  sat: summary.satellite ?? '—',
+                  sat: formatEnumLabel(summary.satellite, locale),
                   cloud: summary.cloudCoverPct ?? '—',
                   res: summary.resolutionM ?? 10,
                 })}
@@ -151,18 +149,19 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
             </div>
           )}
 
-          <div className="hyd-pills">
-            <span className="metric"><strong>{summary?.validZones ?? 0}</strong> <span className="muted">{t(locale, 'gis.sat.validCount')}</span></span>
-            <span className="metric"><strong>{summary?.partialCloudZones ?? 0}</strong> <span className="muted">{t(locale, 'gis.sat.partialCount')}</span></span>
-            <span className="metric"><strong>{summary?.unavailableZones ?? 0}</strong> <span className="muted">{t(locale, 'gis.sat.unavailCount')}</span></span>
-            <span className="metric"><strong>{summary?.meanNdvi !== null && summary?.meanNdvi !== undefined ? summary.meanNdvi.toFixed(2) : '—'}</strong> <span className="muted">NDVI</span></span>
+          <div className="map-stat-grid">
+            <StatTile icon={CloudSun} tone="ok" label={t(locale, 'gis.sat.validCount')} value={summary ? summary.validZones : '—'} />
+            <StatTile icon={Cloud} tone="warn" label={t(locale, 'gis.sat.partialCount')} value={summary ? summary.partialCloudZones : '—'} />
+            <StatTile icon={CloudOff} label={t(locale, 'gis.sat.unavailCount')} value={summary ? summary.unavailableZones : '—'} />
+            <StatTile icon={Leaf} label="NDVI" value={summary?.meanNdvi != null ? summary.meanNdvi.toFixed(2) : '—'} />
           </div>
 
           {!summary || summary.zones.length === 0 ? (
-            <p className="muted" style={{ marginTop: 8 }}>{t(locale, 'gis.sat.noData')}</p>
+            <p className="muted mt-[8px]">{t(locale, 'gis.sat.noData')}</p>
           ) : (
             <>
-              <table className="hyd-table" style={{ marginTop: 8 }}>
+              <div className="overflow-x-auto">
+              <table className="hyd-table mt-[8px]">
                 <thead>
                   <tr>
                     <th>{t(locale, 'gis.sat.colZone')}</th>
@@ -175,7 +174,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                 </thead>
                 <tbody>
                   {summary.zones.map((z) => (
-                    <tr key={z.zoneId} onClick={() => props.onFocusZone(z)} style={{ cursor: 'pointer' }}>
+                    <tr className="[cursor:pointer]" key={z.zoneId} onClick={() => props.onFocusZone(z)}>
                       <td><strong>{z.code ?? z.zoneId.slice(0, 8)}</strong></td>
                       <td>
                         <span className={`badge ${z.observationQuality === 'valid' ? 'OK' : z.observationQuality === 'partial_cloud' ? 'WARNING' : 'OPEN'}`}>
@@ -190,7 +189,8 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                   ))}
                 </tbody>
               </table>
-              <p className="muted" style={{ fontSize: 10, margin: '4px 0 0' }}>{t(locale, 'gis.sat.fCoverHint')}</p>
+              </div>
+              <p className="muted text-[10px] [margin:4px_0_0]">{t(locale, 'gis.sat.fCoverHint')}</p>
             </>
           )}
         </div>
@@ -226,7 +226,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
 
           {comparison && (
             <>
-              <div className="muted" style={{ fontSize: 11, margin: '8px 0 4px' }}>
+              <div className="muted text-[11px] [margin:8px_0_4px]">
                 {t(locale, 'gis.sat.compareSummary', {
                   comp: comparison.comparableZones,
                   total: comparison.totalZones,
@@ -268,20 +268,20 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
       )}
 
       {tab === 'manage' && (
-        <div className="map-form-grid" style={{ gap: 10 }}>
+        <div className="map-form-grid gap-[10px]">
           <div className="map-section-title">{t(locale, 'gis.sat.scenes')}</div>
           {observations.length === 0 ? (
             <p className="muted">{t(locale, 'gis.sat.noScenes')}</p>
           ) : (
-            <div className="map-history-list" style={{ maxHeight: 160, overflowY: 'auto' }}>
+            <div className="map-history-list max-h-[160px] [overflow-y:auto]">
               {observations.map((o) => (
                 <div key={o.id} className="hyd-row">
                   <div>
-                    <strong>{o.observationDate}</strong> · {o.satellite}
+                    <strong>{o.observationDate}</strong> · {formatEnumLabel(o.satellite, locale)}
                     <div className="meta">{o.sceneId} · {o.cloudCoverPct ?? '—'}%</div>
                   </div>
                   <span className={`badge ${o.processingStatus === 'processed' ? 'OK' : o.processingStatus === 'failed' ? 'CRITICAL' : 'OPEN'}`}>
-                    {o.processingStatus}
+                    {formatEnumLabel(o.processingStatus, locale)}
                   </span>
                 </div>
               ))}
@@ -302,7 +302,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
 
               <form className="hyd-subform" onSubmit={(e) => void handleUpload(e)}>
                 <div className="map-section-title">{t(locale, 'gis.sat.uploadTitle')}</div>
-                <div className="muted" style={{ fontSize: 10 }}>{t(locale, 'gis.sat.uploadHint')}</div>
+                <div className="muted text-[10px]">{t(locale, 'gis.sat.uploadHint')}</div>
                 <input type="file" accept=".csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 <input placeholder={t(locale, 'gis.sat.sceneId')} value={sceneId} onChange={(e) => setSceneId(e.target.value)} />
                 <input type="date" value={obsDate} onChange={(e) => setObsDate(e.target.value)} />
@@ -320,7 +320,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
               <div className="map-history-list">
                 {runs.map((r) => (
                   <div key={r.id} className="hyd-row">
-                    <span className={`badge ${r.status === 'completed' ? 'OK' : r.status === 'failed' ? 'CRITICAL' : 'WARNING'}`}>{r.status}</span>
+                    <span className={`badge ${r.status === 'completed' ? 'OK' : r.status === 'failed' ? 'CRITICAL' : 'WARNING'}`}>{formatEnumLabel(r.status, locale)}</span>
                     <span className="meta">v{r.pipelineVersion} · #{r.attemptCount}/{r.maxAttempts}</span>
                   </div>
                 ))}

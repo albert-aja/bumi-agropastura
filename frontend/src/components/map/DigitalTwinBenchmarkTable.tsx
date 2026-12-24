@@ -43,7 +43,7 @@ export default function DigitalTwinBenchmarkTable({ locale, benchmark }: Digital
   return (
     <div className="bench-wrap">
       {benchmark.truncated && (
-        <p className="muted" style={{ fontSize: 11, margin: '0 0 6px' }}>
+        <p className="muted text-[11px] [margin:0_0_6px]">
           {t(locale, 'gis.twin.bench.truncated', { shown: benchmark.farms.length, total: benchmark.totalPeerFarms })}
         </p>
       )}

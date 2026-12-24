@@ -4,6 +4,8 @@ import { t, type Locale } from '../i18n'
 import { atLeast } from '../lib/roles'
 import { buildBody, CATEGORIES, CONSUMERS, FORMS, OPERATOR_ACTIONS, UNITS, type Action, type Field } from '../lib/inventory'
 import type { Farm, InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
+import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-react'
+import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
 
 interface Data {
   stock: InvStock[]
@@ -16,12 +18,11 @@ const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservatio
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; locale: Locale; onPick?: (itemId: string) => void }) {
-  if (stock.length === 0) return <p>{t(locale, 'inv.noStock')}</p>
+  if (stock.length === 0) return <EmptyState icon={Package}>{t(locale, 'inv.noStock')}</EmptyState>
   return (
-    <div className="bench-wrap">
-      <table className="bench-table">
+    <TableCard className="bench-table">
         <thead>
-          <tr>{['item', 'onHand', 'expired', 'reserved', 'available'].map((k) => <th key={k}>{t(locale, `inv.${k}`)}</th>)}</tr>
+          <tr>{['item', 'onHand', 'expired', 'reserved', 'available', 'level'].map((k) => <th key={k}>{t(locale, `inv.${k}`)}</th>)}</tr>
         </thead>
         <tbody>
           {stock.map((s) => (
@@ -35,11 +36,11 @@ export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; local
               <td className={s.expired > 0 ? 'inv-warn' : ''}>{s.expired}</td>
               <td>{s.reserved}</td>
               <td><strong>{s.available}</strong></td>
+              <td className="w-40"><Progress label={t(locale, 'inv.level')} tone="ok" value={s.onHand > 0 ? s.available / s.onHand : null} /></td>
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
+    </TableCard>
   )
 }
 
@@ -55,6 +56,9 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState('')
+  const [entry, setEntry] = useState(false)
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('')
   const farm = farms.find((f) => f.id === (farmId || farms[0]?.id))
   const id = farm?.id ?? ''
 
@@ -147,24 +151,46 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
     }
   }
 
+  const needle = query.trim().toLowerCase()
+  const visible = data.stock.filter((s) =>
+    (!needle || `${s.code} ${s.name}`.toLowerCase().includes(needle)) &&
+    (!category || data.items.find((i) => i.id === s.itemId)?.category === category))
+
   return (
-    <section className="right">
-      <h2>{t(locale, 'inv.heading')}</h2>
-      <div className="label-controls">
-        <label>{t(locale, 'gis.farm')}
-          <select value={id} onChange={(e) => setFarmId(e.target.value)}>
-            {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </label>
+    <section className="page">
+      <PageHeader title={t(locale, 'inv.heading')} actions={
+        <>
+          {farms.length > 1 && (
+            <label>{t(locale, 'gis.farm')}
+              <select value={id} onChange={(e) => setFarmId(e.target.value)}>
+                {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </label>
+          )}
+          <Button variant="primary" icon={Plus} onClick={() => { setEntry(true); setDone('') }}>{t(locale, 'inv.newEntry')}</Button>
+        </>
+      } />
+      {err && <Notice tone="error">{err}</Notice>}
+      <div className="kpi-grid">
+        <KpiCard icon={Boxes} label={t(locale, 'inv.kpiItems')} value={data.items.length} />
+        <KpiCard icon={Warehouse} label={t(locale, 'inv.kpiPlaces')} value={`${data.warehouses.length} / ${data.bins.length}`} />
+        <KpiCard icon={AlertTriangle} tone="warn" label={t(locale, 'inv.kpiExpired')} value={data.stock.filter((s) => s.expired > 0).length} />
+        <KpiCard icon={Lock} label={t(locale, 'inv.kpiHolds')} value={data.reservations.filter((r) => r.status === 'active').length} />
       </div>
-      {err && <div className="error">{err}</div>}
-      <StockTable stock={data.stock} locale={locale} onPick={setShown} />
+      <div className="mb-3 flex flex-wrap gap-2">
+        <input type="search" aria-label={t(locale, 'ui.search')} placeholder={t(locale, 'inv.searchHint')} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <select aria-label={t(locale, 'inv.field.category')} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">{t(locale, 'ui.all')}</option>
+          {CATEGORIES.map((c) => <option key={c} value={c}>{t(locale, `inv.category.${c}`)}</option>)}
+        </select>
+      </div>
+      <StockTable stock={visible} locale={locale} onPick={setShown} />
       {shown && (
         <div>
           <h3>{t(locale, 'inv.lots', { item: itemName(shown) })}</h3>
-          <ul>
+          <ul className="lot-list">
             {shownLots.map((l) => (
-              <li key={l.lotId} className={l.expired ? 'inv-warn' : ''}>
+              <li key={l.lotId} className={l.expired ? 'lot-tag inv-warn' : 'lot-tag'}>
                 {l.lotCode}: {l.onHand}
                 {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: l.expiresOn })}`}
               </li>
@@ -173,15 +199,11 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
         </div>
       )}
 
-      <h3>{t(locale, 'inv.record')}</h3>
-      <div className="tabs">
-        {actions.map((a) => (
-          <button key={a} type="button" className={a === active ? 'on' : ''} onClick={() => { setAction(a); setValues({}); setDone('') }}>
-            {t(locale, `inv.action.${a}`)}
-          </button>
-        ))}
-      </div>
-      <form className="label-controls" onSubmit={submit}>
+      {entry && (
+      <SlideOverDrawer title={t(locale, 'inv.record')} closeLabel={t(locale, 'common.close')} onClose={() => setEntry(false)}>
+      <SegmentedTabs label={t(locale, 'inv.record')} value={active} onChange={(a) => { setAction(a); setValues({}); setDone('') }}
+        tabs={actions.map((a) => ({ id: a, label: t(locale, `inv.action.${a}`) }))} />
+      <form className="form-grid mt-4" onSubmit={submit}>
         {FORMS[active].map((f) => {
           const choices = options(f)
           return (
@@ -203,9 +225,12 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
             </label>
           )
         })}
-        <button type="submit" disabled={busy || !body}>{t(locale, busy ? 'common.saving' : 'common.save')}</button>
+        <Button type="submit" variant="primary" disabled={busy || !body}>{t(locale, busy ? 'common.saving' : 'common.save')}</Button>
       </form>
-      {done && <p>{done}</p>}
+      {err && <Notice tone="error">{err}</Notice>}
+      {done && <p className="text-ok" role="status">{done}</p>}
+      </SlideOverDrawer>
+      )}
 
       {data.reservations.some((r) => r.status === 'active') && (
         <>
@@ -215,9 +240,9 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
               <li key={r.id}>
                 {itemName(r.itemId)}: {r.quantity - r.fulfilledQuantity} · {t(locale, `inv.consumer.${r.referenceType}`)}{' '}
                 {atLeast(farm?.role, 'supervisor') && (
-                  <button type="button" disabled={busy} onClick={() => void run(() => api.invRelease(id, r.id))}>
+                  <Button disabled={busy} onClick={() => void run(() => api.invRelease(id, r.id))}>
                     {t(locale, 'inv.release')}
-                  </button>
+                  </Button>
                 )}
               </li>
             ))}

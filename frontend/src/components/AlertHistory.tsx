@@ -1,5 +1,7 @@
 import { t, type Locale } from '../i18n'
 import type { AlertTransition } from '../types/api'
+import { Badge, Button, Notice } from './ui'
+import { formatEnumLabel } from '../lib/format'
 
 export default function AlertHistory({ code, transitions, currentUserId, error, onClose, locale = 'en' }: {
   code: string
@@ -23,17 +25,17 @@ export default function AlertHistory({ code, transitions, currentUserId, error, 
       <div className="map-modal">
         <div className="map-drawer-head">
           <h3>{title}</h3>
-          <button type="button" autoFocus onClick={onClose}>{t(locale, 'common.close')}</button>
+          <Button autoFocus onClick={onClose}>{t(locale, 'common.close')}</Button>
         </div>
-        {error ? <div className="error">{error}</div>
+        {error ? <Notice tone="error">{error}</Notice>
           : transitions === null ? <p className="muted">{t(locale, 'alerts.historyLoading')}</p>
             : transitions.length === 0 ? <p className="muted">{t(locale, 'alerts.historyEmpty')}</p>
               : (
                 <ol>
                   {transitions.map((x) => (
                     <li key={x.id}>
-                      {x.fromStatus && <><span className={`badge ${x.fromStatus}`}>{x.fromStatus}</span> → </>}
-                      <span className={`badge ${x.toStatus}`}>{x.toStatus}</span>
+                      {x.fromStatus && <><Badge tone={x.fromStatus}>{formatEnumLabel(x.fromStatus, locale)}</Badge> → </>}
+                      <Badge tone={x.toStatus}>{formatEnumLabel(x.toStatus, locale)}</Badge>
                       <div className="muted">{when(x.createdAt)} · {actor(x.actorUserId)}</div>
                       {x.reason && <div>{x.reason}</div>}
                     </li>

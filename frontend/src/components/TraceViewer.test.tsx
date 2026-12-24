@@ -62,7 +62,7 @@ describe('TraceViewer', () => {
     const snap = { ...accepted, trace: [v2Step(1, { flagsApplied: ['HEAT_STRESS'] })] }
     const html = renderToString(<TraceViewer snapshot={snap} />)
     expect(html).toContain('6.202 mm')
-    expect(html).toContain('HEAT_STRESS')
+    expect(html).toContain('Heat Stress')
     for (const bad of ['NaN', 'undefined', 'null']) expect(html).not.toContain(bad)
   })
 

@@ -1,0 +1,89 @@
+import { useState, type ReactNode } from 'react'
+import { Boxes, Cpu, Droplets, FlaskConical, LayoutDashboard, LogOut, Map, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tag } from 'lucide-react'
+import logoMark from '../../assets/logo-mark.png'
+import { t, type Locale } from '../../i18n'
+import type { Farm, Role } from '../../types/api'
+import { cn } from '../ui'
+import LangToggle from './LangToggle'
+
+export const VIEWS = ['Dashboard', 'Zones', 'Map', 'Devices', 'Inventory', 'Labels', 'Setup', 'Fertilizer'] as const
+export type View = (typeof VIEWS)[number]
+/** These work on one farm at a time, so they offer no "All farms". */
+export const SINGLE_FARM: View[] = ['Map', 'Inventory', 'Labels', 'Setup', 'Fertilizer']
+
+const ICONS = { Dashboard: LayoutDashboard, Zones: Droplets, Map, Devices: Cpu, Inventory: Boxes, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical }
+
+export default function AppShell({ view, onView, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, children }: {
+  view: View
+  onView: (v: View) => void
+  farms: Farm[]
+  /** '' = all farms */
+  farmId: string
+  onFarm: (id: string) => void
+  locale: Locale
+  onLocale: (l: Locale) => void
+  email: string
+  role: Role | undefined
+  onSignOut: () => void
+  alertCount: number
+  connected: boolean
+  children: ReactNode
+}) {
+  const [collapsed, setCollapsed] = useState(false)
+  const label = (v: View) => t(locale, `nav.${v.toLowerCase()}`)
+  return (
+    <div className={cn('shell', collapsed && 'collapsed')}>
+      <aside className="sidebar no-print">
+        <div className="sidebar-brand">
+          <img src={logoMark} alt="" />
+          <div className="sidebar-text">
+            <strong>Bumi Agropastura</strong>
+            <span>{t(locale, 'ui.subtitle')}</span>
+          </div>
+        </div>
+        <nav>
+          {VIEWS.map((v) => {
+            const Icon = ICONS[v]
+            return (
+              <button key={v} type="button" className={v === view ? 'on' : ''} aria-current={v === view ? 'page' : undefined}
+                title={label(v)} onClick={() => onView(v)}>
+                <Icon size={18} aria-hidden />
+                <span className="sidebar-text">{label(v)}</span>
+                {v === 'Zones' && alertCount > 0 && <span className="nav-count">{alertCount}</span>}
+              </button>
+            )
+          })}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="avatar" aria-hidden>{email.charAt(0).toUpperCase()}</div>
+          <div className="sidebar-text min-w-0">
+            <div className="truncate" title={email}>{email}</div>
+            {role && <span className="role-chip">{t(locale, `role.${role}`)}</span>}
+          </div>
+          <button type="button" title={t(locale, 'nav.signOut')} aria-label={t(locale, 'nav.signOut')} onClick={onSignOut}>
+            <LogOut size={16} aria-hidden />
+          </button>
+        </div>
+      </aside>
+      <div className="shell-body">
+        <header className="topbar no-print">
+          <button type="button" className="icon-btn" aria-label={t(locale, collapsed ? 'ui.expand' : 'ui.collapse')}
+            onClick={() => setCollapsed((c) => !c)}>
+            {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
+          </button>
+          <h1>{label(view)}</h1>
+          {farms.length > 1 && (
+            <select aria-label={t(locale, 'gis.farm')} value={farmId} onChange={(e) => onFarm(e.target.value)}>
+              {!SINGLE_FARM.includes(view) && <option value="">{t(locale, 'ui.allFarms')}</option>}
+              {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+          )}
+          <span className="flex-1" />
+          <span className={cn('status-dot', !connected && 'bad')}>{t(locale, connected ? 'ui.online' : 'ui.offline')}</span>
+          <LangToggle locale={locale} onChange={onLocale} />
+        </header>
+        <main className="content">{children}</main>
+      </div>
+    </div>
+  )
+}

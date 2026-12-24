@@ -4,6 +4,8 @@ import { t, type Locale } from '../i18n'
 import { ATTACH_FIELDS, REGISTER_FIELDS } from '../lib/deviceAdmin'
 import type { DeviceHealth, IrrigationLine, ZoneSummary } from '../types/api'
 import ApiForm from './ApiForm'
+import { Button, Modal, Notice, SegmentedTabs } from './ui'
+import { formatEnumLabel } from '../lib/format'
 
 /** Shown once: the server keeps only a hash of the key. */
 export function ApiKeyNotice({ serial, apiKey, locale, onClose }: {
@@ -39,10 +41,12 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
   const [key, setKey] = useState<{ serial: string; apiKey: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [confirm, setConfirm] = useState<{ text: string; run: () => Promise<unknown> } | null>(null)
   const device = devices.find((d) => d.id === deviceId)
   const fail = (e: unknown) => setErr(e instanceof Error ? e.message : String(e))
 
   const open = (next: Action) => {
+    // picking the open action again closes it
     setAction(next === action ? null : next)
     setErr(''); setTargetType('')
     if (next === 'attach') api.irrigationLines(farmId).then(setLines).catch(fail)
@@ -63,12 +67,9 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
   return (
     <div>
       {key && <ApiKeyNotice {...key} locale={locale} onClose={() => setKey(null)} />}
-      <div className="tabs">
-        {(['register', 'attach', 'key'] as Action[]).map((a) => (
-          <button key={a} type="button" className={a === action ? 'on' : ''} onClick={() => open(a)}>
-            {t(locale, `devAdmin.action.${a}`)}
-          </button>
-        ))}
+      <div className="my-3">
+        <SegmentedTabs label={t(locale, 'devAdmin.device')} value={action ?? ('' as Action)} onChange={open}
+          tabs={(['register', 'attach', 'key'] as Action[]).map((a) => ({ id: a, label: t(locale, `devAdmin.action.${a}`) }))} />
       </div>
       {action === 'register' && (
         <ApiForm
@@ -87,20 +88,16 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
           <label>{t(locale, 'devAdmin.device')}
             <select value={deviceId} onChange={(e) => setDeviceId(e.target.value)}>
               <option value="">{t(locale, 'common.none')}</option>
-              {devices.map((d) => <option key={d.id} value={d.id}>{d.serial} · {d.typeCode}</option>)}
+              {devices.map((d) => <option key={d.id} value={d.id}>{d.serial} · {formatEnumLabel(d.typeCode, locale)}</option>)}
             </select>
           </label>
           {action === 'key' && (
             <>
               <button type="button" disabled={!device || busy} onClick={() => {
-                if (device && window.confirm(t(locale, 'devAdmin.confirmRotate', { serial: device.serial }))) {
-                  void act(async () => setKey({ serial: device.serial, apiKey: (await api.rotateKey(farmId, device.id)).apiKey }))
-                }
+                if (device) setConfirm({ text: t(locale, 'devAdmin.confirmRotate', { serial: device.serial }), run: async () => setKey({ serial: device.serial, apiKey: (await api.rotateKey(farmId, device.id)).apiKey }) })
               }}>{t(locale, 'devAdmin.rotate')}</button>
               <button type="button" disabled={!device || busy} onClick={() => {
-                if (device && window.confirm(t(locale, 'devAdmin.confirmRetire', { serial: device.serial }))) {
-                  void act(async () => { await api.retireDevice(farmId, device.id); setDeviceId('') })
-                }
+                if (device) setConfirm({ text: t(locale, 'devAdmin.confirmRetire', { serial: device.serial }), run: async () => { await api.retireDevice(farmId, device.id); setDeviceId('') } })
               }}>{t(locale, 'devAdmin.retire')}</button>
             </>
           )}
@@ -122,7 +119,15 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
           }}
         />
       )}
-      {err && <div className="error">{err}</div>}
+      {err && <Notice tone="error">{err}</Notice>}
+      {confirm && (
+        <Modal title={t(locale, 'ui.confirm')} closeLabel={t(locale, 'ui.cancel')} onClose={() => setConfirm(null)}>
+          <p className="mb-3">{confirm.text}</p>
+          <div className="flex justify-end">
+            <Button variant="primary" onClick={() => { const { run } = confirm; setConfirm(null); void act(run) }}>{t(locale, 'ui.confirm')}</Button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

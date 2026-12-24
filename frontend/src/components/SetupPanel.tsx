@@ -4,6 +4,7 @@ import { t, type Locale } from '../i18n'
 import { atLeast } from '../lib/roles'
 import { locationReady, SETUP, type SetupAction } from '../lib/setup'
 import type { Farm, IrrigationLine, ZoneAttribute, ZoneSummary } from '../types/api'
+import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm from './ApiForm'
 
 export default function SetupPanel({ farms, zones, locale, onSaved }: {
@@ -47,26 +48,21 @@ export default function SetupPanel({ farms, zones, locale, onSaved }: {
   }
 
   return (
-    <section className="right">
+    <section className="page">
       <h2>{t(locale, 'setup.heading')}</h2>
-      <div className="label-controls">
-        <label>{t(locale, 'gis.farm')}
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        {farms.length > 1 && <label>{t(locale, 'gis.farm')}
           <select value={id} onChange={(e) => setFarmId(e.target.value)}>
             {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
-        </label>
+        </label>}
       </div>
-      {err && <div className="error">{err}</div>}
+      {err && <Notice tone="error">{err}</Notice>}
       {!active ? <p>{t(locale, 'form.noAccess')}</p> : (
         <>
-          <div className="tabs">
-            {actions.map((a) => (
-              <button key={a} type="button" className={a === active ? 'on' : ''} onClick={() => { setAction(a); setZoneId('') }}>
-                {t(locale, `setup.action.${a}`)}
-              </button>
-            ))}
-          </div>
-          <p>{t(locale, `setup.help.${active}`)}</p>
+          <SegmentedTabs label={t(locale, 'setup.heading')} value={active} onChange={(a) => { setAction(a); setZoneId('') }}
+            tabs={actions.map((a) => ({ id: a, label: t(locale, `setup.action.${a}`) }))} />
+          <p className="muted my-3">{t(locale, `setup.help.${active}`)}</p>
           {active === 'location' && farm && (
             <p className="muted">
               {t(locale, 'setup.current', {
@@ -74,6 +70,7 @@ export default function SetupPanel({ farms, zones, locale, onSaved }: {
               })}
             </p>
           )}
+          <Card className="mb-4">
           <ApiForm
             key={`${id}:${active}`}
             prefix="setup.field"
@@ -89,10 +86,11 @@ export default function SetupPanel({ farms, zones, locale, onSaved }: {
               onSaved()
             }}
           />
+          </Card>
           {history.length > 0 && (
             <>
               <h3>{t(locale, 'setup.history')}</h3>
-              <table className="bench-table">
+              <TableCard className="bench-table">
                 <thead>
                   <tr>{['effectiveFrom', 'exposureIndex', 'fCover', 'notes'].map((k) => <th key={k}>{t(locale, `setup.field.${k}`)}</th>)}</tr>
                 </thead>
@@ -101,7 +99,7 @@ export default function SetupPanel({ farms, zones, locale, onSaved }: {
                     <tr key={h.id}><td>{h.effectiveFrom}</td><td>{h.exposureIndex}</td><td>{h.fCover}</td><td>{h.notes ?? '—'}</td></tr>
                   ))}
                 </tbody>
-              </table>
+              </TableCard>
             </>
           )}
         </>

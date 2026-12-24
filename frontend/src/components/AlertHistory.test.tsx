@@ -23,7 +23,7 @@ describe('AlertHistory', () => {
     const h = html()
     expect(h).toContain('LOW_MOISTURE')
     expect(h).toContain('raised by run')
-    expect(h.indexOf('>OPEN<')).toBeLessThan(h.indexOf('>RESOLVED<'))
+    expect(h.indexOf('>Open<')).toBeLessThan(h.indexOf('>Resolved<'))
   })
   it('translates to Indonesian', () => {
     const h = html({ locale: 'id' })

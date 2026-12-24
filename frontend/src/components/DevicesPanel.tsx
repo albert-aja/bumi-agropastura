@@ -1,5 +1,8 @@
 import { t, type Locale } from '../i18n'
 import type { DeviceHealth } from '../types/api'
+import { CloudSun, Cpu, Droplets, Gauge, type LucideIcon } from 'lucide-react'
+import { formatEnumLabel } from '../lib/format'
+import { Badge, EmptyState, Notice, TableCard } from './ui'
 
 export function relativeTime(lastSeenAt: string | null, now: Date, locale: Locale = 'en'): string {
   if (!lastSeenAt) return t(locale, 'devices.never')
@@ -58,11 +61,18 @@ function Sparkline({ series, now, locale }: { series: DeviceHealth['batterySerie
     <svg width="100" height="24" viewBox="0 0 100 24" role="img" aria-label={label}>
       <title>{label}</title>
       {pts.length === 1
-        ? <circle cx={pts[0].x.toFixed(1)} cy={pts[0].y.toFixed(1)} r="2" fill="#2f5d34" />
+        ? <circle cx={pts[0].x.toFixed(1)} cy={pts[0].y.toFixed(1)} r="2" fill="var(--c-brand)" />
         : <path d={'M' + pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L')}
-                fill="none" stroke="#2f5d34" strokeWidth="1.5" />}
+                fill="none" stroke="var(--c-brand)" strokeWidth="1.5" />}
     </svg>
   )
+}
+
+const TYPE_ICON: [RegExp, LucideIcon][] = [[/WEATHER/, CloudSun], [/FLOW|METER/, Gauge], [/SOIL/, Droplets]]
+
+function TypeCell({ code, locale }: { code: string; locale: Locale }) {
+  const Icon = TYPE_ICON.find(([re]) => re.test(code))?.[1] ?? Cpu
+  return <span className="inline-flex items-center gap-2"><Icon size={15} aria-hidden />{formatEnumLabel(code, locale)}</span>
 }
 
 export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
@@ -72,14 +82,14 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
   locale?: Locale
 }) {
   const failure = error
-    ? <div className="error">{t(locale, 'devices.loadFailed', { detail: error })}</div>
+    ? <Notice tone="error">{t(locale, 'devices.loadFailed', { detail: error })}</Notice>
     : null
   if (!devices) return failure ?? <p className="muted">{t(locale, 'common.loading')}</p>
-  if (devices.length === 0) return <>{failure}<p className="muted">{t(locale, 'devices.empty')}</p></>
+  if (devices.length === 0) return <>{failure}<EmptyState icon={Cpu}>{t(locale, 'devices.empty')}</EmptyState></>
   return (
     <>
     {failure}
-    <table>
+    <TableCard>
       <thead>
         <tr>
           <th>{t(locale, 'devices.colSerial')}</th>
@@ -96,9 +106,9 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
         {sortDevices(devices).map((d) => (
           <tr key={d.id}>
             <td>{d.serial}</td>
-            <td>{d.typeCode}</td>
+            <td><TypeCell code={d.typeCode} locale={locale} /></td>
             <td>{d.attachment
-              ? d.attachment.meterRole ? `${d.attachment.targetName} (${d.attachment.meterRole})` : d.attachment.targetName
+              ? d.attachment.meterRole ? `${d.attachment.targetName} (${d.attachment.meterRole.replace(/_/g, ' ')})` : d.attachment.targetName
               : '—'}</td>
             <td>{relativeTime(d.lastSeenAt, now, locale)}</td>
             <td>{d.lastBatteryV != null && Number.isFinite(d.lastBatteryV) ? `${d.lastBatteryV} V` : '—'}</td>
@@ -110,14 +120,14 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
             </td>
             <td><Sparkline series={d.batterySeries} now={now} locale={locale} /></td>
             <td>
-              {d.batteryServiceDue && <span className="badge CRITICAL">{t(locale, 'devices.serviceDue')}</span>}
-              {d.stale && <span className="badge WARNING">{t(locale, 'devices.stale')}</span>}
-              {d.simulated && <span className="badge flag">{t(locale, 'devices.simulated')}</span>}
+              {d.batteryServiceDue && <Badge tone="CRITICAL">{t(locale, 'devices.serviceDue')}</Badge>}
+              {d.stale && <Badge tone="WARNING">{t(locale, 'devices.stale')}</Badge>}
+              {d.simulated && <Badge>{t(locale, 'devices.simulated')}</Badge>}
             </td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </TableCard>
     </>
   )
 }

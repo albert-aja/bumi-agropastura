@@ -1,6 +1,6 @@
 import { t, type Locale } from '../../i18n'
 import type { SpatialLayer } from '../../types/api'
-import { ASSET_CATEGORIES, layerStyleProps, type BasemapId } from './mapGeometry'
+import { ASSET_CATEGORIES, BASEMAPS, layerStyleProps, type BasemapId } from './mapGeometry'
 
 interface MapLayerPanelProps {
   locale: Locale
@@ -47,12 +47,13 @@ export default function MapLayerPanel({
     <aside className="map-sidebar" aria-label={t(locale, 'gis.toggleLayers')}>
       <div className="map-panel-section">
         <div className="map-section-title">{t(locale, 'gis.basemap.label')}</div>
-        <div className="map-basemap-row">
-          {(['osm', 'topo', 'blank'] as BasemapId[]).map((bm) => (
+        <div className="segmented" role="group" aria-label={t(locale, 'gis.basemap.label')}>
+          {BASEMAPS.map((bm) => (
             <button
               key={bm}
               type="button"
-              className={`map-chip${basemap === bm ? ' on' : ''}`}
+              aria-pressed={basemap === bm}
+              className={basemap === bm ? 'on' : ''}
               onClick={() => onBasemapChange(bm)}
             >
               {t(locale, `gis.basemap.${bm}`)}
@@ -64,7 +65,7 @@ export default function MapLayerPanel({
       <div className="map-panel-section">
         <div className="map-section-title">{t(locale, 'gis.layer.legend')}</div>
         {layers.length === 0 ? (
-          <p className="muted" style={{ margin: '6px 0' }}>{t(locale, 'gis.layer.noLayers')}</p>
+          <p className="muted">{t(locale, 'gis.layer.noLayers')}</p>
         ) : (
           Array.from(grouped.entries()).map(([group, groupLayers]) => (
             <div key={group} className="map-layer-group">
@@ -75,24 +76,27 @@ export default function MapLayerPanel({
                 const st = layerStyleProps(layer)
                 const countKey = LAYER_TO_COUNT_KEY[layer.code]
                 const count = countKey ? featureCounts[countKey] : undefined
+                const round = layer.code === 'assets'
                 return (
                   <div key={layer.code} className="map-layer-item">
                     <label className="map-layer-row">
-                      <input
-                        type="checkbox"
-                        checked={vis}
-                        onChange={() => onToggleLayer(layer.code)}
-                      />
+                      {/* data colours from the layer definition */}
                       <span
-                        className="legend-swatch"
+                        className={`legend-swatch ${round ? 'rounded-full' : 'rounded-[3px]'}`}
                         style={{
-                          background: layer.code === 'assets' ? st.circleColor : st.fillColor,
-                          borderColor: layer.code === 'assets' ? '#fff' : st.lineColor,
-                          borderRadius: layer.code === 'assets' ? '50%' : '2px',
+                          background: round ? st.circleColor : st.fillColor,
+                          borderColor: round ? 'var(--c-card)' : st.lineColor,
                         }}
                       />
                       <span className="map-layer-name">{t(locale, layer.nameKey)}</span>
                       {count !== undefined && <span className="map-count-badge">{count}</span>}
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        className="map-switch"
+                        checked={vis}
+                        onChange={() => onToggleLayer(layer.code)}
+                      />
                     </label>
                     {vis && (
                       <div className="map-opacity-row">
@@ -106,6 +110,7 @@ export default function MapLayerPanel({
                           aria-label={`${t(locale, layer.nameKey)} ${t(locale, 'gis.layer.opacity')}`}
                           onChange={(e) => onOpacityChange(layer.code, Number(e.target.value))}
                         />
+                        <span className="map-opacity-value">{Math.round(op * 100)}%</span>
                       </div>
                     )}
                   </div>

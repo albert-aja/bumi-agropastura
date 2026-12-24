@@ -4,6 +4,8 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { LABEL_TYPES, labelPayload, toLabels, type Label, type LabelType } from '../lib/labels'
 import type { Farm, ZoneSummary } from '../types/api'
+import { Printer, Tag } from 'lucide-react'
+import { Button, Card, EmptyState, Notice, PageHeader } from './ui'
 
 function qrImage(text: string): string {
   const qr = qrcode(0, 'M')
@@ -36,6 +38,7 @@ export default function LabelsPanel({ farms, zones, locale }: { farms: Farm[]; z
   const [skipped, setSkipped] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+  const [query, setQuery] = useState('')
   const farm = farmId || farms[0]?.id || ''
 
   useEffect(() => {
@@ -56,7 +59,9 @@ export default function LabelsPanel({ farms, zones, locale }: { farms: Farm[]; z
     return () => { current = false }
   }, [farm, type, zones])
 
-  const chosen = labels.filter((l) => !skipped.has(l.id))
+  const needle = query.trim().toLowerCase()
+  const visible = labels.filter((l) => !needle || `${l.code ?? ''} ${l.title}`.toLowerCase().includes(needle))
+  const chosen = visible.filter((l) => !skipped.has(l.id))
   const toggle = (id: string) => setSkipped((s) => {
     const next = new Set(s)
     if (!next.delete(id)) next.add(id)
@@ -64,36 +69,38 @@ export default function LabelsPanel({ farms, zones, locale }: { farms: Farm[]; z
   })
 
   return (
-    <section className="right">
+    <section className="page">
       <div className="no-print">
-        <h2>{t(locale, 'labels.heading')}</h2>
-        <p>{t(locale, 'labels.help')}</p>
+        <PageHeader title={t(locale, 'labels.heading')} description={t(locale, 'labels.help')} />
+        <Card>
         <div className="label-controls">
-          <label>{t(locale, 'gis.farm')}
+          {farms.length > 1 && <label>{t(locale, 'gis.farm')}
             <select value={farm} onChange={(e) => setFarmId(e.target.value)}>
               {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
-          </label>
+          </label>}
           <label>{t(locale, 'labels.kind')}
             <select value={type} onChange={(e) => setType(e.target.value as LabelType)}>
               {LABEL_TYPES.map((k) => <option key={k} value={k}>{t(locale, `labels.type.${k}`)}</option>)}
             </select>
           </label>
-          <button type="button" disabled={chosen.length === 0} onClick={() => window.print()}>
+          <input type="search" aria-label={t(locale, 'ui.search')} placeholder={t(locale, 'labels.searchHint')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Button variant="primary" icon={Printer} disabled={chosen.length === 0} onClick={() => window.print()}>
             {t(locale, 'labels.print', { count: chosen.length })}
-          </button>
+          </Button>
         </div>
-        {err && <div className="error">{err}</div>}
+        {err && <Notice tone="error">{err}</Notice>}
         {loading && <p>{t(locale, 'common.loading')}</p>}
-        {!loading && !err && labels.length === 0 && <p>{t(locale, 'labels.empty')}</p>}
+        {!loading && !err && labels.length === 0 && <EmptyState icon={Tag}>{t(locale, 'labels.empty')}</EmptyState>}
         <div className="map-checkbox-row">
-          {labels.map((l) => (
+          {visible.map((l) => (
             <label key={l.id} className="map-inline-check">
               <input type="checkbox" checked={!skipped.has(l.id)} onChange={() => toggle(l.id)} />
               {l.code ? `${l.code} · ${l.title}` : l.title}
             </label>
           ))}
         </div>
+        </Card>
       </div>
       <LabelSheet type={type} labels={chosen} locale={locale} />
     </section>

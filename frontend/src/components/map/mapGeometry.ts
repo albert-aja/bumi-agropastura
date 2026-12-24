@@ -1,3 +1,4 @@
+import { palette } from '../../theme/colors'
 import type { StyleSpecification } from 'maplibre-gl'
 import type { Locale } from '../../i18n'
 import type {
@@ -14,7 +15,9 @@ import type {
   ZoneTerrainStat,
 } from '../../types/api'
 
-export type BasemapId = 'osm' | 'topo' | 'blank'
+export type BasemapId = 'satellite' | 'osm' | 'topo' | 'blank'
+export const BASEMAPS: BasemapId[] = ['satellite', 'osm', 'topo', 'blank']
+export const DEFAULT_BASEMAP: BasemapId = 'satellite'
 export type MapToolMode = 'inspect' | 'measure-distance' | 'measure-area' | 'draw'
 export type DrawGeomType = 'Point' | 'LineString' | 'Polygon'
 export type FloraChoroplethMetric =
@@ -84,18 +87,18 @@ export interface LayerVisualStyle {
 }
 
 const DEFAULT_STYLES: Record<string, LayerVisualStyle> = {
-  farms: { fillColor: '#1b5e20', fillOpacity: 0.06, lineColor: '#1b5e20', lineWidth: 2.5, circleColor: '#1b5e20', circleRadius: 5 },
-  blocks: { fillColor: '#33691e', fillOpacity: 0.1, lineColor: '#33691e', lineWidth: 1.5, circleColor: '#33691e', circleRadius: 5 },
-  zones: { fillColor: '#66bb6a', fillOpacity: 0.35, lineColor: '#2e7d32', lineWidth: 1.5, circleColor: '#2e7d32', circleRadius: 5 },
-  assets: { fillColor: '#0277bd', fillOpacity: 0.25, lineColor: '#0277bd', lineWidth: 2, circleColor: '#0277bd', circleRadius: 6 },
+  farms: { fillColor: palette.green900, fillOpacity: 0.06, lineColor: palette.green900, lineWidth: 2.5, circleColor: palette.green900, circleRadius: 5 },
+  blocks: { fillColor: palette.olive900, fillOpacity: 0.1, lineColor: palette.olive900, lineWidth: 1.5, circleColor: palette.olive900, circleRadius: 5 },
+  zones: { fillColor: palette.green400, fillOpacity: 0.35, lineColor: palette.green800, lineWidth: 1.5, circleColor: palette.green800, circleRadius: 5 },
+  assets: { fillColor: palette.sky700, fillOpacity: 0.25, lineColor: palette.sky700, lineWidth: 2, circleColor: palette.sky700, circleRadius: 6 },
 }
 
 const FALLBACK_STYLE: LayerVisualStyle = {
-  fillColor: '#5b6b8a',
+  fillColor: palette.slateBlue,
   fillOpacity: 0.25,
-  lineColor: '#394966',
+  lineColor: palette.slateBlueDark,
   lineWidth: 1.5,
-  circleColor: '#5b6b8a',
+  circleColor: palette.slateBlue,
   circleRadius: 5,
 }
 
@@ -114,32 +117,52 @@ export function layerStyleProps(layer: SpatialLayer): LayerVisualStyle {
   }
 }
 
-/** Open-source basemap styles (no ArcGIS, no paid API keys, no glyphs URL dependency). */
+const RASTER_BASEMAPS: Record<Exclude<BasemapId, 'blank'>, { tiles: string; maxzoom: number; opacity: number; attribution: string }> = {
+  satellite: {
+    // Esri World Imagery, keyless tile endpoint (note the z/y/x order); over-zooms past 18
+    tiles: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    maxzoom: 18,
+    opacity: 1,
+    attribution: 'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+  },
+  osm: {
+    tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    maxzoom: 19,
+    opacity: 0.92,
+    attribution: '© OpenStreetMap contributors',
+  },
+  topo: {
+    tiles: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+    maxzoom: 17,
+    opacity: 0.92,
+    attribution: '© OpenStreetMap, SRTM | OpenTopoMap',
+  },
+}
+
+/** Basemap styles: raster tiles only (no API keys, no glyphs URL dependency). */
 export function buildMapStyle(basemap: BasemapId): StyleSpecification {
   if (basemap === 'blank') {
     return {
       version: 8,
       sources: {},
-      layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#eef3ea' } }],
+      layers: [{ id: 'bg', type: 'background', paint: { 'background-color': palette.mapBackground } }],
     }
   }
-  const isTopo = basemap === 'topo'
+  const src = RASTER_BASEMAPS[basemap]
   return {
     version: 8,
     sources: {
       basemap: {
         type: 'raster',
-        tiles: isTopo
-          ? ['https://tile.opentopomap.org/{z}/{x}/{y}.png']
-          : ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+        tiles: [src.tiles],
         tileSize: 256,
-        maxzoom: isTopo ? 17 : 19,
-        attribution: isTopo ? '© OpenStreetMap, SRTM | OpenTopoMap' : '© OpenStreetMap contributors',
+        maxzoom: src.maxzoom,
+        attribution: src.attribution,
       },
     },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#eef3ea' } },
-      { id: 'basemap-raster', type: 'raster', source: 'basemap', paint: { 'raster-opacity': 0.92 } },
+      { id: 'bg', type: 'background', paint: { 'background-color': palette.mapBackground } },
+      { id: 'basemap-raster', type: 'raster', source: 'basemap', paint: { 'raster-opacity': src.opacity } },
     ],
   }
 }
@@ -261,7 +284,7 @@ export function formatCoords(lon: number | null | undefined, lat: number | null 
 
 // ------------------------------------------------------------------ Phase 3: Flora choropleth & hydraulic trace
 
-export const NO_DATA_COLOR = '#90a4ae'
+export const NO_DATA_COLOR = palette.noData
 
 export const WATER_SOURCE_TYPES = [
   'river_intake', 'reservoir', 'borehole', 'well', 'pond',
@@ -280,11 +303,11 @@ export const HYDRAULIC_EDGE_KINDS = [
 
 function irrigationRampColor(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return NO_DATA_COLOR
-  if (value <= 0) return '#e2e8f0'
-  if (value < 5) return '#bae6fd'
-  if (value < 10) return '#38bdf8'
-  if (value < 20) return '#0284c7'
-  return '#075985'
+  if (value <= 0) return palette.slate200
+  if (value < 5) return palette.sky200
+  if (value < 10) return palette.sky400
+  if (value < 20) return palette.sky650
+  return palette.sky900
 }
 
 /** Colors a zone polygon by Flora metric; always uses neutral grey when snapshot is unavailable. */
@@ -293,9 +316,9 @@ export function floraColorForZone(zone: FloraZoneSpatial, metric: FloraChoroplet
   if (!zone.snapshotId) return NO_DATA_COLOR
   switch (metric) {
     case 'water_status':
-      if (zone.waterStatus === 'OK') return '#2e7d32'
-      if (zone.waterStatus === 'STRESS') return '#ed6c02'
-      if (zone.waterStatus === 'CRITICAL') return '#c62828'
+      if (zone.waterStatus === 'OK') return palette.green800
+      if (zone.waterStatus === 'STRESS') return palette.orange800
+      if (zone.waterStatus === 'CRITICAL') return palette.red800
       return NO_DATA_COLOR
     case 'planned_irrigation':
       return irrigationRampColor(zone.plannedIrrigationMm)
@@ -306,9 +329,9 @@ export function floraColorForZone(zone: FloraZoneSpatial, metric: FloraChoroplet
     case 'plan_actual_delta': {
       const d = zone.planActualDeltaMm
       if (d === null || d === undefined || !Number.isFinite(d)) return NO_DATA_COLOR
-      if (d < -1) return '#c62828'
-      if (d > 1) return '#0277bd'
-      return '#2e7d32'
+      if (d < -1) return palette.red800
+      if (d > 1) return palette.sky700
+      return palette.green800
     }
   }
 }
@@ -323,26 +346,26 @@ export function floraLegendStops(
   if (metric === 'none') return []
   if (metric === 'water_status') {
     return [
-      { color: '#2e7d32', label: 'OK' },
-      { color: '#ed6c02', label: 'STRESS' },
-      { color: '#c62828', label: 'CRITICAL' },
+      { color: palette.green800, label: 'OK' },
+      { color: palette.orange800, label: 'STRESS' },
+      { color: palette.red800, label: 'CRITICAL' },
       { color: NO_DATA_COLOR, label: noDataLabel },
     ]
   }
   if (metric === 'plan_actual_delta') {
     return [
-      { color: '#c62828', label: deficitLabel },
-      { color: '#2e7d32', label: onTargetLabel },
-      { color: '#0277bd', label: surplusLabel },
+      { color: palette.red800, label: deficitLabel },
+      { color: palette.green800, label: onTargetLabel },
+      { color: palette.sky700, label: surplusLabel },
       { color: NO_DATA_COLOR, label: noDataLabel },
     ]
   }
   return [
-    { color: '#e2e8f0', label: '0 mm' },
-    { color: '#bae6fd', label: '0–5 mm' },
-    { color: '#38bdf8', label: '5–10 mm' },
-    { color: '#0284c7', label: '10–20 mm' },
-    { color: '#075985', label: '20+ mm' },
+    { color: palette.slate200, label: '0 mm' },
+    { color: palette.sky200, label: '0–5 mm' },
+    { color: palette.sky400, label: '5–10 mm' },
+    { color: palette.sky650, label: '10–20 mm' },
+    { color: palette.sky900, label: '20+ mm' },
     { color: NO_DATA_COLOR, label: noDataLabel },
   ]
 }
@@ -389,7 +412,7 @@ export function buildHydraulicTraceGeoJson(
     features.push({
       type: 'Feature',
       geometry: z.geometry as unknown as GeoJsonGeometry,
-      properties: { kind: 'reached_zone', code: z.code, color: '#0288d1' },
+      properties: { kind: 'reached_zone', code: z.code, color: palette.sky600 },
     })
   }
   for (const e of network.edges) {
@@ -397,7 +420,7 @@ export function buildHydraulicTraceGeoJson(
     features.push({
       type: 'Feature',
       geometry: e.geometry as unknown as GeoJsonGeometry,
-      properties: { kind: 'trace_edge', code: e.code, color: '#00bcd4' },
+      properties: { kind: 'trace_edge', code: e.code, color: palette.cyan500 },
     })
   }
   for (const n of network.nodes) {
@@ -412,7 +435,7 @@ export function buildHydraulicTraceGeoJson(
       properties: {
         kind: isRoot ? 'root_node' : isUp ? 'upstream_node' : 'downstream_node',
         code: n.code,
-        color: isRoot ? '#d97706' : isUp ? '#7c3aed' : '#0284c7',
+        color: isRoot ? palette.amber600 : isUp ? palette.violet600 : palette.sky650,
       },
     })
   }
@@ -440,55 +463,55 @@ export function terrainColorForZone(
       const min = elevMin ?? v
       const max = elevMax ?? v
       const ratio = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0.5
-      if (ratio < 0.25) return '#66bb6a'
-      if (ratio < 0.5) return '#d4e157'
-      if (ratio < 0.75) return '#ffa726'
-      return '#8d6e63'
+      if (ratio < 0.25) return palette.green400
+      if (ratio < 0.5) return palette.lime400
+      if (ratio < 0.75) return palette.orange400
+      return palette.brown400
     }
     case 'slope':
       switch (stat.slopeClass) {
-        case 'flat': return '#2e7d32'
-        case 'gentle': return '#7cb342'
-        case 'moderate': return '#fbc02d'
-        case 'steep': return '#f57c00'
-        case 'very_steep': return '#c62828'
+        case 'flat': return palette.green800
+        case 'gentle': return palette.lightGreen600
+        case 'moderate': return palette.yellow700
+        case 'steep': return palette.orange700
+        case 'very_steep': return palette.red800
         default: return NO_DATA_COLOR
       }
     case 'aspect':
       switch (stat.aspectCardinal) {
-        case 'N': return '#1e88e5'
-        case 'NE': return '#26c6da'
-        case 'E': return '#66bb6a'
-        case 'SE': return '#d4e157'
-        case 'S': return '#ffca28'
-        case 'SW': return '#ff7043'
-        case 'W': return '#ab47bc'
-        case 'NW': return '#5c6bc0'
+        case 'N': return palette.blue550
+        case 'NE': return palette.cyan400
+        case 'E': return palette.green400
+        case 'SE': return palette.lime400
+        case 'S': return palette.amber400
+        case 'SW': return palette.deepOrange400
+        case 'W': return palette.purple400
+        case 'NW': return palette.indigo400
         case 'flat': return NO_DATA_COLOR
         default: return NO_DATA_COLOR
       }
     case 'twi': {
       const v = stat.twiMean
       if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
-      if (v < 6) return '#fef3c7'
-      if (v < 8) return '#93c5fd'
-      if (v < 10) return '#3b82f6'
-      return '#1e3a8a'
+      if (v < 6) return palette.amber100
+      if (v < 8) return palette.blue300
+      if (v < 10) return palette.blue500
+      return palette.blue900
     }
     case 'drainage':
       switch (stat.drainageClass) {
-        case 'well_drained': return '#2e7d32'
-        case 'moderately_drained': return '#7cb342'
-        case 'imperfectly_drained': return '#ed6c02'
-        case 'waterlogging_prone': return '#1565c0'
+        case 'well_drained': return palette.green800
+        case 'moderately_drained': return palette.lightGreen600
+        case 'imperfectly_drained': return palette.orange800
+        case 'waterlogging_prone': return palette.blue800
         default: return NO_DATA_COLOR
       }
     case 'runoff_risk':
       switch (stat.runoffRiskClass) {
-        case 'low': return '#2e7d32'
-        case 'moderate': return '#fbc02d'
-        case 'high': return '#f57c00'
-        case 'very_high': return '#c62828'
+        case 'low': return palette.green800
+        case 'moderate': return palette.yellow700
+        case 'high': return palette.orange700
+        case 'very_high': return palette.red800
         default: return NO_DATA_COLOR
       }
   }
@@ -525,8 +548,8 @@ export function satelliteColorForZone(z: VegetationIndexResult, metric: Satellit
   if (metric === 'none' || metric === 'ndvi_delta') return NO_DATA_COLOR
   if (metric === 'quality') {
     switch (z.observationQuality) {
-      case 'valid': return '#2e7d32'
-      case 'partial_cloud': return '#ed6c02'
+      case 'valid': return palette.green800
+      case 'partial_cloud': return palette.orange800
       default: return NO_DATA_COLOR
     }
   }
@@ -536,36 +559,36 @@ export function satelliteColorForZone(z: VegetationIndexResult, metric: Satellit
   if (metric === 'ndvi') {
     const v = z.ndviMean
     if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
-    if (v < 0.2) return '#d7ccc8'
-    if (v < 0.4) return '#fff176'
-    if (v < 0.6) return '#9ccc65'
-    if (v < 0.75) return '#43a047'
-    return '#1b5e20'
+    if (v < 0.2) return palette.brown100
+    if (v < 0.4) return palette.yellow300
+    if (v < 0.6) return palette.lightGreen400
+    if (v < 0.75) return palette.green600
+    return palette.green900
   }
   if (metric === 'ndwi') {
     const v = z.ndwiMean
     if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
-    if (v < -0.5) return '#ffcc80'
-    if (v < -0.2) return '#fff59d'
-    if (v < 0.0) return '#81d4fa'
-    return '#0277bd'
+    if (v < -0.5) return palette.orange200
+    if (v < -0.2) return palette.yellow200
+    if (v < 0.0) return palette.sky300
+    return palette.sky700
   }
   // EVI
   const v = z.eviMean
   if (v === null || v === undefined || !Number.isFinite(v)) return NO_DATA_COLOR
-  if (v < 0.2) return '#d7ccc8'
-  if (v < 0.35) return '#dce775'
-  if (v < 0.5) return '#66bb6a'
-  return '#1b5e20'
+  if (v < 0.2) return palette.brown100
+  if (v < 0.35) return palette.lime300
+  if (v < 0.5) return palette.green400
+  return palette.green900
 }
 
 export function satelliteDeltaColor(delta: SatelliteZoneDelta): string {
   if (!delta.comparable || delta.ndviDelta === null || !Number.isFinite(delta.ndviDelta)) return NO_DATA_COLOR
-  if (delta.ndviDelta <= -0.1) return '#c62828'
-  if (delta.ndviDelta <= -0.03) return '#f57c00'
-  if (delta.ndviDelta < 0.03) return '#e2e8f0'
-  if (delta.ndviDelta < 0.1) return '#66bb6a'
-  return '#1b5e20'
+  if (delta.ndviDelta <= -0.1) return palette.red800
+  if (delta.ndviDelta <= -0.03) return palette.orange700
+  if (delta.ndviDelta < 0.03) return palette.slate200
+  if (delta.ndviDelta < 0.1) return palette.green400
+  return palette.green900
 }
 
 export function buildSatelliteChoroplethGeoJson(
@@ -614,9 +637,9 @@ export function buildSatelliteDeltaChoroplethGeoJson(deltas: SatelliteZoneDelta[
 
 export function twinConditionColor(band: string | null | undefined): string {
   switch (band) {
-    case 'optimal': return '#2e7d32'
-    case 'watch': return '#ed6c02'
-    case 'attention': return '#c62828'
+    case 'optimal': return palette.green800
+    case 'watch': return palette.orange800
+    case 'attention': return palette.red800
     default: return NO_DATA_COLOR
   }
 }

@@ -10,19 +10,24 @@ import AlertsPanel from './components/AlertsPanel'
 import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
 import InventoryPanel from './components/InventoryPanel'
-import logoMark from './assets/logo-mark.png'
+import AppShell, { SINGLE_FARM, VIEWS, type View } from './components/shell/AppShell'
+import Dashboard from './components/Dashboard'
+import { ZoneHeader, Snapshots } from './components/ZoneWorkspace'
+import { EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoader } from './components/ui'
+import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 import DeviceAdmin from './components/DeviceAdmin'
 import FertilizerPanel from './components/FertilizerPanel'
 import SetupPanel from './components/SetupPanel'
 import LabelsPanel from './components/LabelsPanel'
 import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
-import TraceViewer from './components/TraceViewer'
 import ZoneList from './components/ZoneList'
 import type { Alert, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
-type View = 'Zones' | 'Devices' | 'Map' | 'Labels' | 'Inventory' | 'Setup' | 'Fertilizer'
+const FARM_KEY = 'bumi.farm'
+/** The view lives in the URL hash, so back and refresh work. */
+const viewFromHash = (): View => VIEWS.find((v) => `#/${v.toLowerCase()}` === window.location.hash) ?? 'Dashboard'
 
 const DEVICE_RELOAD_MS = 5 * 60 * 1000
 
@@ -58,12 +63,25 @@ function Workspace({ email }: { email: string }) {
   const [lastRun, setLastRun] = useState<RunResult | null>(null)
   const [alertKey, setAlertKey] = useState(0)
   const [err, setErr] = useState('')
-  const [view, setView] = useState<View>('Zones')
+  const [view, setViewState] = useState<View>(viewFromHash)
+  const [farmChoice, setFarmChoice] = useState(() => { try { return localStorage.getItem(FARM_KEY) ?? '' } catch { return '' } })
+  const [loaded, setLoaded] = useState(false)
   const [locale, setLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
   const [localeSeeded, setLocaleSeeded] = useState(() => loadStoredLocale() !== null)
   const [devices, setDevices] = useState<Record<string, FarmDevices>>({})
   const [now, setNow] = useState(() => new Date())
   const [deviceReload, setDeviceReload] = useState(0)
+
+  const setView = (next: View) => { window.location.hash = `/${next.toLowerCase()}`; setViewState(next) }
+  useEffect(() => {
+    const sync = () => setViewState(viewFromHash())
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+  const chooseFarm = (id: string) => {
+    setFarmChoice(id)
+    try { localStorage.setItem(FARM_KEY, id) } catch { /* private mode: the choice lasts for this visit */ }
+  }
 
   const changeLocale = (next: Locale) => {
     setLocale(next)
@@ -73,7 +91,8 @@ function Workspace({ email }: { email: string }) {
 
   const roleOf = useCallback((farmId: string) => farms.find((f) => f.id === farmId)?.role, [farms])
   const canAct = useCallback((farmId: string) => atLeast(roleOf(farmId), 'supervisor'), [roleOf])
-  const fail = (e: unknown) => setErr(e instanceof Error ? e.message : String(e))
+  // a server error can arrive with no message; it must still show
+  const fail = (e: unknown) => setErr((e instanceof Error ? e.message : String(e)) || t(locale, 'ui.offline'))
 
   /** Farms, then zones + open alerts for each farm. The queue is built from this, not from the selected zone. */
   const loadAll = useCallback(async () => {
@@ -92,12 +111,13 @@ function Workspace({ email }: { email: string }) {
       setZones(zs)
       setAlerts(perFarm.flatMap((p) => p.alerts))
       setZoneId((cur) => cur ?? zs[0]?.id ?? null)
-    } catch (e) { fail(e) }
+      setErr('')
+    } catch (e) { fail(e) } finally { setLoaded(true) }
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
 
   useEffect(() => {
-    if (view !== 'Devices' || farms.length === 0) return
+    if ((view !== 'Devices' && view !== 'Dashboard') || farms.length === 0) return
     setNow(new Date())
     return watchDeviceHealth(farms.map((f) => f.id), api.deviceHealth, (farmId, state) => {
       setNow(new Date())
@@ -105,7 +125,12 @@ function Workspace({ email }: { email: string }) {
     }, DEVICE_RELOAD_MS)
   }, [view, farms, deviceReload])
 
-  const zone = zones.find((z) => z.id === zoneId) ?? null
+  // '' means all farms; screens that work on one farm fall back to the first
+  const chosen = farms.find((f) => f.id === farmChoice)
+  const active = chosen ?? (SINGLE_FARM.includes(view) ? farms[0] : undefined)
+  const shownFarms = useMemo(() => (active ? [active] : farms), [active, farms])
+  const shownZones = useMemo(() => (active ? zones.filter((z) => z.farmId === active.id) : zones), [active, zones])
+  const zone = shownZones.find((z) => z.id === zoneId) ?? shownZones[0] ?? null
 
   const loadHistory = useCallback((farmId: string, id: string, pick?: string) => {
     api.zoneSnapshots(farmId, id).then((h) => {
@@ -117,10 +142,11 @@ function Workspace({ email }: { email: string }) {
     if (zone) { setSelected(null); setLastRun(null); loadHistory(zone.farmId, zone.id) }
   }, [zone?.id, zone?.farmId, loadHistory]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const queue = useMemo(() => buildQueue(alerts, zones, farms), [alerts, zones, farms])
+  const queue = useMemo(() => buildQueue(alerts, shownZones, shownFarms), [alerts, shownZones, shownFarms])
 
-  const queueAct = async (item: QueueItem, fn: typeof api.acknowledge) => {
-    try { await fn(item.farmId, item.alert.id); setAlertKey((k) => k + 1); await loadAll() } catch (e) { fail(e) }
+  const queueAct = async (verb: 'ack' | 'resolve', item: QueueItem, reason?: string) => {
+    const fn = verb === 'ack' ? api.acknowledge : api.resolve
+    try { await fn(item.farmId, item.alert.id, reason); setAlertKey((k) => k + 1); await loadAll() } catch (e) { fail(e) }
   }
 
   const afterRun = (r: RunResult) => {
@@ -131,62 +157,50 @@ function Workspace({ email }: { email: string }) {
     setTab('Snapshots')
   }
 
+  const openZone = (id: string) => { if (id) setZoneId(id); setTab('Snapshots'); setView('Zones') }
+  const shownDevices = shownFarms.every((f) => devices[f.id]?.devices)
+    ? shownFarms.flatMap((f) => devices[f.id]?.devices ?? []) : null
+
   return (
-    <>
-      <header>
-        <h1 className="brand">
-          <img src={logoMark} alt="" />
-          {t(locale, 'nav.title')}
-        </h1>
-        <span className="tabs" style={{ margin: 0, border: 0 }}>
-          {(['Zones', 'Map', 'Devices', 'Inventory', 'Labels', 'Setup', 'Fertilizer'] as View[]).map((v) => {
-            const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : v === 'Labels' ? 'nav.labels' : v === 'Inventory' ? 'nav.inventory' : v === 'Setup' ? 'nav.setup' : v === 'Fertilizer' ? 'nav.fertilizer' : 'nav.devices'
-            return (
-              <button key={v} className={v === view ? 'on' : ''} style={{ color: '#fff' }} onClick={() => setView(v)}>
-                {t(locale, labelKey)}
-              </button>
-            )
-          })}
-        </span>
-        <span className="header-right">
-          <span className="lang-toggle" role="group" aria-label={t(locale, 'nav.langToggle')}>
-            {(['en', 'id'] as Locale[]).map((l) => (
-              <button
-                key={l}
-                type="button"
-                className={locale === l ? 'on' : ''}
-                onClick={() => changeLocale(l)}
-              >
-                {l.toUpperCase()}
-              </button>
-            ))}
-          </span>
-          <span>{email} · <a href="#" style={{ color: '#cfe5cf' }} onClick={(e) => { e.preventDefault(); void supabase.auth.signOut() }}>{t(locale, 'nav.signOut')}</a></span>
-        </span>
-      </header>
-      {view === 'Map' ? (
+    <AppShell view={view} onView={setView} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
+      locale={locale} onLocale={changeLocale} email={email} role={(active ?? farms[0])?.role}
+      onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}>
+      {err && <div className="px-6 pt-3"><Notice tone="error">{err}</Notice></div>}
+      {!loaded ? (
+        <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
+      ) : err && farms.length === 0 ? null : view === 'Dashboard' ? (
+        <Dashboard zones={shownZones} queue={queue} devices={shownDevices} locale={locale} onOpenZone={openZone} />
+      ) : view === 'Map' ? (
         <FarmMapView
-          farms={farms}
-          zones={zones}
+          key={active?.id}
+          farms={shownFarms}
+          zones={shownZones}
           locale={locale}
           roleOf={roleOf}
-          onOpenZoneFlora={(zId) => { setZoneId(zId); setTab('Snapshots'); setView('Zones') }}
+          onOpenZoneFlora={openZone}
           onZoneAreaSynced={() => void loadAll()}
         />
       ) : view === 'Inventory' ? (
-        <InventoryPanel farms={farms} zones={zones} locale={locale} />
+        <InventoryPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
       ) : view === 'Fertilizer' ? (
-        <FertilizerPanel farms={farms} locale={locale} />
+        <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Setup' ? (
-        <SetupPanel farms={farms} zones={zones} locale={locale} onSaved={() => void loadAll()} />
+        <SetupPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} onSaved={() => void loadAll()} />
       ) : view === 'Labels' ? (
-        <LabelsPanel farms={farms} zones={zones} locale={locale} />
+        <LabelsPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
       ) : view === 'Devices' ? (
-        <section className="right">
-          {err && <div className="error">{err}</div>}
-          {farms.map((f) => (
-            <div key={f.id}>
-              <h2>{t(locale, 'workspace.devicesHeading', { farm: f.name })}</h2>
+        <section className="page">
+          {shownDevices && (
+            <div className="kpi-grid">
+              <KpiCard icon={Cpu} label={t(locale, 'devices.total')} value={shownDevices.length} />
+              <KpiCard icon={Wifi} tone="ok" label={t(locale, 'devices.online')} value={shownDevices.filter((d) => !d.stale).length} />
+              <KpiCard icon={WifiOff} tone="warn" label={t(locale, 'devices.staleKpi')} value={shownDevices.filter((d) => d.stale).length} />
+              <KpiCard icon={FlaskConical} label={t(locale, 'devices.simulatedKpi')} value={shownDevices.filter((d) => d.simulated).length} />
+            </div>
+          )}
+          {shownFarms.map((f) => (
+            <div key={f.id} className="mb-6">
+              <SectionHeader title={t(locale, 'workspace.devicesHeading', { farm: f.name })} />
               <DevicesPanel {...devices[f.id]} now={now} locale={locale} />
               {atLeast(f.role, 'manager') && (
                 <DeviceAdmin
@@ -204,37 +218,25 @@ function Workspace({ email }: { email: string }) {
       <div className="split">
         <aside className="left">
           {/* primary: what needs a human now; secondary: the zone overview below it */}
-          <ActionQueue
-            items={queue}
-            canAct={canAct}
+          <ActionQueue items={queue} canAct={canAct} locale={locale}
             onOpen={(id) => { setZoneId(id); setTab('Snapshots') }}
-            onAck={(i) => void queueAct(i, api.acknowledge)}
-            onResolve={(i) => void queueAct(i, api.resolve)}
-          />
-          <ZoneList zones={zones} selectedId={zoneId} onSelect={setZoneId} locale={locale} />
+            onAct={(verb, item, reason) => void queueAct(verb, item, reason)} />
+          <ZoneList zones={shownZones} selectedId={zone?.id ?? null} onSelect={setZoneId} locale={locale} />
         </aside>
         <section className="right">
-          {err && <div className="error">{err}</div>}
-          {!zone ? <p className="muted">{t(locale, 'workspace.selectZone')}</p> : (
+          {!zone ? <EmptyState>{t(locale, 'workspace.selectZone')}</EmptyState> : (
             <>
-              <h2 style={{ marginTop: 0 }}>{zone.code} — {zone.name}</h2>
-              <div className="tabs">
-                {(['Snapshots', 'Daily input', 'Alerts'] as Tab[]).map((tb) => {
-                  const key = tb === 'Snapshots'
-                    ? 'workspace.tabSnapshots'
-                    : tb === 'Daily input'
-                      ? 'workspace.tabDailyInput'
-                      : 'workspace.tabAlerts'
-                  return (
-                    <button key={tb} className={tb === tab ? 'on' : ''} onClick={() => setTab(tb)}>
-                      {t(locale, key)}
-                    </button>
-                  )
-                })}
+              <ZoneHeader zone={zone} history={history} locale={locale} />
+              <div className="mb-4">
+                <SegmentedTabs<Tab> label={zone.code} value={tab} onChange={setTab} tabs={[
+                  { id: 'Snapshots', label: t(locale, 'workspace.tabSnapshots') },
+                  { id: 'Daily input', label: t(locale, 'workspace.tabDailyInput') },
+                  { id: 'Alerts', label: t(locale, 'workspace.tabAlerts') },
+                ]} />
               </div>
 
               {tab === 'Daily input' && (
-                <DailyInputForm farmId={zone.farmId} zoneId={zone.id} locale={locale}
+                <DailyInputForm key={zone.id} farmId={zone.farmId} zoneId={zone.id} locale={locale}
                                 canRun={atLeast(roleOf(zone.farmId), 'supervisor')} onRun={afterRun} />
               )}
 
@@ -244,42 +246,13 @@ function Workspace({ email }: { email: string }) {
               )}
 
               {tab === 'Snapshots' && (
-                <>
-                  {lastRun?.status === 'failed' && (
-                    <div className="error">{t(locale, 'workspace.runFailed', { detail: lastRun.errorDetail ?? '' })}</div>
-                  )}
-                  {lastRun?.replayed && <div className="muted">{t(locale, 'workspace.runReplayed')}</div>}
-                  {history.length === 0 ? <p className="muted">{t(locale, 'workspace.noSnapshots')}</p> : (
-                    <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 14 }}>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>{t(locale, 'workspace.colDate')}</th>
-                            <th>{t(locale, 'workspace.colStatus')}</th>
-                            <th>{t(locale, 'workspace.colClosing')}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {history.map((s) => (
-                            <tr key={s.id} onClick={() => setSelected(s)}
-                                style={{ cursor: 'pointer', background: s.id === selected?.id ? '#e4efe0' : undefined }}>
-                              <td>{s.snapshotDate}</td>
-                              <td><span className={`badge ${s.acceptanceStatus}`}>{s.acceptanceStatus}</span></td>
-                              <td>{s.closingMm ?? '—'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      {selected && <TraceViewer snapshot={selected} locale={locale} />}
-                    </div>
-                  )}
-                </>
+                <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale} />
               )}
             </>
           )}
         </section>
       </div>
       )}
-    </>
+    </AppShell>
   )
 }

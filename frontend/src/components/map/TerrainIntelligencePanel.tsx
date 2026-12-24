@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
+import { Droplets, Grid3x3, Mountain, MoveVertical, TrendingUp } from 'lucide-react'
+import { formatEnumLabel } from '../../lib/format'
+import { SegmentedTabs } from '../ui'
+import { PanelHead, StatTile } from './panelUi'
 import type {
   FarmTerrainSummary,
   SpatialProcessingRun,
@@ -123,26 +127,18 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
 
   return (
     <div className="map-drawer-card">
-      <div className="map-drawer-head">
-        <strong>{t(locale, 'gis.terrain.title')}</strong>
-        <button type="button" className="map-btn" onClick={props.onClose} aria-label={t(locale, 'common.close')}>
-          ×
-        </button>
-      </div>
+      <PanelHead icon={Mountain} title={t(locale, 'gis.terrain.title')} locale={locale} onClose={props.onClose} />
 
-      <div className="tabs" style={{ marginBottom: 10 }}>
-        <button type="button" className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>
-          {t(locale, 'gis.terrain.tabOverview')}
-        </button>
-        <button type="button" className={tab === 'runs' ? 'on' : ''} onClick={() => setTab('runs')}>
-          {t(locale, 'gis.terrain.tabRuns')}
-        </button>
-        {canManage && (
-          <button type="button" className={tab === 'manage' ? 'on' : ''} onClick={() => setTab('manage')}>
-            {t(locale, 'gis.terrain.tabManage')}
-          </button>
-        )}
-      </div>
+      <SegmentedTabs
+        label={t(locale, 'gis.terrain.title')}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'overview', label: t(locale, 'gis.terrain.tabOverview') },
+          { id: 'runs', label: t(locale, 'gis.terrain.tabRuns') },
+          ...(canManage ? [{ id: 'manage' as const, label: t(locale, 'gis.terrain.tabManage') }] : []),
+        ]}
+      />
 
       {props.loading && <p className="muted">{t(locale, 'common.loading')}</p>}
       {err && <div className="error">{err}</div>}
@@ -159,26 +155,26 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
             </select>
           </label>
 
-          <p className="muted" style={{ fontSize: 11, margin: '6px 0' }}>{t(locale, 'gis.terrain.disclaimer')}</p>
+          <p className="muted text-[11px] [margin:6px_0]">{t(locale, 'gis.terrain.disclaimer')}</p>
 
-          <div className="hyd-pills">
-            <span className="metric"><strong>{summary?.analyzedZones ?? 0} / {summary?.totalZones ?? 0}</strong> <span className="muted">{t(locale, 'gis.terrain.analyzed')}</span></span>
-            <span className="metric">
-              <strong>
-                {summary?.elevationMinM !== null && summary?.elevationMinM !== undefined && summary?.elevationMaxM !== null && summary?.elevationMaxM !== undefined
-                  ? `${Math.round(summary.elevationMinM)}–${Math.round(summary.elevationMaxM)} m`
-                  : '—'}
-              </strong>
-              <span className="muted">{t(locale, 'gis.terrain.elevRange')}</span>
-            </span>
-            <span className="metric"><strong>{summary?.slopeMeanDeg !== null && summary?.slopeMeanDeg !== undefined ? `${summary.slopeMeanDeg.toFixed(1)}°` : '—'}</strong> <span className="muted">{t(locale, 'gis.terrain.meanSlope')}</span></span>
-            <span className="metric"><strong>{summary?.waterloggingProneZoneIds.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.terrain.waterlogging')}</span></span>
+          <div className="map-stat-grid">
+            <StatTile icon={Grid3x3} label={t(locale, 'gis.terrain.analyzed')} value={summary ? `${summary.analyzedZones} / ${summary.totalZones}` : '—'} />
+            <StatTile
+              icon={MoveVertical}
+              label={t(locale, 'gis.terrain.elevRange')}
+              value={summary?.elevationMinM != null && summary.elevationMaxM != null
+                ? `${Math.round(summary.elevationMinM)}–${Math.round(summary.elevationMaxM)} m`
+                : '—'}
+            />
+            <StatTile icon={TrendingUp} label={t(locale, 'gis.terrain.meanSlope')} value={summary?.slopeMeanDeg != null ? `${summary.slopeMeanDeg.toFixed(1)}°` : '—'} />
+            <StatTile icon={Droplets} tone="water" label={t(locale, 'gis.terrain.waterlogging')} value={summary ? summary.waterloggingProneZoneIds.length : '—'} />
           </div>
 
           {!summary || summary.zones.length === 0 ? (
-            <p className="muted" style={{ marginTop: 8 }}>{t(locale, 'gis.terrain.noStats')}</p>
+            <p className="muted mt-[8px]">{t(locale, 'gis.terrain.noStats')}</p>
           ) : (
-            <table className="hyd-table" style={{ marginTop: 8 }}>
+            <div className="overflow-x-auto">
+            <table className="hyd-table mt-[8px]">
               <thead>
                 <tr>
                   <th>{t(locale, 'gis.terrain.colZone')}</th>
@@ -190,12 +186,12 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
               </thead>
               <tbody>
                 {summary.zones.map((z) => (
-                  <tr key={z.zoneId} onClick={() => props.onFocusZone(z)} style={{ cursor: 'pointer' }}>
+                  <tr className="[cursor:pointer]" key={z.zoneId} onClick={() => props.onFocusZone(z)}>
                     <td><strong>{z.code ?? z.zoneId.slice(0, 8)}</strong></td>
                     <td>{z.elevationMeanM !== null ? z.elevationMeanM.toFixed(1) : '—'}</td>
                     <td>
                       {z.slopeMeanDeg !== null ? `${z.slopeMeanDeg.toFixed(1)}°` : '—'}
-                      {z.slopeClass && <div className="muted" style={{ fontSize: 10 }}>{t(locale, `gis.terrain.slope.${z.slopeClass}`)}</div>}
+                      {z.slopeClass && <div className="muted text-[10px]">{t(locale, `gis.terrain.slope.${z.slopeClass}`)}</div>}
                     </td>
                     <td>{z.aspectCardinal ?? '—'}</td>
                     <td>
@@ -209,6 +205,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
@@ -224,15 +221,15 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
                 <div key={ds.id} className="hyd-row">
                   <div>
                     <strong>{ds.code}</strong> — {ds.name}
-                    <div className="meta">{ds.sourceProvider} · {ds.format} · {ds.resolutionM ? `${ds.resolutionM} m` : '—'}</div>
+                    <div className="meta">{formatEnumLabel(ds.sourceProvider, locale)} · {formatEnumLabel(ds.format, locale)} · {ds.resolutionM ? `${ds.resolutionM} m` : '—'}</div>
                   </div>
-                  <span className="badge OK">{ds.status}</span>
+                  <span className="badge OK">{formatEnumLabel(ds.status, locale)}</span>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="map-section-title" style={{ marginTop: 10 }}>{t(locale, 'gis.terrain.runs')}</div>
+          <div className="map-section-title mt-[10px]">{t(locale, 'gis.terrain.runs')}</div>
           {runs.length === 0 ? (
             <p className="muted">{t(locale, 'gis.terrain.noRuns')}</p>
           ) : (
@@ -244,7 +241,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
                       {t(locale, `gis.terrain.status.${r.status}`)}
                     </span>
                     <div className="meta">v{r.pipelineVersion} · #{r.attemptCount}/{r.maxAttempts}</div>
-                    {r.errorDetail && <div className="error" style={{ fontSize: 10, padding: '2px 5px' }}>{r.errorDetail}</div>}
+                    {r.errorDetail && <div className="error text-[10px] [padding:2px_5px]">{r.errorDetail}</div>}
                   </div>
                   {canManage && r.status === 'failed' && (
                     <button type="button" className="map-btn" disabled={busy} onClick={() => void handleRetry(r.id)}>
@@ -259,7 +256,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
       )}
 
       {tab === 'manage' && canManage && (
-        <div className="map-form-grid" style={{ gap: 10 }}>
+        <div className="map-form-grid gap-[10px]">
           <div className="hyd-subform">
             <div className="map-section-title">{t(locale, 'gis.terrain.queueRun')}</div>
             <select value={effectiveDsId} onChange={(e) => setSelectedDatasetId(e.target.value)}>
@@ -277,7 +274,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
             <input placeholder={t(locale, 'gis.hydraulics.code')} value={demCode} onChange={(e) => setDemCode(e.target.value)} />
             <input placeholder={t(locale, 'gis.hydraulics.name')} value={demName} onChange={(e) => setDemName(e.target.value)} />
             <select value={demProvider} onChange={(e) => setDemProvider(e.target.value)}>
-              {TERRAIN_PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
+              {TERRAIN_PROVIDERS.map((p) => <option key={p} value={p}>{formatEnumLabel(p, locale)}</option>)}
             </select>
             <button type="submit" className="primary" disabled={busy || !demFile || !demCode.trim() || !demName.trim()}>
               {t(locale, 'gis.terrain.uploadBtn')}
@@ -289,7 +286,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
             <input placeholder={t(locale, 'gis.hydraulics.code')} value={extCode} onChange={(e) => setExtCode(e.target.value)} />
             <input placeholder={t(locale, 'gis.hydraulics.name')} value={extName} onChange={(e) => setExtName(e.target.value)} />
             <select value={extProvider} onChange={(e) => setExtProvider(e.target.value)}>
-              {TERRAIN_PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
+              {TERRAIN_PROVIDERS.map((p) => <option key={p} value={p}>{formatEnumLabel(p, locale)}</option>)}
             </select>
             <input placeholder={t(locale, 'gis.terrain.tileUrl')} value={extTileUrl} onChange={(e) => setExtTileUrl(e.target.value)} />
             <button type="submit" className="primary" disabled={busy || !extCode.trim() || !extName.trim()}>

@@ -1,5 +1,8 @@
 import { t, type Locale } from '../i18n'
+import { formatEnumLabel } from '../lib/format'
+import { availableShare, waterTone } from '../lib/water'
 import type { ZoneSummary } from '../types/api'
+import { Badge, Progress } from './ui'
 
 export default function ZoneList({ zones, selectedId, onSelect, locale = 'en' }: {
   zones: ZoneSummary[]
@@ -10,30 +13,25 @@ export default function ZoneList({ zones, selectedId, onSelect, locale = 'en' }:
   return (
     <div>
       <h3 className="pane-title">{t(locale, 'zones.title')}</h3>
-      {zones.length === 0 && <p className="muted" style={{ padding: 14 }}>{t(locale, 'zones.empty')}</p>}
+      {zones.length === 0 && <p className="muted p-4">{t(locale, 'zones.empty')}</p>}
       {zones.map((z) => (
-        <div key={z.id} className={`zone ${z.id === selectedId ? 'sel' : ''}`} onClick={() => onSelect(z.id)}>
-          <strong>{z.code}</strong> — {z.name}{' '}
-          {z.latestWaterStatus && <span className={`badge ${z.latestWaterStatus}`}>{z.latestWaterStatus}</span>}
-          {z.openAlertCount > 0 && (
-            <span className="badge CRITICAL">
-              {t(locale, z.openAlertCount > 1 ? 'zones.alertMany' : 'zones.alertOne', { count: z.openAlertCount })}
-            </span>
-          )}
-          <div className="meta">
-            {z.farmName} · {z.cropCode ?? t(locale, 'zones.noActiveBatch')}{z.stage ? ` (${z.stage})` : ''} · {z.soilCode} · {z.areaM2} m²
-          </div>
-          <div className="meta">
+        <button type="button" key={z.id} className={`zone ${z.id === selectedId ? 'sel' : ''}`} onClick={() => onSelect(z.id)}>
+          <span className="flex items-center justify-between gap-2">
+            <span><strong>{z.code}</strong> · {z.name}</span>
+            {z.latestWaterStatus && <Badge tone={z.latestWaterStatus}>{formatEnumLabel(z.latestWaterStatus, locale)}</Badge>}
+          </span>
+          <span className="meta">
+            {z.farmName} · {z.cropCode ? formatEnumLabel(z.cropCode, locale) : t(locale, 'zones.noActiveBatch')} · {formatEnumLabel(z.soilCode, locale)} · {z.areaM2} m²
+          </span>
+          <Progress label={t(locale, 'zone.moisture')} tone={waterTone(z.latestWaterStatus)}
+            value={availableShare(z.latestClosingMm, z.wiltingPointMm, z.fieldCapacityMm)} />
+          <span className="meta">
             {z.latestClosingMm == null
               ? t(locale, 'zones.noSnapshotYet')
-              : t(locale, 'zones.lastReading', {
-                mm: z.latestClosingMm,
-                date: z.latestSnapshotDate ?? '',
-                fc: z.fieldCapacityMm ?? '—',
-                wp: z.wiltingPointMm ?? '—',
-              })}
-          </div>
-        </div>
+              : t(locale, 'zones.lastReading', { mm: z.latestClosingMm, date: z.latestSnapshotDate ?? '', fc: z.fieldCapacityMm ?? '—', wp: z.wiltingPointMm ?? '—' })}
+            {z.openAlertCount > 0 && <> · {t(locale, z.openAlertCount > 1 ? 'zones.alertMany' : 'zones.alertOne', { count: z.openAlertCount })}</>}
+          </span>
+        </button>
       ))}
     </div>
   )

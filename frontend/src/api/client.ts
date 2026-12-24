@@ -196,8 +196,10 @@ export const api = {
   run: (farmId: string, zoneId: string, date: string, idempotencyKey: string) =>
     post<RunResult>(`/farms/${farmId}/runs`, { zoneId, date }, { 'Idempotency-Key': idempotencyKey }),
   alertTransitions: (farmId: string, id: string) => request<AlertTransition[]>(`/farms/${farmId}/alerts/${id}/transitions`),
-  acknowledge: (farmId: string, id: string) => post<Alert>(`/farms/${farmId}/alerts/${id}/acknowledge`),
-  resolve: (farmId: string, id: string) => post<Alert>(`/farms/${farmId}/alerts/${id}/resolve`),
+  acknowledge: (farmId: string, id: string, reason?: string) =>
+    post<Alert>(`/farms/${farmId}/alerts/${id}/acknowledge`, reason ? { reason } : undefined),
+  resolve: (farmId: string, id: string, reason?: string) =>
+    post<Alert>(`/farms/${farmId}/alerts/${id}/resolve`, reason ? { reason } : undefined),
 
   // GIS Phase 1 & 2
   gisSummary: (farmId: string) => request<GisSummary>(`/farms/${farmId}/gis/summary`),

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { t, type Locale } from '../i18n'
 import { buildForm, buildLines, type Body, type FieldSpec, type LinesSpec } from '../lib/forms'
+import { Button, Notice } from './ui'
 
 export type Choices = Record<string, [value: string, label: string][]>
 
@@ -96,7 +97,7 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, lines, i
   }
 
   return (
-    <form className="label-controls" onSubmit={submit}>
+    <form className="form-grid" onSubmit={submit}>
       {fields.map((f) => field(f, values, set))}
       {lines && rows.map((row, i) => (
         <fieldset key={i} className="form-line">
@@ -106,14 +107,14 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, lines, i
             setRows((all) => all.map((r, n) => (n === i ? { ...r, [key]: value } : r)))
           }))}
           {rows.length > lines.min && (
-            <button type="button" onClick={() => setRows((all) => all.filter((_, n) => n !== i))}>{t(locale, 'form.removeLine')}</button>
+            <Button onClick={() => setRows((all) => all.filter((_, n) => n !== i))}>{t(locale, 'form.removeLine')}</Button>
           )}
         </fieldset>
       ))}
-      {lines && <button type="button" onClick={() => setRows((all) => [...all, {}])}>{t(locale, 'form.addLine')}</button>}
-      <button type="submit" disabled={busy || !ok}>{busy ? t(locale, 'common.saving') : submitLabel ?? t(locale, 'common.save')}</button>
-      {err && <div className="error">{err}</div>}
-      {done && <span>{t(locale, 'form.saved')}</span>}
+      {lines && <Button onClick={() => setRows((all) => [...all, {}])}>{t(locale, 'form.addLine')}</Button>}
+      <Button type="submit" variant="primary" disabled={busy || !ok}>{busy ? t(locale, 'common.saving') : submitLabel ?? t(locale, 'common.save')}</Button>
+      {err && <Notice tone="error">{err}</Notice>}
+      {done && <span className="text-ok" role="status">{t(locale, 'form.saved')}</span>}
     </form>
   )
 }

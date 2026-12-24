@@ -1,6 +1,8 @@
+import { Search, X } from 'lucide-react'
 import { t, type Locale } from '../../i18n'
 import type { SpatialSearchResult } from '../../types/api'
 import { formatArea } from './mapGeometry'
+import { categoryLabel } from './panelUi'
 
 interface MapSearchBarProps {
   locale: Locale
@@ -38,15 +40,17 @@ export default function MapSearchBar({
           type="text"
           value={query}
           placeholder={t(locale, 'gis.search.placeholder')}
+          aria-label={t(locale, 'gis.search.placeholder')}
           title={t(locale, 'gis.search.coordHint')}
           onChange={(e) => onQueryChange(e.target.value)}
         />
-        <button type="submit" className="map-btn" disabled={searching || !query.trim()}>
-          {searching ? t(locale, 'gis.search.searching') : t(locale, 'gis.search.button')}
+        <button type="submit" className="map-tool" disabled={searching || !query.trim()}>
+          <Search size={15} aria-hidden />
+          <span>{searching ? t(locale, 'gis.search.searching') : t(locale, 'gis.search.button')}</span>
         </button>
         {(query || hasSearched) && (
-          <button type="button" className="map-btn" onClick={onClear} aria-label={t(locale, 'common.clear')}>
-            ×
+          <button type="button" className="map-icon-btn" onClick={onClear} aria-label={t(locale, 'common.clear')}>
+            <X size={15} aria-hidden />
           </button>
         )}
       </form>
@@ -68,7 +72,7 @@ export default function MapSearchBar({
                 </div>
                 <div className="meta">
                   {t(locale, `gis.subject.${r.subjectType}`)}
-                  {r.category ? ` · ${r.category}` : ''}
+                  {r.category ? ` · ${categoryLabel(locale, r.category)}` : ''}
                   {r.areaM2 !== null ? ` · ${formatArea(r.areaM2, locale)}` : ''}
                 </div>
               </button>

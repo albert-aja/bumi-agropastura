@@ -736,6 +736,20 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
 - **Photos.** Four bundled CC0 photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own.
 
+### 2.40 Web UI/UX Overhaul (`frontend/src/theme/`, `components/ui/`, `components/shell/`)
+Visual redesign of the whole web app. API contracts, auth headers, role rules and the advisory-only rule are unchanged. Where an older web section (§2.9, §2.13) describes layout, this section replaces it.
+- **Design system:** every colour lives in `theme/colors.ts` (a test rejects hex codes anywhere else); `theme/theme.css` holds component styles; Tailwind 4, Plus Jakarta Sans, Fraunces on the sign-in headline, lucide-react icons, Recharts. Shared parts in `components/ui/`: cards, KPI cards, status badges, tables, empty states, notices, progress bars, segmented tabs, modal, slide-over drawer, skeleton loader.
+- **Readable words:** `lib/format.ts` turns backend codes into words in English and Indonesian (`FLOW_METER` shows as `Flow Meter`). API calls keep the raw codes.
+- **App shell:** collapsible left sidebar (icons, active state, open-alert count, user, role, sign out); top bar with page title area, one farm selector (remembered; Dashboard, Zones and Devices offer "All farms"), connection status and `EN | ID` switch. The open screen is kept in the address (`#/zones`), so back and refresh work.
+- **Sign in:** split screen with drawn farm scenery, headline, tagline and three highlights.
+- **Dashboard (new):** zones, water stress, open alerts and devices reporting; soil-water table per zone; "Needs action" list. A value with no data shows `—`, never a made-up zero.
+- **Zones:** action queue cards with severity stripe; Acknowledge and Resolve open a note dialog (note is optional and sent as `reason`); zone summary strip; closing-moisture chart with field capacity and wilting point lines; result tiles and trace; daily input with source and quality per value, empty stays missing.
+- **Map:** full-width map with satellite basemap by default (Esri World Imagery; OSM, Topo, Blank kept), one floating toolbar, floating layer panel, slide-over panels for water network, terrain, satellite and digital twin.
+- **Devices:** total, online, stale and simulated counts; type icons; status pills; retire and key change ask in a dialog.
+- **Inventory:** summary tiles, search and category filter, available-share bar, lot tags, new entry in a side drawer.
+- **Labels, Field setup, Fertilizer:** same card, table, tab and form style; label search.
+- **Errors:** a server error with no message now still shows a warning.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
@@ -750,6 +764,10 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 ---
 
 ## 4. Todo List & Recommendations
+- [ ] **Weather forecast on Dashboard and Zones** (asked to be reminded): show coming rain and heat next to the water balance, clearly marked as forecast.
+- [ ] **Real farm photo on sign-in:** replace the drawn scenery with a photo we have rights to.
+- [ ] **Check Esri imagery terms** before production use of the satellite basemap, or switch to a licensed source.
+- [ ] **Finish Indonesian words** for rarer backend codes and for messages the server writes in English (alert text, trace notes).
 
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export, idempotency keys on inventory writes so a retry cannot post twice.
@@ -832,7 +850,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **H6 — Advanced Enterprise Intelligence:** Cross-farm/multi-season benchmarking, scenario simulation / expanded digital twin, predictive machinery maintenance, and water/nutrient-circularity sustainability reporting.
 
 ### UI/UX & Performance Recommendations
-- [ ] **Data visualization:** Add time-series charts (soil moisture vs FC/WP/RAW band, rainfall vs irrigation bars, hourly/daily IoT sensor trends, battery discharge curves).
+- [ ] **More charts:** rainfall vs irrigation bars, RAW band on the moisture chart, hourly/daily IoT sensor trends, bigger battery curves.
 - [ ] **Search, filter & pagination:** Add filters (farm, status, severity, date range) and pagination across zones, snapshot history, alerts, and devices.
 - [ ] **Setup / Admin screens:** Build role-gated UI for managing farms, blocks, zones, hydraulic topology (`pumps`/`manifolds`/`lines`/allocations), batches, and team memberships.
 - [ ] **Responsive mobile-first layout & theme polish:** Optimize layout for phone/tablet field use, improve visual hierarchy on `Today`/queue cards, and consider optional dark mode.

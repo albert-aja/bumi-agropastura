@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { Quality, RunResult, Source } from '../types/api'
+import { Button, Notice } from './ui'
+import { formatEnumLabel } from '../lib/format'
 
 const SOURCES: Source[] = ['manual', 'weather_api', 'simulated', 'iot_sensor']
 const PRESENT_QUALITIES: Exclude<Quality, 'missing'>[] = ['measured', 'imported', 'estimated', 'carried_forward']
@@ -15,20 +17,20 @@ function Measure({ label, unit, f, set, optional, locale }: {
 }) {
   const empty = f.value.trim() === ''
   return (
-    <div className="field">
+    <div className="measure">
       <label>{label} ({unit}){optional ? ` — ${t(locale, 'input.optional')}` : ''}
         <input type="number" step="0.1" value={f.value} placeholder={t(locale, 'input.placeholderMissing')}
                onChange={(e) => set({ ...f, value: e.target.value })} />
       </label>
-      <label>{t(locale, 'input.source')}
+      <label className="pill-field">{t(locale, 'input.source')}
         <select value={f.source} onChange={(e) => set({ ...f, source: e.target.value as Source })}>
-          {SOURCES.map((s) => <option key={s}>{s}</option>)}
+          {SOURCES.map((s) => <option key={s} value={s}>{formatEnumLabel(s, locale)}</option>)}
         </select>
       </label>
-      <label>{t(locale, 'input.quality')}
+      <label className="pill-field">{t(locale, 'input.quality')}
         {empty ? <input value={t(locale, 'input.qualityMissing')} disabled /> : (
           <select value={f.quality} onChange={(e) => set({ ...f, quality: e.target.value as FieldState['quality'] })}>
-            {PRESENT_QUALITIES.map((q) => <option key={q}>{q}</option>)}
+            {PRESENT_QUALITIES.map((q) => <option key={q} value={q}>{formatEnumLabel(q, locale)}</option>)}
           </select>
         )}
       </label>
@@ -82,8 +84,9 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
   }
 
   return (
-    <form className="card" onSubmit={submit}>
-      <label style={{ maxWidth: 200, marginBottom: 10 }}>{t(locale, 'input.date')}
+    <form className="card max-w-3xl" onSubmit={submit}>
+      <p className="muted mb-3">{t(locale, 'input.emptyHint')}</p>
+      <label className="mb-3 max-w-[200px]">{t(locale, 'input.date')}
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
       </label>
       <Measure label={t(locale, 'input.rainfall')} unit="mm" f={rain} set={setRain} locale={locale} />
@@ -91,11 +94,11 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
       <Measure label={t(locale, 'input.et0')} unit="mm" f={et0} set={setEt0} locale={locale} />
       <Measure label={t(locale, 'input.soilMoisture')} unit="mm" f={soil} set={setSoil} optional locale={locale} />
       <p className="muted">{t(locale, 'input.note')}</p>
-      <button className="primary" disabled={busy}>
+      <Button type="submit" variant="primary" disabled={busy}>
         {busy ? t(locale, 'input.saving') : canRun ? t(locale, 'input.saveAndRun') : t(locale, 'input.saveOnly')}
-      </button>
+      </Button>
       {msg && <p>{msg}</p>}
-      {err && <div className="error">{err}</div>}
+      {err && <Notice tone="error">{err}</Notice>}
     </form>
   )
 }

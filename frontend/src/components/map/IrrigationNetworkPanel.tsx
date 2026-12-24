@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
+import { CircleDot, Droplets, Link2, Spline, Unlink, Waves } from 'lucide-react'
+import { formatEnumLabel } from '../../lib/format'
+import { SegmentedTabs } from '../ui'
+import { PanelHead, StatTile } from './panelUi'
 import type {
   FloraSpatialSummary,
   FloraZoneSpatial,
@@ -145,26 +149,18 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
 
   return (
     <div className="map-drawer-card">
-      <div className="map-drawer-head">
-        <strong>{t(locale, 'gis.hydraulics.title')}</strong>
-        <button type="button" className="map-btn" onClick={props.onClose} aria-label={t(locale, 'common.close')}>
-          ×
-        </button>
-      </div>
+      <PanelHead icon={Droplets} title={t(locale, 'gis.hydraulics.title')} locale={locale} onClose={props.onClose} />
 
-      <div className="tabs" style={{ marginBottom: 10 }}>
-        <button type="button" className={tab === 'topology' ? 'on' : ''} onClick={() => setTab('topology')}>
-          {t(locale, 'gis.hydraulics.tabTopology')}
-        </button>
-        <button type="button" className={tab === 'flora' ? 'on' : ''} onClick={() => setTab('flora')}>
-          {t(locale, 'gis.hydraulics.tabFlora')}
-        </button>
-        {canManage && (
-          <button type="button" className={tab === 'manage' ? 'on' : ''} onClick={() => setTab('manage')}>
-            {t(locale, 'gis.hydraulics.tabManage')}
-          </button>
-        )}
-      </div>
+      <SegmentedTabs
+        label={t(locale, 'gis.hydraulics.title')}
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'topology', label: t(locale, 'gis.hydraulics.tabTopology') },
+          { id: 'flora', label: t(locale, 'gis.hydraulics.tabFlora') },
+          ...(canManage ? [{ id: 'manage' as const, label: t(locale, 'gis.hydraulics.tabManage') }] : []),
+        ]}
+      />
 
       {props.loading && <p className="muted">{t(locale, 'common.loading')}</p>}
       {err && <div className="error">{err}</div>}
@@ -172,16 +168,16 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
 
       {tab === 'topology' && (
         <div>
-          <p className="muted" style={{ margin: '0 0 8px', fontSize: 11 }}>{t(locale, 'gis.hydraulics.proximityNote')}</p>
-          <div className="hyd-pills">
-            <span className="metric"><strong>{network?.waterSources.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.sources')}</span></span>
-            <span className="metric"><strong>{network?.nodes.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.nodes')}</span></span>
-            <span className="metric"><strong>{network?.edges.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.edges')}</span></span>
-            <span className="metric"><strong>{network?.connectedZoneIds.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.connected')}</span></span>
-            <span className="metric"><strong>{network?.unconnectedZoneIds.length ?? 0}</strong> <span className="muted">{t(locale, 'gis.hydraulics.gaps')}</span></span>
+          <p className="muted [margin:0_0_8px] text-[11px]">{t(locale, 'gis.hydraulics.proximityNote')}</p>
+          <div className="map-stat-grid">
+            <StatTile icon={Droplets} tone="water" label={t(locale, 'gis.hydraulics.sources')} value={network ? network.waterSources.length : '—'} />
+            <StatTile icon={CircleDot} label={t(locale, 'gis.hydraulics.nodes')} value={network ? network.nodes.length : '—'} />
+            <StatTile icon={Spline} label={t(locale, 'gis.hydraulics.edges')} value={network ? network.edges.length : '—'} />
+            <StatTile icon={Link2} tone="ok" label={t(locale, 'gis.hydraulics.connected')} value={network ? network.connectedZoneIds.length : '—'} />
+            <StatTile icon={Unlink} tone={network?.unconnectedZoneIds.length ? 'warn' : undefined} label={t(locale, 'gis.hydraulics.gaps')} value={network ? network.unconnectedZoneIds.length : '—'} />
           </div>
 
-          <div className="map-form-grid" style={{ marginTop: 8 }}>
+          <div className="map-form-grid mt-[8px]">
             <label>
               {t(locale, 'gis.hydraulics.direction')}
               <select
@@ -196,7 +192,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
           </div>
 
           {trace && (
-            <div className="map-notice" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+            <div className="map-notice [display:flex] [justify-content:space-between] [align-items:center] gap-[6px]">
               <span>
                 {t(locale, 'gis.hydraulics.traceResult', {
                   up: trace.upstreamNodeIds.length,
@@ -211,16 +207,17 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
             </div>
           )}
 
-          <div className="map-section-title" style={{ marginTop: 10 }}>{t(locale, 'gis.hydraulics.nodes')}</div>
+          <div className="map-section-title mt-[10px]">{t(locale, 'gis.hydraulics.nodes')}</div>
           {!network || network.nodes.length === 0 ? (
             <p className="muted">{t(locale, 'gis.hydraulics.noNodes')}</p>
           ) : (
-            <div className="map-history-list" style={{ maxHeight: 210, overflowY: 'auto' }}>
+            <div className="map-history-list max-h-[240px] [overflow-y:auto]">
               {network.nodes.map((n) => (
-                <div key={n.id} className="hyd-row">
-                  <div>
+                <div key={n.id} className={`hyd-row map-node-card${trace?.rootNodeId === n.id ? ' on' : ''}`}>
+                  <Waves size={16} className="map-node-icon" aria-hidden />
+                  <div className="map-node-text">
                     <strong>{n.code}</strong>
-                    <div className="meta">{n.nodeKind} · {n.name}</div>
+                    <div className="meta">{formatEnumLabel(n.nodeKind, locale)} · {n.name}</div>
                   </div>
                   <button
                     type="button"
@@ -234,21 +231,22 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
             </div>
           )}
 
-          <div className="map-section-title" style={{ marginTop: 10 }}>{t(locale, 'gis.hydraulics.sources')}</div>
+          <div className="map-section-title mt-[10px]">{t(locale, 'gis.hydraulics.sources')}</div>
           {!network || network.waterSources.length === 0 ? (
             <p className="muted">{t(locale, 'gis.hydraulics.noSources')}</p>
           ) : (
             <div className="map-history-list">
               {network.waterSources.map((ws) => (
-                <div key={ws.id} className="hyd-row">
-                  <div>
+                <div key={ws.id} className="hyd-row map-node-card">
+                  <Droplets size={16} className="map-node-icon" aria-hidden />
+                  <div className="map-node-text">
                     <strong>{ws.code}</strong> — {ws.name}
                     <div className="meta">
-                      {ws.sourceType}
+                      {formatEnumLabel(ws.sourceType, locale)}
                       {ws.reliableFlowLMin !== null ? ` · ${ws.reliableFlowLMin} L/min` : ''}
                     </div>
                   </div>
-                  <span className={`badge ${ws.status === 'active' ? 'OK' : 'OPEN'}`}>{ws.status}</span>
+                  <span className={`badge ${ws.status === 'active' ? 'OK' : 'OPEN'}`}>{formatEnumLabel(ws.status, locale)}</span>
                 </div>
               ))}
             </div>
@@ -280,7 +278,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
             <div className="hyd-legend">
               {stops.map((s) => (
                 <span key={s.label} className="hyd-legend-item">
-                  <span className="legend-swatch" style={{ background: s.color, borderColor: '#fff' }} />
+                  <span className="legend-swatch" style={{ background: s.color, borderColor: 'var(--c-card)' }} />
                   <span>{s.label}</span>
                 </span>
               ))}
@@ -289,13 +287,14 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
 
           {flora && (
             <>
-              <div className="muted" style={{ fontSize: 11, margin: '8px 0 6px' }}>
+              <div className="muted text-[11px] [margin:8px_0_6px]">
                 {t(locale, 'gis.hydraulics.totals', {
                   plan: flora.totalPlannedMm.toFixed(1),
                   act: flora.totalActualMm.toFixed(1),
                   eff: flora.totalEffectiveMm.toFixed(1),
                 })}
               </div>
+              <div className="overflow-x-auto">
               <table className="hyd-table">
                 <thead>
                   <tr>
@@ -309,7 +308,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
                 </thead>
                 <tbody>
                   {flora.zones.map((z) => (
-                    <tr key={z.zoneId} onClick={() => props.onFocusZone(z)} style={{ cursor: 'pointer' }}>
+                    <tr className="[cursor:pointer]" key={z.zoneId} onClick={() => props.onFocusZone(z)}>
                       <td>
                         <strong>{z.code}</strong>
                         <div>
@@ -327,7 +326,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
                       </td>
                       <td>
                         {z.waterStatus ? (
-                          <span className={`badge ${z.waterStatus}`}>{z.waterStatus}</span>
+                          <span className={`badge ${z.waterStatus}`}>{formatEnumLabel(z.waterStatus, locale)}</span>
                         ) : '—'}
                       </td>
                       <td>{z.plannedIrrigationMm ?? '—'}</td>
@@ -342,19 +341,20 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
                   ))}
                 </tbody>
               </table>
+              </div>
             </>
           )}
         </div>
       )}
 
       {tab === 'manage' && canManage && (
-        <div className="map-form-grid" style={{ gap: 12 }}>
+        <div className="map-form-grid gap-[12px]">
           <form className="hyd-subform" onSubmit={(e) => void submitSource(e)}>
             <div className="map-section-title">{t(locale, 'gis.hydraulics.addSource')}</div>
             <input placeholder={t(locale, 'gis.hydraulics.code')} value={wsCode} onChange={(e) => setWsCode(e.target.value)} />
             <input placeholder={t(locale, 'gis.hydraulics.name')} value={wsName} onChange={(e) => setWsName(e.target.value)} />
             <select value={wsType} onChange={(e) => setWsType(e.target.value)}>
-              {WATER_SOURCE_TYPES.map((st) => <option key={st} value={st}>{st}</option>)}
+              {WATER_SOURCE_TYPES.map((st) => <option key={st} value={st}>{formatEnumLabel(st, locale)}</option>)}
             </select>
             <input type="number" step="0.1" placeholder={t(locale, 'gis.hydraulics.flowLMin')} value={wsFlow} onChange={(e) => setWsFlow(e.target.value)} />
             <button type="submit" className="primary" disabled={saving || !wsCode.trim() || !wsName.trim()}>
@@ -367,7 +367,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
             <input placeholder={t(locale, 'gis.hydraulics.code')} value={ndCode} onChange={(e) => setNdCode(e.target.value)} />
             <input placeholder={t(locale, 'gis.hydraulics.name')} value={ndName} onChange={(e) => setNdName(e.target.value)} />
             <select value={ndKind} onChange={(e) => setNdKind(e.target.value)}>
-              {HYDRAULIC_NODE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+              {HYDRAULIC_NODE_KINDS.map((k) => <option key={k} value={k}>{formatEnumLabel(k, locale)}</option>)}
             </select>
             <button type="submit" className="primary" disabled={saving || !ndCode.trim() || !ndName.trim()}>
               {t(locale, 'common.save')}
@@ -379,7 +379,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
             <input placeholder={t(locale, 'gis.hydraulics.code')} value={edCode} onChange={(e) => setEdCode(e.target.value)} />
             <input placeholder={t(locale, 'gis.hydraulics.name')} value={edName} onChange={(e) => setEdName(e.target.value)} />
             <select value={edKind} onChange={(e) => setEdKind(e.target.value)}>
-              {HYDRAULIC_EDGE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+              {HYDRAULIC_EDGE_KINDS.map((k) => <option key={k} value={k}>{formatEnumLabel(k, locale)}</option>)}
             </select>
             <select value={edFrom} onChange={(e) => setEdFrom(e.target.value)}>
               <option value="">{t(locale, 'gis.hydraulics.fromNode')}</option>

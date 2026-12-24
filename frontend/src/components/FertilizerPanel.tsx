@@ -4,6 +4,7 @@ import { t, type Locale } from '../i18n'
 import { FERT, NEXT_STATES, reserveBody, reserveReady, type FertAction } from '../lib/fertilizer'
 import { atLeast } from '../lib/roles'
 import type { Farm, FertAvailability, FertBatch, NutrientCredit } from '../types/api'
+import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
 
 interface Hold { id: string; batchId: string; internal: boolean; label: string }
@@ -110,20 +111,20 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   const head = (keys: string[]) => <thead><tr>{keys.map((k) => <th key={k}>{t(locale, `fert.col.${k}`)}</th>)}</tr></thead>
 
   return (
-    <section className="right">
+    <section className="page">
       <h2>{t(locale, 'fert.heading')}</h2>
-      <div className="label-controls">
-        <label>{t(locale, 'gis.farm')}
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        {farms.length > 1 && <label>{t(locale, 'gis.farm')}
           <select value={id} onChange={(e) => { setFarmId(e.target.value); setPicked({}) }}>
             {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
-        </label>
+        </label>}
       </div>
-      {err && <div className="error">{err}</div>}
+      {err && <Notice tone="error">{err}</Notice>}
 
       <h3>{t(locale, 'fert.batches')}</h3>
-      {batches.length === 0 ? <p className="muted">{t(locale, 'fert.none')}</p> : (
-        <table className="bench-table">
+      {batches.length === 0 ? <EmptyState>{t(locale, 'fert.none')}</EmptyState> : (
+        <TableCard className="bench-table">
           {head(['batch', 'state', 'onHand', 'heldFarm', 'heldSale', 'available', 'unitCost', 'yield', 'npk', 'expires'])}
           <tbody>
             {batches.map((b) => (
@@ -141,21 +142,16 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
               </tr>
             ))}
           </tbody>
-        </table>
+        </TableCard>
       )}
 
       {active && (
         <>
           <h3>{t(locale, 'fert.actions')}</h3>
-          <div className="tabs">
-            {actions.map((a) => (
-              <button key={a} type="button" className={a === active ? 'on' : ''}
-                      onClick={() => { setAction(a); setPicked({}); setNote('') }}>
-                {t(locale, `fert.action.${a}`)}
-              </button>
-            ))}
-          </div>
-          <p>{t(locale, `fert.help.${active}`)}</p>
+          <SegmentedTabs label={t(locale, 'fert.heading')} value={active} onChange={(a) => { setAction(a); setPicked({}); setNote('') }}
+            tabs={actions.map((a) => ({ id: a, label: t(locale, `fert.action.${a}`) }))} />
+          <p className="muted my-3">{t(locale, `fert.help.${active}`)}</p>
+          <Card className="mb-4">
           <ApiForm
             key={`${id}:${active}`}
             prefix="fert.field"
@@ -167,6 +163,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
             onValues={(v) => { setPicked(v); if (Object.keys(v).length) setNote('') }}
             onSubmit={submit}
           />
+          </Card>
           {note && <p>{note}</p>}
         </>
       )}
@@ -177,7 +174,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
           <p className="muted">{t(locale, 'fert.holdsNote')}</p>
           <ul>
             {myHolds.map((h) => (
-              <li key={h.id}>{h.label} <button type="button" onClick={() => void release(h.id)}>{t(locale, 'fert.release')}</button></li>
+              <li key={h.id}>{h.label} <Button onClick={() => void release(h.id)}>{t(locale, 'fert.release')}</Button></li>
             ))}
           </ul>
         </>
@@ -186,7 +183,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
       {offers && offers.length > 0 && (
         <>
           <h3>{t(locale, 'fert.forSale')}</h3>
-          <table className="bench-table">
+          <TableCard className="bench-table">
             {head(['batch', 'pack', 'available', 'unitCost', 'expires', 'certificate', 'labNpk'])}
             <tbody>
               {offers.map((o) => (
@@ -201,14 +198,14 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TableCard>
         </>
       )}
 
       {credits.length > 0 && (
         <>
           <h3>{t(locale, 'fert.credits')}</h3>
-          <table className="bench-table">
+          <TableCard className="bench-table">
             {head(['date', 'block', 'batch', 'npkKg', 'basis'])}
             <tbody>
               {credits.map((c, i) => (
@@ -221,7 +218,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TableCard>
         </>
       )}
     </section>

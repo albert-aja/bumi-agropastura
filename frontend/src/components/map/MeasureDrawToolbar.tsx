@@ -1,4 +1,6 @@
 import { t, type Locale } from '../../i18n'
+import { PenLine, Ruler } from 'lucide-react'
+import { PanelHead } from './panelUi'
 import type { MeasureResult } from '../../types/api'
 import {
   ASSET_CATEGORIES,
@@ -69,14 +71,9 @@ export default function MeasureDrawToolbar(props: MeasureDrawToolbarProps) {
 
   return (
     <div className="map-drawer-card">
-      <div className="map-drawer-head">
-        <strong>{title}</strong>
-        <button type="button" className="map-btn" onClick={props.onCancel} aria-label={t(locale, 'common.close')}>
-          ×
-        </button>
-      </div>
+      <PanelHead icon={isMeasure ? Ruler : PenLine} title={title} locale={locale} onClose={props.onCancel} />
 
-      <p className="muted" style={{ margin: '4px 0 8px', fontSize: 12 }}>{t(locale, hintKey)}</p>
+      <p className="muted [margin:4px_0_8px] text-[12px]">{t(locale, hintKey)}</p>
 
       {mode === 'draw' && canManage && (
         <div className="map-form-grid">
@@ -122,8 +119,8 @@ export default function MeasureDrawToolbar(props: MeasureDrawToolbarProps) {
       </div>
 
       {(previewDist !== null || previewArea !== null) && (
-        <div className="metric" style={{ marginTop: 8 }}>
-          <div className="muted" style={{ fontSize: 11 }}>{t(locale, 'gis.tool.previewMetric')}</div>
+        <div className="metric mt-[8px]">
+          <div className="muted text-[11px]">{t(locale, 'gis.tool.previewMetric')}</div>
           <strong>
             {previewDist !== null ? formatDistance(previewDist, locale) : formatArea(previewArea, locale)}
           </strong>
@@ -131,8 +128,8 @@ export default function MeasureDrawToolbar(props: MeasureDrawToolbarProps) {
       )}
 
       {measureResult && (
-        <div className="metric" style={{ marginTop: 8, background: '#e4efe0' }}>
-          <div className="muted" style={{ fontSize: 11 }}>
+        <div className="metric mt-[8px] [background:var(--c-brandSoft)]">
+          <div className="muted text-[11px]">
             {t(locale, 'gis.tool.postgisMetric')} · {t(locale, 'gis.tool.calcMethod', { method: measureResult.method })}
             {measureResult.calcSrid ? ` (EPSG:${measureResult.calcSrid})` : ''}
           </div>
@@ -147,8 +144,7 @@ export default function MeasureDrawToolbar(props: MeasureDrawToolbarProps) {
       {isMeasure && (
         <button
           type="button"
-          className="primary"
-          style={{ width: '100%', marginTop: 10 }}
+          className="primary w-[100%] mt-[10px]"
           disabled={!hasEnough || measuring}
           onClick={props.onRunPostGisMeasure}
         >
@@ -157,7 +153,7 @@ export default function MeasureDrawToolbar(props: MeasureDrawToolbarProps) {
       )}
 
       {mode === 'draw' && canManage && (
-        <div className="map-form-grid" style={{ marginTop: 10 }}>
+        <div className="map-form-grid mt-[10px]">
           {drawTarget === 'new_asset' && (
             <>
               <label>

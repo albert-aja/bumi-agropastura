@@ -3,6 +3,9 @@ import { api, getUserId } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { Alert, AlertTransition } from '../types/api'
 import AlertHistory from './AlertHistory'
+import { BellOff } from 'lucide-react'
+import { Badge, Button, Card, EmptyState, Modal, Notice, TableCard } from './ui'
+import { formatEnumLabel } from '../lib/format'
 
 export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, locale = 'en' }: {
   farmId: string
@@ -19,6 +22,9 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   const [transitions, setTransitions] = useState<AlertTransition[] | null>(null)
   const [historyErr, setHistoryErr] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
+  const [asking, setAsking] = useState<{ verb: 'acknowledge' | 'resolve'; alert: Alert } | null>(null)
+  const [note, setNote] = useState('')
+  const ask = (verb: 'acknowledge' | 'resolve', alert: Alert) => { setNote(''); setAsking({ verb, alert }) }
 
   useEffect(() => {
     if (!historyOf) return
@@ -42,13 +48,13 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   }
 
   return (
-    <div className="card">
-      <label style={{ flexDirection: 'row', gap: 6 }}>
+    <Card>
+      <label className="mb-3 flex-row items-center gap-2">
         <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> {t(locale, 'alerts.includeResolved')}
       </label>
-      {err && <div className="error">{err}</div>}
-      {alerts.length === 0 ? <p className="muted">{t(locale, 'alerts.empty')}</p> : (
-        <table>
+      {err && <Notice tone="error">{err}</Notice>}
+      {alerts.length === 0 ? <EmptyState icon={BellOff}>{t(locale, 'alerts.empty')}</EmptyState> : (
+        <TableCard>
           <thead>
             <tr>
               <th>{t(locale, 'alerts.colSeverity')}</th>
@@ -61,22 +67,35 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
           <tbody>
             {alerts.map((a) => (
               <tr key={a.id}>
-                <td><span className={`badge ${a.severity}`}>{a.severity}</span></td>
-                <td>{a.code}<div className="muted">{a.message}</div></td>
-                <td><span className={`badge ${a.status}`}>{a.status}</span></td>
+                <td><Badge tone={a.severity}>{formatEnumLabel(a.severity, locale)}</Badge></td>
+                <td><strong>{formatEnumLabel(a.code, locale)}</strong><div className="muted">{a.message}</div></td>
+                <td><Badge tone={a.status}>{formatEnumLabel(a.status, locale)}</Badge></td>
                 <td>{a.firstSeenDate} → {a.lastSeenDate} ({a.occurrenceCount}×)</td>
                 <td>
-                  <button onClick={() => setHistoryOf(a)}>{t(locale, 'alerts.history')}</button>{' '}
-                  {canAct && a.status === 'OPEN' && <button onClick={() => act(() => api.acknowledge(farmId, a.id))}>{t(locale, 'alerts.acknowledge')}</button>}{' '}
-                  {canAct && a.status !== 'RESOLVED' && <button onClick={() => act(() => api.resolve(farmId, a.id))}>{t(locale, 'alerts.resolve')}</button>}
+                  <Button onClick={() => setHistoryOf(a)}>{t(locale, 'alerts.history')}</Button>{' '}
+                  {canAct && a.status === 'OPEN' && <Button onClick={() => ask('acknowledge', a)}>{t(locale, 'alerts.acknowledge')}</Button>}{' '}
+                  {canAct && a.status !== 'RESOLVED' && <Button onClick={() => ask('resolve', a)}>{t(locale, 'alerts.resolve')}</Button>}
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </TableCard>
       )}
-      {historyOf && <AlertHistory code={historyOf.code} transitions={transitions} currentUserId={userId}
+      {asking && (
+        <Modal title={t(locale, `alerts.${asking.verb}`)} closeLabel={t(locale, 'ui.cancel')} onClose={() => setAsking(null)}>
+          <p className="muted mb-3"><strong>{formatEnumLabel(asking.alert.code, locale)}</strong> · {asking.alert.message}</p>
+          <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <div className="mt-3 flex justify-end">
+            <Button variant="primary" onClick={() => {
+              const { verb, alert } = asking
+              setAsking(null)
+              void act(() => api[verb](farmId, alert.id, note.trim() || undefined))
+            }}>{t(locale, 'ui.confirm')}</Button>
+          </div>
+        </Modal>
+      )}
+      {historyOf && <AlertHistory code={formatEnumLabel(historyOf.code, locale)} transitions={transitions} currentUserId={userId}
         error={historyErr} locale={locale} onClose={() => setHistoryOf(null)} />}
-    </div>
+    </Card>
   )
 }

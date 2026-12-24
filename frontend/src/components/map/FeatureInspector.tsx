@@ -1,4 +1,7 @@
 import { t, type Locale } from '../../i18n'
+import { MousePointerClick, RefreshCw, Spline } from 'lucide-react'
+import { formatEnumLabel } from '../../lib/format'
+import { PanelHead, categoryLabel } from './panelUi'
 import type { FeatureVersion, ZoneSummary } from '../../types/api'
 import { formatArea, formatCoords, formatDistance, type SelectedFeatureRef } from './mapGeometry'
 
@@ -41,15 +44,10 @@ export default function FeatureInspector({
 
   return (
     <div className="map-drawer-card">
-      <div className="map-drawer-head">
-        <div>
-          <div className="map-section-title" style={{ marginBottom: 2 }}>{t(locale, 'gis.inspector.title')}</div>
-          <strong>{selected.code ?? selected.subjectId.slice(0, 8)}</strong>
-          {selected.name ? ` — ${selected.name}` : ''}
-        </div>
-        <button type="button" className="map-btn" onClick={onClose} aria-label={t(locale, 'common.close')}>
-          ×
-        </button>
+      <PanelHead icon={MousePointerClick} title={t(locale, 'gis.inspector.title')} locale={locale} onClose={onClose} />
+      <div className="mb-[6px]">
+        <strong>{selected.code ?? selected.subjectId.slice(0, 8)}</strong>
+        {selected.name ? ` — ${selected.name}` : ''}
       </div>
 
       {loading ? (
@@ -60,14 +58,14 @@ export default function FeatureInspector({
         <>
           <div className="map-badges">
             <span className="badge flag">{t(locale, `gis.subject.${selected.subjectType}`)}</span>
-            {selected.category && <span className="badge OPEN">{selected.category}</span>}
+            {selected.category && <span className="badge OPEN">{categoryLabel(locale, selected.category)}</span>}
             <span className={`badge ${isHistorical ? 'WARNING' : 'OK'}`}>
               {isHistorical ? t(locale, 'gis.inspector.historical') : t(locale, 'gis.inspector.current')} v{active.version}
             </span>
           </div>
 
           {isHistorical && (
-            <button type="button" className="map-btn" style={{ marginBottom: 8 }} onClick={() => onPreviewVersion(null)}>
+            <button type="button" className="map-btn mb-[8px]" onClick={() => onPreviewVersion(null)}>
               {t(locale, 'gis.inspector.returnCurrent')}
             </button>
           )}
@@ -98,7 +96,7 @@ export default function FeatureInspector({
             <dt>{t(locale, 'gis.inspector.calcSrid')}</dt>
             <dd>{active.calcSrid ? `EPSG:${active.calcSrid}` : t(locale, 'common.none')}</dd>
             <dt>{t(locale, 'gis.inspector.sourceType')}</dt>
-            <dd>{active.sourceType}</dd>
+            <dd>{formatEnumLabel(active.sourceType, locale)}</dd>
             {active.changeReason && (
               <>
                 <dt>{t(locale, 'gis.inspector.reason')}</dt>
@@ -113,11 +111,11 @@ export default function FeatureInspector({
               {canManage && (
                 <button
                   type="button"
-                  className="primary"
-                  style={{ marginTop: 6, padding: '5px 10px', fontSize: 12 }}
+                  className="primary mt-[6px] [padding:5px_10px] text-[12px]"
                   disabled={syncingArea}
                   onClick={() => onSyncZoneArea(selected.subjectId)}
                 >
+                  <RefreshCw size={13} aria-hidden className="inline mr-1" />
                   {syncingArea ? t(locale, 'gis.inspector.syncing') : t(locale, 'gis.inspector.syncArea')}
                 </button>
               )}
@@ -131,11 +129,11 @@ export default function FeatureInspector({
                 <dt>{t(locale, 'gis.inspector.zoneAreaDb')}</dt>
                 <dd>{formatArea(zoneSummary.areaM2, locale)}</dd>
                 <dt>{t(locale, 'gis.inspector.crop')}</dt>
-                <dd>{zoneSummary.cropCode ? `${zoneSummary.cropCode} (${zoneSummary.stage ?? '—'})` : t(locale, 'common.none')}</dd>
+                <dd>{zoneSummary.cropCode ? `${formatEnumLabel(zoneSummary.cropCode, locale)} (${formatEnumLabel(zoneSummary.stage, locale)})` : t(locale, 'common.none')}</dd>
                 <dt>{t(locale, 'gis.inspector.waterStatus')}</dt>
                 <dd>
                   {zoneSummary.latestWaterStatus ? (
-                    <span className={`badge ${zoneSummary.latestWaterStatus}`}>{zoneSummary.latestWaterStatus}</span>
+                    <span className={`badge ${zoneSummary.latestWaterStatus}`}>{formatEnumLabel(zoneSummary.latestWaterStatus, locale)}</span>
                   ) : t(locale, 'common.none')}
                 </dd>
                 <dt>{t(locale, 'gis.inspector.closingMm')}</dt>
@@ -145,8 +143,7 @@ export default function FeatureInspector({
               </dl>
               <button
                 type="button"
-                className="primary"
-                style={{ width: '100%', marginTop: 6, padding: '6px 10px', fontSize: 13 }}
+                className="primary w-[100%] mt-[6px] [padding:6px_10px] text-[13px]"
                 onClick={() => onOpenFlora(zoneSummary.id)}
               >
                 {t(locale, 'gis.inspector.openFlora')}
@@ -157,17 +154,17 @@ export default function FeatureInspector({
           {canManage && (
             <button
               type="button"
-              className="map-btn"
-              style={{ width: '100%', marginTop: 8 }}
+              className="map-btn w-[100%] mt-[8px]"
               onClick={() => onEditGeometry(active.geomType)}
             >
+              <Spline size={14} aria-hidden className="inline mr-1" />
               {t(locale, 'gis.inspector.editGeometry')}
             </button>
           )}
 
           <div className="map-history-box">
             <div className="map-section-title">{t(locale, 'gis.inspector.history', { count: history.length })}</div>
-            <p className="muted" style={{ margin: '0 0 6px', fontSize: 12 }}>{t(locale, 'gis.inspector.previewHint')}</p>
+            <p className="muted [margin:0_0_6px] text-[12px]">{t(locale, 'gis.inspector.previewHint')}</p>
             <div className="map-history-list">
               {history.map((v) => {
                 const isSelected = active.id === v.id
@@ -180,9 +177,9 @@ export default function FeatureInspector({
                   >
                     <div>
                       <strong>v{v.version}</strong>
-                      {v.current && <span className="badge OK" style={{ marginLeft: 6, fontSize: 10 }}>{t(locale, 'gis.inspector.current')}</span>}
+                      {v.current && <span className="badge OK ml-[6px] text-[10px]">{t(locale, 'gis.inspector.current')}</span>}
                     </div>
-                    <div className="meta">{v.sourceType} · {new Date(v.createdAt).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-US')}</div>
+                    <div className="meta">{formatEnumLabel(v.sourceType, locale)} · {new Date(v.createdAt).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-US')}</div>
                   </button>
                 )
               })}

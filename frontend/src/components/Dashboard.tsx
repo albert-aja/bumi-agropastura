@@ -1,0 +1,69 @@
+import { BellRing, Cpu, Droplets, Sprout } from 'lucide-react'
+import { t, type Locale } from '../i18n'
+import { formatEnumLabel } from '../lib/format'
+import { availableShare, waterTone } from '../lib/water'
+import type { DeviceHealth, ZoneSummary } from '../types/api'
+import type { QueueItem } from './ActionQueue'
+import { Badge, Button, Card, DataTable, EmptyState, KpiCard, Progress, SectionHeader } from './ui'
+
+export default function Dashboard({ zones, queue, devices, locale, onOpenZone }: {
+  zones: ZoneSummary[]
+  queue: QueueItem[]
+  /** null until every farm's device list has loaded */
+  devices: DeviceHealth[] | null
+  locale: Locale
+  onOpenZone: (zoneId: string) => void
+}) {
+  const stressed = zones.filter((z) => z.latestWaterStatus === 'STRESS' || z.latestWaterStatus === 'CRITICAL')
+  const measured = zones.some((z) => z.latestWaterStatus)
+  const area = zones.reduce((sum, z) => sum + z.areaM2, 0)
+  return (
+    <div className="page">
+      <div className="kpi-grid">
+        <KpiCard icon={Sprout} label={t(locale, 'dash.zones')} value={zones.length} hint={t(locale, 'dash.area', { area })} />
+        <KpiCard icon={Droplets} tone={stressed.length ? 'warn' : 'water'} label={t(locale, 'dash.stress')} value={measured ? stressed.length : '—'}
+          hint={stressed.map((z) => z.code).join(', ')} />
+        <KpiCard icon={BellRing} tone={queue.length ? 'bad' : 'ok'} label={t(locale, 'dash.alerts')} value={queue.length} />
+        <KpiCard icon={Cpu} label={t(locale, 'dash.reporting')}
+          value={devices ? `${devices.filter((d) => !d.stale).length} / ${devices.length}` : '—'} />
+      </div>
+      <div className="dash-grid">
+        <div>
+          <SectionHeader title={t(locale, 'dash.moisture')} description={t(locale, 'dash.moistureHelp')} />
+          {zones.length === 0 ? <EmptyState>{t(locale, 'zones.empty')}</EmptyState> : (
+            <DataTable>
+              <thead>
+                <tr>{['zone', 'crop', 'water', 'status'].map((k) => <th key={k}>{t(locale, `dash.${k}`)}</th>)}<th /></tr>
+              </thead>
+              <tbody>
+                {zones.map((z) => (
+                  <tr key={z.id}>
+                    <td><button type="button" className="link-btn" onClick={() => onOpenZone(z.id)}>{z.code}</button><div className="muted">{z.name}</div></td>
+                    <td>{z.cropCode ? formatEnumLabel(z.cropCode, locale) : t(locale, 'zones.noActiveBatch')}</td>
+                    <td>{z.latestClosingMm == null ? <span className="muted">{t(locale, 'ui.noData')}</span> : `${z.latestClosingMm} mm`}</td>
+                    <td>{z.latestWaterStatus && <Badge tone={z.latestWaterStatus}>{formatEnumLabel(z.latestWaterStatus, locale)}</Badge>}</td>
+                    <td className="w-48">
+                      <Progress label={t(locale, 'zone.moisture')} tone={waterTone(z.latestWaterStatus)}
+                        value={availableShare(z.latestClosingMm, z.wiltingPointMm, z.fieldCapacityMm)} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          )}
+        </div>
+        <Card>
+          <SectionHeader title={t(locale, 'dash.needs')} />
+          {queue.length === 0 && <p className="muted">{t(locale, 'queue.empty')}</p>}
+          {queue.slice(0, 6).map((i) => (
+            <div key={i.alert.id} className={`queue-card ${i.alert.severity}`}>
+              <strong>{formatEnumLabel(i.alert.code, locale)}</strong> <span className="zone-pill">{i.zoneCode}</span>
+              <p className="muted">{i.alert.message}</p>
+            </div>
+          ))}
+          <Button onClick={() => onOpenZone(queue[0]?.alert.zoneId ?? zones[0]?.id ?? '')}>{t(locale, 'dash.viewZones')}</Button>
+        </Card>
+      </div>
+    </div>
+  )
+}

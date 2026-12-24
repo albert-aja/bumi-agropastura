@@ -1,4 +1,9 @@
+import { useState } from 'react'
+import { CircleCheck } from 'lucide-react'
+import { t, type Locale } from '../i18n'
+import { formatEnumLabel } from '../lib/format'
 import type { Alert, Farm, ZoneSummary } from '../types/api'
+import { Badge, Button, EmptyState, Modal } from './ui'
 
 export interface QueueItem { alert: Alert; farmId: string; zoneCode: string; zoneName: string }
 
@@ -28,32 +33,52 @@ export function buildQueue(alerts: Alert[], zones: ZoneSummary[], farms: Farm[] 
   }))
 }
 
-export default function ActionQueue({ items, canAct, onOpen, onAck, onResolve }: {
+type Verb = 'ack' | 'resolve'
+
+export default function ActionQueue({ items, canAct, onOpen, onAct, locale = 'en' }: {
   items: QueueItem[]
   canAct: (farmId: string) => boolean
   onOpen: (zoneId: string) => void
-  onAck: (item: QueueItem) => void
-  onResolve: (item: QueueItem) => void
+  onAct: (verb: Verb, item: QueueItem, reason?: string) => void
+  locale?: Locale
 }) {
+  const [asking, setAsking] = useState<{ verb: Verb; item: QueueItem } | null>(null)
+  const [note, setNote] = useState('')
+  const ask = (verb: Verb, item: QueueItem) => { setNote(''); setAsking({ verb, item }) }
   return (
-    <div className="queue">
-      <h3 className="pane-title">Action queue ({items.length})</h3>
-      {items.length === 0 && <p className="muted" style={{ padding: '0 14px' }}>Nothing needs attention.</p>}
+    <div className="queue-list">
+      <h3 className="pane-title">{t(locale, 'queue.title')} ({items.length})</h3>
+      {items.length === 0 && <EmptyState icon={CircleCheck}>{t(locale, 'queue.empty')}</EmptyState>}
       {items.map((i) => (
-        <div key={i.alert.id} className="qitem" onClick={() => { if (i.alert.zoneId) onOpen(i.alert.zoneId) }}
-          style={i.alert.zoneId ? undefined : { cursor: 'default' }}>
-          <span className={`badge ${i.alert.severity}`}>{i.alert.severity}</span>
-          <span className={`badge ${i.alert.status}`}>{i.alert.status}</span>
-          <strong>{i.zoneCode}</strong> {i.alert.code}
-          <div className="meta">{i.alert.message}</div>
+        <article key={i.alert.id} className={`queue-card ${i.alert.severity}`}>
+          <div className="flex items-start justify-between gap-2">
+            <strong>{formatEnumLabel(i.alert.code, locale)}</strong>
+            <Badge tone={i.alert.status}>{formatEnumLabel(i.alert.status, locale)}</Badge>
+          </div>
+          {i.alert.zoneId
+            ? <button type="button" className="zone-pill" onClick={() => onOpen(i.alert.zoneId!)}>{i.zoneCode}</button>
+            : <span className="zone-pill">{i.zoneCode}</span>}
+          <p className="muted">{i.alert.message}</p>
           {canAct(i.farmId) && (
-            <div onClick={(e) => e.stopPropagation()}>
-              {i.alert.status === 'OPEN' && <button onClick={() => onAck(i)}>Acknowledge</button>}{' '}
-              <button onClick={() => onResolve(i)}>Resolve</button>
+            <div className="flex gap-2">
+              {i.alert.status === 'OPEN' && <Button onClick={() => ask('ack', i)}>{t(locale, 'queue.ack')}</Button>}
+              <Button onClick={() => ask('resolve', i)}>{t(locale, 'queue.resolve')}</Button>
             </div>
           )}
-        </div>
+        </article>
       ))}
+      {asking && (
+        <Modal title={t(locale, `queue.${asking.verb}`)} closeLabel={t(locale, 'ui.cancel')} onClose={() => setAsking(null)}>
+          <p className="mb-2"><strong>{asking.item.zoneCode}</strong> · {formatEnumLabel(asking.item.alert.code, locale)}</p>
+          <p className="muted mb-3">{asking.item.alert.message}</p>
+          <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <div className="mt-3 flex justify-end">
+            <Button variant="primary" onClick={() => { onAct(asking.verb, asking.item, note.trim() || undefined); setAsking(null) }}>
+              {t(locale, 'ui.confirm')}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

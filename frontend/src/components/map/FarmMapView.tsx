@@ -1,6 +1,12 @@
+import { palette } from '../../theme/colors'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import {
+  Boxes, Download, Droplets, Layers, Map as MapIcon, Maximize, MousePointer2, Mountain, PenLine, Ruler,
+  Satellite, Square, Upload, type LucideIcon,
+} from 'lucide-react'
+import { EmptyState } from '../ui'
 import { API_BASE, api, getAccessToken } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { atLeast } from '../../lib/roles'
@@ -47,6 +53,7 @@ import {
   buildFloraChoroplethGeoJson,
   buildHydraulicTraceGeoJson,
   buildMapStyle,
+  DEFAULT_BASEMAP,
   buildSatelliteChoroplethGeoJson,
   buildSatelliteDeltaChoroplethGeoJson,
   buildTerrainChoroplethGeoJson,
@@ -109,9 +116,9 @@ export default function FarmMapView({
   const [layers, setLayers] = useState<SpatialLayer[]>([])
   const [visibility, setVisibility] = useState<Record<string, boolean>>({})
   const [opacity, setOpacity] = useState<Record<string, number>>({})
-  const [basemap, setBasemap] = useState<BasemapId>('osm')
+  const [basemap, setBasemap] = useState<BasemapId>(DEFAULT_BASEMAP)
   const [assetCategory, setAssetCategory] = useState('')
-  const [showLayers, setShowLayers] = useState(true)
+  const [showLayers, setShowLayers] = useState(() => typeof window === 'undefined' || window.innerWidth > 960)
   const [tileRev, setTileRev] = useState(0)
 
   const [mode, setMode] = useState<MapToolMode>('inspect')
@@ -360,7 +367,10 @@ export default function FarmMapView({
     const map = mapRef.current
     if (!map) return
     if (bbox && bbox.length === 4) {
-      map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 48, maxZoom: 18, duration: 500 })
+      // keep the farm clear of the floating toolbar and layers panel on wide screens
+      const wide = (containerRef.current?.clientWidth ?? 0) > 960
+      const padding = wide ? { top: 96, bottom: 64, left: 300, right: 64 } : 48
+      map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding, maxZoom: 18, duration: 500 })
     } else {
       map.flyTo({ center: DEFAULT_CENTER, zoom: 6 })
     }
@@ -376,7 +386,7 @@ export default function FarmMapView({
       if (disposed || !containerRef.current) return
       const map = new ml.Map({
         container: containerRef.current,
-        style: buildMapStyle('osm'),
+        style: buildMapStyle(DEFAULT_BASEMAP),
         center: DEFAULT_CENTER,
         zoom: 6,
         transformRequest: (url) => {
@@ -386,7 +396,7 @@ export default function FarmMapView({
           return { url }
         },
       })
-      map.addControl(new ml.NavigationControl({ showCompass: true }), 'top-right')
+      map.addControl(new ml.NavigationControl({ showCompass: true }), 'bottom-right')
       map.addControl(new ml.ScaleControl({ unit: 'metric' }), 'bottom-right')
 
       map.on('load', () => {
@@ -463,7 +473,12 @@ export default function FarmMapView({
   useEffect(() => {
     const map = mapRef.current
     if (!map || !mapReady || !farmId) return
-    if (!map.isStyleLoaded()) return
+    if (!map.isStyleLoaded()) {
+      // raster tiles (satellite) can still be loading: try again once the map settles
+      const retry = () => setStyleSeq((s) => s + 1)
+      map.once('idle', retry)
+      return () => { map.off('idle', retry) }
+    }
 
     // Remove stale farm MVT layers on farm/tileRev reload
     const styleLayers = map.getStyle()?.layers ?? []
@@ -528,7 +543,7 @@ export default function FarmMapView({
         paint: {
           'circle-color': st.circleColor,
           'circle-radius': st.circleRadius,
-          'circle-stroke-color': '#ffffff',
+          'circle-stroke-color': palette.white,
           'circle-stroke-width': 1.5,
           'circle-opacity': op,
         },
@@ -552,7 +567,7 @@ export default function FarmMapView({
         id: 'bumi-flora-outline',
         type: 'line',
         source: CHOROPLETH_SRC,
-        paint: { 'line-color': '#1f2937', 'line-width': 1.25 },
+        paint: { 'line-color': palette.slate800, 'line-width': 1.25 },
       })
     }
 
@@ -572,7 +587,7 @@ export default function FarmMapView({
         id: 'bumi-terrain-outline',
         type: 'line',
         source: TERRAIN_SRC,
-        paint: { 'line-color': '#374151', 'line-width': 1.25 },
+        paint: { 'line-color': palette.slate700, 'line-width': 1.25 },
       })
     }
 
@@ -592,7 +607,7 @@ export default function FarmMapView({
         id: 'bumi-sat-outline',
         type: 'line',
         source: SATELLITE_SRC,
-        paint: { 'line-color': '#1f2937', 'line-width': 1.25 },
+        paint: { 'line-color': palette.slate800, 'line-width': 1.25 },
       })
     }
 
@@ -612,7 +627,7 @@ export default function FarmMapView({
         id: 'bumi-twin-outline',
         type: 'line',
         source: TWIN_SRC,
-        paint: { 'line-color': '#111827', 'line-width': 1.5 },
+        paint: { 'line-color': palette.slate900, 'line-width': 1.5 },
       })
     }
 
@@ -625,7 +640,7 @@ export default function FarmMapView({
         type: 'fill',
         source: TRACE_SRC,
         filter: ['==', ['get', 'kind'], 'reached_zone'],
-        paint: { 'fill-color': '#0288d1', 'fill-opacity': 0.22 },
+        paint: { 'fill-color': palette.sky600, 'fill-opacity': 0.22 },
       })
     }
     if (!map.getLayer('bumi-trace-edge')) {
@@ -634,7 +649,7 @@ export default function FarmMapView({
         type: 'line',
         source: TRACE_SRC,
         filter: ['==', ['get', 'kind'], 'trace_edge'],
-        paint: { 'line-color': '#00bcd4', 'line-width': 4 },
+        paint: { 'line-color': palette.cyan500, 'line-width': 4 },
       })
     }
     if (!map.getLayer('bumi-trace-node')) {
@@ -646,7 +661,7 @@ export default function FarmMapView({
         paint: {
           'circle-color': ['get', 'color'],
           'circle-radius': 8,
-          'circle-stroke-color': '#ffffff',
+          'circle-stroke-color': palette.white,
           'circle-stroke-width': 2,
         },
       })
@@ -661,7 +676,7 @@ export default function FarmMapView({
         type: 'fill',
         source: HIGHLIGHT_SRC,
         filter: ['==', ['geometry-type'], 'Polygon'],
-        paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.25 },
+        paint: { 'fill-color': palette.amber500, 'fill-opacity': 0.25 },
       })
     }
     if (!map.getLayer('bumi-hl-line')) {
@@ -669,7 +684,7 @@ export default function FarmMapView({
         id: 'bumi-hl-line',
         type: 'line',
         source: HIGHLIGHT_SRC,
-        paint: { 'line-color': '#d97706', 'line-width': 3 },
+        paint: { 'line-color': palette.amber600, 'line-width': 3 },
       })
     }
     if (!map.getLayer('bumi-hl-point')) {
@@ -678,7 +693,7 @@ export default function FarmMapView({
         type: 'circle',
         source: HIGHLIGHT_SRC,
         filter: ['==', ['geometry-type'], 'Point'],
-        paint: { 'circle-color': '#f59e0b', 'circle-radius': 9, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 },
+        paint: { 'circle-color': palette.amber500, 'circle-radius': 9, 'circle-stroke-color': palette.white, 'circle-stroke-width': 2 },
       })
     }
 
@@ -691,7 +706,7 @@ export default function FarmMapView({
         type: 'fill',
         source: DRAFT_SRC,
         filter: ['==', ['geometry-type'], 'Polygon'],
-        paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.2 },
+        paint: { 'fill-color': palette.blue600, 'fill-opacity': 0.2 },
       })
     }
     if (!map.getLayer('bumi-draft-line')) {
@@ -699,7 +714,7 @@ export default function FarmMapView({
         id: 'bumi-draft-line',
         type: 'line',
         source: DRAFT_SRC,
-        paint: { 'line-color': '#1d4ed8', 'line-width': 2.5, 'line-dasharray': [2, 2] },
+        paint: { 'line-color': palette.blue700, 'line-width': 2.5, 'line-dasharray': [2, 2] },
       })
     }
     if (!map.getLayer('bumi-draft-point')) {
@@ -708,7 +723,7 @@ export default function FarmMapView({
         type: 'circle',
         source: DRAFT_SRC,
         filter: ['==', ['geometry-type'], 'Point'],
-        paint: { 'circle-color': '#1d4ed8', 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 },
+        paint: { 'circle-color': palette.blue700, 'circle-radius': 5, 'circle-stroke-color': palette.white, 'circle-stroke-width': 1.5 },
       })
     }
   }, [farmId, layers, mapReady, styleSeq, tileRev]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -716,7 +731,8 @@ export default function FarmMapView({
   // Update layer visibility, opacity, and asset category filter without rebuilding sources
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !mapReady || !map.isStyleLoaded()) return
+    if (!map || !mapReady) return
+    // no isStyleLoaded() gate: a toggle must not be dropped while tiles load; getLayer guards each call
     for (const layer of layers) {
       const ids = mapLayerIds(layer.code)
       const vis = (visibility[layer.code] ?? layer.defaultVisible) ? 'visible' : 'none'
@@ -1071,162 +1087,139 @@ export default function FarmMapView({
   }
 
   if (farms.length === 0) {
-    return <section className="right"><p className="muted">{t(locale, 'gis.noFarms')}</p></section>
+    return <section className="page"><EmptyState icon={MapIcon}>{t(locale, 'gis.noFarms')}</EmptyState></section>
+  }
+
+  const drawerOpen = mode !== 'inspect' || Boolean(selected) || showHydraulics || showTerrain || showSatellite || showTwin
+
+  const tool = (active: boolean, icon: LucideIcon, key: string, onClick: () => void, pressed = true) => {
+    const Icon = icon
+    return (
+      <button type="button" className={`map-tool${active ? ' on' : ''}`} aria-pressed={pressed ? active : undefined} onClick={onClick}>
+        <Icon size={15} aria-hidden />
+        <span>{t(locale, key)}</span>
+      </button>
+    )
   }
 
   return (
-    <div className="map-shell">
-      <div className="map-toolbar">
-        <div className="map-toolbar-group">
-          <label className="map-farm-select">
-            <span className="muted">{t(locale, 'gis.farm')}</span>
-            <select value={farmId} onChange={(e) => setFarmId(e.target.value)}>
-              {farms.map((f) => (
-                <option key={f.id} value={f.id}>{f.code} — {f.name}</option>
-              ))}
-            </select>
-          </label>
-          <span className="badge OK">
-            {summary?.utmSrid ? t(locale, 'gis.utmBadge', { srid: summary.utmSrid }) : t(locale, 'gis.utmUnset')}
-          </span>
-          <button type="button" className="map-btn" onClick={() => setShowLayers((v) => !v)}>
-            {t(locale, 'gis.toggleLayers')}
-          </button>
-          <button type="button" className="map-btn" onClick={() => fitToFarm(summary?.bbox)}>
-            {t(locale, 'gis.fitFarm')}
-          </button>
-          <button
-            type="button"
-            className={`map-chip${showHydraulics ? ' on' : ''}`}
-            onClick={() => setShowHydraulics((v) => !v)}
-          >
-            {t(locale, 'gis.hydraulics.toggle')}
-          </button>
-          <button
-            type="button"
-            className={`map-chip${showTerrain ? ' on' : ''}`}
-            onClick={() => setShowTerrain((v) => !v)}
-          >
-            {t(locale, 'gis.terrain.toggle')}
-          </button>
-          <button
-            type="button"
-            className={`map-chip${showSatellite ? ' on' : ''}`}
-            onClick={() => setShowSatellite((v) => !v)}
-          >
-            {t(locale, 'gis.sat.toggle')}
-          </button>
-          <button
-            type="button"
-            className={`map-chip${showTwin ? ' on' : ''}`}
-            onClick={() => setShowTwin((v) => !v)}
-          >
-            {t(locale, 'gis.twin.toggle')}
-          </button>
-        </div>
-
-        <div className="map-toolbar-group">
-          <button type="button" className={`map-chip${mode === 'inspect' ? ' on' : ''}`} onClick={() => handleModeChange('inspect')}>
-            {t(locale, 'gis.mode.inspect')}
-          </button>
-          <button type="button" className={`map-chip${mode === 'measure-distance' ? ' on' : ''}`} onClick={() => handleModeChange('measure-distance')}>
-            {t(locale, 'gis.mode.measureDistance')}
-          </button>
-          <button type="button" className={`map-chip${mode === 'measure-area' ? ' on' : ''}`} onClick={() => handleModeChange('measure-area')}>
-            {t(locale, 'gis.mode.measureArea')}
-          </button>
-          {canManage && (
-            <button type="button" className={`map-chip${mode === 'draw' ? ' on' : ''}`} onClick={() => handleModeChange('draw')}>
-              {t(locale, 'gis.mode.draw')}
-            </button>
+    <div className={`map-shell${drawerOpen ? ' has-drawer' : ''}`}>
+      <div className="map-canvas-wrap">
+        <div ref={containerRef} className={`map-canvas${mode !== 'inspect' ? ' crosshair' : ''}`} />
+        <div className="map-hud">
+          {hud ? (
+            <>
+              <span>{t(locale, 'gis.hud.coords', { lat: hud.lat.toFixed(5), lon: hud.lon.toFixed(5) })}</span>
+              <span>·</span>
+              <span>{t(locale, 'gis.hud.zoom', { z: hud.zoom.toFixed(1) })}</span>
+            </>
+          ) : (
+            <span>{t(locale, 'gis.hud.hint')}</span>
           )}
-          {canManage && (
-            <button type="button" className="map-btn" onClick={() => setImportOpen(true)}>
-              {t(locale, 'gis.import')}
-            </button>
-          )}
-          {canExport && (
-            <select
-              className="map-export-select"
-              disabled={exporting}
-              defaultValue=""
-              aria-label={t(locale, 'gis.export')}
-              onChange={(e) => {
-                const v = e.target.value as 'geojson' | 'csv' | 'gpkg' | 'kml' | ''
-                if (v) void handleExport(v)
-                e.target.value = ''
-              }}
-            >
-              <option value="">{exporting ? t(locale, 'gis.exporting') : t(locale, 'gis.export')}</option>
-              <option value="geojson">{t(locale, 'gis.export.geojson')}</option>
-              <option value="csv">{t(locale, 'gis.export.csv')}</option>
-              <option value="gpkg">{t(locale, 'gis.export.gpkg')}</option>
-              <option value="kml">{t(locale, 'gis.export.kml')}</option>
-            </select>
+          {summary && (
+            <>
+              <span>·</span>
+              <span>{summary.utmSrid ? t(locale, 'gis.utmBadge', { srid: summary.utmSrid }) : t(locale, 'gis.utmUnset')}</span>
+            </>
           )}
         </div>
-
-        <MapSearchBar
-          locale={locale}
-          query={searchQuery}
-          results={searchResults}
-          searching={searching}
-          hasSearched={hasSearched}
-          onQueryChange={setSearchQuery}
-          onSubmit={() => void handleSearch()}
-          onSelect={handleSelectSearch}
-          onClear={() => {
-            setSearchQuery('')
-            setSearchResults([])
-            setHasSearched(false)
-          }}
-        />
       </div>
 
-      {error && <div className="error" style={{ margin: '6px 12px' }}>{error}</div>}
-      {summary && !summary.bbox && (
-        <div className="warn" style={{ margin: '6px 12px' }}>{t(locale, 'gis.emptyBbox')}</div>
-      )}
+      <div className="map-overlay">
+        <div className="map-toolbar" role="toolbar" aria-label={t(locale, 'gis.toolbar.label')}>
+          {farms.length > 1 && (
+            <label className="map-farm-select">
+              <span className="muted">{t(locale, 'gis.farm')}</span>
+              <select value={farmId} onChange={(e) => setFarmId(e.target.value)}>
+                {farms.map((f) => (
+                  <option key={f.id} value={f.id}>{f.code} — {f.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
 
-      <div className="map-body">
-        {showLayers && (
-          <MapLayerPanel
-            locale={locale}
-            layers={layers}
-            visibility={visibility}
-            opacity={opacity}
-            basemap={basemap}
-            featureCounts={summary?.featureCounts ?? {}}
-            assetCategory={assetCategory}
-            onToggleLayer={(code) => setVisibility((prev) => ({ ...prev, [code]: !(prev[code] ?? true) }))}
-            onOpacityChange={(code, val) => setOpacity((prev) => ({ ...prev, [code]: val }))}
-            onBasemapChange={handleBasemapChange}
-            onAssetCategoryChange={setAssetCategory}
-          />
-        )}
-
-        <div className="map-canvas-wrap">
-          <div ref={containerRef} className={`map-canvas${mode !== 'inspect' ? ' crosshair' : ''}`} />
-          <div className="map-hud">
-            {hud ? (
-              <>
-                <span>{t(locale, 'gis.hud.coords', { lat: hud.lat.toFixed(5), lon: hud.lon.toFixed(5) })}</span>
-                <span>·</span>
-                <span>{t(locale, 'gis.hud.zoom', { z: hud.zoom.toFixed(1) })}</span>
-                {summary?.utmSrid && (
-                  <>
-                    <span>·</span>
-                    <span>EPSG:{summary.utmSrid}</span>
-                  </>
-                )}
-              </>
-            ) : (
-              <span>{t(locale, 'gis.hud.hint')}</span>
-            )}
+          <div className="map-toolbar-group">
+            {tool(mode === 'inspect', MousePointer2, 'gis.mode.inspect', () => handleModeChange('inspect'))}
+            {tool(mode === 'measure-distance', Ruler, 'gis.mode.measureDistance', () => handleModeChange('measure-distance'))}
+            {tool(mode === 'measure-area', Square, 'gis.mode.measureArea', () => handleModeChange('measure-area'))}
+            {canManage && tool(mode === 'draw', PenLine, 'gis.mode.draw', () => handleModeChange('draw'))}
           </div>
+
+          <div className="map-toolbar-group">
+            {canManage && tool(false, Upload, 'gis.import', () => setImportOpen(true), false)}
+            {canExport && (
+              <label className="map-export">
+                <Download size={15} aria-hidden />
+                <select
+                  className="map-export-select"
+                  disabled={exporting}
+                  defaultValue=""
+                  aria-label={t(locale, 'gis.export')}
+                  onChange={(e) => {
+                    const v = e.target.value as 'geojson' | 'csv' | 'gpkg' | 'kml' | ''
+                    if (v) void handleExport(v)
+                    e.target.value = ''
+                  }}
+                >
+                  <option value="">{exporting ? t(locale, 'gis.exporting') : t(locale, 'gis.export')}</option>
+                  <option value="geojson">{t(locale, 'gis.export.geojson')}</option>
+                  <option value="csv">{t(locale, 'gis.export.csv')}</option>
+                  <option value="gpkg">{t(locale, 'gis.export.gpkg')}</option>
+                  <option value="kml">{t(locale, 'gis.export.kml')}</option>
+                </select>
+              </label>
+            )}
+            {tool(false, Maximize, 'gis.fitFarm', () => fitToFarm(summary?.bbox), false)}
+          </div>
+
+          <div className="map-toolbar-group">
+            {tool(showLayers, Layers, 'gis.toggleLayers', () => setShowLayers((v) => !v))}
+            {tool(showHydraulics, Droplets, 'gis.hydraulics.toggle', () => setShowHydraulics((v) => !v))}
+            {tool(showTerrain, Mountain, 'gis.terrain.toggle', () => setShowTerrain((v) => !v))}
+            {tool(showSatellite, Satellite, 'gis.sat.toggle', () => setShowSatellite((v) => !v))}
+            {tool(showTwin, Boxes, 'gis.twin.toggle', () => setShowTwin((v) => !v))}
+          </div>
+
+          <MapSearchBar
+            locale={locale}
+            query={searchQuery}
+            results={searchResults}
+            searching={searching}
+            hasSearched={hasSearched}
+            onQueryChange={setSearchQuery}
+            onSubmit={() => void handleSearch()}
+            onSelect={handleSelectSearch}
+            onClear={() => {
+              setSearchQuery('')
+              setSearchResults([])
+              setHasSearched(false)
+            }}
+          />
         </div>
 
-        {(mode !== 'inspect' || selected || showHydraulics || showTerrain || showSatellite || showTwin) && (
+        {error && <div className="error map-message" role="alert">{error}</div>}
+        {summary && !summary.bbox && (
+          <div className="warn map-message">{t(locale, 'gis.emptyBbox')}</div>
+        )}
+
+        <div className="map-panels">
+          {showLayers && (
+            <MapLayerPanel
+              locale={locale}
+              layers={layers}
+              visibility={visibility}
+              opacity={opacity}
+              basemap={basemap}
+              featureCounts={summary?.featureCounts ?? {}}
+              assetCategory={assetCategory}
+              onToggleLayer={(code) => setVisibility((prev) => ({ ...prev, [code]: !(prev[code] ?? true) }))}
+              onOpacityChange={(code, val) => setOpacity((prev) => ({ ...prev, [code]: val }))}
+              onBasemapChange={handleBasemapChange}
+              onAssetCategoryChange={setAssetCategory}
+            />
+          )}
+
+          {drawerOpen && (
           <aside className="map-drawer">
             {showTwin && (
               <DigitalTwinPanel
@@ -1409,7 +1402,8 @@ export default function FarmMapView({
               />
             )}
           </aside>
-        )}
+          )}
+        </div>
       </div>
 
       <ImportWizardModal
