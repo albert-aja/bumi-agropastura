@@ -16,6 +16,7 @@ Widget wrapRoutes(
   Locale locale = const Locale('en'),
   double textScale = 1.0,
 }) => ProviderScope(
+  key: UniqueKey(),
   overrides: [
     sessionControllerProvider.overrideWith((ref) => FakeSession(ref, state)),
     fieldWorkProvider.overrideWith(FakeWork.new),

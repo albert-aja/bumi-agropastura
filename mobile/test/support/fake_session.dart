@@ -15,15 +15,20 @@ class FakeWork extends FieldWorkController {
   Future<void> sync() async {}
 }
 
-BootstrapFarm farm({String name = 'Kebun Utara', String role = 'supervisor'}) => BootstrapFarm(
+BootstrapFarm farm({
+  String name = 'Kebun Utara',
+  String role = 'supervisor',
+  List<String> scopes = const ['all'],
+  Map<String, bool> modules = const {'field_ops': true},
+}) => BootstrapFarm(
   id: 'f',
   organizationId: 'o',
   code: 'A',
   name: name,
   timezone: 'Asia/Jakarta',
   role: role,
-  scopes: const ['all'],
-  enabledModules: const {'field_ops': true},
+  scopes: scopes,
+  enabledModules: modules,
 );
 
 SessionState session({
@@ -31,11 +36,12 @@ SessionState session({
   bool noFarm = false,
   int queued = 0,
   bool authRequired = false,
+  BootstrapFarm? active,
 }) => SessionState(
   isAuthenticated: true,
   userId: 'me',
   activeFarmId: noFarm ? null : 'f',
-  farms: noFarm ? const [] : [farm(name: farmName)],
+  farms: noFarm ? const [] : [active ?? farm(name: farmName)],
   queuedCount: queued,
   authRefreshRequired: authRequired,
 );

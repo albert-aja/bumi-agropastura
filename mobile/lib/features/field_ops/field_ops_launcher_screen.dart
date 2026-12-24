@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/action_tile.dart';
+import '../../core/widgets/headings.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
+
+typedef _Action = (IconData icon, String label, VoidCallback onTap);
 
 class FieldOpsLauncherScreen extends ConsumerWidget {
   const FieldOpsLauncherScreen({super.key});
@@ -20,6 +25,7 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
     final showLivestock = farm != null &&
         farm.isModuleEnabled('livestock') &&
         farm.hasScope('livestock');
+    final fieldOps = farm?.isModuleEnabled('field_ops') ?? false;
 
     void notifyComingSoon() {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -27,98 +33,81 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
       );
     }
 
+    _Action open(IconData icon, String label, String route) => (icon, label, () => context.push(route));
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpace.screen),
       children: [
-        Text(
-          l10n.fieldOpsTitle,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(l10n.fieldOpsSubtitle),
-        const SizedBox(height: 12),
-        _ActionTile(Icons.map_outlined, l10n.actionFarmMap, () => context.push('/map')),
-        _ActionTile(Icons.qr_code_scanner, l10n.actionScan, () => context.push('/scan')),
+        PageTitle(l10n.fieldOpsTitle, subtitle: l10n.fieldOpsSubtitle),
+        _grid(context, [
+          open(Icons.map_outlined, l10n.actionFarmMap, '/map'),
+          open(Icons.qr_code_scanner, l10n.actionScan, '/scan'),
+        ]),
         if (showCrop) ...[
-          const SizedBox(height: 20),
-          Text(
-            l10n.fieldOpsCropSection,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          _ActionTile(Icons.water_drop_outlined, l10n.actionDailyReading, () => context.push('/ops/reading')),
-          _ActionTile(Icons.opacity_outlined, l10n.actionActualIrrigation, () => context.push('/ops/irrigation')),
-          if (farm.isSupervisorOrAbove)
-            _ActionTile(Icons.schedule_outlined, l10n.actionIrrigationPlan, () => context.push('/ops/irrigationPlan')),
-          _ActionTile(Icons.eco_outlined, l10n.actionScouting, () => context.push('/ops/scouting')),
-          _ActionTile(Icons.inventory_2_outlined, l10n.actionHarvest, () => context.push('/ops/harvest')),
+          SectionHeader(l10n.fieldOpsCropSection),
+          _grid(context, [
+            open(Icons.water_drop_outlined, l10n.actionDailyReading, '/ops/reading'),
+            open(Icons.opacity_outlined, l10n.actionActualIrrigation, '/ops/irrigation'),
+            if (farm.isSupervisorOrAbove)
+              open(Icons.schedule_outlined, l10n.actionIrrigationPlan, '/ops/irrigationPlan'),
+            open(Icons.eco_outlined, l10n.actionScouting, '/ops/scouting'),
+            open(Icons.inventory_2_outlined, l10n.actionHarvest, '/ops/harvest'),
+          ]),
         ],
         if (showLivestock) ...[
-          const SizedBox(height: 20),
-          Text(
-            l10n.fieldOpsLivestockSection,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          _ActionTile(Icons.grass_outlined, l10n.actionFeedLog, () => context.push('/ops/feed')),
-          _ActionTile(Icons.monitor_weight_outlined, l10n.actionWeight, () => context.push('/ops/weight')),
-          _ActionTile(Icons.medical_services_outlined, l10n.actionHealth, () => context.push('/ops/health')),
-          _ActionTile(Icons.local_drink_outlined, l10n.actionLivestockOutput, () => context.push('/ops/output')),
-          _ActionTile(Icons.exposure_outlined, l10n.actionBirthDeath, () => context.push('/ops/birthDeath')),
-          _ActionTile(Icons.swap_horiz, l10n.actionMovement, () => context.push('/ops/movement')),
+          SectionHeader(l10n.fieldOpsLivestockSection),
+          _grid(context, [
+            open(Icons.grass_outlined, l10n.actionFeedLog, '/ops/feed'),
+            open(Icons.monitor_weight_outlined, l10n.actionWeight, '/ops/weight'),
+            open(Icons.medical_services_outlined, l10n.actionHealth, '/ops/health'),
+            open(Icons.local_drink_outlined, l10n.actionLivestockOutput, '/ops/output'),
+            open(Icons.exposure_outlined, l10n.actionBirthDeath, '/ops/birthDeath'),
+            open(Icons.swap_horiz, l10n.actionMovement, '/ops/movement'),
+          ]),
         ],
-        const SizedBox(height: 20),
-        Text(
-          l10n.fieldOpsResourceSection,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+        SectionHeader(l10n.fieldOpsResourceSection),
+        _grid(context, [
+          if (fieldOps && farm!.hasScope('equipment'))
+            open(Icons.agriculture_outlined, l10n.actionEquipment, '/equipment'),
+          if (farm?.isModuleEnabled('inventory') ?? false) ...[
+            open(Icons.warehouse_outlined, l10n.actionStockLookup, '/stock'),
+            if (farm!.hasScope('inventory'))
+              open(Icons.output_outlined, l10n.actionConsumption, '/stock/use'),
+          ],
+          (
+            Icons.fact_check_outlined,
+            l10n.actionInspection,
+            fieldOps ? () => context.push('/report?kind=inspection') : notifyComingSoon,
           ),
-        ),
-        const SizedBox(height: 8),
-        if ((farm?.isModuleEnabled('field_ops') ?? false) && farm!.hasScope('equipment'))
-          _ActionTile(Icons.agriculture_outlined, l10n.actionEquipment,
-              () => context.push('/equipment')),
-        if (farm?.isModuleEnabled('inventory') ?? false) ...[
-          _ActionTile(Icons.warehouse_outlined, l10n.actionStockLookup,
-              () => context.push('/stock')),
-          if (farm!.hasScope('inventory'))
-            _ActionTile(Icons.output_outlined, l10n.actionConsumption,
-                () => context.push('/stock/use')),
-        ],
-        _ActionTile(Icons.fact_check_outlined, l10n.actionInspection,
-            farm?.isModuleEnabled('field_ops') ?? false
-                ? () => context.push('/report?kind=inspection')
-                : notifyComingSoon),
-        _ActionTile(Icons.report_problem_outlined, l10n.actionIssueReport,
-            farm?.isModuleEnabled('field_ops') ?? false
-                ? () => context.push('/report?kind=report')
-                : notifyComingSoon),
+          (
+            Icons.report_problem_outlined,
+            l10n.actionIssueReport,
+            fieldOps ? () => context.push('/report?kind=report') : notifyComingSoon,
+          ),
+        ]),
       ],
     );
   }
-}
 
-class _ActionTile extends StatelessWidget {
-  const _ActionTile(this.icon, this.label, this.onTap);
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      minVerticalPadding: 14,
-      leading: Icon(icon, color: const Color(0xFF14532D)),
-      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
-    ),
-  );
+  /// Two tiles to a row, one with large text. Rows take the height of their content.
+  Widget _grid(BuildContext context, List<_Action> actions) {
+    final perRow = MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 1 : 2;
+    Widget tile(_Action a) => ActionTile(icon: a.$1, label: a.$2, onTap: a.$3);
+    return Column(
+      children: [
+        for (var i = 0; i < actions.length; i += perRow)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = i; j < i + perRow; j++) ...[
+                  if (j > i) const SizedBox(width: AppSpace.gap),
+                  Expanded(child: j < actions.length ? tile(actions[j]) : const SizedBox()),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }

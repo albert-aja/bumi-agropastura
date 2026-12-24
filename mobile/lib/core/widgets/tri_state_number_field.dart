@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'app_card.dart';
 
 /// Explicit tri-state reading value preserving scientific data quality.
 /// Blank / missing MUST stay `value == null` & `quality == 'missing'` — NEVER 0.
@@ -97,34 +98,31 @@ class _TriStateNumberFieldState extends State<TriStateNumberField> {
     final l10n = AppLocalizations.of(context)!;
     final missing = widget.value.isMissing;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${widget.label} (${widget.unit})',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  Text('${widget.label} (${widget.unit})', style: Theme.of(context).textTheme.titleMedium),
+                  ChoiceChip(
+                    label: Text(l10n.triStateMissing, overflow: TextOverflow.ellipsis),
+                    selected: missing,
+                    onSelected: (selected) {
+                      if (selected) {
+                        _controller.clear();
+                        widget.onChanged(const TriStateReadingValue.missing());
+                      }
+                    },
                   ),
-                ),
-                ChoiceChip(
-                  label: Text(l10n.triStateMissing),
-                  selected: missing,
-                  onSelected: (selected) {
-                    if (selected) {
-                      _controller.clear();
-                      widget.onChanged(const TriStateReadingValue.missing());
-                    }
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -136,7 +134,6 @@ class _TriStateNumberFieldState extends State<TriStateNumberField> {
               decoration: InputDecoration(
                 hintText: l10n.triStateValueHint,
                 helperText: missing ? l10n.triStateMissingHelper : null,
-                border: const OutlineInputBorder(),
                 suffixText: widget.unit,
               ),
               onChanged: _emitFromText,
@@ -166,7 +163,6 @@ class _TriStateNumberFieldState extends State<TriStateNumberField> {
               ),
             ],
           ],
-        ),
       ),
     );
   }
