@@ -678,6 +678,16 @@ Field crews see warehouse stock offline and record what they used. Mobile only; 
 - **Languages:** English and Bahasa Indonesia (`stock*` keys in the `.arb` files).
 - **Not checked:** on a real device or against a running server.
 
+### 2.36 Brand Logo on Web & Mobile (`assets/logo/logo.png`)
+The one source image is `assets/logo/logo.png` (emblem plus "BUMI AGROPASTURA" lettering). Smaller copies were generated from it for each use; if the source changes, they must be regenerated.
+- **Web sign-in:** full logo above the form. It replaces the text heading, and is read by screen readers as the app name.
+- **Web header:** the emblem, on a white circle so the dark green stays visible, next to the app name.
+- **Web browser tab & home screen:** `favicon.png` and `apple-touch-icon.png` in `frontend/public/`.
+- **Mobile sign-in:** full logo in place of the tractor icon and app title (`mobile/assets/logo.png`).
+- **Mobile app icon:** the emblem on white, all Android densities and iOS sizes.
+- **Mobile start screen:** full logo centred on white (Android launch background and iOS launch image), white in dark mode too.
+- **Checked:** web tests and build, Flutter analyze and tests, web sign-in and header viewed in a browser. **Not** tried on a phone or emulator. Android has no adaptive icon, so newer launchers may show the icon inside a shape with a margin.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -690,7 +700,6 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - **Backend APIs Without Frontend UI:** `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes`, `farm location`, and device mutations (`POST /devices`, `rotate-key`, `attachments`, `retire`) have no UI forms yet.
 - **Mobile Backends Without Web UI:** work orders, report templates, pens, animal groups, quarantine and equipment are created through the API or dev seed only.
 - **Schema-Only Placeholders:** `species_profiles/versions`, `product_profiles/versions`, and device attachment targets `cold_room`, `tank`, `herd_pen` exist in SQL only (service rejects those 3 attachment types with 400).
-- **Brand Logo Asset:** `assets/logo/logo.png` exists in the working tree (replacing the deleted generated PNG) but is untracked and not yet referenced in `frontend/`.
 
 ---
 
@@ -698,7 +707,6 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export, idempotency keys on inventory writes so a retry cannot post twice.
-- [ ] **Brand logo integration:** Wire `assets/logo/logo.png` into `Login.tsx`, `mobile/` splash/login, app header, and `frontend/index.html` favicon; clean up git status for `assets/logo/`.
 - [ ] **Alert history on mobile:** show the alert audit trail (web has it, §2.32) in the mobile app.
 - [ ] **Actor names in alert history:** return the actor's name from the transitions endpoint instead of only the user id.
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
