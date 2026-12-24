@@ -7,7 +7,7 @@ import com.bumi.agropastura.engine.FormulaStep;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** Base of the F3 telemetry modules: Trace v2, pure, every threshold from the versioned config. */
+/** Base of the subject modules (telemetry.*, flora.*, hydraulics.*): Trace v2, pure, every threshold from the versioned config. */
 public abstract class TelemetryModule implements CalculationModule {
 
     @Override
@@ -29,18 +29,18 @@ public abstract class TelemetryModule implements CalculationModule {
     }
 
     /** Config keys are mandatory: a missing one is a configuration error, never a silent default. */
-    static double num(Map<String, Object> c, String key) {
+    protected static double num(Map<String, Object> c, String key) {
         if (c != null && c.get(key) instanceof Number n && Double.isFinite(n.doubleValue())) return n.doubleValue();
         throw new IllegalStateException("calc_config_versions.config is missing numeric key '" + key + "'");
     }
 
-    static int whole(Map<String, Object> c, String key) {
+    protected static int whole(Map<String, Object> c, String key) {
         double v = num(c, key);
         if (v != Math.rint(v)) throw new IllegalStateException("calc config key '" + key + "' must be a whole number");
         return (int) v;
     }
 
-    static double r(double v) {
+    protected static double r(double v) {
         return CalculationContext.r(v);
     }
 }

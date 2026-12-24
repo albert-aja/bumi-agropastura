@@ -23,12 +23,17 @@ public class WaterBalanceSnapshot extends BaseEntity {
     private LocalDate snapshotDate;
     private String acceptanceStatus;
     private Boolean isLatestAccepted;
+    /** water_balance version that wrote the row (null on insert = database default 1). */
+    private Integer moduleVersion;
     private BigDecimal openingMm;
     private BigDecimal closingMm;
     private String waterStatus;
     private BigDecimal plannedIrrigationMm;
     private BigDecimal actualIrrigationMm;
     private BigDecimal effectiveIrrigationMm;
+    /** De carried to the next day (version 2); null = unknown. */
+    private BigDecimal surfaceDepletionCloseMm;
+    private BigDecimal surfaceWettedFraction;
     @TableField(typeHandler = JacksonTypeHandler.class)
     private Map<String, Object> inputs;
     @TableField(typeHandler = JacksonTypeHandler.class)

@@ -4,6 +4,7 @@ import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,21 @@ public final class ApiDtos {
                                       @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
                                       BigDecimal elevationM) {}
 
+    /** wettedFraction (f_w) and waterEcDsM (EC_w) are null when unknown. */
+    public record LineAttributeRequest(@NotNull UUID irrigationLineId, @NotNull LocalDate effectiveFrom,
+                                       @NotNull @Pattern(regexp = "drip|micro_sprinkler|sprinkler|furrow|flood") String method,
+                                       @DecimalMin("0.001") @DecimalMax("1") BigDecimal wettedFraction,
+                                       @DecimalMin("0") BigDecimal waterEcDsM, String notes,
+                                       @DecimalMin("0.1") @DecimalMax("999999") BigDecimal nominalPressureKpa) {
+        public LineAttributeRequest(UUID irrigationLineId, LocalDate effectiveFrom, String method,
+                                    BigDecimal wettedFraction, BigDecimal waterEcDsM, String notes) {
+            this(irrigationLineId, effectiveFrom, method, wettedFraction, waterEcDsM, notes, null);
+        }
+    }
+
+    public record LineAttributeDto(UUID id, UUID irrigationLineId, LocalDate effectiveFrom, String method,
+                                   BigDecimal wettedFraction, BigDecimal waterEcDsM, BigDecimal nominalPressureKpa, String notes) {}
+
     public record ZoneSummaryDto(UUID id, UUID farmId, String farmName, String code, String name, BigDecimal areaM2,
                                  String soilCode, BigDecimal fieldCapacityMm, BigDecimal wiltingPointMm,
                                  String cropCode, String stage,
@@ -49,7 +65,8 @@ public final class ApiDtos {
                               BigDecimal effectiveIrrigationMm,
                               Map<String, Object> outputs, Map<String, Object> completeness,
                               Map<String, Object> activeFlags, List<Map<String, Object>> trace,
-                              Map<String, Object> inputs) {}
+                              Map<String, Object> inputs,
+                              int moduleVersion, BigDecimal surfaceDepletionCloseMm) {}
 
     /** Result of POST /runs. snapshot is null for a failed run. */
     public record RunResultDto(UUID runId, String status, boolean replayed, String errorDetail, UUID supersedesRunId,
@@ -57,7 +74,11 @@ public final class ApiDtos {
 
     // ------------------------------------------------------------------ writes
 
-    /** value null requires quality 'missing' and vice versa (validated in the controller + DB check). */
+    /**
+     * value null requires quality 'missing' and vice versa (validated in InputService + DB check). The tempMin, rhMean
+     * and et0Forecast groups are optional: a group without a quality keeps what the day already has, so a client that
+     * does not know them never erases them; quality 'missing' clears. et0ForecastMm is for the day after readingDate.
+     */
     public record ReadingRequest(
             @NotNull UUID zoneId,
             @NotNull LocalDate readingDate,
@@ -72,24 +93,75 @@ public final class ApiDtos {
             @NotNull @Pattern(regexp = QUALITY_RE) String et0Quality,
             @DecimalMin("0") BigDecimal soilMoistureMm,
             @Pattern(regexp = SOURCE_RE) String soilMoistureSource,
-            @Pattern(regexp = QUALITY_RE) String soilMoistureQuality) {}
+            @Pattern(regexp = QUALITY_RE) String soilMoistureQuality,
+            BigDecimal tempMinC,
+            @Pattern(regexp = SOURCE_RE) String tempMinSource,
+            @Pattern(regexp = QUALITY_RE) String tempMinQuality,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal rhMeanPct,
+            @Pattern(regexp = SOURCE_RE) String rhMeanSource,
+            @Pattern(regexp = QUALITY_RE) String rhMeanQuality,
+            @DecimalMin("0") BigDecimal et0ForecastMm,
+            @Pattern(regexp = SOURCE_RE) String et0ForecastSource,
+            @Pattern(regexp = QUALITY_RE) String et0ForecastQuality) {
 
+        /** Without the optional water_balance@2 groups. */
+        public ReadingRequest(UUID zoneId, LocalDate readingDate, BigDecimal rainfallMm, String rainfallSource,
+                              String rainfallQuality, BigDecimal tempMaxC, String tempMaxSource, String tempMaxQuality,
+                              BigDecimal et0Mm, String et0Source, String et0Quality, BigDecimal soilMoistureMm,
+                              String soilMoistureSource, String soilMoistureQuality) {
+            this(zoneId, readingDate, rainfallMm, rainfallSource, rainfallQuality, tempMaxC, tempMaxSource,
+                    tempMaxQuality, et0Mm, et0Source, et0Quality, soilMoistureMm, soilMoistureSource,
+                    soilMoistureQuality, null, null, null, null, null, null, null, null, null);
+        }
+    }
+
+    /** startedAt is optional; hydraulics.line needs it when several zones use the line on one day. */
     public record IrrigationEventRequest(
             @NotNull UUID zoneId,
             @NotNull UUID irrigationLineId,
             UUID planId,
             @NotNull LocalDate eventDate,
-            @NotNull @DecimalMin("0") BigDecimal durationMin,
+            @NotNull @DecimalMin("0") @DecimalMax("1440") BigDecimal durationMin,
             @DecimalMin("0") BigDecimal volumeL,
             @NotNull @Pattern(regexp = SOURCE_RE) String source,
-            @NotNull @Pattern(regexp = "measured|imported|estimated|carried_forward") String quality) {}
+            @NotNull @Pattern(regexp = "measured|imported|estimated|carried_forward") String quality,
+            OffsetDateTime startedAt) {
+        public IrrigationEventRequest(UUID zoneId, UUID irrigationLineId, UUID planId, LocalDate eventDate,
+                                      BigDecimal durationMin, BigDecimal volumeL, String source, String quality) {
+            this(zoneId, irrigationLineId, planId, eventDate, durationMin, volumeL, source, quality, null);
+        }
+    }
 
+    /** startTime (farm-local) and durationMin come together and need a line; without them hydraulics.capacity cannot check. */
     public record IrrigationPlanRequest(
             @NotNull UUID zoneId,
             UUID irrigationLineId,
             @NotNull LocalDate planDate,
             @NotNull @DecimalMin("0") BigDecimal plannedDepthMm,
-            String note) {}
+            String note,
+            LocalTime startTime,
+            @DecimalMin("0.1") @DecimalMax("1440") BigDecimal durationMin) {
+        public IrrigationPlanRequest(UUID zoneId, UUID irrigationLineId, LocalDate planDate, BigDecimal plannedDepthMm,
+                                     String note) {
+            this(zoneId, irrigationLineId, planDate, plannedDepthMm, note, null, null);
+        }
+    }
+
+    public record PowerSupplyRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 120) String name,
+                                     @NotNull LocalDate effectiveFrom, @NotNull @DecimalMin("0.1") @DecimalMax("99999999999") BigDecimal maxPowerW) {}
+
+    public record PowerLimitRequest(@NotNull LocalDate effectiveFrom,
+                                    @NotNull @DecimalMin("0.1") @DecimalMax("99999999999") BigDecimal maxPowerW) {}
+
+    /** Rated electrical power of a pump and the supply it hangs on. A record, not a control. */
+    public record PowerLoadRequest(@NotNull UUID pumpId, @NotNull LocalDate effectiveFrom,
+                                   @NotNull @DecimalMin("0.1") @DecimalMax("99999999999") BigDecimal ratedPowerW) {}
+
+    public record PowerLimitDto(UUID id, LocalDate effectiveFrom, BigDecimal maxPowerW) {}
+
+    public record PowerLoadDto(UUID id, UUID pumpId, String pumpCode, LocalDate effectiveFrom, BigDecimal ratedPowerW) {}
+
+    public record PowerSupplyDto(UUID id, String code, String name, List<PowerLimitDto> limits, List<PowerLoadDto> loads) {}
 
     public record StorageBaselineRequest(
             @NotNull UUID zoneId,
@@ -97,6 +169,18 @@ public final class ApiDtos {
             @NotNull @DecimalMin("0") BigDecimal storageMm,
             @NotNull @Pattern(regexp = SOURCE_RE) String source,
             @NotNull @Pattern(regexp = "measured|imported|estimated") String quality) {}
+
+    /** EC_e: electrical conductivity of the saturation extract, from a laboratory (not a probe's bulk EC). */
+    public record SoilTestRequest(
+            @NotNull UUID zoneId,
+            @NotNull LocalDate sampleDate,
+            @NotNull @DecimalMin("0") @DecimalMax("999") BigDecimal ecEDsM,
+            @NotNull @Pattern(regexp = SOURCE_RE) String source,
+            @NotNull @Pattern(regexp = "measured|imported|estimated") String quality,
+            String notes) {}
+
+    public record SoilTestDto(UUID id, UUID zoneId, LocalDate sampleDate, BigDecimal ecEDsM, String source,
+                              String quality, String notes) {}
 
     public record RunRequest(@NotNull UUID zoneId, @NotNull LocalDate date) {}
 

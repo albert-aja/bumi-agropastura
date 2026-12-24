@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Plans and enqueues follow-up jobs after a job is done. Runs inside the job's transaction (JobWorker), after
@@ -37,6 +38,7 @@ import java.util.Optional;
 @Service
 public class CascadeService {
 
+    private static final String WATER = "water_balance";
     static final String CAP_CODE = "RECALC_WINDOW_EXCEEDED";
 
     private final WaterBalanceSnapshotMapper snapshots;
@@ -81,21 +83,30 @@ public class CascadeService {
         decision.jobs().forEach(queue::enqueue); // false = an equivalent pending job already exists: fine
 
         if (decision.capExceeded()) {
-            Zone zone = zones.selectById(job.getSubjectId());
-            Map<String, Object> details = new LinkedHashMap<>();
-            details.put("staleFrom", decision.staleFrom().toString());
-            details.put("originDate", job.getOriginDate().toString());
-            details.put("maxCascadeDays", maxCascadeDays);
-            details.put("moduleKey", job.getModuleKey());
-            String message = "Late data from " + job.getOriginDate() + " needs recalculation beyond the "
-                    + maxCascadeDays + "-day window; " + job.getModuleKey() + " results from " + decision.staleFrom()
-                    + " onward were not recalculated and may be stale.";
-            // alert dates are farm-local, like every other day in the system
-            LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone())));
-            alerts.raiseSystemAlert(zone, CAP_CODE, "WARNING", message, details, today);
-            log.warn("cascade cap reached for zone {} origin {}: stale from {}", job.getSubjectId(),
-                    job.getOriginDate(), decision.staleFrom());
+            reportWindowExceeded(job.getSubjectId(), job.getModuleKey(), job.getOriginDate(), decision.staleFrom(),
+                    maxCascadeDays);
         }
+    }
+
+    /** Raises RECALC_WINDOW_EXCEEDED: results of the zone from staleFrom on are not recalculated for this origin. */
+    public void reportWindowExceeded(UUID zoneId, String moduleKey, LocalDate origin, LocalDate staleFrom, int maxDays) {
+        reportWindowExceeded(zones.selectById(zoneId).getFarmId(), zoneId, zoneId, moduleKey, origin, staleFrom, maxDays);
+    }
+
+    /** As above for any subject; {@code zoneId} null raises it on the farm, one alert per subject and module (water keeps its old key). */
+    public void reportWindowExceeded(UUID farmId, UUID zoneId, UUID subjectId, String moduleKey, LocalDate origin,
+                                     LocalDate staleFrom, int maxDays) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("staleFrom", staleFrom.toString());
+        details.put("originDate", origin.toString());
+        details.put("maxCascadeDays", maxDays);
+        details.put("moduleKey", moduleKey);
+        String message = "Late data from " + origin + " needs recalculation beyond the " + maxDays + "-day window; "
+                + moduleKey + " results from " + staleFrom + " onward were not recalculated and may be stale.";
+        // alert dates are farm-local, like every other day in the system
+        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(farmId).getTimezone())));
+        alerts.raiseSystemAlert(farmId, zoneId, subjectId + (WATER.equals(moduleKey) ? "" : ":" + moduleKey) + ":" + CAP_CODE, CAP_CODE, "WARNING", message, details, today);
+        log.warn("cascade cap reached for {} {} origin {}: stale from {}", moduleKey, subjectId, origin, staleFrom);
     }
 
     private boolean changed(CalcJob job, WaterBalanceSnapshot before) {
@@ -108,7 +119,7 @@ public class CascadeService {
                 || !Objects.equals(before.getOutputs(), now.getOutputs());
     }
 
-    private WaterBalanceSnapshot latestAccepted(java.util.UUID zoneId, LocalDate date) {
+    private WaterBalanceSnapshot latestAccepted(UUID zoneId, LocalDate date) {
         return snapshots.selectOne(new LambdaQueryWrapper<WaterBalanceSnapshot>()
                 .eq(WaterBalanceSnapshot::getZoneId, zoneId).eq(WaterBalanceSnapshot::getSnapshotDate, date)
                 .eq(WaterBalanceSnapshot::getIsLatestAccepted, true));

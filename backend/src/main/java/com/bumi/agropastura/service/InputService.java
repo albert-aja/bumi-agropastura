@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
+import com.bumi.agropastura.platform.LineRecalcService;
 import com.bumi.agropastura.platform.jobs.JobQueue;
 import com.bumi.agropastura.platform.jobs.JobRequest;
 import lombok.RequiredArgsConstructor;
@@ -12,7 +13,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 /** Actual operational state (readings, events, plans, baselines). Never touches calculated state. */
@@ -27,6 +31,9 @@ public class InputService {
     private final StorageBaselineMapper baselines;
     private final CalculationRunMapper runs;
     private final JobQueue jobQueue;
+    private final FarmMapper farms;
+    private final LineRecalcService lineRecalc;
+    private final Clock clock;
 
     /** A correction creates a new revision; the old one stays (is_current=false) so past runs stay explainable. */
     @Transactional
@@ -38,6 +45,9 @@ public class InputService {
         else if (r.soilMoistureMm() != null) throw new IllegalArgumentException("soil_moisture value needs a quality");
         if (r.soilMoistureMm() != null && r.soilMoistureSource() == null)
             throw new IllegalArgumentException("soil_moisture value needs a source");
+        optional("temp_min", r.tempMinC(), r.tempMinSource(), r.tempMinQuality());
+        optional("rh_mean", r.rhMeanPct(), r.rhMeanSource(), r.rhMeanQuality());
+        optional("et0_forecast", r.et0ForecastMm(), r.et0ForecastSource(), r.et0ForecastQuality());
 
         LambdaQueryWrapper<FieldReading> cur = new LambdaQueryWrapper<FieldReading>()
                 .eq(FieldReading::getZoneId, zone.getId()).eq(FieldReading::getReadingDate, r.readingDate())
@@ -67,6 +77,24 @@ public class InputService {
         n.setSoilMoistureMm(r.soilMoistureMm());
         n.setSoilMoistureSource(r.soilMoistureSource());
         n.setSoilMoistureQuality(r.soilMoistureQuality());
+        // a group the client did not send keeps the previous revision's values
+        boolean keep = r.tempMinQuality() == null && old != null;
+        n.setTempMinC(keep ? old.getTempMinC() : r.tempMinC());
+        n.setTempMinSource(keep ? old.getTempMinSource() : r.tempMinSource());
+        n.setTempMinQuality(keep ? old.getTempMinQuality() : r.tempMinQuality());
+        keep = r.rhMeanQuality() == null && old != null;
+        n.setRhMeanPct(keep ? old.getRhMeanPct() : r.rhMeanPct());
+        n.setRhMeanSource(keep ? old.getRhMeanSource() : r.rhMeanSource());
+        n.setRhMeanQuality(keep ? old.getRhMeanQuality() : r.rhMeanQuality());
+        keep = r.et0ForecastQuality() == null && old != null;
+        n.setEt0ForecastMm(keep ? old.getEt0ForecastMm() : r.et0ForecastMm());
+        n.setEt0ForecastSource(keep ? old.getEt0ForecastSource() : r.et0ForecastSource());
+        n.setEt0ForecastQuality(keep ? old.getEt0ForecastQuality() : r.et0ForecastQuality());
+        if (n.getTempMinC() != null && n.getTempMaxC() != null && n.getTempMinC().compareTo(n.getTempMaxC()) > 0)
+            throw new IllegalArgumentException(r.tempMinQuality() == null
+                    ? "temp_max is below the temp_min already stored for this day (" + n.getTempMinC()
+                            + "); correct or clear temp_min too"
+                    : "temp_min must not be above temp_max");
         n.setRecordedBy(userId);
         readings.insert(n);
         lateData(zone, r.readingDate());
@@ -83,12 +111,16 @@ public class InputService {
             if (p == null || !p.getZoneId().equals(zone.getId()))
                 throw new IllegalArgumentException("plan does not belong to this zone");
         }
+        ZoneId tz = ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone());
+        if (r.startedAt() != null && !r.eventDate().equals(r.startedAt().atZoneSameInstant(tz).toLocalDate()))
+            throw new IllegalArgumentException("startedAt must fall on eventDate in the farm's time zone");
         IrrigationEvent e = new IrrigationEvent();
         e.setFarmId(zone.getFarmId());
         e.setZoneId(zone.getId());
         e.setIrrigationLineId(r.irrigationLineId());
         e.setPlanId(r.planId());
         e.setEventDate(r.eventDate());
+        e.setStartedAt(r.startedAt());
         e.setDurationMin(r.durationMin());
         e.setVolumeL(r.volumeL());
         e.setSource(r.source());
@@ -97,6 +129,10 @@ public class InputService {
         e.setRecordedBy(userId);
         events.insert(e);
         lateData(zone, r.eventDate());
+        Instant end = r.startedAt() == null ? null : LineDayResolver.end(e);
+        if (end != null && end.isAfter(r.eventDate().plusDays(1).atStartOfDay(tz).toInstant()))
+            lateData(zone, r.eventDate().plusDays(1)); // the zone meter of the next day saw the part after midnight
+        if (r.durationMin().signum() > 0) lineRecalc.eventSaved(zone.getFarmId(), tz, r.irrigationLineId(), r.eventDate(), end);
         return e.getId();
     }
 
@@ -107,18 +143,36 @@ public class InputService {
             if (line == null || !line.getFarmId().equals(zone.getFarmId()))
                 throw new IllegalArgumentException("irrigation line does not belong to the zone's farm");
         }
+        if ((r.startTime() == null) != (r.durationMin() == null))
+            throw new IllegalArgumentException("startTime and durationMin must be given together");
+        if (r.startTime() != null && r.irrigationLineId() == null)
+            throw new IllegalArgumentException("a plan with a start time needs an irrigation line");
         IrrigationPlan p = new IrrigationPlan();
         p.setFarmId(zone.getFarmId());
         p.setZoneId(zone.getId());
         p.setIrrigationLineId(r.irrigationLineId());
         p.setPlanDate(r.planDate());
         p.setPlannedDepthMm(r.plannedDepthMm());
+        p.setStartTime(r.startTime());
+        p.setDurationMin(r.durationMin());
         p.setStatus("planned");
         p.setNote(r.note());
         p.setCreatedBy(userId);
         plans.insert(p);
         lateData(zone, r.planDate());
+        if (r.plannedDepthMm().signum() > 0) checkCapacity(zone.getFarmId(), r);
         return p.getId();
+    }
+
+    /** The farm's planned day changed, and the next one when the plan runs past midnight. A past day is not checked. */
+    private void checkCapacity(UUID farmId, IrrigationPlanRequest r) {
+        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(farmId).getTimezone())));
+        boolean overnight = r.startTime() != null
+                && r.startTime().toSecondOfDay() / 60.0 + r.durationMin().doubleValue() > 1440;
+        for (LocalDate d = r.planDate(); !d.isAfter(overnight ? r.planDate().plusDays(1) : r.planDate()); d = d.plusDays(1)) {
+            if (!d.isBefore(today))
+                jobQueue.enqueue(new JobRequest(farmId, "hydraulics.capacity", "farm", farmId, d, d, "late_data"));
+        }
     }
 
     @Transactional
@@ -143,6 +197,15 @@ public class InputService {
                 .ge(CalculationRun::getCalcDate, date)) > 0;
         if (hasLaterRun)
             jobQueue.enqueue(new JobRequest(zone.getFarmId(), "water_balance", "zone", zone.getId(), date, date, "late_data"));
+    }
+
+    private static void optional(String name, BigDecimal value, String source, String quality) {
+        if (quality == null) {
+            if (value != null) throw new IllegalArgumentException(name + " value needs a quality");
+            return;
+        }
+        consistent(name, value, quality);
+        if (value != null && source == null) throw new IllegalArgumentException(name + " value needs a source");
     }
 
     private static void consistent(String name, BigDecimal value, String quality) {

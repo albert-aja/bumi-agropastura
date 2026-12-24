@@ -455,6 +455,26 @@ class ApiFlowTest {
     }
 
     @Test
+    void lineAttributes_areManagerOnly_farmScoped_andVersioned() throws Exception {
+        IrrigationLine line = new IrrigationLine();
+        jdbc.update("insert into irrigation_lines(id,farm_id,code,name,flow_rate_l_min) values (?,?,?,?,?)",
+                line.getId(), farm.getId(), "LX", "LX", 100);
+        String url = farmUrl(farm, "/irrigation-line-attributes");
+        String body = "{\"irrigationLineId\":\"" + line.getId() + "\",\"effectiveFrom\":\"2027-01-01\",\"method\":\"drip\",\"wettedFraction\":0.3}";
+        mvc.perform(post(url).with(as(supervisor)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(url).with(as(owner)).contentType(MediaType.APPLICATION_JSON).content(body.replace("0.3", "1.5")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(url).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace(line.getId().toString(), UUID.randomUUID().toString()))).andExpect(status().isForbidden());
+        mvc.perform(post(url).with(as(owner)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+        mvc.perform(get(farmUrl(farm, "/irrigation-lines/" + line.getId() + "/attributes")).with(as(operator)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].wettedFraction").value(0.3))
+                .andExpect(jsonPath("$[0].waterEcDsM").doesNotExist());
+    }
+
+    @Test
     void farmLocation_validatesRanges() throws Exception {
         mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"latitude\":95,\"longitude\":110}")).andExpect(status().isBadRequest());
@@ -500,5 +520,46 @@ class ApiFlowTest {
         assertTrue(e.getMessage().contains("water_balance@99"), e.getMessage());
         assertEquals(0, jdbc.queryForObject("select count(*) from calculation_runs where zone_id = ?",
                 Integer.class, zone.getId()));
+    }
+
+    @Test
+    void soilTests_checkTheRoleAndTheFarm() throws Exception {
+        String body = """
+                {"zoneId":"%s","sampleDate":"2026-03-01","ecEDsM":2.5,"source":"manual","quality":"measured"}""";
+        String path = "/api/v1/farms/" + farm.getId();
+        mvc.perform(post(path + "/soil-tests").with(jwt().jwt(j -> j.subject(supervisor.toString())))
+                .contentType(MediaType.APPLICATION_JSON).content(body.formatted(zone.getId()))).andExpect(status().isCreated());
+        mvc.perform(get(path + "/zones/" + zone.getId() + "/soil-tests").with(jwt().jwt(j -> j.subject(operator.toString()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].ecEDsM").value(2.5));
+        for (UUID user : List.of(operator, stranger, otherSupervisor)) {
+            mvc.perform(post(path + "/soil-tests").with(jwt().jwt(j -> j.subject(user.toString())))
+                    .contentType(MediaType.APPLICATION_JSON).content(body.formatted(zone.getId()))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get(path + "/zones/" + zone.getId() + "/soil-tests").with(jwt().jwt(j -> j.subject(stranger.toString()))))
+                .andExpect(status().isForbidden());
+        // another farm's zone, through the caller's own farm
+        mvc.perform(post(path + "/soil-tests").with(jwt().jwt(j -> j.subject(supervisor.toString())))
+                .contentType(MediaType.APPLICATION_JSON).content(body.formatted(zone2.getId()))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void powerSupplies_checkTheRoleAndTheFarm() throws Exception {
+        String own = "/api/v1/farms/" + farm.getId() + "/power-supplies";
+        String supply = """
+                {"code":"GEN","name":"Generator","effectiveFrom":"2026-03-01","maxPowerW":10000}""";
+        String limit = """
+                {"effectiveFrom":"2026-03-02","maxPowerW":9000}""";
+        for (UUID user : List.of(operator, supervisor, stranger)) {
+            mvc.perform(post(own).with(jwt().jwt(j -> j.subject(user.toString())))
+                    .contentType(MediaType.APPLICATION_JSON).content(supply)).andExpect(status().isForbidden());
+        }
+        mvc.perform(get(own).with(jwt().jwt(j -> j.subject(stranger.toString())))).andExpect(status().isForbidden());
+        mvc.perform(get(own).with(jwt().jwt(j -> j.subject(operator.toString())))).andExpect(status().isOk());
+        for (String path : List.of("/limits", "/loads")) {
+            mvc.perform(post(own + "/" + UUID.randomUUID() + path).with(jwt().jwt(j -> j.subject(supervisor.toString())))
+                    .contentType(MediaType.APPLICATION_JSON).content(path.equals("/limits") ? limit : """
+                            {"pumpId":"%s","effectiveFrom":"2026-03-02","ratedPowerW":100}""".formatted(UUID.randomUUID())))
+                    .andExpect(status().isForbidden());
+        }
     }
 }

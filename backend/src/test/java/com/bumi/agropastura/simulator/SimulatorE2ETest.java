@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -48,6 +49,7 @@ class SimulatorE2ETest {
 
     static final ZoneId JKT = ZoneId.of("Asia/Jakarta");
     static final UUID ZONE = UUID.fromString("e0000000-0000-0000-0000-000000000001");      // Z-CORN-01
+    static final UUID FARM = UUID.fromString("c0000000-0000-0000-0000-000000000001");
     static final UUID LINE = UUID.fromString("f3000000-0000-0000-0000-00000000000a");      // L-A
 
     @DynamicPropertySource
@@ -134,6 +136,41 @@ class SimulatorE2ETest {
         // still inside the clog window on 03-04
         assertEquals(100 * (1 - m),
                 d(feature(LINE, "flow_l_min", "hour", local("2026-03-04T06:00")).get("mean_value")), 100 * (1 - m) * 0.03);
+    }
+
+    @Autowired com.bumi.agropastura.service.InputService inputs;
+    @Autowired com.bumi.agropastura.service.HydraulicsLineService hydraulics;
+    @Autowired com.bumi.agropastura.platform.LineAttributeService lineAttributes;
+    @Autowired com.bumi.agropastura.mapper.ZoneMapper zones;
+
+    /** Logs the scenario's morning irrigation of the day and runs hydraulics.line. @return codes of the line's live alerts */
+    private List<String> lineAlertsAfter(LocalDate day) {
+        inputs.saveEvent(zones.selectById(ZONE), new com.bumi.agropastura.dto.ApiDtos.IrrigationEventRequest(ZONE, LINE, null,
+                day, new BigDecimal("60"), null, "manual", "measured", day.atTime(6, 0).atZone(JKT).toOffsetDateTime()), null);
+        hydraulics.run("hydraulics.line", FARM, LINE, day, "e2e-" + UUID.randomUUID(), null);
+        return jdbc.queryForList("select a.code from anomaly_alerts a join calculation_runs r on r.id = a.opened_by_run_id "
+                + "where r.module = 'hydraulics.line' and r.subject_id = ? and a.status = 'OPEN'", String.class, LINE);
+    }
+
+    private void simulate(String scenario) {
+        lineAttributes.add(FARM, new com.bumi.agropastura.dto.ApiDtos.LineAttributeRequest(LINE, LocalDate.of(2026, 3, 1),
+                "drip", null, null, null, new BigDecimal("250")), null);
+        ScenarioSpec spec = days(ScenarioLoader.load("sim/scenarios/" + scenario + ".yaml"), 4);
+        SimulatorMain.run(spec, sink, SimulatorMain.Mode.FAST);
+    }
+
+    @Test
+    void e2e_cloggedLine_raisesTheClogAlert_onlyOnTheCloggedDay() {
+        simulate("clogged_line");
+        assertEquals(List.of(), lineAlertsAfter(LocalDate.of(2026, 3, 2)));
+        assertEquals(List.of("CLOGGED_LINE"), lineAlertsAfter(LocalDate.of(2026, 3, 3)));
+    }
+
+    @Test
+    void e2e_pipeBurst_raisesTheBurstAlert_onlyOnTheBurstDay() {
+        simulate("pipe_burst");
+        assertEquals(List.of(), lineAlertsAfter(LocalDate.of(2026, 3, 3)));
+        assertEquals(List.of("PIPE_BURST_LEAK"), lineAlertsAfter(LocalDate.of(2026, 3, 4)));
     }
 
     @Test

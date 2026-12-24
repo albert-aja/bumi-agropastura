@@ -34,6 +34,17 @@ public class FieldReading extends BaseEntity {
     private BigDecimal soilMoistureMm;
     private String soilMoistureSource;
     private String soilMoistureQuality;
+    // optional water_balance@2 inputs; quality null = never reported
+    private BigDecimal tempMinC;
+    private String tempMinSource;
+    private String tempMinQuality;
+    private BigDecimal rhMeanPct;
+    private String rhMeanSource;
+    private String rhMeanQuality;
+    /** Forecast ET0 of the day after readingDate. */
+    private BigDecimal et0ForecastMm;
+    private String et0ForecastSource;
+    private String et0ForecastQuality;
     private UUID recordedBy;
     private OffsetDateTime createdAt;
 }

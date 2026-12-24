@@ -398,7 +398,7 @@ class TelemetryAnalyticsServiceTest {
         assertTrue(queue.enqueue(new JobRequest(farm.getId(), "telemetry.residual", "zone", zoneA.getId(), D2, D2, "dependency")));
 
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        JobWorker worker = new JobWorker(jobs, zones, runService, at(NOW), cascade, clock, txm, false,
+        JobWorker worker = new JobWorker(jobs, zones, runService, List.of(at(NOW)), cascade, clock, txm, false,
                 Duration.ofMinutes(15));
         assertEquals(3, worker.runOnce(10));
 

@@ -180,7 +180,7 @@ product profile versions.
 | `telemetry.health@1` | stale if no value for `stale_after_min` (device-type profile); battery runway days = `(V_now - V_min) / discharge_rate`, linear fit over N days | `TELEMETRY_STALE`, `BATTERY_SERVICE_DUE` |
 | `telemetry.dewpoint@1` | Magnus: `γ = ln(RH/100) + bT/(c + T)`, `T_d = cγ / (b - γ)`, b = 17.62, c = 243.12 °C | `CONDENSATION_RISK` |
 | `telemetry.residual@1` | `|M_measured - M_predicted|` over a window; separates persistent bias from noise | `SENSOR_BIAS_SUSPECT` |
-| `hydraulics.line@1` | line subject. Expected flow = line flow if one zone runs, else Σ of shares running in the window. `Q_ratio = Q_actual / Q_expected` with pressure: low flow + high pressure -> clog; high flow + low pressure -> burst | `CLOGGED_LINE`, `PIPE_BURST_LEAK` |
+| `hydraulics.line@1` | line subject. Expected flow = line flow if one zone runs, else Σ of shares running in the window. `Q_ratio = Q_actual / Q_expected` with pressure: low flow + high pressure -> clog; high flow + low pressure -> burst. A flow outside the band whose pressure is unknown or matches neither pattern raises `SUSPECT_CLOG_OR_LEAK` (WARNING) on the line, so it is never silent | `CLOGGED_LINE`, `PIPE_BURST_LEAK`, `SUSPECT_CLOG_OR_LEAK` |
 | `hydraulics.capacity@1` | per time window: `Σ Q_i <= Q_pump_max` per pump, `Σ P_i <= P_power_max` per supply; plans carry start time and duration | `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan without start time) |
 | `circular.compost@1` | manure kg × nutrient content -> `N_organic_applied` for the zone's NPK organic pool | — |
 | `costing.batch@1` | `unit_cost = Σ costs / output_kg`; `margin = revenue - Σ costs` from finance postings | `NEGATIVE_MARGIN` |

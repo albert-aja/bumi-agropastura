@@ -80,13 +80,19 @@ public class CalculationContext {
     /** Trace v2: one output with unit. Rejects NaN/Infinity anywhere (missing stays missing). */
     public void step(String step, String formula, Map<String, TraceValue> inputs, List<String> flagsApplied,
                      double outputValue, String unit) {
+        step(step, formula, inputs, flagsApplied, outputValue, unit, null);
+    }
+
+    /** As above, with a note (e.g. which variant of a formula was used). */
+    public void step(String step, String formula, Map<String, TraceValue> inputs, List<String> flagsApplied,
+                     double outputValue, String unit, String note) {
         if (!Double.isFinite(outputValue)) throw new IllegalStateException("non-finite output in step " + step);
         for (TraceValue tv : inputs == null ? List.<TraceValue>of() : inputs.values()) {
             if (tv != null && tv.value() != null && !Double.isFinite(tv.value())) {
                 throw new IllegalStateException("non-finite input in step " + step);
             }
         }
-        traceV2.add(new TraceStep(traceV2.size() + 1, step, formula, inputs, flagsApplied, outputValue, unit, null));
+        traceV2.add(new TraceStep(traceV2.size() + 1, step, formula, inputs, flagsApplied, outputValue, unit, note));
     }
 
     /** Skipped-step entry for v2 modules. */

@@ -10,6 +10,7 @@ import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.mapper.ZoneAttributeVersionMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -23,8 +24,10 @@ public class ZoneAttributeService {
 
     private final ZoneAttributeVersionMapper versions;
     private final FarmMapper farms;
+    private final WaterRecalcService recalc;
 
     /** Append-only; a second version for the same (zone, effective_from) raises DuplicateKeyException (409). */
+    @Transactional
     public UUID add(Zone zone, ZoneAttributeRequest r, UUID userId) {
         ZoneAttributeVersion v = new ZoneAttributeVersion();
         v.setFarmId(zone.getFarmId());
@@ -35,6 +38,7 @@ public class ZoneAttributeService {
         v.setNotes(r.notes());
         v.setCreatedBy(userId);
         versions.insert(v);
+        recalc.enqueueFrom(zone.getFarmId(), zone.getId(), r.effectiveFrom());
         return v.getId();
     }
 

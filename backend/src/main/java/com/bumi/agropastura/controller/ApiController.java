@@ -4,6 +4,7 @@ import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.entity.WaterBalanceSnapshot;
+import com.bumi.agropastura.platform.LineAttributeService;
 import com.bumi.agropastura.platform.ZoneAttributeService;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
@@ -40,6 +41,9 @@ public class ApiController {
     private final RunService runs;
     private final AlertService alertService;
     private final ZoneAttributeService zoneAttributes;
+    private final LineAttributeService lineAttributes;
+    private final SoilTestService soilTests;
+    private final PowerSupplyService powerSupplies;
     private final ModuleConfigService moduleConfigs;
     private final IdempotencyService idempotency;
 
@@ -214,6 +218,66 @@ public class ApiController {
     public List<ZoneAttributeDto> zoneAttributeVersions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
         guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
         return zoneAttributes.list(zoneId);
+    }
+
+    @PostMapping("/farms/{farmId}/irrigation-line-attributes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addLineAttribute(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody LineAttributeRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return new IdDto(lineAttributes.add(farmId, r, user));
+    }
+
+    @GetMapping("/farms/{farmId}/irrigation-lines/{lineId}/attributes")
+    public List<LineAttributeDto> lineAttributeVersions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID lineId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return lineAttributes.list(farmId, lineId);
+    }
+
+    @PostMapping("/farms/{farmId}/soil-tests")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addSoilTest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody SoilTestRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        return new IdDto(soilTests.add(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR), r, user));
+    }
+
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/soil-tests")
+    public List<SoilTestDto> soilTests(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
+        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        return soilTests.list(zoneId);
+    }
+
+    /** Records for the capacity check: supplies, their limit and the rated power of what hangs on them. No control. */
+    @GetMapping("/farms/{farmId}/power-supplies")
+    public List<PowerSupplyDto> powerSupplies(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return powerSupplies.list(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/power-supplies")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addPowerSupply(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody PowerSupplyRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return new IdDto(powerSupplies.create(farmId, r, user));
+    }
+
+    @PostMapping("/farms/{farmId}/power-supplies/{supplyId}/limits")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addPowerLimit(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID supplyId,
+                               @Valid @RequestBody PowerLimitRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return new IdDto(powerSupplies.addLimit(farmId, supplyId, r, user));
+    }
+
+    @PostMapping("/farms/{farmId}/power-supplies/{supplyId}/loads")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addPowerLoad(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID supplyId,
+                              @Valid @RequestBody PowerLoadRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return new IdDto(powerSupplies.addLoad(farmId, supplyId, r, user));
     }
 
     @PostMapping("/farms/{farmId}/location")

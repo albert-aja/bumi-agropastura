@@ -5,11 +5,13 @@ import com.bumi.agropastura.dto.ApiDtos.RunResultDto;
 import com.bumi.agropastura.dto.ApiDtos.SnapshotDto;
 import com.bumi.agropastura.engine.CalculationContext;
 import com.bumi.agropastura.engine.CalculationEngine;
+import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.TraceEntry;
 import com.bumi.agropastura.engine.alert.AlertLifecycle;
 import com.bumi.agropastura.engine.alert.AlertLifecycle.*;
 import com.bumi.agropastura.engine.modules.water.WaterBalanceInput;
 import com.bumi.agropastura.engine.modules.water.WaterBalanceModule;
+import com.bumi.agropastura.engine.modules.water.WaterBalanceV2Module;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.gis.mapper.SpatialQueryDao;
 import com.bumi.agropastura.mapper.*;
@@ -37,6 +39,7 @@ import java.util.*;
 public class RunService {
 
     static final String MODULE = "water_balance";
+    static final String CUTOVER_REASON = "replaced at v2 cutover";
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
 
     private final ZoneMapper zones;
@@ -58,6 +61,8 @@ public class RunService {
     private final AlertPlanApplier alertApplier;
     private final LockMapper locks;
     private final SpatialQueryDao spatialDao;
+    private final WaterBalanceV2Resolver v2Resolver;
+    private final HydraulicsLineService hydraulics;
     private final CalculationEngine engine;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
@@ -114,9 +119,10 @@ public class RunService {
         List<RunInputRef> refList = new ArrayList<>();
         refList.add(ref(run, "calc_config_version", cfg.getId(), Map.of("version", cfg.getVersion())));
 
-        WaterBalanceInput in;
+        Calculated calc;
         try {
-            in = resolve(zone, date, cfg, run, refList);
+            ZoneDay day = resolveDay(zone, date, run, refList);
+            calc = cfg.getModuleVersion() == 2 ? calculateV2(day, cfg, run, refList) : calculateV1(day, cfg);
         } catch (RunFailure f) {
             run.setStatus("failed");
             run.setErrorDetail(f.getMessage());
@@ -126,10 +132,7 @@ public class RunService {
                     openAlerts(zone.getId()));
         }
 
-        WaterBalanceModule module = new WaterBalanceModule(in);
-        CalculationContext ctx = engine.run(module, module.newContext());
-        WaterBalanceModule.Result res = module.resultOf(ctx);
-
+        WaterBalanceModule.Result res = calc.result();
         run.setStatus(res.accepted() ? "completed" : "incomplete");
         runs.insert(run);
         refList.forEach(refs::insert);
@@ -146,16 +149,22 @@ public class RunService {
         snap.setPlannedIrrigationMm(bd(res.plannedIrrigationMm()));
         snap.setActualIrrigationMm(bd(res.actualIrrigationMm()));
         snap.setEffectiveIrrigationMm(bd(res.effectiveIrrigationMm()));
-        snap.setInputs(json.convertValue(in, MAP));
+        snap.setModuleVersion(cfg.getModuleVersion());
+        snap.setSurfaceDepletionCloseMm(bd(calc.surfaceDepletionCloseMm()));
+        snap.setSurfaceWettedFraction(bd(calc.surfaceWettedFraction()));
+        snap.setInputs(calc.inputs());
         snap.setOutputs(res.outputs());
         snap.setCompleteness(res.completeness());
         snap.setActiveFlagsJson(res.flags());
-        snap.setCalculationTraceJson(ctx.trace().stream().map(t -> traceMap(t)).toList());
+        snap.setCalculationTraceJson(calc.trace());
         snapshots.insert(snap); // DB trigger decides is_latest_accepted
 
         alertApplier.apply(zone.getFarmId(), zone.getId(), date, run.getId(),
-                AlertLifecycle.plan(liveAlerts(zone.getId()), ctx.alerts(), res.accepted()),
+                planAlerts(zone.getId(), date, cfg.getModuleVersion(), calc, res.accepted()),
                 code -> zone.getId() + ":" + code);
+        // the zone meter judged a line hydraulics.line could not: only one of the two keeps a suspicion
+        if (res.accepted() && calc.soleLine() != null && !calc.undecidedCodes().contains(WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK))
+            hydraulics.closeLineSuspicion(zone.getFarmId(), calc.soleLine(), date, run.getId());
 
         return new RunResultDto(run.getId(), run.getStatus(), false, null, run.getSupersedesRunId(),
                 toDto(snapshots.selectById(snap.getId())), openAlerts(zone.getId()));
@@ -163,9 +172,44 @@ public class RunService {
 
     // ------------------------------------------------------------------ input resolution
 
-    @SuppressWarnings("unchecked")
-    private WaterBalanceInput resolve(Zone zone, LocalDate date, CalcConfigVersion cfg, CalculationRun run,
-                                      List<RunInputRef> refList) {
+    /** What one version calculated, in the shape the snapshot stores. */
+    private record Calculated(WaterBalanceModule.Result result, Double surfaceDepletionCloseMm,
+                              Double surfaceWettedFraction, Map<String, Object> inputs, List<Map<String, Object>> trace, List<AlertDraft> alerts,
+                              Set<String> undecidedCodes, Set<UUID> checkedLines, UUID soleLine) {}
+
+    /** Inputs both versions read: profiles, batch stage, reading, plans, events and the opening state. */
+    record ZoneDay(Zone zone, LocalDate date, SoilProfileVersion soil, CropProfileVersion crop, String stage, double kc,
+                   boolean cutoff, Double heatThresholdC, FieldReading reading, Double plannedMm,
+                   List<IrrigationEvent> events, Double openingMm, String openingBasis, Integer openingGapDays,
+                   WaterBalanceSnapshot previous) {}
+
+    private Calculated calculateV1(ZoneDay day, CalcConfigVersion cfg) {
+        WaterBalanceInput in = v1Input(day, cfg);
+        WaterBalanceModule module = new WaterBalanceModule(in);
+        CalculationContext ctx = engine.run(module, module.newContext());
+        return new Calculated(module.resultOf(ctx), null, null, json.convertValue(in, MAP),
+                ctx.trace().stream().map(this::traceMap).toList(), ctx.alerts(), Set.of(), Set.of(), null);
+    }
+
+    private Calculated calculateV2(ZoneDay day, CalcConfigVersion cfg, CalculationRun run, List<RunInputRef> refList) {
+        WaterBalanceV2Resolver.Resolved resolved = v2Resolver.resolve(day, cfg.getConfig(),
+                (type, id, detail) -> refList.add(ref(run, type, id, detail)));
+        WaterBalanceV2Module module;
+        try {
+            module = new WaterBalanceV2Module(resolved.input());
+        } catch (IllegalArgumentException invalid) {
+            throw new RunFailure("invalid water balance parameters: " + invalid.getMessage());
+        }
+        CalculationContext ctx = engine.run(module, module.newContext());
+        Map<String, Object> inputs = json.convertValue(resolved.input(), MAP);
+        inputs.put("provenance", resolved.provenance());
+        return new Calculated(module.resultOf(ctx), module.surfaceDepletionCloseMm(ctx),
+                module.surfaceWettedFraction(ctx), inputs,
+                ctx.traceV2().stream().map(t -> json.convertValue(t, MAP)).toList(), ctx.alerts(),
+                module.undecidedCodes(ctx), resolved.checkedLines(), resolved.soleLine());
+    }
+
+    private ZoneDay resolveDay(Zone zone, LocalDate date, CalculationRun run, List<RunInputRef> refList) {
         SoilProfileVersion soil = soilVersions.selectById(zone.getSoilProfileVersionId());
         refList.add(ref(run, "soil_profile_version", soil.getId(), Map.of("version", soil.getVersion())));
         spatialDao.findZoneVersionIdForDate(zone.getFarmId(), zone.getId(), date)
@@ -187,10 +231,6 @@ public class RunService {
         boolean cutoff = Boolean.TRUE.equals(stage.get("irrigation_cutoff"));
         Double heat = crop.getParams().get("heat_threshold_c") instanceof Number n ? n.doubleValue() : null;
 
-        Map<String, Object> c = cfg.getConfig();
-        Set<String> required = new HashSet<>();
-        if (c.get("required_inputs") instanceof List<?> l) l.forEach(o -> required.add(String.valueOf(o)));
-
         FieldReading rd = readings.selectOne(new LambdaQueryWrapper<FieldReading>()
                 .eq(FieldReading::getZoneId, zone.getId()).eq(FieldReading::getReadingDate, date)
                 .eq(FieldReading::getIsCurrent, true));
@@ -207,30 +247,10 @@ public class RunService {
             planRows.forEach(p -> refList.add(ref(run, "irrigation_plan", p.getId(), Map.of())));
         }
 
-        // actual irrigation (logged events). metered volume wins; otherwise line flow * minutes * zone share.
         List<IrrigationEvent> ev = events.selectList(new LambdaQueryWrapper<IrrigationEvent>()
                 .eq(IrrigationEvent::getZoneId, zone.getId()).eq(IrrigationEvent::getEventDate, date)
                 .eq(IrrigationEvent::getIsVoided, false));
-        Double actualMm = null;
-        if (!ev.isEmpty()) {
-            double litres = 0;
-            for (IrrigationEvent e : ev) {
-                if (e.getVolumeL() != null) {
-                    litres += e.getVolumeL().doubleValue();
-                } else {
-                    IrrigationLine line = lines.selectById(e.getIrrigationLineId());
-                    ZoneIrrigationLine zl = zoneLines.selectOne(new LambdaQueryWrapper<ZoneIrrigationLine>()
-                            .eq(ZoneIrrigationLine::getZoneId, zone.getId())
-                            .eq(ZoneIrrigationLine::getIrrigationLineId, e.getIrrigationLineId()));
-                    if (zl == null) throw new RunFailure("irrigation event " + e.getId()
-                            + " uses a line that is not linked to the zone and has no metered volume");
-                    litres += line.getFlowRateLMin().doubleValue() * e.getDurationMin().doubleValue()
-                            * zl.getAllocationFraction().doubleValue();
-                }
-                refList.add(ref(run, "irrigation_event", e.getId(), Map.of()));
-            }
-            actualMm = litres / zone.getAreaM2().doubleValue(); // L/m2 = mm
-        }
+        ev.forEach(e -> refList.add(ref(run, "irrigation_event", e.getId(), Map.of())));
 
         // opening storage: later of (latest accepted snapshot + 1 day) and latest baseline
         WaterBalanceSnapshot prev = snapshots.selectOne(new LambdaQueryWrapper<WaterBalanceSnapshot>()
@@ -251,22 +271,55 @@ public class RunService {
             refList.add(ref(run, "storage_baseline", base.getId(), Map.of("asOfDate", base.getAsOfDate().toString())));
         } else if (prev != null) {
             opening = prev.getClosingMm().doubleValue();
-            basis = "previous_snapshot";
+            basis = "previous_snapshot"; // v2 names a version-1 snapshot v1_snapshot
             effective = prevEff;
             refList.add(ref(run, "prior_snapshot", prev.getId(), Map.of("snapshotDate", prev.getSnapshotDate().toString())));
         }
         Integer gap = effective == null ? null : (int) ChronoUnit.DAYS.between(effective, date);
 
+        return new ZoneDay(zone, date, soil, crop, batch.getStage(), kc.doubleValue(), cutoff, heat, rd, plannedMm, ev,
+                opening, basis, gap, prev);
+    }
+
+    private WaterBalanceInput v1Input(ZoneDay day, CalcConfigVersion cfg) {
+        Zone zone = day.zone();
+        SoilProfileVersion soil = day.soil();
+        FieldReading rd = day.reading();
+        Map<String, Object> c = cfg.getConfig();
+        Set<String> required = new HashSet<>();
+        if (c.get("required_inputs") instanceof List<?> l) l.forEach(o -> required.add(String.valueOf(o)));
+
+        // actual irrigation (logged events). metered volume wins; otherwise line flow * minutes * zone share.
+        Double actualMm = null;
+        if (!day.events().isEmpty()) {
+            double litres = 0;
+            for (IrrigationEvent e : day.events()) {
+                if (e.getVolumeL() != null) {
+                    litres += e.getVolumeL().doubleValue();
+                } else {
+                    IrrigationLine line = lines.selectById(e.getIrrigationLineId());
+                    ZoneIrrigationLine zl = zoneLines.selectOne(new LambdaQueryWrapper<ZoneIrrigationLine>()
+                            .eq(ZoneIrrigationLine::getZoneId, zone.getId())
+                            .eq(ZoneIrrigationLine::getIrrigationLineId, e.getIrrigationLineId()));
+                    if (zl == null) throw new RunFailure("irrigation event " + e.getId()
+                            + " uses a line that is not linked to the zone and has no metered volume");
+                    litres += line.getFlowRateLMin().doubleValue() * e.getDurationMin().doubleValue()
+                            * zl.getAllocationFraction().doubleValue();
+                }
+            }
+            actualMm = litres / zone.getAreaM2().doubleValue(); // L/m2 = mm
+        }
+
         return WaterBalanceInput.builder()
-                .calcDate(date).stage(batch.getStage()).kc(kc.doubleValue()).irrigationCutoff(cutoff)
-                .heatThresholdC(heat).areaM2(zone.getAreaM2().doubleValue())
+                .calcDate(day.date()).stage(day.stage()).kc(day.kc()).irrigationCutoff(day.cutoff())
+                .heatThresholdC(day.heatThresholdC()).areaM2(zone.getAreaM2().doubleValue())
                 .rainfallMm(d(rd == null ? null : rd.getRainfallMm())).rainfallQuality(rd == null ? "missing" : rd.getRainfallQuality())
                 .et0Mm(d(rd == null ? null : rd.getEt0Mm())).et0Quality(rd == null ? "missing" : rd.getEt0Quality())
                 .tempMaxC(d(rd == null ? null : rd.getTempMaxC())).tempMaxQuality(rd == null ? "missing" : rd.getTempMaxQuality())
                 .soilMoistureMm(d(rd == null ? null : rd.getSoilMoistureMm()))
                 .soilMoistureQuality(rd == null ? null : rd.getSoilMoistureQuality())
-                .plannedIrrigationMm(plannedMm).actualIrrigationMm(actualMm)
-                .openingMm(opening).openingBasis(basis).openingGapDays(gap)
+                .plannedIrrigationMm(day.plannedMm()).actualIrrigationMm(actualMm)
+                .openingMm(day.openingMm()).openingBasis(day.openingBasis()).openingGapDays(day.openingGapDays())
                 .fieldCapacityMm(soil.getFieldCapacityMm().doubleValue()).wiltingPointMm(soil.getWiltingPointMm().doubleValue())
                 .maxDailyDrainageMm(soil.getMaxDailyDrainageRateMm().doubleValue())
                 .readilyAvailableFraction(soil.getReadilyAvailableFraction().doubleValue())
@@ -280,7 +333,7 @@ public class RunService {
     }
 
     /** Config keys are mandatory: a missing one is a configuration error, not a silent default. */
-    private static double num(Map<String, Object> c, String key) {
+    static double num(Map<String, Object> c, String key) {
         if (c.get(key) instanceof Number n) return n.doubleValue();
         throw new IllegalStateException("calc_config_versions.config is missing numeric key '" + key + "'");
     }
@@ -288,20 +341,62 @@ public class RunService {
     // ------------------------------------------------------------------ alerts
 
     /**
+     * Each version only touches codes it can evaluate; a v2 run also leaves alerts alone whose input it did not have
+     * (e.g. MOISTURE_DROP_ANOMALY on a day without a sensor value). An accepted v2 run closes live version-1-only alerts with
+     * {@link #CUTOVER_REASON}. A late re-run of a version-1 date leaves v2 alerts alone and, once the zone has
+     * accepted v2 results, raises no version-1-only alert either: nothing would describe the current state.
+     *
+     * <p>An alert last seen on a later day describes a newer state than this run: the run neither resolves nor
+     * overwrites it, nor opens a second one. (Between two version-1 days the original behaviour is kept.)
+     */
+    private List<Action> planAlerts(UUID zoneId, LocalDate date, int moduleVersion, Calculated calc, boolean accepted) {
+        Set<String> newer = new HashSet<>();
+        List<LiveAlert> live = new ArrayList<>();
+        for (AnomalyAlert a : liveAlerts(zoneId)) {
+            boolean seenLater = a.getLastSeenDate().isAfter(date)
+                    && configResolver.resolve(MODULE, a.getLastSeenDate()).getModuleVersion() == 2;
+            if (seenLater) newer.add(a.getCode());
+            else live.add(new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus()));
+        }
+        // a later day's hydraulics.line alert on the same line describes the newer state
+        if (hydraulics.newerLineAlert(calc.checkedLines(), date)) newer.add(WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK);
+        List<AlertDraft> fired = calc.alerts().stream().filter(d -> !newer.contains(d.code())).toList();
+        if (moduleVersion == 1) {
+            boolean cutOver = snapshots.selectCount(new LambdaQueryWrapper<WaterBalanceSnapshot>()
+                    .eq(WaterBalanceSnapshot::getZoneId, zoneId).eq(WaterBalanceSnapshot::getModuleVersion, 2)
+                    .eq(WaterBalanceSnapshot::getIsLatestAccepted, true)) > 0;
+            return AlertLifecycle.plan(
+                    live.stream().filter(a -> !WaterBalanceV2Module.V2_ONLY_CODES.contains(a.code())).toList(),
+                    fired.stream().filter(d -> !cutOver || !WaterBalanceV2Module.V1_ONLY_CODES.contains(d.code())).toList(),
+                    accepted);
+        }
+        List<Action> actions = new ArrayList<>();
+        List<LiveAlert> own = new ArrayList<>();
+        for (LiveAlert a : live) {
+            if (!WaterBalanceV2Module.V1_ONLY_CODES.contains(a.code())) {
+                if (!calc.undecidedCodes().contains(a.code())) own.add(a);
+            } else if (accepted) {
+                actions.add(new Transition(a.id(), a.status(), AlertLifecycle.RESOLVED, "system", CUTOVER_REASON));
+            }
+        }
+        actions.addAll(AlertLifecycle.plan(own, fired, accepted));
+        return actions;
+    }
+
+    /**
      * Live alerts the run's lifecycle owns: only ones raised by a water_balance run. System alerts (opened_by_run_id
      * null, e.g. RECALC_WINDOW_EXCEEDED) and alerts of other modules on the same zone (telemetry.dewpoint,
      * telemetry.residual, telemetry.health) are not conditions a water-balance run evaluates, so it must not
      * auto-resolve them.
      */
-    private List<LiveAlert> liveAlerts(UUID zoneId) {
+    private List<AnomalyAlert> liveAlerts(UUID zoneId) {
         List<AnomalyAlert> raised = live(zoneId).stream().filter(a -> a.getOpenedByRunId() != null).toList();
         if (raised.isEmpty()) return List.of();
         Set<UUID> waterRuns = new HashSet<>();
         runs.selectBatchIds(raised.stream().map(AnomalyAlert::getOpenedByRunId).distinct().toList()).forEach(r -> {
             if (MODULE.equals(r.getModule())) waterRuns.add(r.getId());
         });
-        return raised.stream().filter(a -> waterRuns.contains(a.getOpenedByRunId()))
-                .map(a -> new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus())).toList();
+        return raised.stream().filter(a -> waterRuns.contains(a.getOpenedByRunId())).toList();
     }
 
     private List<AnomalyAlert> live(UUID zoneId) {
@@ -338,7 +433,8 @@ public class RunService {
         return new SnapshotDto(s.getId(), s.getRunId(), s.getZoneId(), s.getSnapshotDate(), s.getAcceptanceStatus(),
                 Boolean.TRUE.equals(s.getIsLatestAccepted()), s.getOpeningMm(), s.getClosingMm(), s.getWaterStatus(),
                 s.getPlannedIrrigationMm(), s.getActualIrrigationMm(), s.getEffectiveIrrigationMm(),
-                s.getOutputs(), s.getCompleteness(), s.getActiveFlagsJson(), s.getCalculationTraceJson(), s.getInputs());
+                s.getOutputs(), s.getCompleteness(), s.getActiveFlagsJson(), s.getCalculationTraceJson(), s.getInputs(),
+                s.getModuleVersion() == null ? 1 : s.getModuleVersion(), s.getSurfaceDepletionCloseMm());
     }
 
     private Map<String, Object> traceMap(TraceEntry t) {
