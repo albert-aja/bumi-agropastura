@@ -172,4 +172,53 @@ void main() {
     expect(work.saved, isEmpty);
     expect(find.text('Fill this in with a valid value.'), findsOneWidget);
   });
+
+  test('naming a tagged animal makes it one head and needs no count', () {
+    for (final (action, values) in [
+      (OpsAction.birthDeath, {'groupId': 'g1', 'type': 'mortality', 'animalId': 'a1'}),
+      (OpsAction.output, {'groupId': 'g1', 'product': 'live_animal', 'animalId': 'a1'}),
+    ]) {
+      expect(invalidFields(action, values), isEmpty);
+      final body = buildRequest(action, values, id: 'e1', now: _now).body;
+      expect(body['animalId'], 'a1');
+      expect(body['head'], 1);
+    }
+    // the "not a tagged animal" choice sends no animal and still needs a count
+    final none = {'groupId': 'g1', 'type': 'mortality', 'animalId': ''};
+    expect(invalidFields(OpsAction.birthDeath, none), ['head']);
+    // a birth never names an animal
+    final birth = buildRequest(
+      OpsAction.birthDeath,
+      {'groupId': 'g1', 'type': 'birth', 'head': '2', 'animalId': 'a1'},
+      id: 'e2',
+      now: _now,
+    ).body;
+    expect(birth.containsKey('animalId'), isFalse);
+  });
+
+  test('animals already reported, gone or in another herd are not offered', () {
+    final work = FieldWorkState(
+      animals: const [
+        {'id': 'a1', 'groupId': 'g1', 'status': 'active'},
+        {'id': 'a2', 'groupId': 'g1', 'status': 'dead'},
+        {'id': 'a3', 'groupId': 'g2', 'status': 'active'},
+        {'id': 'a4', 'groupId': 'g1', 'status': 'active'},
+      ],
+      records: [
+        SyncRecord(
+          localId: 'r1',
+          tenantId: 'o',
+          farmId: 'f',
+          recordType: 'livestock_event',
+          payload: const {'group': 'g1', 'body': {'animalId': 'a4'}},
+          createdAt: _now,
+          updatedAt: _now,
+          syncStatus: 'pending',
+          idempotencyKey: 'r1',
+        ),
+      ],
+    );
+    expect(work.taggedAnimals('g1').map((a) => a['id']), ['a1']);
+  });
+
 }

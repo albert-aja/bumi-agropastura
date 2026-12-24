@@ -224,6 +224,8 @@
   "opsFieldZoneId": "Zone",
   "opsFieldLineId": "Irrigation line",
   "opsFieldGroupId": "Herd or flock",
+  "opsFieldAnimalId": "Tagged animal",
+  "opsNoTag": "Not a tagged animal",
   "opsFieldToPenId": "Destination pen",
   "opsFieldDate": "Date",
   "opsFieldRainfallMm": "Rainfall (mm)",

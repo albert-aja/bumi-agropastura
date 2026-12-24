@@ -127,9 +127,20 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           }),
         );
       case FieldKind.group:
-        return pick({
-          for (final g in work.groups) g['id']! as String: '${g['name']} (${g['headCount']})',
-        });
+        return pick(
+          {for (final g in work.groups) g['id']! as String: '${g['name']} (${g['headCount']})'},
+          onPicked: (_) => _values.remove('animalId'),
+        );
+      case FieldKind.animal:
+        final tagged = work.taggedAnimals(_values['groupId'] as String?);
+        if (tagged.isEmpty) return const SizedBox.shrink();
+        return KeyedSubtree(
+          key: ValueKey('animal:${_values['groupId']}'),
+          child: pick({
+            '': l10n.opsNoTag,
+            for (final a in tagged) a['id']! as String: a['tag']! as String,
+          }),
+        );
       case FieldKind.equipment:
         return pick({
           for (final e in work.equipment)

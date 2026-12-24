@@ -35,7 +35,7 @@ List<OpsAction> equipmentActions(String? category) => [
 ];
 
 /// zone, line, group and pen are picked from cached lists. `measure` is a tri-state number.
-enum FieldKind { zone, line, group, pen, equipment, date, choice, number, whole, measure, text }
+enum FieldKind { zone, line, group, animal, pen, equipment, date, choice, number, whole, measure, text }
 
 class OpsField {
   const OpsField(this.key, this.kind, {this.required = false, this.options = const [], this.when});
@@ -61,6 +61,10 @@ bool _isTreatment(Map<String, Object?> v) => v['type'] == 'treatment';
 bool _isDrug(Map<String, Object?> v) => v['type'] == 'treatment' || v['type'] == 'vaccination';
 bool _isRepair(Map<String, Object?> v) => v['type'] == 'repair';
 bool _isLive(Map<String, Object?> v) => v['product'] == 'live_animal';
+bool _namesAnimal(Map<String, Object?> v) => isAnswered(v['animalId']);
+bool _isDeath(Map<String, Object?> v) => v['type'] == 'mortality';
+bool _soldUnnamed(Map<String, Object?> v) => _isLive(v) && !_namesAnimal(v);
+bool _headUnnamed(Map<String, Object?> v) => !(_isDeath(v) && _namesAnimal(v));
 bool _isProduce(Map<String, Object?> v) => v['product'] == 'milk' || v['product'] == 'egg';
 
 final Map<OpsAction, List<OpsField>> opsFields = {
@@ -126,13 +130,15 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('product', FieldKind.choice, required: true, options: ['milk', 'egg', 'live_animal']),
     OpsField('quantity', FieldKind.number, required: true, when: _isProduce),
     OpsField('uom', FieldKind.choice, required: true, options: ['l', 'kg', 'piece'], when: _isProduce),
-    OpsField('head', FieldKind.whole, required: true, when: _isLive),
+    OpsField('animalId', FieldKind.animal, when: _isLive),
+    OpsField('head', FieldKind.whole, required: true, when: _soldUnnamed),
     _note,
   ],
   OpsAction.birthDeath: const [
     _group,
     OpsField('type', FieldKind.choice, required: true, options: ['birth', 'mortality']),
-    OpsField('head', FieldKind.whole, required: true),
+    OpsField('animalId', FieldKind.animal, when: _isDeath),
+    OpsField('head', FieldKind.whole, required: true, when: _headUnnamed),
     _note,
   ],
   OpsAction.movement: const [
@@ -242,6 +248,7 @@ OpsRequest buildRequest(
       path: '/animal-groups/$groupId/events',
       body: {
         ...given,
+        if (given.containsKey('animalId')) 'head': 1,
         if (action == OpsAction.weight) 'uom': 'kg',
         'id': id,
         'type': type,

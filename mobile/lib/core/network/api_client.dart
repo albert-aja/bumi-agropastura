@@ -54,6 +54,9 @@ class ApiClient implements MutationTransport, UploadTransport {
   Future<List<Map<String, Object?>>> animalGroups(String farmId) =>
       _list('/farms/$farmId/animal-groups');
 
+  Future<List<Map<String, Object?>>> animals(String farmId) =>
+      _list('/farms/$farmId/livestock/animals');
+
   Future<List<Map<String, Object?>>> equipment(String farmId) =>
       _list('/farms/$farmId/equipment');
 
