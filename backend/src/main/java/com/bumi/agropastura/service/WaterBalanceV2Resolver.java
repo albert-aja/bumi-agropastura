@@ -35,9 +35,11 @@ class WaterBalanceV2Resolver {
 
     /**
      * @param checkedLines lines with irrigation the zone meter checks, because hydraulics.line does not judge it
+     * @param coveredLines lines of the day whose irrigation was checked here or judged by hydraulics.line
      * @param soleLine     the one line whose whole flow the zone meter measured (HydraulicsLineService.Coverage), or null
      */
-    record Resolved(WaterBalanceV2Input input, Map<String, Object> provenance, Set<UUID> checkedLines, UUID soleLine) {}
+    record Resolved(WaterBalanceV2Input input, Map<String, Object> provenance, Set<UUID> checkedLines,
+                    Set<UUID> coveredLines, UUID soleLine) {}
 
     private record LinkedLine(IrrigationLine line, double share, IrrigationLineAttributeVersion attributes) {
         /** @param flowMinutes minutes of full line flow the zone got: minutes times its running share (LineDayResolver) */
@@ -125,19 +127,25 @@ class WaterBalanceV2Resolver {
         List<HydraulicsLineService.ZoneRun> ran = meterL == null ? List.of() : hydraulics.zoneRuns(zone.getId(), date, tz);
         boolean checkable = !ran.isEmpty() && ran.stream().allMatch(r -> linked.containsKey(r.event().getIrrigationLineId()));
         boolean deferred = false;
-        double byLineL = 0, restL = 0;
-        Set<UUID> checkedLines = Set.of();
+        double byLineL = 0, restL = 0, faultyL = 0;
+        Set<UUID> checkedLines = Set.of(), coveredLines = Set.of();
         UUID soleLine = null;
         if (checkable) {
             HydraulicsLineService.Coverage cover = hydraulics.coverage(zone.getId(), ran, date, tz);
             byLineL = cover.litres();
             cover.others().forEach(e -> others.put(e.getId(), e));
-            for (HydraulicsLineService.ZoneRun r : cover.open())
-                restL += linked.get(r.event().getIrrigationLineId()).litres(r.minutes());
-            checkedLines = cover.openLines();
+            // an open irrigation on a line with a diagnosed fault is not checked: a second alert would report the same fault
+            for (HydraulicsLineService.ZoneRun r : cover.open()) {
+                UUID line = r.event().getIrrigationLineId();
+                double litres = linked.get(line).litres(r.minutes());
+                if (cover.faulty().contains(line)) faultyL += litres;
+                else restL += litres;
+            }
+            checkedLines = new TreeSet<>(cover.openLines());
+            checkedLines.removeAll(cover.faulty());
+            coveredLines = cover.coveredLines();
             soleLine = cover.soleLine();
-            // an open irrigation on a line with a diagnosed fault: a second alert would report the same one
-            deferred = restL <= 0 || checkedLines.stream().anyMatch(cover.faulty()::contains);
+            deferred = restL <= 0;
             for (HydraulicsLineService.ZoneRun r : ran) if (!date.equals(r.event().getEventDate()))
                 refs.add("irrigation_event", r.event().getId(), Map.of("role", "runs_past_midnight"));
         }
@@ -207,14 +215,14 @@ class WaterBalanceV2Resolver {
                         l.line().getFlowRateLMin().doubleValue())).toList())
                 .meteredVolumeL(meterL) // only a zone meter: a typed event volume is no measurement to check against
                 .lineCoveredVolumeL(checkable ? (Double) byLineL : null)
-                .expectedVolumeL(checkable ? (Double) restL : null).deferredToLine(deferred)
+                .expectedVolumeL(checkable ? (Double) restL : null).faultyLineVolumeL(checkable ? (Double) faultyL : null).deferredToLine(deferred)
                 .irrigationEfficiency(RunService.num(c, "irrigation_application_efficiency"))
                 .planDeviationFraction(RunService.num(c, "plan_deviation_fraction"))
                 .maxOpeningGapDays((int) RunService.num(c, "max_opening_gap_days"))
                 .qLow(RunService.num(c, "q_low")).qHigh(RunService.num(c, "q_high"))
                 .dropToleranceMm(RunService.num(c, "drop_tolerance_mm"))
                 .build();
-        return new Resolved(in, Map.of("telemetryFeatureIds", List.copyOf(featureIds)), checkedLines, soleLine);
+        return new Resolved(in, Map.of("telemetryFeatureIds", List.copyOf(featureIds)), checkedLines, coveredLines, soleLine);
     }
 
     /** Minutes of full line flow of the whole event, which is booked on its own date; it may run into the next day. */

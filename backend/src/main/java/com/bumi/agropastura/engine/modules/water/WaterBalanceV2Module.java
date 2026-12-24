@@ -545,6 +545,7 @@ public class WaterBalanceV2Module implements CalculationModule {
             row.put("lineCode", l.code());
             row.put("flowLMin", r(flow));
             row.put("durationMin", r(minutes));
+            row.put("assumes", "zone_runs_alone");
             recommendations.add(row);
             c.step("duration[" + l.code() + "]", "minutes = I_rec * Area / (line_flow * eta)", inputs(
                     "I_rec", tv(r(rec), "mm"), "Area", tv(in.areaM2(), "m²"), "line_flow", tv(l.flowLMin(), "L/min"),
@@ -618,6 +619,11 @@ public class WaterBalanceV2Module implements CalculationModule {
             double byLine = in.lineCoveredVolumeL() == null ? 0 : in.lineCoveredVolumeL();
             // the whole day is compared: a small rest would only show the tolerance of the two meters
             double metered = in.meteredVolumeL(), expected = byLine + in.expectedVolumeL(), q = metered / expected;
+            if (in.faultyLineVolumeL() != null && in.faultyLineVolumeL() > 0 && q >= in.qLow()) {
+                // too little water even without the faulty line is a clog elsewhere; anything else proves nothing
+                c.skipV2("hydraulic_check", "another line of the zone has a fault: how much of the metered volume it gave is unknown");
+                return;
+            }
             c.put("q", q);
             List<String> raised = new ArrayList<>();
             if (q < in.qLow() || q > in.qHigh()) {

@@ -100,11 +100,10 @@ public class HydraulicsCapacityService implements ModuleRunner {
     }
 
     private Map<UUID, Line> lines(UUID farmId, Map<UUID, Pump> pumps) {
-        Map<UUID, Map<UUID, Double>> shares = new HashMap<>();
-        jdbc.query("select zl.irrigation_line_id, zl.zone_id, zl.allocation_fraction from zone_irrigation_lines zl "
+        Map<UUID, Set<UUID>> zones = new HashMap<>();
+        jdbc.query("select zl.irrigation_line_id, zl.zone_id from zone_irrigation_lines zl "
                 + "join irrigation_lines l on l.id = zl.irrigation_line_id where l.farm_id = ?", rs -> {
-            shares.computeIfAbsent(rs.getObject(1, UUID.class), k -> new HashMap<>())
-                    .put(rs.getObject(2, UUID.class), rs.getDouble(3));
+            zones.computeIfAbsent(rs.getObject(1, UUID.class), k -> new HashSet<>()).add(rs.getObject(2, UUID.class));
         }, farmId);
         Map<UUID, List<Pump>> feeding = new HashMap<>();
         jdbc.query("""
@@ -116,7 +115,7 @@ public class HydraulicsCapacityService implements ModuleRunner {
         Map<UUID, Line> out = new HashMap<>();
         jdbc.query("select id, code, flow_rate_l_min from irrigation_lines where farm_id = ?", rs -> {
             UUID id = rs.getObject(1, UUID.class);
-            out.put(id, new Line(rs.getString(2), rs.getDouble(3), Map.copyOf(shares.getOrDefault(id, Map.of())),
+            out.put(id, new Line(rs.getString(2), rs.getDouble(3), Set.copyOf(zones.getOrDefault(id, Set.of())),
                     List.copyOf(feeding.getOrDefault(id, List.of()))));
         }, farmId);
         return out;

@@ -98,10 +98,10 @@ class LineDayResolver {
     /** Splits each window between what the line judges (litres per event) and what stays open (flow minutes per event). */
     private record Judge(double lineFlowLMin, Double nominalPressureKpa, LineConfig cfg, Map<UUID, Double> covered,
                          Map<UUID, Double> open) {
-        void add(Window w, Map<UUID, Double> weightOf, Map<UUID, Double> flowMinutes) {
+        void add(Window w, Map<UUID, Double> flowMinutes) {
             boolean judged = w.usable() && (w.pressureKpa() != null && nominalPressureKpa != null || LineModule.fault(
                     new LineInput(lineFlowLMin, nominalPressureKpa, List.of(w), false, cfg)) != null);
-            if (judged) weightOf.forEach((event, x) -> covered.merge(event, w.actualL() * x / w.weightedMin(), Double::sum));
+            if (judged) flowMinutes.forEach((event, x) -> covered.merge(event, w.actualL() * x / w.runMin(), Double::sum));
             else flowMinutes.forEach((event, m) -> open.merge(event, m, Double::sum));
         }
     }
@@ -274,31 +274,22 @@ class LineDayResolver {
                                       LineConfig cfg, ZoneId tz, Instant now, Judge judge) {
         Instant start = span.get(0).start(), end = span.get(span.size() - 1).end();
         String label = HM.format(start.atZone(tz)) + "-" + HM.format(end.atZone(tz));
-        double minutes = minutes(start, end), weighted = 0;
-        Map<UUID, Double> weightOf = new LinkedHashMap<>(), flowMinutes = new LinkedHashMap<>();
+        double minutes = minutes(start, end);
+        Map<UUID, Double> flowMinutes = new LinkedHashMap<>();
         String problem = null;
         for (Segment s : span) {
             addFlowMinutes(s, shares, flowMinutes);
-            Map<UUID, List<Run>> byZone = s.running().stream()
-                    .collect(Collectors.groupingBy(r -> r.event().getZoneId(), LinkedHashMap::new, Collectors.toList()));
-            for (Map.Entry<UUID, List<Run>> z : byZone.entrySet()) {
-                // the whole line flow goes to a zone that runs alone, else each zone gets its share
-                Double share = byZone.size() == 1 ? (Double) 1.0 : shares.get(z.getKey());
-                if (share == null) {
-                    problem = "a zone that is not linked to the line ran together with another zone";
-                    continue;
-                }
-                weighted += share * s.minutes();
-                for (Run r : z.getValue()) weightOf.merge(r.event().getId(), share * s.minutes() / z.getValue().size(), Double::sum);
-            }
+            // the line gives its full flow whenever a linked zone runs, however many run with it
+            if (s.zones().size() > 1 && Collections.disjoint(shares.keySet(), s.zones()))
+                problem = "several zones ran together and none of them is linked to the line";
         }
         if (problem == null && end.isAfter(now)) problem = "the irrigation has not finished yet";
         if (problem == null && minutes < cfg.minWindowMin()) problem = "shorter than " + cfg.minWindowMin() + " minutes";
         Double mean = problem == null ? mean(flow, start, end, cfg) : null;
         if (problem == null && mean == null) problem = noFlow(cfg);
         Double p = problem == null ? mean(pressure, start, end, cfg) : null;
-        Window w = new Window(label, minutes, weighted, mean, minutes, p, problem);
-        judge.add(w, weightOf, flowMinutes);
+        Window w = new Window(label, minutes, mean, minutes, p, problem);
+        judge.add(w, flowMinutes);
         return w;
     }
 
@@ -329,9 +320,9 @@ class LineDayResolver {
         if (problem == null && litres.isEmpty())
             problem = "no start time, and the line meter has gaps in which the irrigation may have run";
         Double p = problem == null ? runningPressure(line, flow, pressure, cfg) : null;
-        Window w = new Window("day", minutes, minutes, problem == null ? (Double) (litres.getAsDouble() / metered) : null,
+        Window w = new Window("day", minutes, problem == null ? (Double) (litres.getAsDouble() / metered) : null,
                 metered, p, problem);
-        judge.add(w, minutesOf, flowMinutes);
+        judge.add(w, flowMinutes);
         return w;
     }
 

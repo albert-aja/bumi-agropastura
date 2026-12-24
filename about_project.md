@@ -750,8 +750,8 @@ The daily water calculation of the scientific layer (F2). Dates from **2027-01-0
 ### 2.41 Salinity and Hydraulics Checks (`033`-`035`, `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)
 > **Verified:** all nine important review findings are fixed and each has a test. The backend suite and the simulator end-to-end tests pass (24 December 2026).
 - **Salinity (zone, daily):** soil tests are recorded (`POST /farms/{id}/soil-tests`); when soil salinity is above the crop limit, `SALINITY_LEACHING_REQUIRED` says how much extra water flushes salt.
-- **Line check (line, daily):** compares metered flow and pressure with the expected values. Low flow with high pressure raises `CLOGGED_LINE`; high flow with low pressure raises `PIPE_BURST_LEAK` (critical). It takes over the clog/leak check from water balance where the line meter covers the event.
-- **Capacity check (farm, planned day):** adds up planned irrigation per time window against pump flow and power supply limits: `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan lacks data).
+- **Line check (line, daily):** compares metered flow and pressure with the expected values. The full line flow is expected whenever at least one linked zone runs, however many run together. Low flow with high pressure raises `CLOGGED_LINE`; high flow with low pressure raises `PIPE_BURST_LEAK` (critical). It takes over the clog/leak check from water balance where the line meter covers the event.
+- **Capacity check (farm, planned day):** adds up planned irrigation per time window (the full flow of every line in use) against pump flow and power supply limits: `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan lacks data).
 - **New records:** irrigation event start time, plan start time and duration, line nominal pressure, power supplies and their limits and loads.
 - **Schedule:** runs nightly and again after late or back-dated data.
 - **Limits:** advisory only; no endpoint to cancel a plan; no screen or read endpoint for results, alerts only; thresholds are placeholders.

@@ -105,7 +105,7 @@ Daily, per zone. Symbols: `M` root-zone soil water (mm); `FC`, `WP` (mm, from th
 | 10 | `closing_moisture` | `M_close = max(0, W - D - surface_excess)`, so `M_close ∈ [0, FC]` and the mass balance closes: `M_open + R_eff + I_applied = ET_c + D + surface_excess + (M_close - M_open)`. `De_close` updated per FAO-56 eq. 77 |
 | 11 | `recommendation` | **(correction: the recommendation is for tomorrow (call), from the closing state, so today's irrigation is not recommended again.)** `M_target = WP + target_fraction(stage) * TAW`. `Deficit = max(0, M_target - M_close)`. When a forecast ET0 is imported: `Deficit = max(0, M_target - (M_close - ET0_fc * Kc_est))` (traced). Salinity: `I_rec = Deficit / (1 - LR)`. `Duration_min = (I_rec * Area_m2) / (FlowRate_L_per_min * eta)`, `FlowRate = line flow` (the zone is assumed to run alone; it takes longer while other zones run on the line), one value per candidate line. Cutoff stage: 0 |
 | 12 | `sensor_residual` | when end-of-day sensor moisture exists: `moisture_delta_vs_sensor_mm = M_measured - M_close` |
-| 13 | `hydraulic_check` | only for a **zone** meter **(call)**: `Q_ratio = metered_volume / (judged_by_line + line_flow * running_share * minutes)`, over the minutes that ran on that day. A line meter is evaluated by `hydraulics.line` instead: windows it judges (usable flow with a known pressure ratio, or a fault found) enter with their metered litres (`judged_by_line`), the others with their expected litres. If it judges all of the day's irrigation, or finds a fault on a line with an open window, this step defers to `hydraulics.line` (traced) |
+| 13 | `hydraulic_check` | only for a **zone** meter **(call)**: `Q_ratio = metered_volume / (judged_by_line + line_flow * running_share * minutes)`, over the minutes that ran on that day. A line meter is evaluated by `hydraulics.line` instead: windows it judges (usable flow with a known pressure ratio, or a fault found) enter with their metered litres (`judged_by_line`), the others with their expected litres. Open windows on a line with a fault are left out: the check then only reports too little water for the other lines, and otherwise decides nothing. If no other open window is left, this step defers to `hydraulics.line` (traced) |
 
 **Running share (owner decision 2026-12-24).** A zone that runs alone on a line gets the full line flow (running share 1),
 not its fixed share. Zones that run together split the flow by their share among those running:
@@ -113,6 +113,9 @@ not its fixed share. Zones that run together split the flow by their share among
 120 min, the 0.6 zone joins for the last 60 min: `100 * (60 * 1 + 60 * 0.4) = 8,400 L`. Without a start time it is unknown
 who ran together: a zone that was the line's only user that day gets the full flow, otherwise every zone keeps its fixed share.
 A newly logged irrigation re-runs the other zones that used the line on those days.
+
+**Suspect lines.** A zone's `SUSPECT_CLOG_OR_LEAK` stores the lines it is about (`lineIds`, merged when it fires again). It
+resolves only on a day whose checked or line-judged irrigation includes all of them.
 
 | Flag | Rule (thresholds in calc config / profiles) |
 |---|---|
@@ -187,8 +190,8 @@ product profile versions.
 | `telemetry.health@1` | stale if no value for `stale_after_min` (device-type profile); battery runway days = `(V_now - V_min) / discharge_rate`, linear fit over N days | `TELEMETRY_STALE`, `BATTERY_SERVICE_DUE` |
 | `telemetry.dewpoint@1` | Magnus: `γ = ln(RH/100) + bT/(c + T)`, `T_d = cγ / (b - γ)`, b = 17.62, c = 243.12 °C | `CONDENSATION_RISK` |
 | `telemetry.residual@1` | `|M_measured - M_predicted|` over a window; separates persistent bias from noise | `SENSOR_BIAS_SUSPECT` |
-| `hydraulics.line@1` | line subject. Expected flow = line flow if one zone runs, else Σ of shares running in the window. `Q_ratio = Q_actual / Q_expected` with pressure: low flow + high pressure -> clog; high flow + low pressure -> burst. A flow outside the band whose pressure is unknown or matches neither pattern raises `SUSPECT_CLOG_OR_LEAK` (WARNING) on the line, so it is never silent | `CLOGGED_LINE`, `PIPE_BURST_LEAK`, `SUSPECT_CLOG_OR_LEAK` |
-| `hydraulics.capacity@1` | per time window: `Σ Q_i <= Q_pump_max` per pump, `Σ P_i <= P_power_max` per supply; plans carry start time and duration | `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan without start time) |
+| `hydraulics.line@1` | line subject. Expected flow = the full line flow whenever at least one linked zone runs, however many run together (owner decision 2026-12-24); the split over the zones is the running share of 5.1. `Q_ratio = Q_actual / Q_expected` with pressure: low flow + high pressure -> clog; high flow + low pressure -> burst. A flow outside the band whose pressure is unknown or matches neither pattern raises `SUSPECT_CLOG_OR_LEAK` (WARNING) on the line, so it is never silent | `CLOGGED_LINE`, `PIPE_BURST_LEAK`, `SUSPECT_CLOG_OR_LEAK` |
+| `hydraulics.capacity@1` | per time window: `Σ Q_i <= Q_pump_max` per pump, `Q_i` = the full flow of each line on which at least one linked zone runs; `Σ P_i <= P_power_max` per supply; plans carry start time and duration | `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan without start time) |
 | `circular.compost@1` | manure kg × nutrient content -> `N_organic_applied` for the zone's NPK organic pool | — |
 | `costing.batch@1` | `unit_cost = Σ costs / output_kg`; `margin = revenue - Σ costs` from finance postings | `NEGATIVE_MARGIN` |
 

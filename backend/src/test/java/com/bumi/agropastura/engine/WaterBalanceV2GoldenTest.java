@@ -145,6 +145,7 @@ class WaterBalanceV2GoldenTest {
         assertEquals("2027-01-02", r.res().outputs().get("recommendationForDate"));
         assertEquals(2, r.recommendations().size());
         assertEquals(a.toString(), r.recommendations().get(0).get("lineId"));
+        assertEquals("zone_runs_alone", r.recommendations().get(0).get("assumes"));
         assertEquals(390.0, (double) r.recommendations().get(0).get("durationMin"), EPS);
         assertEquals(156.0, (double) r.recommendations().get(1).get("durationMin"), EPS);
         assertEquals(Set.of("LOW_MOISTURE_WARN"), r.codes());

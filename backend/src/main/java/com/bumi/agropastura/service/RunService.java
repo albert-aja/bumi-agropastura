@@ -175,7 +175,7 @@ public class RunService {
     /** What one version calculated, in the shape the snapshot stores. */
     private record Calculated(WaterBalanceModule.Result result, Double surfaceDepletionCloseMm,
                               Double surfaceWettedFraction, Map<String, Object> inputs, List<Map<String, Object>> trace, List<AlertDraft> alerts,
-                              Set<String> undecidedCodes, Set<UUID> checkedLines, UUID soleLine) {}
+                              Set<String> undecidedCodes, Set<UUID> checkedLines, Set<UUID> coveredLines, UUID soleLine) {}
 
     /** Inputs both versions read: profiles, batch stage, reading, plans, events and the opening state. */
     record ZoneDay(Zone zone, LocalDate date, SoilProfileVersion soil, CropProfileVersion crop, String stage, double kc,
@@ -188,7 +188,7 @@ public class RunService {
         WaterBalanceModule module = new WaterBalanceModule(in);
         CalculationContext ctx = engine.run(module, module.newContext());
         return new Calculated(module.resultOf(ctx), null, null, json.convertValue(in, MAP),
-                ctx.trace().stream().map(this::traceMap).toList(), ctx.alerts(), Set.of(), Set.of(), null);
+                ctx.trace().stream().map(this::traceMap).toList(), ctx.alerts(), Set.of(), Set.of(), Set.of(), null);
     }
 
     private Calculated calculateV2(ZoneDay day, CalcConfigVersion cfg, CalculationRun run, List<RunInputRef> refList) {
@@ -206,7 +206,7 @@ public class RunService {
         return new Calculated(module.resultOf(ctx), module.surfaceDepletionCloseMm(ctx),
                 module.surfaceWettedFraction(ctx), inputs,
                 ctx.traceV2().stream().map(t -> json.convertValue(t, MAP)).toList(), ctx.alerts(),
-                module.undecidedCodes(ctx), resolved.checkedLines(), resolved.soleLine());
+                module.undecidedCodes(ctx), resolved.checkedLines(), resolved.coveredLines(), resolved.soleLine());
     }
 
     private ZoneDay resolveDay(Zone zone, LocalDate date, CalculationRun run, List<RunInputRef> refList) {
@@ -352,15 +352,23 @@ public class RunService {
     private List<Action> planAlerts(UUID zoneId, LocalDate date, int moduleVersion, Calculated calc, boolean accepted) {
         Set<String> newer = new HashSet<>();
         List<LiveAlert> live = new ArrayList<>();
+        Set<UUID> otherLines = new HashSet<>(); // suspicions about a line this day says nothing about
+        Set<String> suspects = new TreeSet<>(calc.checkedLines().stream().map(UUID::toString).toList());
         for (AnomalyAlert a : liveAlerts(zoneId)) {
             boolean seenLater = a.getLastSeenDate().isAfter(date)
                     && configResolver.resolve(MODULE, a.getLastSeenDate()).getModuleVersion() == 2;
             if (seenLater) newer.add(a.getCode());
             else live.add(new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus()));
+            if (seenLater || !WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK.equals(a.getCode())) continue;
+            if (!HydraulicsLineService.covers(calc.coveredLines(), a.getDetails())) otherLines.add(a.getId());
+            if (a.getDetails() != null && a.getDetails().get(HydraulicsLineService.LINE_IDS) instanceof Collection<?> ids)
+                ids.forEach(id -> suspects.add(id.toString()));
         }
         // a later day's hydraulics.line alert on the same line describes the newer state
         if (hydraulics.newerLineAlert(calc.checkedLines(), date)) newer.add(WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK);
-        List<AlertDraft> fired = calc.alerts().stream().filter(d -> !newer.contains(d.code())).toList();
+        List<AlertDraft> fired = calc.alerts().stream().filter(d -> !newer.contains(d.code()))
+                .map(d -> WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK.equals(d.code()) ? withLines(d, suspects) : d).toList();
+        boolean suspectAgain = fired.stream().anyMatch(d -> WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK.equals(d.code()));
         if (moduleVersion == 1) {
             boolean cutOver = snapshots.selectCount(new LambdaQueryWrapper<WaterBalanceSnapshot>()
                     .eq(WaterBalanceSnapshot::getZoneId, zoneId).eq(WaterBalanceSnapshot::getModuleVersion, 2)
@@ -374,13 +382,19 @@ public class RunService {
         List<LiveAlert> own = new ArrayList<>();
         for (LiveAlert a : live) {
             if (!WaterBalanceV2Module.V1_ONLY_CODES.contains(a.code())) {
-                if (!calc.undecidedCodes().contains(a.code())) own.add(a);
+                if (!calc.undecidedCodes().contains(a.code()) && (suspectAgain || !otherLines.contains(a.id()))) own.add(a);
             } else if (accepted) {
                 actions.add(new Transition(a.id(), a.status(), AlertLifecycle.RESOLVED, "system", CUTOVER_REASON));
             }
         }
         actions.addAll(AlertLifecycle.plan(own, fired, accepted));
         return actions;
+    }
+
+    private static AlertDraft withLines(AlertDraft d, Set<String> lineIds) {
+        Map<String, Object> details = new LinkedHashMap<>(d.details());
+        details.put(HydraulicsLineService.LINE_IDS, List.copyOf(lineIds));
+        return new AlertDraft(d.code(), d.severity(), d.message(), details);
     }
 
     /**
