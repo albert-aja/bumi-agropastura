@@ -740,7 +740,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 The daily water calculation of the scientific layer (F2). Dates from **2027-01-01** run version 2; earlier dates keep version 1 unchanged.
 - **Crop water use:** FAO-56 dual crop coefficient. Plant transpiration (`Kcb`) and soil surface evaporation (`Ke`, with surface depletion carried from the day before) are worked out separately. A heat multiplier applies to transpiration only. Stress (`Ks`) lowers use on dry soil.
 - **Weather:** uses entered ET0, else Hargreaves from min/max temperature and farm latitude (without counting heat twice). Canopy interception reduces effective rain.
-- **Irrigation:** zone meter first, then logged events. A broken meter leaves the day incomplete instead of recording zero water. A zone running alone on a shared line should get the full line flow (decided, **not yet applied**).
+- **Irrigation:** zone meter first, then logged events. A broken meter leaves the day incomplete instead of recording zero water. A zone running alone on a shared line gets the full line flow; zones running together split it by their share among those running. Without a start time the full flow counts only if no other zone used the line that day, else the fixed share.
 - **Output:** tomorrow's recommended irrigation as millimetres and minutes per line, leaching requirement for salty water, and a comparison with the soil moisture sensor.
 - **Alerts:** `LOW_MOISTURE_WARN`, `CRITICAL_DEFICIT`, `SATURATION_RISK`, `SUSPECT_CLOG_OR_LEAK`, `MOISTURE_DROP_ANOMALY`, `ET0_HARGREAVES`, `KE_SINGLE_KC_FALLBACK`. Old version 1 alerts of a zone close on its first version 2 run.
 - **Missing inputs:** nothing is filled with zero. Without canopy cover (`f_cover`) or line wetted fraction (`f_w`) the module falls back to single Kc and marks the result `estimated`.
@@ -748,7 +748,7 @@ The daily water calculation of the scientific layer (F2). Dates from **2027-01-0
 - **Not done:** all crop, soil and threshold values in `032` are placeholders until an agronomist checks them. Web and mobile have no labels or forms for the new items.
 
 ### 2.41 Salinity and Hydraulics Checks (`033`-`035`, `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)
-> **Not verified:** merged with review fixes that are unfinished and have not passed a test run.
+> **Verified:** all nine important review findings are fixed and each has a test. The backend suite and the simulator end-to-end tests pass (24 December 2026).
 - **Salinity (zone, daily):** soil tests are recorded (`POST /farms/{id}/soil-tests`); when soil salinity is above the crop limit, `SALINITY_LEACHING_REQUIRED` says how much extra water flushes salt.
 - **Line check (line, daily):** compares metered flow and pressure with the expected values. Low flow with high pressure raises `CLOGGED_LINE`; high flow with low pressure raises `PIPE_BURST_LEAK` (critical). It takes over the clog/leak check from water balance where the line meter covers the event.
 - **Capacity check (farm, planned day):** adds up planned irrigation per time window against pump flow and power supply limits: `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan lacks data).
@@ -830,8 +830,6 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Device attachment history UI:** Show each device's attachment timeline (past, current, planned, emptied on retire) in the Devices screen, including who moved it and when; keep the planned start of a cancelled move in an audit row.
 
 ### Scientific Calculation Layer Roadmap (F2 – F7)
-- [ ] **Finish and verify the salinity/hydraulics review fixes (do first):** 9 important findings (false or missed clog/leak alerts, a burst alert closed by a run that could not see it, capacity output growing too fast, scheduler scan cost). Run the full backend and simulator tests.
-- [ ] **Full line flow in water balance:** a zone running alone on a shared line gets the whole line flow.
 - [ ] **Web and mobile for F2:** EN/ID labels for the new alert codes; forms for soil tests, line attributes, power supplies, irrigation start time, plan start time and duration; `Snapshot` and reading fields in `types/api.ts`.
 - [ ] **F2 agronomist review:** replace placeholder values in `032`-`034`.
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.

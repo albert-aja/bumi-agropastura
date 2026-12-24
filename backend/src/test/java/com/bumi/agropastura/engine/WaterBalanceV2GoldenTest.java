@@ -132,11 +132,12 @@ class WaterBalanceV2GoldenTest {
     void GT02_lowMoisture_recommendsForTomorrow_withDurationOnASharedLine() {
         UUID a = UUID.randomUUID(), b = UUID.randomUUID();
         Run r = run(base().openingMm(112.0)
-                .lines(List.of(new Line(a, "L-A", 100, 0.6), new Line(b, "L-B", 250, 1.0))).build());
+                .lines(List.of(new Line(a, "L-A", 100), new Line(b, "L-B", 250))).build());
         // Dr = 38 <= 40 -> Ks 1 ; ETc 5.10 ; M = 106.90 < 110 -> LOW_MOISTURE_WARN
         // M_target = 70 + 0.9*80 = 142 ; Deficit = 142-106.9 = 35.10 ; no EC data -> I_rec = 35.10
-        // L-A: 35.10*1000 / (100*0.6*0.9) = 35100/54  = 650 min
-        // L-B: 35.10*1000 / (250*1.0*0.9) = 35100/225 = 156 min
+        // the zone runs alone, so it gets the full line flow, also on the shared line (its share 0.6 does not count)
+        // L-A: 35.10*1000 / (100*0.9) = 35100/90  = 390 min
+        // L-B: 35.10*1000 / (250*0.9) = 35100/225 = 156 min
         assertEquals(106.90, r.res().closingMm(), EPS);
         assertEquals(110.0, r.out("thresholdMm"), EPS);
         assertEquals("STRESS", r.res().waterStatus());
@@ -144,7 +145,7 @@ class WaterBalanceV2GoldenTest {
         assertEquals("2027-01-02", r.res().outputs().get("recommendationForDate"));
         assertEquals(2, r.recommendations().size());
         assertEquals(a.toString(), r.recommendations().get(0).get("lineId"));
-        assertEquals(650.0, (double) r.recommendations().get(0).get("durationMin"), EPS);
+        assertEquals(390.0, (double) r.recommendations().get(0).get("durationMin"), EPS);
         assertEquals(156.0, (double) r.recommendations().get(1).get("durationMin"), EPS);
         assertEquals(Set.of("LOW_MOISTURE_WARN"), r.codes());
         assertMassBalance(r, 150);
@@ -188,7 +189,7 @@ class WaterBalanceV2GoldenTest {
     void GT05_zoneMeterFarBelowExpected_suspectsClogOrLeak() {
         Run r = run(base().actualIrrigationMm(3.0).wettedFraction(0.3)
                 .meteredVolumeL(3000.0).expectedVolumeL(6000.0).build());
-        // meter 3000 L / 1000 m2 = 3 mm ; expected 100 L/min * 0.6 * 100 min = 6000 L ; Q = 0.5 < 0.8
+        // meter 3000 L / 1000 m2 = 3 mm ; expected 100 L/min * 60 min alone = 6000 L ; Q = 0.5 < 0.8
         // I = 3*0.9 = 2.70 ; few = min(0.1, 0.3) = 0.1 -> Ke 0.12 ; ETc 5.10 ; M = 140+2.70-5.10 = 137.60
         // De = max(0, 9 - 2.70/0.3) + 6 = 6
         assertEquals(0.5, r.out("qRatio"), EPS);

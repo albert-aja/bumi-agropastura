@@ -40,12 +40,9 @@ class WaterBalanceV2Resolver {
     record Resolved(WaterBalanceV2Input input, Map<String, Object> provenance, Set<UUID> checkedLines, UUID soleLine) {}
 
     private record LinkedLine(IrrigationLine line, double share, IrrigationLineAttributeVersion attributes) {
-        /**
-         * Litres the zone gets from the line in these minutes, always at its fixed share (spec 5.1). The only place that
-         * says so for logged irrigation: to use the running share of spec 5.6 instead, change it here.
-         */
-        double litres(double minutes) {
-            return line.getFlowRateLMin().doubleValue() * share * minutes;
+        /** @param flowMinutes minutes of full line flow the zone got: minutes times its running share (LineDayResolver) */
+        double litres(double flowMinutes) {
+            return line.getFlowRateLMin().doubleValue() * flowMinutes;
         }
     }
 
@@ -60,6 +57,7 @@ class WaterBalanceV2Resolver {
     private final ZoneAttributeService zoneAttributes;
     private final LineAttributeService lineAttributes;
     private final HydraulicsLineService hydraulics;
+    private final LineDayResolver lineDays;
     private final JdbcTemplate jdbc;
 
     Resolved resolve(RunService.ZoneDay day, Map<String, Object> c, Refs refs) {
@@ -99,7 +97,7 @@ class WaterBalanceV2Resolver {
                     zl.getAllocationFraction().doubleValue(), la));
         }
 
-        // ---- irrigation: a zone meter wins over event volumes, which win over flow * minutes * share
+        // ---- irrigation: a zone meter wins over event volumes, which win over line flow * minutes * running share
         List<IrrigationEvent> events = day.events();
         Feature volume = zoneMeterFeature(zone, "volume_l", from, to);
         Feature flow = zoneMeterFeature(zone, "flow_l_min", from, to);
@@ -112,12 +110,12 @@ class WaterBalanceV2Resolver {
             featureIds.add(flow.id());
         }
         double eventL = 0;
-        for (IrrigationEvent e : events) {
+        Map<UUID, IrrigationEvent> others = new TreeMap<>(); // of other zones on the same line: they decide the running share
+        if (meterL == null) for (IrrigationEvent e : events) {
             LinkedLine l = linked.get(e.getIrrigationLineId());
-            Double byTime = l == null ? null : (Double) l.litres(e.getDurationMin().doubleValue());
             if (e.getVolumeL() != null) eventL += e.getVolumeL().doubleValue();
-            else if (byTime != null) eventL += byTime;
-            else if (meterL == null) throw new RunFailure("irrigation event " + e.getId()
+            else if (l != null) eventL += l.litres(flowMinutes(l, e, date, tz, others));
+            else throw new RunFailure("irrigation event " + e.getId()
                     + " uses a line that is not linked to the zone and has no metered volume");
         }
         Double actualL = meterL != null ? meterL : events.isEmpty() ? null : (Double) eventL;
@@ -133,6 +131,7 @@ class WaterBalanceV2Resolver {
         if (checkable) {
             HydraulicsLineService.Coverage cover = hydraulics.coverage(zone.getId(), ran, date, tz);
             byLineL = cover.litres();
+            cover.others().forEach(e -> others.put(e.getId(), e));
             for (HydraulicsLineService.ZoneRun r : cover.open())
                 restL += linked.get(r.event().getIrrigationLineId()).litres(r.minutes());
             checkedLines = cover.openLines();
@@ -142,6 +141,8 @@ class WaterBalanceV2Resolver {
             for (HydraulicsLineService.ZoneRun r : ran) if (!date.equals(r.event().getEventDate()))
                 refs.add("irrigation_event", r.event().getId(), Map.of("role", "runs_past_midnight"));
         }
+
+        others.keySet().forEach(id -> refs.add("irrigation_event", id, Map.of("role", "same_line_other_zone")));
 
         // lines that ran: those of the logged events, else (meter only) any line of the zone
         Set<UUID> used = new LinkedHashSet<>();
@@ -203,7 +204,7 @@ class WaterBalanceV2Resolver {
                 .zoneMeterDataMissing(meterL == null && (volume != null || flow != null || zoneMeterAttached(zone, from, to)))
                 .wettedFraction(wettedFraction(used, linked)).waterEcDsM(waterEc(linked))
                 .lines(linked.values().stream().map(l -> new Line(l.line().getId(), l.line().getCode(),
-                        l.line().getFlowRateLMin().doubleValue(), l.share())).toList())
+                        l.line().getFlowRateLMin().doubleValue())).toList())
                 .meteredVolumeL(meterL) // only a zone meter: a typed event volume is no measurement to check against
                 .lineCoveredVolumeL(checkable ? (Double) byLineL : null)
                 .expectedVolumeL(checkable ? (Double) restL : null).deferredToLine(deferred)
@@ -214,6 +215,19 @@ class WaterBalanceV2Resolver {
                 .dropToleranceMm(RunService.num(c, "drop_tolerance_mm"))
                 .build();
         return new Resolved(in, Map.of("telemetryFeatureIds", List.copyOf(featureIds)), checkedLines, soleLine);
+    }
+
+    /** Minutes of full line flow of the whole event, which is booked on its own date; it may run into the next day. */
+    private double flowMinutes(LinkedLine l, IrrigationEvent e, LocalDate date, ZoneId tz, Map<UUID, IrrigationEvent> others) {
+        Double sum = null;
+        for (LocalDate d : List.of(date, date.plusDays(1))) {
+            LineDayResolver.FlowDay day = lineDays.flowMinutes(l.line(), d, tz);
+            Double minutes = day.minutes().get(e.getId());
+            if (minutes == null) continue;
+            sum = sum == null ? minutes : (Double) (sum + minutes);
+            day.events().stream().filter(o -> !o.getZoneId().equals(e.getZoneId())).forEach(o -> others.put(o.getId(), o));
+        }
+        return sum != null ? sum : e.getDurationMin().doubleValue() * l.share();
     }
 
     /** f_w of the widest wetting line that ran; unknown as soon as one of them is unknown. */

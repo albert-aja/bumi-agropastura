@@ -91,17 +91,21 @@ public class HydraulicsLineService implements ModuleRunner {
      * How the irrigations of one zone-day are split.
      *
      * @param litres    litres the line meters attribute to the zone in the windows hydraulics.line judges
-     * @param open      the irrigations, with the minutes, it does not judge: the zone meter checks these
+     * @param open      the irrigations it does not judge, with the minutes of full line flow the zone got: the zone meter
+     *                  checks these
      * @param faulty    lines with a diagnosed fault that day
      * @param openLines lines with at least one open irrigation
      * @param soleLine  the line, when hydraulics.line judged nothing on it that day, it serves only this zone and the zone
      *                  used no other line: then the zone meter measured the line's whole flow. Else null
+     * @param others    irrigations of other zones on the same lines: they decide the zone's running share
      */
-    record Coverage(double litres, List<ZoneRun> open, Set<UUID> faulty, Set<UUID> openLines, UUID soleLine) {}
+    record Coverage(double litres, List<ZoneRun> open, Set<UUID> faulty, Set<UUID> openLines, UUID soleLine,
+                    List<IrrigationEvent> others) {}
 
     Coverage coverage(UUID zone, List<ZoneRun> runs, LocalDate date, ZoneId tz) {
         double litres = 0;
         List<ZoneRun> open = new ArrayList<>();
+        List<IrrigationEvent> others = new ArrayList<>();
         Set<UUID> faulty = new HashSet<>(), openLines = new HashSet<>();
         UUID soleLine = null;
         Set<UUID> used = new TreeSet<>(runs.stream().map(r -> r.event().getIrrigationLineId()).toList());
@@ -115,10 +119,11 @@ public class HydraulicsLineService implements ModuleRunner {
                 open.add(new ZoneRun(r.event(), minutes));
                 openLines.add(id);
             }
+            ld.events().stream().filter(e -> !zone.equals(e.getZoneId())).forEach(others::add);
             if (ld.fault() != null) faulty.add(id);
             if (used.size() == 1 && !ld.input().decidable() && servesOnly(id, zone, ld)) soleLine = id;
         }
-        return new Coverage(litres, open, faulty, openLines, soleLine);
+        return new Coverage(litres, open, faulty, openLines, soleLine, others);
     }
 
     private boolean servesOnly(UUID line, UUID zone, LineDay ld) {
