@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -228,11 +229,7 @@ public class FertilizerStockService {
 
     @Transactional
     public ReservationDto release(UUID farmId, UUID id) {
-        // batch id via JDBC: reading the entity before the lock would leave a stale copy in the MyBatis cache
-        List<UUID> batchId = jdbc.queryForList(
-                "select batch_id from fertilizer_reservations where id = ? and farm_id = ?", UUID.class, id, farmId);
-        if (batchId.isEmpty()) throw new AccessDeniedException("access denied");
-        batches.lock(farmId, batchId.get(0));
+        batches.lock(farmId, batchOf(farmId, id));
         Reservation r = reservation(farmId, id);
         if (r.getStatus().equals("fulfilled")) throw conflict("reservation is already fulfilled");
         if (r.getStatus().equals("active")) {
@@ -240,6 +237,14 @@ public class FertilizerStockService {
             touch(r);
         }
         return new ReservationDto(r.getId(), r.getStatus(), null);
+    }
+
+    /** Via JDBC: reading the entity before the batch lock would leave a stale copy in the MyBatis cache. */
+    private UUID batchOf(UUID farmId, UUID reservationId) {
+        List<UUID> batchId = jdbc.queryForList("select batch_id from fertilizer_reservations where id = ?"
+                + " and farm_id = ?", UUID.class, reservationId, farmId);
+        if (batchId.isEmpty()) throw new AccessDeniedException("access denied");
+        return batchId.get(0);
     }
 
     /** Sellable, in-date stock not held by anyone, first-expiry first. */
@@ -268,6 +273,76 @@ public class FertilizerStockService {
                                          BigDecimal unitCost, QaLog log) {
         return new AvailabilityDto(b.id(), b.batchCode(), skuId, skuCode, bulk, packs, b.uomCode(), unitCost,
                 log.getExpiresOn(), log.getLabCertificateRef(), log.getLabNPct(), log.getLabPPct(), log.getLabKPct());
+    }
+
+    // ---------------------------------------------------------------- sale dispatch
+    private record DispatchKey(UUID reservationId, DispatchRequest request) {
+    }
+
+    /** Ships all or part of a customer hold. The batch lock is taken before the idempotency lookup. */
+    @Transactional
+    public DispatchDto dispatch(UUID farmId, UUID reservationId, DispatchRequest r, String key, UUID user) {
+        FertilizerBatch b = batches.lock(farmId, batchOf(farmId, reservationId));
+        return idempotency.execute(farmId, user, "fertilizer-dispatch", key, new DispatchKey(reservationId, r), 201,
+                () -> ship(b, reservation(farmId, reservationId), r, user), DispatchDto.class);
+    }
+
+    private DispatchDto ship(FertilizerBatch b, Reservation hold, DispatchRequest r, UUID user) {
+        if (hold.getType().equals("internal_block")) throw conflict("a block hold is transferred, not sold");
+        if (!hold.getStatus().equals("active")) throw conflict("reservation is " + hold.getStatus());
+        if (!b.getDisposition().equals("SELLABLE")) {
+            throw conflict("batch is " + b.getDisposition() + ", not for sale");
+        }
+        requireInDate(b);
+
+        boolean packed = hold.getSkuId() != null;
+        if (packed ? r.quantity() != null : r.packs() != null) {
+            throw new IllegalArgumentException(packed ? "this hold is in packs" : "this hold is bulk");
+        }
+        BigDecimal held = packed ? BigDecimal.valueOf(hold.getPacks()) : hold.getQuantity();
+        BigDecimal outstanding = held.subtract(hold.getFulfilledQuantity());
+        BigDecimal asked = packed ? (r.packs() == null ? null : BigDecimal.valueOf(r.packs())) : r.quantity();
+        BigDecimal amount = asked == null ? outstanding : asked;
+        if (amount.compareTo(outstanding) > 0) throw conflict("only " + outstanding.stripTrailingZeros()
+                .toPlainString() + " left on the hold");
+
+        BigDecimal unitCost = packed ? averagePackCost(b.getId(), hold.getSkuId()) : b.getUnitCost();
+        // freight not given: this shipment's share of what was quoted on the hold
+        BigDecimal freight = r.freightCost() != null ? r.freightCost()
+                : hold.getFreightCost().multiply(amount).divide(held, 4, RoundingMode.HALF_UP);
+        Integer packs = packed ? amount.intValueExact() : null;
+        BigDecimal quantity = packed ? null : amount;
+        BigDecimal revenue = amount.multiply(r.unitPrice()).setScale(4, RoundingMode.HALF_UP);
+        BigDecimal cost = amount.multiply(unitCost).setScale(4, RoundingMode.HALF_UP);
+        String currency = jdbc.queryForObject("select currency from fertilizer_batches where id = ?",
+                String.class, b.getId());
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into fertilizer_dispatches (id, farm_id, reservation_id, batch_id, sku_id, packs,"
+                        + " quantity, unit_price, revenue, cost_of_goods, freight_cost, currency, dispatched_on,"
+                        + " document_ref, recorded_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, b.getFarmId(), hold.getId(), b.getId(), hold.getSkuId(), packs, quantity, r.unitPrice(),
+                revenue, cost, freight, currency, r.dispatchDate(), r.documentRef(), user);
+
+        move(b, hold.getSkuId(), "sale_out", packed ? BigDecimal.ZERO : amount.negate(),
+                packed ? -packs : 0, id, user);
+        hold.setFulfilledQuantity(hold.getFulfilledQuantity().add(amount));
+        if (hold.getFulfilledQuantity().compareTo(held) == 0) hold.setStatus("fulfilled");
+        touch(hold);
+        batches.depleteIfEmpty(b, user);
+        return new DispatchDto(id, hold.getId(), b.getId(), hold.getSkuId(), packs, quantity, r.unitPrice(),
+                revenue, cost, freight, currency, r.dispatchDate(), r.documentRef());
+    }
+
+    public List<DispatchDto> dispatches(UUID farmId) {
+        return jdbc.query("select * from fertilizer_dispatches where farm_id = ?"
+                        + " order by dispatched_on desc, created_at desc limit 500",
+                (rs, i) -> new DispatchDto(rs.getObject("id", UUID.class),
+                        rs.getObject("reservation_id", UUID.class), rs.getObject("batch_id", UUID.class),
+                        rs.getObject("sku_id", UUID.class), rs.getObject("packs", Integer.class),
+                        rs.getBigDecimal("quantity"), rs.getBigDecimal("unit_price"), rs.getBigDecimal("revenue"),
+                        rs.getBigDecimal("cost_of_goods"), rs.getBigDecimal("freight_cost"),
+                        rs.getString("currency"), rs.getObject("dispatched_on", LocalDate.class),
+                        rs.getString("document_ref")), farmId);
     }
 
     // ---------------------------------------------------------------- shared

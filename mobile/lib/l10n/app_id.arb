@@ -317,5 +317,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "stockSearch": "Cari kode atau nama",
+  "stockEmpty": "Belum ada data stok.",
+  "stockBalance": "Tersedia: {available} {uom} · Di gudang: {onHand} {uom}",
+  "stockExpired": "Kedaluwarsa: {qty} {uom}",
+  "stockQueued": "Menunggu dikirim: {qty} {uom}",
+  "stockItem": "Barang",
+  "stockUsedFor": "Dipakai untuk",
+  "stockTarget": "Yang mana",
+  "stockWorkOrder": "Perintah kerja",
+  "stockOverAvailable": "Melebihi stok tersedia terakhir. Server mungkin menolaknya.",
+  "stockNoAccess": "Anda tidak punya akses untuk mencatat pemakaian stok.",
+  "stockUnconfirmed": "Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini."
 }

@@ -81,7 +81,7 @@ class BootstrapResponse {
 class AlertItem {
   const AlertItem({
     required this.id,
-    required this.zoneId,
+    this.zoneId,
     required this.code,
     required this.severity,
     required this.status,
@@ -93,7 +93,8 @@ class AlertItem {
   });
 
   final String id;
-  final String zoneId;
+  /// Null for farm-level alerts, such as a fertilizer batch near its expiry date.
+  final String? zoneId;
   final String code;
   final String severity;
   final String status;
@@ -105,7 +106,7 @@ class AlertItem {
 
   factory AlertItem.fromJson(Map<String, dynamic> json) => AlertItem(
     id: json['id'] as String,
-    zoneId: json['zoneId'] as String,
+    zoneId: json['zoneId'] as String?,
     code: json['code'] as String,
     severity: json['severity'] as String,
     status: json['status'] as String,

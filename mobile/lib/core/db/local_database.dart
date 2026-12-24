@@ -402,6 +402,8 @@ class LocalDatabase {
       'sync_records',
       {
         'sync_status': 'failed',
+        'conflict_status': 'none',
+        'conflict_detail': null,
         'retry_count': retryCount,
         'next_retry_at': nextRetryAt.toUtc().toIso8601String(),
         'last_error': error,

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import logo from '../assets/logo.png'
 import { t, type Locale } from '../i18n'
 import { supabase } from '../lib/supabase'
 
@@ -21,8 +22,8 @@ export default function Login({ locale = 'en', onChangeLocale }: {
 
   return (
     <form className="login" onSubmit={submit}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>{t(locale, 'login.title')}</h2>
+      <img className="login-logo" src={logo} alt={t(locale, 'login.title')} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         {onChangeLocale && (
           <span className="lang-toggle" role="group" aria-label={t(locale, 'nav.langToggle')}>
             {(['en', 'id'] as Locale[]).map((l) => (

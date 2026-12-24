@@ -317,5 +317,50 @@
         "type": "String"
       }
     }
-  }
+  },
+  "stockSearch": "Search code or name",
+  "stockEmpty": "No stock downloaded yet.",
+  "stockBalance": "Available: {available} {uom} · On hand: {onHand} {uom}",
+  "@stockBalance": {
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "onHand": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "stockExpired": "Expired: {qty} {uom}",
+  "@stockExpired": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "stockQueued": "Waiting to send: {qty} {uom}",
+  "@stockQueued": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "stockItem": "Item",
+  "stockUsedFor": "Used for",
+  "stockTarget": "Which one",
+  "stockWorkOrder": "Work order",
+  "stockOverAvailable": "More than the last known available stock. The server may refuse it.",
+  "stockNoAccess": "You do not have access to record stock usage.",
+  "stockUnconfirmed": "No answer from the server. Check the stock balance before entering this again, then discard it."
 }
