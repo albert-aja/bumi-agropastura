@@ -5,6 +5,9 @@ import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.web.servlet.ResultActions;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.mockito.AdditionalAnswers;
 import org.mockito.Mockito;
@@ -186,6 +189,46 @@ class DeviceApiTest {
                 .andExpect(jsonPath("$[0].attachment.targetName").value("ZB"));
     }
 
+    private UUID target(String type, Farm f) {
+        String code = "X-" + UUID.randomUUID().toString().substring(0, 8);
+        String sql = switch (type) {
+            case "tank" -> "insert into tanks (farm_id, code, name, contents) values (?, ?, 't', 'water') returning id";
+            case "cold_room" -> "insert into cold_rooms (farm_id, code, name) values (?, ?, 'c') returning id";
+            case "herd_pen" -> "insert into livestock_pens (farm_id, code, name) values (?, ?, 'p') returning id";
+            default -> null;
+        };
+        if (sql != null) return jdbc.queryForObject(sql, UUID.class, f.getId(), code);
+        return jdbc.queryForObject("insert into inv_warehouses (organization_id, farm_id, code, name, created_by)"
+                + " values (?, ?, ?, 'w', ?) returning id", UUID.class, f.getOrganizationId(), f.getId(), code, manager);
+    }
+
+    private ResultActions attach(String device, String body) throws Exception {
+        return mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), device).with(as(manager))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"tank", "cold_room", "herd_pen", "warehouse"})
+    void attach_acceptsNewTargets(String type) throws Exception {
+        attach(createDevice("NT-" + type), attachBody(type, target(type, farm), "2026-03-01T00:00:00Z"))
+                .andExpect(status().isCreated());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"tank", "cold_room", "herd_pen", "warehouse"})
+    void attach_rejectsForeignNewTargets(String type) throws Exception {
+        String id = createDevice("FT-" + type);
+        attach(id, attachBody(type, target(type, farm2), "2026-03-01T00:00:00Z")).andExpect(status().isForbidden());
+        attach(id, attachBody(type, UUID.randomUUID(), "2026-03-01T00:00:00Z")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void attach_meterRoleRejectedForNewTargets() throws Exception {
+        attach(createDevice("MR-1"), "{\"targetType\":\"tank\",\"targetId\":\"" + target("tank", farm)
+                + "\",\"meterRole\":\"zone_meter\",\"from\":\"2026-03-01T00:00:00Z\"}")
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void attach_rejectsForeignTargets() throws Exception {
         String id = createDevice("SN-6");
@@ -193,10 +236,8 @@ class DeviceApiTest {
                 .contentType(MediaType.APPLICATION_JSON).content(attachBody("zone", zoneOther.getId(), "2026-03-01T00:00:00Z")))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"targetType\":\"cold_room\",\"targetId\":\"" + UUID.randomUUID()
-                        + "\",\"from\":\"2026-03-01T00:00:00Z\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("attachment target not available yet"));
+                .contentType(MediaType.APPLICATION_JSON).content(attachBody("cold_room", UUID.randomUUID(), "2026-03-01T00:00:00Z")))
+                .andExpect(status().isForbidden());
         // meterRole not allowed for pump
         mvc.perform(post("/api/v1/farms/{f}/devices/{d}/attachments", farm.getId(), id).with(as(manager))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"targetType\":\"pump\",\"targetId\":\"" + UUID.randomUUID()
