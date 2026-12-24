@@ -223,11 +223,12 @@ class WaterBalanceV2Resolver {
     }
 
     /** The zone's daily flow-meter feature; one that a device attached as line_meter contributed to is not a zone meter. */
+    // expected_count = 0: a back-dated move took the device away; the row only voids the old value, there was no meter.
     private Feature zoneMeterFeature(Zone zone, String channel, Instant from, Instant to) {
         return jdbc.query("""
                 select f.id, f.sum_value, f.mean_value, f.quality from telemetry_features f
                 where f.farm_id = ? and f.subject_type = 'zone' and f.subject_id = ? and f.channel = ?
-                  and f.period_type = 'day' and f.is_current and f.period_start = ?
+                  and f.period_type = 'day' and f.is_current and f.period_start = ? and f.expected_count > 0
                   and not exists (select 1 from device_attachments a where a.target_type = 'zone' and a.target_id = f.subject_id
                                   and a.meter_role = 'line_meter' and a.device_id = any(f.device_ids)
                                   and a.valid_during && tstzrange(?, ?))""",

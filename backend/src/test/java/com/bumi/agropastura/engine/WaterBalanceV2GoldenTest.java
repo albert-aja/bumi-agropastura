@@ -277,6 +277,21 @@ class WaterBalanceV2GoldenTest {
     }
 
     @Test
+    void zoneMeterOutage_atACutoffStage_doesNotMatter_butIsNotReportedAsZero() {
+        // water is not counted at this stage whatever the meter would have shown: the base day, M 134.90
+        WaterBalanceV2Module m = new WaterBalanceV2Module(base().irrigationCutoff(true).zoneMeterDataMissing(true).build());
+        CalculationContext ctx = new CalculationEngine().run(m, m.newContext());
+        Run r = new Run(ctx, m.resultOf(ctx));
+        assertTrue(r.res().accepted());
+        assertEquals(134.90, r.res().closingMm(), EPS);
+        assertEquals(0, r.res().effectiveIrrigationMm(), EPS);
+        assertNull(r.res().actualIrrigationMm(), "unknown, never 0");
+        assertFalse(ctx.flags().containsKey("irrigationAssumedNone"));
+        assertTrue(r.step("irrigation_three_way").note().contains("zone meter down"));
+        assertTrue(m.undecidedCodes(ctx).contains("IRRIGATION_AFTER_CUTOFF"));
+    }
+
+    @Test
     void moistureDrop_isNotComparedAcrossSources() {
         WaterBalanceV2Module m = new WaterBalanceV2Module(base().sensorPrevious(measured(141))
                 .sensor(new Reading(120.0, "measured", "telemetry_features")).build());

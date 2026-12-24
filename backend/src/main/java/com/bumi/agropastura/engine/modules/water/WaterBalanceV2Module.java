@@ -125,8 +125,8 @@ public class WaterBalanceV2Module implements CalculationModule {
         // a plan with nothing logged is unknowable: it may or may not have run
         if (in.plannedIrrigationMm() != null && in.plannedIrrigationMm() > 0 && in.actualIrrigationMm() == null) {
             missing.add("irrigation_actual");
-        } else if (in.zoneMeterDataMissing() && in.actualIrrigationMm() == null) {
-            missing.add("irrigation_actual"); // the meter was down: unknown, not 0
+        } else if (meterDown() && !in.irrigationCutoff()) {
+            missing.add("irrigation_actual"); // unknown, not 0; at a cutoff stage water is not counted either way
         }
         c.flag("missingInputs", missing);
         c.flag("optionalMissing", optional);
@@ -248,6 +248,11 @@ public class WaterBalanceV2Module implements CalculationModule {
 
     private boolean dualKc() {
         return in.kcb() != null && in.kcMax() != null;
+    }
+
+    /** The zone has a meter without a usable value and nobody logged an irrigation. */
+    private boolean meterDown() {
+        return in.zoneMeterDataMissing() && in.actualIrrigationMm() == null;
     }
 
     private boolean irrigatedToday() {
@@ -376,9 +381,11 @@ public class WaterBalanceV2Module implements CalculationModule {
         Double planned = in.plannedIrrigationMm();
         boolean known = in.actualIrrigationMm() != null;
         double actual = known ? in.actualIrrigationMm() : 0;
-        if (!known) c.flag("irrigationAssumedNone", true); // only reachable when nothing was planned
+        // unknown is only reachable when nothing was planned: no meter = none, a meter that was down = cutoff stage
+        if (!known && !meterDown()) c.flag("irrigationAssumedNone", true);
         double applied = in.irrigationCutoff() ? 0 : actual * in.irrigationEfficiency();
-        c.put("actual", actual).put("applied", applied);
+        c.put("applied", applied);
+        if (!meterDown()) c.put("actual", actual);
 
         List<String> raised = new ArrayList<>();
         if (in.irrigationCutoff() && actual > 0) {
@@ -394,7 +401,9 @@ public class WaterBalanceV2Module implements CalculationModule {
                 inputs("planned", tv(planned == null ? null : r(planned), "mm"),
                         "actual", new TraceValue(known ? r(actual) : null, "mm", in.actualIrrigationSource(), null),
                         "eta", tv(in.irrigationEfficiency(), "-"), "cutoff", tv(in.irrigationCutoff() ? 1 : 0, "bool")),
-                raised, r(applied), "mm", known ? null : "no plan, no events and no zone meter: assumed no irrigation");
+                raised, r(applied), "mm", known ? null
+                        : meterDown() ? "zone meter down: irrigation unknown, not counted at a stage with irrigation cutoff"
+                        : "no plan, no events and no zone meter: assumed no irrigation");
     }
 
     // ------------------------------------------------------------------ 9 drainage
@@ -693,6 +702,7 @@ public class WaterBalanceV2Module implements CalculationModule {
         if (!c.has("tmax") || in.heatThresholdC() == null) s.add(HEAT_STRESS);
         if (!c.has("dropExcess")) s.add(MOISTURE_DROP_ANOMALY);
         if (!c.has("q")) s.add(SUSPECT_CLOG_OR_LEAK);
+        if (meterDown()) s.add("IRRIGATION_AFTER_CUTOFF");
         return s;
     }
 

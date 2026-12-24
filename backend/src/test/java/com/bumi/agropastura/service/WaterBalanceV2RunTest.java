@@ -43,6 +43,7 @@ class WaterBalanceV2RunTest {
     static final UUID FARM = UUID.fromString("c0000000-0000-0000-0000-000000000001");
     static final UUID OTHER_FARM = UUID.fromString("c0000000-0000-0000-0000-000000000002");
     static final UUID NAPIER = UUID.fromString("e0000000-0000-0000-0000-000000000002");
+    static final UUID CORN01 = UUID.fromString("e0000000-0000-0000-0000-000000000001");
     static final UUID LINE_A = UUID.fromString("f3000000-0000-0000-0000-00000000000a");
     static final UUID LINE_B = UUID.fromString("f3000000-0000-0000-0000-00000000000b");
     static final LocalDate DEC31 = LocalDate.of(2026, 12, 31);
@@ -61,6 +62,7 @@ class WaterBalanceV2RunTest {
     @Autowired LineAttributeService lineAttributes;
     @Autowired AggregationService aggregation;
     @Autowired JobWorker worker;
+    @Autowired com.bumi.agropastura.iot.DeviceService devices;
     @Autowired com.bumi.agropastura.platform.WaterRecalcService recalc;
     @Autowired ZoneMapper zones;
     @Autowired CalcJobMapper jobs;
@@ -437,6 +439,36 @@ class WaterBalanceV2RunTest {
 
         inputs.saveEvent(zone, new IrrigationEventRequest(NAPIER, LINE_B, null, JAN1, bd("60"), null, "manual", "measured"), null);
         assertMm("6", run(JAN1).snapshot().actualIrrigationMm());
+    }
+
+    @Test
+    void backDatedMeterMove_leavesTheOldZoneWithoutAMeter_notWithAnOutage() {
+        LocalDate jan2 = JAN1.plusDays(1);
+        baseline(JAN1, "60");
+        reading(JAN1, "0", "5");
+        reading(jan2, "0", "5");
+        telemetry("FLOW_METER", "zone_meter", "volume_l", "5", 60, JAN1, "2 days");
+        aggregateLate();
+        run(JAN1);
+        assertMm("2.88", run(jan2).snapshot().actualIrrigationMm());
+
+        // recorded late: since Jan 2 the meter has been on another zone
+        UUID device = jdbc.queryForObject("select device_id from device_attachments where target_id = ? and meter_role = 'zone_meter'",
+                UUID.class, NAPIER);
+        devices.attach(FARM, device, new com.bumi.agropastura.dto.IotDtos.AttachRequest("zone", CORN01, "zone_meter",
+                java.time.OffsetDateTime.parse("2027-01-02T00:00:00+07:00")));
+        aggregateLate();
+        assertEquals("missing", jdbc.queryForObject("select quality from telemetry_features where subject_id = ? and channel = 'volume_l' "
+                + "and period_type = 'day' and is_current and period_start = '2027-01-02T00:00:00+07:00'", String.class, NAPIER));
+        assertTrue(pendingWater().contains(jan2));
+        drain();
+        SnapshotDto s = RunService.toDto(snapshots.selectOne(new LambdaQueryWrapper<WaterBalanceSnapshot>()
+                .eq(WaterBalanceSnapshot::getZoneId, NAPIER).eq(WaterBalanceSnapshot::getSnapshotDate, jan2)
+                .eq(WaterBalanceSnapshot::getIsLatestAccepted, true)));
+        assertMm("0", s.actualIrrigationMm());
+        assertFalse(live("DATA_INCOMPLETE"));
+        assertEquals("accepted", run(jan2).snapshot().acceptanceStatus());
+        assertMm("2.88", run(JAN1).snapshot().actualIrrigationMm()); // before the move it was this zone's meter
     }
 
     @Test
