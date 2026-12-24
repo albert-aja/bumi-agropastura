@@ -492,7 +492,35 @@ Fixes a gap seen in a live simulator run: if the aggregation job closed an hour 
 - **Tests (`AggregationTest`):** late readings for an already-closed period fixed on the next run while still catching up; null bookmark with existing history advances slice by slice and converges; a backlog bigger than one run's budget converges with no slice redone; one ingest batch larger than a slice is never split; a failing slice keeps earlier slices and chunks still run.
 - **Known limits:** on a brand-new install the pass walks every reading once with nothing to recompute; there is no `(received_at, id)` index yet; the "latest 2 minutes" branch is checked by reasoning, not by a test.
 
-### 2.25 Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)
+### 2.25 F3 Telemetry Analytics (`020_telemetry_analytics.sql`, `engine/modules/telemetry/`, `TelemetryAnalyticsService`)
+Three advisory calculation modules that turn raw sensor data into device-health and sensor-trust signals. They are the first modules to write the generic `calculation_results` table and the first that are not `water_balance`. Backend only; results and alerts show in existing alert screens, there is no dedicated UI yet.
+
+- **`telemetry.health@1` (subject: device):**
+  - Runs for the farm-local "today" every 15 minutes for each active device.
+  - **Stale:** minutes since the device's last received reading. `TELEMETRY_STALE` when that exceeds the device type's `stale_after_min`, or when the device has never sent anything.
+  - **Battery runway:** least-squares straight line through the device's hourly `battery_v` readings over the last 7 days (slope in V/day, rounded to 1 µV/day). Runway days = (latest V − type `v_min`) / discharge rate, counted from now, clamped at 0 once below `v_min`. Only when the battery is actually draining (slope < 0) and there are at least 24 points; otherwise runway is `null` (charging, flat or too little data is never shown as a number). `BATTERY_SERVICE_DUE` when runway < 14 days.
+  - Alerts go on the zone the device is attached to **right now**, keyed per device (`zone:code:device`), so two devices on one zone never close each other's alerts. An unattached device gets a stored result but no alert. When a device moves zone, its alerts follow it.
+- **`telemetry.dewpoint@1` (subject: zone with an air temperature + humidity sensor):**
+  - Per hour of the day: Magnus dew point Td = c·γ / (b − γ), γ = ln(RH/100) + b·T/(c + T), b = 17.62, c = 243.12 °C, from the hour's mean temperature and mean RH.
+  - `CONDENSATION_RISK` when an hour's **minimum** air temperature − Td ≤ 1.0 °C. No leaf/surface temperature sensor exists, so minimum air temperature stands in for surface temperature (may under-warn on clear cold nights).
+  - Outputs: hourly Td series, smallest depression, number of risk hours, hours skipped for missing data.
+  - Runs for "today" every 15 minutes (partial day) and once for yesterday after 01:00 farm time (full day). **A partial-day run can raise or update an alert but never close it** — only a full closed day can show the risk has passed.
+- **`telemetry.residual@1` (subject: zone with a soil moisture probe):**
+  - For each of the last 7 days: residual = daily mean measured soil moisture (`measured` quality only) − that day's latest accepted water-balance closing storage.
+  - Needs at least 5 paired days, else `incomplete` with no verdict.
+  - `SENSOR_BIAS_SUSPECT` when |mean residual| > 15 mm **and** the bias is persistent: |mean| > 3 × standard deviation / √n. A noisy but unbiased sensor is not flagged.
+  - Declared as depending on `water_balance`, so a water-balance recalculation (late data, edits) re-runs it. Zones without a soil probe are skipped and record nothing.
+- **Stored results:** every run writes a `calculation_runs` row (subject device or zone, farm-local date, idempotency key, supersedes chain) and one `calculation_results` row with outputs, flags, completeness and a Trace v2 trace. Input provenance is kept in `outputs.provenance`. The database keeps exactly one latest accepted result per module/subject/period.
+- **Alert safety rules:**
+  - A telemetry run only touches its own module's alerts, for its own subject, and only codes it actually evaluated (e.g. a run that skipped the battery fit cannot close a battery alert).
+  - A run for an older day never updates, closes, re-opens or duplicates an alert last seen on a newer day, and does not override a code already decided by a newer fully closed day. Re-runs keep acknowledgements (the occurrence count goes up instead of a new alert opening).
+  - Water-balance runs were changed to only supersede and auto-resolve `water_balance` runs/alerts, so they can no longer close telemetry alerts (and vice versa). Shared alert-writing code moved to `AlertPlanApplier`.
+- **Scheduling (`TelemetryAnalyticsScheduler`, every 15 min, off when `bumi.jobs.enabled=false`):** enqueues health for active devices (today), dewpoint for zones with temp + RH sensors attached now (today), and after 01:00 farm time the closed-day dewpoint and residual jobs for yesterday — once per zone and day, counting only jobs queued after that day ended. New job reason `scheduled`. `JobWorker` now dispatches by module key (`water_balance` → `RunService`, `telemetry.*` → `TelemetryAnalyticsService`).
+- **Config (migration `020`):** `telemetry.health` (`battery_window_days` 7, `battery_min_points` 24, `battery_service_days` 14), `telemetry.dewpoint` (`magnus_b`, `magnus_c`, `condensation_margin_c` 1.0, `min_valid_hours` 1), `telemetry.residual` (`window_days` 7, `min_days` 5, `bias_mm` 15, `persistence_k` 3). **Placeholder defaults — need agronomy / hardware review.** `stale_after_min` and `v_min` come from the device type. The migration is numbered `020` to leave room for the in-flight H2 migrations.
+- **Tests:** `TelemetryModulesGoldenTest` (22: Magnus reference 20 °C / 50 % → Td ≈ 9.26 °C, risk margin, discharge fit and runway, charging/flat/too-few points → no runway, bias vs noise, < 5 days incomplete, no NaN/Infinity), `TelemetryAnalyticsServiceTest` (20 DB tests: stale raised then auto-resolved, battery due, unattached device, two devices per zone, device moved/detached, dewpoint and residual end-to-end, older-vs-newer day in both orders, partial day never resolves, acknowledgement kept on re-run, water/telemetry isolation both ways, JobWorker dispatch, scheduler exact job counts). Full backend suite (excluding e2e): **368 run, 0 failures**.
+- **Known limits:** health and today's dewpoint re-run every 15 minutes, about 96 stored rows per device/zone per day (no retention yet); `ConfigResolver` ignores organization-specific configs (pre-existing, affects water balance too); whole-hour UTC offsets assumed for farm-local day bounds.
+
+### 2.26 Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)
 **Data**
 - Append-only `crop_observations` (EC, pH, dissolved oxygen, water temperature, pest/disease, severity), `harvest_reports` (kg, t, bunch, crate, piece; grade) and `livestock_events`.
 - `livestock_pens` (with quarantine pens), `animal_groups` (head count = initial + births - deaths - live output), `quarantine_holds`. Seed `009_core_operations_seed.sql`.
@@ -511,7 +539,7 @@ Fixes a gap seen in a live simulator run: if the aggregation job closed an hour 
 **Limits:** no individual animal registry; no crop pre-harvest interval lock; quarantine is API-only; a treatment synced after an accepted output does not flag that output; not tried on a physical device.
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase3-core-ops.md`.
 
-### 2.26 Mobile Phase 4 (part 1) — Equipment & Facilities (`020_equipment_operations.sql`)
+### 2.27 Mobile Phase 4 (part 1) — Equipment & Facilities (`021_equipment_operations.sql`)
 **Data and API**
 - `equipment` (tractor, vehicle, pump, generator, implement, facility, other) and append-only `equipment_logs`. Seed `010_equipment_seed.sql`.
 - `GET /equipment`, `POST /equipment` (supervisor+), `GET|POST /equipment/{id}/logs`. Module `field_ops`, scope `equipment`. Records only; nothing commands a machine.
@@ -523,7 +551,7 @@ Fixes a gap seen in a live simulator run: if the aggregation job closed an hour 
 **Limits:** no log history view on mobile (API exists); no web UI to register or retire equipment.
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase4-equipment.md`.
 
-### 2.27 Mobile Phase 5 (part 1) — Offline Map, QR Labels & Conflict Compare (`mobile/lib/features/map/`, `scan/`)
+### 2.28 Mobile Phase 5 (part 1) — Offline Map, QR Labels & Conflict Compare (`mobile/lib/features/map/`, `scan/`)
 **Offline farm map (Field Ops > Farm Map)**
 - `maplibre_gl` draws the farm's current GeoJSON (`GET /farms/{farmId}/gis/features`), cached in SQLite on every sync. No base tiles and no tile server, so it works with no connection.
 - Farm, block, zone and asset shapes are coloured by type; the view fits the data; tapping a shape shows name, code and area; `My location` reads GPS only on tap.
@@ -541,11 +569,11 @@ Fixes a gap seen in a live simulator run: if the aggregation job closed an hour 
 
 ## 3. Current Half-Built / Partially Wired Status
 
-As of commit `1f4b08e`, these areas are intentionally scaffolded or only partially connected:
+As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
 
-- **Generic `calculation_results` Table (F0):** Schema and triggers exist in `002_calc_platform.sql`, but `RunService` and `JobWorker` only execute `water_balance@1` into `water_balance_snapshots`. Multi-module execution is not wired yet.
+- **Generic `calculation_results` Table (F0):** Used by the three F3 telemetry modules (§2.25). `water_balance@1` still writes its own `water_balance_snapshots` table.
 - **Trace v2 Format:** `TraceStep`/`TraceValue` exist in Java and are rendered by `TraceViewer.tsx`, but `water_balance@1` still emits Trace v1 (`TraceEntry`). Trace v2 activates with `water_balance@2` (F2).
-- **Telemetry-to-Calculation Link:** `AggregationService` builds `telemetry_features` and checks `ModuleRegistry.consumersOf(channel)`, but `water_balance@1` declares zero consumed channels. Consumption begins in F2/F3.
+- **Telemetry-to-Calculation Link:** `AggregationService` builds `telemetry_features` and checks `ModuleRegistry.consumersOf(channel)`, `telemetry.dewpoint@1` and `telemetry.residual@1` now consume `temp_c`, `rh_pct` and `soil_moisture_mm` (§2.25); `water_balance@1` still declares none (F2).
 - **Backend APIs Without Frontend UI:** `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes`, `farm location`, and device mutations (`POST /devices`, `rotate-key`, `attachments`, `retire`) have no UI forms yet.
 - **Mobile Backends Without Web UI:** work orders, report templates, pens, animal groups, quarantine and equipment are created through the API or dev seed only.
 - **Schema-Only Placeholders:** `species_profiles/versions`, `product_profiles/versions`, and device attachment targets `cold_room`, `tank`, `herd_pen` exist in SQL only (service rejects those 3 attachment types with 400).
@@ -586,12 +614,15 @@ As of commit `1f4b08e`, these areas are intentionally scaffolded or only partial
 - [ ] **Benchmark CSV export & mobile view:** Download the benchmark table as CSV for managers, and show a compact read-only version in the mobile app.
 - [ ] **Clear error for an unregistered module version:** Map it to a `409`/`503` with the message (today a generic `500`) and mark the job `failed` immediately instead of retrying it 3 times, since the error is permanent until the config is fixed.
 - [ ] **Late-data pass tuning:** Add a `(received_at, id)` index on `telemetry_readings` for the slice walk, skip the walk on a brand-new install (no `last_hour_end`), and add a test for the "latest 2 minutes" branch where the bookmark deliberately waits.
+- [ ] **Telemetry result retention:** Health and today's dewpoint store about 96 rows per device/zone per day. Keep only the final row per day after it closes (or skip storing when outputs are unchanged).
+- [ ] **Device health screen:** Web + mobile list of devices with stale status, battery runway (days) and a battery trend chart, sorted by "needs service first", built on the `telemetry.health` results.
+- [ ] **Condensation & sensor-bias views:** Show the hourly dew point vs minimum temperature chart for a zone, and a measured-vs-modelled soil moisture chart for zones flagged `SENSOR_BIAS_SUSPECT`, linked from the alert.
+- [ ] **Organization-specific calc configs:** Make `ConfigResolver` prefer an organization's own config over the global one (affects water balance and telemetry thresholds), with an admin form to tune thresholds.
 - [ ] **Store normalised units:** Save the NFC-normalised (or the channel's canonical) unit in `telemetry_readings.unit`, so grouping or filtering by unit never sees two spellings of the same unit.
 - [ ] **Device attachment history UI:** Show each device's attachment timeline (past, current, planned, emptied on retire) in the Devices screen, including who moved it and when; keep the planned start of a cancelled move in an audit row.
 
 ### Scientific Calculation Layer Roadmap (F2 – F7)
 - [ ] **F2 — Water Balance v2 & Hydraulics:** Implement `water_balance@2` (FAO-56 dual-Kc `Kcb` + surface evaporation `Ke` with carried `De`, Hargreaves ET0 fallback without double-counting heat, heat multiplier on transpiration only, canopy interception + FAO-56 eq. 88 drainage order, tomorrow-targeted irrigation recommendation & duration per candidate line, Trace v2 output, telemetry channel consumption) + v1→v2 cutover migration closing v1-only alerts (`WATER_STRESS`, `BELOW_WILTING_POINT`, `WATERLOGGING_RISK`, `SENSOR_DRIFT`) + `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`.
-- [ ] **F3 — Telemetry Analytics:** Implement `telemetry.health@1` (`TELEMETRY_STALE`, `BATTERY_SERVICE_DUE` with linear discharge runway), `telemetry.dewpoint@1` (Magnus formula, `CONDENSATION_RISK`), and `telemetry.residual@1` (bias vs noise, `SENSOR_BIAS_SUSPECT`).
 - [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
 - [ ] **F5 — Fauna Modules:** Implement `fauna.thi@1`, `fauna.ration@1`, `fauna.stocking@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry, and enable `cold_room` device attachments.

@@ -5,7 +5,7 @@ In: equipment/facility lookup, engine hours, fuel, maintenance, breakdown and re
 Deferred: stock lookup, consumption intents, material/transfer requests. They need the inventory
 ledger (`012_inventory_ledger.sql`, in progress elsewhere).
 
-## Data (`020_equipment_operations.sql`)
+## Data (`021_equipment_operations.sql`)
 `equipment`, append-only `equipment_logs`. Hour meter and status are derived from the logs.
 
 ## API (`/api/v1/farms/{farmId}`, module `field_ops`, scope `equipment`)

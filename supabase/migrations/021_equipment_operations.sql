@@ -1,5 +1,5 @@
 -- =====================================================================
--- 020_equipment_operations.sql
+-- 021_equipment_operations.sql
 -- Mobile Phase 4 (part 1): equipment and facilities with an append-only
 -- log for engine hours, fuel, maintenance, breakdowns and repairs.
 -- All writes go through the Java API; RLS grants read only.

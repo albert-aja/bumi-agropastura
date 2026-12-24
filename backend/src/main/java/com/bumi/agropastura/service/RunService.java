@@ -55,7 +55,7 @@ public class RunService {
     private final RunInputRefMapper refs;
     private final WaterBalanceSnapshotMapper snapshots;
     private final AnomalyAlertMapper alerts;
-    private final AlertTransitionMapper transitions;
+    private final AlertPlanApplier alertApplier;
     private final LockMapper locks;
     private final SpatialQueryDao spatialDao;
     private final CalculationEngine engine;
@@ -79,8 +79,10 @@ public class RunService {
 
         CalculationRun existing = findByKey(zone.getFarmId(), key);
         if (existing != null) {
-            if (!existing.getZoneId().equals(zone.getId()) || !existing.getCalcDate().equals(date)) {
-                throw new IllegalArgumentException("idempotency key already used for a different zone/date");
+            // the key may belong to another module's run (telemetry.*: a device run has no zone at all)
+            if (!MODULE.equals(existing.getModule()) || !zone.getId().equals(existing.getZoneId())
+                    || !existing.getCalcDate().equals(date)) {
+                throw new IllegalArgumentException("idempotency key already used for a different module/zone/date");
             }
             return replay(existing, zone);
         }
@@ -90,8 +92,10 @@ public class RunService {
             throw new IllegalStateException("unregistered module version: " + MODULE + "@" + cfg.getModuleVersion());
         }
 
+        // other modules (telemetry.*) also run on zones: only a water_balance run can be superseded by this one
         CalculationRun prevRun = runs.selectOne(new LambdaQueryWrapper<CalculationRun>()
                 .eq(CalculationRun::getZoneId, zone.getId()).eq(CalculationRun::getCalcDate, date)
+                .eq(CalculationRun::getModule, MODULE)
                 .orderByDesc(CalculationRun::getFinishedAt).last("limit 1"));
 
         CalculationRun run = new CalculationRun();
@@ -149,7 +153,9 @@ public class RunService {
         snap.setCalculationTraceJson(ctx.trace().stream().map(t -> traceMap(t)).toList());
         snapshots.insert(snap); // DB trigger decides is_latest_accepted
 
-        applyAlertPlan(zone, date, run, AlertLifecycle.plan(liveAlerts(zone.getId()), ctx.alerts(), res.accepted()));
+        alertApplier.apply(zone.getFarmId(), zone.getId(), date, run.getId(),
+                AlertLifecycle.plan(liveAlerts(zone.getId()), ctx.alerts(), res.accepted()),
+                code -> zone.getId() + ":" + code);
 
         return new RunResultDto(run.getId(), run.getStatus(), false, null, run.getSupersedesRunId(),
                 toDto(snapshots.selectById(snap.getId())), openAlerts(zone.getId()));
@@ -282,62 +288,26 @@ public class RunService {
     // ------------------------------------------------------------------ alerts
 
     /**
-     * Live alerts the run's lifecycle owns: only run-raised ones. System alerts (opened_by_run_id null, e.g.
-     * RECALC_WINDOW_EXCEEDED) are not conditions a water-balance run evaluates, so a run must not auto-resolve them.
+     * Live alerts the run's lifecycle owns: only ones raised by a water_balance run. System alerts (opened_by_run_id
+     * null, e.g. RECALC_WINDOW_EXCEEDED) and alerts of other modules on the same zone (telemetry.dewpoint,
+     * telemetry.residual, telemetry.health) are not conditions a water-balance run evaluates, so it must not
+     * auto-resolve them.
      */
     private List<LiveAlert> liveAlerts(UUID zoneId) {
-        return live(zoneId).stream().filter(a -> a.getOpenedByRunId() != null).map(a -> new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus())).toList();
+        List<AnomalyAlert> raised = live(zoneId).stream().filter(a -> a.getOpenedByRunId() != null).toList();
+        if (raised.isEmpty()) return List.of();
+        Set<UUID> waterRuns = new HashSet<>();
+        runs.selectBatchIds(raised.stream().map(AnomalyAlert::getOpenedByRunId).distinct().toList()).forEach(r -> {
+            if (MODULE.equals(r.getModule())) waterRuns.add(r.getId());
+        });
+        return raised.stream().filter(a -> waterRuns.contains(a.getOpenedByRunId()))
+                .map(a -> new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus())).toList();
     }
 
     private List<AnomalyAlert> live(UUID zoneId) {
         return alerts.selectList(new LambdaQueryWrapper<AnomalyAlert>()
                 .eq(AnomalyAlert::getZoneId, zoneId).in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED")
                 .orderByAsc(AnomalyAlert::getCreatedAt));
-    }
-
-    private void applyAlertPlan(Zone zone, LocalDate date, CalculationRun run, List<Action> actions) {
-        for (Action a : actions) {
-            if (a instanceof Create c) {
-                AnomalyAlert n = new AnomalyAlert();
-                n.setFarmId(zone.getFarmId());
-                n.setZoneId(zone.getId());
-                n.setDedupKey(zone.getId() + ":" + c.draft().code());
-                n.setCode(c.draft().code());
-                n.setSeverity(c.draft().severity());
-                n.setMessage(c.draft().message());
-                n.setDetails(c.draft().details());
-                n.setFirstSeenDate(date);
-                n.setLastSeenDate(date);
-                n.setOpenedByRunId(run.getId());
-                n.setLastRunId(run.getId());
-                alerts.insert(n);
-                AlertTransition t = new AlertTransition();
-                t.setAlertId(n.getId());
-                t.setToStatus("OPEN");
-                t.setActorType("system");
-                t.setRunId(run.getId());
-                t.setReason("raised by run");
-                transitions.insert(t);
-            } else if (a instanceof Update u) {
-                AnomalyAlert cur = alerts.selectById(u.alertId());
-                cur.setSeverity(u.severity());
-                cur.setMessage(u.message());
-                cur.setDetails(u.details());
-                cur.setLastSeenDate(date.isAfter(cur.getLastSeenDate()) ? date : cur.getLastSeenDate());
-                cur.setOccurrenceCount(cur.getOccurrenceCount() + 1);
-                cur.setLastRunId(run.getId());
-                alerts.updateById(cur);
-            } else if (a instanceof Transition t) {
-                AlertTransition row = new AlertTransition();
-                row.setAlertId(t.alertId());
-                row.setFromStatus(t.from());
-                row.setToStatus(t.to());
-                row.setActorType(t.actorType());
-                row.setRunId(run.getId());
-                row.setReason(t.reason());
-                transitions.insert(row); // trigger validates and applies the status change
-            }
-        }
     }
 
     // ------------------------------------------------------------------ mapping / helpers

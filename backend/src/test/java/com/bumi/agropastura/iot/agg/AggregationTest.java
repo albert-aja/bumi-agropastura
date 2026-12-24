@@ -308,7 +308,7 @@ class AggregationTest {
         assertEquals(2, lateJobs(zoneA));
         assertEquals(1, pendingJobs(zoneA));
         Map<String, Object> job = jdbc.queryForMap(
-                "select * from calc_jobs where subject_id = ? and status = 'pending'", zoneA);
+                "select * from calc_jobs where module_key = 'test_soil_consumer' and subject_id = ? and status = 'pending'", zoneA);
         assertEquals(CONSUMER, job.get("module_key"));
         assertEquals("zone", job.get("subject_type"));
         assertEquals(java.sql.Date.valueOf("2026-03-01"), job.get("period_date"));
@@ -317,17 +317,18 @@ class AggregationTest {
                 .get("last_received_at")).toInstant());
     }
 
+    // job counts are scoped to the test consumer: telemetry.residual@1 also consumes soil_moisture_mm
     private void finishJobs(UUID subject) {
         jdbc.update("update calc_jobs set status = 'done', finished_at = now() where subject_id = ?", subject);
     }
 
     private int pendingJobs(UUID subject) {
-        return jdbc.queryForObject("select count(*) from calc_jobs where subject_id = ? and status = 'pending'",
+        return jdbc.queryForObject("select count(*) from calc_jobs where module_key = 'test_soil_consumer' and subject_id = ? and status = 'pending'",
                 Integer.class, subject);
     }
 
     private int lateJobs(UUID subject) {
-        return jdbc.queryForObject("select count(*) from calc_jobs where subject_id = ? and reason = 'late_data'",
+        return jdbc.queryForObject("select count(*) from calc_jobs where module_key = 'test_soil_consumer' and subject_id = ? and reason = 'late_data'",
                 Integer.class, subject);
     }
 
@@ -644,7 +645,7 @@ class AggregationTest {
         assertEquals(lateReceived, instantOf(st.get("last_received_at")));
         // the measured revision of D enqueued a late_data job for D (the chunk's new days enqueue their own)
         assertEquals(1, jdbc.queryForObject("""
-                select count(*) from calc_jobs where subject_id = ? and status = 'pending' and reason = 'late_data'
+                select count(*) from calc_jobs where module_key = 'test_soil_consumer' and subject_id = ? and status = 'pending' and reason = 'late_data'
                 and period_date = '2026-03-01'""", Integer.class, zoneA));
     }
 

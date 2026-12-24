@@ -139,7 +139,8 @@ public class InputService {
     /** Input at or before a date that already has a run makes that run stale: queue a late_data recalculation. */
     private void lateData(Zone zone, LocalDate date) {
         boolean hasLaterRun = runs.selectCount(new LambdaQueryWrapper<CalculationRun>()
-                .eq(CalculationRun::getZoneId, zone.getId()).ge(CalculationRun::getCalcDate, date)) > 0;
+                .eq(CalculationRun::getZoneId, zone.getId()).eq(CalculationRun::getModule, "water_balance")
+                .ge(CalculationRun::getCalcDate, date)) > 0;
         if (hasLaterRun)
             jobQueue.enqueue(new JobRequest(zone.getFarmId(), "water_balance", "zone", zone.getId(), date, date, "late_data"));
     }

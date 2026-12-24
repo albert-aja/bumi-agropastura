@@ -69,6 +69,7 @@ class CascadeServiceTest {
     @Autowired ZoneMapper zones;
     @Autowired com.bumi.agropastura.mapper.FarmMapper farms;
     @Autowired RunService runService;
+    @Autowired com.bumi.agropastura.service.TelemetryAnalyticsService telemetry;
     @Autowired InputService inputService;
     @Autowired FieldReadingMapper readings;
     @Autowired CalculationRunMapper runs;
@@ -133,15 +134,18 @@ class CascadeServiceTest {
         return total;
     }
 
+    // water_balance jobs only: telemetry.residual depends on water, so water changes also queue residual jobs
+
     /** The run of the latest job for the day, or null when no job ran for it. */
     private CalcJob latestJob(LocalDate day) {
         return jobs.selectOne(new LambdaQueryWrapper<CalcJob>().eq(CalcJob::getSubjectId, CORN01)
+                .eq(CalcJob::getModuleKey, "water_balance")
                 .eq(CalcJob::getPeriodDate, day).orderByDesc(CalcJob::getId).last("limit 1"));
     }
 
     private List<CalcJob> allJobs() {
         return jobs.selectList(new LambdaQueryWrapper<CalcJob>().eq(CalcJob::getSubjectId, CORN01)
-                .orderByAsc(CalcJob::getId));
+                .eq(CalcJob::getModuleKey, "water_balance").orderByAsc(CalcJob::getId));
     }
 
     private long pending() {
@@ -199,7 +203,7 @@ class CascadeServiceTest {
 
     @Test
     void cascade_isCappedAndAlertsOnce() {
-        JobWorker capped = new JobWorker(jobs, zones, runService,
+        JobWorker capped = new JobWorker(jobs, zones, runService, telemetry,
                 new CascadeService(snapshots, zones, farms, queue, registry, alertService, clock, 2),
                 clock, txm, false, Duration.ofMinutes(15));
 
@@ -255,7 +259,7 @@ class CascadeServiceTest {
     void capAlert_usesFarmLocalDate() {
         Clock lateUtcEvening = Clock.fixed(java.time.Instant.parse("2026-03-05T18:00:00Z"), java.time.ZoneOffset.UTC);
         assertEquals("Asia/Jakarta", farms.selectById(FARM).getTimezone());
-        JobWorker capped = new JobWorker(jobs, zones, runService,
+        JobWorker capped = new JobWorker(jobs, zones, runService, telemetry,
                 new CascadeService(snapshots, zones, farms, queue, registry, alertService, lateUtcEvening, 2),
                 clock, txm, false, Duration.ofMinutes(15));
         correctMarchFirstRainfall("5");
