@@ -5,17 +5,54 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/widgets/sync_status_pill.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/floating_nav_bar.dart';
+import '../../core/widgets/sync_status_pill.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import '../work/sync_sheet.dart';
 
-/// Workflow-first 4-tab mobile shell: My Work, Tasks, Field Ops, Alerts.
+/// Shared safe sign-out dialog warning explicitly if unsynced outbound records exist.
+Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context)!;
+  final ctrl = ref.read(sessionControllerProvider.notifier);
+  final unsynced = await ctrl.unsyncedCount();
+  final mgr = ref.read(offlineSessionManagerProvider);
+  final safe = mgr.canLogoutSafely(unsynced);
+
+  if (!context.mounted) return;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AppDialog(
+      title: safe ? l10n.logoutSafeTitle : l10n.logoutUnsyncedTitle,
+      content: Text(
+        safe ? l10n.logoutSafeBody : l10n.logoutUnsyncedBody(unsynced),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(l10n.logoutCancel),
+        ),
+        FilledButton(
+          style: safe
+              ? null
+              : FilledButton.styleFrom(backgroundColor: AppColors.critical),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(safe ? l10n.logoutConfirm : l10n.logoutForceDiscard),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    await ctrl.confirmSignOutAndWipe();
+    if (context.mounted) context.go('/login');
+  }
+}
+
+/// Workflow-first 4-tab mobile shell: My Work, Map, Alerts, Profile.
 class MobileShell extends ConsumerStatefulWidget {
   const MobileShell({super.key, required this.child});
 
@@ -46,46 +83,10 @@ class _MobileShellState extends ConsumerState<MobileShell> {
   }
 
   int _indexForLocation(String location) {
-    if (location.startsWith('/tasks')) return 1;
-    if (location.startsWith('/field-ops')) return 2;
-    if (location.startsWith('/alerts')) return 3;
+    if (location.startsWith('/map')) return 1;
+    if (location.startsWith('/alerts')) return 2;
+    if (location.startsWith('/profile')) return 3;
     return 0;
-  }
-
-  Future<void> _handleSignOut(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context)!;
-    final ctrl = ref.read(sessionControllerProvider.notifier);
-    final unsynced = await ctrl.unsyncedCount();
-    final mgr = ref.read(offlineSessionManagerProvider);
-    final safe = mgr.canLogoutSafely(unsynced);
-
-    if (!context.mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AppDialog(
-        title: safe ? l10n.logoutSafeTitle : l10n.logoutUnsyncedTitle,
-        content: Text(
-          safe ? l10n.logoutSafeBody : l10n.logoutUnsyncedBody(unsynced),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.logoutCancel),
-          ),
-          FilledButton(
-            style: safe
-                ? null
-                : FilledButton.styleFrom(backgroundColor: AppColors.critical),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(safe ? l10n.logoutConfirm : l10n.logoutForceDiscard),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await ctrl.confirmSignOutAndWipe();
-      if (context.mounted) context.go('/login');
-    }
   }
 
   @override
@@ -100,103 +101,117 @@ class _MobileShellState extends ConsumerState<MobileShell> {
 
     final alerts = state.alerts.length;
     final onHome = currentIndex == 0 && activeFarm != null;
+    final onMap = currentIndex == 1;
     final barColor = onHome
         ? AppColors.side.withValues(alpha: 0)
         : AppColors.side;
 
     return Scaffold(
       extendBodyBehindAppBar: onHome,
-      appBar: AppBar(
-        backgroundColor: barColor,
-        foregroundColor: AppColors.card,
-        surfaceTintColor: barColor,
-        titleSpacing: AppSpace.screen,
-        title: activeFarm == null
-            ? Text(l10n.appTitle, style: const TextStyle(color: AppColors.card))
-            : DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: activeFarm.id,
-                  isExpanded: true,
-                  // Wider than the button, rows as tall as their names.
-                  menuWidth: 300,
-                  itemHeight: null,
-                  iconEnabledColor: AppColors.card,
-                  dropdownColor: AppColors.card,
-                  selectedItemBuilder: (_) => [
-                    for (final f in state.farms)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          f.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.card,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+      appBar: onMap
+          ? null
+          : AppBar(
+              backgroundColor: barColor,
+              foregroundColor: AppColors.card,
+              surfaceTintColor: barColor,
+              titleSpacing: AppSpace.screen,
+              title: activeFarm == null
+                  ? Text(
+                      l10n.appTitle,
+                      style: const TextStyle(color: AppColors.card),
+                    )
+                  : DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: activeFarm.id,
+                        isExpanded: true,
+                        // Wider than the button, rows as tall as their names.
+                        menuWidth: 300,
+                        itemHeight: null,
+                        iconEnabledColor: AppColors.card,
+                        dropdownColor: AppColors.card,
+                        selectedItemBuilder: (_) => [
+                          for (final f in state.farms)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                f.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.card,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                        ],
+                        items: [
+                          for (final f in state.farms)
+                            DropdownMenuItem<String>(
+                              value: f.id,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: Text(f.name),
+                              ),
+                            ),
+                        ],
+                        onChanged: (id) {
+                          if (id != null) {
+                            ref
+                                .read(sessionControllerProvider.notifier)
+                                .selectFarm(id);
+                          }
+                        },
                       ),
-                  ],
-                  items: [
-                    for (final f in state.farms)
-                      DropdownMenuItem<String>(
-                        value: f.id,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(f.name),
-                        ),
+                    ),
+              actions: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Center(
+                    widthFactor: 1,
+                    child: SyncStatusPill(
+                      isOnline: state.isOnline,
+                      queuedCount: state.queuedCount,
+                      conflictCount: state.conflictCount,
+                      authRequired: state.authRefreshRequired,
+                      syncFailed: state.syncFailed,
+                      lastSyncedAt: state.lastSyncedAt,
+                      compact: true,
+                      onTap: () => showAppSheet<void>(
+                        context,
+                        builder: (_) => const SyncSheet(),
                       ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.actionScan,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  onPressed: () => context.push('/scan'),
+                ),
+                PopupMenuButton<VoidCallback>(
+                  tooltip: l10n.menuTooltip,
+                  onSelected: (run) => run(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: () => ref
+                          .read(sessionControllerProvider.notifier)
+                          .toggleLocale(),
+                      child: Text(l10n.languageToggleLabel),
+                    ),
+                    PopupMenuItem(
+                      value: () => confirmAndSignOut(context, ref),
+                      child: Text(l10n.logoutMenu),
+                    ),
                   ],
-                  onChanged: (id) {
-                    if (id != null) {
-                      ref.read(sessionControllerProvider.notifier).selectFarm(id);
-                    }
-                  },
                 ),
-              ),
-        actions: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 130),
-            child: Center(
-              widthFactor: 1,
-              child: SyncStatusPill(
-                isOnline: state.isOnline,
-                queuedCount: state.queuedCount,
-                conflictCount: state.conflictCount,
-                authRequired: state.authRefreshRequired,
-                onTap: () => showAppSheet<void>(
-                  context,
-                  builder: (_) => const SyncSheet(),
-                ),
-              ),
+              ],
             ),
-          ),
-          IconButton(
-            tooltip: l10n.actionScan,
-            icon: const Icon(Icons.qr_code_scanner),
-            onPressed: () => context.push('/scan'),
-          ),
-          PopupMenuButton<VoidCallback>(
-            tooltip: l10n.menuTooltip,
-            onSelected: (run) => run(),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: () =>
-                    ref.read(sessionControllerProvider.notifier).toggleLocale(),
-                child: Text(l10n.languageToggleLabel),
-              ),
-              PopupMenuItem(
-                value: () => _handleSignOut(context, ref),
-                child: Text(l10n.logoutMenu),
-              ),
-            ],
-          ),
-        ],
-      ),
-      body: SafeArea(top: !onHome, child: widget.child),
+      body: SafeArea(top: !onHome && !onMap, child: widget.child),
       bottomNavigationBar: FloatingNavBar(
         index: currentIndex,
         onSelected: (idx) =>
-            context.go(const ['/home', '/tasks', '/field-ops', '/alerts'][idx]),
+            context.go(const ['/home', '/map', '/alerts', '/profile'][idx]),
         items: [
           (
             icon: Icons.today_outlined,
@@ -205,15 +220,9 @@ class _MobileShellState extends ConsumerState<MobileShell> {
             badge: 0,
           ),
           (
-            icon: Icons.checklist_outlined,
-            selectedIcon: Icons.checklist,
-            label: l10n.navTasks,
-            badge: 0,
-          ),
-          (
-            icon: Icons.agriculture_outlined,
-            selectedIcon: Icons.agriculture,
-            label: l10n.navFieldOps,
+            icon: Icons.map_outlined,
+            selectedIcon: Icons.map,
+            label: l10n.navMap,
             badge: 0,
           ),
           (
@@ -221,6 +230,12 @@ class _MobileShellState extends ConsumerState<MobileShell> {
             selectedIcon: Icons.notifications,
             label: l10n.navAlerts,
             badge: alerts,
+          ),
+          (
+            icon: Icons.person_outline,
+            selectedIcon: Icons.person,
+            label: l10n.navProfile,
+            badge: state.conflictCount,
           ),
         ],
       ),

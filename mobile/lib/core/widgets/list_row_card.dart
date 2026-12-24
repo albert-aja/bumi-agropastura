@@ -16,7 +16,7 @@ class IconBadge extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(color: tone.tint, shape: BoxShape.circle),
-    child: Icon(icon, size: size * .52, color: tone.color),
+    child: Icon(icon, size: size * .52, color: tone.textColor),
   );
 }
 

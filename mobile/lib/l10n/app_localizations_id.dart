@@ -805,5 +805,416 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get loginHeadline =>
-      'Tanaman, ternak, dan bukti lapangan — dalam satu tempat.';
+      'Rencanakan kebun. Catat di lapangan. Lacak setiap batch.';
+
+  @override
+  String get navMap => 'Peta';
+
+  @override
+  String get navProfile => 'Profil';
+
+  @override
+  String get syncSyncedJustNow => 'Tersinkron baru saja';
+
+  @override
+  String syncSyncedMinutes(int minutes) {
+    return 'Sinkron ${minutes}m lalu';
+  }
+
+  @override
+  String syncSyncedHours(int hours) {
+    return 'Sinkron ${hours}j lalu';
+  }
+
+  @override
+  String syncOfflineQueued(int count) {
+    return 'Offline · $count antre';
+  }
+
+  @override
+  String get syncFailedTapRetry => 'Sinkron gagal · Ketuk ulangi';
+
+  @override
+  String get syncNeverSynced => 'Belum pernah sinkron';
+
+  @override
+  String get syncQueuePendingSection => 'Catatan Menunggu Dikirim';
+
+  @override
+  String get syncQueueConflictsSection => 'Konflik & Perlu Ditinjau';
+
+  @override
+  String get syncQueuePhotosSection => 'Unggahan Foto';
+
+  @override
+  String get syncQueueEmpty => 'Semua catatan dan foto sudah tersinkron.';
+
+  @override
+  String get syncStatusLabel => 'Status Sinkronisasi';
+
+  @override
+  String get syncRetryHint => 'Akan dicoba otomatis saat kembali online.';
+
+  @override
+  String get enumTelemetryStale => 'Telemetri Basi';
+
+  @override
+  String get enumDataIncomplete => 'Data Tidak Lengkap';
+
+  @override
+  String get enumWaterStress => 'Cekaman Air';
+
+  @override
+  String get enumHeatStress => 'Cekaman Panas';
+
+  @override
+  String get enumOpeningStale => 'Cadangan Awal Basi';
+
+  @override
+  String get enumBelowWiltingPoint => 'Di Bawah Titik Layu';
+
+  @override
+  String get enumWaterloggingRisk => 'Risiko Genangan';
+
+  @override
+  String get enumSensorDrift => 'Pergeseran Sensor';
+
+  @override
+  String get enumSensorBiasSuspect => 'Dugaan Bias Sensor';
+
+  @override
+  String get enumIrrigationAfterCutoff => 'Irigasi Setelah Batas Henti';
+
+  @override
+  String get enumIrrigationDeviatesFromPlan =>
+      'Irigasi Menyimpang dari Rencana';
+
+  @override
+  String get enumRecalcWindowExceeded => 'Batas Hitung Ulang Terlewati';
+
+  @override
+  String get enumFertilizerExpiry => 'Pupuk Mendekati Kedaluwarsa';
+
+  @override
+  String get enumWaterLow => 'Air Rendah';
+
+  @override
+  String get enumFlowMeter => 'Meter Aliran';
+
+  @override
+  String get enumRainGauge => 'Penakar Hujan';
+
+  @override
+  String get enumSoilProbe => 'Sensor Tanah';
+
+  @override
+  String get enumWeatherStation => 'Stasiun Cuaca';
+
+  @override
+  String get enumOilPalm => 'Kelapa Sawit';
+
+  @override
+  String get enumCorn => 'Jagung';
+
+  @override
+  String get enumNapierGrass => 'Rumput Gajah';
+
+  @override
+  String get enumClay => 'Liat';
+
+  @override
+  String get enumLoam => 'Lempung';
+
+  @override
+  String get enumSandy => 'Pasir';
+
+  @override
+  String get enumManual => 'Manual';
+
+  @override
+  String get enumWeatherApi => 'API Cuaca';
+
+  @override
+  String get enumSimulated => 'Simulasi';
+
+  @override
+  String get enumIotSensor => 'Sensor IoT';
+
+  @override
+  String get enumImported => 'Impor';
+
+  @override
+  String get enumCarriedForward => 'Diteruskan';
+
+  @override
+  String get enumOk => 'Sehat';
+
+  @override
+  String get enumStress => 'Perlu Perhatian';
+
+  @override
+  String get homeQuickCapture => 'Catat Cepat';
+
+  @override
+  String get homeAllTools => 'Semua Alat';
+
+  @override
+  String get homeFieldConditions => 'Kondisi Lapangan';
+
+  @override
+  String get homeWeatherNotRecorded => 'Belum ada data cuaca tercatat hari ini';
+
+  @override
+  String get homeAssignedZones => 'Zona Tugas Saya';
+
+  @override
+  String get homeMyHerds => 'Kelompok Ternak';
+
+  @override
+  String get homeZoneHealthy => 'Sehat';
+
+  @override
+  String get homeZoneAttention => 'Perhatian';
+
+  @override
+  String get homeZoneCritical => 'Kritis';
+
+  @override
+  String homeZoneOpenAlerts(int count) {
+    return '$count peringatan aktif';
+  }
+
+  @override
+  String get homeZoneActionsTitle => 'Aksi Zona';
+
+  @override
+  String get homeViewOnMap => 'Lihat di Peta';
+
+  @override
+  String get homeNoZones => 'Belum ada zona tersimpan.';
+
+  @override
+  String get mapSearchHint => 'Cari lahan, kode, tanaman';
+
+  @override
+  String get mapBasemapTitle => 'Peta Dasar & Lapisan';
+
+  @override
+  String get mapBasemapSatellite => 'Satelit';
+
+  @override
+  String get mapBasemapStreet => 'Jalan';
+
+  @override
+  String get mapBasemapTopo => 'Topo';
+
+  @override
+  String get mapBasemapOffline => 'Offline';
+
+  @override
+  String get mapLayerZones => 'Zona';
+
+  @override
+  String get mapLayerBlocks => 'Blok';
+
+  @override
+  String get mapLayerAssets => 'Aset & Sensor';
+
+  @override
+  String get mapFitBounds => 'Pas ke batas kebun';
+
+  @override
+  String get mapLayersTooltip => 'Lapisan & peta dasar';
+
+  @override
+  String mapZonesCount(int count) {
+    return '$count fitur';
+  }
+
+  @override
+  String get mapDetailArea => 'Luas';
+
+  @override
+  String get mapDetailAlerts => 'Peringatan Aktif';
+
+  @override
+  String get mapDetailType => 'Jenis';
+
+  @override
+  String get mapViewTasks => 'Lihat Tugas';
+
+  @override
+  String get mapBackToList => 'Kembali ke daftar';
+
+  @override
+  String get mapNoMatches => 'Tidak ada zona atau aset cocok.';
+
+  @override
+  String get mapSubjectZone => 'Zona';
+
+  @override
+  String get mapSubjectBlock => 'Blok';
+
+  @override
+  String get mapSubjectFarm => 'Kebun';
+
+  @override
+  String get mapSubjectAsset => 'Aset';
+
+  @override
+  String get alertsFilterAll => 'Semua';
+
+  @override
+  String get alertsFilterCritical => 'Kritis';
+
+  @override
+  String get alertsFilterWarning => 'Peringatan';
+
+  @override
+  String get alertsFilterOpen => 'Terbuka';
+
+  @override
+  String get alertsFarmWide => 'Seluruh kebun';
+
+  @override
+  String alertsOccurrences(int count) {
+    return '×$count';
+  }
+
+  @override
+  String get alertsReportIssueAction => 'Laporkan Masalah';
+
+  @override
+  String get alertsOfflineActionHint =>
+      'Sambungkan internet untuk mengakui atau menyelesaikan peringatan.';
+
+  @override
+  String alertsLastSeen(String date) {
+    return 'Terakhir $date';
+  }
+
+  @override
+  String get irrigationActualBanner =>
+      'Pelaksanaan Aktual — mencatat air yang benar-benar diberikan ke zona ini.';
+
+  @override
+  String get irrigationPlanBanner =>
+      'Jadwal Anjuran — target irigasi terencana, terpisah dari pelaksanaan aktual.';
+
+  @override
+  String get numericStatusRecorded => 'Tercatat';
+
+  @override
+  String get numericStatusMissing => 'Belum dicatat';
+
+  @override
+  String get numericObservedZeroHint => '0 dicatat sebagai nol terukur.';
+
+  @override
+  String get numericQualityLabel => 'Kualitas';
+
+  @override
+  String get numericSourceManual => 'Manual';
+
+  @override
+  String get stockAppendOnlyNotice =>
+      'Pemakaian diantrekan sebagai catatan tambah-saja. Saldo gudang diperbarui saat sinkron.';
+
+  @override
+  String get workQuickConsume => 'Catat Pemakaian';
+
+  @override
+  String get workRequiredTag => 'Wajib';
+
+  @override
+  String get photoUploadingBadge => 'Antre unggah';
+
+  @override
+  String get photoRejectedBadge => 'Gagal unggah';
+
+  @override
+  String get photoRemove => 'Hapus foto';
+
+  @override
+  String reportGpsCoords(String lat, String lon, int accuracy) {
+    return '$lat, $lon (±$accuracy m)';
+  }
+
+  @override
+  String get reportAttachGpsHint =>
+      'Lokasi hanya diambil saat tombol ini ditekan.';
+
+  @override
+  String get tasksFilterAll => 'Semua';
+
+  @override
+  String get tasksFilterOpen => 'Terbuka';
+
+  @override
+  String get tasksFilterOverdue => 'Terlambat';
+
+  @override
+  String get tasksFilterDone => 'Selesai';
+
+  @override
+  String get scanHint => 'Arahkan kamera ke label QR Bumi';
+
+  @override
+  String get profileTitle => 'Profil & Sinkron';
+
+  @override
+  String get profileAccountSection => 'Akun & Unit Aktif';
+
+  @override
+  String get profileSyncSection => 'Antrean Sinkron';
+
+  @override
+  String get profilePreferencesSection => 'Preferensi';
+
+  @override
+  String get profileOfflineStorageSection => 'Penyimpanan Offline';
+
+  @override
+  String get profileLanguageLabel => 'Bahasa';
+
+  @override
+  String get profileCachedZones => 'Zona';
+
+  @override
+  String get profileCachedTasks => 'Tugas';
+
+  @override
+  String get profileCachedStock => 'Barang Stok';
+
+  @override
+  String get profileCachedEquipment => 'Alat';
+
+  @override
+  String get profilePendingPhotos => 'Foto Antre';
+
+  @override
+  String get profileOfflinePinReady => 'PIN shift offline aktif';
+
+  @override
+  String get profileOfflinePinNotSet => 'PIN shift offline belum diatur';
+
+  @override
+  String get profileShiftOfflineBadge => 'Shift PIN offline';
+
+  @override
+  String get profileShiftOnlineBadge => 'Sesi online';
+
+  @override
+  String get profileUserId => 'ID Pengguna';
+
+  @override
+  String get profilePasswordShow => 'Tampilkan sandi';
+
+  @override
+  String get profilePasswordHide => 'Sembunyikan sandi';
+
+  @override
+  String fileSizeKb(int kb) {
+    return '$kb KB';
+  }
 }

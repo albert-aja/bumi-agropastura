@@ -1,0 +1,574 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/db/local_database.dart';
+import '../../core/sync/sync_engine.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/headings.dart';
+import '../../core/widgets/list_row_card.dart';
+import '../../core/widgets/status_chip.dart';
+import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_lang_toggle.dart';
+import '../../widgets/ui/bumi_sync_banner.dart';
+import '../farm_context/farm_context_provider.dart';
+import '../shell/mobile_shell.dart';
+import '../work/conflict_compare.dart';
+import '../work/field_work_controller.dart';
+
+/// Dedicated Profile, Sync Queue & Offline Status screen (Tab 4).
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  String _roleLabel(AppLocalizations l10n, String role) => switch (role) {
+    'owner' => l10n.roleOwner,
+    'manager' => l10n.roleManager,
+    'supervisor' => l10n.roleSupervisor,
+    _ => l10n.roleFieldOperator,
+  };
+
+  String _recordLabel(AppLocalizations l10n, String type) => switch (type) {
+    'work_order_start' => l10n.syncItemStart,
+    'work_order_checklist' => l10n.syncItemChecklist,
+    'work_order_complete' => l10n.syncItemComplete,
+    'field_report' => l10n.syncItemReport,
+    'field_reading' => l10n.actionDailyReading,
+    'irrigation_event' => l10n.actionActualIrrigation,
+    'irrigation_plan' => l10n.actionIrrigationPlan,
+    'crop_observation' => l10n.actionScouting,
+    'harvest_report' => l10n.actionHarvest,
+    'livestock_event' => l10n.fieldOpsLivestockSection,
+    'equipment_log' => l10n.actionEquipment,
+    consumptionType => l10n.actionConsumption,
+    _ => type,
+  };
+
+  String _reason(AppLocalizations l10n, SyncRecord r) {
+    final detail = (r.conflictDetail ?? '').replaceFirst(
+      RegExp(r'^\[\w+\] '),
+      '',
+    );
+    return detail == stockUnconfirmed ? l10n.stockUnconfirmed : detail;
+  }
+
+  String _lastSyncText(
+    BuildContext context,
+    AppLocalizations l10n,
+    DateTime? at,
+  ) {
+    if (at == null) return l10n.syncNeverSynced;
+    final local = at.toLocal();
+    final time = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(local),
+      alwaysUse24HourFormat: true,
+    );
+    return l10n.syncLastSynced(time);
+  }
+
+  void _compare(
+    BuildContext context,
+    AppLocalizations l10n,
+    SyncRecord r,
+    FieldWorkState work,
+  ) {
+    Widget section(String title, List<(String, String)> rows) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        if (rows.isEmpty) Text(l10n.compareNothing),
+        for (final (label, value) in rows) Text('$label: $value'),
+        const SizedBox(height: 12),
+      ],
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => AppDialog(
+        title: _recordLabel(l10n, r.recordType),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            section(l10n.compareSent, sentRows(l10n, r, work)),
+            section(l10n.compareServer, serverRows(l10n, r, work)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: Text(l10n.commonClose),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final state = ref.watch(sessionControllerProvider);
+    final work = ref.watch(fieldWorkProvider);
+    final controller = ref.read(fieldWorkProvider.notifier);
+    final farm = state.activeFarm;
+    final conflicts = work.records
+        .where((r) => r.syncStatus == 'conflict')
+        .toList();
+    final pending = work.records
+        .where((r) => r.syncStatus != 'conflict')
+        .toList();
+    final photos = work.attachments;
+    final shortUser = state.userId == null
+        ? '—'
+        : state.userId!.length > 12
+        ? '${state.userId!.substring(0, 8)}…'
+        : state.userId!;
+
+    return ListView(
+      padding: const EdgeInsets.all(AppSpace.screen),
+      children: [
+        PageTitle(l10n.profileTitle),
+        SectionHeader(l10n.profileSyncSection),
+        BumiCard(
+          accentColor: state.conflictCount > 0 || state.authRefreshRequired
+              ? AppColors.critical
+              : state.queuedCount > 0
+              ? AppColors.warning
+              : AppColors.ok,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  BumiSyncBanner(
+                    isOnline: state.isOnline,
+                    queuedCount: state.queuedCount,
+                    conflictCount: state.conflictCount,
+                    authRequired: state.authRefreshRequired,
+                    syncFailed: state.syncFailed,
+                    lastSyncedAt: state.lastSyncedAt,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _lastSyncText(context, l10n, state.lastSyncedAt),
+                style: const TextStyle(
+                  color: AppColors.secondary,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MetricBox(
+                      label: l10n.homePendingQueue,
+                      value: '${pending.length}',
+                      tone: pending.isNotEmpty ? Tone.warning : Tone.ok,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _MetricBox(
+                      label: l10n.homeConflicts,
+                      value: '${conflicts.length}',
+                      tone: conflicts.isNotEmpty ? Tone.critical : Tone.ok,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _MetricBox(
+                      label: l10n.profilePendingPhotos,
+                      value: '${photos.length}',
+                      tone: photos.isNotEmpty ? Tone.warning : Tone.ok,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              PrimaryButton(
+                label: l10n.syncNowButton,
+                icon: Icons.sync,
+                onPressed: controller.sync,
+              ),
+            ],
+          ),
+        ),
+        if (conflicts.isNotEmpty) ...[
+          Text(
+            l10n.syncQueueConflictsSection,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          for (final r in conflicts)
+            BumiCard(
+              accentColor: AppColors.critical,
+              onTap: () => _compare(context, l10n, r, work),
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _recordLabel(l10n, r.recordType),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _reason(l10n, r),
+                          style: const TextStyle(color: AppColors.secondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SecondaryButton(
+                    label: l10n.syncDiscard,
+                    danger: true,
+                    onPressed: () => controller.discardRecord(r.localId),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        if (pending.isNotEmpty) ...[
+          Text(
+            l10n.syncQueuePendingSection,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          for (final r in pending)
+            BumiCard(
+              accentColor: AppColors.warning,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const IconBadge(
+                    Icons.cloud_upload_outlined,
+                    tone: Tone.warning,
+                    size: 40,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _recordLabel(l10n, r.recordType),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        Text(
+                          r.lastError?.isNotEmpty == true
+                              ? r.lastError!
+                              : l10n.syncRetryHint,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        if (photos.isNotEmpty) ...[
+          Text(
+            l10n.syncQueuePhotosSection,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          for (final a in photos)
+            BumiCard(
+              accentColor: a.status == 'rejected'
+                  ? AppColors.critical
+                  : AppColors.warning,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  IconBadge(
+                    Icons.photo_camera_outlined,
+                    tone: a.status == 'rejected' ? Tone.critical : Tone.warning,
+                    size: 40,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.syncItemPhoto,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        StatusChip(
+                          label: a.status == 'rejected'
+                              ? l10n.photoRejectedBadge
+                              : l10n.photoUploadingBadge,
+                          tone: a.status == 'rejected'
+                              ? Tone.critical
+                              : Tone.warning,
+                        ),
+                        if (a.byteSize > 0)
+                          Text(
+                            l10n.fileSizeKb((a.byteSize / 1024).ceil()),
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (a.status == 'rejected') ...[
+                    const SizedBox(width: 8),
+                    SecondaryButton(
+                      label: l10n.syncDiscard,
+                      danger: true,
+                      onPressed: () => controller.discardAttachment(a),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+        SectionHeader(l10n.profileAccountSection),
+        BumiCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const IconBadge(Icons.person_outline, tone: Tone.brand),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          farm?.name ?? l10n.farmNoAccess,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        if (farm != null)
+                          Text(
+                            farm.code,
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (farm != null)
+                    StatusChip(
+                      label: _roleLabel(l10n, farm.role),
+                      tone: Tone.brand,
+                      icon: Icons.verified_user_outlined,
+                    ),
+                  StatusChip(
+                    label: state.isOfflineUnlocked
+                        ? l10n.profileShiftOfflineBadge
+                        : l10n.profileShiftOnlineBadge,
+                    tone: state.isOfflineUnlocked ? Tone.warning : Tone.ok,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '${l10n.profileUserId}: $shortUser',
+                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+              if (state.farms.length > 1) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Divider(),
+                ),
+                Text(
+                  l10n.farmSwitcherTitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                for (final f in state.farms)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => ref
+                        .read(sessionControllerProvider.notifier)
+                        .selectFarm(f.id),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Row(
+                        children: [
+                          Icon(
+                            f.id == farm?.id
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off,
+                            color: f.id == farm?.id
+                                ? AppColors.brand
+                                : AppColors.muted,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(f.name)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+        SectionHeader(l10n.profilePreferencesSection),
+        BumiCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              const Icon(Icons.language, color: AppColors.sage),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.profileLanguageLabel,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              BumiLangToggle(
+                locale: state.locale,
+                onToggle: () =>
+                    ref.read(sessionControllerProvider.notifier).toggleLocale(),
+              ),
+            ],
+          ),
+        ),
+        SectionHeader(l10n.profileOfflineStorageSection),
+        BumiCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _MetricBox(
+                      label: l10n.profileCachedZones,
+                      value: '${work.zones.length}',
+                      tone: Tone.info,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _MetricBox(
+                      label: l10n.profileCachedTasks,
+                      value: '${work.orders.length}',
+                      tone: Tone.brand,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MetricBox(
+                      label: l10n.profileCachedStock,
+                      value: '${work.stock.length}',
+                      tone: Tone.neutral,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _MetricBox(
+                      label: l10n.profileCachedEquipment,
+                      value: '${work.equipment.length}',
+                      tone: Tone.neutral,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              FutureBuilder<bool>(
+                future: ref.read(offlineSessionManagerProvider).hasPin(),
+                builder: (_, snap) {
+                  final ready = snap.data ?? false;
+                  return StatusChip(
+                    label: ready
+                        ? l10n.profileOfflinePinReady
+                        : l10n.profileOfflinePinNotSet,
+                    tone: ready ? Tone.ok : Tone.neutral,
+                    icon: ready ? Icons.lock_outline : Icons.lock_open_outlined,
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        SecondaryButton(
+          label: l10n.logoutMenu,
+          icon: Icons.logout,
+          danger: true,
+          onPressed: () => confirmAndSignOut(context, ref),
+        ),
+        const SizedBox(height: AppSpace.screen),
+      ],
+    );
+  }
+}
+
+class _MetricBox extends StatelessWidget {
+  const _MetricBox({
+    required this.label,
+    required this.value,
+    required this.tone,
+  });
+
+  final String label;
+  final String value;
+  final Tone tone;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    decoration: BoxDecoration(
+      color: AppColors.subtle,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(color: tone.textColor),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: AppColors.secondary, fontSize: 12),
+        ),
+      ],
+    ),
+  );
+}

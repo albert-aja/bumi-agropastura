@@ -5,9 +5,10 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_bottom_sheet.dart';
+import '../../widgets/ui/bumi_card.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../ops/ops_forms.dart';
 import '../ops/ops_labels.dart';
@@ -46,7 +47,8 @@ import 'scan_target.dart';
       return (
         name: '${group['name']}',
         routes: [
-          for (final a in OpsAction.values.where((a) => a.isLivestock)) (a, route(a, 'groupId')),
+          for (final a in OpsAction.values.where((a) => a.isLivestock))
+            (a, route(a, 'groupId')),
         ],
       );
     default:
@@ -87,11 +89,17 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final farm = ref.read(sessionControllerProvider).activeFarm;
     final result = target == null
         ? null
-        : actionsFor(target, ref.read(fieldWorkProvider), (s) => farm?.hasScope(s) ?? false);
+        : actionsFor(
+            target,
+            ref.read(fieldWorkProvider),
+            (s) => farm?.hasScope(s) ?? false,
+          );
 
     if (result == null) {
       messenger.showSnackBar(
-        SnackBar(content: Text(target == null ? l10n.scanNotBumi : l10n.scanUnknown)),
+        SnackBar(
+          content: Text(target == null ? l10n.scanNotBumi : l10n.scanUnknown),
+        ),
       );
       await Future<void>.delayed(const Duration(seconds: 2));
       _handling = false;
@@ -101,18 +109,31 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       router.pushReplacement(path);
       return;
     }
-    final path = await showAppSheet<String>(
+    final path = await showBumiSheet<String>(
       context,
-      builder: (sheet) => ListView(
-        shrinkWrap: true,
-        children: [
-          ListTile(title: Text(result.name, style: const TextStyle(fontWeight: FontWeight.w800))),
-          for (final (action, path) in result.routes)
-            ListTile(
-              title: Text(opsTitle(l10n, action!)),
-              onTap: () => Navigator.of(sheet).pop(path),
-            ),
-        ],
+      builder: (sheet) => BumiBottomSheet(
+        title: result.name,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (action, path) in result.routes)
+              BumiCard(
+                padding: const EdgeInsets.all(14),
+                onTap: () => Navigator.of(sheet).pop(path),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        opsTitle(l10n, action!),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: AppColors.muted),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
     if (path != null) router.pushReplacement(path);
@@ -128,21 +149,53 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         fit: StackFit.expand,
         children: [
           MobileScanner(
-            onDetect: (capture) => _found(capture.barcodes.firstOrNull?.rawValue),
+            onDetect: (capture) =>
+                _found(capture.barcodes.firstOrNull?.rawValue),
             errorBuilder: (_, _) => ColoredBox(
               color: AppColors.page,
-              child: EmptyState(icon: Icons.no_photography_outlined, message: l10n.scanNoCamera),
+              child: EmptyState(
+                icon: Icons.no_photography_outlined,
+                message: l10n.scanNoCamera,
+              ),
             ),
           ),
-          // Viewfinder. Drawn above the camera only; touches pass through.
           IgnorePointer(
             child: Center(
               child: Container(
-                width: 220,
-                height: 220,
+                width: 228,
+                height: 228,
                 decoration: BoxDecoration(
                   border: Border.all(color: AppColors.card, width: 3),
-                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 36,
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.brand.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    l10n.scanHint,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.card,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -48,7 +48,7 @@ class FloatingNavBar extends StatelessWidget {
   Widget _tab(int i) {
     final item = items[i];
     final selected = i == index;
-    final color = selected ? AppColors.side : AppColors.track;
+    final color = selected ? AppColors.side : AppColors.onSide;
     final icon = Badge(
       isLabelVisible: item.badge > 0,
       label: ExcludeSemantics(

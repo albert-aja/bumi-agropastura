@@ -798,5 +798,416 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seeAll => 'See all';
 
   @override
-  String get loginHeadline => 'Crops, herds, and field proof — in one place.';
+  String get loginHeadline =>
+      'Plan the estate. Record the field. Trace every batch.';
+
+  @override
+  String get navMap => 'Map';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get syncSyncedJustNow => 'Synced just now';
+
+  @override
+  String syncSyncedMinutes(int minutes) {
+    return 'Synced ${minutes}m ago';
+  }
+
+  @override
+  String syncSyncedHours(int hours) {
+    return 'Synced ${hours}h ago';
+  }
+
+  @override
+  String syncOfflineQueued(int count) {
+    return 'Offline · $count queued';
+  }
+
+  @override
+  String get syncFailedTapRetry => 'Sync failed · Tap to retry';
+
+  @override
+  String get syncNeverSynced => 'Not synced yet';
+
+  @override
+  String get syncQueuePendingSection => 'Pending Outbound Records';
+
+  @override
+  String get syncQueueConflictsSection => 'Conflicts & Needs Review';
+
+  @override
+  String get syncQueuePhotosSection => 'Photo Uploads';
+
+  @override
+  String get syncQueueEmpty => 'All records and photos are synced.';
+
+  @override
+  String get syncStatusLabel => 'Sync Status';
+
+  @override
+  String get syncRetryHint => 'Retries automatically when back online.';
+
+  @override
+  String get enumTelemetryStale => 'Stale Telemetry';
+
+  @override
+  String get enumDataIncomplete => 'Incomplete Data';
+
+  @override
+  String get enumWaterStress => 'Water Stress';
+
+  @override
+  String get enumHeatStress => 'Heat Stress';
+
+  @override
+  String get enumOpeningStale => 'Stale Opening Storage';
+
+  @override
+  String get enumBelowWiltingPoint => 'Below Wilting Point';
+
+  @override
+  String get enumWaterloggingRisk => 'Waterlogging Risk';
+
+  @override
+  String get enumSensorDrift => 'Sensor Drift';
+
+  @override
+  String get enumSensorBiasSuspect => 'Sensor Bias Suspect';
+
+  @override
+  String get enumIrrigationAfterCutoff => 'Irrigation After Cutoff';
+
+  @override
+  String get enumIrrigationDeviatesFromPlan => 'Irrigation Deviates from Plan';
+
+  @override
+  String get enumRecalcWindowExceeded => 'Recalculation Window Exceeded';
+
+  @override
+  String get enumFertilizerExpiry => 'Fertilizer Near Expiry';
+
+  @override
+  String get enumWaterLow => 'Low Water';
+
+  @override
+  String get enumFlowMeter => 'Flow Meter';
+
+  @override
+  String get enumRainGauge => 'Rain Gauge';
+
+  @override
+  String get enumSoilProbe => 'Soil Probe';
+
+  @override
+  String get enumWeatherStation => 'Weather Station';
+
+  @override
+  String get enumOilPalm => 'Oil Palm';
+
+  @override
+  String get enumCorn => 'Corn';
+
+  @override
+  String get enumNapierGrass => 'Napier Grass';
+
+  @override
+  String get enumClay => 'Clay';
+
+  @override
+  String get enumLoam => 'Loam';
+
+  @override
+  String get enumSandy => 'Sandy';
+
+  @override
+  String get enumManual => 'Manual';
+
+  @override
+  String get enumWeatherApi => 'Weather API';
+
+  @override
+  String get enumSimulated => 'Simulated';
+
+  @override
+  String get enumIotSensor => 'IoT Sensor';
+
+  @override
+  String get enumImported => 'Imported';
+
+  @override
+  String get enumCarriedForward => 'Carried Forward';
+
+  @override
+  String get enumOk => 'Healthy';
+
+  @override
+  String get enumStress => 'Attention';
+
+  @override
+  String get homeQuickCapture => 'Quick Capture';
+
+  @override
+  String get homeAllTools => 'All Tools';
+
+  @override
+  String get homeFieldConditions => 'Field Conditions';
+
+  @override
+  String get homeWeatherNotRecorded => 'No weather reading recorded today';
+
+  @override
+  String get homeAssignedZones => 'My Assigned Zones';
+
+  @override
+  String get homeMyHerds => 'Herds & Flocks';
+
+  @override
+  String get homeZoneHealthy => 'Healthy';
+
+  @override
+  String get homeZoneAttention => 'Attention';
+
+  @override
+  String get homeZoneCritical => 'Critical';
+
+  @override
+  String homeZoneOpenAlerts(int count) {
+    return '$count open alert(s)';
+  }
+
+  @override
+  String get homeZoneActionsTitle => 'Zone Actions';
+
+  @override
+  String get homeViewOnMap => 'View on Map';
+
+  @override
+  String get homeNoZones => 'No zones cached yet.';
+
+  @override
+  String get mapSearchHint => 'Search fields, code, crop';
+
+  @override
+  String get mapBasemapTitle => 'Basemap & Layers';
+
+  @override
+  String get mapBasemapSatellite => 'Satellite';
+
+  @override
+  String get mapBasemapStreet => 'Street';
+
+  @override
+  String get mapBasemapTopo => 'Topo';
+
+  @override
+  String get mapBasemapOffline => 'Offline';
+
+  @override
+  String get mapLayerZones => 'Zones';
+
+  @override
+  String get mapLayerBlocks => 'Blocks';
+
+  @override
+  String get mapLayerAssets => 'Assets & Sensors';
+
+  @override
+  String get mapFitBounds => 'Fit farm bounds';
+
+  @override
+  String get mapLayersTooltip => 'Layers & basemap';
+
+  @override
+  String mapZonesCount(int count) {
+    return '$count feature(s)';
+  }
+
+  @override
+  String get mapDetailArea => 'Area';
+
+  @override
+  String get mapDetailAlerts => 'Open Alerts';
+
+  @override
+  String get mapDetailType => 'Type';
+
+  @override
+  String get mapViewTasks => 'View Tasks';
+
+  @override
+  String get mapBackToList => 'Back to list';
+
+  @override
+  String get mapNoMatches => 'No matching zones or assets.';
+
+  @override
+  String get mapSubjectZone => 'Zone';
+
+  @override
+  String get mapSubjectBlock => 'Block';
+
+  @override
+  String get mapSubjectFarm => 'Farm';
+
+  @override
+  String get mapSubjectAsset => 'Asset';
+
+  @override
+  String get alertsFilterAll => 'All';
+
+  @override
+  String get alertsFilterCritical => 'Critical';
+
+  @override
+  String get alertsFilterWarning => 'Warning';
+
+  @override
+  String get alertsFilterOpen => 'Open';
+
+  @override
+  String get alertsFarmWide => 'Farm-wide';
+
+  @override
+  String alertsOccurrences(int count) {
+    return '×$count';
+  }
+
+  @override
+  String get alertsReportIssueAction => 'Report Issue';
+
+  @override
+  String get alertsOfflineActionHint =>
+      'Connect online to acknowledge or resolve alerts.';
+
+  @override
+  String alertsLastSeen(String date) {
+    return 'Last seen $date';
+  }
+
+  @override
+  String get irrigationActualBanner =>
+      'Actual Execution — logs water physically applied to this zone.';
+
+  @override
+  String get irrigationPlanBanner =>
+      'Advisory Schedule — planned irrigation target, separate from actual execution.';
+
+  @override
+  String get numericStatusRecorded => 'Recorded';
+
+  @override
+  String get numericStatusMissing => 'Not recorded';
+
+  @override
+  String get numericObservedZeroHint => '0 is recorded as observed zero.';
+
+  @override
+  String get numericQualityLabel => 'Quality';
+
+  @override
+  String get numericSourceManual => 'Manual';
+
+  @override
+  String get stockAppendOnlyNotice =>
+      'Consumption is queued as an append-only intent. The warehouse ledger updates on sync.';
+
+  @override
+  String get workQuickConsume => 'Log Consumption';
+
+  @override
+  String get workRequiredTag => 'Required';
+
+  @override
+  String get photoUploadingBadge => 'Queued upload';
+
+  @override
+  String get photoRejectedBadge => 'Upload failed';
+
+  @override
+  String get photoRemove => 'Remove photo';
+
+  @override
+  String reportGpsCoords(String lat, String lon, int accuracy) {
+    return '$lat, $lon (±$accuracy m)';
+  }
+
+  @override
+  String get reportAttachGpsHint =>
+      'Location is only captured when you tap this button.';
+
+  @override
+  String get tasksFilterAll => 'All';
+
+  @override
+  String get tasksFilterOpen => 'Open';
+
+  @override
+  String get tasksFilterOverdue => 'Overdue';
+
+  @override
+  String get tasksFilterDone => 'Done';
+
+  @override
+  String get scanHint => 'Point camera at a Bumi QR label';
+
+  @override
+  String get profileTitle => 'Profile & Sync';
+
+  @override
+  String get profileAccountSection => 'Account & Active Farm';
+
+  @override
+  String get profileSyncSection => 'Sync Queue';
+
+  @override
+  String get profilePreferencesSection => 'Preferences';
+
+  @override
+  String get profileOfflineStorageSection => 'Offline Storage';
+
+  @override
+  String get profileLanguageLabel => 'Language';
+
+  @override
+  String get profileCachedZones => 'Zones';
+
+  @override
+  String get profileCachedTasks => 'Tasks';
+
+  @override
+  String get profileCachedStock => 'Stock Items';
+
+  @override
+  String get profileCachedEquipment => 'Equipment';
+
+  @override
+  String get profilePendingPhotos => 'Pending Photos';
+
+  @override
+  String get profileOfflinePinReady => 'Offline shift PIN ready';
+
+  @override
+  String get profileOfflinePinNotSet => 'Offline shift PIN not set';
+
+  @override
+  String get profileShiftOfflineBadge => 'Offline PIN shift';
+
+  @override
+  String get profileShiftOnlineBadge => 'Online session';
+
+  @override
+  String get profileUserId => 'User ID';
+
+  @override
+  String get profilePasswordShow => 'Show password';
+
+  @override
+  String get profilePasswordHide => 'Hide password';
+
+  @override
+  String fileSizeKb(int kb) {
+    return '$kb KB';
+  }
 }

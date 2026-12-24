@@ -14,9 +14,10 @@ import 'features/map/farm_map_screen.dart';
 import 'features/ops/equipment_screen.dart';
 import 'features/ops/ops_forms.dart';
 import 'features/ops/ops_screen.dart';
-import 'features/stock/stock_screen.dart';
+import 'features/profile/profile_screen.dart';
 import 'features/scan/scan_screen.dart';
 import 'features/shell/mobile_shell.dart';
+import 'features/stock/stock_screen.dart';
 import 'features/tasks/tasks_screen.dart';
 import 'features/work/report_screen.dart';
 import 'features/work/work_order_screen.dart';
@@ -38,13 +39,27 @@ final _routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/pin-unlock', builder: (_, _) => const OfflinePinScreen()),
       GoRoute(
-        path: '/pin-unlock',
-        builder: (_, _) => const OfflinePinScreen(),
+        path: '/tasks',
+        builder: (context, _) => Scaffold(
+          appBar: AppBar(title: Text(AppLocalizations.of(context)!.tasksTitle)),
+          body: const TasksScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/field-ops',
+        builder: (context, _) => Scaffold(
+          appBar: AppBar(
+            title: Text(AppLocalizations.of(context)!.fieldOpsTitle),
+          ),
+          body: const FieldOpsLauncherScreen(),
+        ),
       ),
       GoRoute(
         path: '/work/:id',
-        builder: (_, state) => WorkOrderScreen(orderId: state.pathParameters['id']!),
+        builder: (_, state) =>
+            WorkOrderScreen(orderId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/report',
@@ -56,28 +71,26 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/ops/:action',
         builder: (_, state) => OpsScreen(
-          action: OpsAction.byName(state.pathParameters['action']!) ?? OpsAction.reading,
+          action:
+              OpsAction.byName(state.pathParameters['action']!) ??
+              OpsAction.reading,
           initial: state.uri.queryParameters,
         ),
       ),
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
       GoRoute(path: '/stock/use', builder: (_, _) => const StockUseScreen()),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
-      GoRoute(path: '/map', builder: (_, _) => const FarmMapScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
       ShellRoute(
         builder: (_, _, child) => MobileShell(child: child),
         routes: [
           GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
           GoRoute(
-            path: '/tasks',
-            builder: (_, _) => const TasksScreen(),
-          ),
-          GoRoute(
-            path: '/field-ops',
-            builder: (_, _) => const FieldOpsLauncherScreen(),
+            path: '/map',
+            builder: (_, _) => const FarmMapScreen(embedded: true),
           ),
           GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
+          GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
         ],
       ),
     ],

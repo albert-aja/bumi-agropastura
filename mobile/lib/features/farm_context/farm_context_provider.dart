@@ -39,6 +39,8 @@ class SessionState {
     this.zonesCount = 0,
     this.queuedCount = 0,
     this.conflictCount = 0,
+    this.lastSyncedAt,
+    this.syncFailed = false,
     this.locale = const Locale('id'),
   });
 
@@ -53,6 +55,8 @@ class SessionState {
   final int zonesCount;
   final int queuedCount;
   final int conflictCount;
+  final DateTime? lastSyncedAt;
+  final bool syncFailed;
   final Locale locale;
 
   BootstrapFarm? get activeFarm {
@@ -75,6 +79,8 @@ class SessionState {
     int? zonesCount,
     int? queuedCount,
     int? conflictCount,
+    DateTime? lastSyncedAt,
+    bool? syncFailed,
     Locale? locale,
   }) => SessionState(
     isAuthenticated: isAuthenticated ?? this.isAuthenticated,
@@ -88,6 +94,8 @@ class SessionState {
     zonesCount: zonesCount ?? this.zonesCount,
     queuedCount: queuedCount ?? this.queuedCount,
     conflictCount: conflictCount ?? this.conflictCount,
+    lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+    syncFailed: syncFailed ?? this.syncFailed,
     locale: locale ?? this.locale,
   );
 }
@@ -137,6 +145,14 @@ class SessionController extends StateNotifier<SessionState> {
 
   void setOnline(bool online) {
     state = state.copyWith(isOnline: online);
+  }
+
+  void recordSyncResult({required bool success, DateTime? at}) {
+    state = state.copyWith(
+      syncFailed: !success,
+      isOnline: success ? true : state.isOnline,
+      lastSyncedAt: success ? (at ?? DateTime.now()) : state.lastSyncedAt,
+    );
   }
 
   void selectFarm(String farmId) {
@@ -246,6 +262,7 @@ class SessionController extends StateNotifier<SessionState> {
       now,
     );
     await db.setCursor(farmId, 'alerts', now.toIso8601String());
+    state = state.copyWith(lastSyncedAt: DateTime.now(), syncFailed: false);
     await _loadCachedFarmData(farmId);
   }
 

@@ -1,12 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/widgets/tri_state_number_field.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/states.dart';
+import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_status_badge.dart';
 import 'field_work_controller.dart';
 import 'work_models.dart';
 
@@ -103,47 +107,157 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
           if (templates.isEmpty)
-            EmptyState(icon: Icons.description_outlined, message: l10n.reportNoTemplates)
+            EmptyState(
+              icon: Icons.description_outlined,
+              message: l10n.reportNoTemplates,
+            )
           else
-            DropdownButtonFormField<String>(
-              decoration: InputDecoration(labelText: l10n.reportChoose),
-              initialValue: template?.id,
-              items: [
-                for (final t in templates)
-                  DropdownMenuItem(value: t.id, child: Text(t.name(lang))),
-              ],
-              onChanged: (id) => setState(() {
-                _template = templates.firstWhere((t) => t.id == id);
-                _answers.clear();
-                _showErrors = false;
-              }),
+            BumiCard(
+              padding: const EdgeInsets.all(14),
+              child: DropdownButtonFormField<String>(
+                decoration: InputDecoration(labelText: l10n.reportChoose),
+                initialValue: template?.id,
+                items: [
+                  for (final t in templates)
+                    DropdownMenuItem(value: t.id, child: Text(t.name(lang))),
+                ],
+                onChanged: (id) => setState(() {
+                  _template = templates.firstWhere((t) => t.id == id);
+                  _answers.clear();
+                  _showErrors = false;
+                }),
+              ),
             ),
           if (template != null) ...[
             for (final field in template.fields) ...[
-              const SizedBox(height: 16),
               KeyedSubtree(
                 key: ValueKey('${template.id}:${field.key}'),
-                child: _field(l10n, lang, field),
+                child: field.type == 'number'
+                    ? _field(l10n, lang, field)
+                    : BumiCard(
+                        padding: const EdgeInsets.all(14),
+                        child: _field(l10n, lang, field),
+                      ),
               ),
               if (_showErrors && field.required && !_answered(field))
-                Text(
-                  l10n.reportRequired,
-                  style: const TextStyle(color: AppColors.critical),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10, left: 4),
+                  child: Text(
+                    l10n.reportRequired,
+                    style: const TextStyle(
+                      color: AppColors.critical,
+                      fontSize: 13,
+                    ),
+                  ),
                 ),
             ],
-            const SizedBox(height: 16),
-            SecondaryButton(
-              label: _gps == null ? l10n.reportLocationAdd : l10n.reportLocation(_gps!.accuracyM.round()),
-              icon: Icons.my_location,
-              onPressed: _busy ? null : _locate,
+            BumiCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SecondaryButton(
+                    label: _gps == null
+                        ? l10n.reportLocationAdd
+                        : l10n.reportLocation(_gps!.accuracyM.round()),
+                    icon: Icons.my_location,
+                    onPressed: _busy ? null : _locate,
+                  ),
+                  const SizedBox(height: 6),
+                  if (_gps != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: BumiStatusBadge(
+                        label: l10n.reportGpsCoords(
+                          _gps!.latitude.toStringAsFixed(5),
+                          _gps!.longitude.toStringAsFixed(5),
+                          _gps!.accuracyM.round(),
+                        ),
+                        tone: Tone.info,
+                        icon: Icons.pin_drop_outlined,
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        l10n.reportAttachGpsHint,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  SecondaryButton(
+                    label: l10n.photoAdd,
+                    icon: Icons.photo_camera_outlined,
+                    onPressed: _busy ? null : _photo,
+                  ),
+                  if (_photos.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.photoQueued(_photos.length),
+                      style: const TextStyle(
+                        color: AppColors.secondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 88,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _photos.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (_, idx) {
+                          final photo = _photos[idx];
+                          return Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  width: 88,
+                                  height: 88,
+                                  color: AppColors.subtle,
+                                  child: Image.file(
+                                    File(photo.path),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.image_outlined,
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: IconButton(
+                                  tooltip: l10n.photoRemove,
+                                  style: IconButton.styleFrom(
+                                    minimumSize: const Size(36, 36),
+                                    backgroundColor: AppColors.card.withValues(
+                                      alpha: 0.9,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.close,
+                                    size: 16,
+                                    color: AppColors.critical,
+                                  ),
+                                  onPressed: () =>
+                                      setState(() => _photos.removeAt(idx)),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            SecondaryButton(
-              label: l10n.photoAdd,
-              icon: Icons.photo_camera_outlined,
-              onPressed: _busy ? null : _photo,
-            ),
-            if (_photos.isNotEmpty) Text(l10n.photoQueued(_photos.length)),
           ],
         ],
       ),
@@ -187,7 +301,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           decoration: InputDecoration(labelText: label),
           initialValue: _answers[field.key] as String?,
           items: [
-            for (final o in field.options) DropdownMenuItem(value: o, child: Text(o)),
+            for (final o in field.options)
+              DropdownMenuItem(value: o, child: Text(o)),
           ],
           onChanged: (v) => setState(() => _answers[field.key] = v),
         );

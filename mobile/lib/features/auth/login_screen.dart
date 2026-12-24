@@ -10,6 +10,7 @@ import '../../core/widgets/buttons.dart';
 import '../../core/widgets/photo_banner.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_lang_toggle.dart';
 import '../farm_context/farm_context_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -23,6 +24,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _busy = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -70,6 +72,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final locale = ref.watch(
+      sessionControllerProvider.select((s) => s.locale),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.brand,
@@ -77,8 +82,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         builder: (context, box) => SingleChildScrollView(
           child: PhotoBanner(
             photo: Photos.paddy,
-            top: .7,
-            bottom: .5,
+            top: .65,
+            bottom: .75,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight: box.maxHeight,
@@ -91,33 +96,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   SafeArea(
                     bottom: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppColors.card,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.card,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.card,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Image.asset(
+                                  'assets/logo.png',
+                                  height: 44,
+                                  excludeFromSemantics: true,
+                                ),
                               ),
-                            ),
-                            child: Image.asset(
-                              'assets/logo.png',
-                              height: 76,
-                              semanticLabel: l10n.appTitle,
-                            ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  l10n.appTitle,
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(color: AppColors.card),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              BumiLangToggle(
+                                locale: locale,
+                                dark: true,
+                                onToggle: () => ref
+                                    .read(sessionControllerProvider.notifier)
+                                    .toggleLocale(),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 28),
                           Text(
                             l10n.loginHeadline,
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(
-                                  color: AppColors.card,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.15,
-                                ),
+                            style: BumiTheme.editorialHeadline(context),
                           ),
                         ],
                       ),
@@ -127,10 +146,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     decoration: const BoxDecoration(
                       color: AppColors.page,
                       borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(30),
+                        top: Radius.circular(28),
                       ),
                     ),
-                    padding: const EdgeInsets.all(AppSpace.screen),
+                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
                     child: SafeArea(
                       top: false,
                       child: Column(
@@ -138,22 +157,42 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         children: [
                           Text(
                             l10n.appSubtitle,
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          const SizedBox(height: AppSpace.gap),
+                          const SizedBox(height: 14),
                           TextField(
                             controller: _emailCtrl,
                             keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
                             decoration: InputDecoration(
                               labelText: l10n.loginEmailLabel,
+                              prefixIcon: const Icon(Icons.mail_outline),
                             ),
                           ),
                           const SizedBox(height: AppSpace.gap),
                           TextField(
                             controller: _passwordCtrl,
-                            obscureText: true,
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) {
+                              if (!_busy) _signIn();
+                            },
                             decoration: InputDecoration(
                               labelText: l10n.loginPasswordLabel,
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? l10n.profilePasswordShow
+                                    : l10n.profilePasswordHide,
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                                onPressed: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: AppSpace.gap),
@@ -163,7 +202,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onPressed: _busy ? null : _signIn,
                             icon: Icons.login,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 8),
                           TextButton.icon(
                             onPressed: () => context.push('/pin-unlock'),
                             icon: const Icon(Icons.pin_outlined),
@@ -171,13 +210,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               l10n.loginOfflineHint,
                               textAlign: TextAlign.center,
                             ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => ref
-                                .read(sessionControllerProvider.notifier)
-                                .toggleLocale(),
-                            icon: const Icon(Icons.language),
-                            label: Text(l10n.languageToggleLabel),
                           ),
                         ],
                       ),

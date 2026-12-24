@@ -1583,8 +1583,782 @@ abstract class AppLocalizations {
   /// No description provided for @loginHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Crops, herds, and field proof — in one place.'**
+  /// **'Plan the estate. Record the field. Trace every batch.'**
   String get loginHeadline;
+
+  /// No description provided for @navMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get navMap;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @syncSyncedJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced just now'**
+  String get syncSyncedJustNow;
+
+  /// No description provided for @syncSyncedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced {minutes}m ago'**
+  String syncSyncedMinutes(int minutes);
+
+  /// No description provided for @syncSyncedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced {hours}h ago'**
+  String syncSyncedHours(int hours);
+
+  /// No description provided for @syncOfflineQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · {count} queued'**
+  String syncOfflineQueued(int count);
+
+  /// No description provided for @syncFailedTapRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed · Tap to retry'**
+  String get syncFailedTapRetry;
+
+  /// No description provided for @syncNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get syncNeverSynced;
+
+  /// No description provided for @syncQueuePendingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Outbound Records'**
+  String get syncQueuePendingSection;
+
+  /// No description provided for @syncQueueConflictsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts & Needs Review'**
+  String get syncQueueConflictsSection;
+
+  /// No description provided for @syncQueuePhotosSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo Uploads'**
+  String get syncQueuePhotosSection;
+
+  /// No description provided for @syncQueueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'All records and photos are synced.'**
+  String get syncQueueEmpty;
+
+  /// No description provided for @syncStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Status'**
+  String get syncStatusLabel;
+
+  /// No description provided for @syncRetryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Retries automatically when back online.'**
+  String get syncRetryHint;
+
+  /// No description provided for @enumTelemetryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale Telemetry'**
+  String get enumTelemetryStale;
+
+  /// No description provided for @enumDataIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete Data'**
+  String get enumDataIncomplete;
+
+  /// No description provided for @enumWaterStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Water Stress'**
+  String get enumWaterStress;
+
+  /// No description provided for @enumHeatStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Heat Stress'**
+  String get enumHeatStress;
+
+  /// No description provided for @enumOpeningStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale Opening Storage'**
+  String get enumOpeningStale;
+
+  /// No description provided for @enumBelowWiltingPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Below Wilting Point'**
+  String get enumBelowWiltingPoint;
+
+  /// No description provided for @enumWaterloggingRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Waterlogging Risk'**
+  String get enumWaterloggingRisk;
+
+  /// No description provided for @enumSensorDrift.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor Drift'**
+  String get enumSensorDrift;
+
+  /// No description provided for @enumSensorBiasSuspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor Bias Suspect'**
+  String get enumSensorBiasSuspect;
+
+  /// No description provided for @enumIrrigationAfterCutoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation After Cutoff'**
+  String get enumIrrigationAfterCutoff;
+
+  /// No description provided for @enumIrrigationDeviatesFromPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation Deviates from Plan'**
+  String get enumIrrigationDeviatesFromPlan;
+
+  /// No description provided for @enumRecalcWindowExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalculation Window Exceeded'**
+  String get enumRecalcWindowExceeded;
+
+  /// No description provided for @enumFertilizerExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer Near Expiry'**
+  String get enumFertilizerExpiry;
+
+  /// No description provided for @enumWaterLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low Water'**
+  String get enumWaterLow;
+
+  /// No description provided for @enumFlowMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Flow Meter'**
+  String get enumFlowMeter;
+
+  /// No description provided for @enumRainGauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain Gauge'**
+  String get enumRainGauge;
+
+  /// No description provided for @enumSoilProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Probe'**
+  String get enumSoilProbe;
+
+  /// No description provided for @enumWeatherStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather Station'**
+  String get enumWeatherStation;
+
+  /// No description provided for @enumOilPalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil Palm'**
+  String get enumOilPalm;
+
+  /// No description provided for @enumCorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Corn'**
+  String get enumCorn;
+
+  /// No description provided for @enumNapierGrass.
+  ///
+  /// In en, this message translates to:
+  /// **'Napier Grass'**
+  String get enumNapierGrass;
+
+  /// No description provided for @enumClay.
+  ///
+  /// In en, this message translates to:
+  /// **'Clay'**
+  String get enumClay;
+
+  /// No description provided for @enumLoam.
+  ///
+  /// In en, this message translates to:
+  /// **'Loam'**
+  String get enumLoam;
+
+  /// No description provided for @enumSandy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandy'**
+  String get enumSandy;
+
+  /// No description provided for @enumManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get enumManual;
+
+  /// No description provided for @enumWeatherApi.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather API'**
+  String get enumWeatherApi;
+
+  /// No description provided for @enumSimulated.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get enumSimulated;
+
+  /// No description provided for @enumIotSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'IoT Sensor'**
+  String get enumIotSensor;
+
+  /// No description provided for @enumImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get enumImported;
+
+  /// No description provided for @enumCarriedForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Carried Forward'**
+  String get enumCarriedForward;
+
+  /// No description provided for @enumOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy'**
+  String get enumOk;
+
+  /// No description provided for @enumStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Attention'**
+  String get enumStress;
+
+  /// No description provided for @homeQuickCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Capture'**
+  String get homeQuickCapture;
+
+  /// No description provided for @homeAllTools.
+  ///
+  /// In en, this message translates to:
+  /// **'All Tools'**
+  String get homeAllTools;
+
+  /// No description provided for @homeFieldConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Conditions'**
+  String get homeFieldConditions;
+
+  /// No description provided for @homeWeatherNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'No weather reading recorded today'**
+  String get homeWeatherNotRecorded;
+
+  /// No description provided for @homeAssignedZones.
+  ///
+  /// In en, this message translates to:
+  /// **'My Assigned Zones'**
+  String get homeAssignedZones;
+
+  /// No description provided for @homeMyHerds.
+  ///
+  /// In en, this message translates to:
+  /// **'Herds & Flocks'**
+  String get homeMyHerds;
+
+  /// No description provided for @homeZoneHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy'**
+  String get homeZoneHealthy;
+
+  /// No description provided for @homeZoneAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Attention'**
+  String get homeZoneAttention;
+
+  /// No description provided for @homeZoneCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get homeZoneCritical;
+
+  /// No description provided for @homeZoneOpenAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open alert(s)'**
+  String homeZoneOpenAlerts(int count);
+
+  /// No description provided for @homeZoneActionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone Actions'**
+  String get homeZoneActionsTitle;
+
+  /// No description provided for @homeViewOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'View on Map'**
+  String get homeViewOnMap;
+
+  /// No description provided for @homeNoZones.
+  ///
+  /// In en, this message translates to:
+  /// **'No zones cached yet.'**
+  String get homeNoZones;
+
+  /// No description provided for @mapSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search fields, code, crop'**
+  String get mapSearchHint;
+
+  /// No description provided for @mapBasemapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Basemap & Layers'**
+  String get mapBasemapTitle;
+
+  /// No description provided for @mapBasemapSatellite.
+  ///
+  /// In en, this message translates to:
+  /// **'Satellite'**
+  String get mapBasemapSatellite;
+
+  /// No description provided for @mapBasemapStreet.
+  ///
+  /// In en, this message translates to:
+  /// **'Street'**
+  String get mapBasemapStreet;
+
+  /// No description provided for @mapBasemapTopo.
+  ///
+  /// In en, this message translates to:
+  /// **'Topo'**
+  String get mapBasemapTopo;
+
+  /// No description provided for @mapBasemapOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get mapBasemapOffline;
+
+  /// No description provided for @mapLayerZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones'**
+  String get mapLayerZones;
+
+  /// No description provided for @mapLayerBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks'**
+  String get mapLayerBlocks;
+
+  /// No description provided for @mapLayerAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets & Sensors'**
+  String get mapLayerAssets;
+
+  /// No description provided for @mapFitBounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit farm bounds'**
+  String get mapFitBounds;
+
+  /// No description provided for @mapLayersTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Layers & basemap'**
+  String get mapLayersTooltip;
+
+  /// No description provided for @mapZonesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} feature(s)'**
+  String mapZonesCount(int count);
+
+  /// No description provided for @mapDetailArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get mapDetailArea;
+
+  /// No description provided for @mapDetailAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Alerts'**
+  String get mapDetailAlerts;
+
+  /// No description provided for @mapDetailType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get mapDetailType;
+
+  /// No description provided for @mapViewTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'View Tasks'**
+  String get mapViewTasks;
+
+  /// No description provided for @mapBackToList.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to list'**
+  String get mapBackToList;
+
+  /// No description provided for @mapNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching zones or assets.'**
+  String get mapNoMatches;
+
+  /// No description provided for @mapSubjectZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get mapSubjectZone;
+
+  /// No description provided for @mapSubjectBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get mapSubjectBlock;
+
+  /// No description provided for @mapSubjectFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm'**
+  String get mapSubjectFarm;
+
+  /// No description provided for @mapSubjectAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset'**
+  String get mapSubjectAsset;
+
+  /// No description provided for @alertsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get alertsFilterAll;
+
+  /// No description provided for @alertsFilterCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get alertsFilterCritical;
+
+  /// No description provided for @alertsFilterWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get alertsFilterWarning;
+
+  /// No description provided for @alertsFilterOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get alertsFilterOpen;
+
+  /// No description provided for @alertsFarmWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm-wide'**
+  String get alertsFarmWide;
+
+  /// No description provided for @alertsOccurrences.
+  ///
+  /// In en, this message translates to:
+  /// **'×{count}'**
+  String alertsOccurrences(int count);
+
+  /// No description provided for @alertsReportIssueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Issue'**
+  String get alertsReportIssueAction;
+
+  /// No description provided for @alertsOfflineActionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect online to acknowledge or resolve alerts.'**
+  String get alertsOfflineActionHint;
+
+  /// No description provided for @alertsLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {date}'**
+  String alertsLastSeen(String date);
+
+  /// No description provided for @irrigationActualBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual Execution — logs water physically applied to this zone.'**
+  String get irrigationActualBanner;
+
+  /// No description provided for @irrigationPlanBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Advisory Schedule — planned irrigation target, separate from actual execution.'**
+  String get irrigationPlanBanner;
+
+  /// No description provided for @numericStatusRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get numericStatusRecorded;
+
+  /// No description provided for @numericStatusMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get numericStatusMissing;
+
+  /// No description provided for @numericObservedZeroHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0 is recorded as observed zero.'**
+  String get numericObservedZeroHint;
+
+  /// No description provided for @numericQualityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get numericQualityLabel;
+
+  /// No description provided for @numericSourceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get numericSourceManual;
+
+  /// No description provided for @stockAppendOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Consumption is queued as an append-only intent. The warehouse ledger updates on sync.'**
+  String get stockAppendOnlyNotice;
+
+  /// No description provided for @workQuickConsume.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Consumption'**
+  String get workQuickConsume;
+
+  /// No description provided for @workRequiredTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get workRequiredTag;
+
+  /// No description provided for @photoUploadingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued upload'**
+  String get photoUploadingBadge;
+
+  /// No description provided for @photoRejectedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed'**
+  String get photoRejectedBadge;
+
+  /// No description provided for @photoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get photoRemove;
+
+  /// No description provided for @reportGpsCoords.
+  ///
+  /// In en, this message translates to:
+  /// **'{lat}, {lon} (±{accuracy} m)'**
+  String reportGpsCoords(String lat, String lon, int accuracy);
+
+  /// No description provided for @reportAttachGpsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is only captured when you tap this button.'**
+  String get reportAttachGpsHint;
+
+  /// No description provided for @tasksFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get tasksFilterAll;
+
+  /// No description provided for @tasksFilterOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get tasksFilterOpen;
+
+  /// No description provided for @tasksFilterOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get tasksFilterOverdue;
+
+  /// No description provided for @tasksFilterDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tasksFilterDone;
+
+  /// No description provided for @scanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point camera at a Bumi QR label'**
+  String get scanHint;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile & Sync'**
+  String get profileTitle;
+
+  /// No description provided for @profileAccountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & Active Farm'**
+  String get profileAccountSection;
+
+  /// No description provided for @profileSyncSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Queue'**
+  String get profileSyncSection;
+
+  /// No description provided for @profilePreferencesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get profilePreferencesSection;
+
+  /// No description provided for @profileOfflineStorageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Storage'**
+  String get profileOfflineStorageSection;
+
+  /// No description provided for @profileLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get profileLanguageLabel;
+
+  /// No description provided for @profileCachedZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones'**
+  String get profileCachedZones;
+
+  /// No description provided for @profileCachedTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get profileCachedTasks;
+
+  /// No description provided for @profileCachedStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Items'**
+  String get profileCachedStock;
+
+  /// No description provided for @profileCachedEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get profileCachedEquipment;
+
+  /// No description provided for @profilePendingPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Photos'**
+  String get profilePendingPhotos;
+
+  /// No description provided for @profileOfflinePinReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline shift PIN ready'**
+  String get profileOfflinePinReady;
+
+  /// No description provided for @profileOfflinePinNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline shift PIN not set'**
+  String get profileOfflinePinNotSet;
+
+  /// No description provided for @profileShiftOfflineBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline PIN shift'**
+  String get profileShiftOfflineBadge;
+
+  /// No description provided for @profileShiftOnlineBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Online session'**
+  String get profileShiftOnlineBadge;
+
+  /// No description provided for @profileUserId.
+  ///
+  /// In en, this message translates to:
+  /// **'User ID'**
+  String get profileUserId;
+
+  /// No description provided for @profilePasswordShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get profilePasswordShow;
+
+  /// No description provided for @profilePasswordHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get profilePasswordHide;
+
+  /// No description provided for @fileSizeKb.
+  ///
+  /// In en, this message translates to:
+  /// **'{kb} KB'**
+  String fileSizeKb(int kb);
 }
 
 class _AppLocalizationsDelegate
