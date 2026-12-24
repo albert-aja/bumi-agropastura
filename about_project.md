@@ -678,7 +678,7 @@ Field crews see warehouse stock offline and record what they used. Mobile only; 
 - **Languages:** English and Bahasa Indonesia (`stock*` keys in the `.arb` files).
 - **Not checked:** on a real device or against a running server.
 
-### 2.36 Fertilizer Sale Dispatch and Expiry Alerts (`030`, `031`, `backend/.../fertilizer/`)
+### 2.38 Fertilizer Sale Dispatch and Expiry Alerts (`030`, `031`, `backend/.../fertilizer/`)
 Ships sold fertilizer and warns before stock goes past its shelf life. Backend and database only.
 
 **Sale dispatch**
