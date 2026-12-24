@@ -599,6 +599,13 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **Changed from the first D3 design:** species are those of §2.26 (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that ran the old `013` migration must be rebuilt.
 - **Not done:** web and mobile screens for these features, animal picking in the mobile app, herd purpose (meat, dairy, ...), vet records (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
 
+### 2.31 Web QR Label Printing (`frontend/src/components/LabelsPanel.tsx`)
+- **Where:** web app > `Labels` tab, EN/ID. Pick a farm and a kind (zone, animal group, equipment, work order), untick what is not needed, print.
+- **Content:** each label carries a QR with `bumi://v1/{type}/{id}` (the format the mobile scanner accepts), the name, the code and the kind, 50 mm wide. Page header and controls are hidden in print.
+- **Rules:** retired equipment and completed or cancelled work orders get no label. Data comes from the existing APIs, so module and scope access rules apply.
+- **Library:** `qrcode-generator` (in-browser; nothing is sent to any outside service).
+- **Limits:** no pen labels (the scanner has no pen type); one fixed label size.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -632,7 +639,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Mobile Phase 5 (part 2) — Basemap & MVT:** PostGIS MVT tiles with `ETag` for large farms, self-hosted farm-bbox PMTiles offline basemap packs (needs a tile data source).
 - [ ] **Mobile Phase 5 (part 2) — Push alerts:** configurable push notifications (needs a Firebase/APNs project and a backend sender).
 - [ ] **Mobile Phase 5 (part 2) — NFC tags:** same `bumi://v1/{type}/{id}` payload as QR.
-- [ ] **QR label printing (web):** generate printable labels for pens, groups, equipment, zones and work orders.
+- [ ] **Pen QR labels:** add a `pen` type to the mobile scanner and the web labels tab.
+- [ ] *(Idea)* **Label sheet sizes:** presets for common sticker paper.
 - [ ] **Mobile device test:** run the app on a real Android/iOS phone against a live Supabase login (camera, GPS, offline unlock, reconnect sync).
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
 - [ ] **Translate report choice options:** template options (e.g. `pest`, `leak`) show as raw codes; give each option `labelEn`/`labelId`.

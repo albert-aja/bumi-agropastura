@@ -8,6 +8,7 @@ import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueu
 import AlertsPanel from './components/AlertsPanel'
 import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
+import LabelsPanel from './components/LabelsPanel'
 import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
 import TraceViewer from './components/TraceViewer'
@@ -15,7 +16,7 @@ import ZoneList from './components/ZoneList'
 import type { Alert, Device, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
-type View = 'Zones' | 'Devices' | 'Map'
+type View = 'Zones' | 'Devices' | 'Map' | 'Labels'
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -124,8 +125,8 @@ function Workspace({ email }: { email: string }) {
       <header>
         <h1>{t(locale, 'nav.title')}</h1>
         <span className="tabs" style={{ margin: 0, border: 0 }}>
-          {(['Zones', 'Map', 'Devices'] as View[]).map((v) => {
-            const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : 'nav.devices'
+          {(['Zones', 'Map', 'Devices', 'Labels'] as View[]).map((v) => {
+            const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : v === 'Labels' ? 'nav.labels' : 'nav.devices'
             return (
               <button key={v} className={v === view ? 'on' : ''} style={{ color: '#fff' }} onClick={() => setView(v)}>
                 {t(locale, labelKey)}
@@ -158,6 +159,8 @@ function Workspace({ email }: { email: string }) {
           onOpenZoneFlora={(zId) => { setZoneId(zId); setTab('Snapshots'); setView('Zones') }}
           onZoneAreaSynced={() => void loadAll()}
         />
+      ) : view === 'Labels' ? (
+        <LabelsPanel farms={farms} zones={zones} locale={locale} />
       ) : view === 'Devices' ? (
         <section className="right">
           {err && <div className="error">{err}</div>}

@@ -116,6 +116,10 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
 export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  /** Rows that can get a QR label; zones come from the workspace list. */
+  labelRows: (farmId: string, type: 'group' | 'equipment' | 'work_order') =>
+    request<{ id: string; code?: string; name?: string; title?: string; status?: string }[]>(
+      `/farms/${farmId}/${{ group: 'animal-groups', equipment: 'equipment', work_order: 'work-orders' }[type]}`),
   devices: (farmId: string) => request<Device[]>(`/farms/${farmId}/devices`),
   zoneSnapshots: (farmId: string, zoneId: string) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),

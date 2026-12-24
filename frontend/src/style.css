@@ -141,3 +141,15 @@ th { background: #e8efe4; }
 .bench-table tr.bench-median td { border-top: 2px solid #c9d6c2; font-style: italic; color: #4a5a46; }
 .hyd-subform { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #e0e6dc; border-radius: 4px; background: #f7faf5; }
 .map-link-btn { background: none; border: 0; padding: 0; color: #2f5d34; font-size: 10px; text-decoration: underline; cursor: pointer; }
+
+/* QR labels */
+.label-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+.label-sheet { display: flex; flex-wrap: wrap; gap: 4mm; margin-top: 16px; }
+.qr-label { width: 50mm; margin: 0; padding: 3mm; border: 1px solid #c9d6c2; text-align: center; background: #fff; color: #000; break-inside: avoid; }
+.qr-label img { width: 40mm; height: 40mm; image-rendering: pixelated; }
+.qr-label figcaption { display: flex; flex-direction: column; font-size: 11px; overflow-wrap: anywhere; }
+
+@media print {
+  header, .no-print { display: none !important; }
+  .label-sheet { margin: 0; }
+}
