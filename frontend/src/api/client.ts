@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
-import type {
+import type { Action } from '../lib/inventory'
+import type { InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
   Device,
   DigitalTwinBenchmark,
@@ -113,13 +114,35 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
 }
 
 /** Every farm-scoped call carries the farm in the URL; the backend re-checks role and ownership of each id. */
+type LabelRow = { id: string; code?: string; name?: string; title?: string; status?: string }
+
 export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  invStock: (farmId: string) => request<InvStock[]>(`/farms/${farmId}/inventory/stock`),
+  invItems: (farmId: string) => request<InvItem[]>(`/farms/${farmId}/inventory/items`),
+  invWarehouses: (farmId: string) => request<InvWarehouse[]>(`/farms/${farmId}/inventory/warehouses`),
+  invBins: (farmId: string) => request<InvBin[]>(`/farms/${farmId}/inventory/bins`),
+  invLots: (farmId: string, itemId: string) => request<InvLot[]>(`/farms/${farmId}/inventory/items/${itemId}/lots`),
+  invReservations: (farmId: string) => request<InvReservation[]>(`/farms/${farmId}/inventory/reservations`),
+  // one literal path per write, so ContractTest can match each against the backend
+  invPost: (farmId: string, action: Action, body: unknown) => ({
+    receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body),
+    issues: () => post<unknown>(`/farms/${farmId}/inventory/issues`, body),
+    reservations: () => post<unknown>(`/farms/${farmId}/inventory/reservations`, body),
+    transfers: () => post<unknown>(`/farms/${farmId}/inventory/transfers`, body),
+    adjustments: () => post<unknown>(`/farms/${farmId}/inventory/adjustments`, body),
+    items: () => post<unknown>(`/farms/${farmId}/inventory/items`, body),
+    warehouses: () => post<unknown>(`/farms/${farmId}/inventory/warehouses`, body),
+    bins: () => post<unknown>(`/farms/${farmId}/inventory/bins`, body),
+  })[action](),
+  invRelease: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/inventory/reservations/${id}/release`),
   /** Rows that can get a QR label; zones come from the workspace list. */
-  labelRows: (farmId: string, type: 'group' | 'equipment' | 'work_order') =>
-    request<{ id: string; code?: string; name?: string; title?: string; status?: string }[]>(
-      `/farms/${farmId}/${{ group: 'animal-groups', equipment: 'equipment', work_order: 'work-orders' }[type]}`),
+  labelRows: (farmId: string, type: 'group' | 'equipment' | 'work_order') => ({
+    group: () => request<LabelRow[]>(`/farms/${farmId}/animal-groups`),
+    equipment: () => request<LabelRow[]>(`/farms/${farmId}/equipment`),
+    work_order: () => request<LabelRow[]>(`/farms/${farmId}/work-orders`),
+  })[type](),
   devices: (farmId: string) => request<Device[]>(`/farms/${farmId}/devices`),
   zoneSnapshots: (farmId: string, zoneId: string) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),

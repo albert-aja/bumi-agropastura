@@ -606,6 +606,15 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **Library:** `qrcode-generator` (in-browser; nothing is sent to any outside service).
 - **Limits:** no pen labels (the scanner has no pen type); one fixed label size.
 
+### 2.32 Web Inventory Page (`frontend/src/components/InventoryPanel.tsx`)
+- **Where:** web app > `Inventory` tab, EN/ID, per farm.
+- **Stock table:** on hand, expired (highlighted), held and available per item; click an item to see its lots and expiry dates.
+- **Actions:** receive, issue, hold, move between bins, correct (reason required, may be negative), and create item, warehouse or bin. Issue and hold are tied to a work order, zone or animal group picked from a list.
+- **Roles:** operators see only issue and move; supervisors and above see everything. The server enforces module, scope and role, and its refusal message is shown.
+- **Input rules:** a blank quantity is never sent as `0`; save stays disabled until required fields are filled and while saving.
+- **Holds:** active holds are listed with a release button.
+- **Limits:** no movement history view, no stock per bin, no CSV export. Saves carry no idempotency key, so after a lost connection check the stock before retrying.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -625,6 +634,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 ## 4. Todo List & Recommendations
 
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
+- [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export, idempotency keys on inventory writes so a retry cannot post twice.
 - [ ] **Brand logo integration:** Wire `assets/logo/logo.png` into `Login.tsx`, `mobile/` splash/login, app header, and `frontend/index.html` favicon; clean up git status for `assets/logo/`.
 - [ ] **Frontend forms for existing APIs:** Add UI forms for `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes` (`exposure_index`, `f_cover`), `farm location` (`lat`/`lon`/`elevation`), and Device Management (register device with one-time API key display, attach/move, rotate key, retire).
 - [ ] **Alert audit timeline UI modal:** Wire existing `GET /api/v1/farms/{farmId}/alerts/{id}/transitions` endpoint into web & mobile modal so supervisors can inspect who acknowledged/resolved/reopened each alert and why.

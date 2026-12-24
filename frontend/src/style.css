@@ -153,3 +153,7 @@ th { background: #e8efe4; }
   header, .no-print { display: none !important; }
   .label-sheet { margin: 0; }
 }
+
+/* Inventory */
+.inv-item-btn { font-size: inherit; }
+.inv-warn { color: #a33a1f; }

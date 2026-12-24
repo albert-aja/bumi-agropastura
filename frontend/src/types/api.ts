@@ -868,3 +868,10 @@ export interface DigitalTwinBenchmark {
   totalPeerFarms: number
   truncated: boolean
 }
+
+export interface InvWarehouse { id: string; code: string; name: string }
+export interface InvBin { id: string; warehouseId: string; code: string }
+export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string }
+export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
+export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
+export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
