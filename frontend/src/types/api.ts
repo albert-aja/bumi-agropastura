@@ -179,6 +179,43 @@ export interface BatteryHour {
   volts: number
 }
 
+export interface SensorReading {
+  channel: string
+  unit: string
+  value: number
+  ts: string
+  stale: boolean
+  level: 'ok' | 'warning' | 'critical' | 'none'
+  kind: 'value' | 'total' | 'flag'
+}
+
+export interface SensorPlace {
+  targetType: string
+  targetId: string
+  name: string
+  level: 'ok' | 'warning' | 'critical' | 'none'
+  sensors: number
+  readings: SensorReading[]
+}
+
+/** One period of a chart. A gap has every value null. */
+export interface SensorPoint {
+  start: string
+  mean: number | null
+  min: number | null
+  max: number | null
+  total: number | null
+  minutesOn: number | null
+}
+
+export interface SensorHistory {
+  channel: string
+  unit: string
+  kind: 'value' | 'total' | 'flag'
+  period: 'hour' | 'day'
+  points: SensorPoint[]
+}
+
 export interface DeviceHealth {
   id: string
   serial: string

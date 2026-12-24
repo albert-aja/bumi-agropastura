@@ -7,6 +7,8 @@ import type {
   Alert,
   AlertTransition,
   DeviceHealth,
+  SensorHistory,
+  SensorPlace,
   DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
@@ -183,6 +185,9 @@ export const api = {
     equipment: () => request<LabelRow[]>(`/farms/${farmId}/equipment`),
     work_order: () => request<LabelRow[]>(`/farms/${farmId}/work-orders`),
   })[type](),
+  sensors: (farmId: string) => request<SensorPlace[]>(`/farms/${farmId}/sensors`),
+  sensorHistory: (farmId: string, targetType: string, targetId: string, channel: string, range: string) =>
+    request<SensorHistory>(`/farms/${farmId}/sensors/${targetType}/${targetId}/history?channel=${channel}&range=${range}`),
   deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
   zoneSnapshots: (farmId: string, zoneId: string) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),

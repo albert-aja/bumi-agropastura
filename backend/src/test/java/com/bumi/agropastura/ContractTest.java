@@ -92,6 +92,10 @@ class ContractTest {
         pairs.put("MeasureResult", com.bumi.agropastura.gis.dto.GisDtos.MeasureResultDto.class);
         pairs.put("SpatialSearchResult", com.bumi.agropastura.gis.dto.GisDtos.SpatialSearchResultDto.class);
         pairs.put("ImportValidationIssue", com.bumi.agropastura.gis.dto.GisDtos.ImportValidationIssueDto.class);
+        pairs.put("SensorReading", com.bumi.agropastura.dto.SensorDtos.SensorReadingDto.class);
+        pairs.put("SensorPlace", com.bumi.agropastura.dto.SensorDtos.SensorPlaceDto.class);
+        pairs.put("SensorPoint", com.bumi.agropastura.dto.SensorDtos.SensorPointDto.class);
+        pairs.put("SensorHistory", com.bumi.agropastura.dto.SensorDtos.SensorHistoryDto.class);
         pairs.put("ImportSummary", com.bumi.agropastura.gis.dto.GisDtos.ImportSummaryDto.class);
         pairs.put("WaterSource", com.bumi.agropastura.gis.dto.GisDtos.WaterSourceDto.class);
         pairs.put("HydraulicNode", com.bumi.agropastura.gis.dto.GisDtos.HydraulicNodeDto.class);
