@@ -12,20 +12,20 @@ import java.util.UUID;
 
 /** Sensor values for the screens. Read only. */
 @RestController
-@RequestMapping("/api/v1/farms/{farmId}/sensors")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class SensorController {
 
     private final FarmAccessGuard guard;
     private final SensorViewService sensors;
 
-    @GetMapping
+    @GetMapping("/farms/{farmId}/sensors")
     public List<SensorPlaceDto> places(Authentication auth, @PathVariable UUID farmId) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
         return sensors.places(farmId);
     }
 
-    @GetMapping("/{targetType}/{targetId}/history")
+    @GetMapping("/farms/{farmId}/sensors/{targetType}/{targetId}/history")
     public SensorHistoryDto history(Authentication auth, @PathVariable UUID farmId, @PathVariable String targetType,
                                     @PathVariable UUID targetId, @RequestParam String channel,
                                     @RequestParam String range) {

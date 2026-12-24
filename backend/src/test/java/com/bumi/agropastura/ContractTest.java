@@ -225,7 +225,9 @@ class ContractTest {
                 if (path == null) continue;
                 assertTrue(path.equals("/farms") || path.equals("/me/bootstrap") || path.startsWith("/farms/{farmId}/"),
                         "not farm-scoped: " + cls.getSimpleName() + " " + path);
-                assertFalse(path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+                // the one exception is a read-only list, so a sensor can be attached to a pump; nothing can command one
+                boolean pumpList = path.equals("/farms/{farmId}/pumps") && m.getAnnotation(GetMapping.class) != null;
+                assertFalse(!pumpList && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
             }
         }
     }
