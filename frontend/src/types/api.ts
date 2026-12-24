@@ -902,6 +902,7 @@ export interface DigitalTwinBenchmark {
   truncated: boolean
 }
 
+export interface IrrigationLine { id: string; zoneId: string; lineId: string; code: string; name: string }
 export interface InvWarehouse { id: string; code: string; name: string }
 export interface InvBin { id: string; warehouseId: string; code: string }
 export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string }
