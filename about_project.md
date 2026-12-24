@@ -635,6 +635,16 @@ Each row of a zone's Alerts table has a **History** button that opens a popup wi
 - **Languages:** English and Bahasa Indonesia (`alerts.history*` and `alerts.actor*` keys).
 - **Data:** existing `GET /api/v1/farms/{farmId}/alerts/{id}/transitions`; no backend change.
 
+### 2.34 Mobile Phase 4 (part 2) — Stock Lookup & Usage (`mobile/lib/features/stock/`)
+Field crews see warehouse stock offline and record what they used. Mobile only; it uses the inventory API of §2.29.
+- **Stock lookup:** balance per item (available, on hand, expired) as last downloaded, searchable by code or name. Shown when the farm has the `inventory` module.
+- **Usage:** pick an item, a quantity and what it was used for (work order, zone or herd). Requires the `inventory` scope. A warning shows when the quantity exceeds the last known available stock; the server decides.
+- **No local balance:** the cached balance is never changed. Usage still in the queue is shown separately as "Waiting to send".
+- **Never sent twice:** the server's issue endpoint does not de-duplicate, so the app checks the server is reachable, holds the record for review before sending, and resends only when the server certainly did nothing. A lost or server-error answer stays in the sync sheet until the user checks the balance and discards it.
+- **Refusals:** "not enough unreserved stock" and other refusals appear in the sync sheet and the side-by-side compare.
+- **Languages:** English and Bahasa Indonesia (`stock*` keys in the `.arb` files).
+- **Not checked:** on a real device or against a running server.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -666,7 +676,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
 ### Mobile Application Roadmap (Flutter + SQLite + MapLibre — Phases 2–5)
-- [ ] **Mobile Phase 4 (part 2) — Stock:** warehouse stock lookup, queued consumption intents linked to tasks/zones/herds (reconciled server-side against the stock ledger, never a local balance overwrite), material/transfer requests. Waits for the inventory ledger.
+- [ ] **Mobile stock requests:** material and transfer requests from the field. Needs a backend request endpoint; the existing transfer moves stock immediately and reservations are supervisor-only.
+- [ ] **Idempotent stock issues (backend):** accept `Idempotency-Key` on `POST /inventory/issues`, so mobile can safely resend a usage whose answer was lost.
 - [ ] **Mobile Phase 5 (part 2) — Basemap & MVT:** PostGIS MVT tiles with `ETag` for large farms, self-hosted farm-bbox PMTiles offline basemap packs (needs a tile data source).
 - [ ] **Mobile Phase 5 (part 2) — Push alerts:** configurable push notifications (needs a Firebase/APNs project and a backend sender).
 - [ ] **Mobile Phase 5 (part 2) — NFC tags:** same `bumi://v1/{type}/{id}` payload as QR.
