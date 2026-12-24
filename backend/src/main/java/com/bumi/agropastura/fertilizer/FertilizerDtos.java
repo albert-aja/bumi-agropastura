@@ -121,4 +121,19 @@ public final class FertilizerDtos {
                                   BigDecimal unitCost, LocalDate expiresOn, String labCertificateRef,
                                   BigDecimal labNPct, BigDecimal labPPct, BigDecimal labKPct) {
     }
+
+    /** Omit quantity and packs to ship all that is left on the hold. */
+    public record DispatchRequest(
+            @Positive @Digits(integer = 10, fraction = 4) BigDecimal quantity,
+            @Positive Integer packs,
+            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal unitPrice,
+            @PositiveOrZero @Digits(integer = 12, fraction = 4) BigDecimal freightCost,
+            @NotNull @PastOrPresent LocalDate dispatchDate,
+            @Size(max = 80) String documentRef) {
+    }
+
+    public record DispatchDto(UUID id, UUID reservationId, UUID batchId, UUID skuId, Integer packs,
+                              BigDecimal quantity, BigDecimal unitPrice, BigDecimal revenue, BigDecimal costOfGoods,
+                              BigDecimal freightCost, String currency, LocalDate dispatchDate, String documentRef) {
+    }
 }

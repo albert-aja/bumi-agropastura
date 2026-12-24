@@ -139,6 +139,21 @@ public class FertilizerController {
         return stock.release(farmId, id);
     }
 
+    @PostMapping("/farms/{farmId}/fertilizer/reservations/{id}/dispatch")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DispatchDto dispatch(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                @Valid @RequestBody DispatchRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR, COMMERCE);
+        return stock.dispatch(farmId, id, r, key, c.user());
+    }
+
+    @GetMapping("/farms/{farmId}/fertilizer/dispatches")
+    public List<DispatchDto> dispatches(Authentication auth, @PathVariable UUID farmId) {
+        writer(auth, farmId, Role.FIELD_OPERATOR, COMMERCE);
+        return stock.dispatches(farmId);
+    }
+
     @GetMapping("/farms/{farmId}/fertilizer/commercial/availability")
     public List<AvailabilityDto> availability(Authentication auth, @PathVariable UUID farmId) {
         Caller c = writer(auth, farmId, Role.FIELD_OPERATOR, COMMERCE);
