@@ -13,7 +13,7 @@ import java.util.SplittableRandom;
 
 /**
  * A sensor described by its type file. Per channel: base, daily_swing around peak_hour, noise, drift_per_hour with
- * reset_at/reset_to, from_hour/to_hour/on_value window, integer.
+ * reset_at/reset_to, from_hour/to_hour/on_value window, follows_outside (share of the outside temperature), integer.
  */
 public final class RecipeSensor implements Sensor {
     private final DeviceType type;
@@ -52,6 +52,8 @@ public final class RecipeSensor implements Sensor {
             }
             v += GenContext.num(r, "daily_swing", 0)
                     * Math.cos(2 * Math.PI * (hour - GenContext.num(r, "peak_hour", 14)) / 24);
+            double follows = GenContext.num(r, "follows_outside", 0);
+            if (follows != 0) v += follows * (world.weather(ts).tempC() - 27);
             double noise = GenContext.num(r, "noise", 0);
             if (noise > 0) v += noise * random.nextGaussian();
             v = ch.clamp(v);

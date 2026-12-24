@@ -1,5 +1,5 @@
 interval_s: 900
 channels:
-  temp_c: {unit: "°C", min: -30, max: 60, base: 27, daily_swing: 1, peak_hour: 16, noise: 0.2}
+  temp_c: {unit: "°C", min: -30, max: 60, base: 27, daily_swing: 1, peak_hour: 16, noise: 0.2, follows_outside: 0.4}
   rh_pct: {unit: "%", min: 0, max: 100, base: 62, daily_swing: -4, peak_hour: 14, noise: 1}
   fill_pct: {unit: "%", min: 0, max: 100, base: 85, drift_per_hour: -0.25, reset_at: 15, reset_to: 95, noise: 0.2}
