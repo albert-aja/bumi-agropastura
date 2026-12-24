@@ -84,12 +84,16 @@ class DeviceHealthApiTest {
     }
 
     private UUID device(Farm f, String serial, String status) {
+        return device(f, serial, status, "SOIL_PROBE");
+    }
+
+    private UUID device(Farm f, String serial, String status, String type) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 insert into devices (id, farm_id, device_type_version_id, serial, name, status, is_simulated, key_hash)
                 select ?, ?, v.id, ?, ?, ?, false, ? from device_type_versions v join device_types t on t.id = v.device_type_id
-                where t.code = 'SOIL_PROBE' order by v.version desc limit 1""",
-                id, f.getId(), serial, serial, status, UUID.randomUUID().toString());
+                where t.code = ? order by v.version desc limit 1""",
+                id, f.getId(), serial, serial, status, UUID.randomUUID().toString(), type);
         return id;
     }
 
@@ -132,8 +136,9 @@ class DeviceHealthApiTest {
         // yesterday's result, created most recently (a closed-day job), must lose against today's
         result(farm, dev, 1, 0, "accepted", "{\"stale\":false,\"batteryRunwayDays\":99}", "{\"alertCodes\":[]}");
         result(farm, dev, 0, 600, "accepted", "{\"stale\":false,\"batteryRunwayDays\":50}", "{\"alertCodes\":[]}");
+        String evaluatedAt = ago(5);
         result(farm, dev, 0, 60, "incomplete",
-                "{\"stale\":true,\"batteryRunwayDays\":3.5,\"batterySlopeVPerDay\":-0.02,\"evaluatedAt\":\"2026-03-01T10:00:00Z\"}",
+                "{\"batteryRunwayDays\":3.5,\"batterySlopeVPerDay\":-0.02,\"evaluatedAt\":\"" + evaluatedAt + "\"}",
                 "{\"alertCodes\":[\"TELEMETRY_STALE\",\"BATTERY_SERVICE_DUE\"]}");
 
         health(operator, farm).andExpect(status().isOk())
@@ -145,7 +150,8 @@ class DeviceHealthApiTest {
                 .andExpect(jsonPath("$[0].stale").value(true))
                 .andExpect(jsonPath("$[0].batteryRunwayDays").value(3.5))
                 .andExpect(jsonPath("$[0].batterySlopeVPerDay").value(-0.02))
-                .andExpect(jsonPath("$[0].evaluatedAt").value(startsWith("2026-03-01T10:00")))
+                .andExpect(jsonPath("$[0].evaluatedAt").value(startsWith(evaluatedAt.substring(0, 16))))
+                .andExpect(jsonPath("$[0].batteryCurrent").value(true))
                 .andExpect(jsonPath("$[0].alertCodes", contains("TELEMETRY_STALE", "BATTERY_SERVICE_DUE")))
                 .andExpect(jsonPath("$[0].batteryServiceDue").value(true));
     }
@@ -154,7 +160,8 @@ class DeviceHealthApiTest {
     void deviceWithoutResultOrReadings_hasNullsAndAnEmptySeries() throws Exception {
         device(farm, "H-2", "active");
         health(operator, farm).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].stale").value(nullValue()))
+                .andExpect(jsonPath("$[0].stale").value(true))          // never seen
+                .andExpect(jsonPath("$[0].batteryCurrent").value(false))
                 .andExpect(jsonPath("$[0].batteryRunwayDays").value(nullValue()))
                 .andExpect(jsonPath("$[0].batterySlopeVPerDay").value(nullValue()))
                 .andExpect(jsonPath("$[0].evaluatedAt").value(nullValue()))
@@ -193,7 +200,7 @@ class DeviceHealthApiTest {
 
         health(operator, farm).andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].serial", contains("H-4")))
-                .andExpect(jsonPath("$[0].stale").value(nullValue()))
+                .andExpect(jsonPath("$[0].evaluatedAt").value(nullValue()))
                 .andExpect(jsonPath("$[0].batteryServiceDue").value(false))
                 .andExpect(jsonPath("$[0].lastBatteryV").value(nullValue()))
                 .andExpect(jsonPath("$[0].lastSeenAt").value(nullValue()))
@@ -204,6 +211,66 @@ class DeviceHealthApiTest {
     void strangerAndOtherFarmAreDenied() throws Exception {
         health(stranger, farm).andExpect(status().isForbidden());
         health(operator, farm2).andExpect(status().isForbidden());
+    }
+
+    private static String ago(int minutes) {
+        return Instant.now().minus(minutes, ChronoUnit.MINUTES).toString();
+    }
+
+    private void heardMinutesAgo(UUID dev, int minutes) {
+        battery(farm, dev, Instant.now().minus(minutes, ChronoUnit.MINUTES), 3.8, "measured");
+    }
+
+    @Test
+    void staleIsComputedNowFromLastSeen_neverFromTheStoredResult() throws Exception {
+        UUID silent = device(farm, "S-1", "active");
+        heardMinutesAgo(silent, 3 * 24 * 60);
+        result(farm, silent, 0, 0, "accepted", "{\"stale\":false}", "{\"alertCodes\":[]}");
+        UUID recovered = device(farm, "S-2", "active");
+        heardMinutesAgo(recovered, 1);
+        result(farm, recovered, 0, 0, "accepted", "{\"stale\":true}", "{\"alertCodes\":[\"TELEMETRY_STALE\"]}");
+
+        health(operator, farm).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.serial=='S-1')].stale", contains(true)))
+                .andExpect(jsonPath("$[?(@.serial=='S-2')].stale", contains(false)));
+    }
+
+    @Test
+    void staleUsesTheDeviceTypesOwnLimit() throws Exception {
+        heardMinutesAgo(device(farm, "L-SOIL", "active", "SOIL_PROBE"), 45);     // limit 60
+        heardMinutesAgo(device(farm, "L-FLOW", "active", "FLOW_METER"), 45);     // limit 15
+
+        health(operator, farm).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.serial=='L-SOIL')].stale", contains(false)))
+                .andExpect(jsonPath("$[?(@.serial=='L-FLOW')].stale", contains(true)));
+    }
+
+    @Test
+    void batteryNumbersCountForOneHour_butADueWarningStays() throws Exception {
+        String flags = "{\"alertCodes\":[\"BATTERY_SERVICE_DUE\"]}";
+        String numbers = "{\"batteryRunwayDays\":20,\"batterySlopeVPerDay\":-0.02,\"evaluatedAt\":\"";
+        result(farm, device(farm, "A-IN", "active"), 0, 0, "accepted", numbers + ago(50) + "\"}", flags);
+        result(farm, device(farm, "A-OUT", "active"), 0, 0, "accepted", numbers + ago(70) + "\"}", flags);
+
+        health(operator, farm).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.serial=='A-IN')].batteryCurrent", contains(true)))
+                .andExpect(jsonPath("$[?(@.serial=='A-IN')].batteryRunwayDays", contains(20.0)))
+                .andExpect(jsonPath("$[?(@.serial=='A-OUT')].batteryCurrent", contains(false)))
+                .andExpect(jsonPath("$[?(@.serial=='A-OUT')].batteryRunwayDays", contains(nullValue())))
+                .andExpect(jsonPath("$[?(@.serial=='A-OUT')].batterySlopeVPerDay", contains(nullValue())))
+                .andExpect(jsonPath("$[?(@.serial=='A-OUT')].evaluatedAt", contains(notNullValue())))
+                .andExpect(jsonPath("$[?(@.serial=='A-OUT')].batteryServiceDue", contains(true)));
+    }
+
+    @Test
+    void anUnreadableResultOnlyAffectsItsOwnDevice() throws Exception {
+        result(farm, device(farm, "U-BAD", "active"), 0, 0, "accepted", "{\"evaluatedAt\":\"yesterday\"}",
+                "{\"alertCodes\":[]}");
+        device(farm, "U-OK", "active");
+
+        health(operator, farm).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[?(@.serial=='U-BAD')].evaluatedAt", contains(nullValue())));
     }
 
     @Test

@@ -1,15 +1,6 @@
 import { t, type Locale } from '../i18n'
 import type { DeviceHealth } from '../types/api'
 
-export const STALE_MS = 30 * 60 * 1000
-
-export function isStale(lastSeenAt: string | null, now: Date): boolean {
-  if (!lastSeenAt) return true
-  const ts = new Date(lastSeenAt).getTime()
-  if (Number.isNaN(ts)) return true
-  return now.getTime() - ts > STALE_MS
-}
-
 export function relativeTime(lastSeenAt: string | null, now: Date, locale: Locale = 'en'): string {
   if (!lastSeenAt) return t(locale, 'devices.never')
   const ts = new Date(lastSeenAt).getTime()
@@ -24,11 +15,8 @@ export function relativeTime(lastSeenAt: string | null, now: Date, locale: Local
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const WINDOW_MS = 7 * DAY_MS
-
-/** The health job's verdict when there is one, else the last-seen rule. */
-function deviceIsStale(d: DeviceHealth, now: Date): boolean {
-  return d.stale ?? isStale(d.lastSeenAt, now)
-}
+/** Smallest volt span the sparkline's height stands for, so sensor noise does not look like a collapse. */
+const MIN_VOLT_RANGE = 0.2
 
 export function daysLeft(days: number | null): string {
   if (days == null || !Number.isFinite(days)) return '—'
@@ -36,22 +24,28 @@ export function daysLeft(days: number | null): string {
 }
 
 /** Needs battery service first, then stale, then the rest; within each, fewest days left, unknown last, then serial. */
-export function sortDevices(devices: DeviceHealth[], now: Date): DeviceHealth[] {
-  const rank = (d: DeviceHealth) => (d.batteryServiceDue ? 0 : deviceIsStale(d, now) ? 1 : 2)
+export function sortDevices(devices: DeviceHealth[]): DeviceHealth[] {
+  const rank = (d: DeviceHealth) => (d.batteryServiceDue ? 0 : d.stale ? 1 : 2)
   const days = (d: DeviceHealth) => d.batteryRunwayDays ?? Number.MAX_VALUE
   return [...devices].sort((a, b) => rank(a) - rank(b) || days(a) - days(b) || a.serial.localeCompare(b.serial))
 }
 
-/** Points in a 100 x 24 box: x is the time within the last 7 days, y spans the series' own volt range. */
+/** Points in a 100 x 24 box: x is the time within the last 7 days, y is centred on the series' own volt range. */
 export function sparkline(series: DeviceHealth['batterySeries'], now: Date): { x: number; y: number }[] {
   const volts = series.map((p) => p.volts)
   const min = Math.min(...volts)
-  const range = Math.max(...volts) - min
+  const max = Math.max(...volts)
+  const range = Math.max(max - min, MIN_VOLT_RANGE)
+  const mid = (max + min) / 2
   const start = now.getTime() - WINDOW_MS
   return series.map((p) => ({
     x: 2 + 96 * Math.min(1, Math.max(0, (new Date(p.at).getTime() - start) / WINDOW_MS)),
-    y: range > 0 ? 22 - (20 * (p.volts - min)) / range : 12,
+    y: 12 - (20 * (p.volts - mid)) / range,
   }))
+}
+
+function dateTime(at: string, locale: Locale): string {
+  return new Date(at).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 function Sparkline({ series, now, locale }: { series: DeviceHealth['batterySeries']; now: Date; locale: Locale }) {
@@ -77,10 +71,14 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
   now: Date
   locale?: Locale
 }) {
-  if (error) return <div className="error">{t(locale, 'devices.loadFailed', { detail: error })}</div>
-  if (!devices) return <p className="muted">{t(locale, 'common.loading')}</p>
-  if (devices.length === 0) return <p className="muted">{t(locale, 'devices.empty')}</p>
+  const failure = error
+    ? <div className="error">{t(locale, 'devices.loadFailed', { detail: error })}</div>
+    : null
+  if (!devices) return failure ?? <p className="muted">{t(locale, 'common.loading')}</p>
+  if (devices.length === 0) return <>{failure}<p className="muted">{t(locale, 'devices.empty')}</p></>
   return (
+    <>
+    {failure}
     <table>
       <thead>
         <tr>
@@ -95,7 +93,7 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
         </tr>
       </thead>
       <tbody>
-        {sortDevices(devices, now).map((d) => (
+        {sortDevices(devices).map((d) => (
           <tr key={d.id}>
             <td>{d.serial}</td>
             <td>{d.typeCode}</td>
@@ -104,16 +102,22 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
               : '—'}</td>
             <td>{relativeTime(d.lastSeenAt, now, locale)}</td>
             <td>{d.lastBatteryV != null && Number.isFinite(d.lastBatteryV) ? `${d.lastBatteryV} V` : '—'}</td>
-            <td>{daysLeft(d.batteryRunwayDays)}</td>
+            <td>
+              {daysLeft(d.batteryRunwayDays)}
+              {!d.batteryCurrent && d.evaluatedAt && (
+                <div className="muted">{t(locale, 'devices.notChecked', { time: dateTime(d.evaluatedAt, locale) })}</div>
+              )}
+            </td>
             <td><Sparkline series={d.batterySeries} now={now} locale={locale} /></td>
             <td>
               {d.batteryServiceDue && <span className="badge CRITICAL">{t(locale, 'devices.serviceDue')}</span>}
-              {deviceIsStale(d, now) && <span className="badge WARNING">{t(locale, 'devices.stale')}</span>}
+              {d.stale && <span className="badge WARNING">{t(locale, 'devices.stale')}</span>}
               {d.simulated && <span className="badge flag">{t(locale, 'devices.simulated')}</span>}
             </td>
           </tr>
         ))}
       </tbody>
     </table>
+    </>
   )
 }

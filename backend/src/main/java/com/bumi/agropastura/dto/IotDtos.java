@@ -32,10 +32,15 @@ public final class IotDtos {
     /** Hourly average of the measured battery_v readings; {@code at} is the start of the hour (UTC). */
     public record BatteryHourDto(OffsetDateTime at, BigDecimal volts) {}
 
-    /** A device with its latest telemetry.health result; the result fields are null until the job has run. */
+    /**
+     * A device with its latest telemetry.health result; the result fields are null until the job has run.
+     * {@code stale} is computed per request, not read from the result. Runway and slope are null unless
+     * {@code batteryCurrent}: the result was evaluated recently enough to still describe the battery.
+     */
     public record DeviceHealthDto(UUID id, String serial, String typeCode, AttachmentDto attachment,
                                   OffsetDateTime lastSeenAt, BigDecimal lastBatteryV, boolean simulated,
-                                  Boolean stale, Double batteryRunwayDays, Double batterySlopeVPerDay,
-                                  OffsetDateTime evaluatedAt, List<String> alertCodes, boolean batteryServiceDue,
+                                  boolean stale, Double batteryRunwayDays, Double batterySlopeVPerDay,
+                                  OffsetDateTime evaluatedAt, boolean batteryCurrent, List<String> alertCodes,
+                                  boolean batteryServiceDue,
                                   List<BatteryHourDto> batterySeries) {}
 }

@@ -8,8 +8,8 @@ const base: DeviceHealth = {
   id: 'd1', serial: 'SIM-RAIN-001', typeCode: 'rain_gauge', simulated: true,
   attachment: { targetType: 'zone', targetId: 'z1', targetName: 'Zone A1', meterRole: 'rain', from: '2026-12-01T00:00:00Z' },
   lastSeenAt: '2026-12-18T11:50:00Z', lastBatteryV: 3.7,
-  stale: null, batteryRunwayDays: null, batterySlopeVPerDay: null, evaluatedAt: null, alertCodes: null,
-  batteryServiceDue: false, batterySeries: [],
+  stale: false, batteryRunwayDays: null, batterySlopeVPerDay: null, evaluatedAt: null, batteryCurrent: false,
+  alertCodes: null, batteryServiceDue: false, batterySeries: [],
 }
 const dev = (over: Partial<DeviceHealth>): DeviceHealth => ({ ...base, ...over })
 // React separates adjacent text nodes with <!-- --> in server output
@@ -37,12 +37,26 @@ describe('DevicesPanel', () => {
     expect(h).not.toContain('()')
   })
 
-  it('uses the health result for stale when present, else the last-seen fallback', () => {
-    expect(html(dev({ lastSeenAt: '2026-12-18T11:00:00Z' }))).toContain('stale')
-    expect(html(dev({ lastSeenAt: null }))).toContain('never')
-    expect(html(dev({ lastSeenAt: null }))).toContain('stale')
+  it('shows the stale badge exactly when the server says so', () => {
+    // the server applies the device type's own limit, so the age on screen does not decide
     expect(html(dev({ lastSeenAt: '2026-12-18T11:00:00Z', stale: false }))).not.toContain('stale')
     expect(html(dev({ stale: true }))).toContain('stale')
+    expect(html(dev({ lastSeenAt: null, stale: true }))).toContain('never')
+  })
+
+  it('marks an old battery check, keeping the service warning', () => {
+    const old = dev({ evaluatedAt: '2026-12-10T08:00:00Z', batteryServiceDue: true })
+    expect(html(old)).toContain('not checked since 10 Dec 2026')
+    expect(html(old)).toContain('needs battery service')
+    expect(html(old, 'id')).toContain('belum diperiksa sejak 10 Des 2026')
+    expect(html(dev({ evaluatedAt: '2026-12-18T11:55:00Z', batteryCurrent: true }))).not.toContain('not checked')
+    expect(html(base)).not.toContain('not checked') // never checked: just —
+  })
+
+  it('keeps the previous rows under the error when a reload fails', () => {
+    const h = clean(renderToString(<DevicesPanel devices={[base]} error="boom" now={now} />))
+    expect(h).toContain('boom')
+    expect(h).toContain('SIM-RAIN-001')
   })
 
   it('shows the battery service badge only when due', () => {
@@ -100,21 +114,19 @@ describe('sortDevices', () => {
       dev({ serial: 'days-20', stale: false, batteryRunwayDays: 20 }),
       dev({ serial: 'service', stale: true, batteryServiceDue: true, batteryRunwayDays: 2 }),
     ]
-    expect(sortDevices(list, now).map((d) => d.serial))
+    expect(sortDevices(list).map((d) => d.serial))
       .toEqual(['service', 'stale', 'days-20', 'days-30', 'unknown-a', 'unknown-b'])
     expect(list[0].serial).toBe('unknown-b') // input untouched
   })
 
-  it('ranks by the last-seen fallback when there is no result', () => {
-    const list = [
-      dev({ serial: 'a-fresh', batteryRunwayDays: 1 }),
-      dev({ serial: 'b-silent', lastSeenAt: null }),
-    ]
-    expect(sortDevices(list, now).map((d) => d.serial)).toEqual(['b-silent', 'a-fresh'])
-  })
 })
 
 describe('sparkline', () => {
+  it('does not stretch a tiny wobble to the full height', () => {
+    const [a, b] = sparkline(series(3.80, 3.81), now)
+    expect(a.y - b.y).toBeCloseTo(1, 5) // 0.01 V of a 0.2 V minimum range, over 20 units
+  })
+
   it('draws nothing for no points', () => {
     expect(html(base)).not.toContain('<svg')
   })

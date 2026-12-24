@@ -509,6 +509,7 @@ export const en = {
   'devices.colDaysLeft': 'Days left',
   'devices.colTrend': 'Last 7 days',
   'devices.colStatus': 'Status',
+  'devices.notChecked': 'not checked since {time}',
   'devices.serviceDue': 'needs battery service',
   'devices.loadFailed': 'Could not load devices: {detail}',
   'devices.sparkLabel': 'Battery over the last 7 days: {from} V to {to} V',

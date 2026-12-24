@@ -511,6 +511,7 @@ export const id: Record<TranslationKey, string> = {
   'devices.colDaysLeft': 'Sisa hari',
   'devices.colTrend': '7 hari terakhir',
   'devices.colStatus': 'Status',
+  'devices.notChecked': 'belum diperiksa sejak {time}',
   'devices.serviceDue': 'perlu servis baterai',
   'devices.loadFailed': 'Gagal memuat perangkat: {detail}',
   'devices.sparkLabel': 'Baterai 7 hari terakhir: {from} V ke {to} V',

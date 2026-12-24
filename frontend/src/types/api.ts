@@ -171,10 +171,11 @@ export interface DeviceHealth {
   lastSeenAt: string | null
   lastBatteryV: number | null
   simulated: boolean
-  stale: boolean | null
+  stale: boolean
   batteryRunwayDays: number | null
   batterySlopeVPerDay: number | null
   evaluatedAt: string | null
+  batteryCurrent: boolean
   alertCodes: string[] | null
   batteryServiceDue: boolean
   batterySeries: BatteryHour[]

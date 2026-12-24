@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
 import { supabase } from './lib/supabase'
 import { atLeast } from './lib/roles'
-import { loadDeviceHealth, type FarmDevices } from './lib/deviceHealth'
+import { mergeFarm, watchDeviceHealth, type FarmDevices } from './lib/deviceHealth'
 import { defaultLocaleForRole, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
 import AlertsPanel from './components/AlertsPanel'
@@ -17,6 +17,8 @@ import type { Alert, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
 type View = 'Zones' | 'Devices' | 'Map'
+
+const DEVICE_RELOAD_MS = 5 * 60 * 1000
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -90,8 +92,10 @@ function Workspace({ email }: { email: string }) {
   useEffect(() => {
     if (view !== 'Devices' || farms.length === 0) return
     setNow(new Date())
-    void loadDeviceHealth(farms.map((f) => f.id), api.deviceHealth,
-      (farmId, state) => setDevices((cur) => ({ ...cur, [farmId]: state })))
+    return watchDeviceHealth(farms.map((f) => f.id), api.deviceHealth, (farmId, state) => {
+      setNow(new Date())
+      setDevices((cur) => ({ ...cur, [farmId]: mergeFarm(cur[farmId], state) }))
+    }, DEVICE_RELOAD_MS)
   }, [view, farms])
 
   const zone = zones.find((z) => z.id === zoneId) ?? null
