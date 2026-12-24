@@ -24,4 +24,12 @@ public class SensorController {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
         return sensors.places(farmId);
     }
+
+    @GetMapping("/{targetType}/{targetId}/history")
+    public SensorHistoryDto history(Authentication auth, @PathVariable UUID farmId, @PathVariable String targetType,
+                                    @PathVariable UUID targetId, @RequestParam String channel,
+                                    @RequestParam String range) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return sensors.history(farmId, targetType, targetId, channel, range);
+    }
 }

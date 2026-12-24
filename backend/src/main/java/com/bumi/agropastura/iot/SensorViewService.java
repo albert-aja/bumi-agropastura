@@ -7,11 +7,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 /** Read side of the sensor screens: what each place measures now. A fixed number of queries whatever the farm size. */
@@ -72,6 +74,65 @@ public class SensorViewService {
         return out;
     }
 
+    /**
+     * Closed periods only, oldest first, one point each: hours for 24h and 7d, the farm's days for 30d. A target of
+     * another farm answers like an unknown one.
+     */
+    @Transactional(readOnly = true)
+    public SensorHistoryDto history(UUID farmId, String targetType, UUID targetId, String channel, String range) {
+        Key place = new Key(targetType, targetId);
+        if (names(farmId).stream().noneMatch(n -> n.place().equals(place)))
+            throw new AccessDeniedException("access denied");
+        boolean daily = "30d".equals(range);
+        int count = switch (range) {
+            case "24h" -> 24;
+            case "7d" -> 7 * 24;
+            case "30d" -> 30;
+            default -> throw new IllegalArgumentException("unknown range: " + range);
+        };
+        Channel c = BATTERY.equals(channel) ? null : jdbc.queryForList("""
+                        select v.channels::text from device_attachments a
+                        join devices d on d.id = a.device_id
+                        join device_type_versions v on v.id = d.device_type_version_id
+                        where a.farm_id = ? and a.target_type = ? and a.target_id = ?""", String.class,
+                        farmId, targetType, targetId).stream()
+                .map(definition -> channels(definition).get(channel)).filter(Objects::nonNull).findFirst().orElse(null);
+        if (c == null) throw new IllegalArgumentException("no such channel here: " + channel);
+
+        ZoneId zone = zone(farmId);
+        Instant now = clock.instant();
+        List<Instant> starts = new ArrayList<>(count);
+        if (daily) {
+            LocalDate today = LocalDate.ofInstant(now, zone);
+            for (int i = count; i > 0; i--) starts.add(today.minusDays(i).atStartOfDay(zone).toInstant());
+        } else {
+            Instant open = now.truncatedTo(ChronoUnit.HOURS);
+            for (int i = count; i > 0; i--) starts.add(open.minus(Duration.ofHours(i)));
+        }
+
+        Map<Instant, SensorPointDto> stored = new HashMap<>();
+        jdbc.query("""
+                select period_start, mean_value, min_value, max_value, sum_value, time_above_min
+                from telemetry_features
+                where farm_id = ? and subject_type = ? and subject_id = ? and channel = ? and period_type = ?
+                  and is_current and quality = 'measured' and period_start >= ?::timestamptz""", rs -> {
+            OffsetDateTime start = rs.getObject(1, OffsetDateTime.class);
+            boolean total = c.kind().equals("total"), flag = c.kind().equals("flag"), value = !total && !flag;
+            stored.put(start.toInstant(), new SensorPointDto(start,
+                    value ? rs.getBigDecimal(2) : null, value ? rs.getBigDecimal(3) : null,
+                    value ? rs.getBigDecimal(4) : null, total ? rs.getBigDecimal(5) : null,
+                    flag ? rs.getBigDecimal(6) : null));
+        }, farmId, targetType, targetId, channel, daily ? "day" : "hour", starts.get(0).toString());
+
+        List<SensorPointDto> points = starts.stream().map(start -> stored.getOrDefault(start,
+                new SensorPointDto(start.atOffset(ZoneOffset.UTC), null, null, null, null, null))).toList();
+        return new SensorHistoryDto(channel, c.unit(), c.kind(), daily ? "day" : "hour", points);
+    }
+
+    private ZoneId zone(UUID farmId) {
+        return ZoneId.of(jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId));
+    }
+
     /** Of several sensors on one place: a fresh reading over a stale one, then the worst level, then the newest. */
     private static SensorReadingDto shown(List<SensorReadingDto> all) {
         return all.stream().max(Comparator.<SensorReadingDto, Boolean>comparing(r -> !r.stale())
@@ -129,7 +190,7 @@ public class SensorViewService {
     /** One 5-minute slice of rain or eggs means nothing, so summed channels show the farm's day so far. */
     private void totals(UUID farmId, Instant now, Map<UUID, Sensor> sensors,
                         Map<Key, Map<String, List<SensorReadingDto>>> found) {
-        ZoneId zone = ZoneId.of(jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId));
+        ZoneId zone = zone(farmId);
         Instant midnight = LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant();
         Map<Key, Map<String, SensorReadingDto>> sums = new HashMap<>();
         jdbc.query("select r.device_id, r.channel, sum(r.value), max(r.ts) " + ATTACHED_READINGS

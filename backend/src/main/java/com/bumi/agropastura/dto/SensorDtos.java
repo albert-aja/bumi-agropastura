@@ -15,4 +15,11 @@ public final class SensorDtos {
     /** {@code sensors} counts attached sensors, so "no sensor" and "nothing heard" can be told apart. */
     public record SensorPlaceDto(String targetType, UUID targetId, String name, String level, int sensors,
                                  List<SensorReadingDto> readings) {}
+
+    /** One period of a chart. A gap has every value null: it is never zero. */
+    public record SensorPointDto(OffsetDateTime start, BigDecimal mean, BigDecimal min, BigDecimal max,
+                                 BigDecimal total, BigDecimal minutesOn) {}
+
+    public record SensorHistoryDto(String channel, String unit, String kind, String period,
+                                   List<SensorPointDto> points) {}
 }
