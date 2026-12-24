@@ -635,7 +635,7 @@ The web Devices page now shows what the F3 health calculation (§2.25) finds, so
 - **Roles:** operators see only issue and move; supervisors and above see everything. The server enforces module, scope and role, and its refusal message is shown.
 - **Input rules:** a blank quantity is never sent as `0`; save stays disabled until required fields are filled and while saving.
 - **Holds:** active holds are listed with a release button.
-- **Limits:** no movement history view, no stock per bin, no CSV export. Saves carry no idempotency key, so after a lost connection check the stock before retrying.
+- **Limits:** no movement history view, no stock per bin, no CSV export. Stock movements and holds carry an idempotency key (§2.43); creating an item, warehouse or bin does not.
 
 ### 2.37 Alert History Popup (web, `AlertHistory.tsx`, `AlertsPanel.tsx`)
 Each row of a zone's Alerts table has a **History** button that opens a popup with the alert's audit trail, so a supervisor can see who acknowledged or resolved it, when and why.
@@ -683,7 +683,7 @@ Field crews see warehouse stock offline and record what they used. Mobile only; 
 - **Stock lookup:** balance per item (available, on hand, expired) as last downloaded, searchable by code or name. Shown when the farm has the `inventory` module.
 - **Usage:** pick an item, a quantity and what it was used for (work order, zone or herd). Requires the `inventory` scope. A warning shows when the quantity exceeds the last known available stock; the server decides.
 - **No local balance:** the cached balance is never changed. Usage still in the queue is shown separately as "Waiting to send".
-- **Never sent twice:** the server's issue endpoint does not de-duplicate, so the app checks the server is reachable, holds the record for review before sending, and resends only when the server certainly did nothing. A lost or server-error answer stays in the sync sheet until the user checks the balance and discards it.
+- **Never sent twice:** the app was written before the server could de-duplicate (§2.43), so it checks the server is reachable, holds the record for review before sending, and resends only when the server certainly did nothing. A lost or server-error answer stays in the sync sheet until the user checks the balance and discards it.
 - **Refusals:** "not enough unreserved stock" and other refusals appear in the sync sheet and the side-by-side compare.
 - **Languages:** English and Bahasa Indonesia (`stock*` keys in the `.arb` files).
 - **Not checked:** on a real device or against a running server.
@@ -770,6 +770,17 @@ Visual redesign of the whole web app. API contracts, auth headers, role rules an
 - **Labels, Field setup, Fertilizer:** same card, table, tab and form style; label search.
 - **Errors:** a server error with no message now still shows a warning.
 
+### 2.43 Safe Inventory Retries and Consumer Checks (`IdempotencyService.executeAtomic`, `InventoryService`)
+A network retry can no longer move stock twice, and stock can only be booked to something that exists on the farm.
+- **Key:** `POST /inventory/issues`, `receipts`, `transfers`, `adjustments` and `reservations` accept an optional `Idempotency-Key` header, 1 to 128 characters; a blank or longer key gets `400`. Without the header they work as before.
+- **Same key again:** same content returns the first answer and writes nothing; different content gets `409`. Keys are kept per farm and endpoint in `api_idempotency_keys` (`009`); no migration.
+- **One transaction:** the key is claimed first, then stock is written, then the answer is saved, all or nothing. Two retries at the same moment give one deduction: the second waits and gets the first answer. A refused request leaves no key, so it can be sent again with the same key.
+- **Other endpoints:** readings, irrigation events, plans, baselines, livestock and fertilizer keep the older handling (key saved after the action).
+- **Consumer check:** on an issue or hold, the work order, zone or herd (animal group) must exist on that farm. An unknown id and another farm's id both get `404`. Other types still get `400`.
+- **Web:** the inventory form sends a key and keeps it while the entry is unchanged, so pressing Save again after a lost reply is safe. Closing or reloading the page loses the key.
+- **Mobile:** sends one fixed key per queued usage, but still holds a usage with a lost answer for review and never resends it (§2.35). Entering it again by hand makes a new key.
+- **Tests:** `InventoryApiTest` covers replay on all five endpoints, six requests at once, changed content, retry after a refusal, key length and consumer checks; `InventoryPanel.test.tsx` covers the web key.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
@@ -790,7 +801,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Finish Indonesian words** for rarer backend codes and for messages the server writes in English (alert text, trace notes).
 
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
-- [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export, idempotency keys on inventory writes so a retry cannot post twice.
+- [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export.
 - [ ] **Alert history on mobile:** show the alert audit trail (web has it, §2.37) in the mobile app.
 - [ ] **Actor names in alert history:** return the actor's name from the transitions endpoint instead of only the user id.
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
@@ -801,7 +812,9 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 
 ### Mobile Application Roadmap (Flutter + SQLite + MapLibre — Phases 2–5)
 - [ ] **Mobile stock requests:** material and transfer requests from the field. Needs a backend request endpoint; the existing transfer moves stock immediately and reservations are supervisor-only.
-- [ ] **Idempotent stock issues (backend):** accept `Idempotency-Key` on `POST /inventory/issues`, so mobile can safely resend a usage whose answer was lost.
+- [ ] **Mobile: resend stock usage by itself:** the server now de-duplicates (§2.43), so a usage whose answer was lost can be resent with its stored key instead of waiting in the sync sheet.
+- [ ] **Claim-first keys everywhere:** move readings, irrigation events, plans, baselines, livestock and fertilizer writes to the same one-transaction key handling as inventory (§2.43).
+- [ ] **Hold and consumer must match:** an issue drawing on a hold may name another consumer than the hold does.
 - [ ] **Mobile Phase 5 (part 2) — Basemap & MVT:** PostGIS MVT tiles with `ETag` for large farms, self-hosted farm-bbox PMTiles offline basemap packs (needs a tile data source).
 - [ ] **Mobile Phase 5 (part 2) — Push alerts:** configurable push notifications (needs a Firebase/APNs project and a backend sender).
 - [ ] **Mobile Phase 5 (part 2) — NFC tags:** same `bumi://v1/{type}/{id}` payload as QR.
