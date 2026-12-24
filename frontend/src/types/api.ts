@@ -158,6 +158,29 @@ export interface Device {
   lastBatteryV: number | null
 }
 
+export interface BatteryHour {
+  at: string
+  volts: number
+}
+
+export interface DeviceHealth {
+  id: string
+  serial: string
+  typeCode: string
+  attachment: Attachment | null
+  lastSeenAt: string | null
+  lastBatteryV: number | null
+  simulated: boolean
+  stale: boolean
+  batteryRunwayDays: number | null
+  batterySlopeVPerDay: number | null
+  evaluatedAt: string | null
+  batteryCurrent: boolean
+  alertCodes: string[] | null
+  batteryServiceDue: boolean
+  batterySeries: BatteryHour[]
+}
+
 // ------------------------------------------------------------------ GIS Phase 1A
 
 export interface GisSummary {

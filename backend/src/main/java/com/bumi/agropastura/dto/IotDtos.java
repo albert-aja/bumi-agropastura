@@ -4,6 +4,7 @@ import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /** Wire types for device management. The api key appears only in DeviceCreatedDto and the rotate-key response. */
@@ -27,4 +28,19 @@ public final class IotDtos {
 
     public record DeviceDto(UUID id, String serial, String name, String typeCode, String status, boolean simulated,
                             AttachmentDto attachment, OffsetDateTime lastSeenAt, BigDecimal lastBatteryV) {}
+
+    /** Hourly average of the measured battery_v readings; {@code at} is the start of the hour (UTC). */
+    public record BatteryHourDto(OffsetDateTime at, BigDecimal volts) {}
+
+    /**
+     * A device with its latest telemetry.health result; the result fields are null until the job has run.
+     * {@code stale} is computed per request, not read from the result. Runway and slope are null unless
+     * {@code batteryCurrent}: the result was evaluated recently enough to still describe the battery.
+     */
+    public record DeviceHealthDto(UUID id, String serial, String typeCode, AttachmentDto attachment,
+                                  OffsetDateTime lastSeenAt, BigDecimal lastBatteryV, boolean simulated,
+                                  boolean stale, Double batteryRunwayDays, Double batterySlopeVPerDay,
+                                  OffsetDateTime evaluatedAt, boolean batteryCurrent, List<String> alertCodes,
+                                  boolean batteryServiceDue,
+                                  List<BatteryHourDto> batterySeries) {}
 }

@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
 import { supabase } from './lib/supabase'
 import { atLeast } from './lib/roles'
+import { mergeFarm, watchDeviceHealth, type FarmDevices } from './lib/deviceHealth'
 import { defaultLocaleForRole, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
 import AlertsPanel from './components/AlertsPanel'
@@ -12,10 +13,12 @@ import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
 import TraceViewer from './components/TraceViewer'
 import ZoneList from './components/ZoneList'
-import type { Alert, Device, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
+import type { Alert, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
 type View = 'Zones' | 'Devices' | 'Map'
+
+const DEVICE_RELOAD_MS = 5 * 60 * 1000
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -52,7 +55,7 @@ function Workspace({ email }: { email: string }) {
   const [view, setView] = useState<View>('Zones')
   const [locale, setLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
   const [localeSeeded, setLocaleSeeded] = useState(() => loadStoredLocale() !== null)
-  const [devices, setDevices] = useState<Record<string, Device[]>>({})
+  const [devices, setDevices] = useState<Record<string, FarmDevices>>({})
   const [now, setNow] = useState(() => new Date())
 
   const changeLocale = (next: Locale) => {
@@ -89,8 +92,10 @@ function Workspace({ email }: { email: string }) {
   useEffect(() => {
     if (view !== 'Devices' || farms.length === 0) return
     setNow(new Date())
-    void Promise.all(farms.map(async (f) => [f.id, await api.devices(f.id)] as const))
-      .then((es) => setDevices(Object.fromEntries(es))).catch(fail)
+    return watchDeviceHealth(farms.map((f) => f.id), api.deviceHealth, (farmId, state) => {
+      setNow(new Date())
+      setDevices((cur) => ({ ...cur, [farmId]: mergeFarm(cur[farmId], state) }))
+    }, DEVICE_RELOAD_MS)
   }, [view, farms])
 
   const zone = zones.find((z) => z.id === zoneId) ?? null
@@ -164,7 +169,7 @@ function Workspace({ email }: { email: string }) {
           {farms.map((f) => (
             <div key={f.id}>
               <h2>{t(locale, 'workspace.devicesHeading', { farm: f.name })}</h2>
-              <DevicesPanel devices={devices[f.id] ?? []} now={now} locale={locale} />
+              <DevicesPanel {...devices[f.id]} now={now} locale={locale} />
             </div>
           ))}
         </section>

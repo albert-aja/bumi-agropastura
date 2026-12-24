@@ -508,6 +508,13 @@ export const id: Record<TranslationKey, string> = {
   'devices.minAgo': '{n} mnt lalu',
   'devices.hoursAgo': '{n} jam lalu',
   'devices.daysAgo': '{n} hari lalu',
+  'devices.colDaysLeft': 'Sisa hari',
+  'devices.colTrend': '7 hari terakhir',
+  'devices.colStatus': 'Status',
+  'devices.notChecked': 'belum diperiksa sejak {time}',
+  'devices.serviceDue': 'perlu servis baterai',
+  'devices.loadFailed': 'Gagal memuat perangkat: {detail}',
+  'devices.sparkLabel': 'Baterai 7 hari terakhir: {from} V ke {to} V',
 
   // DailyInputForm
   'input.date': 'Tanggal',
