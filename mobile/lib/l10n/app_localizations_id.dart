@@ -804,5 +804,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get seeAll => 'Lihat semua';
 
   @override
-  String get loginHeadline => 'Kenali air lahan sebelum mengairi.';
+  String get loginHeadline =>
+      'Tanaman, ternak, dan bukti lapangan — dalam satu tempat.';
 }

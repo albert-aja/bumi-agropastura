@@ -2,12 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-typedef NavItem = ({IconData icon, IconData selectedIcon, String label, int badge});
+typedef NavItem = ({
+  IconData icon,
+  IconData selectedIcon,
+  String label,
+  int badge,
+});
 
 /// Dark floating bar. Only the selected tab spells out its name; the others
 /// keep it as tooltip and screen-reader label.
 class FloatingNavBar extends StatelessWidget {
-  const FloatingNavBar({super.key, required this.index, required this.onSelected, required this.items});
+  const FloatingNavBar({
+    super.key,
+    required this.index,
+    required this.onSelected,
+    required this.items,
+  });
 
   final int index;
   final ValueChanged<int> onSelected;
@@ -19,11 +29,17 @@ class FloatingNavBar extends StatelessWidget {
     child: Container(
       margin: const EdgeInsets.fromLTRB(14, 6, 14, 12),
       padding: const EdgeInsets.all(6),
-      decoration: const ShapeDecoration(color: AppColors.side, shape: StadiumBorder()),
+      decoration: const ShapeDecoration(
+        color: AppColors.side,
+        shape: StadiumBorder(),
+      ),
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++)
-            if (i == index) Expanded(child: _tab(i)) else SizedBox(width: 56, child: _tab(i)),
+            if (i == index)
+              Expanded(child: _tab(i))
+            else
+              SizedBox(width: 56, child: _tab(i)),
         ],
       ),
     ),
@@ -35,7 +51,9 @@ class FloatingNavBar extends StatelessWidget {
     final color = selected ? AppColors.side : AppColors.track;
     final icon = Badge(
       isLabelVisible: item.badge > 0,
-      label: ExcludeSemantics(child: Text('${item.badge}')),
+      label: ExcludeSemantics(
+        child: Text(item.badge > 99 ? '99+' : '${item.badge}'),
+      ),
       backgroundColor: AppColors.critical,
       child: Icon(selected ? item.selectedIcon : item.icon, color: color),
     );
@@ -43,7 +61,7 @@ class FloatingNavBar extends StatelessWidget {
       container: true,
       button: true,
       selected: selected,
-      label: item.label,
+      label: item.badge > 0 ? '${item.label}, ${item.badge}' : item.label,
       onTap: () => onSelected(i),
       excludeSemantics: true,
       child: Tooltip(
@@ -62,13 +80,18 @@ class FloatingNavBar extends StatelessWidget {
                 children: [
                   icon,
                   if (selected) ...[
-                    const SizedBox(width: 8),
+                    // A wide badge hangs past the icon; keep the name clear of it.
+                    SizedBox(width: item.badge > 0 ? 22 : 8),
                     Flexible(
                       child: Text(
                         item.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ],

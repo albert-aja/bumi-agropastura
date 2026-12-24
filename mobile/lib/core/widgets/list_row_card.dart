@@ -5,21 +5,30 @@ import 'app_card.dart';
 
 /// Round tinted icon used by rows and tiles.
 class IconBadge extends StatelessWidget {
-  const IconBadge(this.icon, {super.key});
+  const IconBadge(this.icon, {super.key, this.tone = Tone.ok, this.size = 44});
 
   final IconData icon;
+  final Tone tone;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    decoration: const BoxDecoration(color: AppColors.okTint, shape: BoxShape.circle),
-    child: Icon(icon, size: 22, color: AppColors.brand),
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: tone.tint, shape: BoxShape.circle),
+    child: Icon(icon, size: size * .52, color: tone.color),
   );
 }
 
 class ListRowCard extends StatelessWidget {
-  const ListRowCard({super.key, this.icon, required this.title, this.subtitle, this.trailing, this.onTap});
+  const ListRowCard({
+    super.key,
+    this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+  });
 
   final IconData? icon;
   final String title;
@@ -39,13 +48,17 @@ class ListRowCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: Theme.of(context).textTheme.titleMedium),
-              if (subtitle != null) Text(subtitle!, style: const TextStyle(color: AppColors.muted)),
+              if (subtitle != null)
+                Text(subtitle!, style: const TextStyle(color: AppColors.muted)),
             ],
           ),
         ),
         if (trailing != null) ...[
           const SizedBox(width: 8),
-          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: trailing),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: trailing,
+          ),
         ],
       ],
     ),

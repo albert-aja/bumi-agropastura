@@ -1583,7 +1583,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Know your water before you irrigate.'**
+  /// **'Crops, herds, and field proof — in one place.'**
   String get loginHeadline;
 }
 

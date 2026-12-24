@@ -798,5 +798,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seeAll => 'See all';
 
   @override
-  String get loginHeadline => 'Know your water before you irrigate.';
+  String get loginHeadline => 'Crops, herds, and field proof — in one place.';
 }

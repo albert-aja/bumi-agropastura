@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/action_tile.dart';
 import '../../core/widgets/headings.dart';
+import '../../core/widgets/photo_banner.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 
@@ -18,22 +21,25 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final farm = ref.watch(sessionControllerProvider).activeFarm;
 
-    final showCrop = farm != null &&
+    final showCrop =
+        farm != null &&
         (farm.isModuleEnabled('crop_plantation') ||
             farm.isModuleEnabled('horticulture_hydroponics')) &&
         farm.hasScope('crop');
-    final showLivestock = farm != null &&
+    final showLivestock =
+        farm != null &&
         farm.isModuleEnabled('livestock') &&
         farm.hasScope('livestock');
     final fieldOps = farm?.isModuleEnabled('field_ops') ?? false;
 
     void notifyComingSoon() {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.actionComingSoon)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.actionComingSoon)));
     }
 
-    _Action open(IconData icon, String label, String route) => (icon, label, () => context.push(route));
+    _Action open(IconData icon, String label, String route) =>
+        (icon, label, () => context.push(route));
 
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
@@ -44,31 +50,67 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
           open(Icons.qr_code_scanner, l10n.actionScan, '/scan'),
         ]),
         if (showCrop) ...[
-          SectionHeader(l10n.fieldOpsCropSection),
+          _section(context, l10n.fieldOpsCropSection, Photos.paddy),
           _grid(context, [
-            open(Icons.water_drop_outlined, l10n.actionDailyReading, '/ops/reading'),
-            open(Icons.opacity_outlined, l10n.actionActualIrrigation, '/ops/irrigation'),
+            open(
+              Icons.water_drop_outlined,
+              l10n.actionDailyReading,
+              '/ops/reading',
+            ),
+            open(
+              Icons.opacity_outlined,
+              l10n.actionActualIrrigation,
+              '/ops/irrigation',
+            ),
             if (farm.isSupervisorOrAbove)
-              open(Icons.schedule_outlined, l10n.actionIrrigationPlan, '/ops/irrigationPlan'),
+              open(
+                Icons.schedule_outlined,
+                l10n.actionIrrigationPlan,
+                '/ops/irrigationPlan',
+              ),
             open(Icons.eco_outlined, l10n.actionScouting, '/ops/scouting'),
-            open(Icons.inventory_2_outlined, l10n.actionHarvest, '/ops/harvest'),
+            open(
+              Icons.inventory_2_outlined,
+              l10n.actionHarvest,
+              '/ops/harvest',
+            ),
           ]),
         ],
         if (showLivestock) ...[
-          SectionHeader(l10n.fieldOpsLivestockSection),
+          _section(context, l10n.fieldOpsLivestockSection, Photos.cattle),
           _grid(context, [
             open(Icons.grass_outlined, l10n.actionFeedLog, '/ops/feed'),
-            open(Icons.monitor_weight_outlined, l10n.actionWeight, '/ops/weight'),
-            open(Icons.medical_services_outlined, l10n.actionHealth, '/ops/health'),
-            open(Icons.local_drink_outlined, l10n.actionLivestockOutput, '/ops/output'),
-            open(Icons.exposure_outlined, l10n.actionBirthDeath, '/ops/birthDeath'),
+            open(
+              Icons.monitor_weight_outlined,
+              l10n.actionWeight,
+              '/ops/weight',
+            ),
+            open(
+              Icons.medical_services_outlined,
+              l10n.actionHealth,
+              '/ops/health',
+            ),
+            open(
+              Icons.local_drink_outlined,
+              l10n.actionLivestockOutput,
+              '/ops/output',
+            ),
+            open(
+              Icons.exposure_outlined,
+              l10n.actionBirthDeath,
+              '/ops/birthDeath',
+            ),
             open(Icons.swap_horiz, l10n.actionMovement, '/ops/movement'),
-          ]),
+          ], tone: Tone.warning),
         ],
-        SectionHeader(l10n.fieldOpsResourceSection),
+        _section(context, l10n.fieldOpsResourceSection, Photos.fields),
         _grid(context, [
           if (fieldOps && farm!.hasScope('equipment'))
-            open(Icons.agriculture_outlined, l10n.actionEquipment, '/equipment'),
+            open(
+              Icons.agriculture_outlined,
+              l10n.actionEquipment,
+              '/equipment',
+            ),
           if (farm?.isModuleEnabled('inventory') ?? false) ...[
             open(Icons.warehouse_outlined, l10n.actionStockLookup, '/stock'),
             if (farm!.hasScope('inventory'))
@@ -77,22 +119,55 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
           (
             Icons.fact_check_outlined,
             l10n.actionInspection,
-            fieldOps ? () => context.push('/report?kind=inspection') : notifyComingSoon,
+            fieldOps
+                ? () => context.push('/report?kind=inspection')
+                : notifyComingSoon,
           ),
           (
             Icons.report_problem_outlined,
             l10n.actionIssueReport,
-            fieldOps ? () => context.push('/report?kind=report') : notifyComingSoon,
+            fieldOps
+                ? () => context.push('/report?kind=report')
+                : notifyComingSoon,
           ),
-        ]),
+        ], tone: Tone.info),
       ],
     );
   }
 
+  Widget _section(BuildContext context, String title, String photo) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: AppSpace.gap),
+    child: PhotoBanner(
+      photo: photo,
+      radius: BorderRadius.circular(AppRadius.card),
+      top: .15,
+      bottom: .85,
+      child: Container(
+        constraints: const BoxConstraints(
+          minHeight: 96,
+          minWidth: double.infinity,
+        ),
+        alignment: AlignmentDirectional.bottomStart,
+        padding: const EdgeInsets.all(14),
+        child: Text(
+          title,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(color: AppColors.card),
+        ),
+      ),
+    ),
+  );
+
   /// Two tiles to a row, one with large text. Rows take the height of their content.
-  Widget _grid(BuildContext context, List<_Action> actions) {
+  Widget _grid(
+    BuildContext context,
+    List<_Action> actions, {
+    Tone tone = Tone.ok,
+  }) {
     final perRow = MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 1 : 2;
-    Widget tile(_Action a) => ActionTile(icon: a.$1, label: a.$2, onTap: a.$3);
+    Widget tile(_Action a) =>
+        ActionTile(icon: a.$1, label: a.$2, onTap: a.$3, tone: tone);
     return Column(
       children: [
         for (var i = 0; i < actions.length; i += perRow)
@@ -102,7 +177,11 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
               children: [
                 for (var j = i; j < i + perRow; j++) ...[
                   if (j > i) const SizedBox(width: AppSpace.gap),
-                  Expanded(child: j < actions.length ? tile(actions[j]) : const SizedBox()),
+                  Expanded(
+                    child: j < actions.length
+                        ? tile(actions[j])
+                        : const SizedBox(),
+                  ),
                 ],
               ],
             ),

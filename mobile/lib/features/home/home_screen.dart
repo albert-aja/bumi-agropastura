@@ -6,10 +6,12 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/kpi_card.dart';
-import '../../core/widgets/list_row_card.dart';
+import '../../core/widgets/photo_banner.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/app_card.dart';
 import '../../l10n/app_localizations.dart';
+import '../alerts/alert_summary_card.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
@@ -44,71 +46,138 @@ class HomeScreen extends ConsumerWidget {
 
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpace.screen),
+      physics: const ClampingScrollPhysics(),
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(AppSpace.screen, 8, AppSpace.screen, 52),
-          decoration: const BoxDecoration(
-            color: AppColors.side,
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.homeGreeting,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: AppColors.card),
-              ),
-              Text(
-                '${farm.name} • ${_roleLabel(l10n, farm.role)}',
-                style: const TextStyle(color: AppColors.track),
-              ),
-            ],
-          ),
-        ),
-        Transform.translate(
-          offset: const Offset(0, -38),
-          child: Padding(
-            padding: side,
-            child: KpiCard(
-              items: [
-                (label: l10n.homePendingQueue, value: state.queuedCount, tone: Tone.neutral),
-                (
-                  label: l10n.homeConflicts,
-                  value: state.conflictCount,
-                  tone: state.conflictCount > 0 ? Tone.critical : Tone.neutral,
+        Stack(
+          children: [
+            // The photo stops part way down the number card.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 62,
+              child: PhotoBanner(
+                photo: Photos.paddy,
+                alignment: Alignment.bottomCenter,
+                radius: const BorderRadius.vertical(
+                  bottom: Radius.circular(32),
                 ),
-                (
-                  label: l10n.homeOpenAlerts,
-                  value: state.alerts.length,
-                  tone: state.alerts.isNotEmpty ? Tone.warning : Tone.neutral,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: MediaQuery.paddingOf(context).top + 12),
+                if (state.authRefreshRequired)
+                  Padding(
+                    padding: side,
+                    child: ErrorBanner(
+                      message: l10n.homeAuthPauseBanner,
+                      tone: Tone.warning,
+                      icon: Icons.lock_clock,
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.screen,
+                    12,
+                    AppSpace.screen,
+                    22,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        MaterialLocalizations.of(
+                          context,
+                        ).formatFullDate(DateTime.now()),
+                        style: const TextStyle(
+                          color: AppColors.track,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.homeGreeting,
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              color: AppColors.card,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      StatusChip(
+                        label: _roleLabel(l10n, farm.role),
+                        tone: Tone.ok,
+                        icon: Icons.verified_user_outlined,
+                      ),
+                    ],
+                  ),
                 ),
-                (label: l10n.homeZonesCount, value: state.zonesCount, tone: Tone.neutral),
+                Padding(
+                  padding: side,
+                  child: KpiCard(
+                    items: [
+                      (
+                        label: l10n.homePendingQueue,
+                        value: state.queuedCount,
+                        tone: state.queuedCount > 0 ? Tone.warning : Tone.ok,
+                        icon: Icons.cloud_upload_outlined,
+                      ),
+                      (
+                        label: l10n.homeConflicts,
+                        value: state.conflictCount,
+                        tone: state.conflictCount > 0 ? Tone.critical : Tone.ok,
+                        icon: Icons.sync_problem,
+                      ),
+                      (
+                        label: l10n.homeOpenAlerts,
+                        value: state.alerts.length,
+                        tone: state.alerts.isNotEmpty ? Tone.warning : Tone.ok,
+                        icon: Icons.notifications_none,
+                      ),
+                      (
+                        label: l10n.homeZonesCount,
+                        value: state.zonesCount,
+                        tone: Tone.info,
+                        icon: Icons.grid_view,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
+          ],
         ),
         Padding(
           padding: side,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (state.authRefreshRequired)
-                ErrorBanner(message: l10n.homeAuthPauseBanner, tone: Tone.warning, icon: Icons.lock_clock),
-              SectionHeader(l10n.myWorkTitle, actionLabel: l10n.seeAll, onAction: () => context.go('/tasks')),
+              SectionHeader(
+                l10n.myWorkTitle,
+                actionLabel: l10n.seeAll,
+                onAction: () => context.go('/tasks'),
+              ),
               if (mine.isEmpty) AppCard(child: Text(l10n.myWorkEmpty)),
               ...mine.map(WorkOrderTile.new),
-              SectionHeader(l10n.homeRecentAlerts, actionLabel: l10n.seeAll, onAction: () => context.go('/alerts')),
+              SectionHeader(
+                l10n.homeRecentAlerts,
+                actionLabel: l10n.seeAll,
+                onAction: () => context.go('/alerts'),
+              ),
               if (state.alerts.isEmpty)
                 AppCard(child: Text(l10n.homeNoAlerts))
               else
-                ...state.alerts.take(3).map(
-                  (a) => ListRowCard(
-                    icon: Icons.warning_amber_rounded,
-                    title: a.code,
-                    subtitle: a.message,
-                    onTap: () => context.go('/alerts'),
-                  ),
-                ),
+                ...state.alerts
+                    .take(3)
+                    .map(
+                      (a) => AlertSummaryCard(
+                        a,
+                        onTap: () => context.go('/alerts'),
+                      ),
+                    ),
             ],
           ),
         ),

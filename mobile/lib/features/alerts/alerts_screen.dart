@@ -29,6 +29,29 @@ class AlertsScreen extends ConsumerWidget {
     _ => l10n.alertsStatusOpen,
   };
 
+  /// Side by side; one under the other with large text, so words stay whole.
+  Widget _actions(BuildContext context, List<Widget> buttons) {
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, b) in buttons.indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            b,
+          ],
+        ],
+      );
+    }
+    return Row(
+      children: [
+        for (final (i, b) in buttons.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: b),
+        ],
+      ],
+    );
+  }
+
   Future<void> _showResolveDialog(
     BuildContext context,
     WidgetRef ref,
@@ -93,9 +116,7 @@ class AlertsScreen extends ConsumerWidget {
         content: TextField(
           controller: ctrl,
           maxLines: 2,
-          decoration: InputDecoration(
-            labelText: l10n.alertsAckNoteLabel,
-          ),
+          decoration: InputDecoration(labelText: l10n.alertsAckNoteLabel),
         ),
         actions: [
           TextButton(
@@ -127,7 +148,8 @@ class AlertsScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
         PageTitle(l10n.alertsTitle),
-        if (!canAct) AppCard(tone: Tone.info, child: Text(l10n.alertsViewOnlyNote)),
+        if (!canAct)
+          AppCard(tone: Tone.info, child: Text(l10n.alertsViewOnlyNote)),
         if (state.alerts.isEmpty)
           EmptyState(icon: Icons.notifications_none, message: l10n.alertsEmpty)
         else
@@ -151,36 +173,35 @@ class AlertsScreen extends ConsumerWidget {
                         child: Text(
                           _statusLabel(l10n, alert.status),
                           textAlign: TextAlign.end,
-                          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(alert.code, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    alert.code,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 4),
                   Text(alert.message),
                   if (canAct && state.isOnline) ...[
                     const SizedBox(height: AppSpace.gap),
-                    Row(
-                      children: [
-                        if (alert.status == 'OPEN') ...[
-                          Expanded(
-                            child: SecondaryButton(
-                              label: l10n.alertsAcknowledge,
-                              onPressed: () => _showAckDialog(context, ref, alert),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        Expanded(
-                          child: PrimaryButton(
-                            label: l10n.alertsResolve,
-                            onPressed: () => _showResolveDialog(context, ref, alert),
-                          ),
+                    _actions(context, [
+                      if (alert.status == 'OPEN')
+                        SecondaryButton(
+                          label: l10n.alertsAcknowledge,
+                          onPressed: () => _showAckDialog(context, ref, alert),
                         ),
-                      ],
-                    ),
+                      PrimaryButton(
+                        label: l10n.alertsResolve,
+                        onPressed: () =>
+                            _showResolveDialog(context, ref, alert),
+                      ),
+                    ]),
                   ],
                 ],
               ),

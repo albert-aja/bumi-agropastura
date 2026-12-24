@@ -717,13 +717,14 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Shared widgets.** Cards, status chips (colour plus word), headings, list rows, action tiles, number card, buttons with a bottom action bar, empty/error/loading states, sheets and dialogs. Screens are built only from these.
 - **Floating bottom bar and sync pill.** The bar shows the name of the selected tab only (others stay readable by screen readers and on long press); the sync pill keeps its five states as tinted chips.
 - **Frame.** Dark green top bar (farm selector, sync pill, scan button, menu with language and sign out) over the floating bottom bar.
-- **Home.** Green header, one card with queued, conflicts, open alerts and zones, then my work and active alerts with "See all". The Field Ops shortcut button is gone (the tab does it).
-- **Sign-in.** Full-height drawn farm scene with the logo and the headline, form in a rounded panel; PIN unlock uses the same components.
+- **Home.** Photo header running under the top bar with the date, title and role; one card with queued, conflicts, open alerts and zones, each with an icon; then my work and active alerts (severity, message, code) with "See all". The Field Ops shortcut button is gone (the tab does it).
+- **Sign-in.** Full-screen farm photo with the logo and the headline "Crops, herds, and field proof — in one place.", form in a rounded panel; PIN unlock uses the same components.
 - **Work.** Task cards show status, overdue and priority as worded chips; checklist in one card; start, complete and save sit in a bottom bar above the keyboard.
 - **Field Ops.** Tiles two to a row (one with large text) under the same module, scope and role gates; entry forms use shared cards and a bottom Save bar. The measured-value field no longer overflows on a narrow screen.
 - **Alerts and sync.** Severity as a coloured chip with its word, shared dialogs for acknowledge, resolve and record comparison, same supervisor-only rule.
 - **Stock and equipment.** Expired and waiting-to-send quantities and equipment status are chips; consumption saves from a bottom bar. The old outdoor button is gone.
 - **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
+- **Photos.** Four bundled CC0 photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own.
 
 ## 3. Current Half-Built / Partially Wired Status
 

@@ -23,16 +23,22 @@ Widget wrapRoutes(
     fieldWorkProvider.overrideWith((ref) => FakeWork(ref, work)),
   ],
   child: MaterialApp.router(
+    debugShowCheckedModeBanner: false,
     theme: buildAppTheme(),
     locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     routerConfig: GoRouter(initialLocation: initial, routes: routes),
     builder: (context, app) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(textScale)),
       child: app!,
     ),
   ),
 );
 
-GoRoute stub(String path) => GoRoute(path: path, builder: (_, _) => Scaffold(body: Text('at $path')));
+GoRoute stub(String path) => GoRoute(
+  path: path,
+  builder: (_, _) => Scaffold(body: Text('at $path')),
+);

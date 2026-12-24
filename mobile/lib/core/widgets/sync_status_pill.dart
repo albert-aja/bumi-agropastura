@@ -27,9 +27,17 @@ class SyncStatusPill extends StatelessWidget {
     final (Tone tone, IconData icon, String label) = authRequired
         ? (Tone.critical, Icons.lock_clock, l10n.syncAuthRequired)
         : conflictCount > 0
-        ? (Tone.critical, Icons.warning_amber_rounded, l10n.syncConflict(conflictCount))
+        ? (
+            Tone.critical,
+            Icons.warning_amber_rounded,
+            l10n.syncConflict(conflictCount),
+          )
         : queuedCount > 0
-        ? (Tone.warning, Icons.cloud_upload_outlined, l10n.syncQueued(queuedCount))
+        ? (
+            Tone.warning,
+            Icons.cloud_upload_outlined,
+            l10n.syncQueued(queuedCount),
+          )
         : !isOnline
         ? (Tone.neutral, Icons.cloud_off, l10n.syncOffline)
         : (Tone.ok, Icons.cloud_done_outlined, l10n.syncOnline);
@@ -41,7 +49,7 @@ class SyncStatusPill extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: StatusChip(label: label, tone: tone, icon: icon),
         ),
       ),

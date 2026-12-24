@@ -18,12 +18,13 @@ class FakeWork extends FieldWorkController {
 }
 
 BootstrapFarm farm({
+  String id = 'f',
   String name = 'Kebun Utara',
   String role = 'supervisor',
   List<String> scopes = const ['all'],
   Map<String, bool> modules = const {'field_ops': true},
 }) => BootstrapFarm(
-  id: 'f',
+  id: id,
   organizationId: 'o',
   code: 'A',
   name: name,
@@ -40,11 +41,12 @@ SessionState session({
   bool authRequired = false,
   List<AlertItem> alerts = const [],
   BootstrapFarm? active,
+  List<BootstrapFarm> others = const [],
 }) => SessionState(
   isAuthenticated: true,
   userId: 'me',
   activeFarmId: noFarm ? null : 'f',
-  farms: noFarm ? const [] : [active ?? farm(name: farmName)],
+  farms: noFarm ? const [] : [active ?? farm(name: farmName), ...others],
   queuedCount: queued,
   authRefreshRequired: authRequired,
   alerts: alerts,

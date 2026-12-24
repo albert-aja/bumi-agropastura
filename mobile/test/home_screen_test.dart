@@ -8,13 +8,18 @@ import 'support/fake_session.dart';
 import 'support/ui_harness.dart';
 
 List<RouteBase> get _routes => [
-  GoRoute(path: '/home', builder: (_, _) => const Scaffold(body: HomeScreen())),
+  GoRoute(
+    path: '/home',
+    builder: (_, _) => const Scaffold(body: HomeScreen()),
+  ),
   stub('/tasks'),
   stub('/alerts'),
 ];
 
 void main() {
-  testWidgets('shows the four counts and no Field Ops shortcut', (tester) async {
+  testWidgets('shows the four counts and no Field Ops shortcut', (
+    tester,
+  ) async {
     await tester.pumpWidget(wrapRoutes(_routes, state: session(queued: 3)));
     await tester.pumpAndSettle();
     for (final label in ['Queued', 'Conflicts', 'Open Alerts', 'Zones']) {
@@ -31,8 +36,12 @@ void main() {
     expect(find.byIcon(Icons.lock_outline), findsOneWidget);
   });
 
-  testWidgets('auth pause banner appears when refresh is required', (tester) async {
-    await tester.pumpWidget(wrapRoutes(_routes, state: session(authRequired: true)));
+  testWidgets('auth pause banner appears when refresh is required', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapRoutes(_routes, state: session(authRequired: true)),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Sync paused'), findsOneWidget);
   });
@@ -52,12 +61,14 @@ void main() {
 
   testWidgets('no overflow in Indonesian with large text', (tester) async {
     phoneScreen(tester);
-    await tester.pumpWidget(wrapRoutes(
-      _routes,
-      state: session(queued: 999, authRequired: true),
-      locale: const Locale('id'),
-      textScale: 1.6,
-    ));
+    await tester.pumpWidget(
+      wrapRoutes(
+        _routes,
+        state: session(queued: 999, authRequired: true),
+        locale: const Locale('id'),
+        textScale: 1.6,
+      ),
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

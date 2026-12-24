@@ -17,7 +17,12 @@ enum Tone {
 }
 
 class StatusChip extends StatelessWidget {
-  const StatusChip({super.key, required this.label, required this.tone, this.icon});
+  const StatusChip({
+    super.key,
+    required this.label,
+    required this.tone,
+    this.icon,
+  });
 
   final String label;
   final Tone tone;
@@ -26,16 +31,25 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: ShapeDecoration(color: tone.tint, shape: const StadiumBorder()),
+    decoration: BoxDecoration(
+      color: tone.tint,
+      borderRadius: BorderRadius.circular(14),
+    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) ...[Icon(icon, size: 15, color: tone.color), const SizedBox(width: 5)],
+        if (icon != null) ...[
+          Icon(icon, size: 15, color: tone.color),
+          const SizedBox(width: 5),
+        ],
         Flexible(
           child: Text(
             label,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: tone.color, fontSize: 12, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: tone.color,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

@@ -75,9 +75,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
           FilledButton(
             style: safe
                 ? null
-                : FilledButton.styleFrom(
-                    backgroundColor: AppColors.critical,
-                  ),
+                : FilledButton.styleFrom(backgroundColor: AppColors.critical),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(safe ? l10n.logoutConfirm : l10n.logoutForceDiscard),
           ),
@@ -101,12 +99,17 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final currentIndex = _indexForLocation(location);
 
     final alerts = state.alerts.length;
+    final onHome = currentIndex == 0 && activeFarm != null;
+    final barColor = onHome
+        ? AppColors.side.withValues(alpha: 0)
+        : AppColors.side;
 
     return Scaffold(
+      extendBodyBehindAppBar: onHome,
       appBar: AppBar(
-        backgroundColor: AppColors.side,
+        backgroundColor: barColor,
         foregroundColor: AppColors.card,
-        surfaceTintColor: AppColors.side,
+        surfaceTintColor: barColor,
         titleSpacing: AppSpace.screen,
         title: activeFarm == null
             ? Text(l10n.appTitle, style: const TextStyle(color: AppColors.card))
@@ -114,6 +117,9 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                 child: DropdownButton<String>(
                   value: activeFarm.id,
                   isExpanded: true,
+                  // Wider than the button, rows as tall as their names.
+                  menuWidth: 300,
+                  itemHeight: null,
                   iconEnabledColor: AppColors.card,
                   dropdownColor: AppColors.card,
                   selectedItemBuilder: (_) => [
@@ -123,16 +129,28 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                         child: Text(
                           f.name,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.card, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                            color: AppColors.card,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                   ],
                   items: [
                     for (final f in state.farms)
-                      DropdownMenuItem<String>(value: f.id, child: Text(f.name, overflow: TextOverflow.ellipsis)),
+                      DropdownMenuItem<String>(
+                        value: f.id,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(f.name),
+                        ),
+                      ),
                   ],
                   onChanged: (id) {
-                    if (id != null) ref.read(sessionControllerProvider.notifier).selectFarm(id);
+                    if (id != null)
+                      ref
+                          .read(sessionControllerProvider.notifier)
+                          .selectFarm(id);
                   },
                 ),
               ),
@@ -146,7 +164,10 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                 queuedCount: state.queuedCount,
                 conflictCount: state.conflictCount,
                 authRequired: state.authRefreshRequired,
-                onTap: () => showAppSheet<void>(context, builder: (_) => const SyncSheet()),
+                onTap: () => showAppSheet<void>(
+                  context,
+                  builder: (_) => const SyncSheet(),
+                ),
               ),
             ),
           ),
@@ -160,23 +181,48 @@ class _MobileShellState extends ConsumerState<MobileShell> {
             onSelected: (run) => run(),
             itemBuilder: (_) => [
               PopupMenuItem(
-                value: () => ref.read(sessionControllerProvider.notifier).toggleLocale(),
+                value: () =>
+                    ref.read(sessionControllerProvider.notifier).toggleLocale(),
                 child: Text(l10n.languageToggleLabel),
               ),
-              PopupMenuItem(value: () => _handleSignOut(context, ref), child: Text(l10n.logoutMenu)),
+              PopupMenuItem(
+                value: () => _handleSignOut(context, ref),
+                child: Text(l10n.logoutMenu),
+              ),
             ],
           ),
         ],
       ),
-      body: SafeArea(child: widget.child),
+      body: SafeArea(top: !onHome, child: widget.child),
       bottomNavigationBar: FloatingNavBar(
         index: currentIndex,
-        onSelected: (idx) => context.go(const ['/home', '/tasks', '/field-ops', '/alerts'][idx]),
+        onSelected: (idx) =>
+            context.go(const ['/home', '/tasks', '/field-ops', '/alerts'][idx]),
         items: [
-          (icon: Icons.today_outlined, selectedIcon: Icons.today, label: l10n.navMyWork, badge: 0),
-          (icon: Icons.checklist_outlined, selectedIcon: Icons.checklist, label: l10n.navTasks, badge: 0),
-          (icon: Icons.agriculture_outlined, selectedIcon: Icons.agriculture, label: l10n.navFieldOps, badge: 0),
-          (icon: Icons.notifications_outlined, selectedIcon: Icons.notifications, label: l10n.navAlerts, badge: alerts),
+          (
+            icon: Icons.today_outlined,
+            selectedIcon: Icons.today,
+            label: l10n.navMyWork,
+            badge: 0,
+          ),
+          (
+            icon: Icons.checklist_outlined,
+            selectedIcon: Icons.checklist,
+            label: l10n.navTasks,
+            badge: 0,
+          ),
+          (
+            icon: Icons.agriculture_outlined,
+            selectedIcon: Icons.agriculture,
+            label: l10n.navFieldOps,
+            badge: 0,
+          ),
+          (
+            icon: Icons.notifications_outlined,
+            selectedIcon: Icons.notifications,
+            label: l10n.navAlerts,
+            badge: alerts,
+          ),
         ],
       ),
     );

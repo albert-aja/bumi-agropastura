@@ -3,16 +3,18 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/list_row_card.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import 'work_models.dart';
 
-String workStatusLabel(AppLocalizations l10n, String status) => switch (status) {
-  'in_progress' => l10n.workStatusInProgress,
-  'completed' => l10n.workStatusCompleted,
-  'cancelled' => l10n.workStatusCancelled,
-  _ => l10n.workStatusAssigned,
-};
+String workStatusLabel(AppLocalizations l10n, String status) =>
+    switch (status) {
+      'in_progress' => l10n.workStatusInProgress,
+      'completed' => l10n.workStatusCompleted,
+      'cancelled' => l10n.workStatusCancelled,
+      _ => l10n.workStatusAssigned,
+    };
 
 String shortDate(BuildContext context, DateTime d) =>
     MaterialLocalizations.of(context).formatShortDate(d);
@@ -33,24 +35,53 @@ class WorkOrderTile extends StatelessWidget {
     };
     return AppCard(
       onTap: () => context.push('/work/${order.id}'),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(order.title, style: Theme.of(context).textTheme.titleMedium),
-          if (order.dueDate != null)
-            Text(
-              l10n.workDue(shortDate(context, order.dueDate!)),
-              style: const TextStyle(color: AppColors.muted),
+          IconBadge(
+            order.status == 'completed'
+                ? Icons.check
+                : Icons.assignment_outlined,
+            tone: overdue
+                ? Tone.critical
+                : status == Tone.neutral
+                ? Tone.info
+                : status,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  order.title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (order.dueDate != null)
+                  Text(
+                    l10n.workDue(shortDate(context, order.dueDate!)),
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    StatusChip(
+                      label: workStatusLabel(l10n, order.status),
+                      tone: status,
+                    ),
+                    if (overdue)
+                      StatusChip(label: l10n.workOverdue, tone: Tone.critical),
+                    if (order.priority == 'high')
+                      StatusChip(
+                        label: l10n.workPriorityHigh,
+                        tone: Tone.critical,
+                      ),
+                  ],
+                ),
+              ],
             ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              StatusChip(label: workStatusLabel(l10n, order.status), tone: status),
-              if (overdue) StatusChip(label: l10n.workOverdue, tone: Tone.critical),
-              if (order.priority == 'high') StatusChip(label: l10n.workPriorityHigh, tone: Tone.critical),
-            ],
           ),
         ],
       ),

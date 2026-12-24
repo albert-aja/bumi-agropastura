@@ -64,7 +64,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final work = ref.watch(fieldWorkProvider);
-    final errors = _showErrors ? invalidFields(widget.action, _values) : const <String>[];
+    final errors = _showErrors
+        ? invalidFields(widget.action, _values)
+        : const <String>[];
     final held = work.isHeld(_values['groupId'] as String?);
 
     return Scaffold(
@@ -78,14 +80,23 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           for (final field in opsFields[widget.action]!)
             if (isVisible(field, _values)) ...[
               const SizedBox(height: AppSpace.gap),
-              KeyedSubtree(key: ValueKey(field.key), child: _input(l10n, work, field)),
+              KeyedSubtree(
+                key: ValueKey(field.key),
+                child: _input(l10n, work, field),
+              ),
               if (errors.contains(field.key))
-                Text(l10n.opsInvalid, style: const TextStyle(color: AppColors.critical)),
+                Text(
+                  l10n.opsInvalid,
+                  style: const TextStyle(color: AppColors.critical),
+                ),
             ],
         ],
       ),
       bottomNavigationBar: BottomActionBar(
-        child: PrimaryButton(label: l10n.opsSave, onPressed: _busy ? null : _submit),
+        child: PrimaryButton(
+          label: l10n.opsSave,
+          onPressed: _busy ? null : _submit,
+        ),
       ),
     );
   }
@@ -99,9 +110,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       return DropdownButtonFormField<String>(
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
-        initialValue: items.containsKey(_values[field.key]) ? _values[field.key] as String : null,
+        initialValue: items.containsKey(_values[field.key])
+            ? _values[field.key] as String
+            : null,
         items: [
-          for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+          for (final e in items.entries)
+            DropdownMenuItem(value: e.key, child: Text(e.value)),
         ],
         onChanged: (v) => setState(() {
           _values[field.key] = v;
@@ -112,10 +126,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
 
     switch (field.kind) {
       case FieldKind.zone:
-        return pick(
-          {for (final z in work.zones) z['id']! as String: '${z['code']} · ${z['name']}'},
-          onPicked: (_) => _values.remove('lineId'),
-        );
+        return pick({
+          for (final z in work.zones)
+            z['id']! as String: '${z['code']} · ${z['name']}',
+        }, onPicked: (_) => _values.remove('lineId'));
       case FieldKind.line:
         return KeyedSubtree(
           key: ValueKey('line:${_values['zoneId']}'),
@@ -126,10 +140,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           }),
         );
       case FieldKind.group:
-        return pick(
-          {for (final g in work.groups) g['id']! as String: '${g['name']} (${g['headCount']})'},
-          onPicked: (_) => _values.remove('animalId'),
-        );
+        return pick({
+          for (final g in work.groups)
+            g['id']! as String: '${g['name']} (${g['headCount']})',
+        }, onPicked: (_) => _values.remove('animalId'));
       case FieldKind.animal:
         final tagged = work.taggedAnimals(_values['groupId'] as String?);
         if (tagged.isEmpty) return const SizedBox.shrink();
@@ -144,15 +158,27 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         return pick({
           for (final e in work.equipment)
             if (e['status'] != 'retired' &&
-                equipmentActions(e['category'] as String?).contains(widget.action))
+                equipmentActions(
+                  e['category'] as String?,
+                ).contains(widget.action))
               e['id']! as String: '${e['code']} · ${e['name']}',
         });
       case FieldKind.pen:
-        return pick({for (final p in work.pens) p['id']! as String: p['name']! as String});
+        return pick({
+          for (final p in work.pens) p['id']! as String: p['name']! as String,
+        });
       case FieldKind.choice:
-        return pick({for (final o in field.options) o: opsOptionLabel(l10n, o)});
+        return pick({
+          for (final o in field.options) o: opsOptionLabel(l10n, o),
+        });
       case FieldKind.date:
         return OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            alignment: AlignmentDirectional.centerStart,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.input),
+            ),
+          ),
           icon: const Icon(Icons.event),
           label: Text('$name: ${_values[field.key]}'),
           onPressed: () async {
@@ -163,22 +189,29 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               firstDate: now.subtract(const Duration(days: 60)),
               lastDate: now.add(const Duration(days: 60)),
             );
-            if (picked != null && mounted) setState(() => _values[field.key] = _day(picked));
+            if (picked != null && mounted)
+              setState(() => _values[field.key] = _day(picked));
           },
         );
       case FieldKind.measure:
         return TriStateNumberField(
           label: label,
           unit: '',
-          value: _values[field.key] as TriStateReadingValue? ??
+          value:
+              _values[field.key] as TriStateReadingValue? ??
               const TriStateReadingValue.missing(),
           onChanged: (v) => setState(() => _values[field.key] = v),
         );
       case FieldKind.number || FieldKind.whole:
         return TextFormField(
           decoration: InputDecoration(labelText: label),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-          onChanged: (v) => setState(() => _values[field.key] = v.trim().replaceAll(',', '.')),
+          keyboardType: const TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
+          ),
+          onChanged: (v) => setState(
+            () => _values[field.key] = v.trim().replaceAll(',', '.'),
+          ),
         );
       case FieldKind.text:
         return TextFormField(

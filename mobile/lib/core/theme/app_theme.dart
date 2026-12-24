@@ -34,7 +34,11 @@ ThemeData buildAppTheme() {
   );
 
   const figures = [FontFeature.tabularFigures()];
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: 'Inter');
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: 'Inter',
+  );
   final text = base.textTheme
       .apply(bodyColor: AppColors.text, displayColor: AppColors.text)
       .copyWith(
@@ -44,25 +48,36 @@ ThemeData buildAppTheme() {
           fontFeatures: figures,
         ),
         titleMedium: base.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: AppColors.text,
         ),
       );
 
   const buttonSize = Size(64, 52);
-  const buttonText = TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600);
-  OutlineInputBorder field(Color color, [double width = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.input),
-    borderSide: BorderSide(color: color, width: width),
+  const buttonText = TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
   );
+  OutlineInputBorder field(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        borderSide: BorderSide(color: color, width: width),
+      );
 
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: AppColors.page,
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) => const DecoratedBox(
-        decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
-        child: Padding(padding: EdgeInsets.all(8), child: Icon(Icons.chevron_left)),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          shape: BoxShape.circle,
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(8),
+          child: Icon(Icons.chevron_left),
+        ),
       ),
     ),
     appBarTheme: AppBarTheme(
@@ -76,17 +91,25 @@ ThemeData buildAppTheme() {
     cardTheme: CardThemeData(
       color: AppColors.card,
       surfaceTintColor: AppColors.card,
-      elevation: 1,
-      shadowColor: AppColors.text.withValues(alpha: 0.2),
+      elevation: 3,
+      shadowColor: AppColors.text.withValues(alpha: 0.12),
       margin: const EdgeInsets.only(bottom: AppSpace.gap),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: buttonSize, shape: const StadiumBorder(), textStyle: buttonText),
+      style: FilledButton.styleFrom(
+        minimumSize: buttonSize,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        shape: const StadiumBorder(),
+        textStyle: buttonText,
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: buttonSize,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         shape: const StadiumBorder(),
         side: const BorderSide(color: AppColors.border),
         backgroundColor: AppColors.card,
@@ -95,10 +118,15 @@ ThemeData buildAppTheme() {
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48), textStyle: buttonText),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        textStyle: buttonText,
+      ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
+      helperMaxLines: 3,
+      errorMaxLines: 3,
       fillColor: AppColors.card,
       border: field(AppColors.border),
       enabledBorder: field(AppColors.border),
@@ -119,13 +147,17 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.page,
       showDragHandle: true,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.side,
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.input)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+      ),
     ),
     dividerTheme: const DividerThemeData(color: AppColors.border),
   );
