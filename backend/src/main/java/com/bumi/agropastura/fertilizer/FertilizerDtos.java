@@ -1,0 +1,124 @@
+package com.bumi.agropastura.fertilizer;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+public final class FertilizerDtos {
+
+    private FertilizerDtos() {
+    }
+
+    public record BomLineRequest(
+            @NotNull @Pattern(regexp = "internal_manure|internal_residue|purchased_booster") String sourceKind,
+            @NotBlank String itemLabel,
+            UUID sourceTraceLotId,
+            @NotNull @Positive @Digits(integer = 10, fraction = 4) BigDecimal quantity,
+            @PositiveOrZero BigDecimal unitCost,
+            @PositiveOrZero @DecimalMax("100") BigDecimal nPct,
+            @PositiveOrZero @DecimalMax("100") BigDecimal pPct,
+            @PositiveOrZero @DecimalMax("100") BigDecimal kPct) {
+    }
+
+    public record BatchRequest(
+            @NotBlank @Size(max = 80) String batchCode,
+            @NotNull @Pattern(regexp = "solid|liquid") String form,
+            @NotNull @PastOrPresent LocalDate startedOn,
+            @NotNull @Positive @Digits(integer = 10, fraction = 4) BigDecimal outputQuantity,
+            @PositiveOrZero BigDecimal laborCost,
+            @PositiveOrZero BigDecimal freightCost,
+            @NotEmpty List<@Valid BomLineRequest> lines) {
+    }
+
+    public record QaLogRequest(
+            BigDecimal temperatureC,
+            @PositiveOrZero @DecimalMax("100") BigDecimal moisturePct,
+            @Positive BigDecimal cnRatio,
+            String labCertificateRef,
+            @PositiveOrZero @DecimalMax("100") BigDecimal labNPct,
+            @PositiveOrZero @DecimalMax("100") BigDecimal labPPct,
+            @PositiveOrZero @DecimalMax("100") BigDecimal labKPct,
+            @Future LocalDate expiresOn) {
+    }
+
+    public record DispositionRequest(
+            @NotNull @Pattern(regexp = "CURING|QA_HOLD|INTERNAL_READY|SELLABLE") String to,
+            @NotBlank String reason,
+            @Positive @Digits(integer = 10, fraction = 4) BigDecimal measuredQuantity) {
+    }
+
+    public record TransferRequest(
+            @NotNull UUID batchId,
+            @NotNull UUID blockId,
+            @NotNull @Positive @Digits(integer = 10, fraction = 4) BigDecimal quantity,
+            @NotNull @PastOrPresent LocalDate transferDate,
+            @PositiveOrZero BigDecimal freightCost,
+            UUID reservationId) {
+    }
+
+    public record SkuComponentRequest(
+            @NotNull @Pattern(regexp = "packaging_material|labor") String kind,
+            @NotBlank String label,
+            @NotNull @Positive BigDecimal quantityPerPack,
+            @NotNull @PositiveOrZero BigDecimal unitCost) {
+    }
+
+    public record SkuRequest(
+            @NotBlank @Size(max = 60) String code,
+            @NotBlank String name,
+            @NotNull @Pattern(regexp = "bulk|tote|bag") String packType,
+            @NotNull @Positive BigDecimal netQuantity,
+            @NotNull @Pattern(regexp = "kg|L") String uomCode,
+            @PositiveOrZero @DecimalMax(value = "100", inclusive = false) BigDecimal lossPct,
+            List<@Valid SkuComponentRequest> components) {
+    }
+
+    public record PackingRequest(@NotNull UUID batchId, @NotNull UUID skuId, @Positive int packs) {
+    }
+
+    /** Bulk holds send quantity; packed holds send skuId and packs. */
+    public record ReservationRequest(
+            @NotNull @Pattern(regexp = "internal_block|b2b|retail") String type,
+            @NotNull UUID batchId,
+            @Positive @Digits(integer = 10, fraction = 4) BigDecimal quantity,
+            UUID skuId,
+            @Positive Integer packs,
+            UUID blockId,
+            String customerRef,
+            @PositiveOrZero BigDecimal freightCost,
+            LocalDate neededBy) {
+    }
+
+    public record BatchDto(UUID id, String batchCode, String form, String uomCode, String disposition,
+                           BigDecimal onHandBulk, BigDecimal reservedInternal, BigDecimal reservedCommercial,
+                           BigDecimal availableBulk, BigDecimal unitCost, BigDecimal yieldPct,
+                           BigDecimal estimatedNPct, BigDecimal estimatedPPct, BigDecimal estimatedKPct,
+                           LocalDate expiresOn) {
+    }
+
+    public record TransferDto(UUID id, BigDecimal unitCost, BigDecimal totalCost, BigDecimal estimatedNKg,
+                              BigDecimal estimatedPKg, BigDecimal estimatedKKg, String basis) {
+    }
+
+    public record NutrientCreditDto(UUID blockId, UUID batchId, LocalDate creditDate, BigDecimal estimatedNKg,
+                                    BigDecimal estimatedPKg, BigDecimal estimatedKKg, String basis) {
+    }
+
+    public record PackingDto(UUID id, BigDecimal bulkConsumed, BigDecimal lossQuantity, BigDecimal unitCostPerPack) {
+    }
+
+    /** landedUnitCost is per bulk unit or per pack, including this hold's freight. */
+    public record ReservationDto(UUID id, String status, BigDecimal landedUnitCost) {
+    }
+
+    /** Lab-verified values only; internal estimates are never offered to buyers. */
+    public record AvailabilityDto(UUID batchId, String batchCode, UUID skuId, String skuCode,
+                                  BigDecimal availableBulk, Integer availablePacks, String uomCode,
+                                  BigDecimal unitCost, LocalDate expiresOn, String labCertificateRef,
+                                  BigDecimal labNPct, BigDecimal labPPct, BigDecimal labKPct) {
+    }
+}

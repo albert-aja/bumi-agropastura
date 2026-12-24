@@ -1,0 +1,380 @@
+package com.bumi.agropastura.inventory;
+
+import com.bumi.agropastura.inventory.FefoAllocator.LotStock;
+import com.bumi.agropastura.inventory.InventoryDtos.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Generic inventory: receipts, FEFO issues, transfers, adjustments and reservations.
+ * Rule: stock held by an active reservation can only be drawn by that reservation.
+ * Every stock-changing call locks the item row first, so two issues of one item run one after another.
+ */
+@Service
+@RequiredArgsConstructor
+public class InventoryService {
+
+    static final Set<String> CATEGORIES = Set.of(
+            "fertilizer", "feed", "seed", "crop_protection", "veterinary",
+            "fuel", "spare_part", "packaging", "other");
+    static final Set<String> CONSUMERS = Set.of("work_order", "zone", "herd");
+    static final String NIL = "00000000-0000-0000-0000-000000000000";
+
+    private final JdbcTemplate jdbc;
+
+    // ------------------------------------------------------------------ catalog
+
+    @Transactional
+    public UUID createWarehouse(UUID farmId, UUID orgId, UUID user, WarehouseRequest r) {
+        return jdbc.queryForObject(
+                "insert into inv_warehouses (organization_id, farm_id, code, name, created_by)"
+                        + " values (?,?,?,?,?) returning id",
+                UUID.class, orgId, farmId, r.code().trim(), r.name().trim(), user);
+    }
+
+    public List<WarehouseDto> warehouses(UUID farmId) {
+        return jdbc.query("select id, code, name from inv_warehouses where farm_id = ? order by code",
+                (rs, n) -> new WarehouseDto(rs.getObject("id", UUID.class), rs.getString("code"),
+                        rs.getString("name")), farmId);
+    }
+
+    @Transactional
+    public UUID createBin(UUID farmId, UUID user, BinRequest r) {
+        if (!warehouseInFarm(farmId, r.warehouseId())) {
+            throw new AccessDeniedException("access denied");
+        }
+        return jdbc.queryForObject(
+                "insert into inv_bins (warehouse_id, farm_id, code, created_by) values (?,?,?,?) returning id",
+                UUID.class, r.warehouseId(), farmId, r.code().trim(), user);
+    }
+
+    public List<BinDto> bins(UUID farmId) {
+        return jdbc.query("select id, warehouse_id, code from inv_bins where farm_id = ? order by code",
+                (rs, n) -> new BinDto(rs.getObject("id", UUID.class),
+                        rs.getObject("warehouse_id", UUID.class), rs.getString("code")), farmId);
+    }
+
+    @Transactional
+    public UUID createItem(UUID orgId, UUID user, ItemRequest r) {
+        if (!CATEGORIES.contains(r.category())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown category: " + r.category());
+        }
+        return jdbc.queryForObject(
+                "insert into inv_items (organization_id, code, name, category, uom_code, created_by)"
+                        + " values (?,?,?,?,?,?) returning id",
+                UUID.class, orgId, r.code().trim(), r.name().trim(), r.category(), r.uomCode(), user);
+    }
+
+    public List<ItemDto> items(UUID orgId) {
+        return jdbc.query("select id, code, name, category, uom_code from inv_items"
+                        + " where organization_id = ? order by code",
+                (rs, n) -> new ItemDto(rs.getObject("id", UUID.class), rs.getString("code"),
+                        rs.getString("name"), rs.getString("category"), rs.getString("uom_code")), orgId);
+    }
+
+    // ------------------------------------------------------------------ movements
+
+    /** Creates the lot on first receipt. The expiry of an existing lot cannot change. */
+    @Transactional
+    public UUID receive(UUID farmId, UUID orgId, UUID user, ReceiptRequest r) {
+        lockItem(orgId, r.itemId());
+        if (!binInFarm(farmId, r.binId())) {
+            throw new AccessDeniedException("access denied");
+        }
+        String lotCode = r.lotCode().trim();
+        List<UUID> existing = jdbc.query(
+                "select id from inv_lots where farm_id = ? and item_id = ? and lot_code = ?",
+                (rs, n) -> rs.getObject("id", UUID.class), farmId, r.itemId(), lotCode);
+        UUID lotId;
+        if (existing.isEmpty()) {
+            lotId = jdbc.queryForObject(
+                    "insert into inv_lots (organization_id, farm_id, item_id, lot_code, expires_on, created_by)"
+                            + " values (?,?,?,?,?,?) returning id",
+                    UUID.class, orgId, farmId, r.itemId(), lotCode, r.expiresOn(), user);
+        } else {
+            lotId = existing.get(0);
+            LocalDate knownExpiry = jdbc.queryForObject(
+                    "select expires_on from inv_lots where id = ?", LocalDate.class, lotId);
+            if (!java.util.Objects.equals(knownExpiry, r.expiresOn())) {
+                throw conflict("lot " + lotCode + " already has expiry " + knownExpiry);
+            }
+        }
+        insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), null, null, null, user);
+        return lotId;
+    }
+
+    /** FEFO issue. With a reservation id, it draws from that hold first and fulfils it. */
+    @Transactional
+    public IssueResultDto issue(UUID farmId, UUID orgId, UUID user, IssueRequest r) {
+        lockItem(orgId, r.itemId());
+        LocalDate today = LocalDate.now();
+        if (!CONSUMERS.contains(r.referenceType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown reference type");
+        }
+        if (r.reservationId() != null) {
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                    "select quantity, fulfilled_quantity, status from inv_reservations"
+                            + " where id = ? and farm_id = ? and item_id = ? for update",
+                    r.reservationId(), farmId, r.itemId());
+            if (rows.isEmpty()) {
+                throw new AccessDeniedException("access denied");
+            }
+            if (!"active".equals(rows.get(0).get("status"))) {
+                throw conflict("reservation is " + rows.get(0).get("status"));
+            }
+            BigDecimal left = ((BigDecimal) rows.get(0).get("quantity"))
+                    .subtract((BigDecimal) rows.get(0).get("fulfilled_quantity"));
+            if (r.quantity().compareTo(left) > 0) {
+                throw conflict("reservation has only " + left + " left");
+            }
+        }
+
+        List<LotStock> stock = stockLots(farmId, r.itemId());
+        BigDecimal free = FefoAllocator.usable(stock, today)
+                .subtract(activeReserved(farmId, r.itemId(), r.reservationId()));
+        if (r.quantity().compareTo(free) > 0) {
+            throw conflict("not enough unreserved stock: " + free.max(BigDecimal.ZERO) + " available");
+        }
+
+        List<AllocationDto> out = new ArrayList<>();
+        for (FefoAllocator.Allocation a : FefoAllocator.allocate(stock, r.quantity(), today)) {
+            insertLedger(farmId, r.itemId(), a.lotId(), a.binId(), "issue", a.quantity().negate(),
+                    r.referenceType(), r.referenceId(), null, user);
+            out.add(new AllocationDto(a.lotId(), a.binId(), a.quantity()));
+        }
+
+        if (r.reservationId() != null) {
+            jdbc.update(
+                    "update inv_reservations set fulfilled_quantity = fulfilled_quantity + ?,"
+                            + " status = case when fulfilled_quantity + ? = quantity then 'fulfilled' else status end,"
+                            + " updated_at = now() where id = ?",
+                    r.quantity(), r.quantity(), r.reservationId());
+        }
+        return new IssueResultDto(r.referenceId(), out);
+    }
+
+    @Transactional
+    public UUID transfer(UUID farmId, UUID orgId, UUID user, TransferRequest r) {
+        lockItem(orgId, r.itemId());
+        if (r.fromBinId().equals(r.toBinId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from and to bin must differ");
+        }
+        if (!binInFarm(farmId, r.fromBinId()) || !binInFarm(farmId, r.toBinId())) {
+            throw new AccessDeniedException("access denied");
+        }
+        if (onHand(farmId, r.itemId(), r.lotId(), r.fromBinId()).compareTo(r.quantity()) < 0) {
+            throw conflict("not enough stock in source bin");
+        }
+        UUID transferId = UUID.randomUUID();
+        insertLedger(farmId, r.itemId(), r.lotId(), r.fromBinId(), "transfer_out", r.quantity().negate(),
+                "manual", transferId, null, user);
+        insertLedger(farmId, r.itemId(), r.lotId(), r.toBinId(), "transfer_in", r.quantity(),
+                "manual", transferId, null, user);
+        return transferId;
+    }
+
+    @Transactional
+    public UUID adjust(UUID farmId, UUID orgId, UUID user, AdjustmentRequest r) {
+        lockItem(orgId, r.itemId());
+        if (!binInFarm(farmId, r.binId())) {
+            throw new AccessDeniedException("access denied");
+        }
+        if (r.quantity().signum() == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "adjustment cannot be zero");
+        }
+        if (r.quantity().signum() < 0
+                && onHand(farmId, r.itemId(), r.lotId(), r.binId()).add(r.quantity()).signum() < 0) {
+            throw conflict("adjustment would make stock negative");
+        }
+        return insertLedger(farmId, r.itemId(), r.lotId(), r.binId(), "adjustment", r.quantity(),
+                "manual", null, r.reason().trim(), user);
+    }
+
+    // ------------------------------------------------------------------ reservations
+
+    @Transactional
+    public ReservationDto reserve(UUID farmId, UUID orgId, UUID user, ReservationRequest r) {
+        lockItem(orgId, r.itemId());
+        if (!CONSUMERS.contains(r.referenceType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown reference type");
+        }
+        BigDecimal free = FefoAllocator.usable(stockLots(farmId, r.itemId()), LocalDate.now())
+                .subtract(activeReserved(farmId, r.itemId(), null));
+        if (r.quantity().compareTo(free) > 0) {
+            throw conflict("not enough unreserved stock: " + free.max(BigDecimal.ZERO) + " available");
+        }
+        UUID id = jdbc.queryForObject(
+                "insert into inv_reservations (farm_id, item_id, quantity, reference_type, reference_id,"
+                        + " needed_by, created_by) values (?,?,?,?,?,?,?) returning id",
+                UUID.class, farmId, r.itemId(), r.quantity(), r.referenceType(), r.referenceId(),
+                r.neededBy(), user);
+        return new ReservationDto(id, r.itemId(), r.quantity(), BigDecimal.ZERO,
+                r.referenceType(), r.referenceId(), "active");
+    }
+
+    @Transactional
+    public ReservationDto release(UUID farmId, UUID orgId, UUID id) {
+        List<UUID> items = jdbc.queryForList(
+                "select item_id from inv_reservations where id = ? and farm_id = ?", UUID.class, id, farmId);
+        if (items.isEmpty()) {
+            throw new AccessDeniedException("access denied");
+        }
+        lockItem(orgId, items.get(0));
+        ReservationDto current = reservation(farmId, id);
+        if ("fulfilled".equals(current.status())) {
+            throw conflict("reservation is already fulfilled");
+        }
+        if ("active".equals(current.status())) {
+            jdbc.update("update inv_reservations set status = 'released', updated_at = now() where id = ?", id);
+            return reservation(farmId, id);
+        }
+        return current;
+    }
+
+    public List<ReservationDto> reservations(UUID farmId) {
+        return jdbc.query(
+                "select id, item_id, quantity, fulfilled_quantity, reference_type, reference_id, status"
+                        + " from inv_reservations where farm_id = ? order by created_at desc",
+                (rs, n) -> reservationRow(rs), farmId);
+    }
+
+    // ------------------------------------------------------------------ reads
+
+    /** On hand, expired, reserved and available per item of the organization. */
+    public List<StockDto> stock(UUID farmId, UUID orgId) {
+        LocalDate today = LocalDate.now();
+        Map<UUID, BigDecimal[]> totals = new HashMap<>();
+        jdbc.query(
+                "select l.item_id, coalesce(sum(l.quantity), 0) on_hand,"
+                        + " coalesce(sum(case when lot.expires_on < ? then l.quantity else 0 end), 0) expired"
+                        + " from inv_ledger l join inv_lots lot on lot.id = l.lot_id"
+                        + " where l.farm_id = ? group by l.item_id",
+                rs -> {
+                    totals.put(rs.getObject("item_id", UUID.class),
+                            new BigDecimal[]{rs.getBigDecimal("on_hand"), rs.getBigDecimal("expired")});
+                }, today, farmId);
+        Map<UUID, BigDecimal> reserved = new HashMap<>();
+        jdbc.query(
+                "select item_id, coalesce(sum(quantity - fulfilled_quantity), 0) reserved"
+                        + " from inv_reservations where farm_id = ? and status = 'active' group by item_id",
+                rs -> {
+                    reserved.put(rs.getObject("item_id", UUID.class), rs.getBigDecimal("reserved"));
+                }, farmId);
+
+        List<StockDto> out = new ArrayList<>();
+        for (ItemDto item : items(orgId)) {
+            BigDecimal[] t = totals.getOrDefault(item.id(), new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            BigDecimal res = reserved.getOrDefault(item.id(), BigDecimal.ZERO);
+            BigDecimal usable = t[0].subtract(t[1]);
+            out.add(new StockDto(item.id(), item.code(), item.name(), item.uomCode(),
+                    t[0], t[1], res, usable.subtract(res).max(BigDecimal.ZERO)));
+        }
+        return out;
+    }
+
+    /** Lots of one item with stock left, in FEFO order. */
+    public List<LotDto> lots(UUID farmId, UUID itemId) {
+        LocalDate today = LocalDate.now();
+        return jdbc.query(
+                "select lot.id, lot.lot_code, lot.expires_on, sum(l.quantity) on_hand"
+                        + " from inv_lots lot join inv_ledger l on l.lot_id = lot.id"
+                        + " where lot.farm_id = ? and lot.item_id = ?"
+                        + " group by lot.id, lot.lot_code, lot.expires_on"
+                        + " having sum(l.quantity) > 0"
+                        + " order by lot.expires_on nulls last, lot.lot_code",
+                (rs, n) -> {
+                    LocalDate exp = rs.getObject("expires_on", LocalDate.class);
+                    return new LotDto(rs.getObject("id", UUID.class), rs.getString("lot_code"), exp,
+                            exp != null && exp.isBefore(today), rs.getBigDecimal("on_hand"));
+                }, farmId, itemId);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private void lockItem(UUID orgId, UUID itemId) {
+        List<UUID> org = jdbc.queryForList(
+                "select organization_id from inv_items where id = ? for update", UUID.class, itemId);
+        if (org.isEmpty() || !org.get(0).equals(orgId)) {
+            throw new AccessDeniedException("access denied");
+        }
+    }
+
+    private boolean warehouseInFarm(UUID farmId, UUID warehouseId) {
+        return jdbc.queryForObject("select count(*) from inv_warehouses where id = ? and farm_id = ?",
+                Integer.class, warehouseId, farmId) > 0;
+    }
+
+    private boolean binInFarm(UUID farmId, UUID binId) {
+        return jdbc.queryForObject("select count(*) from inv_bins where id = ? and farm_id = ?",
+                Integer.class, binId, farmId) > 0;
+    }
+
+    private List<LotStock> stockLots(UUID farmId, UUID itemId) {
+        return jdbc.query(
+                "select l.lot_id, l.bin_id, lot.expires_on, sum(l.quantity) on_hand"
+                        + " from inv_ledger l join inv_lots lot on lot.id = l.lot_id"
+                        + " where l.farm_id = ? and l.item_id = ?"
+                        + " group by l.lot_id, l.bin_id, lot.expires_on"
+                        + " having sum(l.quantity) > 0",
+                (rs, n) -> new LotStock(rs.getObject("lot_id", UUID.class), rs.getObject("bin_id", UUID.class),
+                        rs.getObject("expires_on", LocalDate.class), rs.getBigDecimal("on_hand")),
+                farmId, itemId);
+    }
+
+    private BigDecimal onHand(UUID farmId, UUID itemId, UUID lotId, UUID binId) {
+        return jdbc.queryForObject(
+                "select coalesce(sum(quantity), 0) from inv_ledger"
+                        + " where farm_id = ? and item_id = ? and lot_id = ? and bin_id = ?",
+                BigDecimal.class, farmId, itemId, lotId, binId);
+    }
+
+    /** Remaining quantity of active holds on the item, leaving out one hold (the caller's own). */
+    private BigDecimal activeReserved(UUID farmId, UUID itemId, UUID exceptReservation) {
+        return jdbc.queryForObject(
+                "select coalesce(sum(quantity - fulfilled_quantity), 0) from inv_reservations"
+                        + " where farm_id = ? and item_id = ? and status = 'active'"
+                        + " and id <> coalesce(?::uuid, '" + NIL + "'::uuid)",
+                BigDecimal.class, farmId, itemId, exceptReservation);
+    }
+
+    private ReservationDto reservation(UUID farmId, UUID id) {
+        return jdbc.queryForObject(
+                "select id, item_id, quantity, fulfilled_quantity, reference_type, reference_id, status"
+                        + " from inv_reservations where id = ? and farm_id = ?",
+                (rs, n) -> reservationRow(rs), id, farmId);
+    }
+
+    private static ReservationDto reservationRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new ReservationDto(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
+                rs.getBigDecimal("quantity"), rs.getBigDecimal("fulfilled_quantity"),
+                rs.getString("reference_type"), rs.getObject("reference_id", UUID.class),
+                rs.getString("status"));
+    }
+
+    private UUID insertLedger(UUID farmId, UUID itemId, UUID lotId, UUID binId, String type, BigDecimal qty,
+                              String refType, UUID refId, String reason, UUID user) {
+        return jdbc.queryForObject(
+                "insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity,"
+                        + " reference_type, reference_id, reason, recorded_by)"
+                        + " values (?,?,?,?,?,?,?,?,?,?) returning id",
+                UUID.class, farmId, itemId, lotId, binId, type, qty, refType, refId, reason, user);
+    }
+
+    private static ResponseStatusException conflict(String reason) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, reason);
+    }
+}

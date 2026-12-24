@@ -565,6 +565,36 @@ Three advisory calculation modules that turn raw sensor data into device-health 
 
 **Limits:** no basemap imagery; no way to print labels yet; herd/equipment/zone compare uses the last download; map and camera not tried on a physical device.
 
+### 2.29 H2 / D6 Resource & Inventory Intelligence (`012_inventory_ledger.sql`, `backend/.../inventory/`)
+First slice of the H2 domain set. Covers the generic stock of feed, seed, crop protection, veterinary, fuel, spare parts, packaging and other items. Fertilizer keeps its own batch ledger from `011`; this module does not replace it.
+- **Data:** `inv_warehouses` and `inv_bins` belong to one farm. `inv_items` is the organization-wide catalog (category check, `uom_code` FK to `uom_definitions`). `inv_lots` is per farm and item, with an optional `expires_on`. `inv_ledger` is the append-only stock ledger: one signed row per lot and bin, with check constraints per movement type (receipt and transfer-in positive, issue and transfer-out negative, adjustment needs a reason). `inv_reservations` fixes its quantity at creation; only `fulfilled_quantity` and `status` move, forward only (`active` to `fulfilled` or `released`).
+- **Immutability:** ledger, warehouse, bin, item and lot rows use the `forbid_mutation` trigger. Expiry of an existing lot cannot change; a receipt with a different expiry gets `409`.
+- **On hand and availability:** on hand is the sum of the ledger. Lots with `expires_on` before today are *expired*: they are counted separately and never issued or promised. Available = usable on hand minus remaining quantity of active holds.
+- **FEFO (`FefoAllocator`, pure logic):** earliest expiry first, lots without expiry last, then lot and bin id for a stable order. Stock can be split across bins. Expired lots are skipped.
+- **Reservations hold stock:** a hold can only be drawn by its own reservation. Other consumers see the stock as taken. Issuing against a reservation fulfils it; the status becomes `fulfilled` when the full quantity is drawn.
+- **Concurrency:** every stock-changing call locks the item row (`select ... for update`), so two issues of one item run one after another.
+- **API (`/api/v1/farms/{farmId}/inventory`):** catalog (`warehouses`, `bins`, `items`), movements (`receipts`, `issues`, `transfers`, `adjustments`), holds (`reservations`, `reservations/{id}/release`), reads (`stock`, `items/{itemId}/lots`, `reservations`). Reads need `field_operator`. Catalog, receipts, adjustments and holds need `supervisor`. Issues and transfers need `field_operator`. Every write needs the `inventory` scope, and the `inventory` module must be enabled for the organization.
+- **Reference fields:** issues and holds carry `reference_type` (`work_order`, `zone`, `herd`) and `reference_id`. The ids are stored but not yet checked against those tables.
+- **Tests:** `FefoAllocatorTest` (5 pure unit tests, always run). `InventoryApiTest` (6 DB-backed tests, env-gated like the fertilizer suite): FEFO order, over-issue refused, reservation holds stock from others, release gives stock back, expiry lock, transfer and negative-adjustment guard. Verified on a fresh scratch DB with all migrations applied.
+- **Not done:** procurement intake / goods receipt note (GRN), costing and valuation, automatic consumption from work orders (only the reference fields exist), checking reference ids, web and mobile screens, cycle counting, and linking to fertilizer stock.
+- **Plan / context:** `about_project.md` section 4 (H2 to H6 roadmap). D6 is the root dependency for D3, D5, D8 and D9.
+
+### 2.30 H2 / D3 Livestock Intelligence (`013_livestock.sql`, `backend/.../livestock/`)
+Herds and flocks, individual animals, head counts, weighing, feeding, breeding and grazing. Backend and database only.
+- **Groups (`lvs_groups`):** herd, flock or pond with code, name, species and purpose. Immutable once created.
+- **Animal registry (`lvs_animals`):** ear tag (unique per farm), optional RFID (unique per organization), sex, birth date, dam and sire for lineage. Only the current group and status (`active`, `sold`, `dead`, `culled`) can change. Registering identifies a head that is already counted; it never changes the head count.
+- **Head count ledger (`lvs_head_ledger`):** append-only signed rows (`opening`, `birth`, `purchase`, `transfer_in`, `transfer_out`, `sale`, `death`, `cull`, `adjustment` with a reason). Head count is the sum. It can never be negative on any date (backdated entries are checked too) and never lower than the number of registered active animals; to remove a registered animal the event must name it.
+- **Movements:** heads or one named animal move between groups of the same species as a paired `transfer_out`/`transfer_in`.
+- **Breeding and calving:** matings (natural or AI) store an expected due date from species gestation (cattle 283, buffalo 310, goat 150, sheep 147, pig 114, horse 340, rabbit 31 days; none for poultry and fish). A birth adds the live born to the dam's group and registers tagged offspring with dam and sire.
+- **Weighing, ADG and FCR:** group sample or single-animal weighings. Performance compares the first and last group weighing days: average daily gain (kg per head per day) and feed conversion ratio = feed kg / (gain per head x mean head count of those two days). FCR is an estimate and is empty without feed or gain.
+- **Rations and feeding:** ration plans give kg per head per day per feed item (latest `valid_from` wins) and show the group's daily need. A feeding log draws the same quantity from D6 inventory (FEFO) in one transaction, so no log exists without the stock movement. Feed items must use a mass unit; kg is stored for FCR.
+- **Grazing rotation:** enter and exit a paddock (`blocks`); a group is in at most one paddock at a time.
+- **Aquaculture:** species `fish` and `shrimp` are refused unless `bumi.livestock.aquaculture-enabled=true` (default off).
+- **Safety of retries:** head events, movements, births, weighings and feedings accept an `Idempotency-Key` header.
+- **API (`/api/v1/farms/{farmId}/livestock`):** `groups`, `animals`, `head-events`, `movements`, `matings`, `births`, `weighings`, `rations`, `feedings`, `grazing` (and `grazing/{id}/exit`), `groups/{groupId}/ration`, `groups/{groupId}/performance`. Reads need `field_operator`. Writes need the `livestock` scope and module; feeding also needs the `inventory` module. Registry, rations, matings and opening/purchase/sale/cull/adjustment events need `supervisor`.
+- **Tests:** `LivestockMathTest` (pure) and `LivestockApiTest` (DB-backed, env-gated).
+- **Not done:** web and mobile screens, health/vet records and withdrawal or quarantine locks (D8), milk/egg/wool output lots (D4), grazing capacity or rest-period rules, RFID reader integration, correcting a wrong registry entry, and using species parameter profiles instead of the built-in gestation table.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -648,9 +678,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 
 ### Agricultural Enterprise Horizons (H2 – H6 Dependency Order)
 *Supersedes legacy M8 built-in double-entry GL: Bumi is an agriculture-first operational platform, NOT a generic ERP or statutory accounting ledger.*
+- [ ] **Unify the two herd registries (do this before more livestock work):** `animal_groups` / `livestock_events` / `quarantine_holds` (`019`, used by mobile, §2.26) and `lvs_*` (`013`, §2.30) both keep a herd list and a head count. Pick one as the source of truth so counts cannot disagree and quarantine or withdrawal locks cannot be bypassed.
 - [ ] **H2 — D2 Universal Crop, Plantation, Garden & Hydroponics:** Annual row crops, perennial plantation age/maturity cohorts, vegetable/fruit/herb gardens, nursery/seedbeds, protected greenhouse/polyhouse & hydroponic/aeroponic/substrate cycles, phenology/growth logs, and replanting plans.
-- [ ] **H2 — D3 Livestock Intelligence (Equal First-Class Domain):** Herds/flocks & individual animal registry (ear-tag/RFID), append-only `head_count_ledger`, breeding/lineage/calving, weighings/ADG/FCR, ration plans/feeding logs, grazing rotations, movements, mortality/culling (aquaculture behind feature flag).
-- [ ] **H2 — D6 Resource & Inventory Intelligence:** Multi-warehouse/bin catalog, append-only stock ledger, lot/expiry/FEFO tracking, reservations, consumption linked to work orders/zones/herds, procurement intake/GRN.
 - [ ] **H2 — D5 Field & Farm Operations Intelligence:** Work orders, schedules, crews/contractors, attendance & piece-rate earnings export (no statutory payroll filing), machinery/fleet usage, fuel, maintenance & downtime.
 - [ ] **H2 — D8 Health, Quality & Biosecurity Intelligence:** Crop IPM scouting, livestock vet/treatment logs linked to D6 lots, Pre-Harvest Interval (PHI) & vet withdrawal-period locks, quarantine movement locks, GAP/HACCP audit evidence (**advisory alerts only — never definitive vet/agronomic diagnoses**).
 - [ ] **H2 — D4 Production & Harvest Intelligence:** Crop harvest & livestock output events (milk, eggs, liveweight, wool) minting immutable `production_lots` with grading/quality/rejects and plan-vs-actual variance.

@@ -1,0 +1,199 @@
+package com.bumi.agropastura.livestock;
+
+import com.bumi.agropastura.dto.ApiDtos.IdDto;
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.livestock.LivestockDtos.*;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.ModuleConfigService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Livestock (H2 / D3). Reads need field-operator access; writes need the livestock scope. Daily field
+ * work is field operator; registry, plans, sales, culls and corrections are supervisor.
+ */
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+public class LivestockController {
+
+    private static final String LIVESTOCK = "livestock";
+    private static final Set<String> SUPERVISOR_EVENTS = Set.of("opening", "purchase", "sale", "cull", "adjustment");
+
+    private final FarmAccessGuard guard;
+    private final FarmMapper farms;
+    private final ModuleConfigService modules;
+    private final LivestockService livestock;
+
+    private record Caller(UUID user, UUID organizationId) {
+    }
+
+    private Caller reader(Authentication auth, UUID farmId) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        return caller(user, farmId);
+    }
+
+    private Caller writer(Authentication auth, UUID farmId, Role min) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, min, LIVESTOCK);
+        return caller(user, farmId);
+    }
+
+    private Caller caller(UUID user, UUID farmId) {
+        Farm farm = farms.selectById(farmId);
+        modules.requireEnabled(farm.getOrganizationId(), LIVESTOCK);
+        return new Caller(user, farm.getOrganizationId());
+    }
+
+    // ------------------------------------------------------------------ registry
+
+    @PostMapping("/farms/{farmId}/livestock/groups")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createGroup(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody GroupRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(livestock.createGroup(farmId, c.organizationId(), c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/groups")
+    public List<GroupDto> groups(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return livestock.groups(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/animals")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto registerAnimal(Authentication auth, @PathVariable UUID farmId,
+                                @Valid @RequestBody AnimalRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(livestock.registerAnimal(farmId, c.organizationId(), c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/animals")
+    public List<AnimalDto> animals(Authentication auth, @PathVariable UUID farmId,
+                                   @RequestParam(required = false) UUID groupId) {
+        reader(auth, farmId);
+        return livestock.animals(farmId, groupId);
+    }
+
+    // ------------------------------------------------------------------ head count
+
+    @PostMapping("/farms/{farmId}/livestock/head-events")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto headEvent(Authentication auth, @PathVariable UUID farmId,
+                           @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                           @Valid @RequestBody HeadEventRequest r) {
+        // a death is reported from the field; unknown types are refused by the service
+        Role min = SUPERVISOR_EVENTS.contains(r.eventType()) ? Role.SUPERVISOR : Role.FIELD_OPERATOR;
+        Caller c = writer(auth, farmId, min);
+        return livestock.headEvent(farmId, c.user(), r, key);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/movements")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto move(Authentication auth, @PathVariable UUID farmId,
+                      @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                      @Valid @RequestBody MovementRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return livestock.move(farmId, c.user(), r, key);
+    }
+
+    // ------------------------------------------------------------------ breeding
+
+    @PostMapping("/farms/{farmId}/livestock/matings")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto mate(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody MatingRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(livestock.mate(farmId, c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/matings")
+    public List<MatingDto> matings(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return livestock.matings(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/births")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto birth(Authentication auth, @PathVariable UUID farmId,
+                       @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                       @Valid @RequestBody BirthRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return livestock.birth(farmId, c.organizationId(), c.user(), r, key);
+    }
+
+    // ------------------------------------------------------------------ weighing and feed
+
+    @PostMapping("/farms/{farmId}/livestock/weighings")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto weigh(Authentication auth, @PathVariable UUID farmId,
+                       @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                       @Valid @RequestBody WeighingRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return livestock.weigh(farmId, c.user(), r, key);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/rations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto planRation(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody RationRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(livestock.planRation(farmId, c.organizationId(), c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/groups/{groupId}/ration")
+    public List<RationDto> ration(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId) {
+        reader(auth, farmId);
+        return livestock.ration(farmId, groupId);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/feedings")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto feed(Authentication auth, @PathVariable UUID farmId,
+                      @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                      @Valid @RequestBody FeedingRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        if (!modules.isEnabled(c.organizationId(), "inventory")) {
+            throw new AccessDeniedException("module not enabled: inventory");
+        }
+        return livestock.feed(farmId, c.organizationId(), c.user(), r, key);
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/groups/{groupId}/performance")
+    public PerformanceDto performance(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId) {
+        reader(auth, farmId);
+        return livestock.performance(farmId, groupId);
+    }
+
+    // ------------------------------------------------------------------ grazing
+
+    @PostMapping("/farms/{farmId}/livestock/grazing")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto enterPaddock(Authentication auth, @PathVariable UUID farmId,
+                              @Valid @RequestBody GrazingRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return new IdDto(livestock.enterPaddock(farmId, c.user(), r));
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/grazing/{id}/exit")
+    public GrazingDto exitPaddock(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                  @Valid @RequestBody GrazingExitRequest r) {
+        writer(auth, farmId, Role.FIELD_OPERATOR);
+        return livestock.exitPaddock(farmId, id, r);
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/grazing")
+    public List<GrazingDto> grazing(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return livestock.grazing(farmId);
+    }
+}
