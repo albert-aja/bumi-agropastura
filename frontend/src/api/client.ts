@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type {
   Alert,
-  Device,
+  DeviceHealth,
   DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
@@ -116,7 +116,7 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
 export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
-  devices: (farmId: string) => request<Device[]>(`/farms/${farmId}/devices`),
+  deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
   zoneSnapshots: (farmId: string, zoneId: string) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),
   alerts: (farmId: string, zoneId?: string, includeResolved = false) => {

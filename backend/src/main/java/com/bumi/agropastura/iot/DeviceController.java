@@ -21,12 +21,19 @@ public class DeviceController {
 
     private final FarmAccessGuard guard;
     private final DeviceService devices;
+    private final DeviceHealthService health;
 
     @GetMapping("/farms/{farmId}/devices")
     public List<DeviceDto> list(Authentication auth, @PathVariable UUID farmId,
                                 @RequestParam(required = false) OffsetDateTime updatedSince) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
         return devices.list(farmId, updatedSince);
+    }
+
+    @GetMapping("/farms/{farmId}/devices/health")
+    public List<DeviceHealthDto> health(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return health.list(farmId);
     }
 
     @PostMapping("/farms/{farmId}/devices")

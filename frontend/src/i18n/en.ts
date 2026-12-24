@@ -506,6 +506,12 @@ export const en = {
   'devices.minAgo': '{n} min ago',
   'devices.hoursAgo': '{n} h ago',
   'devices.daysAgo': '{n} d ago',
+  'devices.colDaysLeft': 'Days left',
+  'devices.colTrend': 'Last 7 days',
+  'devices.colStatus': 'Status',
+  'devices.serviceDue': 'needs battery service',
+  'devices.loadFailed': 'Could not load devices: {detail}',
+  'devices.sparkLabel': 'Battery over the last 7 days: {from} V to {to} V',
 
   // DailyInputForm
   'input.date': 'Date',
