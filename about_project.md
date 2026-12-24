@@ -635,6 +635,23 @@ Each row of a zone's Alerts table has a **History** button that opens a popup wi
 - **Languages:** English and Bahasa Indonesia (`alerts.history*` and `alerts.actor*` keys).
 - **Data:** existing `GET /api/v1/farms/{farmId}/alerts/{id}/transitions`; no backend change.
 
+### 2.34 Fertilizer Sale Dispatch and Expiry Alerts (`030`, `031`, `backend/.../fertilizer/`)
+Ships sold fertilizer and warns before stock goes past its shelf life. Backend and database only.
+
+**Sale dispatch**
+- **What it does:** ships a customer (`b2b` or `retail`) hold, all at once or in parts, in bulk or in packs. Block holds are moved with internal transfers, not sold.
+- **API:** `POST /api/v1/farms/{farmId}/fertilizer/reservations/{id}/dispatch` (`supervisor+`, `commerce` scope, `commerce_b2b` module) with `dispatchDate`, `unitPrice` (per bulk unit or per pack), optional `quantity` or `packs` (omit to ship what is left), optional `freightCost` and `documentRef`. `GET .../fertilizer/dispatches` lists the latest 500.
+- **Recorded:** revenue, cost of goods (batch unit cost, or average pack cost), freight and currency in `fertilizer_dispatches`, which is append-only. Freight left out takes this shipment's share of the freight quoted on the hold.
+- **Stock:** a `sale_out` movement is posted. The hold becomes `fulfilled` when fully shipped, and the batch `DEPLETED` when neither bulk nor packs are left. Held packs now count only what is not yet shipped.
+- **Refused:** a batch that is not `SELLABLE` (for example on QA hold) or past its shelf life, more than is left on the hold, or a released or fulfilled hold. Retries with the same `Idempotency-Key` post once.
+
+**Expiry alerts**
+- **What it does:** raises a `FERTILIZER_EXPIRY` alert for a batch that still has stock and whose latest QA log expiry is 30 days away or less (`bumi.fertilizer.expiry-warning-days`). `WARNING` first, `CRITICAL` in the last 7 days and after expiry.
+- **How:** an hourly job (off with `bumi.jobs.enabled=false`) uses the shared alert lifecycle: one live alert per batch, no repeat count inflation within a day, an acknowledged alert reopens when it escalates, and it resolves when the stock is gone or the date moves out.
+- **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`.
+- **Tests:** dispatch and expiry cases in `FertilizerApiTest`.
+- **Not done:** web screens. The web action queue only lists alerts that have a zone, so it does not show these yet. Alert text is English only, like other alerts.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -712,12 +729,10 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
 
 ### Fertilizer Follow-Ups (after §2.21)
-- [ ] **Sale dispatch:** ship a customer hold, post the stock movement, deplete the batch, record revenue and freight.
 - [ ] **Web screens (EN/ID):** batch board by lot state, QA log form, block transfer, availability and reservation list.
 - [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.
 - [ ] **Agronomist review:** confirm QA thresholds and make them configurable per organization.
 - [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.
-- [ ] **Expiry alerts:** flag batches near shelf-life end so they are used first.
 
 ### Agricultural Enterprise Horizons (H2 – H6 Dependency Order)
 *Supersedes legacy M8 built-in double-entry GL: Bumi is an agriculture-first operational platform, NOT a generic ERP or statutory accounting ledger.*
