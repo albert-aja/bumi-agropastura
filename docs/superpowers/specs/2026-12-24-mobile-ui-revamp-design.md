@@ -1,6 +1,6 @@
 # Mobile UI/UX revamp: design
 
-Date: 2026-12-24. Status: awaiting approval.
+Date: 2026-12-24. Status: approved.
 Mockups (local, not committed): `<main checkout>/.superpowers/mockups/mobile-revamp.html`.
 Companion to `2026-12-24-web-ui-revamp-design.md`.
 
