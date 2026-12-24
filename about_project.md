@@ -172,7 +172,7 @@
 - **Separate rain channel:** rain gauges send `gauge_rain_mm`, not `rain_mm`, so a zone with a weather station is not counted twice (aggregation merges by channel name).
 - **Scenarios with `engine: farm`** use this engine (`full_farm.yaml` lists every dev device); the 8 older scenarios are unchanged.
 - **Live mode** (`LiveRunner`): timestamps are now, aligned to each device's interval, so a restart creates no duplicate rows. While the backend is unreachable readings are kept (20 000 per device) and sent later; a refused key stops that device only.
-- **Dev seed** `011_iot_devices_seed.sql` (never production): tanks, cold rooms, a warehouse and the devices, attached from 30 days before seeding.
+- **Dev seed** `011_iot_devices_seed.sql` (never production; applied by `scratch-db.sh` only with `BUMI_SIM_FARM=1`): tanks, cold rooms, a warehouse and the devices, attached from 30 days before seeding.
 
 ### 2.9 Frontend Web Application (`frontend/src/`)
 - **`Login.tsx`:** Supabase email/password sign-in.

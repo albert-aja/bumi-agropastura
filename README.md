@@ -88,7 +88,9 @@ All scenarios use the **same three dev devices and the same dates** (from 2026-0
 the same database mostly hits keys that already exist: the simulator prints a warning and exits 3. Reset with
 `bash scripts/scratch-db.sh` (and restart the backend) between scenarios.
 
-**Live farm (all 16 device types, data dated now).** `full_farm.yaml` (`engine: farm`) has one device per type and
+**Live farm (all 16 device types, data dated now).** Create the database with its devices first
+(Git Bash: `BUMI_SIM_FARM=1 bash scripts/scratch-db.sh`); they are left out by default because they slow the
+end-to-end test. `full_farm.yaml` (`engine: farm`) has one device per type and
 target of farm ALPHA. It runs until Ctrl+C:
 ```powershell
 mvn -q compile exec:java "-Dexec.args=--scenario=sim/scenarios/full_farm.yaml --mode=live --backfill-days=2"

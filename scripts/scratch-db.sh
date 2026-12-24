@@ -50,6 +50,11 @@ for f in $(printf '%s\n' "${MIGRATIONS[@]}" | sort); do
 done
 
 for f in $(printf '%s\n' "${SEEDS[@]}" | sort); do
+  # 43 extra devices make SimulatorE2ETest's aggregation about three times slower, so they are opt-in
+  if [[ "$f" == *_iot_devices_seed.sql && "${BUMI_SIM_FARM:-}" != 1 ]]; then
+    echo "skipping seed/$(basename "$f") (set BUMI_SIM_FARM=1 for the full simulated farm)"
+    continue
+  fi
   echo "applying seed/$(basename "$f")"
   psql_in < "$f"
 done
