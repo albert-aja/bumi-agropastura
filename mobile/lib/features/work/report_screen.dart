@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/widgets/outdoor_button.dart';
 import '../../core/widgets/tri_state_number_field.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import 'field_work_controller.dart';
 import 'work_models.dart';
@@ -97,10 +100,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reportTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.screen),
         children: [
           if (templates.isEmpty)
-            Text(l10n.reportNoTemplates)
+            EmptyState(icon: Icons.description_outlined, message: l10n.reportNoTemplates)
           else
             DropdownButtonFormField<String>(
               decoration: InputDecoration(labelText: l10n.reportChoose),
@@ -125,33 +128,33 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               if (_showErrors && field.required && !_answered(field))
                 Text(
                   l10n.reportRequired,
-                  style: const TextStyle(color: Color(0xFFB91C1C)),
+                  style: const TextStyle(color: AppColors.critical),
                 ),
             ],
             const SizedBox(height: 16),
-            OutlinedButton.icon(
+            SecondaryButton(
+              label: _gps == null ? l10n.reportLocationAdd : l10n.reportLocation(_gps!.accuracyM.round()),
+              icon: Icons.my_location,
               onPressed: _busy ? null : _locate,
-              icon: const Icon(Icons.my_location),
-              label: Text(
-                _gps == null
-                    ? l10n.reportLocationAdd
-                    : l10n.reportLocation(_gps!.accuracyM.round()),
-              ),
             ),
-            OutlinedButton.icon(
+            const SizedBox(height: 8),
+            SecondaryButton(
+              label: l10n.photoAdd,
+              icon: Icons.photo_camera_outlined,
               onPressed: _busy ? null : _photo,
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(l10n.photoAdd),
             ),
             if (_photos.isNotEmpty) Text(l10n.photoQueued(_photos.length)),
-            const SizedBox(height: 16),
-            OutdoorButton(
-              label: l10n.reportSubmit,
-              onPressed: _busy ? null : () => _submit(template),
-            ),
           ],
         ],
       ),
+      bottomNavigationBar: template == null
+          ? null
+          : BottomActionBar(
+              child: PrimaryButton(
+                label: l10n.reportSubmit,
+                onPressed: _busy ? null : () => _submit(template),
+              ),
+            ),
     );
   }
 

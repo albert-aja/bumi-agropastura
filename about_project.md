@@ -719,6 +719,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Frame.** Dark green top bar (farm selector, sync pill, scan button, menu with language and sign out) over the floating bottom bar.
 - **Home.** Green header, one card with queued, conflicts, open alerts and zones, then my work and active alerts with "See all". The Field Ops shortcut button is gone (the tab does it).
 - **Sign-in.** Full-height drawn farm scene with the logo and the headline, form in a rounded panel; PIN unlock uses the same components.
+- **Work.** Task cards show status, overdue and priority as worded chips; checklist in one card; start, complete and save sit in a bottom bar above the keyboard.
 
 ## 3. Current Half-Built / Partially Wired Status
 

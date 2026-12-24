@@ -1,4 +1,7 @@
 import 'package:bumi_mobile/core/network/api_models.dart';
+import 'package:bumi_mobile/core/widgets/buttons.dart';
+import 'package:bumi_mobile/core/widgets/status_chip.dart';
+import 'package:bumi_mobile/features/work/work_list.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
 import 'package:bumi_mobile/features/work/report_screen.dart';
@@ -93,6 +96,21 @@ void _tallScreen(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('work tile shows status and priority as words', (tester) async {
+    const late = WorkOrder(id: 'x', title: 'Late job', status: 'assigned', priority: 'high', checklist: []);
+    await tester.pumpWidget(_wrap(const Scaffold(body: WorkOrderTile(late)), const FieldWorkState()));
+    expect(find.widgetWithText(StatusChip, 'Not started'), findsOneWidget);
+    expect(find.widgetWithText(StatusChip, 'High priority'), findsOneWidget);
+  });
+
+  testWidgets('complete and save sit in the bottom bar', (tester) async {
+    _tallScreen(tester);
+    await tester.pumpWidget(
+      _wrap(const WorkOrderScreen(orderId: 'wo1'), const FieldWorkState(orders: [_order])),
+    );
+    expect(find.descendant(of: find.byType(BottomActionBar), matching: find.text('Complete work')), findsOneWidget);
+  });
+
   testWidgets('cannot complete while a required item is open', (tester) async {
     _tallScreen(tester);
     await tester.pumpWidget(
