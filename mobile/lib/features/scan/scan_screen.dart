@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../ops/ops_forms.dart';
@@ -97,8 +101,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       router.pushReplacement(path);
       return;
     }
-    final path = await showModalBottomSheet<String>(
-      context: context,
+    final path = await showAppSheet<String>(
+      context,
       builder: (sheet) => ListView(
         shrinkWrap: true,
         children: [
@@ -120,9 +124,30 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.actionScan)),
-      body: MobileScanner(
-        onDetect: (capture) => _found(capture.barcodes.firstOrNull?.rawValue),
-        errorBuilder: (_, _) => Center(child: Text(l10n.scanNoCamera)),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          MobileScanner(
+            onDetect: (capture) => _found(capture.barcodes.firstOrNull?.rawValue),
+            errorBuilder: (_, _) => ColoredBox(
+              color: AppColors.page,
+              child: EmptyState(icon: Icons.no_photography_outlined, message: l10n.scanNoCamera),
+            ),
+          ),
+          // Viewfinder. Drawn above the camera only; touches pass through.
+          IgnorePointer(
+            child: Center(
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.card, width: 3),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

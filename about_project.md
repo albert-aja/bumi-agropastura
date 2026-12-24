@@ -723,6 +723,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Field Ops.** Tiles two to a row (one with large text) under the same module, scope and role gates; entry forms use shared cards and a bottom Save bar. The measured-value field no longer overflows on a narrow screen.
 - **Alerts and sync.** Severity as a coloured chip with its word, shared dialogs for acknowledge, resolve and record comparison, same supervisor-only rule.
 - **Stock and equipment.** Expired and waiting-to-send quantities and equipment status are chips; consumption saves from a bottom bar. The old outdoor button is gone.
+- **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
 
 ## 3. Current Half-Built / Partially Wired Status
 

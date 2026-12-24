@@ -4,14 +4,6 @@ import 'package:bumi_mobile/core/theme/app_colors.dart';
 import 'package:bumi_mobile/core/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Files still holding their own colours. Each screen task empties part of it.
-const pending = <String>{
-  'lib/core/widgets/outdoor_button.dart',
-  'lib/features/alerts/alerts_screen.dart',
-  'lib/features/map/farm_map_screen.dart',
-  'lib/features/stock/stock_screen.dart',
-};
-
 void main() {
   test('colour literals live only in app_colors.dart', () {
     final literal = RegExp(r"""Color\(0x|Color\.from|\bColors\.|'#[0-9A-Fa-f]{6}""");
@@ -23,8 +15,7 @@ void main() {
         .where((p) => literal.hasMatch(File(p).readAsStringSync()))
         .toSet();
 
-    expect(offenders.difference(pending), isEmpty);
-    expect(pending.difference(offenders), isEmpty, reason: 'remove cleaned files from pending');
+    expect(offenders, isEmpty);
   });
 
   test('theme uses the palette', () {
