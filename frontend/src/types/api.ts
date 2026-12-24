@@ -110,8 +110,6 @@ export interface Alert {
   id: string
   /** null for a farm-level alert, such as a fertilizer batch near its expiry date */
   zoneId: string | null
-  /** set by the client on load: the API lists alerts per farm and does not repeat the id */
-  farmId?: string
   code: string
   severity: Severity
   status: AlertStatus
@@ -121,6 +119,11 @@ export interface Alert {
   lastSeenDate: string
   occurrenceCount: number
   resolvedAt: string | null
+}
+
+/** An alert in the cross-farm action queue. The client sets farmId on load: the API lists alerts per farm. */
+export interface QueueAlert extends Alert {
+  farmId?: string
 }
 
 export interface RunResult {

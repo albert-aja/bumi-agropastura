@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildQueue, sortQueue, type QueueItem } from './ActionQueue'
-import type { Alert, Farm, ZoneSummary } from '../types/api'
+import type { Alert, Farm, QueueAlert, ZoneSummary } from '../types/api'
 
 const alert = (id: string, severity: Alert['severity'], status: Alert['status'], last: string, zoneId = 'z1'): Alert => ({
   id, zoneId, code: 'C' + id, severity, status, message: 'm', details: {},
@@ -28,7 +28,7 @@ describe('Action queue ordering', () => {
   })
   it('lists a farm-level alert under its farm name', () => {
     const farms = [{ id: 'f1', name: 'Alpha' } as Farm]
-    const farmAlert: Alert = { ...alert('1', 'CRITICAL', 'OPEN', '2026-03-01'), zoneId: null, farmId: 'f1' }
+    const farmAlert: QueueAlert = { ...alert('1', 'CRITICAL', 'OPEN', '2026-03-01'), zoneId: null, farmId: 'f1' }
     expect(buildQueue([farmAlert], [], farms)).toMatchObject([{ farmId: 'f1', zoneCode: 'Alpha' }])
     expect(buildQueue([{ ...farmAlert, farmId: 'unknown' }], [], farms)).toEqual([])
   })

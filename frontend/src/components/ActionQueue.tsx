@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
-import type { Alert, Farm, ZoneSummary } from '../types/api'
+import type { Alert, Farm, QueueAlert, ZoneSummary } from '../types/api'
 import { Badge, Button, EmptyState, Modal } from './ui'
 
 export interface QueueItem { alert: Alert; farmId: string; zoneCode: string; zoneName: string }
@@ -19,7 +19,7 @@ export function sortQueue(items: QueueItem[]): QueueItem[] {
       b.alert.lastSeenDate.localeCompare(a.alert.lastSeenDate))
 }
 
-export function buildQueue(alerts: Alert[], zones: ZoneSummary[], farms: Farm[] = []): QueueItem[] {
+export function buildQueue(alerts: QueueAlert[], zones: ZoneSummary[], farms: Farm[] = []): QueueItem[] {
   const farmById = new Map(farms.map((f) => [f.id, f]))
   const byId = new Map(zones.map((z) => [z.id, z]))
   return sortQueue(alerts.flatMap((alert) => {
