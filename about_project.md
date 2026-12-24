@@ -635,7 +635,50 @@ Each row of a zone's Alerts table has a **History** button that opens a popup wi
 - **Languages:** English and Bahasa Indonesia (`alerts.history*` and `alerts.actor*` keys).
 - **Data:** existing `GET /api/v1/farms/{farmId}/alerts/{id}/transitions`; no backend change.
 
-### 2.34 Fertilizer Sale Dispatch and Expiry Alerts (`030`, `031`, `backend/.../fertilizer/`)
+### 2.34 Web Field Setup, Device Management & Fertilizer Pages (`SetupPanel.tsx`, `DeviceAdmin.tsx`, `FertilizerPanel.tsx`, `ApiForm.tsx`)
+Web forms for backend APIs that until now could only be called directly. No backend change. All text is in English and Bahasa Indonesia. A button or tab is shown only when the person's farm role allows it; the server still checks every request.
+
+**Field setup tab**
+- **Irrigation done** (field operator+): zone, irrigation line of that zone, date, duration, optional volume, source and quality.
+- **Irrigation plan** (supervisor+): zone, optional line, plan date, planned depth in mm, note. A plan never counts as water applied.
+- **Soil water baseline** (supervisor+): zone, date, stored water in mm, source and quality.
+- **Zone attributes** (manager+): effective date, exposure index, crop cover 0 to 1, notes. The saved versions of the chosen zone are listed under the form.
+- **Farm location** (manager+): shows the current values; latitude and longitude must be given together; empty fields are left unchanged.
+
+**Devices tab (manager+)**
+- **Register:** serial, name, type (weather station, soil probe, flow meter), simulated flag.
+- **API key:** shown once after registering or rotating, with Copy, and stays until the person confirms they saved it.
+- **Attach / move:** to a zone or an irrigation line, with optional meter role and start time.
+- **New key** and **Retire** each ask for confirmation first.
+
+**Fertilizer tab**
+- **Batch board:** state, stock on hand, held for farm and for sale, available, unit cost, yield, estimated NPK, expiry.
+- **Actions:** new batch with ingredient lines; quality check; release or hold (manager, only the moves the current state allows); send to a block; new pack type with cost items (manager); packing; reserve for a block, business buyer or retail; release a hold.
+- **Also shown:** stock available for sale (hidden when the organization or role has no commerce access) and nutrient credits per block.
+
+**Shared behaviour**
+- A required number left empty is never sent as 0; Save stays disabled until the form is complete and in range.
+- Irrigation, baseline and block transfer writes send an idempotency key, so pressing Save again after a lost reply does not post twice. The other writes have no key on the server.
+- **Tests:** `SetupPanel.test.tsx`, `DeviceAdmin.test.tsx`, `FertilizerPanel.test.tsx` cover form rules and render each fertilizer form in both languages. None of these pages has been tried in a real browser against a running server.
+
+**Known limits, each needs a backend change**
+- No list of SKUs: a new pack type can be picked only until the page is reloaded, or later once it has packed stock for sale.
+- No list of reservations: only holds made since the page was opened can be released or used for a transfer.
+- No list of blocks: only blocks drawn on the map can be chosen.
+- No list of pumps: devices cannot be attached to a pump from the web.
+- No list of quality checks or trace lots: past checks are not shown, and a batch ingredient cannot be linked to a source lot.
+
+### 2.35 Mobile Phase 4 (part 2) — Stock Lookup & Usage (`mobile/lib/features/stock/`)
+Field crews see warehouse stock offline and record what they used. Mobile only; it uses the inventory API of §2.29.
+- **Stock lookup:** balance per item (available, on hand, expired) as last downloaded, searchable by code or name. Shown when the farm has the `inventory` module.
+- **Usage:** pick an item, a quantity and what it was used for (work order, zone or herd). Requires the `inventory` scope. A warning shows when the quantity exceeds the last known available stock; the server decides.
+- **No local balance:** the cached balance is never changed. Usage still in the queue is shown separately as "Waiting to send".
+- **Never sent twice:** the server's issue endpoint does not de-duplicate, so the app checks the server is reachable, holds the record for review before sending, and resends only when the server certainly did nothing. A lost or server-error answer stays in the sync sheet until the user checks the balance and discards it.
+- **Refusals:** "not enough unreserved stock" and other refusals appear in the sync sheet and the side-by-side compare.
+- **Languages:** English and Bahasa Indonesia (`stock*` keys in the `.arb` files).
+- **Not checked:** on a real device or against a running server.
+
+### 2.36 Fertilizer Sale Dispatch and Expiry Alerts (`030`, `031`, `backend/.../fertilizer/`)
 Ships sold fertilizer and warns before stock goes past its shelf life. Backend and database only.
 
 **Sale dispatch**
@@ -651,6 +694,7 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 - **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`.
 - **Tests:** dispatch and expiry cases in `FertilizerApiTest`.
 - **Not done:** web screens. The web action queue only lists alerts that have a zone, so it does not show these yet. Alert text is English only, like other alerts.
+
 
 ---
 
@@ -673,7 +717,6 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export, idempotency keys on inventory writes so a retry cannot post twice.
 - [ ] **Brand logo integration:** Wire `assets/logo/logo.png` into `Login.tsx`, `mobile/` splash/login, app header, and `frontend/index.html` favicon; clean up git status for `assets/logo/`.
-- [ ] **Frontend forms for existing APIs:** Add UI forms for `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes` (`exposure_index`, `f_cover`), `farm location` (`lat`/`lon`/`elevation`), and Device Management (register device with one-time API key display, attach/move, rotate key, retire).
 - [ ] **Alert history on mobile:** show the alert audit trail (web has it, §2.32) in the mobile app.
 - [ ] **Actor names in alert history:** return the actor's name from the transitions endpoint instead of only the user id.
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
@@ -683,7 +726,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
 ### Mobile Application Roadmap (Flutter + SQLite + MapLibre — Phases 2–5)
-- [ ] **Mobile Phase 4 (part 2) — Stock:** warehouse stock lookup, queued consumption intents linked to tasks/zones/herds (reconciled server-side against the stock ledger, never a local balance overwrite), material/transfer requests. Waits for the inventory ledger.
+- [ ] **Mobile stock requests:** material and transfer requests from the field. Needs a backend request endpoint; the existing transfer moves stock immediately and reservations are supervisor-only.
+- [ ] **Idempotent stock issues (backend):** accept `Idempotency-Key` on `POST /inventory/issues`, so mobile can safely resend a usage whose answer was lost.
 - [ ] **Mobile Phase 5 (part 2) — Basemap & MVT:** PostGIS MVT tiles with `ETag` for large farms, self-hosted farm-bbox PMTiles offline basemap packs (needs a tile data source).
 - [ ] **Mobile Phase 5 (part 2) — Push alerts:** configurable push notifications (needs a Firebase/APNs project and a backend sender).
 - [ ] **Mobile Phase 5 (part 2) — NFC tags:** same `bumi://v1/{type}/{id}` payload as QR.
@@ -729,7 +773,6 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
 
 ### Fertilizer Follow-Ups (after §2.21)
-- [ ] **Web screens (EN/ID):** batch board by lot state, QA log form, block transfer, availability and reservation list.
 - [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.
 - [ ] **Agronomist review:** confirm QA thresholds and make them configurable per organization.
 - [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.

@@ -13,6 +13,7 @@ import 'features/map/farm_map_screen.dart';
 import 'features/ops/equipment_screen.dart';
 import 'features/ops/ops_forms.dart';
 import 'features/ops/ops_screen.dart';
+import 'features/stock/stock_screen.dart';
 import 'features/scan/scan_screen.dart';
 import 'features/shell/mobile_shell.dart';
 import 'features/tasks/tasks_screen.dart';
@@ -58,6 +59,8 @@ final _routerProvider = Provider<GoRouter>((ref) {
           initial: state.uri.queryParameters,
         ),
       ),
+      GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
+      GoRoute(path: '/stock/use', builder: (_, _) => const StockUseScreen()),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
       GoRoute(path: '/map', builder: (_, _) => const FarmMapScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),

@@ -10,6 +10,9 @@ import AlertsPanel from './components/AlertsPanel'
 import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
 import InventoryPanel from './components/InventoryPanel'
+import DeviceAdmin from './components/DeviceAdmin'
+import FertilizerPanel from './components/FertilizerPanel'
+import SetupPanel from './components/SetupPanel'
 import LabelsPanel from './components/LabelsPanel'
 import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
@@ -18,7 +21,7 @@ import ZoneList from './components/ZoneList'
 import type { Alert, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
-type View = 'Zones' | 'Devices' | 'Map' | 'Labels' | 'Inventory'
+type View = 'Zones' | 'Devices' | 'Map' | 'Labels' | 'Inventory' | 'Setup' | 'Fertilizer'
 
 const DEVICE_RELOAD_MS = 5 * 60 * 1000
 
@@ -59,6 +62,7 @@ function Workspace({ email }: { email: string }) {
   const [localeSeeded, setLocaleSeeded] = useState(() => loadStoredLocale() !== null)
   const [devices, setDevices] = useState<Record<string, FarmDevices>>({})
   const [now, setNow] = useState(() => new Date())
+  const [deviceReload, setDeviceReload] = useState(0)
 
   const changeLocale = (next: Locale) => {
     setLocale(next)
@@ -98,7 +102,7 @@ function Workspace({ email }: { email: string }) {
       setNow(new Date())
       setDevices((cur) => ({ ...cur, [farmId]: mergeFarm(cur[farmId], state) }))
     }, DEVICE_RELOAD_MS)
-  }, [view, farms])
+  }, [view, farms, deviceReload])
 
   const zone = zones.find((z) => z.id === zoneId) ?? null
 
@@ -131,8 +135,8 @@ function Workspace({ email }: { email: string }) {
       <header>
         <h1>{t(locale, 'nav.title')}</h1>
         <span className="tabs" style={{ margin: 0, border: 0 }}>
-          {(['Zones', 'Map', 'Devices', 'Inventory', 'Labels'] as View[]).map((v) => {
-            const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : v === 'Labels' ? 'nav.labels' : v === 'Inventory' ? 'nav.inventory' : 'nav.devices'
+          {(['Zones', 'Map', 'Devices', 'Inventory', 'Labels', 'Setup', 'Fertilizer'] as View[]).map((v) => {
+            const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : v === 'Labels' ? 'nav.labels' : v === 'Inventory' ? 'nav.inventory' : v === 'Setup' ? 'nav.setup' : v === 'Fertilizer' ? 'nav.fertilizer' : 'nav.devices'
             return (
               <button key={v} className={v === view ? 'on' : ''} style={{ color: '#fff' }} onClick={() => setView(v)}>
                 {t(locale, labelKey)}
@@ -167,6 +171,10 @@ function Workspace({ email }: { email: string }) {
         />
       ) : view === 'Inventory' ? (
         <InventoryPanel farms={farms} zones={zones} locale={locale} />
+      ) : view === 'Fertilizer' ? (
+        <FertilizerPanel farms={farms} locale={locale} />
+      ) : view === 'Setup' ? (
+        <SetupPanel farms={farms} zones={zones} locale={locale} onSaved={() => void loadAll()} />
       ) : view === 'Labels' ? (
         <LabelsPanel farms={farms} zones={zones} locale={locale} />
       ) : view === 'Devices' ? (
@@ -176,6 +184,15 @@ function Workspace({ email }: { email: string }) {
             <div key={f.id}>
               <h2>{t(locale, 'workspace.devicesHeading', { farm: f.name })}</h2>
               <DevicesPanel {...devices[f.id]} now={now} locale={locale} />
+              {atLeast(f.role, 'manager') && (
+                <DeviceAdmin
+                  farmId={f.id}
+                  devices={devices[f.id]?.devices ?? []}
+                  zones={zones}
+                  locale={locale}
+                  onChanged={() => setDeviceReload((n) => n + 1)}
+                />
+              )}
             </div>
           ))}
         </section>

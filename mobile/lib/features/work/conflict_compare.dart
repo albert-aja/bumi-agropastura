@@ -2,6 +2,7 @@ import '../../core/db/local_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../ops/ops_forms.dart';
 import '../ops/ops_labels.dart';
+import '../stock/stock_logic.dart';
 import 'field_work_controller.dart';
 import 'work_list.dart';
 
@@ -15,6 +16,19 @@ List<(String, String)> sentRows(AppLocalizations l10n, SyncRecord record, FieldW
   final body = Map<String, Object?>.from(record.payload['body'] as Map? ?? const {});
   String named(List<Map<String, Object?>> list, Object? id) =>
       '${list.where((e) => e['id'] == id).firstOrNull?['name'] ?? id}';
+  if (record.recordType == consumptionType) {
+    final item = work.stock.where((s) => s['itemId'] == body['itemId']).firstOrNull;
+    final target = switch (body['referenceType']) {
+      'work_order' => work.order('${body['referenceId']}')?.title,
+      'zone' => named(work.zones, body['referenceId']),
+      _ => named(work.groups, body['referenceId']),
+    };
+    return [
+      (l10n.stockItem, '${item?['name'] ?? body['itemId']}'),
+      (l10n.opsFieldQuantity, formatQuantity(body['quantity'])),
+      (l10n.stockUsedFor, target ?? '${body['referenceId']}'),
+    ];
+  }
   return [
     for (final e in body.entries)
       if (!_hidden.contains(e.key) && e.value != null && !e.key.endsWith('Source') &&
@@ -57,6 +71,19 @@ List<(String, String)> sentRows(AppLocalizations l10n, SyncRecord record, FieldW
 /// The server's current view of the same subject, from the last download.
 List<(String, String)> serverRows(AppLocalizations l10n, SyncRecord record, FieldWorkState work) {
   final group = record.payload['group'];
+  if (record.recordType == consumptionType) {
+    final itemId = (record.payload['body'] as Map?)?['itemId'];
+    final item = work.stock.where((s) => s['itemId'] == itemId).firstOrNull;
+    if (item == null) return const [];
+    final uom = '${item['uomCode']}';
+    return [
+      (
+        '${item['name']}',
+        l10n.stockBalance(
+            formatQuantity(item['available']), formatQuantity(item['onHand']), uom),
+      ),
+    ];
+  }
   Map<String, Object?>? find(List<Map<String, Object?>> list) =>
       list.where((e) => e['id'] == group).firstOrNull;
 

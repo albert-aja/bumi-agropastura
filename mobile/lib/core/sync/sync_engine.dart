@@ -22,6 +22,12 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   _ => ConflictPolicy.serverFsm,
 };
 
+/// Queue type of a stock usage.
+const consumptionType = 'consumption_intent';
+
+/// Conflict detail when the server may or may not have taken the stock; the app translates it.
+const stockUnconfirmed = 'STOCK_UNCONFIRMED';
+
 /// Records sharing a group (one work order, one report) must reach the server in order.
 String? syncGroupOf(SyncRecord record) => record.payload['group'] as String?;
 
@@ -130,6 +136,16 @@ class SyncEngine {
           blocked.add(group);
         }
         continue;
+      }
+      // The server cannot de-duplicate stock issues, so hold the record before sending it:
+      // if the app dies here it waits for review instead of taking the stock twice.
+      if (policyForRecordType(record.recordType) == ConflictPolicy.stockLedger) {
+        await _db.markConflict(
+          localId: record.localId,
+          conflictStatus: 'needs_review',
+          detail: stockUnconfirmed,
+          now: _clock().toUtc(),
+        );
       }
       final outcome = await _transport.send(record);
       final ts = _clock().toUtc();
