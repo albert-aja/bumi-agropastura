@@ -37,10 +37,16 @@ public final class ApiDtos {
     public record LineAttributeRequest(@NotNull UUID irrigationLineId, @NotNull LocalDate effectiveFrom,
                                        @NotNull @Pattern(regexp = "drip|micro_sprinkler|sprinkler|furrow|flood") String method,
                                        @DecimalMin("0.001") @DecimalMax("1") BigDecimal wettedFraction,
-                                       @DecimalMin("0") BigDecimal waterEcDsM, String notes) {}
+                                       @DecimalMin("0") BigDecimal waterEcDsM, String notes,
+                                       @DecimalMin("0.1") @DecimalMax("999999") BigDecimal nominalPressureKpa) {
+        public LineAttributeRequest(UUID irrigationLineId, LocalDate effectiveFrom, String method,
+                                    BigDecimal wettedFraction, BigDecimal waterEcDsM, String notes) {
+            this(irrigationLineId, effectiveFrom, method, wettedFraction, waterEcDsM, notes, null);
+        }
+    }
 
     public record LineAttributeDto(UUID id, UUID irrigationLineId, LocalDate effectiveFrom, String method,
-                                   BigDecimal wettedFraction, BigDecimal waterEcDsM, String notes) {}
+                                   BigDecimal wettedFraction, BigDecimal waterEcDsM, BigDecimal nominalPressureKpa, String notes) {}
 
     public record ZoneSummaryDto(UUID id, UUID farmId, String farmName, String code, String name, BigDecimal areaM2,
                                  String soilCode, BigDecimal fieldCapacityMm, BigDecimal wiltingPointMm,
@@ -108,6 +114,7 @@ public final class ApiDtos {
         }
     }
 
+    /** startedAt is optional; hydraulics.line needs it when several zones use the line on one day. */
     public record IrrigationEventRequest(
             @NotNull UUID zoneId,
             @NotNull UUID irrigationLineId,
@@ -116,7 +123,13 @@ public final class ApiDtos {
             @NotNull @DecimalMin("0") BigDecimal durationMin,
             @DecimalMin("0") BigDecimal volumeL,
             @NotNull @Pattern(regexp = SOURCE_RE) String source,
-            @NotNull @Pattern(regexp = "measured|imported|estimated|carried_forward") String quality) {}
+            @NotNull @Pattern(regexp = "measured|imported|estimated|carried_forward") String quality,
+            OffsetDateTime startedAt) {
+        public IrrigationEventRequest(UUID zoneId, UUID irrigationLineId, UUID planId, LocalDate eventDate,
+                                      BigDecimal durationMin, BigDecimal volumeL, String source, String quality) {
+            this(zoneId, irrigationLineId, planId, eventDate, durationMin, volumeL, source, quality, null);
+        }
+    }
 
     public record IrrigationPlanRequest(
             @NotNull UUID zoneId,

@@ -45,8 +45,9 @@ public record WaterBalanceV2Input(
         Double waterEcDsM,                // EC_w of the irrigation water
         List<Line> lines,                 // candidate lines for tomorrow's recommendation
         Double meteredVolumeL,            // zone meter volume
-        Double expectedVolumeL,           // sum of line flow * share * minutes for the metered irrigation
-        boolean linePressureAvailable,    // pressure data on a line used today: hydraulics.line owns the check
+        Double lineCoveredVolumeL,        // part of it that line meters already account for (judged by hydraulics.line)
+        Double expectedVolumeL,           // sum of line flow * share * minutes of the irrigation not judged there
+        boolean deferredToLine,           // hydraulics.line judges the day's irrigation: no zone check
         // calc config
         double irrigationEfficiency, double planDeviationFraction, int maxOpeningGapDays,
         double qLow, double qHigh, double dropToleranceMm) {

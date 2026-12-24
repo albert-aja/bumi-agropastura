@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Immutable, effective-dated irrigation line attributes: method, wetted fraction (f_w) and water salinity (EC_w). */
+/** Immutable, effective-dated irrigation line attributes: method, wetted fraction (f_w), water salinity (EC_w) and nominal pressure. */
 @Service
 @RequiredArgsConstructor
 public class LineAttributeService {
@@ -41,6 +41,7 @@ public class LineAttributeService {
         v.setMethod(r.method());
         v.setWettedFraction(r.wettedFraction());
         v.setWaterEcDsM(r.waterEcDsM());
+        v.setNominalPressureKpa(r.nominalPressureKpa());
         v.setNotes(r.notes());
         v.setCreatedBy(userId);
         versions.insert(v);
@@ -50,6 +51,7 @@ public class LineAttributeService {
                     recalc.enqueueFrom(farmId, zl.getZoneId(), r.effectiveFrom());
                     moduleRecalc.enqueueFrom("flora.salinity", "zone", farmId, zl.getZoneId(), r.effectiveFrom());
                 });
+        moduleRecalc.enqueueFrom("hydraulics.line", "irrigation_line", farmId, r.irrigationLineId(), r.effectiveFrom());
         return v.getId();
     }
 
@@ -67,7 +69,7 @@ public class LineAttributeService {
                         .eq(IrrigationLineAttributeVersion::getIrrigationLineId, lineId)
                         .orderByDesc(IrrigationLineAttributeVersion::getEffectiveFrom)).stream()
                 .map(v -> new LineAttributeDto(v.getId(), v.getIrrigationLineId(), v.getEffectiveFrom(), v.getMethod(),
-                        v.getWettedFraction(), v.getWaterEcDsM(), v.getNotes()))
+                        v.getWettedFraction(), v.getWaterEcDsM(), v.getNominalPressureKpa(), v.getNotes()))
                 .toList();
     }
 

@@ -21,6 +21,7 @@ import java.util.UUID;
 /**
  * Once per farm-local day, after 01:00 like the nightly water job:
  * <ul>
+ *   <li>hydraulics.line for yesterday, for lines with a flow meter (a day on which nothing ran is skipped);</li>
  *   <li>flora.salinity for yesterday, for active zones with a crop and a soil test or a tested irrigation water.</li>
  * </ul>
  */
@@ -60,11 +61,22 @@ public class FieldModuleScheduler {
             if (local.toLocalTime().isBefore(START)) continue;
             LocalDate yesterday = local.toLocalDate().minusDays(1);
             Timestamp todayStart = Timestamp.from(local.toLocalDate().atStartOfDay(tz).toInstant());
+            for (UUID line : meteredLines(farm.getId(), Timestamp.from(yesterday.atStartOfDay(tz).toInstant()), todayStart))
+                count += once(farm, "hydraulics.line", "irrigation_line", line, yesterday, todayStart);
             for (UUID zone : salinityZones(farm.getId(), Date.valueOf(yesterday)))
                 count += once(farm, "flora.salinity", "zone", zone, yesterday, todayStart);
         }
         if (count > 0) log.info("field modules: enqueued {} jobs", count);
         return count;
+    }
+
+    private List<UUID> meteredLines(UUID farm, Timestamp from, Timestamp to) {
+        return jdbc.queryForList("""
+                select distinct a.target_id from device_attachments a join devices d on d.id = a.device_id
+                join device_type_versions v on v.id = d.device_type_version_id
+                cross join lateral jsonb_array_elements(v.channels) ch
+                where a.farm_id = ? and a.target_type = 'irrigation_line' and a.valid_during && tstzrange(?, ?)
+                  and ch->>'channel' = 'flow_l_min' order by 1""", UUID.class, farm, from, to);
     }
 
     private List<UUID> salinityZones(UUID farm, Date day) {

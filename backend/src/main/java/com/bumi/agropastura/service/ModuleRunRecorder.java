@@ -72,11 +72,12 @@ public class ModuleRunRecorder {
      * @param zoneId          the zone; null for a farm-level alert, or, with {@code raise} false, for no alert at all
      * @param closedDayOnly   only a run of a finished day may auto-resolve (a partial day proves nothing cleared)
      * @param perDay          one alert per code and day (plans): days do not touch each other's alerts
+     * @param blocked         codes this run may neither raise nor touch (another module's newer alert describes them)
      */
     public record AlertScope(UUID zoneId, boolean raise, boolean closedDayOnly, boolean perDay,
-                             UnaryOperator<AlertDraft> decorate, Function<String, String> dedupKey) {
+                             Set<String> blocked, UnaryOperator<AlertDraft> decorate, Function<String, String> dedupKey) {
         static AlertScope zone(UUID zoneId, boolean closedDayOnly) {
-            return new AlertScope(zoneId, true, closedDayOnly, false, d -> d, code -> zoneId + ":" + code);
+            return new AlertScope(zoneId, true, closedDayOnly, false, Set.of(), d -> d, code -> zoneId + ":" + code);
         }
     }
 
@@ -235,10 +236,12 @@ public class ModuleRunRecorder {
         Set<String> decidedByNewerDay = newerClosedEvaluatedCodes(q, day.start());
         boolean mayResolve = res.accepted() && (day.closed() || !scope.closedDayOnly());
         Set<String> blocked = new HashSet<>(decidedByNewerDay);
+        blocked.addAll(scope.blocked());
         List<LiveAlert> here = new ArrayList<>();
         List<Action> actions = new ArrayList<>();
         for (AnomalyAlert a : ownLiveAlerts(q)) {
-            if (a.getLastSeenDate().isAfter(q.date()) || decidedByNewerDay.contains(a.getCode())) {
+            if (a.getLastSeenDate().isAfter(q.date()) || decidedByNewerDay.contains(a.getCode())
+                    || scope.blocked().contains(a.getCode())) {
                 blocked.add(a.getCode());      // a newer day owns it: leave it exactly as it is
                 continue;
             }

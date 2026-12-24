@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
+import com.bumi.agropastura.platform.LineRecalcService;
 import com.bumi.agropastura.platform.jobs.JobQueue;
 import com.bumi.agropastura.platform.jobs.JobRequest;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 /** Actual operational state (readings, events, plans, baselines). Never touches calculated state. */
@@ -27,6 +29,8 @@ public class InputService {
     private final StorageBaselineMapper baselines;
     private final CalculationRunMapper runs;
     private final JobQueue jobQueue;
+    private final FarmMapper farms;
+    private final LineRecalcService lineRecalc;
 
     /** A correction creates a new revision; the old one stays (is_current=false) so past runs stay explainable. */
     @Transactional
@@ -104,12 +108,16 @@ public class InputService {
             if (p == null || !p.getZoneId().equals(zone.getId()))
                 throw new IllegalArgumentException("plan does not belong to this zone");
         }
+        ZoneId tz = ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone());
+        if (r.startedAt() != null && !r.eventDate().equals(r.startedAt().atZoneSameInstant(tz).toLocalDate()))
+            throw new IllegalArgumentException("startedAt must fall on eventDate in the farm's time zone");
         IrrigationEvent e = new IrrigationEvent();
         e.setFarmId(zone.getFarmId());
         e.setZoneId(zone.getId());
         e.setIrrigationLineId(r.irrigationLineId());
         e.setPlanId(r.planId());
         e.setEventDate(r.eventDate());
+        e.setStartedAt(r.startedAt());
         e.setDurationMin(r.durationMin());
         e.setVolumeL(r.volumeL());
         e.setSource(r.source());
@@ -118,6 +126,8 @@ public class InputService {
         e.setRecordedBy(userId);
         events.insert(e);
         lateData(zone, r.eventDate());
+        if (r.durationMin().signum() > 0) lineRecalc.eventSaved(zone.getFarmId(), tz, r.irrigationLineId(), r.eventDate(),
+                r.startedAt() == null ? null : r.startedAt().toInstant().plusSeconds(Math.round(r.durationMin().doubleValue() * 60)));
         return e.getId();
     }
 

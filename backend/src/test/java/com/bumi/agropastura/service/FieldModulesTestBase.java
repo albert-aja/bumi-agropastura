@@ -139,4 +139,39 @@ abstract class FieldModulesTestBase {
     static String key() {
         return "fm-" + UUID.randomUUID();
     }
+
+    /** A flow meter attached to a line or a zone from 1 January 2026. */
+    UUID meter(String targetType, UUID target) {
+        UUID dev = UUID.randomUUID();
+        jdbc.update("""
+                insert into devices (id, farm_id, device_type_version_id, serial, name, is_simulated, key_hash)
+                select ?, ?, v.id, ?, 'it', true, 'x' from device_type_versions v join device_types t on t.id = v.device_type_id
+                where t.code = 'FLOW_METER' and v.version = 1""", dev, FARM, "IT-" + dev);
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, meter_role, valid_during)
+                values (?, ?, ?, ?, ?, tstzrange('2026-01-01T00:00:00+07:00', null))""", FARM, dev, targetType, target,
+                targetType.equals("zone") ? "zone_meter" : "line_meter");
+        return dev;
+    }
+
+    /** One sample a minute over [start, start + minutes). */
+    void samples(UUID device, String channel, Instant start, int minutes, String value) {
+        jdbc.update("""
+                insert into telemetry_readings (farm_id, device_id, channel, ts, value, raw_value, source, quality)
+                select ?, ?, ?, g, ?, ?, 'simulated', 'measured'
+                from generate_series(?::timestamptz, ?::timestamptz + (? - 1) * interval '1 minute', interval '1 minute') g""",
+                FARM, device, channel, bd(value), bd(value), start.toString(), start.toString(), minutes);
+    }
+
+    void event(UUID zone, UUID line, LocalDate d, String start, String minutes) {
+        inputs.saveEvent(zones.selectById(zone), new IrrigationEventRequest(zone, line, null, d, bd(minutes), null,
+                "manual", "measured", start == null ? null : local(d, start).atOffset(ZoneOffset.UTC)), null);
+    }
+
+    /** Aggregates as if every hour up to 3 January local had been closed already: the new readings are late data. */
+    void aggregateLate() {
+        jdbc.update("update aggregation_state set last_received_at = null, last_hour_end = ?::timestamptz where id = 1",
+                local(D3, "00:00").toString());
+        aggregation.runOnce(local(D3, "00:00"));
+    }
 }

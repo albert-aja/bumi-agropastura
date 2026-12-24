@@ -200,11 +200,24 @@ class WaterBalanceV2GoldenTest {
     }
 
     @Test
-    void GT05b_linePressureAvailable_defersToHydraulicsLine() {
+    void GT05b_judgedByHydraulicsLine_defersTheCheck() {
         Run r = run(base().actualIrrigationMm(3.0).wettedFraction(0.3)
-                .meteredVolumeL(3000.0).expectedVolumeL(6000.0).linePressureAvailable(true).build());
+                .meteredVolumeL(3000.0).lineCoveredVolumeL(3000.0).expectedVolumeL(0.0).deferredToLine(true).build());
         assertEquals(Set.of(), r.codes());
         assertTrue(r.step("hydraulic_check").note().startsWith("skipped: deferred to hydraulics.line"));
+    }
+
+    @Test
+    void GT05c_onlyTheRestIsChecked_whenTheLineMeterJudgesAPart() {
+        // 9000 L metered, 6000 L of it already judged by the line meter: 3000 / 6000 = 0.5
+        Run r = run(base().actualIrrigationMm(9.0).actualIrrigationSource("zone_meter").wettedFraction(0.3)
+                .meteredVolumeL(9000.0).lineCoveredVolumeL(6000.0).expectedVolumeL(6000.0).build());
+        assertEquals(0.5, r.out("qRatio"), EPS);
+        assertEquals(Set.of("SUSPECT_CLOG_OR_LEAK"), r.codes());
+        // the line meter's share can exceed a slightly low zone meter: never below 0
+        Run over = run(base().actualIrrigationMm(5.0).actualIrrigationSource("zone_meter").wettedFraction(0.3)
+                .meteredVolumeL(5000.0).lineCoveredVolumeL(6000.0).expectedVolumeL(6000.0).build());
+        assertEquals(0.0, over.out("qRatio"), EPS);
     }
 
     @Test

@@ -106,7 +106,7 @@ public class TelemetryAnalyticsService implements ModuleRunner {
             TelemetryModule module = healthModule(device, cfg, day.evalAt(), day.provenance());
             UUID zone = attachedZone(device.getId(), day.evalAt());
             day.provenance().put("attachedZoneId", zone == null ? null : zone.toString());
-            return new Prepared(module, new AlertScope(zone, zone != null, false, false, d -> withDevice(d, device),
+            return new Prepared(module, new AlertScope(zone, zone != null, false, false, Set.of(), d -> withDevice(d, device),
                     code -> zone + ":" + code + ":" + device.getId()), null);
         }
         Zone zone = zones.selectById(subjectId);

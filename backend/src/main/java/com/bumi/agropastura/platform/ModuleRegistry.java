@@ -76,6 +76,12 @@ public class ModuleRegistry {
                     Set.of("soil_moisture_mm"));
         }
 
+        /** Per line with a flow meter: clog, burst or suspicion; late line telemetry re-runs it (and water, LineRecalcService). */
+        @Bean
+        ModuleDescriptor hydraulicsLineV1() {
+            return new ModuleDescriptor("hydraulics.line", 1, "irrigation_line", List.of(), Set.of("flow_l_min", "pressure_kpa"));
+        }
+
         /** Per zone, nightly: leaching requirement and soil salinity; re-run by soil tests and line attributes. */
         @Bean
         ModuleDescriptor floraSalinityV1() {

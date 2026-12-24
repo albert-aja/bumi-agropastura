@@ -609,21 +609,22 @@ public class WaterBalanceV2Module implements CalculationModule {
     private void hydraulic(CalculationContext c) {
         if (in.meteredVolumeL() == null) {
             c.skipV2("hydraulic_check", "no zone meter volume");
+        } else if (in.deferredToLine()) {
+            c.skipV2("hydraulic_check", "deferred to hydraulics.line, which judges the line(s) used today");
         } else if (in.expectedVolumeL() == null || in.expectedVolumeL() <= 0) {
             c.skipV2("hydraulic_check", "no logged irrigation minutes to compare the zone meter with");
-        } else if (in.linePressureAvailable()) {
-            c.skipV2("hydraulic_check", "deferred to hydraulics.line: the line has pressure data");
         } else {
-            double q = in.meteredVolumeL() / in.expectedVolumeL();
+            double byLine = in.lineCoveredVolumeL() == null ? 0 : in.lineCoveredVolumeL();
+            double metered = Math.max(0, in.meteredVolumeL() - byLine), q = metered / in.expectedVolumeL();
             c.put("q", q);
             List<String> raised = new ArrayList<>();
             if (q < in.qLow() || q > in.qHigh()) {
                 raise(c, raised, SUSPECT_CLOG_OR_LEAK, AlertDraft.WARNING, "Zone meter shows " + r(q * 100)
                                 + "% of the expected volume: suspect a " + (q < in.qLow() ? "clog" : "leak") + ".",
-                        Map.of("meteredL", r(in.meteredVolumeL()), "expectedL", r(in.expectedVolumeL()), "qRatio", r(q)));
+                        Map.of("meteredL", r(metered), "expectedL", r(in.expectedVolumeL()), "qRatio", r(q)));
             }
-            c.step("hydraulic_check", "Q_ratio = metered / (line_flow * share * minutes)", inputs("metered",
-                    tv(r(in.meteredVolumeL()), "L"), "expected", tv(r(in.expectedVolumeL()), "L"),
+            c.step("hydraulic_check", "Q_ratio = max(0, metered - judged_by_line) / (line_flow * share * minutes)",
+                    inputs("metered", tv(r(in.meteredVolumeL()), "L"), "judged_by_line", tv(r(byLine), "L"), "expected", tv(r(in.expectedVolumeL()), "L"),
                     "q_low", tv(in.qLow(), "-"), "q_high", tv(in.qHigh(), "-")), raised, r(q), "-");
         }
     }

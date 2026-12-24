@@ -21,6 +21,7 @@ public class IrrigationLineAttributeVersion extends BaseEntity {
     private BigDecimal wettedFraction;
     private BigDecimal waterEcDsM;
     private UUID createdBy;
+    private BigDecimal nominalPressureKpa;
     private String notes;
     private OffsetDateTime createdAt;
 }

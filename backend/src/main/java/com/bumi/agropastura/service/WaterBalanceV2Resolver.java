@@ -33,7 +33,8 @@ class WaterBalanceV2Resolver {
         void add(String type, UUID id, Map<String, Object> detail);
     }
 
-    record Resolved(WaterBalanceV2Input input, Map<String, Object> provenance) {}
+    /** @param checkedLines lines hydraulics.line cannot judge that day: the zone meter check, when it runs, covers them */
+    record Resolved(WaterBalanceV2Input input, Map<String, Object> provenance, Set<UUID> checkedLines) {}
 
     private record LinkedLine(IrrigationLine line, double share, IrrigationLineAttributeVersion attributes) {}
 
@@ -47,6 +48,7 @@ class WaterBalanceV2Resolver {
     private final SoilWaterParamVersionMapper soilParams;
     private final ZoneAttributeService zoneAttributes;
     private final LineAttributeService lineAttributes;
+    private final HydraulicsLineService hydraulics;
     private final JdbcTemplate jdbc;
 
     Resolved resolve(RunService.ZoneDay day, Map<String, Object> c, Refs refs) {
@@ -113,6 +115,28 @@ class WaterBalanceV2Resolver {
         }
         Double actualL = meterL != null ? meterL : events.isEmpty() ? null : (Double) eventL;
 
+        // the clog/leak check: hydraulics.line judges what it can, the zone meter checks the rest
+        boolean checkable = meterL != null && expectedKnown && expected > 0, deferred = false;
+        double byLineL = 0, restL = 0;
+        Set<UUID> checkedLines = Set.of();
+        if (checkable) {
+            List<IrrigationEvent> ran = events.stream().filter(e -> e.getDurationMin().signum() > 0).toList();
+            HydraulicsLineService.Coverage cover = hydraulics.coverage(ran, date, tz);
+            for (IrrigationEvent e : ran) {
+                Double litres = cover.litres().get(e.getId());
+                if (litres != null) {
+                    byLineL += litres;
+                    continue;
+                }
+                LinkedLine l = linked.get(e.getIrrigationLineId());
+                restL += l.line().getFlowRateLMin().doubleValue() * l.share() * e.getDurationMin().doubleValue();
+                // that line already has a diagnosed fault today: a second alert would report the same one
+                if (cover.faulty().contains(e.getIrrigationLineId())) deferred = true;
+            }
+            deferred |= restL <= 0;
+            checkedLines = cover.unjudged();
+        }
+
         // lines that ran: those of the logged events, else (meter only) any line of the zone
         Set<UUID> used = new LinkedHashSet<>();
         events.forEach(e -> used.add(e.getIrrigationLineId()));
@@ -175,15 +199,15 @@ class WaterBalanceV2Resolver {
                 .lines(linked.values().stream().map(l -> new Line(l.line().getId(), l.line().getCode(),
                         l.line().getFlowRateLMin().doubleValue(), l.share())).toList())
                 .meteredVolumeL(meterL) // only a zone meter: a typed event volume is no measurement to check against
-                .expectedVolumeL(meterL != null && expectedKnown && expected > 0 ? (Double) expected : null)
-                .linePressureAvailable(meterL != null && linePressure(zone, used, from, to))
+                .lineCoveredVolumeL(checkable ? (Double) byLineL : null)
+                .expectedVolumeL(checkable ? (Double) restL : null).deferredToLine(deferred)
                 .irrigationEfficiency(RunService.num(c, "irrigation_application_efficiency"))
                 .planDeviationFraction(RunService.num(c, "plan_deviation_fraction"))
                 .maxOpeningGapDays((int) RunService.num(c, "max_opening_gap_days"))
                 .qLow(RunService.num(c, "q_low")).qHigh(RunService.num(c, "q_high"))
                 .dropToleranceMm(RunService.num(c, "drop_tolerance_mm"))
                 .build();
-        return new Resolved(in, Map.of("telemetryFeatureIds", List.copyOf(featureIds)));
+        return new Resolved(in, Map.of("telemetryFeatureIds", List.copyOf(featureIds)), checkedLines);
     }
 
     /** f_w of the widest wetting line that ran; unknown as soon as one of them is unknown. */
@@ -245,17 +269,6 @@ class WaterBalanceV2Resolver {
                   where a.target_type = 'zone' and a.target_id = ? and a.meter_role = 'zone_meter' and d.status = 'active'
                     and a.valid_during && tstzrange(?, ?))""", Boolean.class,
                 zone.getId(), Timestamp.from(from), Timestamp.from(to)));
-    }
-
-    private boolean linePressure(Zone zone, Set<UUID> used, Instant from, Instant to) {
-        for (UUID line : used) {
-            if (Boolean.TRUE.equals(jdbc.queryForObject("""
-                    select exists (select 1 from telemetry_features where farm_id = ? and subject_type = 'irrigation_line'
-                      and subject_id = ? and channel = 'pressure_kpa' and period_type = 'hour' and is_current
-                      and quality = 'measured' and period_start >= ? and period_start < ?)""", Boolean.class,
-                    zone.getFarmId(), line, Timestamp.from(from), Timestamp.from(to)))) return true;
-        }
-        return false;
     }
 
     private static Double number(Map<?, ?> m, String key) {
