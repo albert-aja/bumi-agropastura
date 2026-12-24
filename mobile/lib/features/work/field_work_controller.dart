@@ -79,6 +79,7 @@ class FieldWorkState {
     this.lines = const [],
     this.pens = const [],
     this.groups = const [],
+    this.animals = const [],
     this.equipment = const [],
     this.mapFeatures,
   });
@@ -92,6 +93,19 @@ class FieldWorkState {
   final List<Map<String, Object?>> lines;
   final List<Map<String, Object?>> pens;
   final List<Map<String, Object?>> groups;
+  final List<Map<String, Object?>> animals;
+
+  /// Tagged animals of a herd still on the farm, leaving out those named in a report not yet sent.
+  List<Map<String, Object?>> taggedAnimals(String? groupId) {
+    final reported = {
+      for (final r in records)
+        if (r.syncStatus != 'conflict') (r.payload['body'] as Map?)?['animalId'],
+    };
+    return [
+      for (final a in animals)
+        if (a['groupId'] == groupId && a['status'] == 'active' && !reported.contains(a['id'])) a,
+    ];
+  }
 
   /// Under quarantine or withdrawal, including a treatment still waiting to sync.
   /// A warning only: the server decides from the time the event happened.
@@ -151,6 +165,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final lines = await db.readDocs(farm.id, 'irrigation_line');
     final pens = await db.readDocs(farm.id, 'pen');
     final groups = await db.readDocs(farm.id, 'animal_group');
+    final animals = await db.readDocs(farm.id, 'animal');
     final equipment = await db.readDocs(farm.id, 'equipment');
     final map = await db.readDocs(farm.id, 'map');
     if (!mounted) return;
@@ -163,6 +178,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       lines: lines,
       pens: pens,
       groups: groups,
+      animals: animals,
       equipment: equipment,
       mapFeatures: map.firstOrNull,
     );
@@ -208,6 +224,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
           await db.cacheDocs(farm.id, 'pen', await api.pens(farm.id));
           await db.cacheDocs(farm.id, 'animal_group', await api.animalGroups(farm.id));
+          await db.cacheDocs(farm.id, 'animal', await api.animals(farm.id));
         }
         if (farm.hasScope('equipment') && farm.isModuleEnabled('field_ops')) {
           await db.cacheDocs(farm.id, 'equipment', await api.equipment(farm.id));

@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react'
+import qrcode from 'qrcode-generator'
+import { api } from '../api/client'
+import { t, type Locale } from '../i18n'
+import { LABEL_TYPES, labelPayload, toLabels, type Label, type LabelType } from '../lib/labels'
+import type { Farm, ZoneSummary } from '../types/api'
+
+function qrImage(text: string): string {
+  const qr = qrcode(0, 'M')
+  qr.addData(text)
+  qr.make()
+  return qr.createDataURL(6, 24)
+}
+
+export function LabelSheet({ type, labels, locale }: { type: LabelType; labels: Label[]; locale: Locale }) {
+  return (
+    <div className="label-sheet">
+      {labels.map((l) => (
+        <figure key={l.id} className="qr-label">
+          <img src={qrImage(labelPayload(type, l.id))} alt={labelPayload(type, l.id)} />
+          <figcaption>
+            <strong>{l.title}</strong>
+            {l.code && <span>{l.code}</span>}
+            <small>{t(locale, `labels.type.${type}`)}</small>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  )
+}
+
+export default function LabelsPanel({ farms, zones, locale }: { farms: Farm[]; zones: ZoneSummary[]; locale: Locale }) {
+  const [farmId, setFarmId] = useState('')
+  const [type, setType] = useState<LabelType>('zone')
+  const [labels, setLabels] = useState<Label[]>([])
+  const [skipped, setSkipped] = useState<Set<string>>(new Set())
+  const [loading, setLoading] = useState(false)
+  const [err, setErr] = useState('')
+  const farm = farmId || farms[0]?.id || ''
+
+  useEffect(() => {
+    let current = true
+    setSkipped(new Set())
+    setErr('')
+    setLabels([])
+    if (!farm) return
+    if (type === 'zone') {
+      setLabels(toLabels(zones.filter((z) => z.farmId === farm)))
+      return
+    }
+    setLoading(true)
+    api.labelRows(farm, type)
+      .then((rows) => { if (current) setLabels(toLabels(rows)) })
+      .catch((e: unknown) => { if (current) setErr(e instanceof Error ? e.message : String(e)) })
+      .finally(() => { if (current) setLoading(false) })
+    return () => { current = false }
+  }, [farm, type, zones])
+
+  const chosen = labels.filter((l) => !skipped.has(l.id))
+  const toggle = (id: string) => setSkipped((s) => {
+    const next = new Set(s)
+    if (!next.delete(id)) next.add(id)
+    return next
+  })
+
+  return (
+    <section className="right">
+      <div className="no-print">
+        <h2>{t(locale, 'labels.heading')}</h2>
+        <p>{t(locale, 'labels.help')}</p>
+        <div className="label-controls">
+          <label>{t(locale, 'gis.farm')}
+            <select value={farm} onChange={(e) => setFarmId(e.target.value)}>
+              {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+          </label>
+          <label>{t(locale, 'labels.kind')}
+            <select value={type} onChange={(e) => setType(e.target.value as LabelType)}>
+              {LABEL_TYPES.map((k) => <option key={k} value={k}>{t(locale, `labels.type.${k}`)}</option>)}
+            </select>
+          </label>
+          <button type="button" disabled={chosen.length === 0} onClick={() => window.print()}>
+            {t(locale, 'labels.print', { count: chosen.length })}
+          </button>
+        </div>
+        {err && <div className="error">{err}</div>}
+        {loading && <p>{t(locale, 'common.loading')}</p>}
+        {!loading && !err && labels.length === 0 && <p>{t(locale, 'labels.empty')}</p>}
+        <div className="map-checkbox-row">
+          {labels.map((l) => (
+            <label key={l.id} className="map-inline-check">
+              <input type="checkbox" checked={!skipped.has(l.id)} onChange={() => toggle(l.id)} />
+              {l.code ? `${l.code} · ${l.title}` : l.title}
+            </label>
+          ))}
+        </div>
+      </div>
+      <LabelSheet type={type} labels={chosen} locale={locale} />
+    </section>
+  )
+}

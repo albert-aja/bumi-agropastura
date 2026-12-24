@@ -526,6 +526,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldGroupId => 'Herd or flock';
 
   @override
+  String get opsFieldAnimalId => 'Tagged animal';
+
+  @override
+  String get opsNoTag => 'Not a tagged animal';
+
+  @override
   String get opsFieldToPenId => 'Destination pen';
 
   @override

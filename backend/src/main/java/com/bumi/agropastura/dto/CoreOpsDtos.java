@@ -57,7 +57,9 @@ public final class CoreOpsDtos {
             @Pattern(regexp = "kg|l|piece|head") String uom, @Size(max = 200) String item,
             @Pattern(regexp = "milk|egg|live_animal") String product, UUID toPenId,
             @Min(0) @Max(3650) Integer withdrawalDays, @Size(max = 2000) String note,
-            @NotNull OffsetDateTime observedAt) {
+            @NotNull OffsetDateTime observedAt,
+            /* a tagged animal that died or was sold; head is then 1 */
+            UUID animalId) {
     }
 
     public record QuarantineRequest(@NotBlank @Size(max = 500) String reason, @NotNull OffsetDateTime at) {

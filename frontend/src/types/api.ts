@@ -168,6 +168,29 @@ export interface Device {
   lastBatteryV: number | null
 }
 
+export interface BatteryHour {
+  at: string
+  volts: number
+}
+
+export interface DeviceHealth {
+  id: string
+  serial: string
+  typeCode: string
+  attachment: Attachment | null
+  lastSeenAt: string | null
+  lastBatteryV: number | null
+  simulated: boolean
+  stale: boolean
+  batteryRunwayDays: number | null
+  batterySlopeVPerDay: number | null
+  evaluatedAt: string | null
+  batteryCurrent: boolean
+  alertCodes: string[] | null
+  batteryServiceDue: boolean
+  batterySeries: BatteryHour[]
+}
+
 // ------------------------------------------------------------------ GIS Phase 1A
 
 export interface GisSummary {
@@ -878,3 +901,10 @@ export interface DigitalTwinBenchmark {
   totalPeerFarms: number
   truncated: boolean
 }
+
+export interface InvWarehouse { id: string; code: string; name: string }
+export interface InvBin { id: string; warehouseId: string; code: string }
+export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string }
+export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
+export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
+export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }

@@ -528,6 +528,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsFieldGroupId => 'Kelompok ternak';
 
   @override
+  String get opsFieldAnimalId => 'Hewan bertanda';
+
+  @override
+  String get opsNoTag => 'Bukan hewan bertanda';
+
+  @override
   String get opsFieldToPenId => 'Kandang tujuan';
 
   @override
