@@ -701,7 +701,7 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 **Expiry alerts**
 - **What it does:** raises a `FERTILIZER_EXPIRY` alert for a batch that still has stock and whose latest QA log expiry is 30 days away or less (`bumi.fertilizer.expiry-warning-days`). `WARNING` first, `CRITICAL` in the last 7 days and after expiry.
 - **How:** an hourly job (off with `bumi.jobs.enabled=false`) uses the shared alert lifecycle: one live alert per batch, no repeat count inflation within a day, an acknowledged alert reopens when it escalates, and it resolves when the stock is gone or the date moves out.
-- **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`.
+- **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`. The mobile app's `AlertItem.zoneId` is optional, so it lists them like any other alert.
 - **Tests:** dispatch and expiry cases in `FertilizerApiTest`.
 - **Not done:** web screens. The web action queue only lists alerts that have a zone, so it does not show these yet. Alert text is English only, like other alerts.
 
