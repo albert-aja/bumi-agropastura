@@ -17,7 +17,7 @@ if [ "${#MIGRATIONS[@]}" -eq 0 ]; then
 fi
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-docker run -d --name "$NAME" -e POSTGRES_PASSWORD=pw -p "127.0.0.1:$PORT:5432" "$IMAGE" >/dev/null
+docker run -d --name "$NAME" -e POSTGRES_PASSWORD=pw -p "127.0.0.1:$PORT:5432" "$IMAGE" -c max_connections=400 >/dev/null
 
 psql_in() { docker exec -i "$NAME" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
 
