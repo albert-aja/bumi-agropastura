@@ -167,7 +167,7 @@
 #### Farm engine and live mode (`simulator/farm/`)
 - **16 device types** (`023_iot_devices.sql` + `sim/types/<CODE>.yaml`; `DeviceTypeFilesTest` keeps the two equal): weather station, soil probe, flow meter, rain gauge, water quality, pump monitor, tank level, water meter, cold room, silo, pen climate, animal scale, wind, sunlight, fuel tank, egg counter. All sensors only read; nothing is controlled.
 - **Where they sit:** zones, irrigation lines, pumps, and the new `tanks` (`contents` water or fuel) and `cold_rooms` records, livestock pens and inventory warehouses (new attachment target `warehouse`). `DeviceService.attach` checks every target belongs to the farm; `meterRole` stays limited to zones and lines. There is no screen or API to manage tanks and cold rooms yet.
-- **Three layers:** a shared `World` (sun, wind, temperature, humidity, rain, pump schedule; pure in seed and time), sensors (own code for linked ones, a YAML recipe for the others, so a simple new sensor is a type row plus a recipe file), and `VirtualDevice` (send interval, battery that drains and dies, lost connection with later delivery, stuck/spike/drift/silence faults).
+- **Three layers:** a shared `World` (sun, wind, temperature, humidity, rain, pump schedule; pure in seed and time), sensors (own code for linked ones, a YAML recipe for the others, so a simple new sensor is a type row plus a recipe file), and `VirtualDevice` (send interval, battery that drains, dies and is replaced a day later, lost connection with later delivery, stuck/spike/drift/silence faults).
 - **Linked behaviour:** rain wets soil and fills the water tank; the pump raises line flow and pump power and drains the tank; outside heat warms pens and silo; an open cold room door warms the room.
 - **Separate rain channel:** rain gauges send `gauge_rain_mm`, not `rain_mm`, so a zone with a weather station is not counted twice (aggregation merges by channel name).
 - **Scenarios with `engine: farm`** use this engine (`full_farm.yaml` lists every dev device); the 8 older scenarios are unchanged.
@@ -720,6 +720,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
+- [ ] **Faster ingest:** `IngestService` inserts one row per statement (about 100 readings/s on a local Docker database); insert each batch in one statement.
+- [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
 - [ ] **IoT simulator, part 2 (screens):** Manage tanks and cold rooms; show the new readings on web and mobile (EN/ID).
 - [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
