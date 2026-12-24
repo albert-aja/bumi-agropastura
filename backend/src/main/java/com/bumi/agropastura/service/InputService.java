@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -31,6 +32,7 @@ public class InputService {
     private final JobQueue jobQueue;
     private final FarmMapper farms;
     private final LineRecalcService lineRecalc;
+    private final Clock clock;
 
     /** A correction creates a new revision; the old one stays (is_current=false) so past runs stay explainable. */
     @Transactional
@@ -138,18 +140,36 @@ public class InputService {
             if (line == null || !line.getFarmId().equals(zone.getFarmId()))
                 throw new IllegalArgumentException("irrigation line does not belong to the zone's farm");
         }
+        if ((r.startTime() == null) != (r.durationMin() == null))
+            throw new IllegalArgumentException("startTime and durationMin must be given together");
+        if (r.startTime() != null && r.irrigationLineId() == null)
+            throw new IllegalArgumentException("a plan with a start time needs an irrigation line");
         IrrigationPlan p = new IrrigationPlan();
         p.setFarmId(zone.getFarmId());
         p.setZoneId(zone.getId());
         p.setIrrigationLineId(r.irrigationLineId());
         p.setPlanDate(r.planDate());
         p.setPlannedDepthMm(r.plannedDepthMm());
+        p.setStartTime(r.startTime());
+        p.setDurationMin(r.durationMin());
         p.setStatus("planned");
         p.setNote(r.note());
         p.setCreatedBy(userId);
         plans.insert(p);
         lateData(zone, r.planDate());
+        if (r.plannedDepthMm().signum() > 0) checkCapacity(zone.getFarmId(), r);
         return p.getId();
+    }
+
+    /** The farm's planned day changed, and the next one when the plan runs past midnight. A past day is not checked. */
+    private void checkCapacity(UUID farmId, IrrigationPlanRequest r) {
+        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(farmId).getTimezone())));
+        boolean overnight = r.startTime() != null
+                && r.startTime().toSecondOfDay() / 60.0 + r.durationMin().doubleValue() > 1440;
+        for (LocalDate d = r.planDate(); !d.isAfter(overnight ? r.planDate().plusDays(1) : r.planDate()); d = d.plusDays(1)) {
+            if (!d.isBefore(today))
+                jobQueue.enqueue(new JobRequest(farmId, "hydraulics.capacity", "farm", farmId, d, d, "late_data"));
+        }
     }
 
     @Transactional

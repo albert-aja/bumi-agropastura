@@ -4,6 +4,7 @@ import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -131,12 +132,36 @@ public final class ApiDtos {
         }
     }
 
+    /** startTime (farm-local) and durationMin come together and need a line; without them hydraulics.capacity cannot check. */
     public record IrrigationPlanRequest(
             @NotNull UUID zoneId,
             UUID irrigationLineId,
             @NotNull LocalDate planDate,
             @NotNull @DecimalMin("0") BigDecimal plannedDepthMm,
-            String note) {}
+            String note,
+            LocalTime startTime,
+            @DecimalMin("0.1") @DecimalMax("1440") BigDecimal durationMin) {
+        public IrrigationPlanRequest(UUID zoneId, UUID irrigationLineId, LocalDate planDate, BigDecimal plannedDepthMm,
+                                     String note) {
+            this(zoneId, irrigationLineId, planDate, plannedDepthMm, note, null, null);
+        }
+    }
+
+    public record PowerSupplyRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 120) String name,
+                                     @NotNull LocalDate effectiveFrom, @NotNull @DecimalMin("0.1") @DecimalMax("99999999999") BigDecimal maxPowerW) {}
+
+    public record PowerLimitRequest(@NotNull LocalDate effectiveFrom,
+                                    @NotNull @DecimalMin("0.1") @DecimalMax("99999999999") BigDecimal maxPowerW) {}
+
+    /** Rated electrical power of a pump and the supply it hangs on. A record, not a control. */
+    public record PowerLoadRequest(@NotNull UUID pumpId, @NotNull LocalDate effectiveFrom,
+                                   @NotNull @DecimalMin("0.1") @DecimalMax("99999999999") BigDecimal ratedPowerW) {}
+
+    public record PowerLimitDto(UUID id, LocalDate effectiveFrom, BigDecimal maxPowerW) {}
+
+    public record PowerLoadDto(UUID id, UUID pumpId, String pumpCode, LocalDate effectiveFrom, BigDecimal ratedPowerW) {}
+
+    public record PowerSupplyDto(UUID id, String code, String name, List<PowerLimitDto> limits, List<PowerLoadDto> loads) {}
 
     public record StorageBaselineRequest(
             @NotNull UUID zoneId,

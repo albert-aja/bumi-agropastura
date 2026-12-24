@@ -82,6 +82,12 @@ public class ModuleRegistry {
             return new ModuleDescriptor("hydraulics.line", 1, "irrigation_line", List.of(), Set.of("flow_l_min", "pressure_kpa"));
         }
 
+        /** Per farm and planned day (InputService, PowerSupplyService, daily run): planned flow and power against the rated values. */
+        @Bean
+        ModuleDescriptor hydraulicsCapacityV1() {
+            return new ModuleDescriptor("hydraulics.capacity", 1, "farm", List.of(), Set.of());
+        }
+
         /** Per zone, nightly: leaching requirement and soil salinity; re-run by soil tests and line attributes. */
         @Bean
         ModuleDescriptor floraSalinityV1() {

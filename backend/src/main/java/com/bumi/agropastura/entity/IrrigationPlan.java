@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,8 @@ public class IrrigationPlan extends BaseEntity {
     private UUID irrigationLineId;
     private LocalDate planDate;
     private BigDecimal plannedDepthMm;
+    private LocalTime startTime;
+    private BigDecimal durationMin;
     private String status;
     private String note;
     private UUID createdBy;

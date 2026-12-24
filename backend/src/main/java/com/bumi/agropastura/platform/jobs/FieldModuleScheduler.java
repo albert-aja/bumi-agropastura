@@ -21,6 +21,7 @@ import java.util.UUID;
 /**
  * Once per farm-local day, after 01:00 like the nightly water job:
  * <ul>
+ *   <li>hydraulics.capacity for today, for farms with plans today or a live capacity alert (to close passed days);</li>
  *   <li>hydraulics.line for yesterday, for lines with a flow meter (a day on which nothing ran is skipped);</li>
  *   <li>flora.salinity for yesterday, for active zones with a crop and a soil test or a tested irrigation water.</li>
  * </ul>
@@ -61,6 +62,8 @@ public class FieldModuleScheduler {
             if (local.toLocalTime().isBefore(START)) continue;
             LocalDate yesterday = local.toLocalDate().minusDays(1);
             Timestamp todayStart = Timestamp.from(local.toLocalDate().atStartOfDay(tz).toInstant());
+            if (hasPlanToCheck(farm.getId(), Date.valueOf(local.toLocalDate())))
+                count += once(farm, "hydraulics.capacity", "farm", farm.getId(), local.toLocalDate(), todayStart);
             for (UUID line : meteredLines(farm.getId(), Timestamp.from(yesterday.atStartOfDay(tz).toInstant()), todayStart))
                 count += once(farm, "hydraulics.line", "irrigation_line", line, yesterday, todayStart);
             for (UUID zone : salinityZones(farm.getId(), Date.valueOf(yesterday)))
@@ -68,6 +71,15 @@ public class FieldModuleScheduler {
         }
         if (count > 0) log.info("field modules: enqueued {} jobs", count);
         return count;
+    }
+
+    private boolean hasPlanToCheck(UUID farm, Date today) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from irrigation_plans where farm_id = ? and status = 'planned'
+                               and planned_depth_mm > 0 and plan_date in (?, ?::date - 1))
+                    or exists (select 1 from anomaly_alerts a join calculation_runs r on r.id = a.opened_by_run_id
+                               where r.farm_id = ? and r.module = 'hydraulics.capacity'
+                                 and a.status in ('OPEN', 'ACKNOWLEDGED'))""", Boolean.class, farm, today, today, farm));
     }
 
     private List<UUID> meteredLines(UUID farm, Timestamp from, Timestamp to) {
