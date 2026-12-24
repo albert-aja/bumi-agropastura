@@ -793,12 +793,12 @@ Visual redesign of the whole web app. API contracts, auth headers, role rules an
 ### 2.44 Sensor Screens (IoT simulator part 2: backend and web)
 The **Sensors** page shows what each place measures now and how it has been, so staff can spot a low tank or a warm cold room without reading a database.
 - **Places:** every tank and cold room (also those with no sensor yet), plus each pen, warehouse, pump, field and water line that has a sensor attached. Follows the farm filter; refreshes every 60 s, and keeps the last values with a notice if a refresh fails.
-- **Cards:** grouped by place type, worst first. Level is shown in words as well as colour. Rain, water volume and eggs show the total for today in the farm's time zone; door and pump show open/closed and on/off. A reading older than the sensor type's limit is greyed with its age and gets no level. With two sensors on one place, the fresh reading with the worst level is shown.
+- **Cards:** grouped by place type, worst first. Level is shown in words as well as colour. Rain, water volume and eggs show the total for today in the farm's time zone; door and pump show open/closed and on/off. A reading older than the sensor type's limit is greyed with its age and gets no level. With two sensors on one place, the fresh reading with the worst level is shown. A place is never "OK" while a watched value is silent (it shows "No recent data"), and values that could not be refreshed for 3 minutes lose their colour and show their age.
 - **Warning limits** are fixed in `iot/SensorLimits.java` (tank below 30/15 %, cold room above 6/8 °C or door open, pen, warehouse and pump limits as in the design doc). Fields and water lines have no colour. No notifications or stored alerts.
 - **Charts:** 24 h and 7 days by the hour, 30 days by the day, from `telemetry_features`; a missing period is a gap, never zero.
 - **Setup:** managers add and edit tanks and cold rooms on the same page (no deleting; code and tank contents are fixed). The Devices screen can attach a sensor to a field, water line, tank, cold room, pen, warehouse or pump.
 - **API:** `GET /farms/{farmId}/sensors` and `.../sensors/{targetType}/{targetId}/history`, `GET/POST/PATCH .../tanks` and `.../cold-rooms`, read-only `GET .../pumps` (the only route allowed to name a pump; nothing commands one).
-- **Not yet:** the phone screens.
+- **Not yet:** the phone screens. Left from review: chart tooltip not rounded, a single point between gaps is hard to see, and the Devices screen can register only 3 of the 16 sensor types. Charts were not checked with live aggregated data or in a browser.
 
 ## 3. Current Half-Built / Partially Wired Status
 
