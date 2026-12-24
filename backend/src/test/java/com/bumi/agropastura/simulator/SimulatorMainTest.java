@@ -198,4 +198,18 @@ class SimulatorMainTest {
         String text = buf.toString(StandardCharsets.UTF_8);
         assertTrue(text.contains("error: invalid scenario path"), text);
     }
+
+    @Test
+    void liveOptions_areValidated() {
+        for (String[] extra : new String[][]{{"--mode=live", "--backfill-days=-1"}, {"--mode=live", "--backfill-days=abc"},
+                {"--mode=live", "--backfill-days=366"}, {"--mode=live", "--fault-rate=2"}, {"--backfill-days=1"}, {"--mode=live"}}) {
+            String[] args = new String[extra.length + 1];
+            args[0] = "--scenario=sim/scenarios/normal_week.yaml";
+            System.arraycopy(extra, 0, args, 1, extra.length);
+            int code = SimulatorMain.exec(args, url -> {
+                throw new AssertionError("must not connect");
+            }, nullOut());
+            assertEquals(2, code, String.join(" ", args));
+        }
+    }
 }
