@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
-import { ATTACH_FIELDS, REGISTER_FIELDS } from '../lib/deviceAdmin'
+import { attachFields, REGISTER_FIELDS } from '../lib/deviceAdmin'
 import type { DeviceHealth, IrrigationLine, ZoneSummary } from '../types/api'
 import ApiForm from './ApiForm'
 import { Button, Modal, Notice, SegmentedTabs } from './ui'
@@ -27,6 +27,19 @@ export function ApiKeyNotice({ serial, apiKey, locale, onClose }: {
 
 type Action = 'register' | 'attach' | 'key'
 
+type Row = { id: string; code: string; name: string }
+
+/** The rows a sensor can be attached to, for one target type on one farm. */
+export function targetChoices(type: string, farmId: string, from: {
+  zones: ZoneSummary[]; lines: IrrigationLine[]; places: Record<string, Row[]>
+}): [string, string][] {
+  const label = (r: { code: string; name: string }) => `${r.code} · ${r.name}`
+  if (type === 'zone') return from.zones.filter((z) => z.farmId === farmId).map((z) => [z.id, label(z)])
+  // the API lists a line once per zone it serves
+  if (type === 'irrigation_line') return [...new Map(from.lines.map((l) => [l.lineId, label(l)])).entries()]
+  return (from.places[type] ?? []).map((r) => [r.id, label(r)])
+}
+
 export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged }: {
   farmId: string
   devices: DeviceHealth[]
@@ -38,6 +51,7 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
   const [deviceId, setDeviceId] = useState('')
   const [targetType, setTargetType] = useState('')
   const [lines, setLines] = useState<IrrigationLine[]>([])
+  const [places, setPlaces] = useState<Record<string, Row[]>>({})
   const [key, setKey] = useState<{ serial: string; apiKey: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -49,7 +63,14 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
     // picking the open action again closes it
     setAction(next === action ? null : next)
     setErr(''); setTargetType('')
-    if (next === 'attach') api.irrigationLines(farmId).then(setLines).catch(fail)
+    if (next !== 'attach') return
+    api.irrigationLines(farmId).then(setLines).catch(fail)
+    const load = (type: string, rows: Promise<Row[]>) => rows.then((r) => setPlaces((p) => ({ ...p, [type]: r }))).catch(fail)
+    void load('tank', api.tanks(farmId))
+    void load('cold_room', api.coldRooms(farmId))
+    void load('herd_pen', api.pens(farmId))
+    void load('warehouse', api.invWarehouses(farmId))
+    void load('pump', api.pumps(farmId))
   }
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -57,12 +78,7 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
     try { await fn(); onChanged() } catch (e) { fail(e) } finally { setBusy(false) }
   }
 
-  const targets: [string, string][] = targetType === 'zone'
-    ? zones.filter((z) => z.farmId === farmId).map((z) => [z.id, `${z.code} · ${z.name}`])
-    : targetType === 'irrigation_line'
-      // the API lists a line once per zone it serves
-      ? [...new Map(lines.map((l) => [l.lineId, `${l.code} · ${l.name}`])).entries()]
-      : []
+  const targets = targetChoices(targetType, farmId, { zones, lines, places })
 
   return (
     <div>
@@ -107,7 +123,7 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
         <ApiForm
           key={device.id}
           prefix="devAdmin.field"
-          fields={ATTACH_FIELDS}
+          fields={attachFields(targetType)}
           locale={locale}
           choices={{ targetId: targets }}
           ready={(b) => targets.some(([id]) => id === b.targetId)}

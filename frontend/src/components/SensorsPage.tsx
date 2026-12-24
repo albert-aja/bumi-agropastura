@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { Farm, SensorPlace, SensorReading } from '../types/api'
+import PlaceForm, { AddPlaceButtons, canManage, type PlaceKind } from './PlaceForm'
+import SensorDrawer from './SensorDrawer'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader } from './ui'
 
 export interface PlaceEntry { farmId: string; farmName?: string; place: SensorPlace }
@@ -119,6 +121,9 @@ export default function SensorsPage({ farms, locale }: { farms: Farm[]; locale: 
   const [byFarm, setByFarm] = useState<Record<string, SensorPlace[]> | null>(null)
   const [failed, setFailed] = useState(false)
   const last = useRef<Record<string, SensorPlace[]>>({})
+  const [open, setOpen] = useState<PlaceEntry | null>(null)
+  const [form, setForm] = useState<{ kind: PlaceKind; farmId?: string; placeId?: string } | null>(null)
+  const [reload, setReload] = useState(0)
   const ids = farms.map((f) => f.id).join(',')
 
   useEffect(() => {
@@ -133,17 +138,28 @@ export default function SensorsPage({ farms, locale }: { farms: Farm[]; locale: 
     void load()
     const timer = setInterval(() => void load(), REFRESH_MS)
     return () => { live = false; clearInterval(timer) }
-  }, [ids])
+  }, [ids, reload])
 
   const entries = farms.flatMap((f) => (byFarm?.[f.id] ?? []).map((place) => (
     { farmId: f.id, farmName: farms.length > 1 ? f.name : undefined, place })))
 
   return (
     <section className="page">
+      <AddPlaceButtons farms={farms} locale={locale} onAdd={(kind) => setForm({ kind })} />
       {failed && <Notice tone="error">{t(locale, 'sensors.loadFailed')}</Notice>}
       {byFarm === null ? <SkeletonLoader rows={5} label={t(locale, 'ui.loading')} />
         : (failed && entries.length === 0) ? null
-        : <SensorCards entries={entries} locale={locale} now={new Date()} onOpen={() => {}} />}
+        : <SensorCards entries={entries} locale={locale} now={new Date()} onOpen={setOpen} actions={(entry) => {
+          const kind = entry.place.targetType
+          if (kind !== 'tank' && kind !== 'cold_room') return null
+          const farm = farms.find((f) => f.id === entry.farmId)
+          return farm && canManage(farm) && (
+            <Button onClick={() => setForm({ kind, farmId: entry.farmId, placeId: entry.place.targetId })}>{t(locale, 'sensors.edit')}</Button>
+          )
+        }} />}
+      {open && <SensorDrawer farmId={open.farmId} place={open.place} locale={locale} onClose={() => setOpen(null)} />}
+      {form && <PlaceForm farms={farms} {...form} locale={locale} onClose={() => setForm(null)}
+        onSaved={() => { setForm(null); setReload((n) => n + 1) }} />}
     </section>
   )
 }

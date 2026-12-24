@@ -216,6 +216,26 @@ export interface SensorHistory {
   points: SensorPoint[]
 }
 
+export interface Tank {
+  id: string
+  code: string
+  name: string
+  contents: 'water' | 'fuel'
+  capacityL: number | null
+}
+
+export interface ColdRoom {
+  id: string
+  code: string
+  name: string
+}
+
+export interface Pump {
+  id: string
+  code: string
+  name: string
+}
+
 export interface DeviceHealth {
   id: string
   serial: string
