@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/local_database.dart';
 import '../../core/sync/sync_engine.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/headings.dart';
+import '../../core/widgets/list_row_card.dart';
+import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import 'conflict_compare.dart';
 import 'field_work_controller.dart';
@@ -47,17 +53,15 @@ class SyncSheet extends ConsumerWidget {
     );
     showDialog<void>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(_label(l10n, r.recordType)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              section(l10n.compareSent, sentRows(l10n, r, work)),
-              section(l10n.compareServer, serverRows(l10n, r, work)),
-            ],
-          ),
+      builder: (dialog) => AppDialog(
+        title: _label(l10n, r.recordType),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            section(l10n.compareSent, sentRows(l10n, r, work)),
+            section(l10n.compareServer, serverRows(l10n, r, work)),
+          ],
         ),
         actions: [
           TextButton(
@@ -79,35 +83,35 @@ class SyncSheet extends ConsumerWidget {
 
     return ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(AppSpace.screen, 0, AppSpace.screen, AppSpace.screen),
       children: [
-        Text(l10n.syncTitle, style: Theme.of(context).textTheme.titleLarge),
-        if (records.isEmpty && photos.isEmpty) Text(l10n.syncNoProblems),
+        PageTitle(l10n.syncTitle),
+        if (records.isEmpty && photos.isEmpty)
+          EmptyState(icon: Icons.cloud_done_outlined, message: l10n.syncNoProblems),
         for (final r in records)
-          ListTile(
-            title: Text(_label(l10n, r.recordType)),
-            subtitle: Text(_reason(l10n, r)),
+          ListRowCard(
+            title: _label(l10n, r.recordType),
+            subtitle: _reason(l10n, r),
             onTap: () => _compare(context, l10n, r, work),
-            trailing: TextButton(
+            trailing: SecondaryButton(
+              label: l10n.syncDiscard,
+              danger: true,
               onPressed: () => controller.discardRecord(r.localId),
-              child: Text(l10n.syncDiscard),
             ),
           ),
         for (final a in photos)
-          ListTile(
-            title: Text(l10n.syncItemPhoto),
-            subtitle: Text(a.lastError ?? ''),
-            trailing: TextButton(
+          ListRowCard(
+            icon: Icons.photo_camera_outlined,
+            title: l10n.syncItemPhoto,
+            subtitle: a.lastError ?? '',
+            trailing: SecondaryButton(
+              label: l10n.syncDiscard,
+              danger: true,
               onPressed: () => controller.discardAttachment(a),
-              child: Text(l10n.syncDiscard),
             ),
           ),
         const SizedBox(height: 8),
-        FilledButton.icon(
-          onPressed: controller.sync,
-          icon: const Icon(Icons.sync),
-          label: Text(l10n.syncNow),
-        ),
+        PrimaryButton(label: l10n.syncNow, icon: Icons.sync, onPressed: controller.sync),
       ],
     );
   }

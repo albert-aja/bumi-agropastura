@@ -1,0 +1,44 @@
+import 'package:bumi_mobile/core/network/api_models.dart';
+import 'package:bumi_mobile/core/widgets/dialogs.dart';
+import 'package:bumi_mobile/core/widgets/status_chip.dart';
+import 'package:bumi_mobile/features/alerts/alerts_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import 'support/app_harness.dart';
+import 'support/fake_session.dart';
+import 'support/ui_harness.dart';
+
+const _alert = AlertItem(id: 'a', code: 'WATER_LOW', severity: 'CRITICAL', status: 'OPEN', message: 'Below wilting point');
+
+List<RouteBase> get _routes => [GoRoute(path: '/home', builder: (_, _) => const Scaffold(body: AlertsScreen()))];
+
+void main() {
+  testWidgets('severity is a chip with its word', (tester) async {
+    await tester.pumpWidget(wrapRoutes(_routes, state: session(alerts: const [_alert])));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(StatusChip, 'CRITICAL'), findsOneWidget);
+  });
+
+  testWidgets('acknowledge and resolve dialogs use the shared dialog', (tester) async {
+    await tester.pumpWidget(wrapRoutes(_routes, state: session(alerts: const [_alert])));
+    await tester.pumpAndSettle();
+    for (final action in ['Acknowledge', 'Resolve']) {
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDialog), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('alert buttons fit a narrow screen in Indonesian with large text', (tester) async {
+    phoneScreen(tester);
+    await tester.pumpWidget(
+      wrapRoutes(_routes, state: session(alerts: const [_alert]), locale: const Locale('id'), textScale: 1.6),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -9,7 +9,9 @@ class FakeSession extends SessionController {
 }
 
 class FakeWork extends FieldWorkController {
-  FakeWork(super.ref);
+  FakeWork(super.ref, [FieldWorkState? initial]) {
+    if (initial != null) state = initial;
+  }
 
   @override
   Future<void> sync() async {}
@@ -36,6 +38,7 @@ SessionState session({
   bool noFarm = false,
   int queued = 0,
   bool authRequired = false,
+  List<AlertItem> alerts = const [],
   BootstrapFarm? active,
 }) => SessionState(
   isAuthenticated: true,
@@ -44,4 +47,5 @@ SessionState session({
   farms: noFarm ? const [] : [active ?? farm(name: farmName)],
   queuedCount: queued,
   authRefreshRequired: authRequired,
+  alerts: alerts,
 );

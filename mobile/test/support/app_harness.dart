@@ -15,11 +15,12 @@ Widget wrapRoutes(
   String initial = '/home',
   Locale locale = const Locale('en'),
   double textScale = 1.0,
+  FieldWorkState? work,
 }) => ProviderScope(
   key: UniqueKey(),
   overrides: [
     sessionControllerProvider.overrideWith((ref) => FakeSession(ref, state)),
-    fieldWorkProvider.overrideWith(FakeWork.new),
+    fieldWorkProvider.overrideWith((ref) => FakeWork(ref, work)),
   ],
   child: MaterialApp.router(
     theme: buildAppTheme(),
