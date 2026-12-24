@@ -42,6 +42,10 @@ public final class SensorLimits {
         return Map.entry(key, new Limit(false, warning, critical));
     }
 
+    public static boolean watched(String targetType, String channel) {
+        return LIMITS.containsKey(targetType + "/" + channel);
+    }
+
     public static Level level(String targetType, String channel, double value) {
         Limit l = LIMITS.get(targetType + "/" + channel);
         if (l == null) return Level.NONE;

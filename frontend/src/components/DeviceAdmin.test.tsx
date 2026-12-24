@@ -4,7 +4,7 @@ import { buildForm } from '../lib/forms'
 import { ATTACH_FIELDS, REGISTER_FIELDS, attachFields } from '../lib/deviceAdmin'
 
 vi.mock('../api/client', () => ({ api: {} }))
-const { ApiKeyNotice, targetChoices } = await import('./DeviceAdmin')
+const { ApiKeyNotice, loadRows, targetChoices } = await import('./DeviceAdmin')
 
 describe('device management', () => {
   it('always says whether a new device is simulated', () => {
@@ -25,6 +25,14 @@ describe('device management', () => {
     const zones = [{ id: 'z1', farmId: 'f1', code: 'A', name: 'One' }, { id: 'z2', farmId: 'f2', code: 'B', name: 'Two' }]
     expect(targetChoices('zone', 'f1', { zones: zones as never, lines: [], places: {} })).toEqual([['z1', 'A · One']])
     expect(targetChoices('tank', 'f1', { zones: [], lines: [], places: {} })).toEqual([])
+  })
+  it('loads only the list of the picked target type', async () => {
+    const asked: string[] = []
+    const list = (name: string) => async () => { asked.push(name); return [] }
+    const from = { tanks: list('tanks'), coldRooms: list('coldRooms'), pens: list('pens'), invWarehouses: list('warehouses'), pumps: list('pumps') }
+    await loadRows('tank', 'f1', from)
+    expect(asked).toEqual(['tanks'])
+    expect(loadRows('zone', 'f1', from)).toBeNull()
   })
   it('asks for a meter role only where water is metered', () => {
     const values = { targetType: 'tank', targetId: 't', meterRole: 'line_meter', from: '2026-04-01T08:00' }

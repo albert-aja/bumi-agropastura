@@ -29,11 +29,35 @@ class SensorViewApiTest extends SensorViewApiBase {
         return null;
     }
     @Test
+    void aFreshDoorDoesNotHideASilentThermometer() throws Exception {
+        UUID d = sensor(farm, "COLD_ROOM_SENSOR", "cold_room", place("cold_rooms", farm, "Milk"));
+        reading(farm, d, "door_open", 0, min(5));
+        JsonNode never = byName(cards(), "Milk");
+        assertEquals("none", never.get("level").asText());
+        assertTrue(never.get("missing").asBoolean());
+
+        reading(farm, d, "temp_c", 4, Duration.ofHours(5));
+        JsonNode stale = byName(cards(), "Milk");
+        assertEquals("none", stale.get("level").asText());
+        assertTrue(stale.get("missing").asBoolean());
+
+        reading(farm, d, "door_open", 1, min(1));
+        assertEquals("warning", byName(cards(), "Milk").get("level").asText());
+
+        reading(farm, d, "door_open", 0, min(0));
+        reading(farm, d, "temp_c", 4, min(1));
+        JsonNode fine = byName(cards(), "Milk");
+        assertEquals("ok", fine.get("level").asText());
+        assertFalse(fine.get("missing").asBoolean());
+    }
+
+    @Test
     void newestReadingPerChannel() throws Exception {
         UUID room = place("cold_rooms", farm, "Milk");
         UUID d = sensor(farm, "COLD_ROOM_SENSOR", "cold_room", room);
         reading(farm, d, "temp_c", 9, min(10));
         reading(farm, d, "temp_c", 4, min(5));
+        reading(farm, d, "door_open", 0, min(5));
         JsonNode card = byName(cards(), "Milk");
         assertEquals("cold_room", card.get("targetType").asText());
         assertEquals(room.toString(), card.get("targetId").asText());

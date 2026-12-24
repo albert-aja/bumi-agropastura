@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { ui } from '../theme/colors'
 import type { SensorHistory, SensorPlace } from '../types/api'
+import { unitText } from './SensorsPage'
 import { EmptyState, Notice, SegmentedTabs, SkeletonLoader, SlideOverDrawer } from './ui'
 
 type Range = '24h' | '7d' | '30d'
@@ -18,13 +19,17 @@ export function chartData(h: SensorHistory) {
   }))
 }
 
-export function SensorChart({ history, locale }: { history: SensorHistory; locale: Locale }) {
+/** Periods are cut by the farm's calendar, so they are labelled in its time zone, not the viewer's. */
+export function periodLabel(iso: string, period: 'hour' | 'day', locale: Locale, timeZone?: string) {
+  return new Date(iso).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', period === 'day'
+    ? { day: 'numeric', month: 'short', timeZone } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone })
+}
+
+export function SensorChart({ history, locale, timeZone }: { history: SensorHistory; locale: Locale; timeZone?: string }) {
   const data = chartData(history)
   if (data.every((d) => d.value === null)) return <EmptyState>{t(locale, 'sensors.noRange')}</EmptyState>
-  const tag = locale === 'id' ? 'id-ID' : 'en-GB'
-  const label = (iso: string) => new Date(iso).toLocaleString(tag, history.period === 'day'
-    ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-  const unit = history.kind === 'flag' ? t(locale, 'sensors.minutesOn') : history.unit
+  const label = (iso: string) => periodLabel(iso, history.period, locale, timeZone)
+  const unit = history.kind === 'flag' ? t(locale, 'sensors.minutesOn') : unitText(history.unit, locale)
   return (
     <ResponsiveContainer width="100%" height={180}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
@@ -43,8 +48,8 @@ export function SensorChart({ history, locale }: { history: SensorHistory; local
   )
 }
 
-function ChannelChart({ farmId, place, channel, range, locale }: {
-  farmId: string; place: SensorPlace; channel: string; range: Range; locale: Locale
+function ChannelChart({ farmId, place, channel, range, locale, timeZone }: {
+  farmId: string; place: SensorPlace; channel: string; range: Range; locale: Locale; timeZone?: string
 }) {
   const [history, setHistory] = useState<SensorHistory | null>(null)
   const [failed, setFailed] = useState(false)
@@ -67,14 +72,14 @@ function ChannelChart({ farmId, place, channel, range, locale }: {
           {t(locale, 'sensors.chartFailed')}{' '}
           <button type="button" className="link-btn" onClick={() => setAttempt((n) => n + 1)}>{t(locale, 'sensors.retry')}</button>
         </Notice>
-      ) : history ? <SensorChart history={history} locale={locale} />
+      ) : history ? <SensorChart history={history} locale={locale} timeZone={timeZone} />
         : <SkeletonLoader rows={3} label={t(locale, 'ui.loading')} />}
     </section>
   )
 }
 
-export default function SensorDrawer({ farmId, place, locale, onClose }: {
-  farmId: string; place: SensorPlace; locale: Locale; onClose: () => void
+export default function SensorDrawer({ farmId, place, timeZone, locale, onClose }: {
+  farmId: string; place: SensorPlace; timeZone?: string; locale: Locale; onClose: () => void
 }) {
   const [range, setRange] = useState<Range>('24h')
   return (
@@ -84,7 +89,7 @@ export default function SensorDrawer({ farmId, place, locale, onClose }: {
           tabs={RANGES.map((r) => ({ id: r, label: t(locale, `sensors.range.${r}`) }))} />
       </div>
       {place.readings.map((r) => (
-        <ChannelChart key={r.channel} farmId={farmId} place={place} channel={r.channel} range={range} locale={locale} />
+        <ChannelChart key={r.channel} farmId={farmId} place={place} channel={r.channel} range={range} locale={locale} timeZone={timeZone} />
       ))}
     </SlideOverDrawer>
   )

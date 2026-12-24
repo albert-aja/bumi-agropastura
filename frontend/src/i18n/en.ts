@@ -888,7 +888,7 @@ export const en = {
   'sensors.closed': "Closed",
   'sensors.on': "On",
   'sensors.off': "Off",
-  'sensors.loadFailed': "Could not refresh sensors. Showing the last values.",
+  'sensors.loadFailed': "Could not refresh sensors. Showing values from {time}.",
   'sensors.details': "Details",
   'sensors.channel.co2_ppm': "CO₂",
   'sensors.channel.door_open': "Door",
@@ -943,6 +943,8 @@ export const en = {
   'opt.targetType.herd_pen': "Animal pen",
   'opt.targetType.warehouse': "Warehouse",
   'opt.targetType.pump': "Pump",
+  'sensors.loadNone': "Could not load sensors.",
+  'sensors.unit.eggs': "eggs",
 } as const
 
 export type TranslationKey = keyof typeof en

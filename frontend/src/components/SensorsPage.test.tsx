@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { SensorCards, loadSensors, sortPlaces, type PlaceEntry } from './SensorsPage'
+import { SensorCards, expire, loadSensors, readingText, sortPlaces, type PlaceEntry } from './SensorsPage'
 import type { SensorPlace, SensorReading } from '../types/api'
 
 const now = new Date('2026-12-18T12:00:00Z')
@@ -8,7 +8,7 @@ const reading = (over: Partial<SensorReading>): SensorReading => ({
   channel: 'temp_c', unit: '°C', value: 4, ts: '2026-12-18T11:55:00Z', stale: false, level: 'ok', kind: 'value', ...over,
 })
 const place = (over: Partial<SensorPlace>): SensorPlace => ({
-  targetType: 'cold_room', targetId: 'p1', name: 'Milk', level: 'ok', sensors: 1, readings: [reading({})], ...over,
+  targetType: 'cold_room', targetId: 'p1', name: 'Milk', level: 'ok', sensors: 1, missing: false, readings: [reading({})], ...over,
 })
 const entry = (over: Partial<SensorPlace>): PlaceEntry => ({ farmId: 'f1', place: place(over) })
 const html = (entries: PlaceEntry[], locale: 'en' | 'id' = 'en') =>
@@ -64,6 +64,27 @@ describe('SensorsPage', () => {
     const h = html([entry({})], 'id')
     expect(h).toContain('Ruang pendingin')
     expect(h).toContain('Suhu')
+  })
+
+  it('says there is no recent data when a watched value is silent, even if another is fresh', () => {
+    const h = html([entry({ level: 'none', missing: true, readings: [reading({ channel: 'door_open', unit: 'flag', kind: 'flag', value: 0 })] })])
+    expect(h).toContain('No recent data')
+    expect(h).toContain('badge nodata')
+  })
+
+  it('stops trusting values that could not be refreshed for a while', () => {
+    const loaded = new Date('2026-12-18T11:55:00Z')
+    expect(expire([place({})], loaded, new Date('2026-12-18T11:57:00Z'))[0].level).toBe('ok')
+    const old = expire([place({})], loaded, now)[0]
+    expect(old.level).toBe('none')
+    expect(old.missing).toBe(true)
+    expect(old.readings[0]).toMatchObject({ stale: true, level: 'none' })
+    expect(html([{ farmId: 'f1', place: old }])).toContain('5 min ago')
+  })
+
+  it('words units that are words', () => {
+    expect(readingText(reading({ channel: 'egg_count', unit: 'eggs', kind: 'total', value: 12 }), 'id')).toBe('12 telur hari ini')
+    expect(readingText(reading({ channel: 'wind_dir_deg', unit: 'deg', value: 180 }), 'en')).toBe('180 °')
   })
 
   it('loads every shown farm and keeps the last values of one that fails', async () => {

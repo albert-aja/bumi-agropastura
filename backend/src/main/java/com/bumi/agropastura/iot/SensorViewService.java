@@ -39,14 +39,22 @@ public class SensorViewService {
     private record Name(Key place, String name) {}
 
     /**
-     * Readings of the sensors attached to a place now, taken since they were attached to it: a moved sensor must not
-     * carry its old place's values with it.
+     * One row per channel of each sensor attached to a place now, each joined to its own readings so that the
+     * (device_id, channel, ts) index bounds the work. Readings count only since the sensor was attached there: a moved
+     * sensor must not carry its old place's values with it.
      */
-    private static final String ATTACHED_READINGS = """
-            from telemetry_readings r
-            join device_attachments a on a.device_id = r.device_id and a.farm_id = r.farm_id
-              and a.valid_during @> ?::timestamptz and r.ts >= lower(a.valid_during)
-            where r.farm_id = ? and r.quality = 'measured' and r.ts >= ?::timestamptz and r.ts <= ?::timestamptz
+    private static final String ATTACHED_CHANNELS = """
+            from device_attachments a
+            join devices d on d.id = a.device_id and d.status <> 'retired'
+            join device_type_versions v on v.id = d.device_type_version_id
+            cross join lateral jsonb_array_elements(v.channels) c
+            """;
+
+    private static final String CHANNEL_READINGS = """
+            from telemetry_readings t
+            where t.device_id = a.device_id and t.channel = c ->> 'channel' and t.farm_id = a.farm_id
+              and t.quality = 'measured' and t.ts >= greatest(?::timestamptz, lower(a.valid_during))
+              and t.ts <= ?::timestamptz
             """;
 
     @Transactional(readOnly = true)
@@ -69,7 +77,14 @@ public class SensorViewService {
                     .map(SensorViewService::shown).sorted(Comparator.comparing(SensorReadingDto::channel)).toList();
             Level level = readings.stream().map(r -> Level.valueOf(r.level().toUpperCase(Locale.ROOT)))
                     .max(Comparator.naturalOrder()).orElse(Level.NONE);
-            out.add(new SensorPlaceDto(k.type(), k.id(), n.name(), level.wire(), counts.getOrDefault(k, 0), readings));
+            boolean missing = sensors.values().stream().filter(s -> s.place().equals(k))
+                    .flatMap(s -> s.channels().keySet().stream())
+                    .filter(channel -> SensorLimits.watched(k.type(), channel))
+                    .anyMatch(channel -> readings.stream().noneMatch(r -> r.channel().equals(channel) && !r.stale()));
+            // "OK" is a claim about everything watched here; a warning stands on its own
+            if (missing && level == Level.OK) level = Level.NONE;
+            out.add(new SensorPlaceDto(k.type(), k.id(), n.name(), level.wire(), counts.getOrDefault(k, 0), missing,
+                    readings));
         }
         return out;
     }
@@ -172,8 +187,9 @@ public class SensorViewService {
 
     private void latest(UUID farmId, Instant now, Map<UUID, Sensor> sensors,
                         Map<Key, Map<String, List<SensorReadingDto>>> found) {
-        jdbc.query("select distinct on (r.device_id, r.channel) r.device_id, r.channel, r.value, r.ts "
-                + ATTACHED_READINGS + "order by r.device_id, r.channel, r.ts desc, r.seq desc", rs -> {
+        jdbc.query("select a.device_id, c ->> 'channel', r.value, r.ts " + ATTACHED_CHANNELS
+                + "cross join lateral (select t.value, t.ts " + CHANNEL_READINGS + "order by t.ts desc, t.seq desc limit 1) r "
+                + "where a.farm_id = ? and a.valid_during @> ?::timestamptz", rs -> {
             Sensor s = sensors.get(rs.getObject(1, UUID.class));
             String name = rs.getString(2);
             if (s == null || BATTERY.equals(name)) return;
@@ -184,7 +200,7 @@ public class SensorViewService {
             boolean stale = stale(ts, now, s);
             Level level = stale ? Level.NONE : SensorLimits.level(s.place().type(), name, value.doubleValue());
             add(found, s.place(), new SensorReadingDto(name, c.unit(), value, ts, stale, level.wire(), c.kind()));
-        }, now.toString(), farmId, now.minus(WINDOW).toString(), now.toString());
+        }, now.minus(WINDOW).toString(), now.toString(), farmId, now.toString());
     }
 
     /** One 5-minute slice of rain or eggs means nothing, so summed channels show the farm's day so far. */
@@ -193,8 +209,10 @@ public class SensorViewService {
         ZoneId zone = zone(farmId);
         Instant midnight = LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant();
         Map<Key, Map<String, SensorReadingDto>> sums = new HashMap<>();
-        jdbc.query("select r.device_id, r.channel, sum(r.value), max(r.ts) " + ATTACHED_READINGS
-                + "group by r.device_id, r.channel", rs -> {
+        jdbc.query("select a.device_id, c ->> 'channel', r.total, r.newest " + ATTACHED_CHANNELS
+                + "cross join lateral (select sum(t.value) as total, max(t.ts) as newest " + CHANNEL_READINGS + ") r "
+                + "where a.farm_id = ? and a.valid_during @> ?::timestamptz and c -> 'agg' @> '[\"sum\"]'::jsonb "
+                + "and r.total is not null", rs -> {
             Sensor s = sensors.get(rs.getObject(1, UUID.class));
             String name = rs.getString(2);
             if (s == null) return;
@@ -208,7 +226,7 @@ public class SensorViewService {
                 return new SensorReadingDto(name, a.unit(), a.value().add(b.value()), newest,
                         a.stale() && b.stale(), a.level(), a.kind());
             });
-        }, now.toString(), farmId, midnight.toString(), now.toString());
+        }, midnight.toString(), now.toString(), farmId, now.toString());
         sums.forEach((place, byChannel) -> byChannel.values().forEach(r -> add(found, place, r)));
     }
 

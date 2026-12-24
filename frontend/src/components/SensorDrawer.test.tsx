@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server'
 import type { Farm, SensorHistory, SensorPlace, SensorPoint } from '../types/api'
 
 vi.mock('../api/client', () => ({ api: {} }))
-const { default: SensorDrawer, SensorChart, chartData } = await import('./SensorDrawer')
+const { default: SensorDrawer, SensorChart, chartData, periodLabel } = await import('./SensorDrawer')
 const { AddPlaceButtons, canManage, placeFields } = await import('./PlaceForm')
 const { buildForm } = await import('../lib/forms')
 
@@ -12,7 +12,7 @@ const history = (over: Partial<SensorHistory>): SensorHistory => ({
   channel: 'temp_c', unit: '°C', kind: 'value', period: 'hour', points: [gap], ...over,
 })
 const place: SensorPlace = {
-  targetType: 'cold_room', targetId: 'p1', name: 'Milk', level: 'ok', sensors: 1,
+  targetType: 'cold_room', targetId: 'p1', name: 'Milk', level: 'ok', sensors: 1, missing: false,
   readings: [{ channel: 'temp_c', unit: '°C', value: 4, ts: '2026-12-18T11:00:00Z', stale: false, level: 'ok', kind: 'value' }],
 }
 const farm = (role: Farm['role']) => ({ id: 'f1', name: 'F', role }) as Farm
@@ -26,6 +26,11 @@ describe('sensor history', () => {
   it('charts totals and flag minutes from their own fields', () => {
     expect(chartData(history({ kind: 'total', points: [{ ...gap, total: 6 }] }))[0].value).toBe(6)
     expect(chartData(history({ kind: 'flag', points: [{ ...gap, minutesOn: 12 }] }))[0].value).toBe(12)
+  })
+  it('labels a day by the farm calendar, not the viewer\'s', () => {
+    // midnight of 18 December in Makassar is still 17 December to the west of it
+    expect(periodLabel('2026-12-17T16:00:00Z', 'day', 'en', 'Asia/Makassar')).toBe('18 Dec')
+    expect(periodLabel('2026-12-17T16:00:00Z', 'day', 'en', 'Asia/Jakarta')).toBe('17 Dec')
   })
   it('says so when the range has no data', () => {
     expect(html(<SensorChart history={history({})} locale="en" />)).toContain('No data for this period')

@@ -9,9 +9,11 @@ import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader 
 export interface PlaceEntry { farmId: string; farmName?: string; place: SensorPlace }
 
 const REFRESH_MS = 60_000
+/** Values that could not be refreshed for this long are no longer presented as current. */
+const TRUST_MS = 3 * 60_000
 const GROUPS = ['tank', 'cold_room', 'herd_pen', 'warehouse', 'pump', 'zone', 'irrigation_line']
 const RANK = { critical: 0, warning: 1, ok: 2, none: 3 }
-const TONE = { ok: 'OK', warning: 'WARNING', critical: 'CRITICAL', none: 'incomplete' }
+const TONE = { ok: 'OK', warning: 'WARNING', critical: 'CRITICAL', none: 'nodata' }
 
 export function sortPlaces(entries: PlaceEntry[]): PlaceEntry[] {
   return [...entries].sort((a, b) => GROUPS.indexOf(a.place.targetType) - GROUPS.indexOf(b.place.targetType)
@@ -20,18 +22,29 @@ export function sortPlaces(entries: PlaceEntry[]): PlaceEntry[] {
 
 /** A farm that fails keeps what it showed before: a blank page would hide the last known trouble. */
 export async function loadSensors(farmIds: string[], fetch: (farmId: string) => Promise<SensorPlace[]>,
-  previous: Record<string, SensorPlace[]>): Promise<{ byFarm: Record<string, SensorPlace[]>; failed: boolean }> {
+  previous: Record<string, SensorPlace[]>, previousAt: Record<string, Date> = {}) {
   const byFarm: Record<string, SensorPlace[]> = {}
+  const loadedAt: Record<string, Date> = {}
   let failed = false
   await Promise.all(farmIds.map(async (id) => {
     try {
       byFarm[id] = await fetch(id)
+      loadedAt[id] = new Date()
     } catch {
       failed = true
-      if (previous[id]) byFarm[id] = previous[id]
+      if (previous[id]) { byFarm[id] = previous[id]; loadedAt[id] = previousAt[id] }
     }
   }))
-  return { byFarm, failed }
+  return { byFarm, loadedAt, failed }
+}
+
+/** The server judged these values when they were fetched; long after that, "OK" would be a guess. */
+export function expire(places: SensorPlace[], loadedAt: Date, now: Date): SensorPlace[] {
+  if (now.getTime() - loadedAt.getTime() <= TRUST_MS) return places
+  return places.map((p) => ({
+    ...p, level: 'none', missing: true,
+    readings: p.readings.map((r) => ({ ...r, stale: true, level: 'none' })),
+  }))
 }
 
 function age(ts: string, now: Date, locale: Locale): string {
@@ -41,12 +54,15 @@ function age(ts: string, now: Date, locale: Locale): string {
   return t(locale, 'devices.daysAgo', { n: Math.floor(minutes / 1440) })
 }
 
+export const unitText = (unit: string, locale: Locale) =>
+  unit === 'eggs' ? t(locale, 'sensors.unit.eggs') : unit === 'deg' ? '°' : unit
+
 export function readingText(r: SensorReading, locale: Locale): string {
   if (r.kind === 'flag') {
     const [on, off] = r.channel === 'door_open' ? ['sensors.open', 'sensors.closed'] : ['sensors.on', 'sensors.off']
     return t(locale, r.value >= 0.5 ? on : off)
   }
-  const value = `${Math.round(r.value * 100) / 100} ${r.unit}`
+  const value = `${Math.round(r.value * 100) / 100} ${unitText(r.unit, locale)}`
   return r.kind === 'total' ? `${value} ${t(locale, 'sensors.today')}` : value
 }
 
@@ -54,7 +70,7 @@ export function readingText(r: SensorReading, locale: Locale): string {
 function status(p: SensorPlace): { tone: string; key: string } | null {
   if (p.level !== 'none') return { tone: TONE[p.level], key: `sensors.level.${p.level}` }
   if (p.sensors === 0) return { tone: TONE.none, key: 'sensors.noSensor' }
-  if (p.readings.every((r) => r.stale)) return { tone: TONE.none, key: 'sensors.noData' }
+  if (p.missing || p.readings.every((r) => r.stale)) return { tone: TONE.none, key: 'sensors.noData' }
   return null
 }
 
@@ -121,6 +137,7 @@ export default function SensorsPage({ farms, locale }: { farms: Farm[]; locale: 
   const [byFarm, setByFarm] = useState<Record<string, SensorPlace[]> | null>(null)
   const [failed, setFailed] = useState(false)
   const last = useRef<Record<string, SensorPlace[]>>({})
+  const lastAt = useRef<Record<string, Date>>({})
   const [open, setOpen] = useState<PlaceEntry | null>(null)
   const [form, setForm] = useState<{ kind: PlaceKind; farmId?: string; placeId?: string } | null>(null)
   const [reload, setReload] = useState(0)
@@ -129,9 +146,10 @@ export default function SensorsPage({ farms, locale }: { farms: Farm[]; locale: 
   useEffect(() => {
     let live = true
     const load = async () => {
-      const result = await loadSensors(ids.split(',').filter(Boolean), api.sensors, last.current)
+      const result = await loadSensors(ids.split(',').filter(Boolean), api.sensors, last.current, lastAt.current)
       if (!live) return
       last.current = result.byFarm
+      lastAt.current = result.loadedAt
       setByFarm(result.byFarm)
       setFailed(result.failed)
     }
@@ -140,16 +158,24 @@ export default function SensorsPage({ farms, locale }: { farms: Farm[]; locale: 
     return () => { live = false; clearInterval(timer) }
   }, [ids, reload])
 
-  const entries = farms.flatMap((f) => (byFarm?.[f.id] ?? []).map((place) => (
+  const now = new Date()
+  const entries = farms.flatMap((f) => expire(byFarm?.[f.id] ?? [], lastAt.current[f.id] ?? now, now).map((place) => (
     { farmId: f.id, farmName: farms.length > 1 ? f.name : undefined, place })))
+  const oldest = Object.values(lastAt.current).sort((a, b) => a.getTime() - b.getTime())[0]
 
   return (
     <section className="page">
       <AddPlaceButtons farms={farms} locale={locale} onAdd={(kind) => setForm({ kind })} />
-      {failed && <Notice tone="error">{t(locale, 'sensors.loadFailed')}</Notice>}
+      {failed && (
+        <Notice tone="error">
+          {oldest ? t(locale, 'sensors.loadFailed', { time: oldest.toLocaleTimeString(locale === 'id' ? 'id-ID' : 'en-GB') })
+            : t(locale, 'sensors.loadNone')}{' '}
+          <button type="button" className="link-btn" onClick={() => setReload((n) => n + 1)}>{t(locale, 'sensors.retry')}</button>
+        </Notice>
+      )}
       {byFarm === null ? <SkeletonLoader rows={5} label={t(locale, 'ui.loading')} />
         : (failed && entries.length === 0) ? null
-        : <SensorCards entries={entries} locale={locale} now={new Date()} onOpen={setOpen} actions={(entry) => {
+        : <SensorCards entries={entries} locale={locale} now={now} onOpen={setOpen} actions={(entry) => {
           const kind = entry.place.targetType
           if (kind !== 'tank' && kind !== 'cold_room') return null
           const farm = farms.find((f) => f.id === entry.farmId)
@@ -157,7 +183,7 @@ export default function SensorsPage({ farms, locale }: { farms: Farm[]; locale: 
             <Button onClick={() => setForm({ kind, farmId: entry.farmId, placeId: entry.place.targetId })}>{t(locale, 'sensors.edit')}</Button>
           )
         }} />}
-      {open && <SensorDrawer farmId={open.farmId} place={open.place} locale={locale} onClose={() => setOpen(null)} />}
+      {open && <SensorDrawer farmId={open.farmId} place={open.place} timeZone={farms.find((f) => f.id === open.farmId)?.timezone} locale={locale} onClose={() => setOpen(null)} />}
       {form && <PlaceForm farms={farms} {...form} locale={locale} onClose={() => setForm(null)}
         onSaved={() => { setForm(null); setReload((n) => n + 1) }} />}
     </section>

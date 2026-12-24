@@ -12,9 +12,12 @@ public final class SensorDtos {
     public record SensorReadingDto(String channel, String unit, BigDecimal value, OffsetDateTime ts, boolean stale,
                                    String level, String kind) {}
 
-    /** {@code sensors} counts attached sensors, so "no sensor" and "nothing heard" can be told apart. */
+    /**
+     * {@code sensors} counts attached sensors, so "no sensor" and "nothing heard" can be told apart. {@code missing}
+     * means a value with a warning limit that an attached sensor should send is not fresh.
+     */
     public record SensorPlaceDto(String targetType, UUID targetId, String name, String level, int sensors,
-                                 List<SensorReadingDto> readings) {}
+                                 boolean missing, List<SensorReadingDto> readings) {}
 
     /** One period of a chart. A gap has every value null: it is never zero. */
     public record SensorPointDto(OffsetDateTime start, BigDecimal mean, BigDecimal min, BigDecimal max,

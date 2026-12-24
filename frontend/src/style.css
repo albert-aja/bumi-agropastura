@@ -28,6 +28,7 @@ header .brand img { width: 32px; height: 32px; background: var(--c-card); border
 .CRITICAL, .failed, .OPEN.sev { background: var(--c-badDot); }
 .OPEN { background: var(--c-info); }
 .flag { background: var(--c-info); }
+.badge.nodata { background: var(--c-muted); }
 .error { color: var(--c-bad); background: var(--c-badSoft); padding: 8px 12px; border-radius: 4px; margin: 8px 0; }
 .muted { color: var(--c-muted); font-size: 13px; }
 .warn { background: var(--c-warnSoft); padding: 8px 12px; border-radius: 4px; margin: 8px 0; }

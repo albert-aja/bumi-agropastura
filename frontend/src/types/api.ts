@@ -195,6 +195,8 @@ export interface SensorPlace {
   name: string
   level: 'ok' | 'warning' | 'critical' | 'none'
   sensors: number
+  /** a value with a warning limit that an attached sensor should send is not fresh */
+  missing: boolean
   readings: SensorReading[]
 }
 

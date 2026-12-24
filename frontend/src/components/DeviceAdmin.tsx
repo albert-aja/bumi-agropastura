@@ -29,6 +29,15 @@ type Action = 'register' | 'attach' | 'key'
 
 type Row = { id: string; code: string; name: string }
 
+/** Only the picked type's list is fetched: a farm without a module is refused its lists, which is no error here. */
+export function loadRows(type: string, farmId: string, from: {
+  tanks: (f: string) => Promise<Row[]>; coldRooms: (f: string) => Promise<Row[]>; pens: (f: string) => Promise<Row[]>
+  invWarehouses: (f: string) => Promise<Row[]>; pumps: (f: string) => Promise<Row[]>
+}): Promise<Row[]> | null {
+  const list = { tank: from.tanks, cold_room: from.coldRooms, herd_pen: from.pens, warehouse: from.invWarehouses, pump: from.pumps }[type]
+  return list ? list(farmId) : null
+}
+
 /** The rows a sensor can be attached to, for one target type on one farm. */
 export function targetChoices(type: string, farmId: string, from: {
   zones: ZoneSummary[]; lines: IrrigationLine[]; places: Record<string, Row[]>
@@ -63,14 +72,13 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
     // picking the open action again closes it
     setAction(next === action ? null : next)
     setErr(''); setTargetType('')
-    if (next !== 'attach') return
-    api.irrigationLines(farmId).then(setLines).catch(fail)
-    const load = (type: string, rows: Promise<Row[]>) => rows.then((r) => setPlaces((p) => ({ ...p, [type]: r }))).catch(fail)
-    void load('tank', api.tanks(farmId))
-    void load('cold_room', api.coldRooms(farmId))
-    void load('herd_pen', api.pens(farmId))
-    void load('warehouse', api.invWarehouses(farmId))
-    void load('pump', api.pumps(farmId))
+  }
+
+  const pickType = (type: string) => {
+    if (type === targetType) return
+    setTargetType(type); setErr('')
+    if (type === 'irrigation_line') api.irrigationLines(farmId).then(setLines).catch(fail)
+    loadRows(type, farmId, api)?.then((rows) => setPlaces((p) => ({ ...p, [type]: rows }))).catch(fail)
   }
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -127,7 +135,7 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
           locale={locale}
           choices={{ targetId: targets }}
           ready={(b) => targets.some(([id]) => id === b.targetId)}
-          onValues={(v) => setTargetType(v.targetType ?? '')}
+          onValues={(v) => pickType(v.targetType ?? '')}
           submitLabel={t(locale, device.attachment ? 'devAdmin.move' : 'devAdmin.action.attach')}
           onSubmit={async (body) => {
             await api.attachDevice(farmId, device.id, body)
