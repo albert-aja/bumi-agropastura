@@ -18,6 +18,7 @@ class SalinityRunTest extends FieldModulesTestBase {
 
     @Autowired SalinityService salinity;
     @Autowired SoilTestService soilTests;
+    @Autowired com.bumi.agropastura.platform.jobs.CascadeService cascade;
 
     private void soil(LocalDate d, String ecE) {
         soilTests.add(zones.selectById(CORN02), new SoilTestRequest(CORN02, d, bd(ecE), "manual", "measured", null), null);
@@ -91,6 +92,26 @@ class SalinityRunTest extends FieldModulesTestBase {
         assertEquals("completed", o.status());
         assertFalse(result(o.runId()).getOutputs().containsKey("soilEcExcessDsM"));
         assertTrue(live(CODE));
+    }
+
+    @Test
+    void windowExceeded_ofSalinityAndWater_areTwoAlerts() {
+        cascade.reportWindowExceeded(CORN02, "water_balance", D1, D2, 60);
+        cascade.reportWindowExceeded(FARM, CORN02, CORN02, "flora.salinity", D1, D3, 60);
+        cascade.reportWindowExceeded(CORN02, "water_balance", D1, D2, 60);
+        assertEquals(java.util.Set.of("water_balance", "flora.salinity"), java.util.Set.copyOf(
+                alertsOf("RECALC_WINDOW_EXCEEDED").stream().map(a -> a.getDetails().get("moduleKey")).toList()));
+        assertEquals(CORN02 + ":RECALC_WINDOW_EXCEEDED", alertsOf("RECALC_WINDOW_EXCEEDED").stream()
+                .filter(a -> "water_balance".equals(a.getDetails().get("moduleKey"))).findFirst().orElseThrow().getDedupKey());
+    }
+
+    @Test
+    void futureSampleDate_isRefused_andQualityIsThatOfTheTest() {
+        assertThrows(IllegalArgumentException.class, () -> soil(D3.plusDays(1), "1.0"));
+        water(D1, "1.2");
+        assertNull(result(run(D1).runId()).getCompleteness().get("resultQuality"), "the quality of a water test is not stored");
+        soilTests.add(zones.selectById(CORN02), new SoilTestRequest(CORN02, D1, bd("1"), "manual", "imported", null), null);
+        assertEquals("imported", result(run(D1).runId()).getCompleteness().get("resultQuality"));
     }
 
     @Test

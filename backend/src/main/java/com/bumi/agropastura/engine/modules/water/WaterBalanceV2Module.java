@@ -615,16 +615,18 @@ public class WaterBalanceV2Module implements CalculationModule {
             c.skipV2("hydraulic_check", "no logged irrigation minutes to compare the zone meter with");
         } else {
             double byLine = in.lineCoveredVolumeL() == null ? 0 : in.lineCoveredVolumeL();
-            double metered = Math.max(0, in.meteredVolumeL() - byLine), q = metered / in.expectedVolumeL();
+            // the whole day is compared: a small rest would only show the tolerance of the two meters
+            double metered = in.meteredVolumeL(), expected = byLine + in.expectedVolumeL(), q = metered / expected;
             c.put("q", q);
             List<String> raised = new ArrayList<>();
             if (q < in.qLow() || q > in.qHigh()) {
                 raise(c, raised, SUSPECT_CLOG_OR_LEAK, AlertDraft.WARNING, "Zone meter shows " + r(q * 100)
                                 + "% of the expected volume: suspect a " + (q < in.qLow() ? "clog" : "leak") + ".",
-                        Map.of("meteredL", r(metered), "expectedL", r(in.expectedVolumeL()), "qRatio", r(q)));
+                        Map.of("meteredL", r(metered), "expectedL", r(expected), "qRatio", r(q)));
             }
-            c.step("hydraulic_check", "Q_ratio = max(0, metered - judged_by_line) / (line_flow * share * minutes)",
-                    inputs("metered", tv(r(in.meteredVolumeL()), "L"), "judged_by_line", tv(r(byLine), "L"), "expected", tv(r(in.expectedVolumeL()), "L"),
+            c.step("hydraulic_check", "Q_ratio = metered / (judged_by_line + line_flow * share * minutes)",
+                    inputs("metered", tv(r(metered), "L"), "judged_by_line", tv(r(byLine), "L"),
+                    "expected_rest", tv(r(in.expectedVolumeL()), "L"),
                     "q_low", tv(in.qLow(), "-"), "q_high", tv(in.qHigh(), "-")), raised, r(q), "-");
         }
     }

@@ -33,6 +33,15 @@ public class ModuleRecalcService {
     }
 
     public void enqueueFrom(String module, String subjectType, UUID farmId, UUID subjectId, LocalDate from) {
+        enqueue(module, subjectType, farmId, subjectId, from, true);
+    }
+
+    /** For planned days: those beyond the window are left to the daily run, so there is nothing to report. */
+    public void enqueuePlannedFrom(String module, String subjectType, UUID farmId, UUID subjectId, LocalDate from) {
+        enqueue(module, subjectType, farmId, subjectId, from, false);
+    }
+
+    private void enqueue(String module, String subjectType, UUID farmId, UUID subjectId, LocalDate from, boolean report) {
         // a running job counts too: it may already have read the old input
         List<LocalDate> days = jdbc.queryForList("""
                 select calc_date from calculation_runs
@@ -46,7 +55,7 @@ public class ModuleRecalcService {
         LocalDate origin = days.get(0), lastInWindow = origin.plusDays(maxDays);
         for (LocalDate d : days) {
             if (d.isAfter(lastInWindow)) {
-                cascade.reportWindowExceeded(farmId, "zone".equals(subjectType) ? subjectId : null, subjectId, module,
+                if (report) cascade.reportWindowExceeded(farmId, "zone".equals(subjectType) ? subjectId : null, subjectId, module,
                         origin, d, maxDays);
                 break;
             }

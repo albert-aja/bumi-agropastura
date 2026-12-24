@@ -32,8 +32,12 @@ import java.util.stream.Collectors;
  * water_balance@2, which checks its zone meter only for what is not covered here, so exactly one of them judges an
  * irrigation. It depends on stored inputs only, never on whether the other module has run.
  *
- * <p>Windows come from the logged events. Overlapping or adjacent events form one window, cut at local midnight. Events
- * without a start time are compared over the whole day, which needs a single zone on the line that day.
+ * <p>Windows come from the logged events, cut at local midnight: one per span with a constant set of running zones, so a
+ * fault in one zone's branch is not averaged away. A span too short to judge joins the next one. Events without a start
+ * time are compared over the whole day, which needs a single zone on the line that day and a meter without gaps.
+ *
+ * <p>A window is judged by the line when its flow is usable and either the pressure is known or the flow is already out of
+ * range. A normal flow without pressure leaves the zone meter its check (spec 5.1 step 13).
  *
  * <p>Raw readings are read, not hourly features: an irrigation rarely fills whole hours, and an hourly mean mixes
  * running and idle minutes.
@@ -45,10 +49,11 @@ class LineDayResolver {
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
 
     /**
-     * @param covered litres delivered to the event's zone, for each event in a window that can be judged
+     * @param covered litres delivered to the event's zone in the windows the line judges, per event
+     * @param open    minutes of the event in windows the line does not judge, per event; absent when there are none
      * @param attributes the line attribute version in force, or null
      */
-    record LineDay(LineInput input, Map<UUID, Double> covered, List<IrrigationEvent> events,
+    record LineDay(LineInput input, Map<UUID, Double> covered, Map<UUID, Double> open, List<IrrigationEvent> events,
                    IrrigationLineAttributeVersion attributes) {
         /** Nothing ran and the meter saw no flow. */
         boolean idle() {
@@ -62,10 +67,37 @@ class LineDayResolver {
 
     private record Run(IrrigationEvent event, Instant start, Instant end) {}
 
-    private record Segment(double minutes, List<Run> running) {}
+    private record Segment(Instant start, Instant end, List<Run> running) {
+        double minutes() {
+            return LineDayResolver.minutes(start, end);
+        }
+
+        Set<UUID> zones() {
+            return running.stream().map(r -> r.event().getZoneId()).collect(Collectors.toSet());
+        }
+    }
+
+    /** Splits each window between what the line judges (litres per event) and what stays open (minutes per event). */
+    private record Judge(double lineFlowLMin, Double nominalPressureKpa, LineConfig cfg, Map<UUID, Double> covered,
+                         Map<UUID, Double> open) {
+        void add(Window w, Map<UUID, Double> weightOf, Map<UUID, Double> minutesOf) {
+            boolean judged = w.usable() && (w.pressureKpa() != null && nominalPressureKpa != null || LineModule.fault(
+                    new LineInput(lineFlowLMin, nominalPressureKpa, List.of(w), false, cfg)) != null);
+            if (judged) weightOf.forEach((event, x) -> covered.merge(event, w.actualL() * x / w.weightedMin(), Double::sum));
+            else minutesOf.forEach((event, m) -> open.merge(event, m, Double::sum));
+        }
+    }
 
     /** One device's measured samples of a channel. */
     private record Series(int intervalS, NavigableMap<Instant, Double> samples) {
+        double minutes() {
+            return samples.size() * intervalS / 60.0;
+        }
+
+        double litres() {
+            return samples.values().stream().mapToDouble(Double::doubleValue).sum() * intervalS / 60.0;
+        }
+
         /** Mean over [from, to), or null when it covers less than the required share. */
         Double mean(Instant from, Instant to, double minCompleteness) {
             Collection<Double> v = samples.subMap(from, true, to, false).values();
@@ -99,8 +131,7 @@ class LineDayResolver {
                 if (date.equals(e.getEventDate())) untimed.add(e);
                 continue;
             }
-            Instant s = e.getStartedAt().toInstant();
-            Instant end = s.plusSeconds(Math.round(e.getDurationMin().doubleValue() * 60));
+            Instant s = e.getStartedAt().toInstant(), end = end(e);
             Instant cs = s.isBefore(from) ? from : s, ce = end.isAfter(to) ? to : end;
             if (cs.isBefore(ce)) timed.add(new Run(e, cs, ce));
         }
@@ -110,20 +141,22 @@ class LineDayResolver {
 
         List<Series> flow = series(line, "flow_l_min", from, to), pressure = series(line, "pressure_kpa", from, to);
         List<Window> windows = new ArrayList<>();
-        Map<UUID, Double> covered = new LinkedHashMap<>();
+        Map<UUID, Double> covered = new LinkedHashMap<>(), open = new LinkedHashMap<>();
+        IrrigationLineAttributeVersion la = attributes.resolve(line.getId(), date).orElse(null);
+        Double nominal = la == null || la.getNominalPressureKpa() == null ? null : la.getNominalPressureKpa().doubleValue();
+        Judge judge = new Judge(line.getFlowRateLMin().doubleValue(), nominal, cfg, covered, open);
         if (untimed.isEmpty()) {
             Map<UUID, Double> shares = zoneLines.selectList(new LambdaQueryWrapper<ZoneIrrigationLine>()
                     .eq(ZoneIrrigationLine::getIrrigationLineId, line.getId())).stream()
                     .collect(Collectors.toMap(ZoneIrrigationLine::getZoneId, z -> z.getAllocationFraction().doubleValue()));
-            for (List<Run> block : blocks(timed)) windows.add(timedWindow(block, shares, flow, pressure, cfg, tz, now, covered));
+            for (List<Run> block : blocks(timed)) for (List<Segment> span : spans(segments(block), cfg.minWindowMin()))
+                windows.add(timedWindow(span, shares, flow, pressure, cfg, tz, now, judge));
         } else {
-            windows.add(dayWindow(line, untimed, timed, from, to, now, flow, pressure, cfg, covered));
+            windows.add(dayWindow(line, untimed, timed, from, to, now, flow, pressure, cfg, judge));
         }
         boolean unlogged = windows.isEmpty() && flow.stream().flatMap(s -> s.samples().values().stream())
                 .anyMatch(v -> v > cfg.runningFlowFraction() * line.getFlowRateLMin().doubleValue());
-        IrrigationLineAttributeVersion la = attributes.resolve(line.getId(), date).orElse(null);
-        Double nominal = la == null || la.getNominalPressureKpa() == null ? null : la.getNominalPressureKpa().doubleValue();
-        return new LineDay(new LineInput(line.getFlowRateLMin().doubleValue(), nominal, windows, unlogged, cfg), covered,
+        return new LineDay(new LineInput(line.getFlowRateLMin().doubleValue(), nominal, windows, unlogged, cfg), covered, open,
                 used, la);
     }
 
@@ -144,17 +177,38 @@ class LineDayResolver {
         return out;
     }
 
-    private static Window timedWindow(List<Run> block, Map<UUID, Double> shares, List<Series> flow, List<Series> pressure,
-                                      LineConfig cfg, ZoneId tz, Instant now, Map<UUID, Double> covered) {
-        Instant start = block.get(0).start(), end = block.stream().map(Run::end).max(Comparator.naturalOrder()).orElseThrow();
+    /** Joins neighbours with the same zones, and a span too short to judge with the next one (the last with the one before). */
+    private static List<List<Segment>> spans(List<Segment> segments, double minMinutes) {
+        List<List<Segment>> out = new ArrayList<>();
+        for (Segment s : segments) {
+            List<Segment> last = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (last == null || length(last) >= minMinutes && !last.get(last.size() - 1).zones().equals(s.zones()))
+                out.add(last = new ArrayList<>());
+            last.add(s);
+        }
+        if (out.size() > 1 && length(out.get(out.size() - 1)) < minMinutes) {
+            List<Segment> tail = out.remove(out.size() - 1);
+            out.get(out.size() - 1).addAll(tail);
+        }
+        return out;
+    }
+
+    private static double length(List<Segment> span) {
+        return minutes(span.get(0).start(), span.get(span.size() - 1).end());
+    }
+
+    private static Window timedWindow(List<Segment> span, Map<UUID, Double> shares, List<Series> flow, List<Series> pressure,
+                                      LineConfig cfg, ZoneId tz, Instant now, Judge judge) {
+        Instant start = span.get(0).start(), end = span.get(span.size() - 1).end();
         String label = HM.format(start.atZone(tz)) + "-" + HM.format(end.atZone(tz));
         double minutes = minutes(start, end), weighted = 0;
-        Map<UUID, Double> weightOf = new LinkedHashMap<>();
+        Map<UUID, Double> weightOf = new LinkedHashMap<>(), minutesOf = new LinkedHashMap<>();
         String problem = null;
-        for (Segment s : segments(block)) {
+        for (Segment s : span) {
             Map<UUID, List<Run>> byZone = s.running().stream()
                     .collect(Collectors.groupingBy(r -> r.event().getZoneId(), LinkedHashMap::new, Collectors.toList()));
             for (Map.Entry<UUID, List<Run>> z : byZone.entrySet()) {
+                for (Run r : z.getValue()) minutesOf.merge(r.event().getId(), s.minutes(), Double::sum);
                 // the whole line flow goes to a zone that runs alone, else each zone gets its share
                 Double share = byZone.size() == 1 ? (Double) 1.0 : shares.get(z.getKey());
                 if (share == null) {
@@ -170,17 +224,18 @@ class LineDayResolver {
         Double mean = problem == null ? mean(flow, start, end, cfg) : null;
         if (problem == null && mean == null) problem = noFlow(cfg);
         Double p = problem == null ? mean(pressure, start, end, cfg) : null;
-        if (problem == null) {
-            double litres = mean * minutes, all = weighted;
-            weightOf.forEach((event, w) -> covered.put(event, litres * w / all));
-        }
-        return new Window(label, minutes, weighted, mean, minutes, p, problem);
+        Window w = new Window(label, minutes, weighted, mean, minutes, p, problem);
+        judge.add(w, weightOf, minutesOf);
+        return w;
     }
 
-    /** At least one event has no start time: compare the whole day, which needs one zone only. */
+    /**
+     * At least one event has no start time: compare the whole day, which needs one zone only. The irrigation may have run
+     * in any gap of the meter, so gaps are neither read as no flow nor filled: they must be small against the irrigation.
+     */
     private static Window dayWindow(IrrigationLine line, List<IrrigationEvent> untimed, List<Run> timed, Instant from,
                                     Instant to, Instant now, List<Series> flow, List<Series> pressure, LineConfig cfg,
-                                    Map<UUID, Double> covered) {
+                                    Judge judge) {
         Map<UUID, Double> minutesOf = new LinkedHashMap<>();
         Set<UUID> zones = new HashSet<>();
         for (Run r : timed) {
@@ -196,14 +251,27 @@ class LineDayResolver {
         String problem = zones.size() > 1 ? "several zones used the line and a start time is missing"
                 : to.isAfter(now) ? "no start time, and the day has not finished yet"
                 : minutes < cfg.minWindowMin() ? "shorter than " + cfg.minWindowMin() + " minutes" : null;
-        Double mean = problem == null ? mean(flow, from, to, cfg) : null;
-        if (problem == null && mean == null) problem = noFlow(cfg);
+        OptionalDouble litres = flow.stream().filter(s -> metered - s.minutes() <= cfg.maxGapShare() * minutes)
+                .mapToDouble(Series::litres).average();
+        if (problem == null && litres.isEmpty())
+            problem = "no start time, and the line meter has gaps in which the irrigation may have run";
         Double p = problem == null ? runningPressure(line, flow, pressure, cfg) : null;
-        if (problem == null) {
-            double litres = mean * metered;
-            minutesOf.forEach((event, m) -> covered.put(event, litres * m / minutes));
-        }
-        return new Window("day", minutes, minutes, mean, metered, p, problem);
+        Window w = new Window("day", minutes, minutes, problem == null ? (Double) (litres.getAsDouble() / metered) : null,
+                metered, p, problem);
+        judge.add(w, minutesOf, minutesOf);
+        return w;
+    }
+
+    static Instant end(IrrigationEvent timed) {
+        return timed.getStartedAt().toInstant().plusSeconds(Math.round(timed.getDurationMin().doubleValue() * 60));
+    }
+
+    /** Minutes the event ran within [from, to), the farm-local day {@code date}. Without a start time: all on its own date. */
+    static double minutesOn(IrrigationEvent e, LocalDate date, Instant from, Instant to) {
+        if (e.getStartedAt() == null) return date.equals(e.getEventDate()) ? e.getDurationMin().doubleValue() : 0;
+        Instant s = e.getStartedAt().toInstant(), end = end(e);
+        Instant cs = s.isBefore(from) ? from : s, ce = end.isAfter(to) ? to : end;
+        return cs.isBefore(ce) ? minutes(cs, ce) : 0;
     }
 
     /** Spans with a constant set of running events. */
@@ -216,7 +284,7 @@ class LineDayResolver {
             if (prev != null) {
                 Instant s = prev;
                 List<Run> running = block.stream().filter(r -> !r.start().isAfter(s) && r.end().isAfter(s)).toList();
-                if (!running.isEmpty()) out.add(new Segment(minutes(s, cut), running));
+                if (!running.isEmpty()) out.add(new Segment(s, cut, running));
             }
             prev = cut;
         }

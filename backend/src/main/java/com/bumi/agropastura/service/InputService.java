@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -128,8 +129,10 @@ public class InputService {
         e.setRecordedBy(userId);
         events.insert(e);
         lateData(zone, r.eventDate());
-        if (r.durationMin().signum() > 0) lineRecalc.eventSaved(zone.getFarmId(), tz, r.irrigationLineId(), r.eventDate(),
-                r.startedAt() == null ? null : r.startedAt().toInstant().plusSeconds(Math.round(r.durationMin().doubleValue() * 60)));
+        Instant end = r.startedAt() == null ? null : LineDayResolver.end(e);
+        if (end != null && end.isAfter(r.eventDate().plusDays(1).atStartOfDay(tz).toInstant()))
+            lateData(zone, r.eventDate().plusDays(1)); // the zone meter of the next day saw the part after midnight
+        if (r.durationMin().signum() > 0) lineRecalc.eventSaved(zone.getFarmId(), tz, r.irrigationLineId(), r.eventDate(), end);
         return e.getId();
     }
 

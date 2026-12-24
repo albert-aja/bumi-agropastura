@@ -1,5 +1,5 @@
 -- Bumi Agropastura F2 part 2 - flora.salinity@1: soil tests (EC_e) and calc config. Advisory only.
--- Only new objects and a wider ref_type list, so this applies on a database that has data.
+-- Only new objects, one index and a wider ref_type list, so this applies on a database that has data.
 
 -- =====================================================================
 -- 1. soil tests (append-only). ec_e_ds_m is the EC of the saturation extract from a lab, not a probe's bulk EC.
@@ -44,3 +44,8 @@ alter table run_input_refs add constraint run_input_refs_ref_type_check check (r
 insert into calc_config_versions (module, version, module_version, effective_from, organization_id, config, notes)
 values ('flora.salinity', 1, 1, '1970-01-01', null, '{"soil_test_max_age_days":365}'::jsonb,
         'PLACEHOLDER: age after which a soil test no longer counts, pending agronomic review');
+
+-- =====================================================================
+-- 4. FieldModuleScheduler asks which subjects of a farm, module and day already have a job (done ones too)
+-- =====================================================================
+create index ix_calc_jobs_farm_module_date on calc_jobs (farm_id, module_key, period_date);

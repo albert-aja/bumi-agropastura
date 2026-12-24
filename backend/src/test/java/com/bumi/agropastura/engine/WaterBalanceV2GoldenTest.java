@@ -208,16 +208,19 @@ class WaterBalanceV2GoldenTest {
     }
 
     @Test
-    void GT05c_onlyTheRestIsChecked_whenTheLineMeterJudgesAPart() {
-        // 9000 L metered, 6000 L of it already judged by the line meter: 3000 / 6000 = 0.5
-        Run r = run(base().actualIrrigationMm(9.0).actualIrrigationSource("zone_meter").wettedFraction(0.3)
-                .meteredVolumeL(9000.0).lineCoveredVolumeL(6000.0).expectedVolumeL(6000.0).build());
-        assertEquals(0.5, r.out("qRatio"), EPS);
+    void GT05c_partlyJudgedByTheLineMeter_comparesTheWholeDay() {
+        // 7200 L metered, 6000 L judged by the line meter, 6000 L expected of the rest: 7200 / 12000 = 0.6
+        Run r = run(base().actualIrrigationMm(7.2).actualIrrigationSource("zone_meter").wettedFraction(0.3)
+                .meteredVolumeL(7200.0).lineCoveredVolumeL(6000.0).expectedVolumeL(6000.0).build());
+        assertEquals(0.6, r.out("qRatio"), EPS);
         assertEquals(Set.of("SUSPECT_CLOG_OR_LEAK"), r.codes());
-        // the line meter's share can exceed a slightly low zone meter: never below 0
-        Run over = run(base().actualIrrigationMm(5.0).actualIrrigationSource("zone_meter").wettedFraction(0.3)
-                .meteredVolumeL(5000.0).lineCoveredVolumeL(6000.0).expectedVolumeL(6000.0).build());
-        assertEquals(0.0, over.out("qRatio"), EPS);
+        // a small rest: the 4% tolerance of the zone meter on 12000 L is not a fault of 500 L. 12000 / 12500 ; 13000 / 12500
+        for (double metered : new double[]{12000, 13000}) {
+            Run small = run(base().actualIrrigationMm(12.0).actualIrrigationSource("zone_meter").wettedFraction(0.3)
+                    .meteredVolumeL(metered).lineCoveredVolumeL(12000.0).expectedVolumeL(500.0).build());
+            assertEquals(metered / 12500, small.out("qRatio"), EPS);
+            assertFalse(small.codes().contains("SUSPECT_CLOG_OR_LEAK"));
+        }
     }
 
     @Test

@@ -20,6 +20,8 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
     static final String M = "hydraulics.line", CLOG = "CLOGGED_LINE", BURST = "PIPE_BURST_LEAK", SUSPECT = "SUSPECT_CLOG_OR_LEAK";
 
     @Autowired HydraulicsLineService hydraulics;
+    @Autowired com.bumi.agropastura.mapper.FarmMapper farms;
+    @Autowired com.bumi.agropastura.platform.jobs.JobQueue queue;
 
     private void nominal(UUID line) {
         lineAttributes.add(FARM, new LineAttributeRequest(line, LocalDate.of(2026, 1, 1), "drip", bd("0.3"), bd("0.5"), null,
@@ -61,7 +63,7 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
     // ------------------------------------------------------------------ the module
 
     @Test
-    void sharedLine_overlappingZones_formOneWindow() {
+    void sharedLine_overlappingZones_haveOneWindowPerSetOfZones() {
         nominal(LINE_A);
         event(CORN01, LINE_A, D1, "06:00", "60");
         event(NAPIER, LINE_A, D1, "06:30", "60");
@@ -69,9 +71,10 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
         samples(dev, "flow_l_min", local(D1, "06:00"), 90, "60");
         samples(dev, "pressure_kpa", local(D1, "06:00"), 90, "350");
         run(LINE_A, D1);
-        // 30 min alone, 30 min together (0.6 + 0.4), 30 min alone: 90 share-minutes * 100 L/min
-        assertEquals("06:00-07:30", window(LINE_A, D1, 0).get("window"));
-        assertEquals(9000, num(window(LINE_A, D1, 0), "expectedL"), 1e-9);
+        // 30 min alone, 30 min together (0.6 + 0.4), 30 min alone: each 30 share-minutes * 100 L/min
+        assertEquals(List.of("06:00-06:30", "06:30-07:00", "07:00-07:30"),
+                List.of(window(LINE_A, D1, 0).get("window"), window(LINE_A, D1, 1).get("window"), window(LINE_A, D1, 2).get("window")));
+        assertEquals(3000, num(window(LINE_A, D1, 1), "expectedL"), 1e-9);
         assertEquals(0.6, num(window(LINE_A, D1, 0), "qRatio"), 1e-9);
         assertEquals(1.4, num(window(LINE_A, D1, 0), "pRatio"), 1e-9);
         var alert = alertsOf(CLOG).get(0);
@@ -180,7 +183,9 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
         baseline();
         event(NAPIER, LINE_B, D1, "06:00", "60");
         samples(meter("zone", NAPIER), "volume_l", local(D1, "00:00"), 1440, "5"); // 7200 of 15000 L
-        samples(meter("irrigation_line", LINE_B), "flow_l_min", local(D1, "06:00"), 60, "250");
+        UUID dev = meter("irrigation_line", LINE_B);
+        samples(dev, "flow_l_min", local(D1, "06:00"), 60, "250");
+        samples(dev, "pressure_kpa", local(D1, "06:00"), 60, "250");
         aggregateLate();
         assertFalse(water(D1).containsKey("qRatio"));
         run(LINE_B, D1);
@@ -200,26 +205,158 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
         assertTrue(live(SUSPECT), "part 1 deferred here, so nobody judged this day");
     }
 
+    /** Day 1: the line meter raises an alert at 60% flow. Day 2: it is silent and the napier zone meter reads normal. */
+    private void lineAlertThenOnlyTheZoneMeter(UUID line, String clogPressure, String litresPerMinute) {
+        nominal(line);
+        baseline();
+        UUID dev = meter("irrigation_line", line);
+        event(NAPIER, line, D1, "06:00", "60");
+        samples(dev, "flow_l_min", local(D1, "06:00"), 60, line.equals(LINE_B) ? "150" : "60");
+        if (clogPressure != null) samples(dev, "pressure_kpa", local(D1, "06:00"), 60, clogPressure);
+        run(line, D1);
+        assertTrue(live(clogPressure == null ? SUSPECT : CLOG));
+        water(D1);
+        assertTrue(live(clogPressure == null ? SUSPECT : CLOG), "1 January is judged by the line");
+        event(NAPIER, line, D2, "06:00", "60");
+        samples(meter("zone", NAPIER), "volume_l", local(D2, "00:00"), 1440, litresPerMinute);
+        aggregateLate();
+        assertEquals(1.0, num(water(D2), "qRatio"), 1e-3);
+    }
+
     @Test
-    void zoneMeterTakesOver_whenTheLineMeterGoesSilent() {
+    void zoneMeter_closesTheSuspicionOfALineOnlyItUses() {
+        lineAlertThenOnlyTheZoneMeter(LINE_B, null, "10.4167"); // 15000 L
+        assertFalse(live(SUSPECT));
+        assertEquals(HydraulicsLineService.HANDED_TO_ZONE, resolvedReason(SUSPECT));
+    }
+
+    @Test
+    void zoneMeter_neverClosesADiagnosedClogOrBurst() {
+        lineAlertThenOnlyTheZoneMeter(LINE_B, "350", "10.4167");
+        assertTrue(live(CLOG), "only the line's own meter can show that it is over");
+    }
+
+    @Test
+    void zoneMeter_doesNotCloseTheSuspicionOfASharedLine() {
+        lineAlertThenOnlyTheZoneMeter(LINE_A, null, "1.66667"); // 2400 L = 100 * 0.4 * 60
+        assertTrue(live(SUSPECT), "the corn branch was not measured");
+    }
+
+    // ------------------------------------------------------------------ review round 1
+
+    @Test
+    void zonesIrrigatedOneAfterTheOther_areJudgedOneByOne() {
+        nominal(LINE_A);
+        event(CORN01, LINE_A, D1, "06:00", "30");
+        event(NAPIER, LINE_A, D1, "06:30", "30");
+        UUID dev = meter("irrigation_line", LINE_A);
+        samples(dev, "flow_l_min", local(D1, "06:00"), 30, "100");
+        samples(dev, "flow_l_min", local(D1, "06:30"), 30, "130");
+        samples(dev, "pressure_kpa", local(D1, "06:00"), 30, "250");
+        samples(dev, "pressure_kpa", local(D1, "06:30"), 30, "150");
+        run(LINE_A, D1);
+        assertEquals(1.3, num(window(LINE_A, D1, 1), "qRatio"), 1e-9);
+        assertTrue(live(BURST), "1.15 on average");
+    }
+
+    @Test
+    void aShortOverlap_joinsTheNextWindow() {
+        nominal(LINE_A);
+        event(CORN01, LINE_A, D1, "06:00", "60");
+        event(NAPIER, LINE_A, D1, "06:55", "60");
+        samples(meter("irrigation_line", LINE_A), "flow_l_min", local(D1, "06:00"), 115, "100");
+        run(LINE_A, D1);
+        assertEquals("06:00-06:55", window(LINE_A, D1, 0).get("window"));
+        assertEquals("06:55-07:55", window(LINE_A, D1, 1).get("window"));
+    }
+
+    @Test
+    void aNormalLineWithoutPressure_leavesTheZoneMeterItsCheck() {
+        nominal(LINE_B);
+        baseline();
+        event(NAPIER, LINE_B, D1, "06:00", "60");
+        samples(meter("zone", NAPIER), "volume_l", local(D1, "00:00"), 1440, "5"); // 7200 of 15000 L
+        samples(meter("irrigation_line", LINE_B), "flow_l_min", local(D1, "06:00"), 60, "250");
+        aggregateLate();
+        water(D1);
+        run(LINE_B, D1);
+        assertTrue(live(SUSPECT));
+        assertNotNull(alertsOf(SUSPECT).get(0).getZoneId());
+    }
+
+    @Test
+    void withoutAStartTime_aMeterGap_isNotReadAsNoFlow_norFilledWithTheMean() {
+        nominal(LINE_B);
+        UUID dev = meter("irrigation_line", LINE_B);
+        event(NAPIER, LINE_B, D1, null, "120"); // it ran at 06:00, while the meter was offline
+        samples(dev, "flow_l_min", local(D1, "00:00"), 350, "0");
+        samples(dev, "flow_l_min", local(D1, "08:10"), 950, "0");
+        assertEquals("incomplete", result(run(LINE_B, D1).runId()).getAcceptanceStatus());
+
+        event(NAPIER, LINE_B, D2, null, "240"); // fully recorded; 280 idle minutes are missing
+        samples(dev, "flow_l_min", local(D2, "00:00"), 240, "250");
+        samples(dev, "flow_l_min", local(D2, "04:00"), 920, "0");
+        assertEquals("incomplete", result(run(LINE_B, D2).runId()).getAcceptanceStatus());
+        assertFalse(live(SUSPECT));
+    }
+
+    @Test
+    void anIrrigationPastMidnight_isCheckedAgainstTheMinutesOfEachDay() {
+        nominal(LINE_B);
+        baseline();
+        UUID zoneMeter = meter("zone", NAPIER);
+        samples(zoneMeter, "volume_l", local(D1, "00:00"), 1380, "0");
+        samples(zoneMeter, "volume_l", local(D1, "23:00"), 120, "250");
+        samples(zoneMeter, "volume_l", local(D2, "01:00"), 1380, "0");
+        aggregateLate();
+        water(D1);
+        water(D2);
+        event(NAPIER, LINE_B, D1, "23:00", "120");
+        assertEquals(List.of(D1, D2), pending("water_balance", NAPIER));
+        assertEquals(1.0, num(water(D1), "qRatio"), 1e-3);
+        assertEquals(1.0, num(water(D2), "qRatio"), 1e-3);
+        assertFalse(live(SUSPECT));
+    }
+
+    @Test
+    void aPartlyJudgedOlderDay_doesNotDoubleANewerLineAlert() {
         nominal(LINE_B);
         baseline();
         UUID dev = meter("irrigation_line", LINE_B);
         event(NAPIER, LINE_B, D1, "06:00", "60");
-        samples(dev, "flow_l_min", local(D1, "06:00"), 60, "150");
-        samples(dev, "pressure_kpa", local(D1, "06:00"), 60, "350");
-        run(LINE_B, D1);
-        assertTrue(live(CLOG));
-        water(D1);
-        assertTrue(live(CLOG), "1 January is judged by the line");
-
+        event(NAPIER, LINE_B, D1, "17:00", "60"); // silent
+        samples(dev, "flow_l_min", local(D1, "06:00"), 60, "250");
+        samples(dev, "pressure_kpa", local(D1, "06:00"), 60, "250");
+        samples(meter("zone", NAPIER), "volume_l", local(D1, "00:00"), 1440, "12.5");
         event(NAPIER, LINE_B, D2, "06:00", "60");
-        samples(meter("zone", NAPIER), "volume_l", local(D2, "00:00"), 1440, "10.4167"); // 15000 L
+        samples(dev, "flow_l_min", local(D2, "06:00"), 60, "150");
+        samples(dev, "pressure_kpa", local(D2, "06:00"), 60, "350");
+        run(LINE_B, D2);
         aggregateLate();
-        water(D2);
-        assertFalse(live(CLOG));
-        assertEquals(HydraulicsLineService.HANDED_TO_ZONE, resolvedReason(CLOG));
+        water(D1);
+        assertTrue(live(CLOG));
+        assertFalse(live(SUSPECT));
     }
+
+    @Test
+    void scheduler_asksOncePerModule_notOncePerLine() {
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        var counting = new org.springframework.jdbc.core.JdbcTemplate(jdbc.getDataSource()) {
+            private void count(String sql) { if (sql.contains("calc_jobs")) asked.incrementAndGet(); }
+            @Override public <T> T queryForObject(String sql, Class<T> type, Object... args) { count(sql); return super.queryForObject(sql, type, args); }
+            @Override public <T> List<T> queryForList(String sql, Class<T> type, Object... args) { count(sql); return super.queryForList(sql, type, args); }
+        };
+        var counted = new com.bumi.agropastura.platform.jobs.FieldModuleScheduler(farms, queue, counting, clock, true);
+        counted.tick();
+        int before = asked.getAndSet(0);
+        meter("irrigation_line", LINE_B);
+        meter("irrigation_line", LINE_C);
+        counted.tick();
+        assertEquals(List.of(D2), pending(M, LINE_C));
+        assertEquals(before, asked.get());
+        assertEquals(1, jdbc.queryForObject("select count(*) from pg_indexes where indexname = 'ix_calc_jobs_farm_module_date'", Integer.class));
+    }
+
 
     @Test
     void anIrrigationTheLineCannotJudge_isStillCheckedByTheZoneMeter() {
@@ -227,10 +364,12 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
         baseline();
         event(NAPIER, LINE_B, D1, "06:00", "60");
         event(NAPIER, LINE_B, D1, "17:00", "60");
-        samples(meter("irrigation_line", LINE_B), "flow_l_min", local(D1, "06:00"), 60, "250"); // silent at 17:00
+        UUID dev = meter("irrigation_line", LINE_B);
+        samples(dev, "flow_l_min", local(D1, "06:00"), 60, "250"); // silent at 17:00
+        samples(dev, "pressure_kpa", local(D1, "06:00"), 60, "250");
         samples(meter("zone", NAPIER), "volume_l", local(D1, "00:00"), 1440, "12.5"); // 18000 L: 15000 + 3000 of 15000
         aggregateLate();
-        assertEquals(0.2, num(water(D1), "qRatio"), 1e-3);
+        assertEquals(0.6, num(water(D1), "qRatio"), 1e-3); // 18000 of 15000 metered by the line + 15000 expected
         run(LINE_B, D1);
         assertTrue(live(SUSPECT), "the 17:00 irrigation delivered 20%");
         assertNotNull(alertsOf(SUSPECT).get(0).getZoneId());

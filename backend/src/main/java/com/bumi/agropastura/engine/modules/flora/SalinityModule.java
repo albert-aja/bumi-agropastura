@@ -127,7 +127,8 @@ public class SalinityModule extends TelemetryModule {
         completeness.put("complete", ok);
         completeness.put("missing", c.flags().getOrDefault("missingInputs", List.of()));
         completeness.put("optionalMissing", c.flags().getOrDefault("optionalMissing", List.of()));
-        if (ok) completeness.put("resultQuality", "estimated".equals(in.soilQuality()) ? "estimated" : "measured");
+        // a result from water EC alone has none: the quality of a water test is not stored
+        if (ok && in.soilEcDsM() != null) completeness.put("resultQuality", in.soilQuality());
         return new TelemetryResult(ok ? TelemetryResult.ACCEPTED : TelemetryResult.INCOMPLETE, out, flags, completeness,
                 c.has("excess") ? Set.of(LEACHING_REQUIRED) : Set.of());
     }

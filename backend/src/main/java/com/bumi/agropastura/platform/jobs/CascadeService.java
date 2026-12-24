@@ -38,6 +38,7 @@ import java.util.UUID;
 @Service
 public class CascadeService {
 
+    private static final String WATER = "water_balance";
     static final String CAP_CODE = "RECALC_WINDOW_EXCEEDED";
 
     private final WaterBalanceSnapshotMapper snapshots;
@@ -92,7 +93,7 @@ public class CascadeService {
         reportWindowExceeded(zones.selectById(zoneId).getFarmId(), zoneId, zoneId, moduleKey, origin, staleFrom, maxDays);
     }
 
-    /** As above for any subject; {@code zoneId} null raises it on the farm, one alert per subject. */
+    /** As above for any subject; {@code zoneId} null raises it on the farm, one alert per subject and module (water keeps its old key). */
     public void reportWindowExceeded(UUID farmId, UUID zoneId, UUID subjectId, String moduleKey, LocalDate origin,
                                      LocalDate staleFrom, int maxDays) {
         Map<String, Object> details = new LinkedHashMap<>();
@@ -104,7 +105,7 @@ public class CascadeService {
                 + moduleKey + " results from " + staleFrom + " onward were not recalculated and may be stale.";
         // alert dates are farm-local, like every other day in the system
         LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(farmId).getTimezone())));
-        alerts.raiseSystemAlert(farmId, zoneId, subjectId + ":" + CAP_CODE, CAP_CODE, "WARNING", message, details, today);
+        alerts.raiseSystemAlert(farmId, zoneId, subjectId + (WATER.equals(moduleKey) ? "" : ":" + moduleKey) + ":" + CAP_CODE, CAP_CODE, "WARNING", message, details, today);
         log.warn("cascade cap reached for {} {} origin {}: stale from {}", moduleKey, subjectId, origin, staleFrom);
     }
 

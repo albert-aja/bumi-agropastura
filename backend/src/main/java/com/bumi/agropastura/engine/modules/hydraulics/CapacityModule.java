@@ -28,7 +28,7 @@ public class CapacityModule extends TelemetryModule {
     public static final String PUMP = "PUMP_CAPACITY_EXCEEDED";
     public static final String POWER = "POWER_CAP_EXCEEDED";
     public static final String UNCHECKED = "CAPACITY_UNCHECKED";
-    /** Groups of pumps grow as 2^n with the number of different pump sets running at once. */
+    /** Groups grow as 2^n with the number of different pump sets that are connected by shared pumps. */
     private static final int MAX_PUMP_SETS = 12;
     private static final double EPS = 1e-6;
 
@@ -137,8 +137,7 @@ public class CapacityModule extends TelemetryModule {
                 else demand.merge(new LinkedHashSet<>(line.pumps()), flow, Double::sum);
                 for (Pump p : line.pumps()) if (p.ratedFlowLMin() == null) flowGaps.add("pump " + p.code() + ": no rated flow");
             });
-            if (demand.size() > MAX_PUMP_SETS) flowGaps.add(s.label() + ": too many different pump groups");
-            for (Set<Pump> group : groups(demand.keySet())) {
+            for (Set<Pump> group : groups(demand.keySet(), s.label())) {
                 String codes = codes(group), name = "flow_ratio[" + s.label() + "][" + codes + "]";
                 if (group.stream().anyMatch(p -> p.ratedFlowLMin() == null)) {
                     c.skipV2(name, "a pump has no rated flow");
@@ -185,14 +184,29 @@ public class CapacityModule extends TelemetryModule {
                 "Planned irrigation could not be fully checked: " + String.join("; ", gaps) + ".", Map.of("reasons", gaps)));
     }
 
-    /** Every union of the pump sets in use. */
-    private static Set<Set<Pump>> groups(Set<Set<Pump>> sets) {
-        Set<Set<Pump>> out = new LinkedHashSet<>(sets);
-        if (sets.size() > MAX_PUMP_SETS) return out; // reported as a gap by the caller
-        for (Set<Pump> s : sets) for (Set<Pump> known : List.copyOf(out)) {
-            Set<Pump> union = new LinkedHashSet<>(known);
-            union.addAll(s);
-            out.add(union);
+    /** Every union of pump sets that share pumps. Sets without a common pump are independent: their parts settle the union. */
+    private List<Set<Pump>> groups(Set<Set<Pump>> sets, String window) {
+        List<List<Set<Pump>>> components = new ArrayList<>();
+        for (Set<Pump> s : sets) {
+            List<Set<Pump>> joined = new ArrayList<>(List.of(s));
+            for (Iterator<List<Set<Pump>>> it = components.iterator(); it.hasNext(); ) {
+                List<Set<Pump>> other = it.next();
+                if (other.stream().allMatch(o -> Collections.disjoint(o, s))) continue;
+                joined.addAll(other);
+                it.remove();
+            }
+            components.add(joined);
+        }
+        List<Set<Pump>> out = new ArrayList<>();
+        for (List<Set<Pump>> component : components) {
+            Set<Set<Pump>> unions = new LinkedHashSet<>(component);
+            if (component.size() > MAX_PUMP_SETS) flowGaps.add(window + ": too many different groups of shared pumps");
+            else for (Set<Pump> s : component) for (Set<Pump> known : List.copyOf(unions)) {
+                Set<Pump> union = new LinkedHashSet<>(known);
+                union.addAll(s);
+                unions.add(union);
+            }
+            out.addAll(unions);
         }
         return out;
     }

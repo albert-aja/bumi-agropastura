@@ -80,6 +80,16 @@ class CapacityGoldenTest {
     }
 
     @Test
+    void independentPumps_areCheckedOneByOne_howeverMany() {
+        List<Plan> plans = new java.util.ArrayList<>();
+        for (int i = 0; i < 13; i++) plans.add(plan(Z1, line("L" + i, 100, new Pump("P" + i, 120.0, null, null)), 0, 60));
+        Run r = run(false, plans.toArray(Plan[]::new));
+        assertEquals(13, r.rows("flowChecks").size());
+        assertEquals(List.of(), r.codes());
+        assertTrue(r.result().evaluatedCodes().contains("PUMP_CAPACITY_EXCEEDED"));
+    }
+
+    @Test
     void zonesOnOneLine_needTheSharesTogether_theFullFlowAlone() {
         Line a = line("A", 100, P1);
         // zone 1 alone 100, both 60 + 40 = 100, zone 2 alone 100

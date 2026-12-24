@@ -3,6 +3,7 @@ package com.bumi.agropastura.service;
 import com.bumi.agropastura.dto.ApiDtos.SoilTestDto;
 import com.bumi.agropastura.dto.ApiDtos.SoilTestRequest;
 import com.bumi.agropastura.entity.Zone;
+import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.platform.ModuleRecalcService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,7 +11,9 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,9 +29,14 @@ public class SoilTestService {
 
     private final JdbcTemplate jdbc;
     private final ModuleRecalcService recalc;
+    private final FarmMapper farms;
+    private final Clock clock;
 
     @Transactional
     public UUID add(Zone zone, SoilTestRequest r, UUID userId) {
+        ZoneId tz = ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone());
+        if (r.sampleDate().isAfter(LocalDate.now(clock.withZone(tz))))
+            throw new IllegalArgumentException("sampleDate must not be in the future");
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 insert into soil_tests (id, farm_id, zone_id, sample_date, ec_e_ds_m, source, quality, notes, recorded_by)

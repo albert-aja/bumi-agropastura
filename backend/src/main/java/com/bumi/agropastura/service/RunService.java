@@ -162,9 +162,9 @@ public class RunService {
         alertApplier.apply(zone.getFarmId(), zone.getId(), date, run.getId(),
                 planAlerts(zone.getId(), date, cfg.getModuleVersion(), calc, res.accepted()),
                 code -> zone.getId() + ":" + code);
-        // the zone meter judged lines hydraulics.line could not: only one of the two keeps an alert
-        if (res.accepted() && !calc.undecidedCodes().contains(WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK))
-            hydraulics.closeLineAlerts(zone.getFarmId(), calc.checkedLines(), date, run.getId());
+        // the zone meter judged a line hydraulics.line could not: only one of the two keeps a suspicion
+        if (res.accepted() && calc.soleLine() != null && !calc.undecidedCodes().contains(WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK))
+            hydraulics.closeLineSuspicion(zone.getFarmId(), calc.soleLine(), date, run.getId());
 
         return new RunResultDto(run.getId(), run.getStatus(), false, null, run.getSupersedesRunId(),
                 toDto(snapshots.selectById(snap.getId())), openAlerts(zone.getId()));
@@ -175,7 +175,7 @@ public class RunService {
     /** What one version calculated, in the shape the snapshot stores. */
     private record Calculated(WaterBalanceModule.Result result, Double surfaceDepletionCloseMm,
                               Double surfaceWettedFraction, Map<String, Object> inputs, List<Map<String, Object>> trace, List<AlertDraft> alerts,
-                              Set<String> undecidedCodes, Set<UUID> checkedLines) {}
+                              Set<String> undecidedCodes, Set<UUID> checkedLines, UUID soleLine) {}
 
     /** Inputs both versions read: profiles, batch stage, reading, plans, events and the opening state. */
     record ZoneDay(Zone zone, LocalDate date, SoilProfileVersion soil, CropProfileVersion crop, String stage, double kc,
@@ -188,7 +188,7 @@ public class RunService {
         WaterBalanceModule module = new WaterBalanceModule(in);
         CalculationContext ctx = engine.run(module, module.newContext());
         return new Calculated(module.resultOf(ctx), null, null, json.convertValue(in, MAP),
-                ctx.trace().stream().map(this::traceMap).toList(), ctx.alerts(), Set.of(), Set.of());
+                ctx.trace().stream().map(this::traceMap).toList(), ctx.alerts(), Set.of(), Set.of(), null);
     }
 
     private Calculated calculateV2(ZoneDay day, CalcConfigVersion cfg, CalculationRun run, List<RunInputRef> refList) {
@@ -206,7 +206,7 @@ public class RunService {
         return new Calculated(module.resultOf(ctx), module.surfaceDepletionCloseMm(ctx),
                 module.surfaceWettedFraction(ctx), inputs,
                 ctx.traceV2().stream().map(t -> json.convertValue(t, MAP)).toList(), ctx.alerts(),
-                module.undecidedCodes(ctx), resolved.checkedLines());
+                module.undecidedCodes(ctx), resolved.checkedLines(), resolved.soleLine());
     }
 
     private ZoneDay resolveDay(Zone zone, LocalDate date, CalculationRun run, List<RunInputRef> refList) {

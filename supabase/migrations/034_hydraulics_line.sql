@@ -13,5 +13,6 @@ values ('hydraulics.line', 1, 1, '1970-01-01', null,
           "p_high":1.2,
           "min_window_min":10,
           "running_flow_fraction":0.05,
-          "min_completeness":0.8}'::jsonb,
+          "min_completeness":0.8,
+          "max_gap_share":0.05}'::jsonb,
         'PLACEHOLDER thresholds pending review by an irrigation engineer');

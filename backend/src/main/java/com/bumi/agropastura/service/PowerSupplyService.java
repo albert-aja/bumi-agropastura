@@ -88,6 +88,6 @@ public class PowerSupplyService {
     private void reRun(UUID farmId, LocalDate from) {
         Farm farm = farms.selectById(farmId);
         LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farm.getTimezone())));
-        recalc.enqueueFrom(CapacityModule.KEY, "farm", farmId, farmId, from.isBefore(today) ? today : from);
+        recalc.enqueuePlannedFrom(CapacityModule.KEY, "farm", farmId, farmId, from.isBefore(today) ? today : from);
     }
 }

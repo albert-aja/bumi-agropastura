@@ -15,7 +15,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -63,11 +65,11 @@ public class FieldModuleScheduler {
             LocalDate yesterday = local.toLocalDate().minusDays(1);
             Timestamp todayStart = Timestamp.from(local.toLocalDate().atStartOfDay(tz).toInstant());
             if (hasPlanToCheck(farm.getId(), Date.valueOf(local.toLocalDate())))
-                count += once(farm, "hydraulics.capacity", "farm", farm.getId(), local.toLocalDate(), todayStart);
-            for (UUID line : meteredLines(farm.getId(), Timestamp.from(yesterday.atStartOfDay(tz).toInstant()), todayStart))
-                count += once(farm, "hydraulics.line", "irrigation_line", line, yesterday, todayStart);
-            for (UUID zone : salinityZones(farm.getId(), Date.valueOf(yesterday)))
-                count += once(farm, "flora.salinity", "zone", zone, yesterday, todayStart);
+                count += once(farm, "hydraulics.capacity", "farm", List.of(farm.getId()), local.toLocalDate(), todayStart);
+            count += once(farm, "hydraulics.line", "irrigation_line", meteredLines(farm.getId(),
+                    Timestamp.from(yesterday.atStartOfDay(tz).toInstant()), todayStart), yesterday, todayStart);
+            count += once(farm, "flora.salinity", "zone", salinityZones(farm.getId(), Date.valueOf(yesterday)), yesterday,
+                    todayStart);
         }
         if (count > 0) log.info("field modules: enqueued {} jobs", count);
         return count;
@@ -105,11 +107,17 @@ public class FieldModuleScheduler {
     }
 
     /** One scheduled job per module, subject and day, counting only jobs created after the day's data was complete. */
-    private int once(Farm farm, String module, String subjectType, UUID subject, LocalDate day, Timestamp since) {
-        boolean exists = Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists (select 1 from calc_jobs where reason = ? and module_key = ? and subject_type = ?
-                               and subject_id = ? and period_date = ? and created_at >= ?)""", Boolean.class,
-                REASON, module, subjectType, subject, Date.valueOf(day), since));
-        return !exists && queue.enqueue(new JobRequest(farm.getId(), module, subjectType, subject, day, day, REASON)) ? 1 : 0;
+    private int once(Farm farm, String module, String subjectType, List<UUID> subjects, LocalDate day, Timestamp since) {
+        if (subjects.isEmpty()) return 0;
+        Set<UUID> done = new HashSet<>(jdbc.queryForList("""
+                select subject_id from calc_jobs where farm_id = ? and module_key = ? and period_date = ?
+                  and subject_type = ? and reason = ? and created_at >= ?""", UUID.class,
+                farm.getId(), module, Date.valueOf(day), subjectType, REASON, since));
+        int count = 0;
+        for (UUID subject : subjects) {
+            if (!done.contains(subject)
+                    && queue.enqueue(new JobRequest(farm.getId(), module, subjectType, subject, day, day, REASON))) count++;
+        }
+        return count;
     }
 }

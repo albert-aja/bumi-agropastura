@@ -33,10 +33,21 @@ class WaterBalanceV2Resolver {
         void add(String type, UUID id, Map<String, Object> detail);
     }
 
-    /** @param checkedLines lines hydraulics.line cannot judge that day: the zone meter check, when it runs, covers them */
-    record Resolved(WaterBalanceV2Input input, Map<String, Object> provenance, Set<UUID> checkedLines) {}
+    /**
+     * @param checkedLines lines with irrigation the zone meter checks, because hydraulics.line does not judge it
+     * @param soleLine     the one line whose whole flow the zone meter measured (HydraulicsLineService.Coverage), or null
+     */
+    record Resolved(WaterBalanceV2Input input, Map<String, Object> provenance, Set<UUID> checkedLines, UUID soleLine) {}
 
-    private record LinkedLine(IrrigationLine line, double share, IrrigationLineAttributeVersion attributes) {}
+    private record LinkedLine(IrrigationLine line, double share, IrrigationLineAttributeVersion attributes) {
+        /**
+         * Litres the zone gets from the line in these minutes, always at its fixed share (spec 5.1). The only place that
+         * says so for logged irrigation: to use the running share of spec 5.6 instead, change it here.
+         */
+        double litres(double minutes) {
+            return line.getFlowRateLMin().doubleValue() * share * minutes;
+        }
+    }
 
     private record Feature(long id, Double sum, Double mean, boolean measured) {}
 
@@ -100,41 +111,36 @@ class WaterBalanceV2Resolver {
             meterL = flow.mean() * Duration.between(from, to).toMinutes();
             featureIds.add(flow.id());
         }
-        double eventL = 0, expected = 0;
-        boolean expectedKnown = true;
+        double eventL = 0;
         for (IrrigationEvent e : events) {
             LinkedLine l = linked.get(e.getIrrigationLineId());
-            Double byTime = l == null ? null
-                    : l.line().getFlowRateLMin().doubleValue() * l.share() * e.getDurationMin().doubleValue();
+            Double byTime = l == null ? null : (Double) l.litres(e.getDurationMin().doubleValue());
             if (e.getVolumeL() != null) eventL += e.getVolumeL().doubleValue();
             else if (byTime != null) eventL += byTime;
             else if (meterL == null) throw new RunFailure("irrigation event " + e.getId()
                     + " uses a line that is not linked to the zone and has no metered volume");
-            if (byTime == null) expectedKnown = false;
-            else expected += byTime;
         }
         Double actualL = meterL != null ? meterL : events.isEmpty() ? null : (Double) eventL;
 
         // the clog/leak check: hydraulics.line judges what it can, the zone meter checks the rest
-        boolean checkable = meterL != null && expectedKnown && expected > 0, deferred = false;
+        // (both with the minutes that ran on this day: a zone meter's volume ends at midnight too)
+        List<HydraulicsLineService.ZoneRun> ran = meterL == null ? List.of() : hydraulics.zoneRuns(zone.getId(), date, tz);
+        boolean checkable = !ran.isEmpty() && ran.stream().allMatch(r -> linked.containsKey(r.event().getIrrigationLineId()));
+        boolean deferred = false;
         double byLineL = 0, restL = 0;
         Set<UUID> checkedLines = Set.of();
+        UUID soleLine = null;
         if (checkable) {
-            List<IrrigationEvent> ran = events.stream().filter(e -> e.getDurationMin().signum() > 0).toList();
-            HydraulicsLineService.Coverage cover = hydraulics.coverage(ran, date, tz);
-            for (IrrigationEvent e : ran) {
-                Double litres = cover.litres().get(e.getId());
-                if (litres != null) {
-                    byLineL += litres;
-                    continue;
-                }
-                LinkedLine l = linked.get(e.getIrrigationLineId());
-                restL += l.line().getFlowRateLMin().doubleValue() * l.share() * e.getDurationMin().doubleValue();
-                // that line already has a diagnosed fault today: a second alert would report the same one
-                if (cover.faulty().contains(e.getIrrigationLineId())) deferred = true;
-            }
-            deferred |= restL <= 0;
-            checkedLines = cover.unjudged();
+            HydraulicsLineService.Coverage cover = hydraulics.coverage(zone.getId(), ran, date, tz);
+            byLineL = cover.litres();
+            for (HydraulicsLineService.ZoneRun r : cover.open())
+                restL += linked.get(r.event().getIrrigationLineId()).litres(r.minutes());
+            checkedLines = cover.openLines();
+            soleLine = cover.soleLine();
+            // an open irrigation on a line with a diagnosed fault: a second alert would report the same one
+            deferred = restL <= 0 || checkedLines.stream().anyMatch(cover.faulty()::contains);
+            for (HydraulicsLineService.ZoneRun r : ran) if (!date.equals(r.event().getEventDate()))
+                refs.add("irrigation_event", r.event().getId(), Map.of("role", "runs_past_midnight"));
         }
 
         // lines that ran: those of the logged events, else (meter only) any line of the zone
@@ -207,7 +213,7 @@ class WaterBalanceV2Resolver {
                 .qLow(RunService.num(c, "q_low")).qHigh(RunService.num(c, "q_high"))
                 .dropToleranceMm(RunService.num(c, "drop_tolerance_mm"))
                 .build();
-        return new Resolved(in, Map.of("telemetryFeatureIds", List.copyOf(featureIds)), checkedLines);
+        return new Resolved(in, Map.of("telemetryFeatureIds", List.copyOf(featureIds)), checkedLines, soleLine);
     }
 
     /** f_w of the widest wetting line that ran; unknown as soon as one of them is unknown. */

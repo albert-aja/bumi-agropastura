@@ -33,10 +33,11 @@ public class LineModule extends TelemetryModule {
     private static final List<String> CODES = List.of(BURST, CLOGGED, SUSPECT);
 
     public record LineConfig(double qLow, double qHigh, double pLow, double pHigh, double minWindowMin,
-                             double runningFlowFraction, double minCompleteness) {
+                             double runningFlowFraction, double minCompleteness, double maxGapShare) {
         public static LineConfig from(Map<String, Object> c) {
             LineConfig l = new LineConfig(num(c, "q_low"), num(c, "q_high"), num(c, "p_low"), num(c, "p_high"),
-                    num(c, "min_window_min"), num(c, "running_flow_fraction"), num(c, "min_completeness"));
+                    num(c, "min_window_min"), num(c, "running_flow_fraction"), num(c, "min_completeness"),
+                    num(c, "max_gap_share"));
             if (l.qLow() > l.qHigh() || l.pLow() > l.pHigh())
                 throw new IllegalStateException("hydraulics.line: a low threshold is above its high threshold");
             return l;
@@ -149,7 +150,7 @@ public class LineModule extends TelemetryModule {
                 continue;
             }
             double expected = in.lineFlowLMin() * w.weightedMin(), actual = w.actualL(), q = actual / expected;
-            c.step("expected_volume[" + w.label() + "]", "V_exp = line_flow * minutes * running_share (1 while one zone runs)",
+            c.step("expected_volume[" + w.label() + "]", "V_exp = line_flow * share_minutes (minutes * running share, 1 while one zone runs)",
                     in("line_flow", tv(in.lineFlowLMin(), "L/min"), "share_minutes", tv(r(w.weightedMin()), "min"),
                             "minutes", tv(r(w.runMin()), "min")), List.of(), r(expected), "L");
             c.step("actual_volume[" + w.label() + "]", "V_act = mean flow * metered minutes",
@@ -216,10 +217,11 @@ public class LineModule extends TelemetryModule {
         completeness.put("complete", ok);
         completeness.put("missing", c.flags().getOrDefault("missingInputs", List.of()));
         completeness.put("optionalMissing", c.flags().getOrDefault("optionalMissing", List.of()));
-        // no fault in the windows we saw says nothing about a window we did not see
-        boolean decided = ok && (code != null || in.windows().stream().allMatch(Window::usable));
+        // a window we did not see may hold a fault: then only the found code and the less severe ones are decided
+        List<String> decided = !ok ? List.of() : in.windows().stream().allMatch(Window::usable) ? CODES
+                : code == null ? List.of() : CODES.subList(CODES.indexOf(code), CODES.size());
         return new TelemetryResult(ok ? TelemetryResult.ACCEPTED : TelemetryResult.INCOMPLETE, out, flags, completeness,
-                decided ? Set.copyOf(CODES) : Set.of());
+                Set.copyOf(decided));
     }
 
     private static TraceValue tv(double v, String unit) {

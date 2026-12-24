@@ -117,6 +117,16 @@ class HydraulicsCapacityRunTest extends FieldModulesTestBase {
     }
 
     @Test
+    void aPowerChange_isSilentAboutPlansBeyondTheWindow() {
+        plan(CORN01, LINE_A, D4, "06:00", "60");
+        plan(CORN01, LINE_A, D4.plusDays(90), "06:00", "60");
+        drain();
+        power.create(FARM, new PowerSupplyRequest("GEN", "Generator", D1, bd("5000")), null);
+        assertEquals(List.of(D4), pending(M, FARM));
+        assertFalse(live("RECALC_WINDOW_EXCEEDED"), "the daily run checks that day when it comes");
+    }
+
+    @Test
     void nightlyJob_checksTodayOnce_onlyForFarmsWithPlans() {
         scheduler.tick();
         assertEquals(List.of(), pending(M, FARM));

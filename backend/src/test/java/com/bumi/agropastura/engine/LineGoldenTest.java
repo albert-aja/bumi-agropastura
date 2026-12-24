@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Hand-calculated golden cases for hydraulics.line@1. Line flow 100 L/min, nominal pressure 250 kPa. */
 class LineGoldenTest {
 
-    static final LineConfig CFG = new LineConfig(0.8, 1.2, 0.8, 1.2, 10, 0.05, 0.8);
+    static final LineConfig CFG = new LineConfig(0.8, 1.2, 0.8, 1.2, 10, 0.05, 0.8, 0.05);
     static final Set<String> ALL = Set.of("CLOGGED_LINE", "PIPE_BURST_LEAK", "SUSPECT_CLOG_OR_LEAK");
 
     record Run(TelemetryResult result, CalculationContext ctx) {
@@ -120,7 +120,8 @@ class LineGoldenTest {
         assertEquals(Set.of(), fine.result().evaluatedCodes());
         Run clog = run(250.0, hour(60, 350.0), broken());
         assertEquals(List.of("CLOGGED_LINE"), clog.codes());
-        assertEquals(ALL, clog.result().evaluatedCodes());
+        assertEquals(Set.of("CLOGGED_LINE", "SUSPECT_CLOG_OR_LEAK"), clog.result().evaluatedCodes(),
+                "the window without data may still be a burst");
     }
 
     @Test

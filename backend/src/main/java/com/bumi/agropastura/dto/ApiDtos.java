@@ -121,7 +121,7 @@ public final class ApiDtos {
             @NotNull UUID irrigationLineId,
             UUID planId,
             @NotNull LocalDate eventDate,
-            @NotNull @DecimalMin("0") BigDecimal durationMin,
+            @NotNull @DecimalMin("0") @DecimalMax("1440") BigDecimal durationMin,
             @DecimalMin("0") BigDecimal volumeL,
             @NotNull @Pattern(regexp = SOURCE_RE) String source,
             @NotNull @Pattern(regexp = "measured|imported|estimated|carried_forward") String quality,

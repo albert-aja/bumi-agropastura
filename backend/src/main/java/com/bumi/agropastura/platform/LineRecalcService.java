@@ -37,17 +37,20 @@ public class LineRecalcService {
         if (configs.resolve("water_balance", date).getModuleVersion() != 2) return;
         for (UUID zone : jdbc.queryForList("""
                 select distinct e.zone_id from irrigation_events e join farms f on f.id = e.farm_id
-                where e.farm_id = ? and e.irrigation_line_id = ? and e.event_date = ? and not e.is_voided
+                cross join (select ?::date as day) x
+                where e.farm_id = ? and e.irrigation_line_id = ? and not e.is_voided
+                  and (e.event_date = x.day or e.event_date = x.day - 1 and e.started_at is not null
+                       and e.started_at + e.duration_min * interval '1 minute' > x.day::timestamp at time zone f.timezone)
                   and exists (select 1 from telemetry_features t where t.farm_id = e.farm_id and t.subject_type = 'zone'
                               and t.subject_id = e.zone_id and t.channel in ('flow_l_min', 'volume_l')
                               and t.period_type = 'day' and t.is_current and t.expected_count > 0
-                              and t.period_start = e.event_date::timestamp at time zone f.timezone)
+                              and t.period_start = x.day::timestamp at time zone f.timezone)
                   and (exists (select 1 from calculation_runs r where r.zone_id = e.zone_id
-                               and r.module = 'water_balance' and r.calc_date = e.event_date)
+                               and r.module = 'water_balance' and r.calc_date = x.day)
                        or exists (select 1 from calc_jobs j where j.module_key = 'water_balance' and j.subject_type = 'zone'
-                                  and j.subject_id = e.zone_id and j.period_date = e.event_date
+                                  and j.subject_id = e.zone_id and j.period_date = x.day
                                   and j.status in ('pending', 'running')))
-                order by 1""", UUID.class, farmId, lineId, Date.valueOf(date))) {
+                order by 1""", UUID.class, Date.valueOf(date), farmId, lineId)) {
             queue.enqueue(new JobRequest(farmId, "water_balance", "zone", zone, date, date, "late_data"));
         }
     }
