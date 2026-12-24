@@ -1,0 +1,4 @@
+interval_s: 900
+channels:
+  soil_moisture_mm: {unit: mm, min: 0, max: 500}
+  soil_ec_ds_m: {unit: dS/m, min: 0, max: 20}

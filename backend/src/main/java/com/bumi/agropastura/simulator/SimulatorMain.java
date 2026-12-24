@@ -1,9 +1,13 @@
 package com.bumi.agropastura.simulator;
 
+import com.bumi.agropastura.simulator.farm.FarmEngine;
+import com.bumi.agropastura.simulator.farm.LiveRunner;
+
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -18,7 +22,7 @@ import java.util.function.Function;
  * <pre>
  * mvn -q exec:java -Dexec.mainClass=com.bumi.agropastura.simulator.SimulatorMain \
  *     -Dexec.args="--scenario=sim/scenarios/normal_week.yaml [--ingest-url=http://localhost:8080/api/v1/ingest]
- *                  [--mode=fast|realtime] [--replay=readings.csv]"
+ *                  [--mode=fast|realtime|live] [--replay=readings.csv] [--backfill-days=N] [--fault-rate=0.05]"
  * </pre>
  * {@code --scenario} is a file path or a classpath resource; with {@code --replay} the readings come from the CSV
  * (see {@link CsvReplay}) and only the scenario's device keys are used. Exit code: 0 all accepted, 1 something was
@@ -30,9 +34,10 @@ import java.util.function.Function;
 public final class SimulatorMain {
     static final int MAX_BATCH = 500;
     static final String DEFAULT_URL = "http://localhost:8080/api/v1/ingest";
-    private static final Set<String> OPTIONS = Set.of("scenario", "ingest-url", "mode", "replay");
+    private static final Set<String> OPTIONS = Set.of("scenario", "ingest-url", "mode", "replay",
+            "backfill-days", "fault-rate");
 
-    public enum Mode { FAST, REALTIME }
+    public enum Mode { FAST, REALTIME, LIVE }
 
     public record Summary(int batches, int accepted, int duplicates, int rejected) {}
 
@@ -63,11 +68,35 @@ public final class SimulatorMain {
         try {
             mode = Mode.valueOf(opts.getOrDefault("mode", "fast").toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            return usage(out, "--mode must be fast or realtime");
+            return usage(out, "--mode must be fast, realtime or live");
         }
+        if (mode != Mode.LIVE && (opts.containsKey("backfill-days") || opts.containsKey("fault-rate"))) {
+            return usage(out, "--backfill-days and --fault-rate need --mode=live");
+        }
+        int backfill;
+        double faultRate;
+        try {
+            backfill = Integer.parseInt(opts.getOrDefault("backfill-days", "0"));
+            faultRate = Double.parseDouble(opts.getOrDefault("fault-rate", "0.05"));
+        } catch (NumberFormatException e) {
+            return usage(out, "--backfill-days and --fault-rate must be numbers");
+        }
+        if (backfill < 0 || backfill > 365) return usage(out, "--backfill-days must be 0..365");
+        if (!(faultRate >= 0 && faultRate <= 1)) return usage(out, "--fault-rate must be 0..1");
         try {
             URI url = URI.create(opts.getOrDefault("ingest-url", DEFAULT_URL));
             ScenarioSpec spec = ScenarioLoader.load(opts.get("scenario"));
+            if (mode == Mode.LIVE) {
+                if (!spec.farm() || opts.containsKey("replay")) {
+                    return usage(out, "--mode=live needs an engine: farm scenario and no --replay");
+                }
+                out.printf("live: %s, %d devices, backfill %d days, ingest %s (Ctrl+C to stop)%n", spec.name(),
+                        spec.devices().size(), backfill, url);
+                LiveRunner live = new LiveRunner(FarmEngine.devices(spec, faultRate), FarmEngine.world(spec),
+                        sinks.apply(url), Clock.systemUTC(), Thread::sleep, out);
+                live.run(backfill, () -> true);
+                return live.alive() == 0 ? 2 : 0;
+            }
             List<SimReading> readings = opts.containsKey("replay")
                     ? CsvReplay.read(Path.of(opts.get("replay"))) : Simulation.run(spec);
             out.printf("scenario %s: %d readings, %d devices, mode %s, ingest %s%n", spec.name(), readings.size(),
@@ -94,8 +123,8 @@ public final class SimulatorMain {
 
     private static int usage(PrintStream out, String error) {
         out.println("error: " + error);
-        out.println("usage: --scenario=<classpath or file> [--ingest-url=" + DEFAULT_URL + "] [--mode=fast|realtime]"
-                + " [--replay=<csv>]");
+        out.println("usage: --scenario=<classpath or file> [--ingest-url=" + DEFAULT_URL + "] [--mode=fast|realtime|live]"
+                + " [--replay=<csv>] [--backfill-days=0..365] [--fault-rate=0..1]");
         return 2;
     }
 

@@ -1,0 +1,6 @@
+interval_s: 300
+channels:
+  temp_c: {unit: "°C", min: -30, max: 60, base: 28, noise: 0.3, follows_outside: 0.8}
+  rh_pct: {unit: "%", min: 0, max: 100, base: 72, daily_swing: -10, peak_hour: 14, noise: 1.5}
+  nh3_ppm: {unit: ppm, min: 0, max: 100, base: 12, daily_swing: 4, peak_hour: 5, noise: 1}
+  co2_ppm: {unit: ppm, min: 0, max: 10000, base: 1100, daily_swing: 300, peak_hour: 4, noise: 40}

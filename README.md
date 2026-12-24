@@ -78,7 +78,7 @@ mvn -q compile
 mvn -q exec:java "-Dexec.args=--scenario=sim/scenarios/normal_week.yaml --mode=fast"
 ```
 Options: `--scenario=` (classpath `sim/scenarios/*.yaml` or a file path), `--ingest-url=` (default
-`http://localhost:8080/api/v1/ingest`), `--mode=fast|realtime`, `--replay=<csv>`. Scenarios: `normal_week`,
+`http://localhost:8080/api/v1/ingest`), `--mode=fast|realtime|live`, `--replay=<csv>`. Scenarios: `normal_week`,
 `heatwave`, `clogged_line`, `pipe_burst`, `battery_drain`, `sensor_silent`, `sensor_bias`, `late_data`.
 Exit codes (of `SimulatorMain`): 0 all accepted, 1 something rejected (including readings stored as missing), 2 usage
 error, unreadable input file or endpoint failure, **3 duplicates** (some readings already stored, warning printed;
@@ -87,6 +87,20 @@ takes precedence over 1).
 All scenarios use the **same three dev devices and the same dates** (from 2026-03-01), so a second scenario run on
 the same database mostly hits keys that already exist: the simulator prints a warning and exits 3. Reset with
 `bash scripts/scratch-db.sh` (and restart the backend) between scenarios.
+
+**Live farm (all 16 device types, data dated now).** Create the database with its devices first
+(Git Bash: `BUMI_SIM_FARM=1 bash scripts/scratch-db.sh`); they are left out by default because they slow the
+end-to-end test. `full_farm.yaml` (`engine: farm`) has one device per type and
+target of farm ALPHA. It runs until Ctrl+C:
+```powershell
+mvn -q compile exec:java "-Dexec.args=--scenario=sim/scenarios/full_farm.yaml --mode=live --backfill-days=2"
+```
+History is sent first, about 100 readings per second on a local Docker database (2 days take around 15 minutes; a
+line is printed per device).
+`--backfill-days=0..365` (default 0) sends the past first; `--fault-rate=0..1` (default 0.05) is the daily chance per
+device of a random fault (lost connection, stuck or spiking value). Restarting reports duplicates, which is normal.
+The seed attaches the new devices 30 days before it is applied: older readings are stored but not aggregated. On a
+fresh database the hourly/daily features catch up gradually; raw readings and device health show at once.
 
 From **Git Bash** the IntelliJ-bundled Maven path contains spaces. Quoting it is enough for argument-free goals
 (`"$MVN" -q compile`), but `mvn.cmd` from a spaced path breaks on an argument that itself contains a space

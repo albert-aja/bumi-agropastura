@@ -1,5 +1,6 @@
 package com.bumi.agropastura.simulator;
 
+import com.bumi.agropastura.simulator.farm.FarmEngine;
 import com.bumi.agropastura.simulator.generators.*;
 
 import java.time.Instant;
@@ -11,6 +12,7 @@ public final class Simulation {
     }
 
     public static List<SimReading> run(ScenarioSpec s) {
+        if (s.farm()) return FarmEngine.run(s);
         GenContext c = new GenContext(s);
         double[] rain = null;
         List<SimReading> all = new ArrayList<>();

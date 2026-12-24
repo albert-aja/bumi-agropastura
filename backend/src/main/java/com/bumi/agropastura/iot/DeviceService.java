@@ -25,7 +25,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DeviceService {
 
-    private static final String NOT_AVAILABLE = "attachment target not available yet";
 
     private final DeviceMapper devices;
     private final DeviceAttachmentMapper attachments;
@@ -86,17 +85,19 @@ public class DeviceService {
     public AttachmentDto attach(UUID farmId, UUID deviceId, AttachRequest r) {
         Device d = inFarm(farmId, deviceId);
         if ("retired".equals(d.getStatus())) throw new IllegalArgumentException("device is retired");
-        switch (r.targetType()) {
-            case "zone", "irrigation_line" -> { }
-            case "pump" -> { if (r.meterRole() != null) throw new IllegalArgumentException("meterRole is only allowed for irrigation_line/zone"); }
-            case "cold_room", "tank", "herd_pen" -> throw new IllegalArgumentException(NOT_AVAILABLE);
-            default -> throw new IllegalArgumentException(NOT_AVAILABLE);
-        }
         String table = switch (r.targetType()) {
             case "zone" -> "zones";
             case "irrigation_line" -> "irrigation_lines";
-            default -> "pumps";
+            case "pump" -> "pumps";
+            case "tank" -> "tanks";
+            case "cold_room" -> "cold_rooms";
+            case "herd_pen" -> "livestock_pens";
+            case "warehouse" -> "inv_warehouses";
+            default -> throw new IllegalArgumentException("unknown attachment target");
         };
+        if (r.meterRole() != null && !r.targetType().equals("zone") && !r.targetType().equals("irrigation_line")) {
+            throw new IllegalArgumentException("meterRole is only allowed for irrigation_line/zone");
+        }
         // not found and foreign farm look identical, so tenants cannot probe ids
         Integer n = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?", Integer.class, r.targetId(), farmId);
         if (n == null || n == 0) throw new AccessDeniedException("access denied");
@@ -172,7 +173,11 @@ public class DeviceService {
             case a.target_type
               when 'zone' then (select name from zones where id = a.target_id)
               when 'irrigation_line' then (select name from irrigation_lines where id = a.target_id)
-              when 'pump' then (select name from pumps where id = a.target_id) end""";
+              when 'pump' then (select name from pumps where id = a.target_id)
+              when 'tank' then (select name from tanks where id = a.target_id)
+              when 'cold_room' then (select name from cold_rooms where id = a.target_id)
+              when 'herd_pen' then (select name from livestock_pens where id = a.target_id)
+              when 'warehouse' then (select name from inv_warehouses where id = a.target_id) end""";
 
     private static AttachmentDto attachment(ResultSet rs) throws SQLException {
         return new AttachmentDto(rs.getString("target_type"), rs.getObject("target_id", UUID.class),

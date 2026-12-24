@@ -1,0 +1,5 @@
+interval_s: 900
+channels:
+  water_ph: {unit: pH, min: 0, max: 14, base: 7.1, noise: 0.05}
+  water_ec_ds_m: {unit: dS/m, min: 0, max: 20, base: 0.8, noise: 0.03}
+  water_temp_c: {unit: "°C", min: 0, max: 60, base: 26, daily_swing: 2, peak_hour: 15, noise: 0.2}
