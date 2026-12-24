@@ -10,6 +10,7 @@ import AlertsPanel from './components/AlertsPanel'
 import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
 import InventoryPanel from './components/InventoryPanel'
+import logoMark from './assets/logo-mark.png'
 import DeviceAdmin from './components/DeviceAdmin'
 import FertilizerPanel from './components/FertilizerPanel'
 import SetupPanel from './components/SetupPanel'
@@ -133,7 +134,10 @@ function Workspace({ email }: { email: string }) {
   return (
     <>
       <header>
-        <h1>{t(locale, 'nav.title')}</h1>
+        <h1 className="brand">
+          <img src={logoMark} alt="" />
+          {t(locale, 'nav.title')}
+        </h1>
         <span className="tabs" style={{ margin: 0, border: 0 }}>
           {(['Zones', 'Map', 'Devices', 'Inventory', 'Labels', 'Setup', 'Fertilizer'] as View[]).map((v) => {
             const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : v === 'Labels' ? 'nav.labels' : v === 'Inventory' ? 'nav.inventory' : v === 'Setup' ? 'nav.setup' : v === 'Fertilizer' ? 'nav.fertilizer' : 'nav.devices'

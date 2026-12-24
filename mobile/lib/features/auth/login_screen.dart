@@ -91,20 +91,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Icon(
-                    Icons.agriculture_rounded,
-                    size: 56,
-                    color: Color(0xFF14532D),
+                  Image.asset(
+                    'assets/logo.png',
+                    height: 180,
+                    semanticLabel: l10n.appTitle,
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.appTitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF14532D),
-                    ),
-                  ),
+                  const SizedBox(height: 8),
                   Text(
                     l10n.appSubtitle,
                     textAlign: TextAlign.center,
