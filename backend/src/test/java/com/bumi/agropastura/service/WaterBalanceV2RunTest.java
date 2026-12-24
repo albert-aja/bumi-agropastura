@@ -61,6 +61,7 @@ class WaterBalanceV2RunTest {
     @Autowired LineAttributeService lineAttributes;
     @Autowired AggregationService aggregation;
     @Autowired JobWorker worker;
+    @Autowired com.bumi.agropastura.platform.WaterRecalcService recalc;
     @Autowired ZoneMapper zones;
     @Autowired CalcJobMapper jobs;
     @Autowired AnomalyAlertMapper alerts;
@@ -138,6 +139,10 @@ class WaterBalanceV2RunTest {
 
     /** A device of the type attached to the zone, with one sample of {@code value} per interval over the farm-local day. */
     private void telemetry(String type, String role, String channel, String value, int intervalS, LocalDate day) {
+        telemetry(type, role, channel, value, intervalS, day, "1 day");
+    }
+
+    private void telemetry(String type, String role, String channel, String value, int intervalS, LocalDate day, String span) {
         UUID dev = UUID.randomUUID();
         jdbc.update("""
                 insert into devices (id, farm_id, device_type_version_id, serial, name, is_simulated, key_hash)
@@ -149,8 +154,8 @@ class WaterBalanceV2RunTest {
         jdbc.update("""
                 insert into telemetry_readings (farm_id, device_id, channel, ts, value, raw_value, source, quality)
                 select ?, ?, ?, g, ?, ?, 'simulated', 'measured'
-                from generate_series(?::timestamptz, ?::timestamptz + interval '1 day' - interval '1 second', ? * interval '1 second') g""",
-                FARM, dev, channel, bd(value), bd(value), day + "T00:00:00+07:00", day + "T00:00:00+07:00", intervalS);
+                from generate_series(?::timestamptz, ?::timestamptz + ?::interval - interval '1 second', ? * interval '1 second') g""",
+                FARM, dev, channel, bd(value), bd(value), day + "T00:00:00+07:00", day + "T00:00:00+07:00", span, intervalS);
     }
 
     /** Aggregates as if every hour up to 2027-01-04 local had already been closed: the new readings are late data. */
@@ -347,6 +352,154 @@ class WaterBalanceV2RunTest {
         assertEquals(List.of(JAN1.plusDays(1)), pendingWater());
         assertEquals("drip", lineAttributes.list(FARM, LINE_A).get(0).method());
         assertThrows(AccessDeniedException.class, () -> lineAttributes.add(OTHER_FARM, r, null));
+    }
+
+    /** Jan 1 fine, Jan 2 fine from its own baseline, Jan 3 critical from its own baseline (Dr 58 > RAW 36, Ks ~ 0.08). */
+    private AnomalyAlert criticalOnJan3() {
+        baseline(JAN1, "80");
+        baseline(JAN1.plusDays(1), "80");
+        baseline(JAN1.plusDays(2), "32");
+        for (int i = 0; i < 3; i++) {
+            reading(JAN1.plusDays(i), "0", "5");
+            run(JAN1.plusDays(i));
+        }
+        AnomalyAlert a = alertsOf("CRITICAL_DEFICIT").get(0);
+        assertEquals(JAN1.plusDays(2), a.getLastSeenDate());
+        jdbc.update("insert into alert_transitions (alert_id, from_status, to_status, actor_type, reason) "
+                + "values (?, 'OPEN', 'ACKNOWLEDGED', 'system', 'it')", a.getId());
+        return a;
+    }
+
+    private void assertUntouched(AnomalyAlert before) {
+        AnomalyAlert now = alerts.selectById(before.getId());
+        assertEquals("ACKNOWLEDGED", now.getStatus());
+        assertEquals(before.getOccurrenceCount(), now.getOccurrenceCount());
+        assertEquals(before.getDetails(), now.getDetails());
+        assertEquals(before.getLastSeenDate(), now.getLastSeenDate());
+        assertEquals(1, alertsOf(before.getCode()).size());
+    }
+
+    @Test
+    void reRunOfAnOlderDay_leavesANewerAlertAlone() {
+        AnomalyAlert critical = criticalOnJan3();
+        run(JAN1);
+        assertUntouched(critical);
+
+        // the older day fires the same code with other numbers: the newer sighting stays
+        reading(JAN1, "0", "55"); // 80 - 55 = 25 < WP 30
+        assertEquals("CRITICAL", run(JAN1).snapshot().waterStatus());
+        assertUntouched(critical);
+
+        // a newer day still clears it
+        baseline(JAN1.plusDays(3), "85");
+        reading(JAN1.plusDays(3), "0", "5");
+        run(JAN1.plusDays(3));
+        assertFalse(live("CRITICAL_DEFICIT"));
+    }
+
+    @Test
+    void cascadeThatStopsEarly_leavesANewerAlertAlone() {
+        AnomalyAlert critical = criticalOnJan3();
+        reading(JAN1, "0", "4");
+        drain(); // Jan 1 changed, Jan 2 opens from its baseline and is unchanged: the chain stops there
+        assertEquals(1, jobs.selectCount(new LambdaQueryWrapper<CalcJob>().eq(CalcJob::getSubjectId, NAPIER)
+                .eq(CalcJob::getModuleKey, "water_balance").eq(CalcJob::getPeriodDate, JAN1.plusDays(1))
+                .eq(CalcJob::getReason, "cascade")));
+        assertUntouched(critical);
+    }
+
+    @Test
+    void lateVersion1ReRunWithoutTmax_leavesAVersion2HeatAlertAlone() {
+        baseline(DEC31, "80");
+        inputs.saveReading(zone, new ReadingRequest(NAPIER, DEC31, bd("0"), "manual", "measured", null, "manual", "missing",
+                bd("5"), "weather_api", "imported", null, null, null), null);
+        run(DEC31);
+        inputs.saveReading(zone, new ReadingRequest(NAPIER, JAN1, bd("0"), "manual", "measured", bd("45"), "manual", "measured",
+                bd("5"), "weather_api", "imported", null, null, null), null);
+        run(JAN1);
+        assertTrue(live("HEAT_STRESS"));
+        assertEquals("accepted", run(DEC31).snapshot().acceptanceStatus());
+        assertTrue(live("HEAT_STRESS"));
+    }
+
+    @Test
+    void zoneMeterOutage_isMissing_untilAnEventIsLogged() {
+        baseline(JAN1, "60");
+        reading(JAN1, "0", "5");
+        telemetry("FLOW_METER", "zone_meter", "volume_l", "5", 60, JAN1, "6 hours"); // then offline
+        SnapshotDto notAggregated = run(JAN1).snapshot();
+        assertEquals("incomplete", notAggregated.acceptanceStatus(), "a meter is attached but has no daily value yet");
+        aggregateLate();
+        SnapshotDto s = run(JAN1).snapshot();
+        assertEquals("incomplete", s.acceptanceStatus());
+        assertEquals(List.of("irrigation_actual"), s.completeness().get("missing"));
+        assertNull(s.actualIrrigationMm());
+
+        inputs.saveEvent(zone, new IrrigationEventRequest(NAPIER, LINE_B, null, JAN1, bd("60"), null, "manual", "measured"), null);
+        assertMm("6", run(JAN1).snapshot().actualIrrigationMm());
+    }
+
+    @Test
+    void typedEventVolume_isIrrigation_butNoZoneMeterCheck() {
+        baseline(JAN1, "60");
+        reading(JAN1, "0", "5");
+        inputs.saveEvent(zone, new IrrigationEventRequest(NAPIER, LINE_B, null, JAN1, bd("60"), bd("9000"), "manual", "estimated"), null);
+        SnapshotDto s = run(JAN1).snapshot();
+        assertMm("3.6", s.actualIrrigationMm()); // 9000 L / 2500 m2 ; 60% of the 15000 L expected
+        assertFalse(s.outputs().containsKey("qRatio"));
+        assertFalse(live("SUSPECT_CLOG_OR_LEAK"));
+    }
+
+    @Test
+    void wettedFraction_isCarriedOverDryDays() {
+        cover("0.5");
+        lineAttributes.add(FARM, new LineAttributeRequest(LINE_B, LocalDate.of(2026, 1, 1), "drip", bd("0.1"), null, null), null);
+        baseline(JAN1, "80");
+        reading(JAN1, "20", "5"); // De = 0, whole surface wet
+        run(JAN1);
+        reading(JAN1.plusDays(1), "0", "5");
+        inputs.saveEvent(zone, new IrrigationEventRequest(NAPIER, LINE_B, null, JAN1.plusDays(1), bd("10"), null, "manual", "measured"), null);
+        assertEquals(0.1, out(run(JAN1.plusDays(1)).snapshot(), "surfaceWettedFraction"), 1e-9);
+        reading(JAN1.plusDays(2), "0", "5");
+        SnapshotDto dry = run(JAN1.plusDays(2)).snapshot();
+        // day 2: Ke = min(0.20, 0.1*1.15) = 0.115, De = 0.575/0.1 = 5.75 ; day 3: Kr = (10-5.75)/5 = 0.85 -> min(0.17, 0.115)
+        assertEquals(0.115, out(dry, "ke"), 0.001);
+        assertEquals(0.1, out(dry, "surfaceWettedFraction"), 1e-9);
+        reading(JAN1.plusDays(4), "0", "5");
+        assertFalse(run(JAN1.plusDays(4)).snapshot().outputs().containsKey("surfaceWettedFraction"), "lost over a gap");
+    }
+
+    @Test
+    void backDatedAttribute_beyondTheCap_raisesTheAlert_evenWhenNothingChanged() {
+        for (int i = 0; i < 4; i++) {
+            baseline(JAN1.plusDays(i), "80");
+            reading(JAN1.plusDays(i), "0", "5");
+            run(JAN1.plusDays(i));
+        }
+        LineAttributeRequest unused = new LineAttributeRequest(LINE_A, JAN1.plusDays(2), "drip", bd("0.3"), null, null);
+        org.springframework.test.util.ReflectionTestUtils.setField(recalc, "maxDays", 1);
+        try {
+            lineAttributes.add(FARM, unused, null); // Jan 3 and Jan 4: inside the cap
+            assertFalse(live("RECALC_WINDOW_EXCEEDED"));
+            jdbc.update("update calc_jobs set status = 'done' where status = 'pending'");
+            lineAttributes.add(FARM, new LineAttributeRequest(LINE_A, JAN1, "drip", bd("0.4"), null, null), null);
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(recalc, "maxDays", 60);
+        }
+        assertEquals(List.of(JAN1, JAN1.plusDays(1)), pendingWater());
+        drain();
+        assertTrue(live("RECALC_WINDOW_EXCEEDED"));
+        assertEquals("2027-01-03", alertsOf("RECALC_WINDOW_EXCEEDED").get(0).getDetails().get("staleFrom"));
+    }
+
+    @Test
+    void backDatedAttribute_alsoRequeuesADayThatIsRunningNow() {
+        jdbc.update("insert into calc_jobs (farm_id, module_key, subject_type, subject_id, period_date, origin_date, reason, status) "
+                + "values (?, 'water_balance', 'zone', ?, ?, ?, 'nightly', 'running')", FARM, NAPIER, JAN1, JAN1);
+        jdbc.update("insert into calc_jobs (farm_id, module_key, subject_type, subject_id, period_date, origin_date, reason, status) "
+                + "values (?, 'water_balance', 'zone', ?, ?, ?, 'nightly', 'running')", FARM, NAPIER, DEC31, DEC31);
+        cover("0.5");
+        assertEquals(List.of(JAN1), pendingWater());
     }
 
     @Test

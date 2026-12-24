@@ -84,7 +84,10 @@ public class InputService {
         n.setEt0ForecastSource(keep ? old.getEt0ForecastSource() : r.et0ForecastSource());
         n.setEt0ForecastQuality(keep ? old.getEt0ForecastQuality() : r.et0ForecastQuality());
         if (n.getTempMinC() != null && n.getTempMaxC() != null && n.getTempMinC().compareTo(n.getTempMaxC()) > 0)
-            throw new IllegalArgumentException("temp_min must not be above temp_max");
+            throw new IllegalArgumentException(r.tempMinQuality() == null
+                    ? "temp_max is below the temp_min already stored for this day (" + n.getTempMinC()
+                            + "); correct or clear temp_min too"
+                    : "temp_min must not be above temp_max");
         n.setRecordedBy(userId);
         readings.insert(n);
         lateData(zone, r.readingDate());

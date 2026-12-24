@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -61,6 +62,8 @@ public class WaterBalanceV2Module implements CalculationModule {
         valid(in.irrigationEfficiency() > 0 && in.irrigationEfficiency() <= 1, "irrigation efficiency must be in (0, 1]");
         valid(in.rewMm() == null || in.tewMm() == null || in.tewMm() > in.rewMm(), "TEW must exceed REW");
         valid(in.wettedFraction() == null || in.wettedFraction() > 0 && in.wettedFraction() <= 1, "f_w must be in (0, 1]");
+        valid(in.wettedFractionOpen() == null || in.wettedFractionOpen() > 0 && in.wettedFractionOpen() <= 1,
+                "carried f_w must be in (0, 1]");
         valid(in.fCover() == null || in.fCover() >= 0 && in.fCover() <= 1, "f_cover must be in [0, 1]");
         this.in = in;
     }
@@ -122,6 +125,8 @@ public class WaterBalanceV2Module implements CalculationModule {
         // a plan with nothing logged is unknowable: it may or may not have run
         if (in.plannedIrrigationMm() != null && in.plannedIrrigationMm() > 0 && in.actualIrrigationMm() == null) {
             missing.add("irrigation_actual");
+        } else if (in.zoneMeterDataMissing() && in.actualIrrigationMm() == null) {
+            missing.add("irrigation_actual"); // the meter was down: unknown, not 0
         }
         c.flag("missingInputs", missing);
         c.flag("optionalMissing", optional);
@@ -142,7 +147,7 @@ public class WaterBalanceV2Module implements CalculationModule {
                             "basis", String.valueOf(in.openingBasis())));
         }
         c.step("input_completeness", "count of required inputs missing: rainfall, ET0 or Hargreaves inputs, M_open, "
-                        + "actual irrigation when one was planned", tin, raised, missing.size(), "count",
+                        + "actual irrigation when one was planned or the zone meter was down", tin, raised, missing.size(), "count",
                 missing.isEmpty() ? null : "missing: " + String.join(", ", missing));
     }
 
@@ -249,9 +254,19 @@ public class WaterBalanceV2Module implements CalculationModule {
         return !in.irrigationCutoff() && in.actualIrrigationMm() != null && in.actualIrrigationMm() > 0;
     }
 
-    /** f_w of the line(s) on an irrigated day, 1.0 otherwise; null when irrigated by a line of unknown f_w. */
+    private boolean rainToday() {
+        return known(in.rainfall()) != null && known(in.rainfall()) > 0;
+    }
+
+    /** f_w of the line(s) on an irrigated day, 1.0 on a rain-only day, else that of the last wetting; null = unknown. */
     private Double wetted() {
-        return irrigatedToday() ? in.wettedFraction() : Double.valueOf(1.0);
+        if (irrigatedToday()) return in.wettedFraction();
+        return rainToday() ? Double.valueOf(1.0) : in.wettedFractionOpen();
+    }
+
+    /** f_w the next dry day evaporates over: rain wetted the whole surface, also on an irrigated day. */
+    private Double wettedClose() {
+        return rainToday() ? Double.valueOf(1.0) : wetted();
     }
 
     private void evaporation(CalculationContext c) {
@@ -263,7 +278,8 @@ public class WaterBalanceV2Module implements CalculationModule {
         String unknown = in.surfaceDepletionOpenMm() == null ? "De_open unknown"
                 : in.rewMm() == null || in.tewMm() == null ? "REW/TEW unknown for the soil"
                 : in.fCover() == null ? "f_cover unknown for the zone"
-                : wetted() == null ? "wetted fraction of the irrigation line unknown" : null;
+                : wetted() == null ? (irrigatedToday() ? "wetted fraction of the irrigation line unknown"
+                : "wetted fraction of the last wetting unknown") : null;
         if (unknown != null) {
             double ke = Math.max(0, in.kc() - in.kcb());
             c.put("ke", ke);
@@ -283,7 +299,7 @@ public class WaterBalanceV2Module implements CalculationModule {
         c.put("few", few);
         c.step("exposed_wetted_fraction", "few = min(1 - f_cover, f_w)",
                 inputs("f_cover", tv(in.fCover(), "-"), "f_w", tv(wetted(), "-")), List.of(), r(few), "-",
-                irrigatedToday() ? null : "not irrigated: f_w = 1");
+                irrigatedToday() ? null : rainToday() ? "rain only: f_w = 1" : "dry day: f_w of the last wetting");
         double ke = Math.max(0, Math.min(kr * (in.kcMax() - in.kcb()), few * in.kcMax()));
         c.put("ke", ke);
         c.step("surface_evaporation", "Ke = min(Kr * (Kc_max - Kcb), few * Kc_max)", inputs("Kr", tv(r(kr), "-"),
@@ -391,8 +407,9 @@ public class WaterBalanceV2Module implements CalculationModule {
             double share = supply / etc;
             c.put("etc", supply);
             if (c.has("tAct")) c.put("tAct", c.get("tAct") * share);
+            c.put("eShare", share);
             c.flag("etLimitedByWater", true);
-            c.step("crop_et_limit", "ET_c = min(ET_c, M_open + R_eff + I_applied); T_act scaled alike",
+            c.step("crop_et_limit", "ET_c = min(ET_c, M_open + R_eff + I_applied); T_act and E scaled alike",
                     inputs("ET_c", tv(r(etc), "mm"), "available", tv(r(supply), "mm")), List.of(), r(supply), "mm");
             etc = supply;
         }
@@ -450,6 +467,7 @@ public class WaterBalanceV2Module implements CalculationModule {
             c.skipV2("surface_depletion_close", "single_kc: De is not tracked");
             return;
         }
+        if (wettedClose() != null) c.put("fwClose", wettedClose());
         if (in.tewMm() == null) {
             c.skipV2("surface_depletion_close", "TEW unknown for the soil");
             return;
@@ -468,7 +486,7 @@ public class WaterBalanceV2Module implements CalculationModule {
                     "TEW", tv(tew, "mm")), List.of(), 0, "mm");
             return;
         }
-        double few = c.get("few"), e = c.get("et0") * c.get("ke");
+        double few = c.get("few"), e = c.get("et0") * c.get("ke") * (c.has("eShare") ? c.get("eShare") : 1);
         double evap = few > 0 ? e / few : 0;  // few = 0 -> Ke = 0: nothing evaporates from exposed soil
         double de = Math.min(tew, Math.max(0, in.surfaceDepletionOpenMm() - wetting) + evap);
         c.put("deClose", de);
@@ -558,6 +576,10 @@ public class WaterBalanceV2Module implements CalculationModule {
             c.skipV2("moisture_drop", "no end-of-day soil moisture for the previous day");
             return;
         }
+        if (!Objects.equals(in.sensor().source(), in.sensorPrevious().source())) {
+            c.skipV2("moisture_drop", "the two days come from different sources: an offset is not a drop");
+            return;
+        }
         double excess = (before - now) - (c.get("open") - m);
         c.put("dropExcess", excess);
         List<String> raised = new ArrayList<>();
@@ -620,6 +642,7 @@ public class WaterBalanceV2Module implements CalculationModule {
         put(out, "tPotMm", c, "tPot");
         put(out, "interceptionMm", c, "ic");
         put(out, "surfaceDepletionCloseMm", c, "deClose");
+        put(out, "surfaceWettedFraction", c, "fwClose");
         put(out, "leachingRequirement", c, "lr");
         if (ok) {
             out.put("recommendationForDate", in.calcDate().plusDays(1).toString());
@@ -654,6 +677,11 @@ public class WaterBalanceV2Module implements CalculationModule {
     /** De at the end of the day, null when unknown or when the run is incomplete. */
     public Double surfaceDepletionCloseMm(CalculationContext c) {
         return !c.isHalted() && c.has("deClose") ? r(c.get("deClose")) : null;
+    }
+
+    /** f_w of the last wetting up to the end of the day, null when unknown, single_kc or incomplete. */
+    public Double surfaceWettedFraction(CalculationContext c) {
+        return !c.isHalted() && c.has("fwClose") ? r(c.get("fwClose")) : null;
     }
 
     /**

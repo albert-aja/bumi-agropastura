@@ -27,6 +27,7 @@ public record WaterBalanceV2Input(
         String openingBasis,              // previous_snapshot | v1_snapshot | baseline
         Integer openingGapDays,           // days between the opening state and calcDate beyond 1
         Double surfaceDepletionOpenMm,    // De carried from yesterday's accepted v2 snapshot
+        Double wettedFractionOpen,        // f_w of the last wetting, carried the same way; null = unknown
         // soil
         double fieldCapacityMm, double wiltingPointMm, double maxDailyDrainageMm, double depletionFraction,
         double runoffFactor, Double rewMm, Double tewMm,
@@ -39,7 +40,7 @@ public record WaterBalanceV2Input(
         Double plannedIrrigationMm,       // null = no plan
         Double actualIrrigationMm,        // null = nothing logged and no zone meter
         String actualIrrigationSource,    // zone_meter | irrigation_events
-        boolean zoneMeterDataMissing,     // a zone meter exists but its day is below min_completeness
+        boolean zoneMeterDataMissing,     // a zone meter exists but has no usable value for the day
         Double wettedFraction,            // f_w of the line(s) used today; null = unknown
         Double waterEcDsM,                // EC_w of the irrigation water
         List<Line> lines,                 // candidate lines for tomorrow's recommendation

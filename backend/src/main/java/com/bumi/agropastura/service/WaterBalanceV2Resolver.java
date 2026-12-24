@@ -98,7 +98,6 @@ class WaterBalanceV2Resolver {
             meterL = flow.mean() * Duration.between(from, to).toMinutes();
             featureIds.add(flow.id());
         }
-        Double metered = meterL;
         double eventL = 0, expected = 0;
         boolean expectedKnown = true;
         for (IrrigationEvent e : events) {
@@ -109,12 +108,8 @@ class WaterBalanceV2Resolver {
             else if (byTime != null) eventL += byTime;
             else if (meterL == null) throw new RunFailure("irrigation event " + e.getId()
                     + " uses a line that is not linked to the zone and has no metered volume");
-            // the hydraulic check compares metered water with the minutes it was metered for
-            if (meterL != null || e.getVolumeL() != null) {
-                if (meterL == null) metered = (metered == null ? 0 : metered) + e.getVolumeL().doubleValue();
-                if (byTime == null) expectedKnown = false;
-                else expected += byTime;
-            }
+            if (byTime == null) expectedKnown = false;
+            else expected += byTime;
         }
         Double actualL = meterL != null ? meterL : events.isEmpty() ? null : (Double) eventL;
 
@@ -135,7 +130,7 @@ class WaterBalanceV2Resolver {
             refs.add("field_reading", rdBefore.getId(), Map.of("revision", rdBefore.getRevision(), "role", "previous_day_soil_moisture"));
         }
 
-        // ---- opening: De only carries over from yesterday itself; after a gap it is unknown
+        // ---- opening: De and its f_w only carry over from yesterday itself; after a gap they are unknown
         WaterBalanceSnapshot prev = day.previous();
         boolean yesterday = prev != null && prev.getSnapshotDate().equals(before);
         Double deOpen = yesterday ? d(prev.getSurfaceDepletionCloseMm()) : null;
@@ -158,6 +153,7 @@ class WaterBalanceV2Resolver {
                 .sensor(sensor).sensorPrevious(sensorBefore)
                 .openingMm(day.openingMm()).openingBasis(basis).openingGapDays(day.openingGapDays())
                 .surfaceDepletionOpenMm(deOpen)
+                .wettedFractionOpen(yesterday ? d(prev.getSurfaceWettedFraction()) : null)
                 .fieldCapacityMm(day.soil().getFieldCapacityMm().doubleValue())
                 .wiltingPointMm(day.soil().getWiltingPointMm().doubleValue())
                 .maxDailyDrainageMm(day.soil().getMaxDailyDrainageRateMm().doubleValue())
@@ -174,13 +170,13 @@ class WaterBalanceV2Resolver {
                 .plannedIrrigationMm(day.plannedMm())
                 .actualIrrigationMm(actualL == null ? null : actualL / zone.getAreaM2().doubleValue()) // L/m2 = mm
                 .actualIrrigationSource(meterL != null ? "zone_meter" : events.isEmpty() ? null : "irrigation_events")
-                .zoneMeterDataMissing(meterL == null && (volume != null || flow != null))
+                .zoneMeterDataMissing(meterL == null && (volume != null || flow != null || zoneMeterAttached(zone, from, to)))
                 .wettedFraction(wettedFraction(used, linked)).waterEcDsM(waterEc(linked))
                 .lines(linked.values().stream().map(l -> new Line(l.line().getId(), l.line().getCode(),
                         l.line().getFlowRateLMin().doubleValue(), l.share())).toList())
-                .meteredVolumeL(metered)
-                .expectedVolumeL(metered != null && expectedKnown && expected > 0 ? (Double) expected : null)
-                .linePressureAvailable(metered != null && linePressure(zone, used, from, to))
+                .meteredVolumeL(meterL) // only a zone meter: a typed event volume is no measurement to check against
+                .expectedVolumeL(meterL != null && expectedKnown && expected > 0 ? (Double) expected : null)
+                .linePressureAvailable(meterL != null && linePressure(zone, used, from, to))
                 .irrigationEfficiency(RunService.num(c, "irrigation_application_efficiency"))
                 .planDeviationFraction(RunService.num(c, "plan_deviation_fraction"))
                 .maxOpeningGapDays((int) RunService.num(c, "max_opening_gap_days"))
@@ -239,6 +235,15 @@ class WaterBalanceV2Resolver {
                         "measured".equals(rs.getString("quality"))),
                 zone.getFarmId(), zone.getId(), channel, Timestamp.from(from), Timestamp.from(from), Timestamp.from(to))
                 .stream().findFirst().orElse(null);
+    }
+
+    /** A working zone meter was mounted that day, also when its daily value is not aggregated yet. */
+    private boolean zoneMeterAttached(Zone zone, Instant from, Instant to) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from device_attachments a join devices d on d.id = a.device_id
+                  where a.target_type = 'zone' and a.target_id = ? and a.meter_role = 'zone_meter' and d.status = 'active'
+                    and a.valid_during && tstzrange(?, ?))""", Boolean.class,
+                zone.getId(), Timestamp.from(from), Timestamp.from(to)));
     }
 
     private boolean linePressure(Zone zone, Set<UUID> used, Instant from, Instant to) {

@@ -150,6 +150,7 @@ public class RunService {
         snap.setEffectiveIrrigationMm(bd(res.effectiveIrrigationMm()));
         snap.setModuleVersion(cfg.getModuleVersion());
         snap.setSurfaceDepletionCloseMm(bd(calc.surfaceDepletionCloseMm()));
+        snap.setSurfaceWettedFraction(bd(calc.surfaceWettedFraction()));
         snap.setInputs(calc.inputs());
         snap.setOutputs(res.outputs());
         snap.setCompleteness(res.completeness());
@@ -158,7 +159,7 @@ public class RunService {
         snapshots.insert(snap); // DB trigger decides is_latest_accepted
 
         alertApplier.apply(zone.getFarmId(), zone.getId(), date, run.getId(),
-                planAlerts(zone.getId(), cfg.getModuleVersion(), calc, res.accepted()),
+                planAlerts(zone.getId(), date, cfg.getModuleVersion(), calc, res.accepted()),
                 code -> zone.getId() + ":" + code);
 
         return new RunResultDto(run.getId(), run.getStatus(), false, null, run.getSupersedesRunId(),
@@ -168,8 +169,8 @@ public class RunService {
     // ------------------------------------------------------------------ input resolution
 
     /** What one version calculated, in the shape the snapshot stores. */
-    private record Calculated(WaterBalanceModule.Result result, Double surfaceDepletionCloseMm, Map<String, Object> inputs,
-                              List<Map<String, Object>> trace, List<AlertDraft> alerts,
+    private record Calculated(WaterBalanceModule.Result result, Double surfaceDepletionCloseMm,
+                              Double surfaceWettedFraction, Map<String, Object> inputs, List<Map<String, Object>> trace, List<AlertDraft> alerts,
                               Set<String> undecidedCodes) {}
 
     /** Inputs both versions read: profiles, batch stage, reading, plans, events and the opening state. */
@@ -182,7 +183,7 @@ public class RunService {
         WaterBalanceInput in = v1Input(day, cfg);
         WaterBalanceModule module = new WaterBalanceModule(in);
         CalculationContext ctx = engine.run(module, module.newContext());
-        return new Calculated(module.resultOf(ctx), null, json.convertValue(in, MAP),
+        return new Calculated(module.resultOf(ctx), null, null, json.convertValue(in, MAP),
                 ctx.trace().stream().map(this::traceMap).toList(), ctx.alerts(), Set.of());
     }
 
@@ -198,7 +199,8 @@ public class RunService {
         CalculationContext ctx = engine.run(module, module.newContext());
         Map<String, Object> inputs = json.convertValue(resolved.input(), MAP);
         inputs.put("provenance", resolved.provenance());
-        return new Calculated(module.resultOf(ctx), module.surfaceDepletionCloseMm(ctx), inputs,
+        return new Calculated(module.resultOf(ctx), module.surfaceDepletionCloseMm(ctx),
+                module.surfaceWettedFraction(ctx), inputs,
                 ctx.traceV2().stream().map(t -> json.convertValue(t, MAP)).toList(), ctx.alerts(),
                 module.undecidedCodes(ctx));
     }
@@ -339,10 +341,20 @@ public class RunService {
      * (e.g. MOISTURE_DROP_ANOMALY on a day without a sensor value). An accepted v2 run closes live version-1-only alerts with
      * {@link #CUTOVER_REASON}. A late re-run of a version-1 date leaves v2 alerts alone and, once the zone has
      * accepted v2 results, raises no version-1-only alert either: nothing would describe the current state.
+     *
+     * <p>An alert last seen on a later day describes a newer state than this run: the run neither resolves nor
+     * overwrites it, nor opens a second one. (Between two version-1 days the original behaviour is kept.)
      */
-    private List<Action> planAlerts(UUID zoneId, int moduleVersion, Calculated calc, boolean accepted) {
-        List<AlertDraft> fired = calc.alerts();
-        List<LiveAlert> live = liveAlerts(zoneId);
+    private List<Action> planAlerts(UUID zoneId, LocalDate date, int moduleVersion, Calculated calc, boolean accepted) {
+        Set<String> newer = new HashSet<>();
+        List<LiveAlert> live = new ArrayList<>();
+        for (AnomalyAlert a : liveAlerts(zoneId)) {
+            boolean seenLater = a.getLastSeenDate().isAfter(date)
+                    && configResolver.resolve(MODULE, a.getLastSeenDate()).getModuleVersion() == 2;
+            if (seenLater) newer.add(a.getCode());
+            else live.add(new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus()));
+        }
+        List<AlertDraft> fired = calc.alerts().stream().filter(d -> !newer.contains(d.code())).toList();
         if (moduleVersion == 1) {
             boolean cutOver = snapshots.selectCount(new LambdaQueryWrapper<WaterBalanceSnapshot>()
                     .eq(WaterBalanceSnapshot::getZoneId, zoneId).eq(WaterBalanceSnapshot::getModuleVersion, 2)
@@ -371,15 +383,14 @@ public class RunService {
      * telemetry.residual, telemetry.health) are not conditions a water-balance run evaluates, so it must not
      * auto-resolve them.
      */
-    private List<LiveAlert> liveAlerts(UUID zoneId) {
+    private List<AnomalyAlert> liveAlerts(UUID zoneId) {
         List<AnomalyAlert> raised = live(zoneId).stream().filter(a -> a.getOpenedByRunId() != null).toList();
         if (raised.isEmpty()) return List.of();
         Set<UUID> waterRuns = new HashSet<>();
         runs.selectBatchIds(raised.stream().map(AnomalyAlert::getOpenedByRunId).distinct().toList()).forEach(r -> {
             if (MODULE.equals(r.getModule())) waterRuns.add(r.getId());
         });
-        return raised.stream().filter(a -> waterRuns.contains(a.getOpenedByRunId()))
-                .map(a -> new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus())).toList();
+        return raised.stream().filter(a -> waterRuns.contains(a.getOpenedByRunId())).toList();
     }
 
     private List<AnomalyAlert> live(UUID zoneId) {

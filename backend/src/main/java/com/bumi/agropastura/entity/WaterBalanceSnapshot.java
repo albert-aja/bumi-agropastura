@@ -33,6 +33,7 @@ public class WaterBalanceSnapshot extends BaseEntity {
     private BigDecimal effectiveIrrigationMm;
     /** De carried to the next day (version 2); null = unknown. */
     private BigDecimal surfaceDepletionCloseMm;
+    private BigDecimal surfaceWettedFraction;
     @TableField(typeHandler = JacksonTypeHandler.class)
     private Map<String, Object> inputs;
     @TableField(typeHandler = JacksonTypeHandler.class)

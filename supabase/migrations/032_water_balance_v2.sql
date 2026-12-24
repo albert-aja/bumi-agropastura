@@ -92,11 +92,13 @@ select p.id, '1970-01-01', v.rew, v.tew, 'PLACEHOLDER (mid-range of FAO-56 table
   join (values ('clay', 10, 25), ('loam', 9, 20), ('sandy', 5, 10)) as v(code, rew, tew) on v.code = p.code;
 
 -- =====================================================================
--- 4. snapshots: which formula wrote the row, and the carried surface depletion De (null = unknown, never 0)
+-- 4. snapshots: which formula wrote the row, and the carried surface state (null = unknown, never 0):
+--    depletion De, and f_w of the last wetting, over which the next dry days evaporate
 -- =====================================================================
 alter table water_balance_snapshots
     add column module_version              int not null default 1,
-    add column surface_depletion_close_mm  numeric(10,3) check (surface_depletion_close_mm >= 0);
+    add column surface_depletion_close_mm  numeric(10,3) check (surface_depletion_close_mm >= 0),
+    add column surface_wetted_fraction     numeric(4,3) check (surface_wetted_fraction > 0 and surface_wetted_fraction <= 1);
 
 -- =====================================================================
 -- 5. run_input_refs: lineage of the new versioned inputs

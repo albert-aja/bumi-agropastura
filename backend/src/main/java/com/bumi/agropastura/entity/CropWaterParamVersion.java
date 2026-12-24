@@ -11,7 +11,7 @@ import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.UUID;
 
-/** Immutable, effective-dated water_balance@2 parameters of a crop profile (keys: see migration 023). */
+/** Immutable, effective-dated water_balance@2 parameters of a crop profile (keys: see migration 032). */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName(value = "crop_water_param_versions", autoResultMap = true)

@@ -71,6 +71,7 @@ class WaterBalanceV2GoldenTest {
                 .calcDate(LocalDate.of(2027, 1, 1)).stage("growing").irrigationCutoff(false).areaM2(1000)
                 .rainfall(measured(0)).et0(measured(5)).tempMax(measured(30))
                 .openingMm(140.0).openingBasis("previous_snapshot").openingGapDays(0).surfaceDepletionOpenMm(9.0)
+                .wettedFractionOpen(1.0)
                 .fieldCapacityMm(150).wiltingPointMm(70).maxDailyDrainageMm(30).depletionFraction(0.5).runoffFactor(0.1)
                 .rewMm(9.0).tewMm(20.0)
                 .kc(1.15).kcb(0.90).kcMax(1.20).heatThresholdC(35.0).alphaHeat(0.02).alphaExp(1.0)
@@ -215,6 +216,74 @@ class WaterBalanceV2GoldenTest {
         assertEquals(15.90, r.out("moistureDropExcessMm"), EPS);
         assertEquals(Set.of("MOISTURE_DROP_ANOMALY"), r.codes());
         assertMassBalance(r, 150);
+    }
+
+    // ------------------------------------------------------------ f_w of the last wetting
+
+    @Test
+    void dryDay_evaporatesOverTheLastWettedFraction() {
+        // drip f_w 0.3 yesterday, corn seedling: few = min(1-0.1, 0.3) = 0.3 ; Kr = 1 (De 6 <= REW 9)
+        // Ke = min(1*(1.20-0.15), 0.3*1.20) = 0.36 ; ETc = 5*(0.15+0.36) = 2.55 ; De = 6 + 1.80/0.3 = 12
+        Run r = run(base().kcb(0.15).fCover(0.1).surfaceDepletionOpenMm(6.0).wettedFractionOpen(0.3).build());
+        assertEquals(0.36, r.out("ke"), EPS);
+        assertEquals(2.55, r.out("etcMm"), EPS);
+        assertEquals(12.0, r.out("surfaceDepletionCloseMm"), EPS);
+        assertEquals(0.3, r.out("surfaceWettedFraction"), EPS);
+    }
+
+    @Test
+    void dryDay_withUnknownLastWetting_fallsBackToSingleKc() {
+        Run r = run(base().wettedFractionOpen(null).build());
+        assertEquals(0.25, r.out("ke"), EPS); // Kc - Kcb = 1.15 - 0.90
+        assertTrue(r.ctx().flags().containsKey("keFallback"));
+        assertFalse(r.res().outputs().containsKey("surfaceWettedFraction"), "unknown stays unknown");
+    }
+
+    @Test
+    void rain_wetsTheWholeSurface_alsoForTheDaysAfterAnIrrigatedDay() {
+        Run rain = run(base().rainfall(measured(10)).wettedFractionOpen(0.05).build());
+        assertEquals(0.1, rain.step("exposed_wetted_fraction").outputValue(), EPS); // min(1-0.9, 1)
+        assertEquals(1.0, rain.out("surfaceWettedFraction"), EPS);
+        // both on one day: the day itself uses the line's f_w (spec 5.1), the rain decides what is carried on
+        Run both = run(base().rainfall(measured(10)).fCover(0.1).actualIrrigationMm(3.0).wettedFraction(0.3).build());
+        assertEquals(0.3, both.step("exposed_wetted_fraction").outputValue(), EPS);
+        assertEquals(1.0, both.out("surfaceWettedFraction"), EPS);
+        Run drip = run(base().actualIrrigationMm(3.0).wettedFraction(0.3).build());
+        assertEquals(0.3, drip.out("surfaceWettedFraction"), EPS);
+    }
+
+    @Test
+    void evaporationLimitedByTheWaterPresent_alsoLimitsDe() {
+        // M_open 0.3 < WP: Ks 0 ; ETc = 5*0.12 = 0.60 > 0.3 present -> share 0.5 ; E = 0.30 ; De = 9 + 0.30/0.1 = 12
+        Run r = run(base().openingMm(0.3).build());
+        assertEquals(0.3, r.out("etcMm"), EPS);
+        assertEquals(12.0, r.out("surfaceDepletionCloseMm"), EPS);
+    }
+
+    // ------------------------------------------------------------ zone meter outage, mixed sensors
+
+    @Test
+    void zoneMeterOutage_withoutAnEvent_isIncomplete_notZeroIrrigation() {
+        Run r = run(base().zoneMeterDataMissing(true).build());
+        assertFalse(r.res().accepted());
+        assertEquals(List.of("irrigation_actual"), r.res().completeness().get("missing"));
+        assertNull(r.res().actualIrrigationMm());
+
+        Run logged = run(base().zoneMeterDataMissing(true).actualIrrigationMm(3.0).wettedFraction(0.3).build());
+        assertTrue(logged.res().accepted(), "a logged event tells what ran");
+        assertTrue(((List<?>) logged.res().completeness().get("optionalMissing")).contains("zone_meter_volume_l"));
+
+        assertTrue(run(base().build()).res().accepted(), "a zone without a meter keeps 'nothing logged = none'");
+    }
+
+    @Test
+    void moistureDrop_isNotComparedAcrossSources() {
+        WaterBalanceV2Module m = new WaterBalanceV2Module(base().sensorPrevious(measured(141))
+                .sensor(new Reading(120.0, "measured", "telemetry_features")).build());
+        CalculationContext ctx = new CalculationEngine().run(m, m.newContext());
+        assertFalse(m.resultOf(ctx).outputs().containsKey("moistureDropExcessMm"));
+        assertTrue(ctx.alerts().stream().noneMatch(a -> a.code().equals("MOISTURE_DROP_ANOMALY")));
+        assertTrue(m.undecidedCodes(ctx).contains("MOISTURE_DROP_ANOMALY"));
     }
 
     @Test
@@ -467,6 +536,7 @@ class WaterBalanceV2GoldenTest {
                     .actualIrrigationMm(irrigated ? rnd.nextDouble() * 50 : null)
                     .wettedFraction(rnd.nextInt(4) == 0 ? null : 0.05 + 0.95 * rnd.nextDouble())
                     .surfaceDepletionOpenMm(rnd.nextInt(4) == 0 ? null : rnd.nextDouble() * 20)
+                    .wettedFractionOpen(rnd.nextInt(4) == 0 ? null : 0.05 + 0.95 * rnd.nextDouble())
                     .fCover(rnd.nextInt(5) == 0 ? 1.0 : rnd.nextDouble())
                     .exposureIndex(0.5 + rnd.nextDouble())
                     .kcb(rnd.nextInt(5) == 0 ? null : rnd.nextDouble() * 1.3)
