@@ -1,0 +1,4 @@
+interval_s: 300
+channels:
+  wind_speed_m_s: {unit: m/s, min: 0, max: 60}
+  wind_dir_deg: {unit: deg, min: 0, max: 360}

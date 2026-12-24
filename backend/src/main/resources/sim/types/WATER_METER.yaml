@@ -1,0 +1,4 @@
+interval_s: 300
+channels:
+  flow_l_min: {unit: L/min, min: 0, max: 5000, base: 1, from_hour: 6, to_hour: 18, on_value: 12, noise: 0.5}
+  volume_l: {unit: L, min: 0, max: 1000000, base: 5, from_hour: 6, to_hour: 18, on_value: 60, noise: 2}

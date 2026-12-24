@@ -1,0 +1,5 @@
+interval_s: 300
+channels:
+  temp_c: {unit: "°C", min: -30, max: 60}
+  rh_pct: {unit: "%", min: 0, max: 100}
+  door_open: {unit: flag, min: 0, max: 1}
