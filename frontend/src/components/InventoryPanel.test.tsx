@@ -1,8 +1,31 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { buildBody, sentFor } from '../lib/inventory'
+import { sendOnce } from '../lib/idempotency'
+import { buildBody } from '../lib/inventory'
 
 vi.mock('../api/client', () => ({ api: {} }))
+
+const lost = new TypeError('Failed to fetch')
+const refusal = (status: number, message: string, code?: string) => Object.assign(new Error(message), { status, code })
+
+/** Server side of the key contract: same key and content replays, other content is refused, a refusal keeps no key. */
+function fakeServer(stock: number) {
+  const seen = new Map<string, number>()
+  const ledger: number[] = []
+  const post = (qty: number, reply: 'ok' | 'lost' | 'unreachable' = 'ok') => async (key: string) => {
+    if (reply === 'unreachable') throw lost
+    if (seen.has(key)) {
+      if (seen.get(key) !== qty) throw refusal(409, 'reused', 'IDEMPOTENCY_KEY_REUSED')
+    } else {
+      if (qty > stock - ledger.reduce((a, b) => a + b, 0)) throw refusal(409, 'not enough unreserved stock')
+      seen.set(key, qty)
+      ledger.push(qty)
+    }
+    if (reply === 'lost') throw lost
+  }
+  return { ledger, post }
+}
+
 const { StockTable } = await import('./InventoryPanel')
 
 describe('inventory forms', () => {
@@ -19,11 +42,54 @@ describe('inventory forms', () => {
     expect(buildBody('adjustments', { ...base, quantity: '-3' })?.quantity).toBe(-3)
     expect(buildBody('adjustments', { ...base, quantity: '0' })).toBeNull()
   })
-  it('keeps the key for a retry of the same entry and changes it for another', () => {
-    const first = sentFor({ content: '', key: '' }, 'a')
-    expect(first.key).not.toBe('')
-    expect(sentFor(first, 'a').key).toBe(first.key)
-    expect(sentFor(first, 'b').key).not.toBe(first.key)
+  it('does not post an edited entry when the first one was recorded but its reply was lost', async () => {
+    const server = fakeServer(100)
+    const first = await sendOnce(null, server.post(5, 'lost'))
+    const edited = await sendOnce(first.held, server.post(6))
+    expect(server.ledger).toEqual([5])
+    expect([first.result.kind, edited.result.kind]).toEqual(['unknown', 'recorded'])
+    // the user has been told, so the next save is a new entry
+    expect((await sendOnce(edited.held, server.post(6))).result.kind).toBe('saved')
+    expect(server.ledger).toEqual([5, 6])
+  })
+  it('does not post twice when the entry is changed, refused and changed back', async () => {
+    const server = fakeServer(100)
+    const first = await sendOnce(null, server.post(5, 'lost'))
+    const tooMuch = await sendOnce(first.held, server.post(500))
+    expect(tooMuch.result.kind).toBe('recorded')
+    expect(server.ledger).toEqual([5])
+  })
+  it('posts the edited entry when the first one never arrived', async () => {
+    const server = fakeServer(100)
+    const first = await sendOnce(null, server.post(5, 'unreachable'))
+    const edited = await sendOnce(first.held, server.post(6))
+    expect(edited).toEqual({ held: null, result: { kind: 'saved' } })
+    expect(server.ledger).toEqual([6])
+  })
+  it('replays an unchanged retry', async () => {
+    const server = fakeServer(100)
+    const first = await sendOnce(null, server.post(5, 'lost'))
+    expect((await sendOnce(first.held, server.post(5))).result.kind).toBe('saved')
+    expect(server.ledger).toEqual([5])
+  })
+  it('drops the key after a refusal, unless an earlier result is still unknown', async () => {
+    const refuse = (status: number) => () => Promise.reject(refusal(status, 'no'))
+    expect((await sendOnce(null, refuse(409))).held).toBeNull()
+    expect((await sendOnce(null, refuse(503))).held).not.toBeNull()
+    const unknown = await sendOnce(null, () => Promise.reject(lost))
+    // an expired session is refused before the key is looked at, so it says nothing about the first send
+    const expired = await sendOnce(unknown.held, refuse(401))
+    expect(expired.result.kind).toBe('refused')
+    expect(expired.held).toEqual(unknown.held)
+  })
+  it('makes a key without crypto.randomUUID, which plain HTTP pages lack', async () => {
+    vi.stubGlobal('crypto', {})
+    try {
+      const keys: string[] = []
+      for (let i = 0; i < 2; i++) await sendOnce(null, async (k) => { keys.push(k) })
+      expect(keys[0]).toBeTruthy()
+      expect(keys[0]).not.toBe(keys[1])
+    } finally { vi.unstubAllGlobals() }
   })
   it('shows stock with unit and translated headings', () => {
     const h = renderToString(<StockTable locale="id" stock={[

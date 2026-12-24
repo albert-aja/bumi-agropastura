@@ -31,12 +31,6 @@ export const FORMS: Record<Action, Field[]> = {
 /** Operators may move and use stock; receiving, holding, correcting and setup need a supervisor. */
 export const OPERATOR_ACTIONS: Action[] = ['issues', 'transfers']
 
-export interface Sent { content: string; key: string }
-
-/** Same content keeps the same key, so pressing Save again after a lost reply cannot move stock twice. */
-export const sentFor = (last: Sent, content: string): Sent =>
-  last.content === content ? last : { content, key: crypto.randomUUID() }
-
 /**
  * Null while a required field is blank or a number is unusable. Blank is never sent as 0.
  * Only an adjustment may be negative; zero is never accepted.

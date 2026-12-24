@@ -1,5 +1,8 @@
 package com.bumi.agropastura.inventory;
 
+import com.bumi.agropastura.dto.ApiDtos.IdDto;
+import com.bumi.agropastura.inventory.InventoryDtos.ReceiptRequest;
+import com.bumi.agropastura.service.IdempotencyService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +20,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,6 +34,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -67,6 +72,8 @@ class InventoryApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @Autowired IdempotencyService idempotency;
+    @Autowired InventoryService inventory;
 
     @BeforeEach
     void enableInventory() {
@@ -304,7 +311,8 @@ class InventoryApiTest {
         String key = UUID.randomUUID().toString();
 
         send(OPERATOR, BASE + "/issues", key, issueBody(item, "2", "zone", ZONE)).andExpect(status().isOk());
-        send(OPERATOR, BASE + "/issues", key, issueBody(item, "3", "zone", ZONE)).andExpect(status().isConflict());
+        send(OPERATOR, BASE + "/issues", key, issueBody(item, "3", "zone", ZONE)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
 
         assertThat(ledgerRows(item, "issue")).isEqualTo(1);
     }
@@ -316,7 +324,7 @@ class InventoryApiTest {
         send(OPERATOR, BASE + "/issues", "k".repeat(129), body).andExpect(status().isBadRequest());
     }
 
-    // The next two need real commits and rollbacks, so they run outside the test transaction. Stock rows are
+    // The next three need real commits and rollbacks, so they run outside the test transaction. Stock rows are
     // append-only and stay behind under fresh codes; only the keys are removed.
 
     @Test
@@ -337,6 +345,25 @@ class InventoryApiTest {
         } finally {
             jdbc.update("delete from api_idempotency_keys where idempotency_key = ?", key);
         }
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void failureAfterTheLedgerWriteRollsBackStockAndKey() throws Exception {
+        String bin = newBin();
+        String item = newItem();
+        String key = UUID.randomUUID().toString();
+        ReceiptRequest r = new ReceiptRequest(UUID.fromString(item), UUID.fromString(bin), "L-1", null, BigDecimal.TEN);
+
+        assertThatThrownBy(() -> idempotency.executeAtomic(UUID.fromString(FARM), UUID.fromString(SUPERVISOR),
+                "POST /inventory/receipts", key, r, 201, () -> {
+                    inventory.receive(UUID.fromString(FARM), UUID.fromString(ORG), UUID.fromString(SUPERVISOR), r);
+                    assertThat(ledgerRows(item, "receipt")).isEqualTo(1);
+                    throw new IllegalStateException("late failure");
+                }, IdDto.class)).hasMessage("late failure");
+
+        assertThat(ledgerRows(item, "receipt")).isZero();
+        assertThat(keyRows(key)).isZero();
     }
 
     @Test

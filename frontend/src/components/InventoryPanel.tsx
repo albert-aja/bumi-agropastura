@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
+import { sendOnce, type Held } from '../lib/idempotency'
 import { atLeast } from '../lib/roles'
-import { buildBody, CATEGORIES, CONSUMERS, FORMS, OPERATOR_ACTIONS, sentFor, UNITS, type Action, type Field } from '../lib/inventory'
+import { buildBody, CATEGORIES, CONSUMERS, FORMS, OPERATOR_ACTIONS, UNITS, type Action, type Field } from '../lib/inventory'
 import type { Farm, InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
 import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-react'
 import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
@@ -54,7 +55,8 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
   const [shownLots, setShownLots] = useState<InvLot[]>([])
   const [consumers, setConsumers] = useState<{ id: string; label: string }[]>([])
   const [busy, setBusy] = useState(false)
-  const sent = useRef({ content: '', key: '' })
+  // unanswered sends, one per farm and action, because the server keeps keys per farm and endpoint
+  const [held, setHeld] = useState<Record<string, Held | null>>({})
   const [err, setErr] = useState('')
   const [done, setDone] = useState('')
   const [entry, setEntry] = useState(false)
@@ -112,6 +114,7 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
     .filter((a) => atLeast(farm?.role, 'supervisor') || OPERATOR_ACTIONS.includes(a))
   const active = actions.includes(action) ? action : actions[0]
   const body = buildBody(active, values)
+  const slot = `${id}/${active}`
 
   const run = async (call: () => Promise<unknown>) => {
     setBusy(true); setErr(''); setDone('')
@@ -122,14 +125,19 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
       setData(await reload(id))
     } catch (e) { setErr(message(e)) } finally { setBusy(false) }
   }
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!body) return
-    sent.current = sentFor(sent.current, JSON.stringify([id, active, body]))
-    void run(async () => {
-      await api.invPost(id, active, body, sent.current.key)
-      sent.current = { content: '', key: '' }
-    })
+    setBusy(true); setErr(''); setDone('')
+    const { held: next, result } = await sendOnce(held[slot] ?? null, (key) => api.invPost(id, active, body, key))
+    setHeld((h) => ({ ...h, [slot]: next }))
+    if (result.kind === 'saved') { setValues({}); setDone(t(locale, 'inv.saved')) }
+    else if ('error' in result) setErr(message(result.error))
+    else setErr(t(locale, 'inv.alreadyRecorded'))
+    // the stock table is how the user sees what was recorded; a failed refresh must not hide the message above
+    try {
+      if (result.kind !== 'refused') setData(await reload(id))
+    } catch (x) { if (result.kind === 'saved') setErr(message(x)) } finally { setBusy(false) }
   }
   const set = (key: string, value: string) => setValues((v) => ({
     ...v,
@@ -234,6 +242,14 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
         <Button type="submit" variant="primary" disabled={busy || !body}>{t(locale, busy ? 'common.saving' : 'common.save')}</Button>
       </form>
       {err && <Notice tone="error">{err}</Notice>}
+      {held[slot] && (
+        <Notice tone="warn">
+          {t(locale, 'inv.unconfirmed')}{' '}
+          <Button disabled={busy} onClick={() => { setHeld((h) => ({ ...h, [slot]: null })); setValues({}); setErr('') }}>
+            {t(locale, 'inv.startNew')}
+          </Button>
+        </Notice>
+      )}
       {done && <p className="text-ok" role="status">{done}</p>}
       </SlideOverDrawer>
       )}

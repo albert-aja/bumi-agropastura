@@ -632,7 +632,7 @@ The web Devices page now shows what the F3 health calculation (§2.25) finds, so
 - **Where:** web app > `Inventory` tab, EN/ID, per farm.
 - **Stock table:** on hand, expired (highlighted), held and available per item; click an item to see its lots and expiry dates.
 - **Actions:** receive, issue, hold, move between bins, correct (reason required, may be negative), and create item, warehouse or bin. Issue and hold are tied to a work order, zone or animal group picked from a list.
-- **Roles:** operators see only issue and move; supervisors and above see everything. The server enforces module, scope and role, and its refusal message is shown.
+- **Roles:** operators see only issue and move; supervisors and above see everything. The server enforces module, scope and role; most refusals show only a short status such as `Conflict` (§2.43).
 - **Input rules:** a blank quantity is never sent as `0`; save stays disabled until required fields are filled and while saving.
 - **Holds:** active holds are listed with a release button.
 - **Limits:** no movement history view, no stock per bin, no CSV export. Stock movements and holds carry an idempotency key (§2.43); creating an item, warehouse or bin does not.
@@ -684,7 +684,7 @@ Field crews see warehouse stock offline and record what they used. Mobile only; 
 - **Usage:** pick an item, a quantity and what it was used for (work order, zone or herd). Requires the `inventory` scope. A warning shows when the quantity exceeds the last known available stock; the server decides.
 - **No local balance:** the cached balance is never changed. Usage still in the queue is shown separately as "Waiting to send".
 - **Never sent twice:** the app was written before the server could de-duplicate (§2.43), so it checks the server is reachable, holds the record for review before sending, and resends only when the server certainly did nothing. A lost or server-error answer stays in the sync sheet until the user checks the balance and discards it.
-- **Refusals:** "not enough unreserved stock" and other refusals appear in the sync sheet and the side-by-side compare.
+- **Refusals:** appear in the sync sheet and the side-by-side compare, but without the server's reason (§2.43).
 - **Languages:** English and Bahasa Indonesia (`stock*` keys in the `.arb` files).
 - **Not checked:** on a real device or against a running server.
 
@@ -777,9 +777,10 @@ A network retry can no longer move stock twice, and stock can only be booked to 
 - **One transaction:** the key is claimed first, then stock is written, then the answer is saved, all or nothing. Two retries at the same moment give one deduction: the second waits and gets the first answer. A refused request leaves no key, so it can be sent again with the same key.
 - **Other endpoints:** readings, irrigation events, plans, baselines, livestock and fertilizer keep the older handling (key saved after the action).
 - **Consumer check:** on an issue or hold, the work order, zone or herd (animal group) must exist on that farm. An unknown id and another farm's id both get `404`. Other types still get `400`.
-- **Web:** the inventory form sends a key and keeps it while the entry is unchanged, so pressing Save again after a lost reply is safe. Closing or reloading the page loses the key.
+- **Web:** when a save gets no answer or a server error, the inventory form keeps its key for that farm and action, even if the entry is then edited. Saving again records the entry only if the first one never arrived; otherwise the form says the earlier entry was already recorded. A notice with **Start a new entry** stays until the result is known; use it for a second, real entry, because saving the same content again only repeats the first answer. Leaving or reloading the page loses the key: check the stock first.
+- **Key reuse answer:** the `409` carries `code: IDEMPOTENCY_KEY_REUSED`, on every endpoint that takes these keys. Other inventory refusals reach the browser without their reason, so the form shows only `Conflict` or `Not Found`.
 - **Mobile:** sends one fixed key per queued usage, but still holds a usage with a lost answer for review and never resends it (§2.35). Entering it again by hand makes a new key.
-- **Tests:** `InventoryApiTest` covers replay on all five endpoints, six requests at once, changed content, retry after a refusal, key length and consumer checks; `InventoryPanel.test.tsx` covers the web key.
+- **Tests:** `InventoryApiTest` covers replay on all five endpoints, six requests at once, changed content, retry after a refusal, rollback after a ledger write, key length and consumer checks; `InventoryPanel.test.tsx` covers the key rules against a fake server, not the form in a browser.
 
 ## 3. Current Half-Built / Partially Wired Status
 
@@ -814,6 +815,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Mobile stock requests:** material and transfer requests from the field. Needs a backend request endpoint; the existing transfer moves stock immediately and reservations are supervisor-only.
 - [ ] **Mobile: resend stock usage by itself:** the server now de-duplicates (§2.43), so a usage whose answer was lost can be resent with its stored key instead of waiting in the sync sheet.
 - [ ] **Claim-first keys everywhere:** move readings, irrigation events, plans, baselines, livestock and fertilizer writes to the same one-transaction key handling as inventory (§2.43).
+- [ ] **Send refusal reasons to clients:** errors raised with `ResponseStatusException` lose their text (e.g. "not enough unreserved stock"), so web and mobile show only the status.
+- [ ] **Edited retries in the other web forms:** `ApiForm` still makes a new key when an entry is edited after a lost reply; use `sendOnce` there too.
 - [ ] **Hold and consumer must match:** an issue drawing on a hold may name another consumer than the hold does.
 - [ ] **Mobile Phase 5 (part 2) — Basemap & MVT:** PostGIS MVT tiles with `ETag` for large farms, self-hosted farm-bbox PMTiles offline basemap packs (needs a tile data source).
 - [ ] **Mobile Phase 5 (part 2) — Push alerts:** configurable push notifications (needs a Firebase/APNs project and a backend sender).

@@ -145,7 +145,7 @@ public class IdempotencyService {
 
     private static void requireSamePayload(String hash, String storedHash) {
         if (!hash.equals(storedHash)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "idempotency key reused with different payload");
+            throw new IdempotencyKeyReusedException();
         }
     }
 
