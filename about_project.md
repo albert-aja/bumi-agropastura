@@ -718,6 +718,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Floating bottom bar and sync pill.** The bar shows the name of the selected tab only (others stay readable by screen readers and on long press); the sync pill keeps its five states as tinted chips.
 - **Frame.** Dark green top bar (farm selector, sync pill, scan button, menu with language and sign out) over the floating bottom bar.
 - **Home.** Green header, one card with queued, conflicts, open alerts and zones, then my work and active alerts with "See all". The Field Ops shortcut button is gone (the tab does it).
+- **Sign-in.** Full-height drawn farm scene with the logo and the headline, form in a rounded panel; PIN unlock uses the same components.
 
 ## 3. Current Half-Built / Partially Wired Status
 

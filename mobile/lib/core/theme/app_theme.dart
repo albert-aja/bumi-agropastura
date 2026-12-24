@@ -59,6 +59,12 @@ ThemeData buildAppTheme() {
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: AppColors.page,
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const DecoratedBox(
+        decoration: BoxDecoration(color: AppColors.card, shape: BoxShape.circle),
+        child: Padding(padding: EdgeInsets.all(8), child: Icon(Icons.chevron_left)),
+      ),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.page,
       foregroundColor: AppColors.text,

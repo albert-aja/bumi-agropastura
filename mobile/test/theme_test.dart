@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 const pending = <String>{
   'lib/core/widgets/outdoor_button.dart',
   'lib/features/alerts/alerts_screen.dart',
-  'lib/features/auth/login_screen.dart',
-  'lib/features/auth/offline_pin_screen.dart',
   'lib/features/field_ops/field_ops_launcher_screen.dart',
   'lib/features/map/farm_map_screen.dart',
   'lib/features/ops/ops_screen.dart',

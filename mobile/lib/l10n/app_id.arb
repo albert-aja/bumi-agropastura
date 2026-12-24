@@ -330,5 +330,6 @@
   "stockNoAccess": "Anda tidak punya akses untuk mencatat pemakaian stok.",
   "stockUnconfirmed": "Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini.",
   "menuTooltip": "Menu",
-  "seeAll": "Lihat semua"
+  "seeAll": "Lihat semua",
+  "loginHeadline": "Kenali air lahan sebelum mengairi."
 }

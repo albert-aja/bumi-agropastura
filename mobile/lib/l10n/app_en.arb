@@ -363,5 +363,6 @@
   "stockNoAccess": "You do not have access to record stock usage.",
   "stockUnconfirmed": "No answer from the server. Check the stock balance before entering this again, then discard it.",
   "menuTooltip": "Menu",
-  "seeAll": "See all"
+  "seeAll": "See all",
+  "loginHeadline": "Know your water before you irrigate."
 }

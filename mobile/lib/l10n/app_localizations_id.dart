@@ -802,4 +802,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get seeAll => 'Lihat semua';
+
+  @override
+  String get loginHeadline => 'Kenali air lahan sebelum mengairi.';
 }

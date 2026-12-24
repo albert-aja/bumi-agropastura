@@ -1579,6 +1579,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See all'**
   String get seeAll;
+
+  /// No description provided for @loginHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Know your water before you irrigate.'**
+  String get loginHeadline;
 }
 
 class _AppLocalizationsDelegate
