@@ -75,5 +75,11 @@ public class ModuleRegistry {
             return new ModuleDescriptor("telemetry.residual", 1, "zone", List.of("water_balance"),
                     Set.of("soil_moisture_mm"));
         }
+
+        /** Per zone, nightly: leaching requirement and soil salinity; re-run by soil tests and line attributes. */
+        @Bean
+        ModuleDescriptor floraSalinityV1() {
+            return new ModuleDescriptor("flora.salinity", 1, "zone", List.of(), Set.of());
+        }
     }
 }

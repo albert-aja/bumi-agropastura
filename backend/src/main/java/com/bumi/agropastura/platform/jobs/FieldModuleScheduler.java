@@ -1,0 +1,91 @@
+package com.bumi.agropastura.platform.jobs;
+
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.mapper.FarmMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Once per farm-local day, after 01:00 like the nightly water job:
+ * <ul>
+ *   <li>flora.salinity for yesterday, for active zones with a crop and a soil test or a tested irrigation water.</li>
+ * </ul>
+ */
+@Slf4j
+@Service
+public class FieldModuleScheduler {
+
+    private static final String REASON = "scheduled";
+    private static final LocalTime START = LocalTime.of(1, 0);
+
+    private final FarmMapper farms;
+    private final JobQueue queue;
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
+    private final boolean enabled;
+
+    public FieldModuleScheduler(FarmMapper farms, JobQueue queue, JdbcTemplate jdbc, Clock clock,
+                                @Value("${bumi.jobs.enabled:true}") boolean enabled) {
+        this.farms = farms;
+        this.queue = queue;
+        this.jdbc = jdbc;
+        this.clock = clock;
+        this.enabled = enabled;
+    }
+
+    @Scheduled(cron = "0 */15 * * * *")
+    public void scheduled() {
+        if (enabled) tick();
+    }
+
+    /** @return number of jobs enqueued */
+    public int tick() {
+        int count = 0;
+        for (Farm farm : farms.selectList(null)) {
+            ZoneId tz = ZoneId.of(farm.getTimezone());
+            ZonedDateTime local = clock.instant().atZone(tz);
+            if (local.toLocalTime().isBefore(START)) continue;
+            LocalDate yesterday = local.toLocalDate().minusDays(1);
+            Timestamp todayStart = Timestamp.from(local.toLocalDate().atStartOfDay(tz).toInstant());
+            for (UUID zone : salinityZones(farm.getId(), Date.valueOf(yesterday)))
+                count += once(farm, "flora.salinity", "zone", zone, yesterday, todayStart);
+        }
+        if (count > 0) log.info("field modules: enqueued {} jobs", count);
+        return count;
+    }
+
+    private List<UUID> salinityZones(UUID farm, Date day) {
+        return jdbc.queryForList("""
+                select z.id from zones z
+                where z.farm_id = ? and z.is_active
+                  and exists (select 1 from batches b where b.zone_id = z.id and b.status = 'active' and b.subarea_key = ''
+                              and b.start_date <= ? and (b.end_date is null or b.end_date > ?))
+                  and (exists (select 1 from soil_tests t where t.zone_id = z.id and t.sample_date <= ?)
+                       or exists (select 1 from zone_irrigation_lines zl
+                                  join irrigation_line_attribute_versions v on v.irrigation_line_id = zl.irrigation_line_id
+                                  where zl.zone_id = z.id and v.effective_from <= ? and v.water_ec_ds_m is not null))
+                order by z.code""", UUID.class, farm, day, day, day, day);
+    }
+
+    /** One scheduled job per module, subject and day, counting only jobs created after the day's data was complete. */
+    private int once(Farm farm, String module, String subjectType, UUID subject, LocalDate day, Timestamp since) {
+        boolean exists = Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from calc_jobs where reason = ? and module_key = ? and subject_type = ?
+                               and subject_id = ? and period_date = ? and created_at >= ?)""", Boolean.class,
+                REASON, module, subjectType, subject, Date.valueOf(day), since));
+        return !exists && queue.enqueue(new JobRequest(farm.getId(), module, subjectType, subject, day, day, REASON)) ? 1 : 0;
+    }
+}

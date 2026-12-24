@@ -8,7 +8,8 @@ import com.bumi.agropastura.entity.Zone;
 import com.bumi.agropastura.mapper.CalcJobMapper;
 import com.bumi.agropastura.mapper.ZoneMapper;
 import com.bumi.agropastura.service.RunService;
-import com.bumi.agropastura.service.TelemetryAnalyticsService;
+import com.bumi.agropastura.service.ModuleRunRecorder;
+import com.bumi.agropastura.service.ModuleRunner;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -38,7 +39,7 @@ public class JobWorker {
     private final CalcJobMapper jobs;
     private final ZoneMapper zones;
     private final RunService runService;
-    private final TelemetryAnalyticsService telemetry;
+    private final List<ModuleRunner> runners;
     private final CascadeService cascade;
     private final Clock clock;
     private final boolean enabled;
@@ -46,14 +47,14 @@ public class JobWorker {
     private final TransactionTemplate claimTx;
     private final TransactionTemplate jobTx;
 
-    public JobWorker(CalcJobMapper jobs, ZoneMapper zones, RunService runService, TelemetryAnalyticsService telemetry,
+    public JobWorker(CalcJobMapper jobs, ZoneMapper zones, RunService runService, List<ModuleRunner> runners,
                      CascadeService cascade, Clock clock,
                      PlatformTransactionManager txm, @Value("${bumi.jobs.enabled:true}") boolean enabled,
                      @Value("${bumi.jobs.lease:PT15M}") Duration lease) {
         this.jobs = jobs;
         this.zones = zones;
         this.runService = runService;
-        this.telemetry = telemetry;
+        this.runners = List.copyOf(runners);
         this.cascade = cascade;
         this.clock = clock;
         this.enabled = enabled;
@@ -103,9 +104,11 @@ public class JobWorker {
     }
 
     private void process(CalcJob job) {
-        if (TelemetryAnalyticsService.handles(job.getModuleKey())) {
-            processTelemetry(job);
-            return;
+        for (ModuleRunner runner : runners) {
+            if (runner.subjectType(job.getModuleKey()) != null) {
+                processSubjectModule(job, runner);
+                return;
+            }
         }
         // captured before the run: rows of one transaction share created_at, so "previous" is ambiguous afterwards
         Optional<WaterBalanceSnapshot> before = cascade.latestAcceptedBefore(job);
@@ -120,13 +123,12 @@ public class JobWorker {
         cascade.afterRun(job, result, before);
     }
 
-    /** telemetry.* modules have no dependents, so there is nothing to cascade after them. */
-    private void processTelemetry(CalcJob job) {
-        String expected = TelemetryAnalyticsService.subjectTypeOf(job.getModuleKey());
-        if (!expected.equals(job.getSubjectType())) {
+    /** telemetry.*, flora.salinity and hydraulics.* have no dependents, so there is nothing to cascade after them. */
+    private void processSubjectModule(CalcJob job, ModuleRunner runner) {
+        if (!runner.subjectType(job.getModuleKey()).equals(job.getSubjectType())) {
             throw new IllegalStateException("no executor for " + job.getModuleKey() + "/" + job.getSubjectType());
         }
-        TelemetryAnalyticsService.Outcome o = telemetry.run(job.getModuleKey(), job.getFarmId(), job.getSubjectId(),
+        ModuleRunRecorder.Outcome o = runner.run(job.getModuleKey(), job.getFarmId(), job.getSubjectId(),
                 job.getPeriodDate(), "job:" + job.getId(), null);
         jobs.update(null, new LambdaUpdateWrapper<CalcJob>().eq(CalcJob::getId, job.getId())
                 .set(CalcJob::getStatus, "done")
@@ -137,7 +139,7 @@ public class JobWorker {
         job.setRunId(o.runId());
     }
 
-    /** water_balance on a zone (RunService); telemetry.* go to processTelemetry. A recorded 'failed' run is a result, not an error. */
+    /** water_balance on a zone (RunService); other modules go to processSubjectModule. A recorded 'failed' run is a result, not an error. */
     private RunResultDto execute(CalcJob job) {
         if (!"water_balance".equals(job.getModuleKey()) || !"zone".equals(job.getSubjectType())) {
             throw new IllegalStateException("no executor for " + job.getModuleKey() + "/" + job.getSubjectType());

@@ -203,7 +203,7 @@ class CascadeServiceTest {
 
     @Test
     void cascade_isCappedAndAlertsOnce() {
-        JobWorker capped = new JobWorker(jobs, zones, runService, telemetry,
+        JobWorker capped = new JobWorker(jobs, zones, runService, java.util.List.of(telemetry),
                 new CascadeService(snapshots, zones, farms, queue, registry, alertService, clock, 2),
                 clock, txm, false, Duration.ofMinutes(15));
 
@@ -259,7 +259,7 @@ class CascadeServiceTest {
     void capAlert_usesFarmLocalDate() {
         Clock lateUtcEvening = Clock.fixed(java.time.Instant.parse("2026-03-05T18:00:00Z"), java.time.ZoneOffset.UTC);
         assertEquals("Asia/Jakarta", farms.selectById(FARM).getTimezone());
-        JobWorker capped = new JobWorker(jobs, zones, runService, telemetry,
+        JobWorker capped = new JobWorker(jobs, zones, runService, java.util.List.of(telemetry),
                 new CascadeService(snapshots, zones, farms, queue, registry, alertService, lateUtcEvening, 2),
                 clock, txm, false, Duration.ofMinutes(15));
         correctMarchFirstRainfall("5");

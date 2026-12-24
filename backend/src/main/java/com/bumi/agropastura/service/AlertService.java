@@ -80,7 +80,14 @@ public class AlertService {
     @Transactional
     public UUID raiseSystemAlert(Zone zone, String code, String severity, String message,
                                  Map<String, Object> details, LocalDate date) {
-        String dedupKey = zone.getId() + ":" + code;
+        return raiseSystemAlert(zone.getFarmId(), zone.getId(), zone.getId() + ":" + code, code, severity, message,
+                details, date);
+    }
+
+    /** As above with an explicit dedup key; {@code zoneId} null raises a farm-level alert. */
+    @Transactional
+    public UUID raiseSystemAlert(UUID farmId, UUID zoneId, String dedupKey, String code, String severity, String message,
+                                 Map<String, Object> details, LocalDate date) {
         AnomalyAlert cur = alerts.selectOne(new LambdaQueryWrapper<AnomalyAlert>()
                 .eq(AnomalyAlert::getDedupKey, dedupKey).in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED"));
         if (cur != null) {
@@ -93,8 +100,8 @@ public class AlertService {
             return cur.getId();
         }
         AnomalyAlert n = new AnomalyAlert();
-        n.setFarmId(zone.getFarmId());
-        n.setZoneId(zone.getId());
+        n.setFarmId(farmId);
+        n.setZoneId(zoneId);
         n.setDedupKey(dedupKey);
         n.setCode(code);
         n.setSeverity(severity);

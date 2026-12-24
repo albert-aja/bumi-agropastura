@@ -132,6 +132,18 @@ public final class ApiDtos {
             @NotNull @Pattern(regexp = SOURCE_RE) String source,
             @NotNull @Pattern(regexp = "measured|imported|estimated") String quality) {}
 
+    /** EC_e: electrical conductivity of the saturation extract, from a laboratory (not a probe's bulk EC). */
+    public record SoilTestRequest(
+            @NotNull UUID zoneId,
+            @NotNull LocalDate sampleDate,
+            @NotNull @DecimalMin("0") @DecimalMax("999") BigDecimal ecEDsM,
+            @NotNull @Pattern(regexp = SOURCE_RE) String source,
+            @NotNull @Pattern(regexp = "measured|imported|estimated") String quality,
+            String notes) {}
+
+    public record SoilTestDto(UUID id, UUID zoneId, LocalDate sampleDate, BigDecimal ecEDsM, String source,
+                              String quality, String notes) {}
+
     public record RunRequest(@NotNull UUID zoneId, @NotNull LocalDate date) {}
 
     public record AlertActionRequest(@Size(max = 500) String reason) {}

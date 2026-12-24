@@ -521,4 +521,24 @@ class ApiFlowTest {
         assertEquals(0, jdbc.queryForObject("select count(*) from calculation_runs where zone_id = ?",
                 Integer.class, zone.getId()));
     }
+
+    @Test
+    void soilTests_checkTheRoleAndTheFarm() throws Exception {
+        String body = """
+                {"zoneId":"%s","sampleDate":"2026-03-01","ecEDsM":2.5,"source":"manual","quality":"measured"}""";
+        String path = "/api/v1/farms/" + farm.getId();
+        mvc.perform(post(path + "/soil-tests").with(jwt().jwt(j -> j.subject(supervisor.toString())))
+                .contentType(MediaType.APPLICATION_JSON).content(body.formatted(zone.getId()))).andExpect(status().isCreated());
+        mvc.perform(get(path + "/zones/" + zone.getId() + "/soil-tests").with(jwt().jwt(j -> j.subject(operator.toString()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].ecEDsM").value(2.5));
+        for (UUID user : List.of(operator, stranger, otherSupervisor)) {
+            mvc.perform(post(path + "/soil-tests").with(jwt().jwt(j -> j.subject(user.toString())))
+                    .contentType(MediaType.APPLICATION_JSON).content(body.formatted(zone.getId()))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get(path + "/zones/" + zone.getId() + "/soil-tests").with(jwt().jwt(j -> j.subject(stranger.toString()))))
+                .andExpect(status().isForbidden());
+        // another farm's zone, through the caller's own farm
+        mvc.perform(post(path + "/soil-tests").with(jwt().jwt(j -> j.subject(supervisor.toString())))
+                .contentType(MediaType.APPLICATION_JSON).content(body.formatted(zone2.getId()))).andExpect(status().isForbidden());
+    }
 }

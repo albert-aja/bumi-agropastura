@@ -89,7 +89,12 @@ public class CascadeService {
 
     /** Raises RECALC_WINDOW_EXCEEDED: results of the zone from staleFrom on are not recalculated for this origin. */
     public void reportWindowExceeded(UUID zoneId, String moduleKey, LocalDate origin, LocalDate staleFrom, int maxDays) {
-        Zone zone = zones.selectById(zoneId);
+        reportWindowExceeded(zones.selectById(zoneId).getFarmId(), zoneId, zoneId, moduleKey, origin, staleFrom, maxDays);
+    }
+
+    /** As above for any subject; {@code zoneId} null raises it on the farm, one alert per subject. */
+    public void reportWindowExceeded(UUID farmId, UUID zoneId, UUID subjectId, String moduleKey, LocalDate origin,
+                                     LocalDate staleFrom, int maxDays) {
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("staleFrom", staleFrom.toString());
         details.put("originDate", origin.toString());
@@ -98,9 +103,9 @@ public class CascadeService {
         String message = "Late data from " + origin + " needs recalculation beyond the " + maxDays + "-day window; "
                 + moduleKey + " results from " + staleFrom + " onward were not recalculated and may be stale.";
         // alert dates are farm-local, like every other day in the system
-        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone())));
-        alerts.raiseSystemAlert(zone, CAP_CODE, "WARNING", message, details, today);
-        log.warn("cascade cap reached for zone {} origin {}: stale from {}", zoneId, origin, staleFrom);
+        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(farmId).getTimezone())));
+        alerts.raiseSystemAlert(farmId, zoneId, subjectId + ":" + CAP_CODE, CAP_CODE, "WARNING", message, details, today);
+        log.warn("cascade cap reached for {} {} origin {}: stale from {}", moduleKey, subjectId, origin, staleFrom);
     }
 
     private boolean changed(CalcJob job, WaterBalanceSnapshot before) {

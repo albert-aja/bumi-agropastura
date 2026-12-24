@@ -28,6 +28,7 @@ public class LineAttributeService {
     private final IrrigationLineMapper lines;
     private final ZoneIrrigationLineMapper zoneLines;
     private final WaterRecalcService recalc;
+    private final ModuleRecalcService moduleRecalc;
 
     /** Append-only; a second version for the same (line, effective_from) raises DuplicateKeyException (409). */
     @Transactional
@@ -45,7 +46,10 @@ public class LineAttributeService {
         versions.insert(v);
         zoneLines.selectList(new LambdaQueryWrapper<ZoneIrrigationLine>()
                         .eq(ZoneIrrigationLine::getIrrigationLineId, r.irrigationLineId()))
-                .forEach(zl -> recalc.enqueueFrom(farmId, zl.getZoneId(), r.effectiveFrom()));
+                .forEach(zl -> {
+                    recalc.enqueueFrom(farmId, zl.getZoneId(), r.effectiveFrom());
+                    moduleRecalc.enqueueFrom("flora.salinity", "zone", farmId, zl.getZoneId(), r.effectiveFrom());
+                });
         return v.getId();
     }
 

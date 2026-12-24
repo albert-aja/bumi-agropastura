@@ -4,6 +4,7 @@ import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.CalculationContext;
 import com.bumi.agropastura.engine.CalculationModule;
 import com.bumi.agropastura.engine.FormulaStep;
+import com.bumi.agropastura.engine.modules.flora.SalinityModule;
 import com.bumi.agropastura.engine.modules.water.WaterBalanceModule.Result;
 import com.bumi.agropastura.engine.modules.water.WaterBalanceV2Input.Line;
 import com.bumi.agropastura.engine.modules.water.WaterBalanceV2Input.Reading;
@@ -15,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -555,14 +557,13 @@ public class WaterBalanceV2Module implements CalculationModule {
             c.skipV2("leaching_requirement", "no irrigation water EC or no crop EC_e threshold");
             return 0;
         }
-        double denominator = 5 * in.ecThresholdDsM() - in.waterEcDsM();
-        // LR >= 1 (or a denominator <= 0) means no amount of this water can leach the root zone
-        if (denominator <= 0 || in.waterEcDsM() >= denominator) {
+        OptionalDouble possible = SalinityModule.leachingRequirement(in.waterEcDsM(), in.ecThresholdDsM());
+        if (possible.isEmpty()) {
             c.flag("leachingNotPossible", true);
             c.skipV2("leaching_requirement", "irrigation water is too saline for this crop (LR >= 1)");
             return 0;
         }
-        double lr = in.waterEcDsM() / denominator;
+        double lr = possible.getAsDouble();
         c.put("lr", lr);
         c.step("leaching_requirement", "LR = EC_w / (5 * EC_e_threshold - EC_w)", inputs("EC_w",
                 tv(in.waterEcDsM(), "dS/m"), "EC_e_threshold", tv(in.ecThresholdDsM(), "dS/m")), List.of(), r(lr), "-");
