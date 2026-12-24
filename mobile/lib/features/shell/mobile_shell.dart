@@ -147,10 +147,9 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                       ),
                   ],
                   onChanged: (id) {
-                    if (id != null)
-                      ref
-                          .read(sessionControllerProvider.notifier)
-                          .selectFarm(id);
+                    if (id != null) {
+                      ref.read(sessionControllerProvider.notifier).selectFarm(id);
+                    }
                   },
                 ),
               ),

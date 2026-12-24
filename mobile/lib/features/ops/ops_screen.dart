@@ -189,8 +189,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               firstDate: now.subtract(const Duration(days: 60)),
               lastDate: now.add(const Duration(days: 60)),
             );
-            if (picked != null && mounted)
+            if (picked != null && mounted) {
               setState(() => _values[field.key] = _day(picked));
+            }
           },
         );
       case FieldKind.measure:
