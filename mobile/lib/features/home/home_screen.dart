@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/headings.dart';
+import '../../core/widgets/kpi_card.dart';
+import '../../core/widgets/list_row_card.dart';
+import '../../core/widgets/states.dart';
+import '../../core/widgets/app_card.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
@@ -25,7 +32,7 @@ class HomeScreen extends ConsumerWidget {
     final farm = state.activeFarm;
 
     if (farm == null) {
-      return Center(child: Text(l10n.farmNoAccess));
+      return EmptyState(icon: Icons.lock_outline, message: l10n.farmNoAccess);
     }
 
     final mine = myWork(
@@ -33,147 +40,79 @@ class HomeScreen extends ConsumerWidget {
       state.userId,
       DateTime.now(),
     );
+    const side = EdgeInsets.symmetric(horizontal: AppSpace.screen);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(bottom: AppSpace.screen),
       children: [
-        if (state.authRefreshRequired)
-          Card(
-            color: const Color(0xFFFFF7ED),
-            child: ListTile(
-              leading: const Icon(Icons.lock_clock, color: Color(0xFF9A3412)),
-              title: Text(l10n.homeAuthPauseBanner),
-            ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(AppSpace.screen, 8, AppSpace.screen, 52),
+          decoration: const BoxDecoration(
+            color: AppColors.side,
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
           ),
-        Text(
-          l10n.homeGreeting,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text('${farm.name} • ${_roleLabel(l10n, farm.role)}'),
-        const SizedBox(height: 16),
-        Text(
-          l10n.myWorkTitle,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (mine.isEmpty) Text(l10n.myWorkEmpty),
-        ...mine.map(WorkOrderTile.new),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            _MetricCard(
-              label: l10n.homePendingQueue,
-              value: '${state.queuedCount}',
-              color: const Color(0xFFB45309),
-            ),
-            const SizedBox(width: 8),
-            _MetricCard(
-              label: l10n.homeConflicts,
-              value: '${state.conflictCount}',
-              color: const Color(0xFFB91C1C),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            _MetricCard(
-              label: l10n.homeOpenAlerts,
-              value: '${state.alerts.length}',
-              color: const Color(0xFF9A3412),
-            ),
-            const SizedBox(width: 8),
-            _MetricCard(
-              label: l10n.homeZonesCount,
-              value: '${state.zonesCount}',
-              color: const Color(0xFF14532D),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Text(
-          l10n.homeQuickActions,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            backgroundColor: const Color(0xFF14532D),
-          ),
-          onPressed: () => context.go('/field-ops'),
-          icon: const Icon(Icons.add_task),
-          label: Text(l10n.navFieldOps),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          l10n.homeRecentAlerts,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (state.alerts.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(l10n.homeNoAlerts),
-            ),
-          )
-        else
-          ...state.alerts.take(3).map(
-            (a) => Card(
-              child: ListTile(
-                leading: const Icon(Icons.warning_amber_rounded),
-                title: Text(a.code),
-                subtitle: Text(a.message),
-                onTap: () => context.go('/alerts'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.homeGreeting,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: AppColors.card),
               ),
+              Text(
+                '${farm.name} • ${_roleLabel(l10n, farm.role)}',
+                style: const TextStyle(color: AppColors.track),
+              ),
+            ],
+          ),
+        ),
+        Transform.translate(
+          offset: const Offset(0, -38),
+          child: Padding(
+            padding: side,
+            child: KpiCard(
+              items: [
+                (label: l10n.homePendingQueue, value: state.queuedCount, tone: Tone.neutral),
+                (
+                  label: l10n.homeConflicts,
+                  value: state.conflictCount,
+                  tone: state.conflictCount > 0 ? Tone.critical : Tone.neutral,
+                ),
+                (
+                  label: l10n.homeOpenAlerts,
+                  value: state.alerts.length,
+                  tone: state.alerts.isNotEmpty ? Tone.warning : Tone.neutral,
+                ),
+                (label: l10n.homeZonesCount, value: state.zonesCount, tone: Tone.neutral),
+              ],
             ),
           ),
+        ),
+        Padding(
+          padding: side,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (state.authRefreshRequired)
+                ErrorBanner(message: l10n.homeAuthPauseBanner, tone: Tone.warning, icon: Icons.lock_clock),
+              SectionHeader(l10n.myWorkTitle, actionLabel: l10n.seeAll, onAction: () => context.go('/tasks')),
+              if (mine.isEmpty) AppCard(child: Text(l10n.myWorkEmpty)),
+              ...mine.map(WorkOrderTile.new),
+              SectionHeader(l10n.homeRecentAlerts, actionLabel: l10n.seeAll, onAction: () => context.go('/alerts')),
+              if (state.alerts.isEmpty)
+                AppCard(child: Text(l10n.homeNoAlerts))
+              else
+                ...state.alerts.take(3).map(
+                  (a) => ListRowCard(
+                    icon: Icons.warning_amber_rounded,
+                    title: a.code,
+                    subtitle: a.message,
+                    onTap: () => context.go('/alerts'),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
-}
-
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(label),
-          ],
-        ),
-      ),
-    ),
-  );
 }
