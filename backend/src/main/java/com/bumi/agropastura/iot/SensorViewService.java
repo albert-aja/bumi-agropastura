@@ -1,0 +1,172 @@
+package com.bumi.agropastura.iot;
+
+import com.bumi.agropastura.dto.SensorDtos.*;
+import com.bumi.agropastura.iot.SensorLimits.Level;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+
+/** Read side of the sensor screens: what each place measures now. A fixed number of queries whatever the farm size. */
+@Service
+@RequiredArgsConstructor
+public class SensorViewService {
+
+    /** A reading older than this is not shown at all. */
+    private static final Duration WINDOW = Duration.ofDays(7);
+    /** Shown on the Devices screen instead. */
+    private static final String BATTERY = "battery_v";
+
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper json;
+    private final Clock clock;
+
+    private record Key(String type, UUID id) {}
+
+    private record Channel(String unit, String kind) {}
+
+    private record Sensor(Key place, int staleAfterMin, Map<String, Channel> channels) {}
+
+    private record Name(Key place, String name) {}
+
+    /**
+     * Readings of the sensors attached to a place now, taken since they were attached to it: a moved sensor must not
+     * carry its old place's values with it.
+     */
+    private static final String ATTACHED_READINGS = """
+            from telemetry_readings r
+            join device_attachments a on a.device_id = r.device_id and a.farm_id = r.farm_id
+              and a.valid_during @> ?::timestamptz and r.ts >= lower(a.valid_during)
+            where r.farm_id = ? and r.quality = 'measured' and r.ts >= ?::timestamptz and r.ts <= ?::timestamptz
+            """;
+
+    @Transactional(readOnly = true)
+    public List<SensorPlaceDto> places(UUID farmId) {
+        Instant now = clock.instant();
+        Map<UUID, Sensor> sensors = sensors(farmId, now);
+        Map<Key, Map<String, List<SensorReadingDto>>> found = new HashMap<>();
+        latest(farmId, now, sensors, found);
+        totals(farmId, now, sensors, found);
+
+        Map<Key, Integer> counts = new HashMap<>();
+        sensors.values().forEach(s -> counts.merge(s.place(), 1, Integer::sum));
+
+        List<SensorPlaceDto> out = new ArrayList<>();
+        for (Name n : names(farmId)) {
+            Key k = n.place();
+            boolean alwaysListed = k.type().equals("tank") || k.type().equals("cold_room");
+            if (!alwaysListed && !counts.containsKey(k)) continue;
+            List<SensorReadingDto> readings = found.getOrDefault(k, Map.of()).values().stream()
+                    .map(SensorViewService::shown).sorted(Comparator.comparing(SensorReadingDto::channel)).toList();
+            Level level = readings.stream().map(r -> Level.valueOf(r.level().toUpperCase(Locale.ROOT)))
+                    .max(Comparator.naturalOrder()).orElse(Level.NONE);
+            out.add(new SensorPlaceDto(k.type(), k.id(), n.name(), level.wire(), counts.getOrDefault(k, 0), readings));
+        }
+        return out;
+    }
+
+    /** Of several sensors on one place: a fresh reading over a stale one, then the worst level, then the newest. */
+    private static SensorReadingDto shown(List<SensorReadingDto> all) {
+        return all.stream().max(Comparator.<SensorReadingDto, Boolean>comparing(r -> !r.stale())
+                .thenComparing(r -> Level.valueOf(r.level().toUpperCase(Locale.ROOT)))
+                .thenComparing(SensorReadingDto::ts)).orElseThrow();
+    }
+
+    private Map<UUID, Sensor> sensors(UUID farmId, Instant now) {
+        Map<UUID, Sensor> out = new HashMap<>();
+        jdbc.query("""
+                select d.id, a.target_type, a.target_id, v.stale_after_min, v.channels::text
+                from device_attachments a
+                join devices d on d.id = a.device_id and d.status <> 'retired'
+                join device_type_versions v on v.id = d.device_type_version_id
+                where a.farm_id = ? and a.valid_during @> ?::timestamptz""", rs -> {
+            out.put(rs.getObject(1, UUID.class), new Sensor(new Key(rs.getString(2), rs.getObject(3, UUID.class)),
+                    rs.getInt(4), channels(rs.getString(5))));
+        }, farmId, now.toString());
+        return out;
+    }
+
+    private Map<String, Channel> channels(String definition) {
+        try {
+            Map<String, Channel> out = new HashMap<>();
+            for (JsonNode c : json.readTree(definition)) {
+                String unit = c.path("unit").asText();
+                boolean summed = false;
+                for (JsonNode agg : c.path("agg")) summed |= "sum".equals(agg.asText());
+                out.put(c.path("channel").asText(),
+                        new Channel(unit, summed ? "total" : "flag".equals(unit) ? "flag" : "value"));
+            }
+            return out;
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("unreadable channel definition", e);
+        }
+    }
+
+    private void latest(UUID farmId, Instant now, Map<UUID, Sensor> sensors,
+                        Map<Key, Map<String, List<SensorReadingDto>>> found) {
+        jdbc.query("select distinct on (r.device_id, r.channel) r.device_id, r.channel, r.value, r.ts "
+                + ATTACHED_READINGS + "order by r.device_id, r.channel, r.ts desc, r.seq desc", rs -> {
+            Sensor s = sensors.get(rs.getObject(1, UUID.class));
+            String name = rs.getString(2);
+            if (s == null || BATTERY.equals(name)) return;
+            Channel c = s.channels().get(name);
+            if (c == null || c.kind().equals("total")) return;
+            BigDecimal value = rs.getBigDecimal(3);
+            OffsetDateTime ts = rs.getObject(4, OffsetDateTime.class);
+            boolean stale = stale(ts, now, s);
+            Level level = stale ? Level.NONE : SensorLimits.level(s.place().type(), name, value.doubleValue());
+            add(found, s.place(), new SensorReadingDto(name, c.unit(), value, ts, stale, level.wire(), c.kind()));
+        }, now.toString(), farmId, now.minus(WINDOW).toString(), now.toString());
+    }
+
+    /** One 5-minute slice of rain or eggs means nothing, so summed channels show the farm's day so far. */
+    private void totals(UUID farmId, Instant now, Map<UUID, Sensor> sensors,
+                        Map<Key, Map<String, List<SensorReadingDto>>> found) {
+        ZoneId zone = ZoneId.of(jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId));
+        Instant midnight = LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant();
+        Map<Key, Map<String, SensorReadingDto>> sums = new HashMap<>();
+        jdbc.query("select r.device_id, r.channel, sum(r.value), max(r.ts) " + ATTACHED_READINGS
+                + "group by r.device_id, r.channel", rs -> {
+            Sensor s = sensors.get(rs.getObject(1, UUID.class));
+            String name = rs.getString(2);
+            if (s == null) return;
+            Channel c = s.channels().get(name);
+            if (c == null || !c.kind().equals("total")) return;
+            OffsetDateTime ts = rs.getObject(4, OffsetDateTime.class);
+            SensorReadingDto one = new SensorReadingDto(name, c.unit(), rs.getBigDecimal(3), ts, stale(ts, now, s),
+                    Level.NONE.wire(), c.kind());
+            sums.computeIfAbsent(s.place(), k -> new HashMap<>()).merge(name, one, (a, b) -> {
+                OffsetDateTime newest = a.ts().isAfter(b.ts()) ? a.ts() : b.ts();
+                return new SensorReadingDto(name, a.unit(), a.value().add(b.value()), newest,
+                        a.stale() && b.stale(), a.level(), a.kind());
+            });
+        }, now.toString(), farmId, midnight.toString(), now.toString());
+        sums.forEach((place, byChannel) -> byChannel.values().forEach(r -> add(found, place, r)));
+    }
+
+    private static boolean stale(OffsetDateTime ts, Instant now, Sensor s) {
+        return Duration.between(ts.toInstant(), now).compareTo(Duration.ofMinutes(s.staleAfterMin())) > 0;
+    }
+
+    private static void add(Map<Key, Map<String, List<SensorReadingDto>>> found, Key place, SensorReadingDto r) {
+        found.computeIfAbsent(place, k -> new HashMap<>()).computeIfAbsent(r.channel(), c -> new ArrayList<>()).add(r);
+    }
+
+    private List<Name> names(UUID farmId) {
+        StringJoiner sql = new StringJoiner(" union all ", "", " order by 1, 3, 2");
+        for (String[] t : new String[][]{{"zone", "zones"}, {"irrigation_line", "irrigation_lines"}, {"pump", "pumps"},
+                {"cold_room", "cold_rooms"}, {"tank", "tanks"}, {"herd_pen", "livestock_pens"}, {"warehouse", "inv_warehouses"}}) {
+            sql.add("select '" + t[0] + "' as type, id, name from " + t[1] + " where farm_id = ?");
+        }
+        Object[] args = Collections.nCopies(7, farmId).toArray();
+        return jdbc.query(sql.toString(), (rs, i) -> new Name(
+                new Key(rs.getString(1), rs.getObject(2, UUID.class)), rs.getString(3)), args);
+    }
+}
