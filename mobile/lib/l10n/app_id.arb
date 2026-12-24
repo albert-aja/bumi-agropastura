@@ -81,7 +81,6 @@
   "homeConflicts": "Konflik",
   "homeOpenAlerts": "Peringatan Aktif",
   "homeZonesCount": "Zona",
-  "homeQuickActions": "Aksi Cepat Lapangan",
   "homeRecentAlerts": "Peringatan Aktif",
   "homeNoAlerts": "Tidak ada peringatan aktif untuk unit ini.",
   "homeAuthPauseBanner": "Sinkronisasi dijeda: perbarui login Anda sebelum mengirim catatan lapangan.",
@@ -329,5 +328,7 @@
   "stockWorkOrder": "Perintah kerja",
   "stockOverAvailable": "Melebihi stok tersedia terakhir. Server mungkin menolaknya.",
   "stockNoAccess": "Anda tidak punya akses untuk mencatat pemakaian stok.",
-  "stockUnconfirmed": "Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini."
+  "stockUnconfirmed": "Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini.",
+  "menuTooltip": "Menu",
+  "seeAll": "Lihat semua"
 }

@@ -183,9 +183,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeZonesCount => 'Zones';
 
   @override
-  String get homeQuickActions => 'Quick Field Actions';
-
-  @override
   String get homeRecentAlerts => 'Active Alerts';
 
   @override
@@ -793,4 +790,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stockUnconfirmed =>
       'No answer from the server. Check the stock balance before entering this again, then discard it.';
+
+  @override
+  String get menuTooltip => 'Menu';
+
+  @override
+  String get seeAll => 'See all';
 }

@@ -1,0 +1,41 @@
+import 'package:bumi_mobile/core/network/api_models.dart';
+import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
+import 'package:bumi_mobile/features/work/field_work_controller.dart';
+
+class FakeSession extends SessionController {
+  FakeSession(super.ref, SessionState initial) {
+    state = initial;
+  }
+}
+
+class FakeWork extends FieldWorkController {
+  FakeWork(super.ref);
+
+  @override
+  Future<void> sync() async {}
+}
+
+BootstrapFarm farm({String name = 'Kebun Utara', String role = 'supervisor'}) => BootstrapFarm(
+  id: 'f',
+  organizationId: 'o',
+  code: 'A',
+  name: name,
+  timezone: 'Asia/Jakarta',
+  role: role,
+  scopes: const ['all'],
+  enabledModules: const {'field_ops': true},
+);
+
+SessionState session({
+  String farmName = 'Kebun Utara',
+  bool noFarm = false,
+  int queued = 0,
+  bool authRequired = false,
+}) => SessionState(
+  isAuthenticated: true,
+  userId: 'me',
+  activeFarmId: noFarm ? null : 'f',
+  farms: noFarm ? const [] : [farm(name: farmName)],
+  queuedCount: queued,
+  authRefreshRequired: authRequired,
+);

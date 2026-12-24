@@ -416,12 +416,6 @@ abstract class AppLocalizations {
   /// **'Zones'**
   String get homeZonesCount;
 
-  /// No description provided for @homeQuickActions.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick Field Actions'**
-  String get homeQuickActions;
-
   /// No description provided for @homeRecentAlerts.
   ///
   /// In en, this message translates to:
@@ -1573,6 +1567,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No answer from the server. Check the stock balance before entering this again, then discard it.'**
   String get stockUnconfirmed;
+
+  /// No description provided for @menuTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menuTooltip;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
 }
 
 class _AppLocalizationsDelegate

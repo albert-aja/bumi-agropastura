@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/sync_status_pill.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/floating_nav_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
@@ -58,8 +62,8 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(safe ? l10n.logoutSafeTitle : l10n.logoutUnsyncedTitle),
+      builder: (ctx) => AppDialog(
+        title: safe ? l10n.logoutSafeTitle : l10n.logoutUnsyncedTitle,
         content: Text(
           safe ? l10n.logoutSafeBody : l10n.logoutUnsyncedBody(unsynced),
         ),
@@ -72,7 +76,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
             style: safe
                 ? null
                 : FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFB91C1C),
+                    backgroundColor: AppColors.critical,
                   ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(safe ? l10n.logoutConfirm : l10n.logoutForceDiscard),
@@ -96,107 +100,83 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final location = GoRouterState.of(context).matchedLocation;
     final currentIndex = _indexForLocation(location);
 
+    final alerts = state.alerts.length;
+
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: AppColors.side,
+        foregroundColor: AppColors.card,
+        surfaceTintColor: AppColors.side,
+        titleSpacing: AppSpace.screen,
         title: activeFarm == null
-            ? Text(l10n.appTitle)
+            ? Text(l10n.appTitle, style: const TextStyle(color: AppColors.card))
             : DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: activeFarm.id,
-                  isDense: true,
-                  items: state.farms
-                      .map(
-                        (f) => DropdownMenuItem<String>(
-                          value: f.id,
-                          child: Text(
-                            f.name,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
+                  isExpanded: true,
+                  iconEnabledColor: AppColors.card,
+                  dropdownColor: AppColors.card,
+                  selectedItemBuilder: (_) => [
+                    for (final f in state.farms)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          f.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.card, fontWeight: FontWeight.w700),
                         ),
-                      )
-                      .toList(),
+                      ),
+                  ],
+                  items: [
+                    for (final f in state.farms)
+                      DropdownMenuItem<String>(value: f.id, child: Text(f.name, overflow: TextOverflow.ellipsis)),
+                  ],
                   onChanged: (id) {
-                    if (id != null) {
-                      ref
-                          .read(sessionControllerProvider.notifier)
-                          .selectFarm(id);
-                    }
+                    if (id != null) ref.read(sessionControllerProvider.notifier).selectFarm(id);
                   },
                 ),
               ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 130),
             child: Center(
+              widthFactor: 1,
               child: SyncStatusPill(
                 isOnline: state.isOnline,
                 queuedCount: state.queuedCount,
                 conflictCount: state.conflictCount,
                 authRequired: state.authRefreshRequired,
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  builder: (_) => const SyncSheet(),
-                ),
+                onTap: () => showAppSheet<void>(context, builder: (_) => const SyncSheet()),
               ),
             ),
           ),
           IconButton(
-            tooltip: l10n.languageToggleLabel,
-            icon: const Icon(Icons.language),
-            onPressed: () =>
-                ref.read(sessionControllerProvider.notifier).toggleLocale(),
+            tooltip: l10n.actionScan,
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: () => context.push('/scan'),
           ),
-          IconButton(
-            tooltip: l10n.logoutMenu,
-            icon: const Icon(Icons.logout),
-            onPressed: () => _handleSignOut(context, ref),
+          PopupMenuButton<VoidCallback>(
+            tooltip: l10n.menuTooltip,
+            onSelected: (run) => run(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: () => ref.read(sessionControllerProvider.notifier).toggleLocale(),
+                child: Text(l10n.languageToggleLabel),
+              ),
+              PopupMenuItem(value: () => _handleSignOut(context, ref), child: Text(l10n.logoutMenu)),
+            ],
           ),
         ],
       ),
       body: SafeArea(child: widget.child),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: (idx) {
-          switch (idx) {
-            case 0:
-              context.go('/home');
-            case 1:
-              context.go('/tasks');
-            case 2:
-              context.go('/field-ops');
-            case 3:
-              context.go('/alerts');
-          }
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.today_outlined),
-            selectedIcon: const Icon(Icons.today),
-            label: l10n.navMyWork,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.checklist_outlined),
-            selectedIcon: const Icon(Icons.checklist),
-            label: l10n.navTasks,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.agriculture_outlined),
-            selectedIcon: const Icon(Icons.agriculture),
-            label: l10n.navFieldOps,
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: state.alerts.isNotEmpty,
-              label: Text('${state.alerts.length}'),
-              child: const Icon(Icons.notifications_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: state.alerts.isNotEmpty,
-              label: Text('${state.alerts.length}'),
-              child: const Icon(Icons.notifications),
-            ),
-            label: l10n.navAlerts,
-          ),
+      bottomNavigationBar: FloatingNavBar(
+        index: currentIndex,
+        onSelected: (idx) => context.go(const ['/home', '/tasks', '/field-ops', '/alerts'][idx]),
+        items: [
+          (icon: Icons.today_outlined, selectedIcon: Icons.today, label: l10n.navMyWork, badge: 0),
+          (icon: Icons.checklist_outlined, selectedIcon: Icons.checklist, label: l10n.navTasks, badge: 0),
+          (icon: Icons.agriculture_outlined, selectedIcon: Icons.agriculture, label: l10n.navFieldOps, badge: 0),
+          (icon: Icons.notifications_outlined, selectedIcon: Icons.notifications, label: l10n.navAlerts, badge: alerts),
         ],
       ),
     );
