@@ -599,6 +599,14 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **Changed from the first D3 design:** species are those of §2.26 (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that ran the old `013` migration must be rebuilt.
 - **Not done:** web and mobile screens for these features, animal picking in the mobile app, herd purpose (meat, dairy, ...), vet records (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
 
+### 2.32 Alert History Popup (web, `AlertHistory.tsx`, `AlertsPanel.tsx`)
+Each row of a zone's Alerts table has a **History** button that opens a popup with the alert's audit trail, so a supervisor can see who acknowledged or resolved it, when and why.
+- **Content:** oldest first. Each entry shows the old and new status, the local date and time, the actor and the reason (when the server recorded one; reason text is shown as stored, not translated).
+- **Actor:** the API returns only a user id, so the popup shows `You`, `System` (no user id) or `User <first 8 characters of the id>`. Real names need a backend change.
+- **States:** loading, empty and error. Close with the button or Escape.
+- **Languages:** English and Bahasa Indonesia (`alerts.history*` and `alerts.actor*` keys).
+- **Data:** existing `GET /api/v1/farms/{farmId}/alerts/{id}/transitions`; no backend change.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -620,7 +628,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Brand logo integration:** Wire `assets/logo/logo.png` into `Login.tsx`, `mobile/` splash/login, app header, and `frontend/index.html` favicon; clean up git status for `assets/logo/`.
 - [ ] **Frontend forms for existing APIs:** Add UI forms for `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes` (`exposure_index`, `f_cover`), `farm location` (`lat`/`lon`/`elevation`), and Device Management (register device with one-time API key display, attach/move, rotate key, retire).
-- [ ] **Alert audit timeline UI modal:** Wire existing `GET /api/v1/farms/{farmId}/alerts/{id}/transitions` endpoint into web & mobile modal so supervisors can inspect who acknowledged/resolved/reopened each alert and why.
+- [ ] **Alert history on mobile:** show the alert audit trail (web has it, §2.32) in the mobile app.
+- [ ] **Actor names in alert history:** return the actor's name from the transitions endpoint instead of only the user id.
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
 - [ ] **Security & DB hardening (from F0/F1/H1 review):**
   - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions` (scoped by `coalesce(organization_id, nil)`), FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.

@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type {
   Alert,
+  AlertTransition,
   Device,
   DigitalTwinBenchmark,
   DigitalTwinComparison,
@@ -61,6 +62,11 @@ export class ApiError extends Error {
 export async function getAccessToken(): Promise<string | null> {
   const { data } = await supabase.auth.getSession()
   return data.session?.access_token ?? null
+}
+
+export async function getUserId(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user.id ?? null
 }
 
 async function readErrorMessage(res: Response): Promise<string> {
@@ -128,6 +134,7 @@ export const api = {
   /** Reuse the same key when retrying the same click so a retry cannot create a second run. */
   run: (farmId: string, zoneId: string, date: string, idempotencyKey: string) =>
     post<RunResult>(`/farms/${farmId}/runs`, { zoneId, date }, { 'Idempotency-Key': idempotencyKey }),
+  alertTransitions: (farmId: string, id: string) => request<AlertTransition[]>(`/farms/${farmId}/alerts/${id}/transitions`),
   acknowledge: (farmId: string, id: string) => post<Alert>(`/farms/${farmId}/alerts/${id}/acknowledge`),
   resolve: (farmId: string, id: string) => post<Alert>(`/farms/${farmId}/alerts/${id}/resolve`),
 

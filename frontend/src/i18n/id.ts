@@ -491,6 +491,13 @@ export const id: Record<TranslationKey, string> = {
   'alerts.colCode': 'Kode',
   'alerts.colStatus': 'Status',
   'alerts.colSeen': 'Terlihat',
+  'alerts.history': 'Riwayat',
+  'alerts.historyTitle': 'Riwayat peringatan: {code}',
+  'alerts.historyLoading': 'Memuat…',
+  'alerts.historyEmpty': 'Belum ada riwayat.',
+  'alerts.actorSystem': 'Sistem',
+  'alerts.actorYou': 'Anda',
+  'alerts.actorUser': 'Pengguna {id}',
   'alerts.acknowledge': 'Akui',
   'alerts.resolve': 'Selesaikan',
 

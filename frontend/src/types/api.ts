@@ -96,6 +96,16 @@ export interface Snapshot {
   inputs: Json
 }
 
+export interface AlertTransition {
+  id: string
+  alertId: string
+  fromStatus: AlertStatus | null
+  toStatus: AlertStatus
+  actorUserId: string | null
+  reason: string | null
+  createdAt: string
+}
+
 export interface Alert {
   id: string
   zoneId: string

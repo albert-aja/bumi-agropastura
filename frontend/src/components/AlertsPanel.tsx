@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from '../api/client'
+import { api, getUserId } from '../api/client'
 import { t, type Locale } from '../i18n'
-import type { Alert } from '../types/api'
+import type { Alert, AlertTransition } from '../types/api'
+import AlertHistory from './AlertHistory'
 
 export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, locale = 'en' }: {
   farmId: string
@@ -14,6 +15,21 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [showResolved, setShowResolved] = useState(false)
   const [err, setErr] = useState('')
+  const [historyOf, setHistoryOf] = useState<Alert | null>(null)
+  const [transitions, setTransitions] = useState<AlertTransition[] | null>(null)
+  const [historyErr, setHistoryErr] = useState('')
+  const [userId, setUserId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!historyOf) return
+    let stale = false
+    setTransitions(null)
+    setHistoryErr('')
+    Promise.all([api.alertTransitions(farmId, historyOf.id), getUserId()])
+      .then(([rows, id]) => { if (!stale) { setTransitions(rows); setUserId(id) } })
+      .catch((e) => { if (!stale) setHistoryErr(String(e.message ?? e)) })
+    return () => { stale = true }
+  }, [farmId, historyOf])
 
   const load = useCallback(() => {
     api.alerts(farmId, zoneId, showResolved).then(setAlerts).catch((e) => setErr(String(e.message ?? e)))
@@ -50,6 +66,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
                 <td><span className={`badge ${a.status}`}>{a.status}</span></td>
                 <td>{a.firstSeenDate} → {a.lastSeenDate} ({a.occurrenceCount}×)</td>
                 <td>
+                  <button onClick={() => setHistoryOf(a)}>{t(locale, 'alerts.history')}</button>{' '}
                   {canAct && a.status === 'OPEN' && <button onClick={() => act(() => api.acknowledge(farmId, a.id))}>{t(locale, 'alerts.acknowledge')}</button>}{' '}
                   {canAct && a.status !== 'RESOLVED' && <button onClick={() => act(() => api.resolve(farmId, a.id))}>{t(locale, 'alerts.resolve')}</button>}
                 </td>
@@ -58,6 +75,8 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
           </tbody>
         </table>
       )}
+      {historyOf && <AlertHistory code={historyOf.code} transitions={transitions} currentUserId={userId}
+        error={historyErr} locale={locale} onClose={() => setHistoryOf(null)} />}
     </div>
   )
 }

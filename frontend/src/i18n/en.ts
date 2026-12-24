@@ -489,6 +489,13 @@ export const en = {
   'alerts.colCode': 'Code',
   'alerts.colStatus': 'Status',
   'alerts.colSeen': 'Seen',
+  'alerts.history': 'History',
+  'alerts.historyTitle': 'Alert history: {code}',
+  'alerts.historyLoading': 'Loading…',
+  'alerts.historyEmpty': 'No history.',
+  'alerts.actorSystem': 'System',
+  'alerts.actorYou': 'You',
+  'alerts.actorUser': 'User {id}',
   'alerts.acknowledge': 'Acknowledge',
   'alerts.resolve': 'Resolve',
 
