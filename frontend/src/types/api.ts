@@ -108,7 +108,10 @@ export interface AlertTransition {
 
 export interface Alert {
   id: string
-  zoneId: string
+  /** null for a farm-level alert, such as a fertilizer batch near its expiry date */
+  zoneId: string | null
+  /** set by the client on load: the API lists alerts per farm and does not repeat the id */
+  farmId?: string
   code: string
   severity: Severity
   status: AlertStatus
@@ -902,6 +905,23 @@ export interface DigitalTwinBenchmark {
   truncated: boolean
 }
 
+export interface IrrigationLine { id: string; zoneId: string; lineId: string; code: string; name: string }
+export interface FertBatch {
+  id: string; batchCode: string; form: string; uomCode: string; disposition: string
+  onHandBulk: number; reservedInternal: number; reservedCommercial: number; availableBulk: number
+  unitCost: number | null; yieldPct: number | null
+  estimatedNPct: number | null; estimatedPPct: number | null; estimatedKPct: number | null; expiresOn: string | null
+}
+export interface NutrientCredit {
+  blockId: string; batchId: string; creditDate: string
+  estimatedNKg: number | null; estimatedPKg: number | null; estimatedKKg: number | null; basis: string
+}
+export interface FertAvailability {
+  batchId: string; batchCode: string; skuId: string | null; skuCode: string | null
+  availableBulk: number | null; availablePacks: number | null; uomCode: string; unitCost: number | null
+  expiresOn: string | null; labCertificateRef: string | null
+  labNPct: number | null; labPPct: number | null; labKPct: number | null
+}
 export interface InvWarehouse { id: string; code: string; name: string }
 export interface InvBin { id: string; warehouseId: string; code: string }
 export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string }

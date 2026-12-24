@@ -1,0 +1,229 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api/client'
+import { t, type Locale } from '../i18n'
+import { FERT, NEXT_STATES, reserveBody, reserveReady, type FertAction } from '../lib/fertilizer'
+import { atLeast } from '../lib/roles'
+import type { Farm, FertAvailability, FertBatch, NutrientCredit } from '../types/api'
+import ApiForm, { type Choices } from './ApiForm'
+
+interface Hold { id: string; batchId: string; internal: boolean; label: string }
+type Options = [string, string][]
+
+const num = (n: number | null) => (n == null ? '—' : String(n))
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; locale: Locale }) {
+  const [farmId, setFarmId] = useState('')
+  const [action, setAction] = useState<FertAction>('batch')
+  const [batches, setBatches] = useState<FertBatch[]>([])
+  const [credits, setCredits] = useState<NutrientCredit[]>([])
+  const [offers, setOffers] = useState<FertAvailability[] | null>(null)
+  const [blocks, setBlocks] = useState<Options>([])
+  // the API lists neither SKUs nor holds, so those made here are remembered until the page is reloaded
+  const [newSkus, setNewSkus] = useState<Options>([])
+  const [holds, setHolds] = useState<(Hold & { farmId: string })[]>([])
+  const [picked, setPicked] = useState<Record<string, string>>({})
+  const [note, setNote] = useState('')
+  const [reload, setReload] = useState(0)
+  const [err, setErr] = useState('')
+  const farm = farms.find((f) => f.id === (farmId || farms[0]?.id))
+  const id = farm?.id ?? ''
+  const actions = (Object.keys(FERT) as FertAction[]).filter((a) => atLeast(farm?.role, FERT[a].role))
+  const active = actions.includes(action) ? action : actions[0]
+
+  useEffect(() => { setBatches([]); setCredits([]); setOffers(null); setBlocks([]); setNewSkus([]); setNote('') }, [id])
+  useEffect(() => {
+    if (!id) return
+    let current = true
+    setErr('')
+    const fail = (e: unknown) => { if (current) setErr(message(e)) }
+    api.fertBatches(id).then((b) => { if (current) setBatches(b) }).catch(fail)
+    api.nutrientCredits(id).then((c) => { if (current) setCredits(c) }).catch(fail)
+    // refused for roles or organisations without commerce; the rest of the page still works
+    api.fertAvailability(id).then((o) => { if (current) setOffers(o) }).catch(() => { if (current) setOffers(null) })
+    api.gisFeatures(id, { subjectType: 'block' }).then((fc) => {
+      if (current) setBlocks(fc.features.map((f): [string, string] => [f.id ?? '', `${f.properties.code} · ${f.properties.name}`]))
+    }).catch(() => {})
+    return () => { current = false }
+  }, [id, reload])
+
+  const batchName = (batch: string) => batches.find((b) => b.id === batch)?.batchCode ?? batch
+  const blockName = (block: string) => blocks.find(([b]) => b === block)?.[1] ?? block
+  const skus = new Map<string, string>([
+    ...(offers ?? []).flatMap((o): Options => (o.skuId ? [[o.skuId, o.skuCode ?? o.skuId]] : [])),
+    ...newSkus,
+  ])
+  const myHolds = holds.filter((h) => h.farmId === id)
+  const current = batches.find((b) => b.id === picked.batchId)
+  const choices: Choices = {
+    batchId: batches.filter((b) => b.disposition !== 'DEPLETED')
+      .map((b) => [b.id, `${b.batchCode} · ${t(locale, `opt.disposition.${b.disposition}`)}`]),
+    to: (NEXT_STATES[current?.disposition ?? ''] ?? []).map((s) => [s, t(locale, `opt.disposition.${s}`)]),
+    blockId: blocks,
+    skuId: [...skus],
+    uomCode: [['kg', 'kg'], ['L', 'L']],
+    reservationId: myHolds.filter((h) => h.internal && h.batchId === picked.batchId).map((h) => [h.id, h.label]),
+  }
+
+  const submit = async (body: Record<string, unknown>, key: string) => {
+    if (active === 'batch') await api.fertCreateBatch(id, body)
+    if (active === 'qa') await api.fertQaLog(id, String(body.batchId), { ...body, batchId: undefined })
+    if (active === 'disposition') await api.fertDisposition(id, String(body.batchId), { ...body, batchId: undefined })
+    if (active === 'transfer') {
+      const r = await api.fertTransfer(id, body, key)
+      setHolds((all) => all.filter((h) => h.id !== body.reservationId))
+      setNote(t(locale, 'fert.transferred', { cost: r.totalCost, n: r.estimatedNKg, p: r.estimatedPKg, k: r.estimatedKKg }))
+    }
+    if (active === 'sku') {
+      const made = await api.fertCreateSku(id, body)
+      setNewSkus((all) => [...all, [made.id, String(body.code)]])
+    }
+    if (active === 'packing') {
+      const r = await api.fertPack(id, body)
+      setNote(t(locale, 'fert.packed', { bulk: r.bulkConsumed, loss: r.lossQuantity, cost: r.unitCostPerPack }))
+    }
+    if (active === 'reserve') {
+      const sent = reserveBody(body as Parameters<typeof reserveBody>[0])
+      const r = await api.fertReserve(id, sent)
+      const amount = sent.skuId ? `${sent.packs} × ${skus.get(String(sent.skuId)) ?? ''}` : String(sent.quantity)
+      setHolds((all) => [...all, {
+        id: r.id, farmId: id, batchId: String(sent.batchId), internal: sent.type === 'internal_block',
+        label: `${batchName(String(sent.batchId))} · ${amount} · ${sent.customerRef ?? blockName(String(sent.blockId))}`,
+      }])
+      setNote(t(locale, 'fert.held', { cost: r.landedUnitCost ?? '—' }))
+    }
+    setReload((n) => n + 1)
+  }
+
+  const release = async (hold: string) => {
+    if (!window.confirm(t(locale, 'fert.confirmRelease'))) return
+    setErr('')
+    try {
+      await api.fertRelease(id, hold)
+      setHolds((all) => all.filter((h) => h.id !== hold))
+      setReload((n) => n + 1)
+    } catch (e) {
+      setErr(message(e))
+    }
+  }
+
+  const head = (keys: string[]) => <thead><tr>{keys.map((k) => <th key={k}>{t(locale, `fert.col.${k}`)}</th>)}</tr></thead>
+
+  return (
+    <section className="right">
+      <h2>{t(locale, 'fert.heading')}</h2>
+      <div className="label-controls">
+        <label>{t(locale, 'gis.farm')}
+          <select value={id} onChange={(e) => { setFarmId(e.target.value); setPicked({}) }}>
+            {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </label>
+      </div>
+      {err && <div className="error">{err}</div>}
+
+      <h3>{t(locale, 'fert.batches')}</h3>
+      {batches.length === 0 ? <p className="muted">{t(locale, 'fert.none')}</p> : (
+        <table className="bench-table">
+          {head(['batch', 'state', 'onHand', 'heldFarm', 'heldSale', 'available', 'unitCost', 'yield', 'npk', 'expires'])}
+          <tbody>
+            {batches.map((b) => (
+              <tr key={b.id}>
+                <td>{b.batchCode} · {t(locale, `opt.form.${b.form}`)}</td>
+                <td>{t(locale, `opt.disposition.${b.disposition}`)}</td>
+                <td>{num(b.onHandBulk)} {b.uomCode}</td>
+                <td>{num(b.reservedInternal)}</td>
+                <td>{num(b.reservedCommercial)}</td>
+                <td>{num(b.availableBulk)}</td>
+                <td>{num(b.unitCost)}</td>
+                <td>{num(b.yieldPct)}</td>
+                <td>{num(b.estimatedNPct)} / {num(b.estimatedPPct)} / {num(b.estimatedKPct)}</td>
+                <td>{b.expiresOn ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {active && (
+        <>
+          <h3>{t(locale, 'fert.actions')}</h3>
+          <div className="tabs">
+            {actions.map((a) => (
+              <button key={a} type="button" className={a === active ? 'on' : ''}
+                      onClick={() => { setAction(a); setPicked({}); setNote('') }}>
+                {t(locale, `fert.action.${a}`)}
+              </button>
+            ))}
+          </div>
+          <p>{t(locale, `fert.help.${active}`)}</p>
+          <ApiForm
+            key={`${id}:${active}`}
+            prefix="fert.field"
+            fields={FERT[active].fields}
+            lines={FERT[active].lines}
+            choices={choices}
+            locale={locale}
+            ready={active === 'reserve' ? reserveReady : undefined}
+            onValues={(v) => { setPicked(v); if (Object.keys(v).length) setNote('') }}
+            onSubmit={submit}
+          />
+          {note && <p>{note}</p>}
+        </>
+      )}
+
+      {myHolds.length > 0 && (
+        <>
+          <h3>{t(locale, 'fert.holds')}</h3>
+          <p className="muted">{t(locale, 'fert.holdsNote')}</p>
+          <ul>
+            {myHolds.map((h) => (
+              <li key={h.id}>{h.label} <button type="button" onClick={() => void release(h.id)}>{t(locale, 'fert.release')}</button></li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {offers && offers.length > 0 && (
+        <>
+          <h3>{t(locale, 'fert.forSale')}</h3>
+          <table className="bench-table">
+            {head(['batch', 'pack', 'available', 'unitCost', 'expires', 'certificate', 'labNpk'])}
+            <tbody>
+              {offers.map((o) => (
+                <tr key={`${o.batchId}:${o.skuId ?? ''}`}>
+                  <td>{o.batchCode}</td>
+                  <td>{o.skuCode ?? t(locale, 'opt.packType.bulk')}</td>
+                  <td>{o.availablePacks ?? `${num(o.availableBulk)} ${o.uomCode}`}</td>
+                  <td>{num(o.unitCost)}</td>
+                  <td>{o.expiresOn ?? '—'}</td>
+                  <td>{o.labCertificateRef ?? '—'}</td>
+                  <td>{num(o.labNPct)} / {num(o.labPPct)} / {num(o.labKPct)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {credits.length > 0 && (
+        <>
+          <h3>{t(locale, 'fert.credits')}</h3>
+          <table className="bench-table">
+            {head(['date', 'block', 'batch', 'npkKg', 'basis'])}
+            <tbody>
+              {credits.map((c, i) => (
+                <tr key={i}>
+                  <td>{c.creditDate}</td>
+                  <td>{blockName(c.blockId)}</td>
+                  <td>{batchName(c.batchId)}</td>
+                  <td>{num(c.estimatedNKg)} / {num(c.estimatedPKg)} / {num(c.estimatedKKg)}</td>
+                  <td>{c.basis}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </section>
+  )
+}

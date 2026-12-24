@@ -2,6 +2,10 @@
 body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f2; color: #1d2a1d; }
 header { background: #2f5d34; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
 header h1 { font-size: 18px; margin: 0; }
+/* the mark is dark green, so it sits on a white chip against the header */
+header .brand { display: flex; align-items: center; gap: 10px; }
+header .brand img { width: 32px; height: 32px; background: #fff; border-radius: 50%; padding: 3px; }
+.login-logo { width: 180px; height: 180px; justify-self: center; }
 .split { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 46px); }
 .left { border-right: 1px solid #d5ddd0; overflow-y: auto; background: #fff; }
 .right { overflow-y: auto; padding: 16px 20px; }
@@ -157,3 +161,8 @@ th { background: #e8efe4; }
 /* Inventory */
 .inv-item-btn { font-size: inherit; }
 .inv-warn { color: #a33a1f; }
+
+/* Device management */
+.key-notice { border: 2px solid #c98a00; background: #fff8e1; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
+.key-notice code { display: block; margin: 6px 0; overflow-wrap: anywhere; user-select: all; }
+.form-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; flex-basis: 100%; }

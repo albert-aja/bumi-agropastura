@@ -53,6 +53,19 @@ Widget _wrap(SessionState state) => ProviderScope(
 );
 
 void main() {
+  test('a farm-level alert has no zone and survives the cache round trip', () {
+    final alert = AlertItem.fromJson({
+      'id': 'a1',
+      'zoneId': null,
+      'code': 'FERTILIZER_EXPIRY',
+      'severity': 'WARNING',
+      'status': 'OPEN',
+      'message': 'near expiry',
+    });
+    expect(alert.zoneId, isNull);
+    expect(AlertItem.fromJson(alert.toJson()).zoneId, isNull);
+  });
+
   testWidgets('field_operator sees view-only alert note and no ack/resolve buttons', (tester) async {
     await tester.pumpWidget(
       _wrap(

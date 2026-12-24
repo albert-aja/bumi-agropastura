@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildQueue, sortQueue, type QueueItem } from './ActionQueue'
-import type { Alert, ZoneSummary } from '../types/api'
+import type { Alert, Farm, ZoneSummary } from '../types/api'
 
 const alert = (id: string, severity: Alert['severity'], status: Alert['status'], last: string, zoneId = 'z1'): Alert => ({
   id, zoneId, code: 'C' + id, severity, status, message: 'm', details: {},
@@ -25,5 +25,11 @@ describe('Action queue ordering', () => {
   it('ignores alerts for zones the user cannot see', () => {
     const zones = [{ id: 'z1', farmId: 'f1', code: 'Z-1', name: 'One' } as ZoneSummary]
     expect(buildQueue([alert('1', 'INFO', 'OPEN', '2026-03-01', 'z1'), alert('2', 'INFO', 'OPEN', '2026-03-01', 'other')], zones)).toHaveLength(1)
+  })
+  it('lists a farm-level alert under its farm name', () => {
+    const farms = [{ id: 'f1', name: 'Alpha' } as Farm]
+    const farmAlert: Alert = { ...alert('1', 'CRITICAL', 'OPEN', '2026-03-01'), zoneId: null, farmId: 'f1' }
+    expect(buildQueue([farmAlert], [], farms)).toMatchObject([{ farmId: 'f1', zoneCode: 'Alpha' }])
+    expect(buildQueue([{ ...farmAlert, farmId: 'unknown' }], [], farms)).toEqual([])
   })
 })

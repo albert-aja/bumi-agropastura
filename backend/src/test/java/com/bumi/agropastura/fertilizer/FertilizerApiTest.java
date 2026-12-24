@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -298,5 +300,135 @@ class FertilizerApiTest {
                 "select count(*) from fertilizer_reservations where batch_id = ?::uuid", Integer.class, batch);
         jdbc.execute("reset role");
         assertThat(visible).isEqualTo(1);
+    }
+
+    // ------------------------------------------------------------------ sale dispatch
+    String hold(String body) throws Exception {
+        return idOf(send(SUPERVISOR, BASE + "/reservations", body));
+    }
+
+    String sale(String amount) {
+        return "{%s\"unitPrice\":2000,\"dispatchDate\":\"%s\"}".formatted(amount, LocalDate.now());
+    }
+
+    ResultActions ship(String hold, String body) throws Exception {
+        return send(SUPERVISOR, BASE + "/reservations/" + hold + "/dispatch", body);
+    }
+
+    @Test
+    void dispatch_shipsBulkHoldInParts_andRecordsRevenueCostAndFreight() throws Exception {
+        String batch = released("SELLABLE");
+        String hold = hold("{\"type\":\"b2b\",\"batchId\":\"%s\",\"quantity\":200,\"freightCost\":10000,\"customerRef\":\"PT Tani\"}"
+                .formatted(batch));
+
+        ship(hold, sale("\"quantity\":50,")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.revenue").value(100000.0))
+                .andExpect(jsonPath("$.costOfGoods").value(50000.0))
+                .andExpect(jsonPath("$.freightCost").value(2500.0));
+        read(OPERATOR, BASE + "/batches/" + batch)
+                .andExpect(jsonPath("$.onHandBulk").value(750.0))
+                .andExpect(jsonPath("$.reservedCommercial").value(150.0));
+        ship(hold, sale("\"quantity\":151,")).andExpect(status().isConflict());
+
+        ship(hold, sale("")).andExpect(status().isCreated()).andExpect(jsonPath("$.quantity").value(150.0));
+        ship(hold, sale("")).andExpect(status().isConflict()); // fulfilled
+        read(OPERATOR, BASE + "/batches/" + batch).andExpect(jsonPath("$.onHandBulk").value(600.0));
+        read(SUPERVISOR, BASE + "/dispatches").andExpect(jsonPath("$[?(@.reservationId=='" + hold + "')]",
+                org.hamcrest.Matchers.hasSize(2)));
+    }
+
+    @Test
+    void dispatch_shipsPacks_andHeldPacksShrinkWithEachShipment() throws Exception {
+        String batch = released("SELLABLE");
+        String sku = bagSku();
+        send(SUPERVISOR, BASE + "/packing-runs",
+                "{\"batchId\":\"%s\",\"skuId\":\"%s\",\"packs\":20}".formatted(batch, sku))
+                .andExpect(status().isCreated());
+        String hold = hold("{\"type\":\"retail\",\"batchId\":\"%s\",\"skuId\":\"%s\",\"packs\":10,\"customerRef\":\"Toko\"}"
+                .formatted(batch, sku));
+
+        ship(hold, sale("\"quantity\":5,")).andExpect(status().isBadRequest());
+        ship(hold, sale("\"packs\":4,")).andExpect(status().isCreated()).andExpect(jsonPath("$.revenue").value(8000.0));
+        // 16 packs left, 6 still held: exactly 10 can be held again
+        send(SUPERVISOR, BASE + "/reservations",
+                "{\"type\":\"retail\",\"batchId\":\"%s\",\"skuId\":\"%s\",\"packs\":11,\"customerRef\":\"B\"}"
+                        .formatted(batch, sku)).andExpect(status().isConflict());
+        hold("{\"type\":\"retail\",\"batchId\":\"%s\",\"skuId\":\"%s\",\"packs\":10,\"customerRef\":\"B\"}"
+                .formatted(batch, sku));
+    }
+
+    @Test
+    void dispatch_refusesQaHoldAndBlockHolds() throws Exception {
+        String batch = released("SELLABLE");
+        String block = idOf(reserve(SUPERVISOR, "internal_block", batch, 10));
+        ship(block, sale("")).andExpect(status().isConflict());
+
+        String customer = idOf(reserve(SUPERVISOR, "b2b", batch, 10));
+        move(batch, "QA_HOLD").andExpect(status().isOk());
+        ship(customer, sale("")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void dispatch_ofTheLastStockDepletesTheBatch_andARetryPostsOnce() throws Exception {
+        String batch = released("SELLABLE");
+        String hold = idOf(reserve(SUPERVISOR, "b2b", batch, 800));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(post(BASE + "/reservations/" + hold + "/dispatch")
+                            .with(jwt().jwt(j -> j.subject(SUPERVISOR))).header("Idempotency-Key", "ship-" + hold)
+                            .contentType(MediaType.APPLICATION_JSON).content(sale("")))
+                    .andExpect(status().isCreated());
+        }
+        read(OPERATOR, BASE + "/batches/" + batch)
+                .andExpect(jsonPath("$.onHandBulk").value(0.0))
+                .andExpect(jsonPath("$.disposition").value("DEPLETED"));
+    }
+
+    // ------------------------------------------------------------------ expiry alerts
+    @Autowired FertilizerExpiryAlerts expiry;
+
+    /** released("SELLABLE") stock expires 180 days from today. */
+    private final LocalDate expires = LocalDate.now().plusDays(180);
+
+    private List<Map<String, Object>> alertsOf(String batch) {
+        return jdbc.queryForList("select severity, status, occurrence_count, zone_id from anomaly_alerts"
+                + " where code = 'FERTILIZER_EXPIRY' and details->>'batchId' = ?", batch);
+    }
+
+    @Test
+    void raisesAFarmAlertNearExpiry_onceADay_andEscalates() throws Exception {
+        String batch = released("SELLABLE");
+
+        expiry.sweep(expires.minusDays(31));
+        assertThat(alertsOf(batch)).isEmpty();
+
+        expiry.sweep(expires.minusDays(30));
+        expiry.sweep(expires.minusDays(30));
+        assertThat(alertsOf(batch)).singleElement().satisfies(a -> {
+            assertThat(a.get("severity")).isEqualTo("WARNING");
+            assertThat(a.get("occurrence_count")).isEqualTo(1);
+            assertThat(a.get("zone_id")).isNull();
+        });
+
+        expiry.sweep(expires.minusDays(7));
+        assertThat(alertsOf(batch)).singleElement().satisfies(a -> {
+            assertThat(a.get("severity")).isEqualTo("CRITICAL");
+            assertThat(a.get("occurrence_count")).isEqualTo(2);
+        });
+    }
+
+    @Test
+    void resolvesWhenTheStockIsGone() throws Exception {
+        String batch = released("SELLABLE");
+        expiry.sweep(expires);
+        assertThat(alertsOf(batch)).singleElement()
+                .satisfies(a -> assertThat(a.get("status")).isEqualTo("OPEN"));
+
+        String hold = idOf(reserve(SUPERVISOR, "b2b", batch, 800));
+        send(SUPERVISOR, BASE + "/reservations/" + hold + "/dispatch",
+                "{\"unitPrice\":1,\"dispatchDate\":\"%s\"}".formatted(LocalDate.now()))
+                .andExpect(status().isCreated());
+        expiry.sweep(expires);
+        assertThat(alertsOf(batch)).singleElement()
+                .satisfies(a -> assertThat(a.get("status")).isEqualTo("RESOLVED"));
     }
 }

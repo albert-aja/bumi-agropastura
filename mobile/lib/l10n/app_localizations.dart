@@ -1501,6 +1501,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Withdrawal until {date}'**
   String compareWithdrawal(String date);
+
+  /// No description provided for @stockSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search code or name'**
+  String get stockSearch;
+
+  /// No description provided for @stockEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock downloaded yet.'**
+  String get stockEmpty;
+
+  /// No description provided for @stockBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Available: {available} {uom} · On hand: {onHand} {uom}'**
+  String stockBalance(String available, String onHand, String uom);
+
+  /// No description provided for @stockExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired: {qty} {uom}'**
+  String stockExpired(String qty, String uom);
+
+  /// No description provided for @stockQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send: {qty} {uom}'**
+  String stockQueued(String qty, String uom);
+
+  /// No description provided for @stockItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get stockItem;
+
+  /// No description provided for @stockUsedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for'**
+  String get stockUsedFor;
+
+  /// No description provided for @stockTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Which one'**
+  String get stockTarget;
+
+  /// No description provided for @stockWorkOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Work order'**
+  String get stockWorkOrder;
+
+  /// No description provided for @stockOverAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'More than the last known available stock. The server may refuse it.'**
+  String get stockOverAvailable;
+
+  /// No description provided for @stockNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have access to record stock usage.'**
+  String get stockNoAccess;
+
+  /// No description provided for @stockUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer from the server. Check the stock balance before entering this again, then discard it.'**
+  String get stockUnconfirmed;
 }
 
 class _AppLocalizationsDelegate

@@ -18,7 +18,7 @@ public interface ReservationMapper extends BaseMapper<Reservation> {
             + " where batch_id = #{batchId} and status = 'active' and sku_id is null and type <> 'internal_block'")
     BigDecimal commercialBulkHeld(@Param("batchId") UUID batchId);
 
-    @Select("select coalesce(sum(packs), 0) from fertilizer_reservations"
+    @Select("select coalesce(sum(packs - fulfilled_quantity), 0) from fertilizer_reservations"
             + " where batch_id = #{batchId} and status = 'active' and sku_id = #{skuId}")
     int packsHeld(@Param("batchId") UUID batchId, @Param("skuId") UUID skuId);
 }
