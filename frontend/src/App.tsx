@@ -11,6 +11,7 @@ import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
 import InventoryPanel from './components/InventoryPanel'
 import DeviceAdmin from './components/DeviceAdmin'
+import FertilizerPanel from './components/FertilizerPanel'
 import SetupPanel from './components/SetupPanel'
 import LabelsPanel from './components/LabelsPanel'
 import FarmMapView from './components/map/FarmMapView'
@@ -20,7 +21,7 @@ import ZoneList from './components/ZoneList'
 import type { Alert, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
-type View = 'Zones' | 'Devices' | 'Map' | 'Labels' | 'Inventory' | 'Setup'
+type View = 'Zones' | 'Devices' | 'Map' | 'Labels' | 'Inventory' | 'Setup' | 'Fertilizer'
 
 const DEVICE_RELOAD_MS = 5 * 60 * 1000
 
@@ -134,8 +135,8 @@ function Workspace({ email }: { email: string }) {
       <header>
         <h1>{t(locale, 'nav.title')}</h1>
         <span className="tabs" style={{ margin: 0, border: 0 }}>
-          {(['Zones', 'Map', 'Devices', 'Inventory', 'Labels', 'Setup'] as View[]).map((v) => {
-            const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : v === 'Labels' ? 'nav.labels' : v === 'Inventory' ? 'nav.inventory' : v === 'Setup' ? 'nav.setup' : 'nav.devices'
+          {(['Zones', 'Map', 'Devices', 'Inventory', 'Labels', 'Setup', 'Fertilizer'] as View[]).map((v) => {
+            const labelKey = v === 'Zones' ? 'nav.zones' : v === 'Map' ? 'nav.map' : v === 'Labels' ? 'nav.labels' : v === 'Inventory' ? 'nav.inventory' : v === 'Setup' ? 'nav.setup' : v === 'Fertilizer' ? 'nav.fertilizer' : 'nav.devices'
             return (
               <button key={v} className={v === view ? 'on' : ''} style={{ color: '#fff' }} onClick={() => setView(v)}>
                 {t(locale, labelKey)}
@@ -170,6 +171,8 @@ function Workspace({ email }: { email: string }) {
         />
       ) : view === 'Inventory' ? (
         <InventoryPanel farms={farms} zones={zones} locale={locale} />
+      ) : view === 'Fertilizer' ? (
+        <FertilizerPanel farms={farms} locale={locale} />
       ) : view === 'Setup' ? (
         <SetupPanel farms={farms} zones={zones} locale={locale} onSaved={() => void loadAll()} />
       ) : view === 'Labels' ? (

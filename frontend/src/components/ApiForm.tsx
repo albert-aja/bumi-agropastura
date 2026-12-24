@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { t, type Locale } from '../i18n'
-import { buildForm, type Body, type FieldSpec } from '../lib/forms'
+import { buildForm, buildLines, type Body, type FieldSpec, type LinesSpec } from '../lib/forms'
 
 export type Choices = Record<string, [value: string, label: string][]>
 
@@ -10,6 +10,7 @@ interface Props {
   fields: FieldSpec[]
   locale: Locale
   choices?: Choices
+  lines?: LinesSpec
   initial?: Record<string, string>
   /** Extra check across fields; false keeps Save disabled. */
   ready?: (body: Body) => boolean
@@ -19,14 +20,17 @@ interface Props {
   onSubmit: (body: Body, idempotencyKey: string) => Promise<unknown>
 }
 
-export default function ApiForm({ prefix, fields, locale, choices = {}, initial = {}, ready, onValues, submitLabel, onSubmit }: Props) {
+export default function ApiForm({ prefix, fields, locale, choices = {}, lines, initial = {}, ready, onValues, submitLabel, onSubmit }: Props) {
   const [values, setValues] = useState<Record<string, string>>(initial)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState(false)
   // same content keeps the same key, so pressing Save again after a lost reply cannot post twice
   const sent = useRef({ body: '', key: '' })
-  const body = buildForm(fields, values)
+  const [rows, setRows] = useState<Record<string, string>[]>(lines ? Array(lines.min).fill({}) : [])
+  const head = buildForm(fields, values)
+  const tail = lines ? buildLines(lines, rows) : null
+  const body: Body | null = !lines ? head : head && tail ? { ...head, [lines.key]: tail } : null
   const ok = body !== null && (ready ? ready(body) : true)
 
   const set = (key: string, value: string) => {
@@ -46,6 +50,7 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, initial 
       await onSubmit(body, sent.current.key)
       sent.current = { body: '', key: '' }
       setValues(initial)
+      setRows(lines ? Array(lines.min).fill({}) : [])
       onValues?.(initial)
       setDone(true)
     } catch (x) {
@@ -57,15 +62,13 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, initial 
 
   const optionLabel = (key: string, value: string) => t(locale, `opt.${key}.${value}`)
 
-  return (
-    <form className="label-controls" onSubmit={submit}>
-      {fields.map((f) => {
+  const field = (f: FieldSpec, current: Record<string, string>, change: (key: string, value: string) => void) => {
         const list = f.options?.map((o) => [o, optionLabel(f.key, o)] as const) ?? choices[f.key] ?? []
         const label = `${t(locale, `${prefix}.${f.key}`)}${f.optional ? ` (${t(locale, 'common.optional')})` : ''}`
         if (f.kind === 'checkbox') {
           return (
             <label key={f.key} className="map-inline-check">
-              <input type="checkbox" checked={values[f.key] === 'true'} onChange={(e) => set(f.key, String(e.target.checked))} />
+              <input type="checkbox" checked={current[f.key] === 'true'} onChange={(e) => change(f.key, String(e.target.checked))} />
               {t(locale, `${prefix}.${f.key}`)}
             </label>
           )
@@ -74,7 +77,7 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, initial 
           <label key={f.key}>
             {label}
             {f.kind === 'select' ? (
-              <select value={values[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)}>
+              <select value={current[f.key] ?? ''} onChange={(e) => change(f.key, e.target.value)}>
                 <option value="">{t(locale, 'common.none')}</option>
                 {list.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
               </select>
@@ -84,13 +87,30 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, initial 
                 step={f.kind === 'number' ? 'any' : undefined}
                 min={f.min}
                 max={f.max}
-                value={values[f.key] ?? ''}
-                onChange={(e) => set(f.key, e.target.value)}
+                value={current[f.key] ?? ''}
+                onChange={(e) => change(f.key, e.target.value)}
               />
             )}
           </label>
         )
-      })}
+  }
+
+  return (
+    <form className="label-controls" onSubmit={submit}>
+      {fields.map((f) => field(f, values, set))}
+      {lines && rows.map((row, i) => (
+        <fieldset key={i} className="form-line">
+          <legend>{t(locale, `${prefix}.${lines.key}`)} {i + 1}</legend>
+          {lines.fields.map((f) => field(f, row, (key, value) => {
+            setDone(false)
+            setRows((all) => all.map((r, n) => (n === i ? { ...r, [key]: value } : r)))
+          }))}
+          {rows.length > lines.min && (
+            <button type="button" onClick={() => setRows((all) => all.filter((_, n) => n !== i))}>{t(locale, 'form.removeLine')}</button>
+          )}
+        </fieldset>
+      ))}
+      {lines && <button type="button" onClick={() => setRows((all) => [...all, {}])}>{t(locale, 'form.addLine')}</button>}
       <button type="submit" disabled={busy || !ok}>{busy ? t(locale, 'common.saving') : submitLabel ?? t(locale, 'common.save')}</button>
       {err && <div className="error">{err}</div>}
       {done && <span>{t(locale, 'form.saved')}</span>}

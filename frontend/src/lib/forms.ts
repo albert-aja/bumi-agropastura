@@ -9,7 +9,15 @@ export interface FieldSpec {
   options?: string[]
 }
 
-export type Body = Record<string, string | number | boolean>
+export type Body = { [key: string]: string | number | boolean | Body[] }
+
+/** A repeatable group of rows sent as an array under `key`. */
+export interface LinesSpec { key: string; fields: FieldSpec[]; min: number }
+
+export function buildLines(spec: LinesSpec, rows: Record<string, string>[]): Body[] | null {
+  const built = rows.map((r) => buildForm(spec.fields, r))
+  return rows.length >= spec.min && built.every((b) => b !== null) ? (built as Body[]) : null
+}
 
 /**
  * Null while a required field is blank or a number is unusable or out of range.

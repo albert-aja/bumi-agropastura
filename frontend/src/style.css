@@ -161,3 +161,4 @@ th { background: #e8efe4; }
 /* Device management */
 .key-notice { border: 2px solid #c98a00; background: #fff8e1; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
 .key-notice code { display: block; margin: 6px 0; overflow-wrap: anywhere; user-select: all; }
+.form-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; flex-basis: 100%; }

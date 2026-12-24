@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
-import type { IrrigationLine, ZoneAttribute } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -143,6 +143,22 @@ export const api = {
   rotateKey: (farmId: string, id: string) => post<{ apiKey: string }>(`/farms/${farmId}/devices/${id}/rotate-key`),
   attachDevice: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/devices/${id}/attachments`, body),
   retireDevice: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/devices/${id}/retire`),
+  fertBatches: (farmId: string) => request<FertBatch[]>(`/farms/${farmId}/fertilizer/batches`),
+  nutrientCredits: (farmId: string) => request<NutrientCredit[]>(`/farms/${farmId}/fertilizer/nutrient-credits`),
+  fertAvailability: (farmId: string) => request<FertAvailability[]>(`/farms/${farmId}/fertilizer/commercial/availability`),
+  fertCreateBatch: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/batches`, body),
+  fertQaLog: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/fertilizer/batches/${id}/qa-logs`, body),
+  fertDisposition: (farmId: string, id: string, body: unknown) =>
+    post<unknown>(`/farms/${farmId}/fertilizer/batches/${id}/disposition`, body),
+  fertTransfer: (farmId: string, body: unknown, key: string) =>
+    post<{ totalCost: number; estimatedNKg: number; estimatedPKg: number; estimatedKKg: number }>(
+      `/farms/${farmId}/fertilizer/internal-transfers`, body, { 'Idempotency-Key': key }),
+  fertCreateSku: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/skus`, body),
+  fertPack: (farmId: string, body: unknown) =>
+    post<{ bulkConsumed: number; lossQuantity: number; unitCostPerPack: number }>(`/farms/${farmId}/fertilizer/packing-runs`, body),
+  fertReserve: (farmId: string, body: unknown) =>
+    post<{ id: string; landedUnitCost: number | null }>(`/farms/${farmId}/fertilizer/reservations`, body),
+  fertRelease: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/fertilizer/reservations/${id}/release`),
   invStock: (farmId: string) => request<InvStock[]>(`/farms/${farmId}/inventory/stock`),
   invItems: (farmId: string) => request<InvItem[]>(`/farms/${farmId}/inventory/items`),
   invWarehouses: (farmId: string) => request<InvWarehouse[]>(`/farms/${farmId}/inventory/warehouses`),

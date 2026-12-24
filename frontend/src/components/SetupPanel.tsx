@@ -80,6 +80,7 @@ export default function SetupPanel({ farms, zones, locale, onSaved }: {
             fields={SETUP[active].fields}
             locale={locale}
             choices={choices}
+            initial={zoneId ? { zoneId } : {}}
             ready={active === 'location' ? locationReady : undefined}
             onValues={(v) => setZoneId(v.zoneId ?? '')}
             onSubmit={async (body, key) => {
