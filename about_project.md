@@ -392,6 +392,17 @@
   - Added `H1HardeningTest.java` verifying Flyway discovery of all 9 migrations (`001`–`009`), `DataSource` proxy `auth.uid()` propagation + cleanup, Postgres RLS isolation under `authenticated`, and `MockMvc` filter cleanup.
 - **Complete Web EN/ID Localization:** Localized all 6 remaining legacy web panels (`Login.tsx` w/ login language toggle, `ZoneList.tsx`, `AlertsPanel.tsx`, `DevicesPanel.tsx`, `DailyInputForm.tsx`, `TraceViewer.tsx` + defensive `flagsApplied ?? []` / `inputs ?? {}` guards) and remaining hardcoded strings in `App.tsx`. Added 94 matching EN/ID keys in `en.ts`/`id.ts` (compile-time parity enforced) and Bahasa Indonesia assertions in `DevicesPanel.test.tsx` and `TraceViewer.test.tsx`.
 
+### 2.26 Device Health Screen (web, `DeviceHealthService`, `DevicesPanel.tsx`)
+The web Devices page now shows what the F3 health calculation (§2.25) finds, so a manager can see which devices need attention without waiting for an alert.
+
+- **API:** `GET /api/v1/farms/{farmId}/devices/health` (`field_operator+`, farm-scoped). Returns every non-retired device with its attachment, last seen, last battery voltage, health status and the last 7 days of battery readings (hourly average of measured `battery_v`). The number of queries does not grow with the number of devices, and only the latest health result per device is read.
+- **Columns:** serial, type, attached to, last seen, battery volts, days left, a 7-day battery line and status badges (needs battery service, gone quiet, simulated).
+- **Order:** needs battery service first, then gone quiet, then fewest days left; unknown days last; ties by serial.
+- **"Gone quiet" is worked out on every page load** from last seen and the device type's `stale_after_min`, so it stays correct even if the background health job stops.
+- **Days left is only shown when checked within the last hour.** Older results show "—" with a "not checked since" note; an existing "needs battery service" badge stays. Unknown values are never shown as 0.
+- One farm failing to load does not blank the other farms; each shows its own loading and error state. All text is in English and Bahasa Indonesia.
+- **Known limits:** not yet checked in a real browser; no mobile version; after a long silence a new result can drop the service badge (the gone-quiet badge still shows).
+
 ### 2.10 Testing, Dev Seeds & Local Tooling
 - **Backend Tests (`backend/src/test/java/`):**
   - Pure unit/contract tests: `WaterBalanceGoldenTest` (GT-01..06 + incomplete), `TraceV2Test`, `ContractTest` (Java↔TS DTO & SQL alignment), `FarmAccessGuardTest`, `SecurityConfigTest`, `ApplicationConfigTest`, `DeviceKeysTest`, `FeatureMathTest`, `IngestBodyLimitFilterTest`, `IngestUnitNormalizationTest`, `CascadePlannerTest`, `ModuleRegistryTest`, `DigitalTwinBenchmarkTest`, `CsvReplayTest`, `HttpIngestSinkTest`, `SimulationTest`, `SimulatorMainTest`.
@@ -493,7 +504,7 @@ Fixes a gap seen in a live simulator run: if the aggregation job closed an hour 
 - **Known limits:** on a brand-new install the pass walks every reading once with nothing to recompute; there is no `(received_at, id)` index yet; the "latest 2 minutes" branch is checked by reasoning, not by a test.
 
 ### 2.25 F3 Telemetry Analytics (`020_telemetry_analytics.sql`, `engine/modules/telemetry/`, `TelemetryAnalyticsService`)
-Three advisory calculation modules that turn raw sensor data into device-health and sensor-trust signals. They are the first modules to write the generic `calculation_results` table and the first that are not `water_balance`. Backend only; results and alerts show in existing alert screens, there is no dedicated UI yet.
+Three advisory calculation modules that turn raw sensor data into device-health and sensor-trust signals. They are the first modules to write the generic `calculation_results` table and the first that are not `water_balance`. Results and alerts show in the alert screens; device health also has its own web screen (§2.26).
 
 - **`telemetry.health@1` (subject: device):**
   - Runs for the farm-local "today" every 15 minutes for each active device.
@@ -615,7 +626,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Clear error for an unregistered module version:** Map it to a `409`/`503` with the message (today a generic `500`) and mark the job `failed` immediately instead of retrying it 3 times, since the error is permanent until the config is fixed.
 - [ ] **Late-data pass tuning:** Add a `(received_at, id)` index on `telemetry_readings` for the slice walk, skip the walk on a brand-new install (no `last_hour_end`), and add a test for the "latest 2 minutes" branch where the bookmark deliberately waits.
 - [ ] **Telemetry result retention:** Health and today's dewpoint store about 96 rows per device/zone per day. Keep only the final row per day after it closes (or skip storing when outputs are unchanged).
-- [ ] **Device health screen:** Web + mobile list of devices with stale status, battery runway (days) and a battery trend chart, sorted by "needs service first", built on the `telemetry.health` results.
+- [ ] **Device health follow-ups:** Browser check of the health screen, a compact mobile version, and a larger battery chart per device (click the small line).
 - [ ] **Condensation & sensor-bias views:** Show the hourly dew point vs minimum temperature chart for a zone, and a measured-vs-modelled soil moisture chart for zones flagged `SENSOR_BIAS_SUSPECT`, linked from the alert.
 - [ ] **Organization-specific calc configs:** Make `ConfigResolver` prefer an organization's own config over the global one (affects water balance and telemetry thresholds), with an admin form to tune thresholds.
 - [ ] **Store normalised units:** Save the NFC-normalised (or the channel's canonical) unit in `telemetry_readings.unit`, so grouping or filtering by unit never sees two spellings of the same unit.
