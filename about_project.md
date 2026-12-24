@@ -736,12 +736,32 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
 - **Photos.** Four bundled CC0 photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own.
 
+### 2.40 Water Balance v2 (`water_balance@2`, `032`, `WaterBalanceV2Module`)
+The daily water calculation of the scientific layer (F2). Dates from **2027-01-01** run version 2; earlier dates keep version 1 unchanged.
+- **Crop water use:** FAO-56 dual crop coefficient. Plant transpiration (`Kcb`) and soil surface evaporation (`Ke`, with surface depletion carried from the day before) are worked out separately. A heat multiplier applies to transpiration only. Stress (`Ks`) lowers use on dry soil.
+- **Weather:** uses entered ET0, else Hargreaves from min/max temperature and farm latitude (without counting heat twice). Canopy interception reduces effective rain.
+- **Irrigation:** zone meter first, then logged events. A broken meter leaves the day incomplete instead of recording zero water. A zone running alone on a shared line should get the full line flow (decided, **not yet applied**).
+- **Output:** tomorrow's recommended irrigation as millimetres and minutes per line, leaching requirement for salty water, and a comparison with the soil moisture sensor.
+- **Alerts:** `LOW_MOISTURE_WARN`, `CRITICAL_DEFICIT`, `SATURATION_RISK`, `SUSPECT_CLOG_OR_LEAK`, `MOISTURE_DROP_ANOMALY`, `ET0_HARGREAVES`, `KE_SINGLE_KC_FALLBACK`. Old version 1 alerts of a zone close on its first version 2 run.
+- **Missing inputs:** nothing is filled with zero. Without canopy cover (`f_cover`) or line wetted fraction (`f_w`) the module falls back to single Kc and marks the result `estimated`.
+- **API:** new fields `T_min`, RH and forecast ET0 on field readings; `POST /farms/{id}/irrigation-line-attributes`, `GET /farms/{id}/irrigation-lines/{lineId}/attributes`.
+- **Not done:** all crop, soil and threshold values in `032` are placeholders until an agronomist checks them. Web and mobile have no labels or forms for the new items.
+
+### 2.41 Salinity and Hydraulics Checks (`033`-`035`, `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)
+> **Not verified:** merged with review fixes that are unfinished and have not passed a test run.
+- **Salinity (zone, daily):** soil tests are recorded (`POST /farms/{id}/soil-tests`); when soil salinity is above the crop limit, `SALINITY_LEACHING_REQUIRED` says how much extra water flushes salt.
+- **Line check (line, daily):** compares metered flow and pressure with the expected values. Low flow with high pressure raises `CLOGGED_LINE`; high flow with low pressure raises `PIPE_BURST_LEAK` (critical). It takes over the clog/leak check from water balance where the line meter covers the event.
+- **Capacity check (farm, planned day):** adds up planned irrigation per time window against pump flow and power supply limits: `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan lacks data).
+- **New records:** irrigation event start time, plan start time and duration, line nominal pressure, power supplies and their limits and loads.
+- **Schedule:** runs nightly and again after late or back-dated data.
+- **Limits:** advisory only; no endpoint to cancel a plan; no screen or read endpoint for results, alerts only; thresholds are placeholders.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
 
 - **Generic `calculation_results` Table (F0):** Used by the three F3 telemetry modules (§2.25). `water_balance@1` still writes its own `water_balance_snapshots` table.
-- **Trace v2 Format:** `TraceStep`/`TraceValue` exist in Java and are rendered by `TraceViewer.tsx`, but `water_balance@1` still emits Trace v1 (`TraceEntry`). Trace v2 activates with `water_balance@2` (F2).
+- **Trace v2 Format:** used by the telemetry modules and by `water_balance@2` for dates from 2027-01-01; `water_balance@1` still emits Trace v1.
 - **Telemetry-to-Calculation Link:** `AggregationService` builds `telemetry_features` and checks `ModuleRegistry.consumersOf(channel)`, `telemetry.dewpoint@1` and `telemetry.residual@1` now consume `temp_c`, `rh_pct` and `soil_moisture_mm` (§2.25); `water_balance@1` still declares none (F2).
 - **Backend APIs Without Frontend UI:** `irrigation-plans`, `irrigation-events`, `storage-baselines`, `zone-attributes`, `farm location`, and device mutations (`POST /devices`, `rotate-key`, `attachments`, `retire`) have no UI forms yet.
 - **Mobile Backends Without Web UI:** work orders, report templates, pens, animal groups, quarantine and equipment are created through the API or dev seed only.
@@ -792,7 +812,12 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Device attachment history UI:** Show each device's attachment timeline (past, current, planned, emptied on retire) in the Devices screen, including who moved it and when; keep the planned start of a cancelled move in an audit row.
 
 ### Scientific Calculation Layer Roadmap (F2 – F7)
-- [ ] **F2 — Water Balance v2 & Hydraulics:** Implement `water_balance@2` (FAO-56 dual-Kc `Kcb` + surface evaporation `Ke` with carried `De`, Hargreaves ET0 fallback without double-counting heat, heat multiplier on transpiration only, canopy interception + FAO-56 eq. 88 drainage order, tomorrow-targeted irrigation recommendation & duration per candidate line, Trace v2 output, telemetry channel consumption) + v1→v2 cutover migration closing v1-only alerts (`WATER_STRESS`, `BELOW_WILTING_POINT`, `WATERLOGGING_RISK`, `SENSOR_DRIFT`) + `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`.
+- [ ] **Finish and verify the salinity/hydraulics review fixes (do first):** 9 important findings (false or missed clog/leak alerts, a burst alert closed by a run that could not see it, capacity output growing too fast, scheduler scan cost). Run the full backend and simulator tests.
+- [ ] **Full line flow in water balance:** a zone running alone on a shared line gets the whole line flow.
+- [ ] **Web and mobile for F2:** EN/ID labels for the new alert codes; forms for soil tests, line attributes, power supplies, irrigation start time, plan start time and duration; `Snapshot` and reading fields in `types/api.ts`.
+- [ ] **F2 agronomist review:** replace placeholder values in `032`-`034`.
+- [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
+- [ ] **Cancel or edit an irrigation plan:** a wrong plan keeps its capacity alert until the day passes.
 - [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
 - [ ] **F5 — Fauna Modules:** Implement `fauna.thi@1`, `fauna.ration@1`, `fauna.stocking@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry, and enable `cold_room` device attachments.
