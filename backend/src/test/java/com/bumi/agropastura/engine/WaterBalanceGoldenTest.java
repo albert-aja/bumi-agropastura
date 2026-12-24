@@ -18,8 +18,8 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Hand-calculated expected values. If a GT test changes, the formulas changed.
- * GT-01..GT-06 are the six golden water-balance scenarios; the rest cover incomplete data and alert lifecycle.
+ * Hand-calculated expected values. If a WB1-GT test changes, the formulas changed.
+ * WB1-GT-01..06 are the six golden scenarios of water_balance@1 (v2: WaterBalanceV2GoldenTest); the rest cover incomplete data and alert lifecycle.
  */
 class WaterBalanceGoldenTest {
 
@@ -55,10 +55,10 @@ class WaterBalanceGoldenTest {
         return new Run(ctx, m.resultOf(ctx));
     }
 
-    // ------------------------------------------------------------ GT-01..GT-06
+    // ------------------------------------------------------------ WB1-GT-01..WB1-GT-06
 
     @Test
-    void GT01_loam_rainAndIrrigation_drainsToFieldCapacity() {
+    void WB1_GT01_loam_rainAndIrrigation_drainsToFieldCapacity() {
         Run r = run(base().rainfallMm(20.0).actualIrrigationMm(10.0).build());
         // eff rain 18 ; etc 5.75 ; avail 140+18+10-5.75 = 162.25 ; drain 12.25
         assertEquals(18.0, r.out("effectiveRainMm"), EPS);
@@ -72,7 +72,7 @@ class WaterBalanceGoldenTest {
     }
 
     @Test
-    void GT02_sandy_heavyRain_exceedsDrainageCap_surplusRunsOff() {
+    void WB1_GT02_sandy_heavyRain_exceedsDrainageCap_surplusRunsOff() {
         // sandy FC90 WP30 drain60 RAF0.6 runoff0.05 ; kc 1.0
         Run r = run(base().kc(1.0).rainfallMm(80.0).et0Mm(4.0).openingMm(85.0)
                 .fieldCapacityMm(90).wiltingPointMm(30).maxDailyDrainageMm(60)
@@ -86,7 +86,7 @@ class WaterBalanceGoldenTest {
     }
 
     @Test
-    void GT03_clay_dryDay_raisesStress_andRecommendsRefill() {
+    void WB1_GT03_clay_dryDay_raisesStress_andRecommendsRefill() {
         // clay FC180 WP100 drain15 RAF0.4 runoff0.2 ; threshold 180 - 0.4*80 = 148
         Run r = run(base().et0Mm(6.0).openingMm(150.0)
                 .fieldCapacityMm(180).wiltingPointMm(100).maxDailyDrainageMm(15)
@@ -100,7 +100,7 @@ class WaterBalanceGoldenTest {
     }
 
     @Test
-    void GT04_sandy_belowWiltingPoint_isCritical() {
+    void WB1_GT04_sandy_belowWiltingPoint_isCritical() {
         Run r = run(base().et0Mm(8.0).openingMm(35.0)
                 .fieldCapacityMm(90).wiltingPointMm(30).maxDailyDrainageMm(60)
                 .readilyAvailableFraction(0.6).runoffFactor(0.05).build());
@@ -111,7 +111,7 @@ class WaterBalanceGoldenTest {
     }
 
     @Test
-    void GT05_harvestStage_cutoff_ignoresLoggedIrrigation_andNeverRecommends() {
+    void WB1_GT05_harvestStage_cutoff_ignoresLoggedIrrigation_andNeverRecommends() {
         Run r = run(base().stage("harvest_ready").kc(0.6).irrigationCutoff(true)
                 .actualIrrigationMm(6.0).et0Mm(5.0).openingMm(100.0).build());
         // actual 6 logged but effective 0 ; etc 3.0 ; closing 97 ; threshold 110 -> STRESS, no refill advice
@@ -124,7 +124,7 @@ class WaterBalanceGoldenTest {
     }
 
     @Test
-    void GT06_irrigation_plannedActualEffective_areThreeSeparateNumbers() {
+    void WB1_GT06_irrigation_plannedActualEffective_areThreeSeparateNumbers() {
         // planned 12, actual 8, efficiency 0.9 -> effective 7.2
         Run r = run(base().plannedIrrigationMm(12.0).actualIrrigationMm(8.0)
                 .irrigationApplicationEfficiency(0.9).build());

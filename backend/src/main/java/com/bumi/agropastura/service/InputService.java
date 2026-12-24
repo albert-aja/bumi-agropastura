@@ -38,6 +38,9 @@ public class InputService {
         else if (r.soilMoistureMm() != null) throw new IllegalArgumentException("soil_moisture value needs a quality");
         if (r.soilMoistureMm() != null && r.soilMoistureSource() == null)
             throw new IllegalArgumentException("soil_moisture value needs a source");
+        optional("temp_min", r.tempMinC(), r.tempMinSource(), r.tempMinQuality());
+        optional("rh_mean", r.rhMeanPct(), r.rhMeanSource(), r.rhMeanQuality());
+        optional("et0_forecast", r.et0ForecastMm(), r.et0ForecastSource(), r.et0ForecastQuality());
 
         LambdaQueryWrapper<FieldReading> cur = new LambdaQueryWrapper<FieldReading>()
                 .eq(FieldReading::getZoneId, zone.getId()).eq(FieldReading::getReadingDate, r.readingDate())
@@ -67,6 +70,21 @@ public class InputService {
         n.setSoilMoistureMm(r.soilMoistureMm());
         n.setSoilMoistureSource(r.soilMoistureSource());
         n.setSoilMoistureQuality(r.soilMoistureQuality());
+        // a group the client did not send keeps the previous revision's values
+        boolean keep = r.tempMinQuality() == null && old != null;
+        n.setTempMinC(keep ? old.getTempMinC() : r.tempMinC());
+        n.setTempMinSource(keep ? old.getTempMinSource() : r.tempMinSource());
+        n.setTempMinQuality(keep ? old.getTempMinQuality() : r.tempMinQuality());
+        keep = r.rhMeanQuality() == null && old != null;
+        n.setRhMeanPct(keep ? old.getRhMeanPct() : r.rhMeanPct());
+        n.setRhMeanSource(keep ? old.getRhMeanSource() : r.rhMeanSource());
+        n.setRhMeanQuality(keep ? old.getRhMeanQuality() : r.rhMeanQuality());
+        keep = r.et0ForecastQuality() == null && old != null;
+        n.setEt0ForecastMm(keep ? old.getEt0ForecastMm() : r.et0ForecastMm());
+        n.setEt0ForecastSource(keep ? old.getEt0ForecastSource() : r.et0ForecastSource());
+        n.setEt0ForecastQuality(keep ? old.getEt0ForecastQuality() : r.et0ForecastQuality());
+        if (n.getTempMinC() != null && n.getTempMaxC() != null && n.getTempMinC().compareTo(n.getTempMaxC()) > 0)
+            throw new IllegalArgumentException("temp_min must not be above temp_max");
         n.setRecordedBy(userId);
         readings.insert(n);
         lateData(zone, r.readingDate());
@@ -143,6 +161,15 @@ public class InputService {
                 .ge(CalculationRun::getCalcDate, date)) > 0;
         if (hasLaterRun)
             jobQueue.enqueue(new JobRequest(zone.getFarmId(), "water_balance", "zone", zone.getId(), date, date, "late_data"));
+    }
+
+    private static void optional(String name, BigDecimal value, String source, String quality) {
+        if (quality == null) {
+            if (value != null) throw new IllegalArgumentException(name + " value needs a quality");
+            return;
+        }
+        consistent(name, value, quality);
+        if (value != null && source == null) throw new IllegalArgumentException(name + " value needs a source");
     }
 
     private static void consistent(String name, BigDecimal value, String quality) {

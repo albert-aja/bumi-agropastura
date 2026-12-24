@@ -41,7 +41,7 @@ class ConfigResolverTest {
                 .eq(CalcConfigVersion::getModule, "water_balance").eq(CalcConfigVersion::getVersion, 1));
         CalcConfigVersion v2 = new CalcConfigVersion();
         v2.setModule("water_balance");
-        v2.setVersion(2);
+        v2.setVersion(99); // 2 is the real water_balance@2 config (023)
         v2.setEffectiveFrom(LocalDate.of(2026, 4, 1));
         v2.setModuleVersion(2);
         v2.setConfig(v1.getConfig());

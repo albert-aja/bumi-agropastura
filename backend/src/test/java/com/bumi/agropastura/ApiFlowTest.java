@@ -455,6 +455,26 @@ class ApiFlowTest {
     }
 
     @Test
+    void lineAttributes_areManagerOnly_farmScoped_andVersioned() throws Exception {
+        IrrigationLine line = new IrrigationLine();
+        jdbc.update("insert into irrigation_lines(id,farm_id,code,name,flow_rate_l_min) values (?,?,?,?,?)",
+                line.getId(), farm.getId(), "LX", "LX", 100);
+        String url = farmUrl(farm, "/irrigation-line-attributes");
+        String body = "{\"irrigationLineId\":\"" + line.getId() + "\",\"effectiveFrom\":\"2027-01-01\",\"method\":\"drip\",\"wettedFraction\":0.3}";
+        mvc.perform(post(url).with(as(supervisor)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(url).with(as(owner)).contentType(MediaType.APPLICATION_JSON).content(body.replace("0.3", "1.5")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(url).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace(line.getId().toString(), UUID.randomUUID().toString()))).andExpect(status().isForbidden());
+        mvc.perform(post(url).with(as(owner)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+        mvc.perform(get(farmUrl(farm, "/irrigation-lines/" + line.getId() + "/attributes")).with(as(operator)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].wettedFraction").value(0.3))
+                .andExpect(jsonPath("$[0].waterEcDsM").doesNotExist());
+    }
+
+    @Test
     void farmLocation_validatesRanges() throws Exception {
         mvc.perform(post(farmUrl(farm, "/location")).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"latitude\":95,\"longitude\":110}")).andExpect(status().isBadRequest());

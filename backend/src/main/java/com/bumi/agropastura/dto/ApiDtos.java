@@ -33,6 +33,15 @@ public final class ApiDtos {
                                       @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
                                       BigDecimal elevationM) {}
 
+    /** wettedFraction (f_w) and waterEcDsM (EC_w) are null when unknown. */
+    public record LineAttributeRequest(@NotNull UUID irrigationLineId, @NotNull LocalDate effectiveFrom,
+                                       @NotNull @Pattern(regexp = "drip|micro_sprinkler|sprinkler|furrow|flood") String method,
+                                       @DecimalMin("0.001") @DecimalMax("1") BigDecimal wettedFraction,
+                                       @DecimalMin("0") BigDecimal waterEcDsM, String notes) {}
+
+    public record LineAttributeDto(UUID id, UUID irrigationLineId, LocalDate effectiveFrom, String method,
+                                   BigDecimal wettedFraction, BigDecimal waterEcDsM, String notes) {}
+
     public record ZoneSummaryDto(UUID id, UUID farmId, String farmName, String code, String name, BigDecimal areaM2,
                                  String soilCode, BigDecimal fieldCapacityMm, BigDecimal wiltingPointMm,
                                  String cropCode, String stage,
@@ -49,7 +58,8 @@ public final class ApiDtos {
                               BigDecimal effectiveIrrigationMm,
                               Map<String, Object> outputs, Map<String, Object> completeness,
                               Map<String, Object> activeFlags, List<Map<String, Object>> trace,
-                              Map<String, Object> inputs) {}
+                              Map<String, Object> inputs,
+                              int moduleVersion, BigDecimal surfaceDepletionCloseMm) {}
 
     /** Result of POST /runs. snapshot is null for a failed run. */
     public record RunResultDto(UUID runId, String status, boolean replayed, String errorDetail, UUID supersedesRunId,
@@ -57,7 +67,11 @@ public final class ApiDtos {
 
     // ------------------------------------------------------------------ writes
 
-    /** value null requires quality 'missing' and vice versa (validated in the controller + DB check). */
+    /**
+     * value null requires quality 'missing' and vice versa (validated in InputService + DB check). The tempMin, rhMean
+     * and et0Forecast groups are optional: a group without a quality keeps what the day already has, so a client that
+     * does not know them never erases them; quality 'missing' clears. et0ForecastMm is for the day after readingDate.
+     */
     public record ReadingRequest(
             @NotNull UUID zoneId,
             @NotNull LocalDate readingDate,
@@ -72,7 +86,27 @@ public final class ApiDtos {
             @NotNull @Pattern(regexp = QUALITY_RE) String et0Quality,
             @DecimalMin("0") BigDecimal soilMoistureMm,
             @Pattern(regexp = SOURCE_RE) String soilMoistureSource,
-            @Pattern(regexp = QUALITY_RE) String soilMoistureQuality) {}
+            @Pattern(regexp = QUALITY_RE) String soilMoistureQuality,
+            BigDecimal tempMinC,
+            @Pattern(regexp = SOURCE_RE) String tempMinSource,
+            @Pattern(regexp = QUALITY_RE) String tempMinQuality,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal rhMeanPct,
+            @Pattern(regexp = SOURCE_RE) String rhMeanSource,
+            @Pattern(regexp = QUALITY_RE) String rhMeanQuality,
+            @DecimalMin("0") BigDecimal et0ForecastMm,
+            @Pattern(regexp = SOURCE_RE) String et0ForecastSource,
+            @Pattern(regexp = QUALITY_RE) String et0ForecastQuality) {
+
+        /** Without the optional water_balance@2 groups. */
+        public ReadingRequest(UUID zoneId, LocalDate readingDate, BigDecimal rainfallMm, String rainfallSource,
+                              String rainfallQuality, BigDecimal tempMaxC, String tempMaxSource, String tempMaxQuality,
+                              BigDecimal et0Mm, String et0Source, String et0Quality, BigDecimal soilMoistureMm,
+                              String soilMoistureSource, String soilMoistureQuality) {
+            this(zoneId, readingDate, rainfallMm, rainfallSource, rainfallQuality, tempMaxC, tempMaxSource,
+                    tempMaxQuality, et0Mm, et0Source, et0Quality, soilMoistureMm, soilMoistureSource,
+                    soilMoistureQuality, null, null, null, null, null, null, null, null, null);
+        }
+    }
 
     public record IrrigationEventRequest(
             @NotNull UUID zoneId,

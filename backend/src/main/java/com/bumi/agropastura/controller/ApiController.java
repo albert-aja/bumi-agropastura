@@ -4,6 +4,7 @@ import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.entity.WaterBalanceSnapshot;
+import com.bumi.agropastura.platform.LineAttributeService;
 import com.bumi.agropastura.platform.ZoneAttributeService;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
@@ -40,6 +41,7 @@ public class ApiController {
     private final RunService runs;
     private final AlertService alertService;
     private final ZoneAttributeService zoneAttributes;
+    private final LineAttributeService lineAttributes;
     private final ModuleConfigService moduleConfigs;
     private final IdempotencyService idempotency;
 
@@ -214,6 +216,20 @@ public class ApiController {
     public List<ZoneAttributeDto> zoneAttributeVersions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
         guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
         return zoneAttributes.list(zoneId);
+    }
+
+    @PostMapping("/farms/{farmId}/irrigation-line-attributes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addLineAttribute(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody LineAttributeRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        return new IdDto(lineAttributes.add(farmId, r, user));
+    }
+
+    @GetMapping("/farms/{farmId}/irrigation-lines/{lineId}/attributes")
+    public List<LineAttributeDto> lineAttributeVersions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID lineId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return lineAttributes.list(farmId, lineId);
     }
 
     @PostMapping("/farms/{farmId}/location")

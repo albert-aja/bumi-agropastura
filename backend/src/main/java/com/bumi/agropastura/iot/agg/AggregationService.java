@@ -647,18 +647,34 @@ public class AggregationService {
     /**
      * late_data job for every consumer module of the channel, on every written daily feature (the queue dedupes
      * pending jobs). A consumer of another subject type is skipped with a warning: the job's subject id would be
-     * of the wrong kind, and mapping subjects across types (e.g. line -> zone) is not defined yet.
+     * of the wrong kind, and mapping subjects across types (e.g. line -> zone) is not defined yet. A module version not
+     * in force on the period's date does not read the channel on that date: no job.
      */
     private void enqueueConsumers(Target t, String channel) {
         for (ModuleDescriptor m : registry.consumersOf(channel)) {
             if (!m.subjectType().equals(t.subjectType())) {
-                log.warn("aggregation: {}@{} consumes {} but runs on {}, feature subject is {} {}; no job enqueued",
+                log.debug("aggregation: {}@{} consumes {} but runs on {}, feature subject is {} {}; no job enqueued",
                         m.key(), m.version(), channel, m.subjectType(), t.subjectType(), t.subjectId());
                 continue;
             }
+            if (registry.isVersioned(m.key()) && configs.resolve(m.key(), t.localDate()).getModuleVersion() != m.version())
+                continue;
+            if ("water_balance".equals(m.key()) && !waterCalculatedFrom(t.subjectId(), t.localDate())) continue;
             queue.enqueue(new JobRequest(t.farmId(), m.key(), t.subjectType(), t.subjectId(), t.localDate(),
                     t.localDate(), "late_data"));
         }
+    }
+
+    /**
+     * A zone-day feature makes water stale only where water was, or is being, calculated; otherwise the nightly job
+     * reads the feature anyway. Jobs count as well as runs: a claimed job may already have read the old features.
+     */
+    private boolean waterCalculatedFrom(UUID zoneId, LocalDate date) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from calculation_runs where zone_id = ? and module = 'water_balance' and calc_date >= ?)
+                    or exists (select 1 from calc_jobs where module_key = 'water_balance' and subject_type = 'zone'
+                               and subject_id = ? and period_date >= ? and status in ('pending', 'running'))""",
+                Boolean.class, zoneId, date, zoneId, date));
     }
 
     private static Instant instant(Object o) {

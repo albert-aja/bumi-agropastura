@@ -27,6 +27,11 @@ public class ModuleRegistry {
         return descriptors.stream().filter(d -> d.key().equals(key) && d.version() == version).findFirst();
     }
 
+    /** True when more than one version of the module exists, so its date decides which one applies. */
+    public boolean isVersioned(String key) {
+        return descriptors.stream().filter(d -> d.key().equals(key)).count() > 1;
+    }
+
     public List<ModuleDescriptor> dependentsOf(String key) {
         return descriptors.stream().filter(d -> d.dependsOn().contains(key)).toList();
     }
@@ -40,6 +45,16 @@ public class ModuleRegistry {
         @Bean
         ModuleDescriptor waterBalanceV1() {
             return new ModuleDescriptor("water_balance", 1, "zone", List.of(), Set.of());
+        }
+
+        /**
+         * In force from calc_config_versions.effective_from (2027-01-01). Reads the zone's soil probe and zone meter;
+         * a zone feature on a date still governed by version 1 enqueues nothing (AggregationService).
+         */
+        @Bean
+        ModuleDescriptor waterBalanceV2() {
+            return new ModuleDescriptor("water_balance", 2, "zone", List.of(),
+                    Set.of("soil_moisture_mm", "volume_l", "flow_l_min"));
         }
 
         /** Per device: staleness and battery runway. Re-run every 15 min by TelemetryAnalyticsScheduler. */
