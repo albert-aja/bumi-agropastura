@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { atLeast } from '../lib/roles'
-import { buildBody, CATEGORIES, CONSUMERS, FORMS, OPERATOR_ACTIONS, UNITS, type Action, type Field } from '../lib/inventory'
+import { buildBody, CATEGORIES, CONSUMERS, FORMS, OPERATOR_ACTIONS, sentFor, UNITS, type Action, type Field } from '../lib/inventory'
 import type { Farm, InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
 import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-react'
 import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
@@ -54,6 +54,7 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
   const [shownLots, setShownLots] = useState<InvLot[]>([])
   const [consumers, setConsumers] = useState<{ id: string; label: string }[]>([])
   const [busy, setBusy] = useState(false)
+  const sent = useRef({ content: '', key: '' })
   const [err, setErr] = useState('')
   const [done, setDone] = useState('')
   const [entry, setEntry] = useState(false)
@@ -123,7 +124,12 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (body) void run(() => api.invPost(id, active, body))
+    if (!body) return
+    sent.current = sentFor(sent.current, JSON.stringify([id, active, body]))
+    void run(async () => {
+      await api.invPost(id, active, body, sent.current.key)
+      sent.current = { content: '', key: '' }
+    })
   }
   const set = (key: string, value: string) => setValues((v) => ({
     ...v,
