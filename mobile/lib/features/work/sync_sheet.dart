@@ -3,17 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/local_database.dart';
 import '../../core/sync/sync_engine.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/list_row_card.dart';
 import '../../core/widgets/states.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_sync_banner.dart';
+import '../farm_context/farm_context_provider.dart';
 import 'conflict_compare.dart';
 import 'field_work_controller.dart';
 
-/// Refused changes, with the server's reason. The user decides; nothing is overwritten.
+/// Outbound sync queue, conflicts, and photo uploads. The user decides on conflicts.
 class SyncSheet extends ConsumerWidget {
   const SyncSheet({super.key});
 
@@ -35,17 +40,25 @@ class SyncSheet extends ConsumerWidget {
 
   /// The sync engine prefixes its policy name; the user only needs the reason.
   String _reason(AppLocalizations l10n, SyncRecord r) {
-    final detail = (r.conflictDetail ?? '').replaceFirst(RegExp(r'^\[\w+\] '), '');
+    final detail = (r.conflictDetail ?? '').replaceFirst(
+      RegExp(r'^\[\w+\] '),
+      '',
+    );
     return detail == stockUnconfirmed ? l10n.stockUnconfirmed : detail;
   }
 
   /// Side by side: what was sent and what the server holds now.
-  void _compare(BuildContext context, AppLocalizations l10n, SyncRecord r, FieldWorkState work) {
+  void _compare(
+    BuildContext context,
+    AppLocalizations l10n,
+    SyncRecord r,
+    FieldWorkState work,
+  ) {
     Widget section(String title, List<(String, String)> rows) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         if (rows.isEmpty) Text(l10n.compareNothing),
         for (final (label, value) in rows) Text('$label: $value'),
         const SizedBox(height: 12),
@@ -76,42 +89,197 @@ class SyncSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final state = ref.watch(sessionControllerProvider);
     final work = ref.watch(fieldWorkProvider);
     final controller = ref.read(fieldWorkProvider.notifier);
-    final records = work.records.where((r) => r.syncStatus == 'conflict').toList();
-    final photos = work.attachments.where((a) => a.status == 'rejected').toList();
+    final conflicts = work.records
+        .where((r) => r.syncStatus == 'conflict')
+        .toList();
+    final pending = work.records
+        .where((r) => r.syncStatus != 'conflict')
+        .toList();
+    final photos = work.attachments;
+
+    final lastSync = state.lastSyncedAt == null
+        ? l10n.syncNeverSynced
+        : l10n.syncLastSynced(
+            MaterialLocalizations.of(context).formatTimeOfDay(
+              TimeOfDay.fromDateTime(state.lastSyncedAt!.toLocal()),
+              alwaysUse24HourFormat: true,
+            ),
+          );
 
     return ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(AppSpace.screen, 0, AppSpace.screen, AppSpace.screen),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        0,
+        AppSpace.screen,
+        AppSpace.screen,
+      ),
       children: [
-        PageTitle(l10n.syncTitle),
-        if (records.isEmpty && photos.isEmpty)
-          EmptyState(icon: Icons.cloud_done_outlined, message: l10n.syncNoProblems),
-        for (final r in records)
-          ListRowCard(
-            title: _label(l10n, r.recordType),
-            subtitle: _reason(l10n, r),
-            onTap: () => _compare(context, l10n, r, work),
-            trailing: SecondaryButton(
-              label: l10n.syncDiscard,
-              danger: true,
-              onPressed: () => controller.discardRecord(r.localId),
+        PageTitle(l10n.syncTitle, subtitle: lastSync),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: BumiSyncBanner(
+            isOnline: state.isOnline,
+            queuedCount: state.queuedCount,
+            conflictCount: state.conflictCount,
+            authRequired: state.authRefreshRequired,
+            syncFailed: state.syncFailed,
+            lastSyncedAt: state.lastSyncedAt,
+          ),
+        ),
+        const SizedBox(height: AppSpace.gap),
+        if (conflicts.isEmpty && pending.isEmpty && photos.isEmpty)
+          EmptyState(
+            icon: Icons.cloud_done_outlined,
+            message: l10n.syncQueueEmpty,
+          ),
+        if (conflicts.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              l10n.syncQueueConflictsSection,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
-        for (final a in photos)
-          ListRowCard(
-            icon: Icons.photo_camera_outlined,
-            title: l10n.syncItemPhoto,
-            subtitle: a.lastError ?? '',
-            trailing: SecondaryButton(
-              label: l10n.syncDiscard,
-              danger: true,
-              onPressed: () => controller.discardAttachment(a),
+          for (final r in conflicts)
+            BumiCard(
+              accentColor: AppColors.critical,
+              onTap: () => _compare(context, l10n, r, work),
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _label(l10n, r.recordType),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        Text(
+                          _reason(l10n, r),
+                          style: const TextStyle(color: AppColors.secondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SecondaryButton(
+                    label: l10n.syncDiscard,
+                    danger: true,
+                    onPressed: () => controller.discardRecord(r.localId),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        if (pending.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 6),
+            child: Text(
+              l10n.syncQueuePendingSection,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
+          for (final r in pending)
+            BumiCard(
+              accentColor: AppColors.warning,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const IconBadge(
+                    Icons.cloud_upload_outlined,
+                    tone: Tone.warning,
+                    size: 38,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _label(l10n, r.recordType),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        Text(
+                          r.lastError?.isNotEmpty == true
+                              ? r.lastError!
+                              : l10n.syncRetryHint,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        if (photos.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 6),
+            child: Text(
+              l10n.syncQueuePhotosSection,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          for (final a in photos)
+            BumiCard(
+              accentColor: a.status == 'rejected'
+                  ? AppColors.critical
+                  : AppColors.warning,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  IconBadge(
+                    Icons.photo_camera_outlined,
+                    tone: a.status == 'rejected' ? Tone.critical : Tone.warning,
+                    size: 38,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.syncItemPhoto,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        StatusChip(
+                          label: a.status == 'rejected'
+                              ? l10n.photoRejectedBadge
+                              : l10n.photoUploadingBadge,
+                          tone: a.status == 'rejected'
+                              ? Tone.critical
+                              : Tone.warning,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (a.status == 'rejected') ...[
+                    const SizedBox(width: 8),
+                    SecondaryButton(
+                      label: l10n.syncDiscard,
+                      danger: true,
+                      onPressed: () => controller.discardAttachment(a),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
         const SizedBox(height: 8),
-        PrimaryButton(label: l10n.syncNow, icon: Icons.sync, onPressed: controller.sync),
+        PrimaryButton(
+          label: l10n.syncNow,
+          icon: Icons.sync,
+          onPressed: controller.sync,
+        ),
       ],
     );
   }

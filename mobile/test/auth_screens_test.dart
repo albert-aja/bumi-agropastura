@@ -39,12 +39,13 @@ void main() {
       await _open(tester, '/login');
       expect(find.bySemanticsLabel('Bumi Agropastura'), findsOneWidget);
       expect(
-        find.text('Crops, herds, and field proof — in one place.'),
+        find.text('Plan the estate. Record the field. Trace every batch.'),
         findsOneWidget,
       );
       expect(find.byType(TextField), findsNWidgets(2));
       expect(find.textContaining('Unlock your cached shift'), findsOneWidget);
-      expect(find.text('EN / ID'), findsOneWidget);
+      expect(find.text('EN'), findsOneWidget);
+      expect(find.text('ID'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

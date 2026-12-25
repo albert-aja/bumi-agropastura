@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_localizations.dart';
-import 'app_card.dart';
+import '../../widgets/ui/bumi_numeric_field.dart';
 
 /// Explicit tri-state reading value preserving scientific data quality.
 /// Blank / missing MUST stay `value == null` & `quality == 'missing'` — NEVER 0.
@@ -30,7 +29,7 @@ class TriStateReadingValue {
 
 /// Outdoor-friendly numeric input that explicitly distinguishes
 /// "not recorded (missing)" from an observed `0`.
-class TriStateNumberField extends StatefulWidget {
+class TriStateNumberField extends StatelessWidget {
   const TriStateNumberField({
     super.key,
     required this.label,
@@ -45,121 +44,10 @@ class TriStateNumberField extends StatefulWidget {
   final ValueChanged<TriStateReadingValue> onChanged;
 
   @override
-  State<TriStateNumberField> createState() => _TriStateNumberFieldState();
-}
-
-class _TriStateNumberFieldState extends State<TriStateNumberField> {
-  late final TextEditingController _controller;
-  late String _quality;
-
-  @override
-  void initState() {
-    super.initState();
-    _quality = widget.value.isMissing ? 'measured' : widget.value.quality;
-    _controller = TextEditingController(
-      text: widget.value.value?.toString() ?? '',
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant TriStateNumberField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.value.isMissing && _controller.text.isNotEmpty) {
-      _controller.clear();
-    } else if (!widget.value.isMissing &&
-        double.tryParse(_controller.text) != widget.value.value) {
-      _controller.text = widget.value.value.toString();
-      _quality = widget.value.quality;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _emitFromText(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) {
-      widget.onChanged(const TriStateReadingValue.missing());
-      return;
-    }
-    final parsed = double.tryParse(trimmed);
-    if (parsed != null) {
-      widget.onChanged(
-        TriStateReadingValue.recorded(parsed, quality: _quality),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final missing = widget.value.isMissing;
-
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.unit.isEmpty
-                ? widget.label
-                : '${widget.label} (${widget.unit})',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _controller,
-            keyboardType: const TextInputType.numberWithOptions(
-              decimal: true,
-              signed: true,
-            ),
-            decoration: InputDecoration(
-              hintText: l10n.triStateValueHint,
-              helperText: missing ? l10n.triStateMissingHelper : null,
-              suffixText: widget.unit,
-            ),
-            onChanged: _emitFromText,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              if (!missing)
-                for (final (quality, label) in [
-                  ('measured', l10n.triStateMeasured),
-                  ('estimated', l10n.triStateEstimated),
-                ])
-                  ChoiceChip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text(label),
-                    selected: _quality == quality,
-                    onSelected: (_) {
-                      setState(() => _quality = quality);
-                      _emitFromText(_controller.text);
-                    },
-                  ),
-              ChoiceChip(
-                visualDensity: VisualDensity.compact,
-                label: Text(
-                  l10n.triStateMissing,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                selected: missing,
-                onSelected: (selected) {
-                  if (selected) {
-                    _controller.clear();
-                    widget.onChanged(const TriStateReadingValue.missing());
-                  }
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BumiNumericField(
+    label: label,
+    unit: unit,
+    value: value,
+    onChanged: onChanged,
+  );
 }

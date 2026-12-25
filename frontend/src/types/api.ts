@@ -110,8 +110,6 @@ export interface Alert {
   id: string
   /** null for a farm-level alert, such as a fertilizer batch near its expiry date */
   zoneId: string | null
-  /** set by the client on load: the API lists alerts per farm and does not repeat the id */
-  farmId?: string
   code: string
   severity: Severity
   status: AlertStatus
@@ -121,6 +119,11 @@ export interface Alert {
   lastSeenDate: string
   occurrenceCount: number
   resolvedAt: string | null
+}
+
+/** An alert in the cross-farm action queue. The client sets farmId on load: the API lists alerts per farm. */
+export interface QueueAlert extends Alert {
+  farmId?: string
 }
 
 export interface RunResult {
@@ -174,6 +177,65 @@ export interface Device {
 export interface BatteryHour {
   at: string
   volts: number
+}
+
+export interface SensorReading {
+  channel: string
+  unit: string
+  value: number
+  ts: string
+  stale: boolean
+  level: 'ok' | 'warning' | 'critical' | 'none'
+  kind: 'value' | 'total' | 'flag'
+}
+
+export interface SensorPlace {
+  targetType: string
+  targetId: string
+  name: string
+  level: 'ok' | 'warning' | 'critical' | 'none'
+  sensors: number
+  /** a value with a warning limit that an attached sensor should send is not fresh */
+  missing: boolean
+  readings: SensorReading[]
+}
+
+/** One period of a chart. A gap has every value null. */
+export interface SensorPoint {
+  start: string
+  mean: number | null
+  min: number | null
+  max: number | null
+  total: number | null
+  minutesOn: number | null
+}
+
+export interface SensorHistory {
+  channel: string
+  unit: string
+  kind: 'value' | 'total' | 'flag'
+  period: 'hour' | 'day'
+  points: SensorPoint[]
+}
+
+export interface Tank {
+  id: string
+  code: string
+  name: string
+  contents: 'water' | 'fuel'
+  capacityL: number | null
+}
+
+export interface ColdRoom {
+  id: string
+  code: string
+  name: string
+}
+
+export interface Pump {
+  id: string
+  code: string
+  name: string
 }
 
 export interface DeviceHealth {

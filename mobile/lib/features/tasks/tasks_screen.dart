@@ -8,15 +8,39 @@ import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
 
-/// All work orders of the active farm, open ones first.
-class TasksScreen extends ConsumerWidget {
+enum _TaskFilter { all, open, overdue, done }
+
+/// All work orders of the active farm, filterable with open ones first.
+class TasksScreen extends ConsumerStatefulWidget {
   const TasksScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TasksScreen> createState() => _TasksScreenState();
+}
+
+class _TasksScreenState extends ConsumerState<TasksScreen> {
+  _TaskFilter _filter = _TaskFilter.all;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final orders = ref.watch(fieldWorkProvider).orders;
-    final sorted = [...orders.where((o) => o.isOpen), ...orders.where((o) => !o.isOpen)];
+    final now = DateTime.now();
+    final sorted = [
+      ...orders.where((o) => o.isOpen),
+      ...orders.where((o) => !o.isOpen),
+    ];
+    final openCount = orders.where((o) => o.isOpen).length;
+    final overdueCount = orders.where((o) => o.isOverdue(now)).length;
+    final doneCount = orders.where((o) => o.status == 'completed').length;
+
+    final filtered = switch (_filter) {
+      _TaskFilter.all => sorted,
+      _TaskFilter.open => sorted.where((o) => o.isOpen).toList(),
+      _TaskFilter.overdue => sorted.where((o) => o.isOverdue(now)).toList(),
+      _TaskFilter.done =>
+        sorted.where((o) => o.status == 'completed').toList(),
+    };
 
     return RefreshIndicator(
       onRefresh: () => ref.read(fieldWorkProvider.notifier).sync(),
@@ -25,8 +49,32 @@ class TasksScreen extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           PageTitle(l10n.tasksTitle),
-        if (sorted.isEmpty) EmptyState(icon: Icons.checklist_outlined, message: l10n.tasksEmpty),
-          ...sorted.map(WorkOrderTile.new),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (f, label, count) in [
+                  (_TaskFilter.all, l10n.tasksFilterAll, orders.length),
+                  (_TaskFilter.open, l10n.tasksFilterOpen, openCount),
+                  (_TaskFilter.overdue, l10n.tasksFilterOverdue, overdueCount),
+                  (_TaskFilter.done, l10n.tasksFilterDone, doneCount),
+                ]) ...[
+                  ChoiceChip(
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    label: Text('$label ($count)'),
+                    selected: _filter == f,
+                    onSelected: (_) => setState(() => _filter = f),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.gap),
+          if (filtered.isEmpty)
+            EmptyState(icon: Icons.checklist_outlined, message: l10n.tasksEmpty)
+          else
+            ...filtered.map(WorkOrderTile.new),
         ],
       ),
     );

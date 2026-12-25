@@ -46,10 +46,10 @@ class _Cell extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Container(
-        width: 40,
-        height: 40,
+        width: 38,
+        height: 38,
         decoration: BoxDecoration(color: kpi.tone.tint, shape: BoxShape.circle),
-        child: Icon(kpi.icon, size: 21, color: kpi.tone.color),
+        child: Icon(kpi.icon, size: 20, color: kpi.tone.textColor),
       ),
       const SizedBox(height: 6),
       FittedBox(

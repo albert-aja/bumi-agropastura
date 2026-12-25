@@ -1,27 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_models.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/enum_formatter.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/buttons.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_bottom_sheet.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_status_badge.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../work/field_work_controller.dart';
+import 'alert_summary_card.dart';
 
-class AlertsScreen extends ConsumerWidget {
+enum _AlertFilter { all, critical, warning, open }
+
+class AlertsScreen extends ConsumerStatefulWidget {
   const AlertsScreen({super.key});
 
-  String _severityLabel(AppLocalizations l10n, String severity) =>
-      switch (severity) {
-        'CRITICAL' => l10n.alertsSeverityCritical,
-        'WARNING' => l10n.alertsSeverityWarning,
-        _ => l10n.alertsSeverityInfo,
-      };
+  @override
+  ConsumerState<AlertsScreen> createState() => _AlertsScreenState();
+}
+
+class _AlertsScreenState extends ConsumerState<AlertsScreen> {
+  _AlertFilter _filter = _AlertFilter.all;
 
   String _statusLabel(AppLocalizations l10n, String status) => switch (status) {
     'ACKNOWLEDGED' => l10n.alertsStatusAcknowledged,
@@ -29,7 +37,7 @@ class AlertsScreen extends ConsumerWidget {
     _ => l10n.alertsStatusOpen,
   };
 
-  /// Side by side; one under the other with large text, so words stay whole.
+  /// Side by side; stacked vertically at large text scale so words stay whole.
   Widget _actions(BuildContext context, List<Widget> buttons) {
     if (MediaQuery.textScalerOf(context).scale(1) > 1.2) {
       return Column(
@@ -52,29 +60,21 @@ class AlertsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showResolveDialog(
+  Future<void> _showResolveSheet(
     BuildContext context,
-    WidgetRef ref,
     AlertItem alert,
   ) async {
     final l10n = AppLocalizations.of(context)!;
     final ctrl = TextEditingController();
     String? error;
 
-    final reason = await showDialog<String>(
-      context: context,
+    final reason = await showBumiSheet<String>(
+      context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocalState) => AppDialog(
+        builder: (ctx, setLocalState) => BumiBottomSheet(
           title: l10n.alertsResolveDialogTitle,
-          content: TextField(
-            controller: ctrl,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: l10n.alertsResolveReasonLabel,
-              errorText: error,
-            ),
-          ),
-          actions: [
+          subtitle: formatEnumLabel(l10n, alert.code),
+          footer: _actions(ctx, [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
               child: Text(l10n.commonCancel),
@@ -90,35 +90,35 @@ class AlertsScreen extends ConsumerWidget {
               },
               child: Text(l10n.alertsActionSubmit),
             ),
-          ],
+          ]),
+          child: TextField(
+            controller: ctrl,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: l10n.alertsResolveReasonLabel,
+              errorText: error,
+            ),
+          ),
         ),
       ),
     );
     ctrl.dispose();
-    if (reason != null) {
+    if (reason != null && mounted) {
       await ref
           .read(sessionControllerProvider.notifier)
           .resolveAlert(alert.id, reason: reason);
     }
   }
 
-  Future<void> _showAckDialog(
-    BuildContext context,
-    WidgetRef ref,
-    AlertItem alert,
-  ) async {
+  Future<void> _showAckSheet(BuildContext context, AlertItem alert) async {
     final l10n = AppLocalizations.of(context)!;
     final ctrl = TextEditingController();
-    final note = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AppDialog(
+    final note = await showBumiSheet<String>(
+      context,
+      builder: (ctx) => BumiBottomSheet(
         title: l10n.alertsAckDialogTitle,
-        content: TextField(
-          controller: ctrl,
-          maxLines: 2,
-          decoration: InputDecoration(labelText: l10n.alertsAckNoteLabel),
-        ),
-        actions: [
+        subtitle: formatEnumLabel(l10n, alert.code),
+        footer: _actions(ctx, [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: Text(l10n.commonCancel),
@@ -127,11 +127,16 @@ class AlertsScreen extends ConsumerWidget {
             onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
             child: Text(l10n.alertsActionSubmit),
           ),
-        ],
+        ]),
+        child: TextField(
+          controller: ctrl,
+          maxLines: 2,
+          decoration: InputDecoration(labelText: l10n.alertsAckNoteLabel),
+        ),
       ),
     );
     ctrl.dispose();
-    if (note != null) {
+    if (note != null && mounted) {
       await ref
           .read(sessionControllerProvider.notifier)
           .acknowledgeAlert(alert.id, reason: note);
@@ -139,74 +144,171 @@ class AlertsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(sessionControllerProvider);
+    final zones = ref.watch(fieldWorkProvider.select((s) => s.zones));
     final canAct = state.activeFarm?.isSupervisorOrAbove ?? false;
+
+    final all = state.alerts;
+    final criticalCount = all.where((a) => a.severity == 'CRITICAL').length;
+    final warningCount = all.where((a) => a.severity == 'WARNING').length;
+    final openCount = all.where((a) => a.status == 'OPEN').length;
+
+    final filtered = switch (_filter) {
+      _AlertFilter.all => all,
+      _AlertFilter.critical => all.where((a) => a.severity == 'CRITICAL').toList(),
+      _AlertFilter.warning => all.where((a) => a.severity == 'WARNING').toList(),
+      _AlertFilter.open => all.where((a) => a.status == 'OPEN').toList(),
+    };
+
+    String zoneLabel(String? zoneId) {
+      if (zoneId == null) return l10n.alertsFarmWide;
+      final hit = zones.where((z) => z['id'] == zoneId).firstOrNull;
+      return '${hit?['name'] ?? hit?['code'] ?? zoneId}';
+    }
 
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
         PageTitle(l10n.alertsTitle),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (f, label, count) in [
+                (_AlertFilter.all, l10n.alertsFilterAll, all.length),
+                (
+                  _AlertFilter.critical,
+                  l10n.alertsFilterCritical,
+                  criticalCount,
+                ),
+                (_AlertFilter.warning, l10n.alertsFilterWarning, warningCount),
+                (_AlertFilter.open, l10n.alertsFilterOpen, openCount),
+              ]) ...[
+                ChoiceChip(
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  label: Text('$label ($count)'),
+                  selected: _filter == f,
+                  onSelected: (_) => setState(() => _filter = f),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.gap),
         if (!canAct)
-          AppCard(tone: Tone.info, child: Text(l10n.alertsViewOnlyNote)),
-        if (state.alerts.isEmpty)
+          AppCard(
+            tone: Tone.info,
+            accentColor: AppColors.water,
+            child: Text(l10n.alertsViewOnlyNote),
+          ),
+        if (filtered.isEmpty)
           EmptyState(icon: Icons.notifications_none, message: l10n.alertsEmpty)
         else
-          ...state.alerts.map(
-            (alert) => AppCard(
+          ...filtered.map((alert) {
+            final tone = severityTone(alert.severity);
+            final info = describeEnum(l10n, alert.code);
+            return BumiCard(
+              accentColor: tone.color,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       StatusChip(
-                        label: _severityLabel(l10n, alert.severity),
-                        tone: switch (alert.severity) {
-                          'CRITICAL' => Tone.critical,
-                          'WARNING' => Tone.warning,
-                          _ => Tone.info,
-                        },
+                        label: severityLabel(l10n, alert.severity),
+                        tone: tone,
                       ),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _statusLabel(l10n, alert.status),
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                          ),
+                      if (alert.occurrenceCount > 1)
+                        BumiStatusBadge(
+                          label: l10n.alertsOccurrences(alert.occurrenceCount),
+                          tone: Tone.neutral,
+                        ),
+                      const Spacer(),
+                      Text(
+                        _statusLabel(l10n, alert.status),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(info.icon, size: 19, color: tone.textColor),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          info.label,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      BumiStatusBadge(
+                        label: zoneLabel(alert.zoneId),
+                        tone: Tone.brand,
+                        icon: alert.zoneId == null
+                            ? Icons.landscape_outlined
+                            : Icons.grid_view_outlined,
+                      ),
+                      if (alert.lastSeenDate != null)
+                        BumiStatusBadge(
+                          label: l10n.alertsLastSeen(
+                            alert.lastSeenDate!.split('T').first,
+                          ),
+                          tone: Tone.neutral,
+                          icon: Icons.schedule,
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Text(
-                    alert.code,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    alert.message,
+                    style: const TextStyle(color: AppColors.secondary),
                   ),
-                  const SizedBox(height: 4),
-                  Text(alert.message),
-                  if (canAct && state.isOnline) ...[
-                    const SizedBox(height: AppSpace.gap),
+                  const SizedBox(height: AppSpace.gap),
+                  if (canAct && state.isOnline)
                     _actions(context, [
                       if (alert.status == 'OPEN')
                         SecondaryButton(
                           label: l10n.alertsAcknowledge,
-                          onPressed: () => _showAckDialog(context, ref, alert),
+                          onPressed: () => _showAckSheet(context, alert),
                         ),
                       PrimaryButton(
                         label: l10n.alertsResolve,
-                        onPressed: () =>
-                            _showResolveDialog(context, ref, alert),
+                        onPressed: () => _showResolveSheet(context, alert),
                       ),
-                    ]),
-                  ],
+                    ])
+                  else if (canAct && !state.isOnline)
+                    Text(
+                      l10n.alertsOfflineActionHint,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
+                    )
+                  else
+                    SecondaryButton(
+                      label: l10n.alertsReportIssueAction,
+                      icon: Icons.report_problem_outlined,
+                      onPressed: () => context.push('/report?kind=report'),
+                    ),
                 ],
               ),
-            ),
-          ),
+            );
+          }),
       ],
     );
   }

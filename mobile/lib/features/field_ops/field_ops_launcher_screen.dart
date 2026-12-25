@@ -136,24 +136,30 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
   }
 
   Widget _section(BuildContext context, String title, String photo) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: AppSpace.gap),
-    child: PhotoBanner(
-      photo: photo,
-      radius: BorderRadius.circular(AppRadius.card),
-      top: .15,
-      bottom: .85,
-      child: Container(
-        constraints: const BoxConstraints(
-          minHeight: 96,
-          minWidth: double.infinity,
-        ),
-        alignment: AlignmentDirectional.bottomStart,
-        padding: const EdgeInsets.all(14),
-        child: Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(color: AppColors.card),
+    padding: const EdgeInsets.only(top: 10, bottom: AppSpace.gap),
+    child: Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: PhotoBanner(
+        photo: photo,
+        radius: BorderRadius.circular(AppRadius.card - 1),
+        top: .25,
+        bottom: .85,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: 84,
+            minWidth: double.infinity,
+          ),
+          alignment: AlignmentDirectional.bottomStart,
+          padding: const EdgeInsets.all(14),
+          child: Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(color: AppColors.card),
+          ),
         ),
       ),
     ),

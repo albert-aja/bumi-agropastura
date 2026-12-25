@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_card.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import 'stock_logic.dart';
@@ -77,8 +77,14 @@ class _StockTile extends StatelessWidget {
     String qty(String key) => formatQuantity(item[key]);
     final expired = (item['expired'] as num?) ?? 0;
 
-    return AppCard(
+    return BumiCard(
       onTap: onTap,
+      accentColor: expired > 0
+          ? AppColors.critical
+          : queued > 0
+          ? AppColors.warning
+          : AppColors.sage,
+      padding: const EdgeInsets.all(14),
       child: Row(
         children: [
           Expanded(
@@ -198,50 +204,80 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
           : ListView(
               padding: const EdgeInsets.all(AppSpace.screen),
               children: [
-                _pick(
-                    const Key('stockItem'),
-                    l10n.stockItem,
-                    {
-                      for (final s in work.stock)
-                        s['itemId']! as String: '${s['name']} (${s['uomCode']})',
-                    },
-                    _item,
-                    (v) => setState(() => _item = v)),
-                const SizedBox(height: 14),
-                TextFormField(
-                  key: const Key('stockQuantity'),
-                  decoration: InputDecoration(
-                    labelText: '${l10n.opsFieldQuantity} *',
-                    suffixText: item?['uomCode'] as String?,
-                    errorText: _showErrors && _amount == null ? l10n.opsInvalid : null,
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  onChanged: (v) => setState(() => _quantity = v),
+                BumiCard(
+                  tone: Tone.info,
+                  accentColor: AppColors.water,
+                  child: Text(l10n.stockAppendOnlyNotice),
                 ),
-                if (left != null && (_amount ?? 0) > left)
-                  ErrorBanner(message: l10n.stockOverAvailable, tone: Tone.warning),
-                const SizedBox(height: 14),
-                _pick(
-                    const Key('stockTargetType'),
-                    l10n.stockUsedFor,
-                    {
-                      'work_order': l10n.stockWorkOrder,
-                      'zone': l10n.opsFieldZoneId,
-                      'herd': l10n.opsFieldGroupId,
-                    },
-                    _type,
-                    (v) => setState(() {
+                BumiCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _pick(
+                        const Key('stockItem'),
+                        l10n.stockItem,
+                        {
+                          for (final s in work.stock)
+                            s['itemId']! as String:
+                                '${s['name']} (${s['uomCode']})',
+                        },
+                        _item,
+                        (v) => setState(() => _item = v),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        key: const Key('stockQuantity'),
+                        decoration: InputDecoration(
+                          labelText: '${l10n.opsFieldQuantity} *',
+                          suffixText: item?['uomCode'] as String?,
+                          errorText: _showErrors && _amount == null
+                              ? l10n.opsInvalid
+                              : null,
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: (v) => setState(() => _quantity = v),
+                      ),
+                      if (left != null && (_amount ?? 0) > left) ...[
+                        const SizedBox(height: 10),
+                        ErrorBanner(
+                          message: l10n.stockOverAvailable,
+                          tone: Tone.warning,
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      _pick(
+                        const Key('stockTargetType'),
+                        l10n.stockUsedFor,
+                        {
+                          'work_order': l10n.stockWorkOrder,
+                          'zone': l10n.opsFieldZoneId,
+                          'herd': l10n.opsFieldGroupId,
+                        },
+                        _type,
+                        (v) => setState(() {
                           _type = v;
                           _target = null;
-                        })),
-                if (_type != null) ...[
-                  const SizedBox(height: 14),
-                  KeyedSubtree(
-                    key: ValueKey(_type),
-                    child: _pick(const Key('stockTarget'), l10n.stockTarget, targets, _target,
-                        (v) => setState(() => _target = v)),
+                        }),
+                      ),
+                      if (_type != null) ...[
+                        const SizedBox(height: 14),
+                        KeyedSubtree(
+                          key: ValueKey(_type),
+                          child: _pick(
+                            const Key('stockTarget'),
+                            l10n.stockTarget,
+                            targets,
+                            _target,
+                            (v) => setState(() => _target = v),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
               ],
             ),
       bottomNavigationBar: !_canUse(ref)

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/app_card.dart';
-import '../../core/widgets/list_row_card.dart';
-import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_status_badge.dart';
+import 'field_work_controller.dart';
 import 'work_models.dart';
 
 String workStatusLabel(AppLocalizations l10n, String status) =>
@@ -19,36 +20,42 @@ String workStatusLabel(AppLocalizations l10n, String status) =>
 String shortDate(BuildContext context, DateTime d) =>
     MaterialLocalizations.of(context).formatShortDate(d);
 
-class WorkOrderTile extends StatelessWidget {
+class WorkOrderTile extends ConsumerWidget {
   const WorkOrderTile(this.order, {super.key});
 
   final WorkOrder order;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final overdue = order.isOverdue(DateTime.now());
-    final status = switch (order.status) {
+    final statusTone = switch (order.status) {
       'in_progress' => Tone.warning,
       'completed' => Tone.ok,
       _ => Tone.neutral,
     };
-    return AppCard(
+    final accent = overdue
+        ? AppColors.critical
+        : order.status == 'in_progress'
+        ? AppColors.warning
+        : order.status == 'completed'
+        ? AppColors.ok
+        : AppColors.sage;
+    final zoneName = order.zoneId == null
+        ? null
+        : ref
+                  .watch(fieldWorkProvider.select((s) => s.zones))
+                  .where((z) => z['id'] == order.zoneId)
+                  .firstOrNull?['name']
+              as String?;
+
+    return BumiCard(
+      accentColor: accent,
       onTap: () => context.push('/work/${order.id}'),
+      padding: const EdgeInsets.all(14),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          IconBadge(
-            order.status == 'completed'
-                ? Icons.check
-                : Icons.assignment_outlined,
-            tone: overdue
-                ? Tone.critical
-                : status == Tone.neutral
-                ? Tone.info
-                : status,
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,24 +64,39 @@ class WorkOrderTile extends StatelessWidget {
                   order.title,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                if (order.dueDate != null)
+                if (order.dueDate != null) ...[
+                  const SizedBox(height: 2),
                   Text(
                     l10n.workDue(shortDate(context, order.dueDate!)),
-                    style: const TextStyle(color: AppColors.muted),
+                    style: const TextStyle(
+                      color: AppColors.secondary,
+                      fontSize: 13,
+                    ),
                   ),
+                ],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    StatusChip(
+                    BumiStatusBadge(
                       label: workStatusLabel(l10n, order.status),
-                      tone: status,
+                      tone: statusTone,
+                      showDot: true,
                     ),
+                    if (zoneName != null && zoneName.isNotEmpty)
+                      BumiStatusBadge(
+                        label: zoneName,
+                        tone: Tone.brand,
+                        icon: Icons.grid_view_outlined,
+                      ),
                     if (overdue)
-                      StatusChip(label: l10n.workOverdue, tone: Tone.critical),
+                      BumiStatusBadge(
+                        label: l10n.workOverdue,
+                        tone: Tone.critical,
+                      ),
                     if (order.priority == 'high')
-                      StatusChip(
+                      BumiStatusBadge(
                         label: l10n.workPriorityHigh,
                         tone: Tone.critical,
                       ),
@@ -82,6 +104,15 @@ class WorkOrderTile extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 8),
+          Icon(
+            order.status == 'completed'
+                ? Icons.check_circle
+                : Icons.chevron_right,
+            color: order.status == 'completed'
+                ? AppColors.ok
+                : AppColors.muted,
           ),
         ],
       ),

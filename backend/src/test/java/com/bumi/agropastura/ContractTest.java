@@ -92,6 +92,13 @@ class ContractTest {
         pairs.put("MeasureResult", com.bumi.agropastura.gis.dto.GisDtos.MeasureResultDto.class);
         pairs.put("SpatialSearchResult", com.bumi.agropastura.gis.dto.GisDtos.SpatialSearchResultDto.class);
         pairs.put("ImportValidationIssue", com.bumi.agropastura.gis.dto.GisDtos.ImportValidationIssueDto.class);
+        pairs.put("Tank", com.bumi.agropastura.dto.PlaceDtos.TankDto.class);
+        pairs.put("ColdRoom", com.bumi.agropastura.dto.PlaceDtos.ColdRoomDto.class);
+        pairs.put("Pump", com.bumi.agropastura.dto.PlaceDtos.PumpDto.class);
+        pairs.put("SensorReading", com.bumi.agropastura.dto.SensorDtos.SensorReadingDto.class);
+        pairs.put("SensorPlace", com.bumi.agropastura.dto.SensorDtos.SensorPlaceDto.class);
+        pairs.put("SensorPoint", com.bumi.agropastura.dto.SensorDtos.SensorPointDto.class);
+        pairs.put("SensorHistory", com.bumi.agropastura.dto.SensorDtos.SensorHistoryDto.class);
         pairs.put("ImportSummary", com.bumi.agropastura.gis.dto.GisDtos.ImportSummaryDto.class);
         pairs.put("WaterSource", com.bumi.agropastura.gis.dto.GisDtos.WaterSourceDto.class);
         pairs.put("HydraulicNode", com.bumi.agropastura.gis.dto.GisDtos.HydraulicNodeDto.class);
@@ -221,7 +228,9 @@ class ContractTest {
                 if (path == null) continue;
                 assertTrue(path.equals("/farms") || path.equals("/me/bootstrap") || path.startsWith("/farms/{farmId}/"),
                         "not farm-scoped: " + cls.getSimpleName() + " " + path);
-                assertFalse(path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+                // the one exception is a read-only list, so a sensor can be attached to a pump; nothing can command one
+                boolean pumpList = path.equals("/farms/{farmId}/pumps") && m.getAnnotation(GetMapping.class) != null;
+                assertFalse(!pumpList && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
             }
         }
     }

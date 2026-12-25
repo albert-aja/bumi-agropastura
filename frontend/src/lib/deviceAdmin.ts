@@ -9,10 +9,15 @@ export const REGISTER_FIELDS: FieldSpec[] = [
   { key: 'simulated', kind: 'checkbox' },
 ]
 
-/** Pumps are accepted by the API but no endpoint lists them, so they are not offered. */
 export const ATTACH_FIELDS: FieldSpec[] = [
-  { key: 'targetType', kind: 'select', options: ['zone', 'irrigation_line'] },
+  { key: 'targetType', kind: 'select', options: ['zone', 'irrigation_line', 'tank', 'cold_room', 'herd_pen', 'warehouse', 'pump'] },
   { key: 'targetId', kind: 'select' },
   { key: 'meterRole', kind: 'select', options: ['line_meter', 'zone_meter'], optional: true },
   { key: 'from', kind: 'datetime' },
 ]
+
+/** A meter role only means something for water: on fields and water lines. */
+export function attachFields(targetType: string): FieldSpec[] {
+  const metered = targetType === '' || targetType === 'zone' || targetType === 'irrigation_line'
+  return metered ? ATTACH_FIELDS : ATTACH_FIELDS.filter((f) => f.key !== 'meterRole')
+}

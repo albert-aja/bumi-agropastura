@@ -1,11 +1,14 @@
 import 'package:bumi_mobile/core/network/api_models.dart';
 import 'package:bumi_mobile/features/alerts/alerts_screen.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
+import 'package:bumi_mobile/features/work/field_work_controller.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/fake_session.dart';
 
 class _SeededController extends SessionController {
   _SeededController(super.ref, SessionState initial) {
@@ -38,6 +41,7 @@ Widget _wrap(SessionState state) => ProviderScope(
     sessionControllerProvider.overrideWith(
       (ref) => _SeededController(ref, state),
     ),
+    fieldWorkProvider.overrideWith((ref) => FakeWork(ref)),
   ],
   child: const MaterialApp(
     locale: Locale('en'),

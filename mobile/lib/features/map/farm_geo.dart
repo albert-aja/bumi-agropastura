@@ -2,7 +2,9 @@ import 'dart:math';
 
 /// South-west / north-east corner of every coordinate in a GeoJSON FeatureCollection.
 /// Null when there is nothing to show.
-({double south, double west, double north, double east})? geoBounds(Map<String, Object?> collection) {
+({double south, double west, double north, double east})? geoBounds(
+  Map<String, Object?> collection,
+) {
   double? south, west, north, east;
   void walk(Object? node) {
     if (node is! List) return;
@@ -23,4 +25,22 @@ import 'dart:math';
   }
   if (south == null) return null;
   return (south: south!, west: west!, north: north!, east: east!);
+}
+
+/// Bounds for a single GeoJSON Feature, padded slightly for Points.
+({double south, double west, double north, double east})? geoBoundsOfFeature(
+  Map<String, Object?> feature,
+) {
+  final b = geoBounds({'features': [feature]});
+  if (b == null) return null;
+  if (b.south == b.north && b.west == b.east) {
+    const pad = 0.002;
+    return (
+      south: b.south - pad,
+      west: b.west - pad,
+      north: b.north + pad,
+      east: b.east + pad,
+    );
+  }
+  return b;
 }

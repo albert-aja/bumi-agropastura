@@ -22,7 +22,8 @@ import LabelsPanel from './components/LabelsPanel'
 import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
 import ZoneList from './components/ZoneList'
-import type { Alert, Farm, RunResult, Snapshot, ZoneSummary } from './types/api'
+import SensorsPage from './components/SensorsPage'
+import type { Farm, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
 const FARM_KEY = 'bumi.farm'
@@ -55,7 +56,7 @@ export default function App() {
 function Workspace({ email }: { email: string }) {
   const [farms, setFarms] = useState<Farm[]>([])
   const [zones, setZones] = useState<ZoneSummary[]>([])
-  const [alerts, setAlerts] = useState<Alert[]>([])
+  const [alerts, setAlerts] = useState<QueueAlert[]>([])
   const [zoneId, setZoneId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('Snapshots')
   const [history, setHistory] = useState<Snapshot[]>([])
@@ -186,6 +187,8 @@ function Workspace({ email }: { email: string }) {
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Setup' ? (
         <SetupPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} onSaved={() => void loadAll()} />
+      ) : view === 'Sensors' ? (
+        <SensorsPage key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Labels' ? (
         <LabelsPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
       ) : view === 'Devices' ? (

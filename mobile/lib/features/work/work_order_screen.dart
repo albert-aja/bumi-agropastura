@@ -1,13 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/states.dart';
-import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_status_badge.dart';
 import '../farm_context/farm_context_provider.dart';
 import 'field_work_controller.dart';
 import 'work_list.dart';
@@ -32,7 +35,9 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
   }
 
   /// Queues one action (ignoring double taps), then tries to sync in the background.
-  Future<void> _run(Future<void> Function(FieldWorkController c) action) async {
+  Future<void> _run(
+    Future<void> Function(FieldWorkController c) action,
+  ) async {
     if (_busy) return;
     setState(() => _busy = true);
     final controller = ref.read(fieldWorkProvider.notifier);
@@ -61,7 +66,9 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
     final l10n = AppLocalizations.of(context)!;
     final work = ref.watch(fieldWorkProvider);
     final userId = ref.watch(sessionControllerProvider.select((s) => s.userId));
-    final role = ref.watch(sessionControllerProvider.select((s) => s.activeFarm));
+    final farm = ref.watch(
+      sessionControllerProvider.select((s) => s.activeFarm),
+    );
     final order = work.order(widget.orderId);
 
     if (order == null) {
@@ -71,88 +78,257 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
       );
     }
 
-    final allowed = order.isMine(userId) || (role?.isSupervisorOrAbove ?? false);
+    final allowed =
+        order.isMine(userId) || (farm?.isSupervisorOrAbove ?? false);
     final editable = allowed && order.status == 'in_progress';
-    final photos = work.photosFor(order.id);
+    final canConsume =
+        (farm?.isModuleEnabled('inventory') ?? false) &&
+        (farm?.hasScope('inventory') ?? false);
+    final attachments = work.attachments
+        .where((a) => a.subjectId == order.id)
+        .toList();
+    final statusTone = order.status == 'in_progress'
+        ? Tone.warning
+        : order.status == 'completed'
+        ? Tone.ok
+        : Tone.neutral;
+    final accent = order.isOverdue(DateTime.now())
+        ? AppColors.critical
+        : order.status == 'in_progress'
+        ? AppColors.warning
+        : order.status == 'completed'
+        ? AppColors.ok
+        : AppColors.sage;
+    final zoneName = order.zoneId == null
+        ? null
+        : work.zones.where((z) => z['id'] == order.zoneId).firstOrNull?['name']
+              as String?;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.workDetailTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
-          Text(order.title, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 4),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              StatusChip(
-                label: workStatusLabel(l10n, order.status),
-                tone: order.status == 'in_progress'
-                    ? Tone.warning
-                    : order.status == 'completed'
-                    ? Tone.ok
-                    : Tone.neutral,
-              ),
-              if (order.priority == 'high') StatusChip(label: l10n.workPriorityHigh, tone: Tone.critical),
-            ],
+          BumiCard(
+            accentColor: accent,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  order.title,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    BumiStatusBadge(
+                      label: workStatusLabel(l10n, order.status),
+                      tone: statusTone,
+                      showDot: true,
+                    ),
+                    if (zoneName != null && zoneName.isNotEmpty)
+                      BumiStatusBadge(
+                        label: zoneName,
+                        tone: Tone.brand,
+                        icon: Icons.grid_view_outlined,
+                      ),
+                    if (order.priority == 'high')
+                      BumiStatusBadge(
+                        label: l10n.workPriorityHigh,
+                        tone: Tone.critical,
+                      ),
+                  ],
+                ),
+                if (order.startedAt != null || order.completedAt != null) ...[
+                  const SizedBox(height: 10),
+                  if (order.startedAt != null)
+                    Text(
+                      l10n.workStartedAt(_time(context, order.startedAt!)),
+                      style: const TextStyle(
+                        color: AppColors.secondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  if (order.completedAt != null)
+                    Text(
+                      l10n.workCompletedAt(_time(context, order.completedAt!)),
+                      style: const TextStyle(
+                        color: AppColors.secondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                ],
+                if (order.description != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    order.description!,
+                    style: const TextStyle(color: AppColors.secondary),
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
-          if (order.startedAt != null)
-            Text(l10n.workStartedAt(_time(context, order.startedAt!))),
-          if (order.completedAt != null)
-            Text(l10n.workCompletedAt(_time(context, order.completedAt!))),
-          if (order.description != null) ...[
-            const SizedBox(height: 12),
-            Text(order.description!),
-          ],
-          if (!allowed) ...[const SizedBox(height: 12), Text(l10n.workNotYours)],
+          if (!allowed)
+            ErrorBanner(
+              message: l10n.workNotYours,
+              tone: Tone.info,
+              icon: Icons.info_outline,
+            ),
           if (order.checklist.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(l10n.workChecklist, style: Theme.of(context).textTheme.titleMedium),
-            AppCard(
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(
+                l10n.workChecklist,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            BumiCard(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(
                 children: [
-                  for (final item in order.checklist)
+                  for (final (idx, item) in order.checklist.indexed) ...[
+                    if (idx > 0) const Divider(height: 1),
                     CheckboxListTile(
                       value: item.done,
                       title: Text(item.label),
-                      subtitle: item.required ? null : Text(l10n.workOptional),
+                      subtitle: Text(
+                        item.required
+                            ? l10n.workRequiredTag
+                            : l10n.workOptional,
+                        style: TextStyle(
+                          color: item.required
+                              ? AppColors.brand
+                              : AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
                       controlAffinity: ListTileControlAffinity.leading,
                       onChanged: editable && !_busy
-                          ? (v) => _run((c) => c.setItem(order.id, item.id, v ?? false))
+                          ? (v) => _run(
+                              (c) => c.setItem(order.id, item.id, v ?? false),
+                            )
                           : null,
                     ),
+                  ],
                 ],
               ),
             ),
           ],
-          if (editable) ...[
-            const SizedBox(height: AppSpace.gap),
-            TextField(
-              controller: _note,
-              maxLength: 2000,
-              maxLines: 3,
-              decoration: InputDecoration(labelText: l10n.workNoteLabel),
+          if (allowed)
+            BumiCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (editable) ...[
+                    TextField(
+                      controller: _note,
+                      maxLength: 2000,
+                      maxLines: 3,
+                      decoration: InputDecoration(labelText: l10n.workNoteLabel),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  SecondaryButton(
+                    label: l10n.photoAdd,
+                    icon: Icons.photo_camera_outlined,
+                    onPressed: _busy ? null : _addPhoto,
+                  ),
+                  if (attachments.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.photoQueued(attachments.length),
+                      style: const TextStyle(
+                        color: AppColors.secondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 88,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: attachments.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (_, idx) {
+                          final a = attachments[idx];
+                          final rejected = a.status == 'rejected';
+                          return Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  width: 88,
+                                  height: 88,
+                                  color: AppColors.subtle,
+                                  child: Image.file(
+                                    File(a.filePath),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.image_outlined,
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                left: 4,
+                                bottom: 4,
+                                right: 4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: rejected
+                                        ? AppColors.criticalTint
+                                        : AppColors.warningTint,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    rejected
+                                        ? l10n.photoRejectedBadge
+                                        : l10n.photoUploadingBadge,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: rejected
+                                          ? AppColors.criticalDark
+                                          : AppColors.warningDark,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                  if (canConsume) ...[
+                    const SizedBox(height: 8),
+                    SecondaryButton(
+                      label: l10n.workQuickConsume,
+                      icon: Icons.output_outlined,
+                      onPressed: () => context.push('/stock/use'),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  SecondaryButton(
+                    label: l10n.actionIssueReport,
+                    icon: Icons.report_problem_outlined,
+                    onPressed: () =>
+                        context.push('/report?kind=report&workOrderId=${order.id}'),
+                  ),
+                ],
+              ),
             ),
-          ],
-          if (allowed) ...[
-            const SizedBox(height: 12),
-            SecondaryButton(
-              label: l10n.photoAdd,
-              icon: Icons.photo_camera_outlined,
-              onPressed: _busy ? null : _addPhoto,
-            ),
-          ],
-          if (photos > 0) Text(l10n.photoQueued(photos)),
-          const SizedBox(height: 8),
-          SecondaryButton(
-            label: l10n.actionIssueReport,
-            icon: Icons.report_problem_outlined,
-            onPressed: () => context.push('/report?kind=report&workOrderId=${order.id}'),
-          ),
         ],
       ),
       bottomNavigationBar: allowed && order.status == 'assigned'
@@ -168,8 +344,17 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!order.requiredDone) Text(l10n.workRequiredOpen),
-                  const SizedBox(height: 8),
+                  if (!order.requiredDone)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        l10n.workRequiredOpen,
+                        style: const TextStyle(
+                          color: AppColors.warningDark,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   PrimaryButton(
                     label: l10n.workComplete,
                     icon: Icons.check,
@@ -186,8 +371,10 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
 
   String _time(BuildContext context, DateTime t) {
     final local = t.toLocal();
-    final time = MaterialLocalizations.of(context)
-        .formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true);
+    final time = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(local),
+      alwaysUse24HourFormat: true,
+    );
     return '${shortDate(context, local)} $time';
   }
 }
