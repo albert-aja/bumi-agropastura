@@ -21,6 +21,7 @@ import FertilizerPanel from './components/FertilizerPanel'
 import SetupPanel from './components/SetupPanel'
 import { LookAhead } from './components/WeatherForecastCard'
 import LabelsPanel from './components/LabelsPanel'
+import FireWatchPage from './components/FireWatchPage'
 import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
 import ZoneList from './components/ZoneList'
@@ -190,6 +191,8 @@ function Workspace({ email }: { email: string }) {
         <InventoryPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
       ) : view === 'Fertilizer' ? (
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />
+      ) : view === 'Fire' ? (
+        active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} />
       ) : view === 'Setup' ? (
         <SetupPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} onSaved={() => void loadAll()} start={setupStart} />
       ) : view === 'Sensors' ? (

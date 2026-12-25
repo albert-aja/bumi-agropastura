@@ -41,12 +41,17 @@ class AttachmentUploader {
   final UploadTransport _transport;
 
   Future<void> flush() async {
-    // A photo of a report that has not reached the server yet has nothing to attach to.
+    // A photo of a report or patrol stop that has not reached the server yet has nothing to attach to.
+    // photos are read first: a photo in this list was queued after its stop record, so the record is seen
+    final pending = await _db.pendingAttachments();
     final unsentReports = {
       for (final r in await _db.unsyncedRecords())
         if (r.recordType == 'field_report') r.payload['group'],
+      // stops share their patrol's group, so a stop is matched by its own id
+      for (final r in await _db.unsyncedRecords())
+        if (r.recordType == 'fire_stop') r.localId,
     };
-    for (final a in await _db.pendingAttachments()) {
+    for (final a in pending) {
       if (a.status == 'rejected' || unsentReports.contains(a.subjectId)) continue;
       final file = File(a.filePath);
       if (!file.existsSync()) {

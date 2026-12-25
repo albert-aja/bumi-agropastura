@@ -16,7 +16,7 @@ class ApplicationConfigTest {
         YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
         yaml.setResources(new ClassPathResource("application.yml"));
         Properties p = yaml.getObject();
-        assertEquals("12", p.getProperty("spring.task.scheduling.pool.size"));
+        assertEquals("14", p.getProperty("spring.task.scheduling.pool.size"));
         assertEquals("PT60S", p.getProperty("bumi.aggregation.time-budget"));
     }
 }

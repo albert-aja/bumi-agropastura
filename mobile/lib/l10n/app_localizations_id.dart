@@ -1788,4 +1788,182 @@ class AppLocalizationsId extends AppLocalizations {
   String opsPhiHold(String date) {
     return 'Masa tunggu panen sampai $date. Panen ini akan ditahan untuk diperiksa.';
   }
+
+  @override
+  String get fireTitle => 'Siaga api';
+
+  @override
+  String get fireNotSynced => 'Sinkronkan sekali untuk melihat siaga api.';
+
+  @override
+  String get fireLevelNormal => 'Risiko normal';
+
+  @override
+  String get fireLevelWatch => 'Waspada';
+
+  @override
+  String get fireLevelHigh => 'Risiko tinggi';
+
+  @override
+  String get fireLevelUnknown => 'Risiko tidak diketahui';
+
+  @override
+  String get fireDryDaysUnknown => 'Hari tanpa hujan: tidak diketahui';
+
+  @override
+  String fireDryDaysAtLeast(int n) {
+    return 'Minimal $n hari tanpa hujan';
+  }
+
+  @override
+  String fireDryDays(int n) {
+    return '$n hari tanpa hujan';
+  }
+
+  @override
+  String get fireNoKey => 'Sumber titik panas belum diatur.';
+
+  @override
+  String get fireNoLocation => 'Kebun ini belum punya lokasi.';
+
+  @override
+  String fireHotspotCount(int n) {
+    return '$n titik panas di sekitar dalam 7 hari';
+  }
+
+  @override
+  String fireFetched(String time) {
+    return 'Titik panas diperbarui $time';
+  }
+
+  @override
+  String get fireDisclaimer =>
+      'Titik panas adalah sinyal panas satelit, bukan kebakaran yang sudah dipastikan. Tingkat risiko adalah batas bawaan kami, bukan standar resmi.';
+
+  @override
+  String get firePatrol => 'Patroli';
+
+  @override
+  String get fireStop => 'Titik henti patroli';
+
+  @override
+  String get fireStartPatrol => 'Mulai patroli';
+
+  @override
+  String firePatrolStarted(String time) {
+    return 'Dimulai $time';
+  }
+
+  @override
+  String fireStopCount(int n) {
+    return '$n titik henti dicatat';
+  }
+
+  @override
+  String get fireAddStop => 'Tambah titik henti';
+
+  @override
+  String get fireFinishPatrol => 'Selesaikan patroli';
+
+  @override
+  String get fireSaveStop => 'Simpan titik henti';
+
+  @override
+  String get fireAddPhoto => 'Tambah foto';
+
+  @override
+  String get fireNote => 'Catatan';
+
+  @override
+  String get fireYes => 'Ya';
+
+  @override
+  String get fireNo => 'Tidak';
+
+  @override
+  String get fireLocating => 'Mencari lokasi…';
+
+  @override
+  String get fireNoGps => 'Tanpa lokasi; titik henti disimpan tanpa lokasi.';
+
+  @override
+  String get fireSmokeNeedsProof => 'Asap atau api perlu foto atau catatan.';
+
+  @override
+  String get fireQSmoke => 'Terlihat asap atau api?';
+
+  @override
+  String get fireQDryFuel => 'Bahan kering menumpuk?';
+
+  @override
+  String get fireQFirebreak => 'Sekat bakar bersih?';
+
+  @override
+  String get fireQWater => 'Sumber air bisa dipakai?';
+
+  @override
+  String get fireQBurning => 'Ada orang membakar di sekitar?';
+
+  @override
+  String get fireHotspotsTitle => 'Titik panas';
+
+  @override
+  String get fireDirN => 'utara';
+
+  @override
+  String get fireDirNE => 'timur laut';
+
+  @override
+  String get fireDirE => 'timur';
+
+  @override
+  String get fireDirSE => 'tenggara';
+
+  @override
+  String get fireDirS => 'selatan';
+
+  @override
+  String get fireDirSW => 'barat daya';
+
+  @override
+  String get fireDirW => 'barat';
+
+  @override
+  String get fireDirNW => 'barat laut';
+
+  @override
+  String get fireNotChecked => 'Titik panas belum diperiksa';
+
+  @override
+  String get fireFailed => 'Pembaruan titik panas terakhir gagal.';
+
+  @override
+  String get fireSaving => 'Menyimpan…';
+
+  @override
+  String get enumFireHotspot => 'Titik panas di dekat kebun';
+
+  @override
+  String get enumFireDrySpell => 'Kemarau panjang';
+
+  @override
+  String get enumFirePatrolSmoke => 'Asap atau api saat patroli';
+
+  @override
+  String alertMsgFireDrySpell(String days) {
+    return 'Tidak ada hujan selama $days hari: risiko kebakaran tinggi.';
+  }
+
+  @override
+  String alertMsgFireHotspot(String nearestKm, String bearing) {
+    return 'Titik panas satelit $nearestKm km arah $bearing dari kebun (belum dipastikan kebakaran).';
+  }
+
+  @override
+  String get alertMsgFirePatrolSmoke => 'Patroli melaporkan asap atau api.';
+
+  @override
+  String alertMsgFirePatrolSmokeNote(String note) {
+    return 'Patroli melaporkan asap atau api: $note';
+  }
 }

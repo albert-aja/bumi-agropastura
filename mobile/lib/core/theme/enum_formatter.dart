@@ -83,6 +83,21 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.update_disabled_outlined,
       tone: Tone.critical,
     ),
+    'FIRE_HOTSPOT' => (
+      label: l10n.enumFireHotspot,
+      icon: Icons.local_fire_department_outlined,
+      tone: Tone.critical,
+    ),
+    'FIRE_PATROL_SMOKE' => (
+      label: l10n.enumFirePatrolSmoke,
+      icon: Icons.local_fire_department_outlined,
+      tone: Tone.critical,
+    ),
+    'FIRE_DRY_SPELL' => (
+      label: l10n.enumFireDrySpell,
+      icon: Icons.wb_sunny_outlined,
+      tone: Tone.warning,
+    ),
     'FERTILIZER_EXPIRY' => (
       label: l10n.enumFertilizerExpiry,
       icon: Icons.inventory_2_outlined,

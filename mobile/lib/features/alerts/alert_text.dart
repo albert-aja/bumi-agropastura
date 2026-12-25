@@ -45,6 +45,17 @@ String _phrase(AppLocalizations l, String raw) => switch (raw) {
   _ => raw.replaceAll('_', ' '),
 };
 
+String _bearing(AppLocalizations l, String bearing) => switch (bearing) {
+  'N' => l.fireDirN,
+  'NE' => l.fireDirNE,
+  'E' => l.fireDirE,
+  'SE' => l.fireDirSE,
+  'S' => l.fireDirS,
+  'SW' => l.fireDirSW,
+  'W' => l.fireDirW,
+  _ => l.fireDirNW,
+};
+
 class _Missing implements Exception {}
 
 String alertText(AppLocalizations l, AlertItem alert) {
@@ -80,6 +91,10 @@ String alertText(AppLocalizations l, AlertItem alert) {
     key = 'TELEMETRY_NEVER';
   }
 
+  if (key == 'FIRE_PATROL_SMOKE' && d['note'] != null) {
+    key = 'FIRE_PATROL_SMOKE_NOTE';
+  }
+
   String v(String name) {
     final value = d[name];
     if (value == null) throw _Missing();
@@ -88,6 +103,7 @@ String alertText(AppLocalizations l, AlertItem alert) {
       return value.map((e) => _phrase(l, '$e')).join(', ');
     }
     final text = '$value';
+    if (name == 'bearing') return _bearing(l, text);
     if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text)) {
       return formatDay(l.localeName, text);
     }
@@ -126,6 +142,10 @@ String alertText(AppLocalizations l, AlertItem alert) {
         v('batchCode'),
         v('expiresOn'),
       ),
+      'FIRE_DRY_SPELL' => l.alertMsgFireDrySpell(v('days')),
+      'FIRE_HOTSPOT' => l.alertMsgFireHotspot(v('nearestKm'), v('bearing')),
+      'FIRE_PATROL_SMOKE' => l.alertMsgFirePatrolSmoke,
+      'FIRE_PATROL_SMOKE_NOTE' => l.alertMsgFirePatrolSmokeNote(v('note')),
       'HEAT_STRESS' => l.alertMsgHeatStress(v('tempMaxC'), v('thresholdC')),
       'IRRIGATION_AFTER_CUTOFF' => l.alertMsgIrrigationAfterCutoff(
         v('stage'),

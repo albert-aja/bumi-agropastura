@@ -19,6 +19,8 @@ import '../../widgets/ui/bumi_quick_action_button.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../alerts/alert_summary_card.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../fire/fire_card.dart';
+import '../fire/fire_screen.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
 import '../work/work_models.dart';
@@ -283,6 +285,15 @@ class HomeScreen extends ConsumerWidget {
               if (state.weather case final weather? when weather.farmId == farm.id) ...[
                 SectionHeader(l10n.weatherTitle),
                 WeatherStrip(cache: weather),
+              ],
+              if (farm.isModuleEnabled('field_ops')) ...[
+                SectionHeader(l10n.fireTitle),
+                FireCard(
+                  summary: ref.watch(fieldWorkProvider.select((s) => s.fire)),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute<void>(builder: (_) => const FireScreen())),
+                ),
               ],
               SectionHeader(
                 l10n.myWorkTitle,
