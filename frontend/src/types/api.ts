@@ -1139,6 +1139,40 @@ export interface LivestockEvent {
   animalId: string | null
 }
 
+export interface QurbanCandidate {
+  animalId: string
+  tag: string
+  sex: string
+  birthDate: string | null
+  ageMonths: number | null
+  weighedOn: string | null
+  currentWeightKg: number | null
+  projectedWeightKg: number | null
+  fit: boolean
+  reservationId: string | null
+  buyerName: string | null
+}
+
+export interface QurbanPlan {
+  id: string
+  name: string
+  targetDate: string
+  species: string
+  minAgeMonths: number
+  minWeightKg: number
+  adgKgDay: number
+  candidates: QurbanCandidate[]
+}
+
+export interface QurbanReservation {
+  id: string
+  planId: string
+  animalId: string
+  buyerName: string
+  buyerContact: string | null
+  status: string
+}
+
 export interface QuarantineHold {
   id: string
   reason: string
