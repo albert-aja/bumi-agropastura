@@ -40,6 +40,8 @@ create table manure_lots (
     foreign key (pen_id, farm_id) references livestock_pens(id, farm_id),
     foreign key (digester_id, farm_id) references biogas_digesters(id, farm_id),
     unique (id, farm_id),
+    constraint manure_lots_release_complete check (num_nonnulls(released_at, released_by, release_reason) in (0, 3)),
+    constraint manure_lots_void_complete check (num_nonnulls(voided_at, voided_by, void_reason) in (0, 3)),
     check ((kind = 'manure' and pen_id is not null and digester_id is null)
         or (kind = 'digestate' and digester_id is not null and pen_id is null)),
     check ((form = 'solid' and uom_code = 'kg') or (form = 'liquid' and uom_code = 'L'))
@@ -60,7 +62,8 @@ create table manure_movements (                           -- append-only; on han
     foreign key (lot_id, farm_id) references manure_lots(id, farm_id),
     check ((kind = 'collected' and quantity > 0) or (kind <> 'collected' and quantity < 0)),
     check (kind not in ('to_fertilizer', 'to_digester') or reference_id is not null),
-    check (kind not in ('discarded', 'voided') or length(btrim(reason)) > 0)
+    constraint manure_movements_reason_required
+        check (kind not in ('discarded', 'voided') or (reason is not null and length(btrim(reason)) > 0))
 );
 create index ix_manure_movements_lot on manure_movements (lot_id);
 create index ix_manure_movements_reference on manure_movements (reference_id, moved_on);
@@ -78,7 +81,8 @@ create table biogas_logs (
     recorded_by uuid not null,
     created_at timestamptz not null default now(),
     foreign key (digester_id, farm_id) references biogas_digesters(id, farm_id),
-    check (num_nonnulls(gas_m3, electricity_kwh) > 0)
+    check (num_nonnulls(gas_m3, electricity_kwh) > 0),
+    constraint biogas_logs_void_complete check (num_nonnulls(voided_at, voided_by, void_reason) in (0, 3))
 );
 create index ix_biogas_logs_digester on biogas_logs (digester_id, logged_on);
 

@@ -126,7 +126,8 @@ public class ManureLotService {
         Lot lot = lock(farmId, lotId);
         BigDecimal take = amount(quantity);
         List<Boolean> same = jdbc.queryForList("select lot_id = ? and kind = ? and quantity = ? and moved_on = ?"
-                + " from manure_movements where id = ?", Boolean.class, lotId, kind, take.negate(), on, movementId);
+                        + " and reference_id is not distinct from ?::uuid from manure_movements where id = ?",
+                Boolean.class, lotId, kind, take.negate(), on, referenceId, movementId);
         if (!same.isEmpty()) {
             if (same.get(0)) return onHand(lotId);
             throw new ConflictException("record id already used");

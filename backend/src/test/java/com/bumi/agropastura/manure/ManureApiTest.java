@@ -365,18 +365,189 @@ class ManureApiTest {
         }
     }
 
+    /** The statement fails for the given reason; the savepoint keeps the test transaction usable. */
+    void refused(String why, String sql, Object... args) {
+        jdbc.execute("savepoint refused");
+        assertThatThrownBy(() -> jdbc.update(sql, args)).as(sql).hasStackTraceContaining(why);
+        jdbc.execute("rollback to savepoint refused");
+    }
+
     @Test
     void guards_refuseEdits() throws Exception {
         String id = lot(P1);
-        for (String sql : new String[] {
-                "update manure_lots set quantity = 1 where id = ?::uuid",
-                "delete from manure_lots where id = ?::uuid",
-                "update manure_movements set quantity = 1 where lot_id = ?::uuid",
-                "delete from manure_movements where lot_id = ?::uuid"}) {
-            jdbc.execute("savepoint guard");
-            assertThatThrownBy(() -> jdbc.update(sql, id)).as(sql)
-                    .hasStackTraceContaining("manure_");
-            jdbc.execute("rollback to savepoint guard");
-        }
+
+        refused("manure_lots facts are immutable", "update manure_lots set quantity = 1 where id = ?::uuid", id);
+        refused("manure_lots rows cannot be deleted", "delete from manure_lots where id = ?::uuid", id);
+        refused("UPDATE on manure_movements is not allowed",
+                "update manure_movements set quantity = 1 where lot_id = ?::uuid", id);
+        refused("DELETE on manure_movements is not allowed", "delete from manure_movements where lot_id = ?::uuid", id);
+    }
+
+    @Test
+    void guards_releaseAndVoidSetOnce() throws Exception {
+        String id = lot(Q1);
+        String release = "update manure_lots set released_at = now(), released_by = ?::uuid, release_reason = ?"
+                + " where id = ?::uuid";
+        String voiding = "update manure_lots set voided_at = now(), voided_by = ?::uuid, void_reason = ?"
+                + " where id = ?::uuid";
+        jdbc.update(release, MANAGER, "clean", id);
+        jdbc.update(voiding, SUPERVISOR, "typo", id);
+
+        refused("manure_lots facts are immutable", release, MANAGER, "other", id);
+        refused("manure_lots facts are immutable", voiding, SUPERVISOR, "other", id);
+    }
+
+    @Test
+    void guards_biogasRows() {
+        String digester = digester();
+        String log = UUID.randomUUID().toString();
+        jdbc.update("insert into biogas_logs (id, farm_id, digester_id, logged_on, gas_m3, recorded_by)"
+                + " values (?::uuid, ?::uuid, ?::uuid, current_date, 1, ?::uuid)", log, FARM, digester, OPERATOR);
+
+        refused("biogas_digesters facts are immutable", "update biogas_digesters set name = 'x' where id = ?::uuid",
+                digester);
+        jdbc.update("update biogas_digesters set retired_on = current_date where id = ?::uuid", digester);
+        refused("biogas_digesters facts are immutable",
+                "update biogas_digesters set retired_on = current_date + 1 where id = ?::uuid", digester);
+        refused("biogas_digesters rows cannot be deleted", "delete from biogas_digesters where id = ?::uuid",
+                digester);
+
+        String voiding = "update biogas_logs set voided_at = now(), voided_by = ?::uuid, void_reason = ?"
+                + " where id = ?::uuid";
+        refused("biogas_logs facts are immutable", "update biogas_logs set gas_m3 = 2 where id = ?::uuid", log);
+        jdbc.update(voiding, SUPERVISOR, "typo", log);
+        refused("biogas_logs facts are immutable", voiding, SUPERVISOR, "other", log);
+        refused("biogas_logs rows cannot be deleted", "delete from biogas_logs where id = ?::uuid", log);
+    }
+
+    String digester() {
+        String id = UUID.randomUUID().toString();
+        jdbc.update("insert into biogas_digesters (id, farm_id, code, name, retention_days, created_by)"
+                + " values (?::uuid, ?::uuid, ?, 'Digester', 30, ?::uuid)", id, FARM, id.substring(0, 8), SUPERVISOR);
+        return id;
+    }
+
+    @Test
+    void releaseAndVoidColumns_allOrNone() throws Exception {
+        String id = lot(Q1);
+        String digester = digester();
+        String log = UUID.randomUUID().toString();
+        jdbc.update("insert into biogas_logs (id, farm_id, digester_id, logged_on, gas_m3, recorded_by)"
+                + " values (?::uuid, ?::uuid, ?::uuid, current_date, 1, ?::uuid)", log, FARM, digester, OPERATOR);
+
+        refused("manure_lots_release_complete", "update manure_lots set released_at = now() where id = ?::uuid", id);
+        refused("manure_lots_void_complete", "update manure_lots set void_reason = 'x' where id = ?::uuid", id);
+        refused("biogas_logs_void_complete", "update biogas_logs set voided_at = now() where id = ?::uuid", log);
+    }
+
+    @Test
+    void discardedMovement_needsAReason() throws Exception {
+        String id = lot(P1);
+
+        refused("manure_movements_reason_required", "insert into manure_movements"
+                + " (id, farm_id, lot_id, kind, quantity, moved_on, recorded_by)"
+                + " values (gen_random_uuid(), ?::uuid, ?::uuid, 'discarded', -1, current_date, ?::uuid)",
+                FARM, id, SUPERVISOR);
+    }
+
+    // ------------------------------------------------------------------ service draws
+
+    BigDecimal draw(String lot, UUID movement, UUID reference) {
+        return service.draw(UUID.fromString(FARM), UUID.fromString(lot), movement, "to_fertilizer", BigDecimal.ONE,
+                reference, today(), null, UUID.fromString(SUPERVISOR));
+    }
+
+    @Test
+    void draw_reusedIdForAnotherReference_409() throws Exception {
+        String id = lot(P1);
+        UUID movement = UUID.randomUUID();
+        UUID batch = UUID.randomUUID();
+
+        assertThat(draw(id, movement, batch)).isEqualByComparingTo("119");
+        assertThat(draw(id, movement, batch)).isEqualByComparingTo("119");
+        assertThatThrownBy(() -> draw(id, movement, UUID.randomUUID())).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void draw_voidedLot_409() throws Exception {
+        String id = lot(P1);
+        action(SUPERVISOR, id, "void", "typo").andExpect(status().isOk());
+
+        assertThatThrownBy(() -> draw(id, UUID.randomUUID(), UUID.randomUUID()))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("voided");
+    }
+
+    // ------------------------------------------------------------------ values
+
+    @Test
+    void liquid_isLitres() throws Exception {
+        String id = UUID.randomUUID().toString();
+        send(OPERATOR, BASE, body(id, P1, today(), 40).replace("solid", "liquid")).andExpect(status().isCreated());
+
+        assertThat(this.<String>field(id, "uomCode")).isEqualTo("L");
+    }
+
+    @Test
+    void npk_roundTripsAndStaysUnknown() throws Exception {
+        String id = UUID.randomUUID().toString();
+        send(OPERATOR, BASE, body(id, P1, today(), 40).replace("}", ",'nPct':1.5,'kPct':0}"))
+                .andExpect(status().isCreated());
+
+        assertThat(this.<Number>field(id, "nPct").doubleValue()).isEqualTo(1.5);
+        assertThat(this.<Object>field(id, "pPct")).isNull();
+        assertThat(this.<Number>field(id, "kPct").doubleValue()).isZero();
+    }
+
+    @Test
+    void amounts_roundHalfUpAtFourDecimals() throws Exception {
+        String id = UUID.randomUUID().toString();
+        String body = body(id, P1, today(), 1).replace("'quantity':1,", "'quantity':1.00005,'nPct':1.23445,");
+        send(OPERATOR, BASE, body).andExpect(status().isCreated());
+        send(OPERATOR, BASE, body).andExpect(status().isCreated()); // the same record after rounding
+
+        assertThat(onHand(id)).isEqualTo(1.0001);
+        assertThat(this.<Number>field(id, "nPct").doubleValue()).isEqualTo(1.2345);
+    }
+
+    // ------------------------------------------------------------------ access
+
+    @Test
+    void moduleDisabled_denied() throws Exception {
+        jdbc.update("update org_module_configs set enabled = false where organization_id = ?::uuid"
+                + " and module_key = 'livestock'", ORG);
+
+        read(BASE).andExpect(status().isForbidden());
+        collect(UUID.randomUUID().toString(), P1, today(), 5).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void withoutLivestockScope_writesDenied() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['inventory'] where farm_id = ?::uuid"
+                + " and user_id in (?::uuid, ?::uuid)", FARM, OPERATOR, SUPERVISOR);
+        String id = UUID.randomUUID().toString();
+
+        collect(id, P1, today(), 5).andExpect(status().isForbidden());
+        discard(id, 1).andExpect(status().isForbidden());
+        action(SUPERVISOR, id, "void", "x").andExpect(status().isForbidden());
+        read(BASE).andExpect(status().isOk());
+    }
+
+    @Test
+    void otherFarmLot_deniedAndUnchanged() throws Exception {
+        String pen = UUID.randomUUID().toString();
+        jdbc.update("insert into livestock_pens (id, farm_id, code, name, is_quarantine)"
+                + " values (?::uuid, ?::uuid, 'BQ', 'Bravo quarantine', true)", pen, BRAVO);
+        UUID org = jdbc.queryForObject("select organization_id from farms where id = ?::uuid", UUID.class, BRAVO);
+        UUID id = UUID.randomUUID();
+        service.collect(UUID.fromString(BRAVO), org, UUID.fromString(MANAGER), new CollectRequest(id,
+                UUID.fromString(pen), today(), "solid", BigDecimal.TEN, "measured", null, null, null, null));
+
+        action(MANAGER, id.toString(), "release", "x").andExpect(status().isForbidden());
+        action(SUPERVISOR, id.toString(), "void", "x").andExpect(status().isForbidden());
+        discard(id.toString(), 1).andExpect(status().isForbidden());
+
+        assertThat(count("select count(*) from manure_movements where lot_id = ?::uuid", id.toString())).isEqualTo(1);
+        assertThat(count("select count(*) from manure_lots where id = ?::uuid and released_at is null"
+                + " and voided_at is null", id.toString())).isEqualTo(1);
     }
 }

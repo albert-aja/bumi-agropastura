@@ -1243,7 +1243,10 @@ stay empty when unknown. Every lot also gets a trace lot (`livestock_output`, or
   is still on yesterday in UTC. A collection date after today is refused (400).
 - Records carry a client UUID. Sending the same collection again returns the same lot (also when both arrive at the
   same moment); the same id with other content is 409. The same holds for a discard: same id, lot, quantity and date
-  returns the amount left without taking more.
+  returns the amount left without taking more. A movement id reused for another batch or digester is 409.
+- The release columns (when, who, why) are all empty or all filled, and so are the void columns of lots and gas logs.
+  A discard or void movement cannot be stored without a reason. The database enforces both.
+- Amounts and N/P/K are rounded half up at 4 decimals.
 - A lot can never go below zero; users of one lot are served one at a time by a row lock (409 when not enough is left).
 - A movement date must be between the collection date and today (400).
 - **Quarantine hold:** manure is held when it comes from a quarantine pen, or from a pen holding a herd with a
@@ -1262,8 +1265,9 @@ stay empty when unknown. Every lot also gets a trace lot (`livestock_output`, or
 - A hold entered late shows the lot as `held`, but its trace lot status stays `active`.
 - A movement id that was already used on another lot is refused (409).
 
-**Tests:** `manure/ManureApiTest` (16): stock and trace lot, repeated and simultaneous posts, farm day, quarantine at
-collection and late, release, discard limits and repeats, void, another farm, RLS and guard triggers. The
+**Tests:** `manure/ManureApiTest` (28): stock and trace lot, repeated and simultaneous posts, farm day, liquid lots,
+N/P/K and rounding, quarantine at collection and late, release, discard limits and repeats, void, draws, another farm,
+disabled module, missing scope, RLS, database checks and guard triggers. The
 simultaneous-post test commits one small lot to the test database, because an append-only ledger cannot be cleaned up.
 
 ## 3. Current Half-Built / Partially Wired Status
