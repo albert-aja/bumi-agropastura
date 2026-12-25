@@ -608,5 +608,9 @@
   "sensorNoRange": "No data for this period",
   "sensorMinutesOn": "minutes on",
   "sensorChartOffline": "Charts need a connection.",
-  "sensorSignInAgain": "Your sign-in has expired. Sign in again."
+  "sensorSignInAgain": "Your sign-in has expired. Sign in again.",
+  "sensorsUpdating": "Saved {time}. Updating…",
+  "@sensorsUpdating": { "placeholders": { "time": { "type": "String" } } },
+  "sensorChartFailed": "Could not load this chart.",
+  "sensorMinutesOpen": "minutes open"
 }
