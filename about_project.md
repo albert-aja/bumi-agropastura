@@ -987,6 +987,21 @@ The app works without signal. Records are saved on the phone, shown at once, and
 
 ---
 
+### 2.51 MQTT Bridge (`backend/.../mqtt/`)
+
+For field gateways that speak MQTT instead of HTTP. A standalone program (no Spring, like the simulator) that subscribes to a broker and forwards each message to `POST /api/v1/ingest`. It only translates: validation, deduplication and storage stay in the server, and server authentication is unchanged. The broker (for example Mosquitto) is run by the farm and is not part of this repository.
+
+- **Topic:** `bumi/<device serial>/readings`. The payload is the ingest request body, `{"readings":[{"channel","ts","value","unit","seq"}]}`. `deviceSerial` may be left out; the bridge takes it from the topic. A different serial is passed on and rejected by the server (`device_mismatch`). A `null` value stays missing, never zero.
+- **Device keys:** a `serial=key` properties file on the bridge host (`mqtt-keys.properties`, git-ignored). Keys never travel over MQTT. The file is read at start, so restart the bridge after adding a device.
+- **Delivery:** QoS 1 with a persistent session and fixed client id. A message is acknowledged only after the server answered, so messages wait at the broker while the bridge is stopped. While the server is unreachable or answers 5xx, 408 or 429 the bridge retries with a growing wait (1 s doubling to 60 s). A resend is safe because ingest is idempotent.
+- **Dropped and logged:** unknown device, wrong topic, unreadable payload, and any other 4xx (for example a wrong key or a batch over `max_batch`). Rejected readings inside an accepted batch are logged too.
+- **Limits:** messages are forwarded one at a time, so a long outage for one device holds up the rest. The broker's own queue limit applies (Mosquitto keeps 1000 queued messages per client by default; raise `max_queued_messages` if outages can be longer). Publishers must use QoS 1 for messages to be kept. GPS positions are not bridged yet.
+- **Run:** `mvn -q compile exec:java "-Dexec.mainClass=com.bumi.agropastura.mqtt.MqttBridgeMain" "-Dexec.args=--keys=mqtt-keys.properties --broker=tcp://localhost:1883"` in `backend/`. Optional `--ingest=<url>`, `--client-id=<id>`; broker login through `MQTT_USERNAME` / `MQTT_PASSWORD`.
+- **Library:** Eclipse Paho MQTT v3 client.
+- **Tests:** `MqttBridgeTest` (translation, drop and retry rules), `MqttBridgeMainTest` (subscribe and acknowledge order against an in-test stand-in broker). Not yet tried against a real broker.
+
+---
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1159,7 +1174,6 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Domain Events Outbox publisher worker:** Dispatch pending rows from `domain_events_outbox` for cross-module cascades, ERP exports, and downstream B2B handoffs.
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
-- [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
 - [ ] **Faster first summary after setup:** on a fresh demo farm the hourly summary job starts at the oldest device attachment (months back) and catches up slowly, so sensor charts stay empty for about an hour. Summarise recent hours first.
 - [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
