@@ -1,5 +1,4 @@
-import 'alert_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/api_models.dart';
 import '../../core/theme/app_colors.dart';
@@ -7,6 +6,7 @@ import '../../core/theme/enum_formatter.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
+import 'alert_text.dart';
 
 String severityLabel(AppLocalizations l10n, String severity) =>
     switch (severity) {

@@ -5,7 +5,8 @@ import 'package:bumi_mobile/features/ops/ops_forms.dart';
 import 'package:bumi_mobile/features/ops/ops_screen.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:bumi_mobile/l10n/bumi_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -154,7 +155,7 @@ void main() {
       overrides: [fieldWorkProvider.overrideWith((ref) => work = _Work(ref))],
       child: const MaterialApp(
         locale: Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: bumiLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: OpsScreen(action: OpsAction.weight),
       ),

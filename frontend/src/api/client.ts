@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
-  FirePatrol, FirePatrolDetail, FireSummary,
+  FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
 } from '../types/api'
 import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
@@ -214,6 +214,11 @@ export const api = {
   createPen: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/pens`, body),
   animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
+  qurbanPlans: (farmId: string) => request<QurbanPlan[]>(`/farms/${farmId}/livestock/qurban/plans`),
+  createQurbanPlan: (farmId: string, body: unknown) => post<QurbanPlan>(`/farms/${farmId}/livestock/qurban/plans`, body),
+  reserveQurban: (farmId: string, body: unknown) => post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations`, body),
+  cancelQurban: (farmId: string, id: string) =>
+    post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations/${id}/cancel`, {}),
   groupEvents: (farmId: string, id: string) => request<LivestockEvent[]>(`/farms/${farmId}/animal-groups/${id}/events`),
   groupHolds: (farmId: string, id: string) => request<QuarantineHold[]>(`/farms/${farmId}/animal-groups/${id}/quarantine`),
   quarantine: (farmId: string, id: string, body: unknown) => post<void>(`/farms/${farmId}/animal-groups/${id}/quarantine`, body),

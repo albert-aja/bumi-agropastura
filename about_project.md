@@ -446,7 +446,8 @@
   - Weak SHA-256 `ETag`, `Cache-Control: private, max-age=60`, and `If-None-Match` → `304 Not Modified` on `GisController.tile` (`.mvt`).
   - **Tests:** `H1FoundationSchemaTest.java`, `H1MobileApiTest.java`, and domain-scope tests in `FarmAccessGuardTest.java`.
 - **Flutter Mobile App — Phase 1 Foundation (`mobile/`):**
-  - Flutter 3.44 / Dart 3.12 scaffold (`android`, `ios`) with `flutter_riverpod`, `go_router`, `dio`, `sqflite` (SQLite), `flutter_secure_storage`, `supabase_flutter`, `connectivity_plus`, `crypto`, `uuid`.
+  - Flutter scaffold (`android`, `ios`) with `flutter_riverpod`, `go_router`, `dio`, `sqflite` (SQLite), `flutter_secure_storage`, `supabase_flutter`, `connectivity_plus`, `crypto`, `uuid`. The Material and Cupertino widgets now come from Flutter's `material_ui` and `cupertino_ui` packages, including in widget tests. The locked dependencies require Flutter >=3.47 and Dart >=3.14; Flutter 3.50.1 includes the required Dart version.
+  - The app and widget tests share localization delegates from the new UI packages so built-in controls use the same English and Bahasa Indonesia locales as app messages generated from the ARB files.
   - **Bilingual EN/ID Localization:** `l10n.yaml`, `app_en.arb`, `app_id.arb` (100% key parity, zero hardcoded Dart UI copy; `field_operator` defaults to `id`).
   - **Local SQLite (`LocalDatabase`):** `sync_records` with mandatory sync metadata (`local_id`, `server_id`, `tenant_id`, `farm_id`, `record_type`, `payload_json`, `created_at`, `updated_at`, `sync_status`, `last_synced_at`, `conflict_status`, `conflict_detail`, `idempotency_key`, `retry_count`, `next_retry_at`, `last_error`), plus `cached_farms`, `cached_zones`, `cached_alerts`, `sync_cursors`, and `attachment_queue`.
   - **Offline Auth & Sync Safety:** `OfflineSessionManager` (salted SHA-256 shift PIN unlock within 12h grace window, max 24h; logout guard blocking silent discard of unsynced rows; clean wipe on confirmed logout). `SyncEngine` (mandatory JWT refresh gate pausing flush with `authRequired: true` if refresh fails; FIFO queue; exponential backoff `5s..900s`; per-entity conflict policies — zero blanket LWW).
@@ -1103,8 +1104,6 @@ Early warning for dry-season fire: nearby satellite hot spots, days without rain
 - **Settings:** `BUMI_FIRE_ENABLED` (default true), `BUMI_FIRMS_MAP_KEY`, `BUMI_FIRMS_URL`. Open-Meteo's free tier is for non-commercial use.
 - **Migration:** numbered 045, after `044_irrigation_plan_cancel.sql`.
 
----
-
 ### 2.60 Moving Things: Animal Collars and Tractor Tracker (IoT simulator part 3)
 The farm map now shows where the cows and the tractor are, and warns when a cow leaves its paddock. Positions come from simulated devices that send like real ones; there are no real devices yet.
 
@@ -1115,6 +1114,7 @@ The farm map now shows where the cows and the tractor are, and warns when a cow 
 - **Paddock alarm:** alert `PADDOCK_EXIT`. A cow must be seen inside the paddock before the alarm can arm; three fixes in a row outside raise it, three fixes back inside resolve it, and all three must be from the last 15 minutes. A fix with accuracy worse than 100 m is ignored. A person can resolve it by hand. It is checked when fixes arrive and by a sweep every 5 minutes. A failure in the alarm never loses the positions.
 - **Web map:** cow and tractor markers (grey when stale, warning colour when outside). Tap one for name, last seen, battery, paddock warning and today's trail. A checkbox hides them. Updates every 15 s while the page is visible. The alert sentence is in English or Indonesian.
 - **Phone map:** the same markers, card and trail, with an "Animals & tractors" switch in the layers sheet. Online only: offline it says "Positions need a connection" instead of showing old places as current.
+- **Card details:** the battery volts follow the app language (`4,1 V` in Indonesian). If today's trail cannot be loaded, for example after a collar is taken off, the markers still update.
 - **Simulator:** cows graze inside a 100 m square and move little at night; the tractor drives from the shed and works the field 07-11 and 13-16. `full_farm.yaml` has five collars (`SIM-COL-01` to `05`) and one tracker (`SIM-TRK-TR01`). `--mode=live --escape=SIM-COL-01` walks that cow out of the paddock 5 minutes after start for 20 minutes, to show the alarm. A random collar fault is either offline or escape.
 - **Local demo data:** `supabase/seed/012_gps_iot_devices_seed.sql` (a pasture paddock, five cows, the six devices). Loaded by the scratch database only with `BUMI_SIM_FARM=1`. Its device keys are public dev keys: never load it in production.
 - **Not checked yet:** the last test runs were skipped on request. Backend and simulator code compiles and the demo data loads, but the full backend suite has not passed since the simulator was written, nothing was run after merging `main` (web build and phone analyze are clean), and there was no end-to-end run, browser check or phone check.
@@ -1206,6 +1206,17 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 - `POST /pens` takes `areaM2`; `PATCH /pens/{penId}` sets it (supervisor and up). `GET /pens/analytics` gives each pen's latest results with `runId` for the trace drawer.
 - Web and mobile show the four alert codes in English and Indonesian. The web herd screen does not show pen analytics yet.
 
+### 2.64 Qurban Planner (`046_qurban_planner.sql`, livestock API, web Livestock page)
+Planners can set an Idul Adha target date and species, then compare active registered animals against required age and projected weight.
+
+- **Persisted plans.** `lvs_qurban_plans` stores plan name, target date, species, minimum age, minimum weight and assumed daily gain (`adg_kg_day`). Plans are farm-scoped and listed newest target date first.
+- **Age fit.** Age is measured in completed calendar months on the target date. A missing birth date leaves age unknown and prevents a fit result.
+- **Weight projection.** The latest individual weighing in kg, dated on or before the earlier of the farm's current day and the target day, supplies the baseline. Projected weight = measured weight + assumed gain × days from weighing to target. Group averages are never substituted. Weight and age checks are planning estimates, not health or Qurban certification.
+- **Buyer reservation.** Supervisors and above with the livestock scope can reserve eligible animals in current plans and cancel reservations. `lvs_qurban_reservations` stores the buyer name and optional contact; contacts are not exposed through direct user DB reads. One active hold per animal per plan is enforced by a partial unique index. Cancellation frees the spot without deleting history.
+- **Web UI and API.** Select a farm and open Livestock to create or view a plan, see weighing dates, compare projected weights and manage buyer holds in English or Bahasa Indonesia. The livestock module must be enabled. Under `/api/v1/farms/{farmId}/livestock/qurban`, `GET/POST /plans` lists or creates plans, `POST /reservations` holds a candidate and `POST /reservations/{id}/cancel` releases the hold.
+
+---
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1213,7 +1224,7 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 ### 3.1 Built on the server, missing a screen
 - **No way to create the basics.** There is no API or screen for organizations, farms, members and their scopes, blocks, zones, crop batches, pumps, manifolds or irrigation lines. A new customer can only be set up with SQL. This is the biggest product gap.
 - **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; no screen lists irrigation plans, so cancelling one is API only (§2.57).
-- **Livestock:** no web screen for any `/livestock/*` feature (animals, matings, births, weighings, rations, feeding, grazing, performance).
+- **Livestock:** the web includes the Qurban planner (§2.61), but animal registry, matings, births, weighings, rations, feeding, grazing and performance still lack dedicated screens.
 - **Field and core operations:** web cannot create or complete work orders, manage report templates, read field reports, manage quarantine, pens, groups or equipment.
 - **Fertilizer:** a reserved sale cannot be dispatched from the web.
 - **Phone:** no water balance, recommendation or calculation trace; no work order create or assign; no device health.
@@ -1477,7 +1488,6 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **Peat water table:** readings per block with threshold alerts.
 - [ ] **WhatsApp messages:** daily summary and critical alerts in Bahasa Indonesia.
 - [ ] **Vaccination and movement:** PMK and LSD schedules, due lists, movement permit documents.
-- [ ] **Qurban planner:** animals fit by age and weight, projected weight at Idul Adha, buyer reservations.
 - [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.
