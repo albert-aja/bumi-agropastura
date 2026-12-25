@@ -1895,4 +1895,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enumFirePatrolSmoke => 'Smoke or fire on patrol';
+
+  @override
+  String alertMsgFireDrySpell(String days) {
+    return 'No rain for $days days: high fire risk.';
+  }
+
+  @override
+  String alertMsgFireHotspot(String nearestKm, String bearing) {
+    return 'Satellite hot spot $nearestKm km $bearing of the farm (not a confirmed fire).';
+  }
+
+  @override
+  String get alertMsgFirePatrolSmoke => 'Patrol reports smoke or fire.';
+
+  @override
+  String alertMsgFirePatrolSmokeNote(String note) {
+    return 'Patrol reports smoke or fire: $note';
+  }
 }

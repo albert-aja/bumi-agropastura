@@ -772,5 +772,12 @@
   "fireSaving": "Saving…",
   "enumFireHotspot": "Hot spot nearby",
   "enumFireDrySpell": "Long dry spell",
-  "enumFirePatrolSmoke": "Smoke or fire on patrol"
+  "enumFirePatrolSmoke": "Smoke or fire on patrol",
+  "alertMsgFireDrySpell": "No rain for {days} days: high fire risk.",
+  "@alertMsgFireDrySpell": {"placeholders": {"days": {"type": "String"}}},
+  "alertMsgFireHotspot": "Satellite hot spot {nearestKm} km {bearing} of the farm (not a confirmed fire).",
+  "@alertMsgFireHotspot": {"placeholders": {"nearestKm": {"type": "String"}, "bearing": {"type": "String"}}},
+  "alertMsgFirePatrolSmoke": "Patrol reports smoke or fire.",
+  "alertMsgFirePatrolSmokeNote": "Patrol reports smoke or fire: {note}",
+  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}}
 }

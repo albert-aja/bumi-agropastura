@@ -86,7 +86,7 @@ public class PatrolService {
         String zone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
         AlertDraft draft = new AlertDraft(SMOKE_CODE, AlertDraft.CRITICAL,
                 "Patrol reports smoke or fire" + (note == null ? "" : ": " + note),
-                Map.of("stopId", r.id().toString()));
+                note == null ? Map.of("stopId", r.id().toString()) : Map.of("stopId", r.id().toString(), "note", note));
         applier.apply(farmId, null, r.at().atZoneSameInstant(ZoneId.of(zone)).toLocalDate(), null,
                 AlertLifecycle.plan(List.of(), List.of(draft), true),
                 code -> farmId + ":" + SMOKE_CODE + ":" + r.id());

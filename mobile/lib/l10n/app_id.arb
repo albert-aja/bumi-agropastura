@@ -652,5 +652,12 @@
   "fireSaving": "Menyimpan…",
   "enumFireHotspot": "Titik panas di dekat kebun",
   "enumFireDrySpell": "Kemarau panjang",
-  "enumFirePatrolSmoke": "Asap atau api saat patroli"
+  "enumFirePatrolSmoke": "Asap atau api saat patroli",
+  "alertMsgFireDrySpell": "Tidak ada hujan selama {days} hari: risiko kebakaran tinggi.",
+  "@alertMsgFireDrySpell": {"placeholders": {"days": {"type": "String"}}},
+  "alertMsgFireHotspot": "Titik panas satelit {nearestKm} km arah {bearing} dari kebun (belum dipastikan kebakaran).",
+  "@alertMsgFireHotspot": {"placeholders": {"nearestKm": {"type": "String"}, "bearing": {"type": "String"}}},
+  "alertMsgFirePatrolSmoke": "Patroli melaporkan asap atau api.",
+  "alertMsgFirePatrolSmokeNote": "Patroli melaporkan asap atau api: {note}",
+  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}}
 }

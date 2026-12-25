@@ -1025,7 +1025,72 @@ A 7-day Open-Meteo forecast for planning, and an automatic import of yesterday's
 - **Mobile:** forecast cached in SQLite (`cached_weather_forecasts`, schema 3) at sign-in and each farm sync, never failing the sync. Home shows 3 days (7 on request) with `Last synced`, or `Location not set`. Past days are not shown.
 - **Known limits:** only yesterday is imported, so a server outage longer than a day leaves a gap; a zone added after that day's import is not backfilled; minimum temperature, humidity and forecast ET0 are not imported into readings.
 
-### 2.58 Fire Watch (`045_fire_watch.sql`, `backend/.../fire/`, web, mobile)
+### 2.53 Offline Sign-In with a Shift PIN (phone)
+A crew member can close the app in a place with no signal and open it again.
+- **Set up:** Profile, under offline storage: **Set PIN** (4 to 6 digits, typed twice). The same place changes it.
+- **Use:** when a PIN exists and the last online sign-in is at most 12 hours old (build setting, 1 to 24), the app opens on the PIN screen. It shows saved farms, zones and work, and queues new records. **Sign in with email instead** is on the same screen.
+- **Safety:** the PIN is stored salted and hashed in the phone's secure storage. Five wrong tries in a row remove it. Another user signing in removes it. Signing out removes it. Unlocking never skips server sign-in: queued records are sent only with a valid login token of the same user.
+- **Limits:** after the 12 hours the phone needs signal and an email sign-in. A 4-digit PIN protects against a casual finder, not against someone who can read the phone's storage.
+- **Checked:** tests for the PIN rules, the start-up screen and the setup dialog; phone analyzer and all tests. **Not checked** on a real device in airplane mode.
+
+### 2.54 Indonesian Number and Date Formats (web and phone)
+- **Numbers:** with Bahasa Indonesia, numbers read `1.234,5`; with English, `1,234.5`. This covers readings, soil water, stock balances and lots, fertilizer costs and nutrients, map and satellite values, chart axes and tooltips, battery voltage, engine hours, map area.
+- **Dates:** shown as `25 Des 2026` / `25 Dec 2026` (the phone's English form is `Dec 25, 2026`) for snapshots, alerts, expiry dates, credits and conflict comparisons. The calendar day is never shifted by the viewer's time zone.
+- **Missing stays missing:** an unknown value shows `—`, never `0`.
+- **Unchanged on purpose:** coordinates, identifiers (for example `EPSG:32748`) and what is typed into forms keep the dot.
+- **Code:** web `frontend/src/lib/locale.ts` (`fmtNum`, `fmtFixed`, `fmtDate`); phone `mobile/lib/core/format.dart` (`formatNumber`, `formatDay`).
+
+### 2.55 Alert Wording and Server Text in Indonesian
+- **Every alert code** (28) has a title and a message in English and Indonesian on web and phone.
+- **Codes plus values:** the server already stored each alert's `code` and the numbers behind it (`details`). The apps build the sentence from those, so no server or database change was needed, and old alerts are translated too.
+- **Fallback:** an unknown code, or an alert missing a value, shows the server's English sentence.
+- **Device and line alerts** name the device or line. Line faults show flow and pressure as a share of the expected value. Capacity alerts name the worst pump group or power supply.
+- **Trace notes (web):** the calculation trace's "skipped: ..." reasons and system history reasons ("raised by run") are translated by `frontend/src/lib/traceNotes.ts`. A note not in the list stays English.
+- **Not translated:** error messages returned by the API when a request is refused.
+- **Code:** web `frontend/src/lib/alertText.ts` with `alertMsg.*` keys; phone `mobile/lib/features/alerts/alert_text.dart` with `alertMsg*` / `alertTitle*` keys.
+- **Adding a new alert code:** add its title and message to both languages on both apps, and map its values in the two files above.
+
+### 2.56 Farm Photos on Screens
+- **Web sign-in:** a rice paddy photo (CC0) replaces the drawn scenery, with a dark wash so the text stays readable.
+- **Web Zones:** a corn seedling photo above the action queue.
+- **Phone forms:** a photo strip on crop and livestock entry forms: soil (readings, irrigation, plan), seedlings (scouting), vegetable beds (harvest), dairy barns (feed, movement, weight, health), chickens (output, births and deaths). Equipment forms have none.
+- **Files:** reduced copies in `mobile/assets/photos/` and `frontend/src/assets/`, credited in each folder's `CREDITS.md`. They are placeholders until the farm has its own.
+- **Limit:** the web has no livestock or horticulture screens yet, so no photos for them there.
+
+### Checks for 2.54 to 2.56
+Web type check and tests passed before the sign-in and Zones photos were added; the phone analyzer passed before the form photos were added. After that, tests and builds were skipped on request. Phone tests were not run for these changes, and no screen was looked at.
+
+### 2.57 Cancel an Irrigation Plan (`044_irrigation_plan_cancel.sql`, `InputService.cancelPlan`)
+- **Why:** a wrong plan stayed `planned` for good, so its pump or power alert stayed until the day had passed.
+- **Endpoint:** `POST /api/v1/farms/{farmId}/irrigation-plans/{planId}/cancel`, supervisor or higher, optional body `{"reason": "..."}` (up to 500 characters; blank is stored as empty). It returns the plan id.
+- **Rules:** only `planned -> cancelled`. A second cancel, or a superseded plan, gets `409`. A plan of another farm, or an unknown id, gets `404`. Of two requests at the same time one gets `200` and the other `409`.
+- **Kept:** the plan row is never deleted. `cancelled_by`, `cancelled_at` and `cancel_reason` say who, when and why.
+- **Recalculation:** the status change and the jobs are saved in one transaction. `hydraulics.capacity` is queued for the plan's day, and for the next day when the plan ran past midnight. The check skips passed days, so for a passed day it is queued for today, which closes the old alerts. `water_balance` is queued only when that zone already has a run for the plan date.
+- **Alerts that stay:** cancelling a plan does not clear `PUMP_CAPACITY_EXCEEDED` or `POWER_CAP_EXCEEDED` while another plan that day has no start time, because the day cannot be checked. The alert rule is unchanged.
+- **Ignored after cancel:** the capacity check, the morning scheduler and the water balance read only `planned` rows. An irrigation event that names a cancelled plan gets `409`; no web or phone screen sends a plan id today.
+- **Replacing a plan:** there is no edit or supersede endpoint; cancel it and create a new one.
+- **Limits:** advisory only, nothing drives pumps or valves. The web has the client call `api.cancelIrrigationPlan` but no button, because no screen lists plans. The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
+- **Tests:** `IrrigationPlanCancelTest` (database and API, including two concurrent cancels), `PlanDaysTest`.
+
+
+---
+
+---
+
+### 2.58 MQTT Bridge (`backend/.../mqtt/`)
+
+For field gateways that speak MQTT instead of HTTP. A standalone program (no Spring, like the simulator) that subscribes to a broker and forwards each message to `POST /api/v1/ingest`. It only translates: validation, deduplication and storage stay in the server, and server authentication is unchanged. The broker (for example Mosquitto) is run by the farm and is not part of this repository.
+
+- **Topic:** `bumi/<device serial>/readings`. The payload is the ingest request body, `{"readings":[{"channel","ts","value","unit","seq"}]}`. `deviceSerial` may be left out; the bridge takes it from the topic. A different serial is passed on and rejected by the server (`device_mismatch`). A `null` value stays missing, never zero.
+- **Device keys:** a `serial=key` properties file on the bridge host (`mqtt-keys.properties`, git-ignored). Keys never travel over MQTT. The file is read at start, so restart the bridge after adding a device.
+- **Delivery:** QoS 1 with a persistent session and fixed client id. A message is acknowledged only after the server answered, so messages wait at the broker while the bridge is stopped. While the server is unreachable or answers 5xx, 408 or 429 the bridge retries with a growing wait (1 s doubling to 60 s). A resend is safe because ingest is idempotent.
+- **Dropped and logged:** unknown device, wrong topic, unreadable payload, and any other 4xx (for example a wrong key or a batch over `max_batch`). Rejected readings inside an accepted batch are logged too.
+- **Limits:** messages are forwarded one at a time, so a long outage for one device holds up the rest. The broker's own queue limit applies (Mosquitto keeps 1000 queued messages per client by default; raise `max_queued_messages` if outages can be longer). Publishers must use QoS 1 for messages to be kept. GPS positions are not bridged yet.
+- **Run:** `mvn -q compile exec:java "-Dexec.mainClass=com.bumi.agropastura.mqtt.MqttBridgeMain" "-Dexec.args=--keys=mqtt-keys.properties --broker=tcp://localhost:1883"` in `backend/`. Optional `--ingest=<url>`, `--client-id=<id>`; broker login through `MQTT_USERNAME` / `MQTT_PASSWORD`.
+- **Library:** Eclipse Paho MQTT v3 client.
+- **Tests:** `MqttBridgeTest` (translation, drop and retry rules), `MqttBridgeMainTest` (subscribe and acknowledge order against an in-test stand-in broker). Not yet tried against a real broker.
+
+### 2.59 Fire Watch (`045_fire_watch.sql`, `backend/.../fire/`, web, mobile)
 Early warning for dry-season fire: nearby satellite hot spots, days without rain, and patrol rounds with proof.
 
 **Not yet verified:** on the user's instruction, tests stopped after the schema and dry-day rule (7 of 7 passed). Everything else only compiles / analyzes; it has not been run end to end, and `RainSyncTest` is written but never passed. The FIRMS column names were not checked against NASA's attribute table (the site refused automated reading); the parser reads by header name and records a failure if they differ.
@@ -1037,6 +1102,8 @@ Early warning for dry-season fire: nearby satellite hot spots, days without rain
 - **API** (`/api/v1/farms/{farmId}/fire`, field operator and above, needs the field operations module): `GET summary`, `GET patrols`, `GET patrols/{id}`, `POST patrols`, `POST patrols/{id}/stops`, `POST patrols/{id}/finish`. Photos use the existing upload with subject `fire_stop`. Users can only read the new tables (RLS); the backend writes.
 - **Settings:** `BUMI_FIRE_ENABLED` (default true), `BUMI_FIRMS_MAP_KEY`, `BUMI_FIRMS_URL`. Open-Meteo's free tier is for non-commercial use.
 - **Migration:** numbered 045, after `044_irrigation_plan_cancel.sql`.
+
+---
 
 ## 3. Current Half-Built / Partially Wired Status
 
@@ -1099,58 +1166,6 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 | `feat/phase4a-compliance` | same commit as phase 3; compliance work there is not committed yet | (`040`, uncommitted) |
 
 Merge them in migration number order. With Flyway on, adding a lower number after a higher one fails. All of them edit shared files and this document, so expect conflicts.
-
-### 2.53 Offline Sign-In with a Shift PIN (phone)
-A crew member can close the app in a place with no signal and open it again.
-- **Set up:** Profile, under offline storage: **Set PIN** (4 to 6 digits, typed twice). The same place changes it.
-- **Use:** when a PIN exists and the last online sign-in is at most 12 hours old (build setting, 1 to 24), the app opens on the PIN screen. It shows saved farms, zones and work, and queues new records. **Sign in with email instead** is on the same screen.
-- **Safety:** the PIN is stored salted and hashed in the phone's secure storage. Five wrong tries in a row remove it. Another user signing in removes it. Signing out removes it. Unlocking never skips server sign-in: queued records are sent only with a valid login token of the same user.
-- **Limits:** after the 12 hours the phone needs signal and an email sign-in. A 4-digit PIN protects against a casual finder, not against someone who can read the phone's storage.
-- **Checked:** tests for the PIN rules, the start-up screen and the setup dialog; phone analyzer and all tests. **Not checked** on a real device in airplane mode.
-
-### 2.54 Indonesian Number and Date Formats (web and phone)
-- **Numbers:** with Bahasa Indonesia, numbers read `1.234,5`; with English, `1,234.5`. This covers readings, soil water, stock balances and lots, fertilizer costs and nutrients, map and satellite values, chart axes and tooltips, battery voltage, engine hours, map area.
-- **Dates:** shown as `25 Des 2026` / `25 Dec 2026` (the phone's English form is `Dec 25, 2026`) for snapshots, alerts, expiry dates, credits and conflict comparisons. The calendar day is never shifted by the viewer's time zone.
-- **Missing stays missing:** an unknown value shows `—`, never `0`.
-- **Unchanged on purpose:** coordinates, identifiers (for example `EPSG:32748`) and what is typed into forms keep the dot.
-- **Code:** web `frontend/src/lib/locale.ts` (`fmtNum`, `fmtFixed`, `fmtDate`); phone `mobile/lib/core/format.dart` (`formatNumber`, `formatDay`).
-
-### 2.55 Alert Wording and Server Text in Indonesian
-- **Every alert code** (28) has a title and a message in English and Indonesian on web and phone.
-- **Codes plus values:** the server already stored each alert's `code` and the numbers behind it (`details`). The apps build the sentence from those, so no server or database change was needed, and old alerts are translated too.
-- **Fallback:** an unknown code, or an alert missing a value, shows the server's English sentence.
-- **Device and line alerts** name the device or line. Line faults show flow and pressure as a share of the expected value. Capacity alerts name the worst pump group or power supply.
-- **Trace notes (web):** the calculation trace's "skipped: ..." reasons and system history reasons ("raised by run") are translated by `frontend/src/lib/traceNotes.ts`. A note not in the list stays English.
-- **Not translated:** error messages returned by the API when a request is refused.
-- **Code:** web `frontend/src/lib/alertText.ts` with `alertMsg.*` keys; phone `mobile/lib/features/alerts/alert_text.dart` with `alertMsg*` / `alertTitle*` keys.
-- **Adding a new alert code:** add its title and message to both languages on both apps, and map its values in the two files above.
-
-### 2.56 Farm Photos on Screens
-- **Web sign-in:** a rice paddy photo (CC0) replaces the drawn scenery, with a dark wash so the text stays readable.
-- **Web Zones:** a corn seedling photo above the action queue.
-- **Phone forms:** a photo strip on crop and livestock entry forms: soil (readings, irrigation, plan), seedlings (scouting), vegetable beds (harvest), dairy barns (feed, movement, weight, health), chickens (output, births and deaths). Equipment forms have none.
-- **Files:** reduced copies in `mobile/assets/photos/` and `frontend/src/assets/`, credited in each folder's `CREDITS.md`. They are placeholders until the farm has its own.
-- **Limit:** the web has no livestock or horticulture screens yet, so no photos for them there.
-
-### Checks for 2.54 to 2.56
-Web type check and tests passed before the sign-in and Zones photos were added; the phone analyzer passed before the form photos were added. After that, tests and builds were skipped on request. Phone tests were not run for these changes, and no screen was looked at.
-
-### 2.57 Cancel an Irrigation Plan (`044_irrigation_plan_cancel.sql`, `InputService.cancelPlan`)
-- **Why:** a wrong plan stayed `planned` for good, so its pump or power alert stayed until the day had passed.
-- **Endpoint:** `POST /api/v1/farms/{farmId}/irrigation-plans/{planId}/cancel`, supervisor or higher, optional body `{"reason": "..."}` (up to 500 characters; blank is stored as empty). It returns the plan id.
-- **Rules:** only `planned -> cancelled`. A second cancel, or a superseded plan, gets `409`. A plan of another farm, or an unknown id, gets `404`. Of two requests at the same time one gets `200` and the other `409`.
-- **Kept:** the plan row is never deleted. `cancelled_by`, `cancelled_at` and `cancel_reason` say who, when and why.
-- **Recalculation:** the status change and the jobs are saved in one transaction. `hydraulics.capacity` is queued for the plan's day, and for the next day when the plan ran past midnight. The check skips passed days, so for a passed day it is queued for today, which closes the old alerts. `water_balance` is queued only when that zone already has a run for the plan date.
-- **Alerts that stay:** cancelling a plan does not clear `PUMP_CAPACITY_EXCEEDED` or `POWER_CAP_EXCEEDED` while another plan that day has no start time, because the day cannot be checked. The alert rule is unchanged.
-- **Ignored after cancel:** the capacity check, the morning scheduler and the water balance read only `planned` rows. An irrigation event that names a cancelled plan gets `409`; no web or phone screen sends a plan id today.
-- **Replacing a plan:** there is no edit or supersede endpoint; cancel it and create a new one.
-- **Limits:** advisory only, nothing drives pumps or valves. The web has the client call `api.cancelIrrigationPlan` but no button, because no screen lists plans. The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
-- **Tests:** `IrrigationPlanCancelTest` (database and API, including two concurrent cancels), `PlanDaysTest`.
-
-
----
-
----
 
 ## 4. Todo List & Recommendations
 
@@ -1261,7 +1276,6 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Domain Events Outbox publisher worker:** Dispatch pending rows from `domain_events_outbox` for cross-module cascades, ERP exports, and downstream B2B handoffs.
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
-- [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
 - [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.

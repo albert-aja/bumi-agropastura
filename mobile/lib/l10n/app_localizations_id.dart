@@ -1909,4 +1909,22 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get enumFirePatrolSmoke => 'Asap atau api saat patroli';
+
+  @override
+  String alertMsgFireDrySpell(String days) {
+    return 'Tidak ada hujan selama $days hari: risiko kebakaran tinggi.';
+  }
+
+  @override
+  String alertMsgFireHotspot(String nearestKm, String bearing) {
+    return 'Titik panas satelit $nearestKm km arah $bearing dari kebun (belum dipastikan kebakaran).';
+  }
+
+  @override
+  String get alertMsgFirePatrolSmoke => 'Patroli melaporkan asap atau api.';
+
+  @override
+  String alertMsgFirePatrolSmokeNote(String note) {
+    return 'Patroli melaporkan asap atau api: $note';
+  }
 }

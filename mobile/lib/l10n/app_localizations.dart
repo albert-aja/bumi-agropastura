@@ -3529,6 +3529,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Smoke or fire on patrol'**
   String get enumFirePatrolSmoke;
+
+  /// No description provided for @alertMsgFireDrySpell.
+  ///
+  /// In en, this message translates to:
+  /// **'No rain for {days} days: high fire risk.'**
+  String alertMsgFireDrySpell(String days);
+
+  /// No description provided for @alertMsgFireHotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'Satellite hot spot {nearestKm} km {bearing} of the farm (not a confirmed fire).'**
+  String alertMsgFireHotspot(String nearestKm, String bearing);
+
+  /// No description provided for @alertMsgFirePatrolSmoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol reports smoke or fire.'**
+  String get alertMsgFirePatrolSmoke;
+
+  /// No description provided for @alertMsgFirePatrolSmokeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol reports smoke or fire: {note}'**
+  String alertMsgFirePatrolSmokeNote(String note);
 }
 
 class _AppLocalizationsDelegate
