@@ -1,5 +1,9 @@
 package com.bumi.agropastura.controller;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+import com.bumi.agropastura.entity.FieldReading;
 import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.entity.Farm;
@@ -91,6 +95,24 @@ public class ApiController {
                                            @RequestParam(defaultValue = "30") int limit) {
         guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
         return queries.zoneSnapshots(zoneId, limit);
+    }
+
+    /** The day's current reading with the source and quality of every value; 204 when nothing was recorded. */
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/readings/{date}")
+    public ResponseEntity<ReadingRequest> reading(Authentication auth, @PathVariable UUID farmId,
+                                                  @PathVariable UUID zoneId,
+                                                  @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        FieldReading r = inputs.current(zoneId, date);
+        if (r == null) return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(new ReadingRequest(zoneId, date,
+                r.getRainfallMm(), r.getRainfallSource(), r.getRainfallQuality(),
+                r.getTempMaxC(), r.getTempMaxSource(), r.getTempMaxQuality(),
+                r.getEt0Mm(), r.getEt0Source(), r.getEt0Quality(),
+                r.getSoilMoistureMm(), r.getSoilMoistureSource(), r.getSoilMoistureQuality(),
+                r.getTempMinC(), r.getTempMinSource(), r.getTempMinQuality(),
+                r.getRhMeanPct(), r.getRhMeanSource(), r.getRhMeanQuality(),
+                r.getEt0ForecastMm(), r.getEt0ForecastSource(), r.getEt0ForecastQuality()));
     }
 
     @GetMapping("/farms/{farmId}/snapshots/{id}")
