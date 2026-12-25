@@ -1217,4 +1217,183 @@ class AppLocalizationsId extends AppLocalizations {
   String fileSizeKb(int kb) {
     return '$kb KB';
   }
+
+  @override
+  String get sensorsTitle => 'Sensor';
+
+  @override
+  String get actionSensors => 'Sensor';
+
+  @override
+  String get sensorsEmpty => 'Belum ada sensor atau lokasi';
+
+  @override
+  String get sensorsLoadFailed => 'Gagal memuat sensor.';
+
+  @override
+  String get sensorRetry => 'Coba lagi';
+
+  @override
+  String get sensorsNothingSaved =>
+      'Offline. Belum ada data tersimpan: buka sekali saat ada koneksi.';
+
+  @override
+  String get sensorNone => 'Belum ada sensor';
+
+  @override
+  String get sensorNoData => 'Tidak ada data terbaru';
+
+  @override
+  String get sensorLevelOk => 'Aman';
+
+  @override
+  String get sensorLevelWarning => 'Peringatan';
+
+  @override
+  String get sensorLevelCritical => 'Kritis';
+
+  @override
+  String get sensorGroupTanks => 'Tangki';
+
+  @override
+  String get sensorGroupColdRooms => 'Ruang pendingin';
+
+  @override
+  String get sensorGroupPens => 'Kandang';
+
+  @override
+  String get sensorGroupWarehouses => 'Gudang';
+
+  @override
+  String get sensorGroupPumps => 'Pompa';
+
+  @override
+  String get sensorGroupFields => 'Lahan';
+
+  @override
+  String get sensorGroupWaterLines => 'Jalur air';
+
+  @override
+  String get sensorOpen => 'Terbuka';
+
+  @override
+  String get sensorClosed => 'Tertutup';
+
+  @override
+  String get sensorOn => 'Menyala';
+
+  @override
+  String get sensorOff => 'Mati';
+
+  @override
+  String get sensorUnitEggs => 'telur';
+
+  @override
+  String get sensorCo2 => 'CO₂';
+
+  @override
+  String get sensorDoor => 'Pintu';
+
+  @override
+  String get sensorEggs => 'Telur';
+
+  @override
+  String get sensorFill => 'Isi';
+
+  @override
+  String get sensorFlow => 'Debit';
+
+  @override
+  String get sensorFuelLevel => 'Level bahan bakar';
+
+  @override
+  String get sensorRainGauge => 'Hujan (penakar)';
+
+  @override
+  String get sensorLastWeight => 'Berat terakhir';
+
+  @override
+  String get sensorLeafWetness => 'Kebasahan daun';
+
+  @override
+  String get sensorWaterLevel => 'Level air';
+
+  @override
+  String get sensorMotorTemp => 'Suhu motor';
+
+  @override
+  String get sensorAmmonia => 'Amonia';
+
+  @override
+  String get sensorPower => 'Daya';
+
+  @override
+  String get sensorPressure => 'Tekanan';
+
+  @override
+  String get sensorRain => 'Curah hujan';
+
+  @override
+  String get sensorHumidity => 'Kelembapan';
+
+  @override
+  String get sensorPumpRunning => 'Pompa';
+
+  @override
+  String get sensorSoilEc => 'Salinitas tanah (EC)';
+
+  @override
+  String get sensorSoilMoisture => 'Kelembapan tanah';
+
+  @override
+  String get sensorSunlight => 'Sinar matahari';
+
+  @override
+  String get sensorTemperature => 'Suhu';
+
+  @override
+  String get sensorVibration => 'Getaran';
+
+  @override
+  String get sensorWaterUsed => 'Air terpakai';
+
+  @override
+  String get sensorWaterEc => 'Salinitas air (EC)';
+
+  @override
+  String get sensorWaterPh => 'pH air';
+
+  @override
+  String get sensorWaterTemp => 'Suhu air';
+
+  @override
+  String get sensorWindDirection => 'Arah angin';
+
+  @override
+  String get sensorWindSpeed => 'Kecepatan angin';
+
+  @override
+  String sensorsOfflineSaved(String time) {
+    return 'Offline. Disimpan $time';
+  }
+
+  @override
+  String sensorToday(String value) {
+    return '$value hari ini';
+  }
+
+  @override
+  String sensorMinutesAgo(int n) {
+    return '$n mnt lalu';
+  }
+
+  @override
+  String sensorHoursAgo(int n) {
+    return '$n jam lalu';
+  }
+
+  @override
+  String sensorDaysAgo(int n) {
+    return '$n hr lalu';
+  }
 }

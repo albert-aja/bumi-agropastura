@@ -132,6 +132,12 @@ class HomeScreen extends ConsumerWidget {
           onTap: () => context.push('/report?kind=report'),
         ),
       (
+        icon: Icons.sensors,
+        label: l10n.actionSensors,
+        tone: Tone.info,
+        onTap: () => context.push('/sensors'),
+      ),
+      (
         icon: Icons.qr_code_scanner,
         label: l10n.actionScan,
         tone: Tone.brand,

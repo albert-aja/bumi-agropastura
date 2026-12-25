@@ -2359,6 +2359,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kb} KB'**
   String fileSizeKb(int kb);
+
+  /// No description provided for @sensorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensors'**
+  String get sensorsTitle;
+
+  /// No description provided for @actionSensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensors'**
+  String get actionSensors;
+
+  /// No description provided for @sensorsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sensors or places yet'**
+  String get sensorsEmpty;
+
+  /// No description provided for @sensorsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load sensors.'**
+  String get sensorsLoadFailed;
+
+  /// No description provided for @sensorRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get sensorRetry;
+
+  /// No description provided for @sensorsNothingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline. Nothing saved yet: open this once with a connection.'**
+  String get sensorsNothingSaved;
+
+  /// No description provided for @sensorNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No sensor'**
+  String get sensorNone;
+
+  /// No description provided for @sensorNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent data'**
+  String get sensorNoData;
+
+  /// No description provided for @sensorLevelOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get sensorLevelOk;
+
+  /// No description provided for @sensorLevelWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get sensorLevelWarning;
+
+  /// No description provided for @sensorLevelCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get sensorLevelCritical;
+
+  /// No description provided for @sensorGroupTanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tanks'**
+  String get sensorGroupTanks;
+
+  /// No description provided for @sensorGroupColdRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold rooms'**
+  String get sensorGroupColdRooms;
+
+  /// No description provided for @sensorGroupPens.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal pens'**
+  String get sensorGroupPens;
+
+  /// No description provided for @sensorGroupWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouses'**
+  String get sensorGroupWarehouses;
+
+  /// No description provided for @sensorGroupPumps.
+  ///
+  /// In en, this message translates to:
+  /// **'Pumps'**
+  String get sensorGroupPumps;
+
+  /// No description provided for @sensorGroupFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields'**
+  String get sensorGroupFields;
+
+  /// No description provided for @sensorGroupWaterLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Water lines'**
+  String get sensorGroupWaterLines;
+
+  /// No description provided for @sensorOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get sensorOpen;
+
+  /// No description provided for @sensorClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get sensorClosed;
+
+  /// No description provided for @sensorOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get sensorOn;
+
+  /// No description provided for @sensorOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get sensorOff;
+
+  /// No description provided for @sensorUnitEggs.
+  ///
+  /// In en, this message translates to:
+  /// **'eggs'**
+  String get sensorUnitEggs;
+
+  /// No description provided for @sensorCo2.
+  ///
+  /// In en, this message translates to:
+  /// **'CO₂'**
+  String get sensorCo2;
+
+  /// No description provided for @sensorDoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Door'**
+  String get sensorDoor;
+
+  /// No description provided for @sensorEggs.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs'**
+  String get sensorEggs;
+
+  /// No description provided for @sensorFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill level'**
+  String get sensorFill;
+
+  /// No description provided for @sensorFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Flow'**
+  String get sensorFlow;
+
+  /// No description provided for @sensorFuelLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel level'**
+  String get sensorFuelLevel;
+
+  /// No description provided for @sensorRainGauge.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain (gauge)'**
+  String get sensorRainGauge;
+
+  /// No description provided for @sensorLastWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Last weight'**
+  String get sensorLastWeight;
+
+  /// No description provided for @sensorLeafWetness.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf wetness'**
+  String get sensorLeafWetness;
+
+  /// No description provided for @sensorWaterLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Water level'**
+  String get sensorWaterLevel;
+
+  /// No description provided for @sensorMotorTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'Motor temperature'**
+  String get sensorMotorTemp;
+
+  /// No description provided for @sensorAmmonia.
+  ///
+  /// In en, this message translates to:
+  /// **'Ammonia'**
+  String get sensorAmmonia;
+
+  /// No description provided for @sensorPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get sensorPower;
+
+  /// No description provided for @sensorPressure.
+  ///
+  /// In en, this message translates to:
+  /// **'Pressure'**
+  String get sensorPressure;
+
+  /// No description provided for @sensorRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get sensorRain;
+
+  /// No description provided for @sensorHumidity.
+  ///
+  /// In en, this message translates to:
+  /// **'Humidity'**
+  String get sensorHumidity;
+
+  /// No description provided for @sensorPumpRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump'**
+  String get sensorPumpRunning;
+
+  /// No description provided for @sensorSoilEc.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil salinity (EC)'**
+  String get sensorSoilEc;
+
+  /// No description provided for @sensorSoilMoisture.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil moisture'**
+  String get sensorSoilMoisture;
+
+  /// No description provided for @sensorSunlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunlight'**
+  String get sensorSunlight;
+
+  /// No description provided for @sensorTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get sensorTemperature;
+
+  /// No description provided for @sensorVibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration'**
+  String get sensorVibration;
+
+  /// No description provided for @sensorWaterUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Water used'**
+  String get sensorWaterUsed;
+
+  /// No description provided for @sensorWaterEc.
+  ///
+  /// In en, this message translates to:
+  /// **'Water salinity (EC)'**
+  String get sensorWaterEc;
+
+  /// No description provided for @sensorWaterPh.
+  ///
+  /// In en, this message translates to:
+  /// **'Water pH'**
+  String get sensorWaterPh;
+
+  /// No description provided for @sensorWaterTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'Water temperature'**
+  String get sensorWaterTemp;
+
+  /// No description provided for @sensorWindDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Wind direction'**
+  String get sensorWindDirection;
+
+  /// No description provided for @sensorWindSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wind speed'**
+  String get sensorWindSpeed;
+
+  /// No description provided for @sensorsOfflineSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline. Saved {time}'**
+  String sensorsOfflineSaved(String time);
+
+  /// No description provided for @sensorToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} today'**
+  String sensorToday(String value);
+
+  /// No description provided for @sensorMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min ago'**
+  String sensorMinutesAgo(int n);
+
+  /// No description provided for @sensorHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h ago'**
+  String sensorHoursAgo(int n);
+
+  /// No description provided for @sensorDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} d ago'**
+  String sensorDaysAgo(int n);
 }
 
 class _AppLocalizationsDelegate

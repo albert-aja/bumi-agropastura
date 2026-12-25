@@ -1210,4 +1210,183 @@ class AppLocalizationsEn extends AppLocalizations {
   String fileSizeKb(int kb) {
     return '$kb KB';
   }
+
+  @override
+  String get sensorsTitle => 'Sensors';
+
+  @override
+  String get actionSensors => 'Sensors';
+
+  @override
+  String get sensorsEmpty => 'No sensors or places yet';
+
+  @override
+  String get sensorsLoadFailed => 'Could not load sensors.';
+
+  @override
+  String get sensorRetry => 'Try again';
+
+  @override
+  String get sensorsNothingSaved =>
+      'Offline. Nothing saved yet: open this once with a connection.';
+
+  @override
+  String get sensorNone => 'No sensor';
+
+  @override
+  String get sensorNoData => 'No recent data';
+
+  @override
+  String get sensorLevelOk => 'OK';
+
+  @override
+  String get sensorLevelWarning => 'Warning';
+
+  @override
+  String get sensorLevelCritical => 'Critical';
+
+  @override
+  String get sensorGroupTanks => 'Tanks';
+
+  @override
+  String get sensorGroupColdRooms => 'Cold rooms';
+
+  @override
+  String get sensorGroupPens => 'Animal pens';
+
+  @override
+  String get sensorGroupWarehouses => 'Warehouses';
+
+  @override
+  String get sensorGroupPumps => 'Pumps';
+
+  @override
+  String get sensorGroupFields => 'Fields';
+
+  @override
+  String get sensorGroupWaterLines => 'Water lines';
+
+  @override
+  String get sensorOpen => 'Open';
+
+  @override
+  String get sensorClosed => 'Closed';
+
+  @override
+  String get sensorOn => 'On';
+
+  @override
+  String get sensorOff => 'Off';
+
+  @override
+  String get sensorUnitEggs => 'eggs';
+
+  @override
+  String get sensorCo2 => 'CO₂';
+
+  @override
+  String get sensorDoor => 'Door';
+
+  @override
+  String get sensorEggs => 'Eggs';
+
+  @override
+  String get sensorFill => 'Fill level';
+
+  @override
+  String get sensorFlow => 'Flow';
+
+  @override
+  String get sensorFuelLevel => 'Fuel level';
+
+  @override
+  String get sensorRainGauge => 'Rain (gauge)';
+
+  @override
+  String get sensorLastWeight => 'Last weight';
+
+  @override
+  String get sensorLeafWetness => 'Leaf wetness';
+
+  @override
+  String get sensorWaterLevel => 'Water level';
+
+  @override
+  String get sensorMotorTemp => 'Motor temperature';
+
+  @override
+  String get sensorAmmonia => 'Ammonia';
+
+  @override
+  String get sensorPower => 'Power';
+
+  @override
+  String get sensorPressure => 'Pressure';
+
+  @override
+  String get sensorRain => 'Rain';
+
+  @override
+  String get sensorHumidity => 'Humidity';
+
+  @override
+  String get sensorPumpRunning => 'Pump';
+
+  @override
+  String get sensorSoilEc => 'Soil salinity (EC)';
+
+  @override
+  String get sensorSoilMoisture => 'Soil moisture';
+
+  @override
+  String get sensorSunlight => 'Sunlight';
+
+  @override
+  String get sensorTemperature => 'Temperature';
+
+  @override
+  String get sensorVibration => 'Vibration';
+
+  @override
+  String get sensorWaterUsed => 'Water used';
+
+  @override
+  String get sensorWaterEc => 'Water salinity (EC)';
+
+  @override
+  String get sensorWaterPh => 'Water pH';
+
+  @override
+  String get sensorWaterTemp => 'Water temperature';
+
+  @override
+  String get sensorWindDirection => 'Wind direction';
+
+  @override
+  String get sensorWindSpeed => 'Wind speed';
+
+  @override
+  String sensorsOfflineSaved(String time) {
+    return 'Offline. Saved $time';
+  }
+
+  @override
+  String sensorToday(String value) {
+    return '$value today';
+  }
+
+  @override
+  String sensorMinutesAgo(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String sensorHoursAgo(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String sensorDaysAgo(int n) {
+    return '$n d ago';
+  }
 }

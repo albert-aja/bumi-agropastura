@@ -16,6 +16,7 @@ import 'features/ops/ops_forms.dart';
 import 'features/ops/ops_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/scan/scan_screen.dart';
+import 'features/sensors/sensors_screen.dart';
 import 'features/shell/mobile_shell.dart';
 import 'features/stock/stock_screen.dart';
 import 'features/tasks/tasks_screen.dart';
@@ -80,6 +81,7 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
       GoRoute(path: '/stock/use', builder: (_, _) => const StockUseScreen()),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
+      GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
       ShellRoute(
         builder: (_, _, child) => MobileShell(child: child),
