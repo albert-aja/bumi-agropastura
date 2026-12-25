@@ -612,5 +612,10 @@
   "themeLabel": "Theme",
   "themeSystem": "Auto",
   "themeLight": "Light",
-  "themeDark": "Dark"
+  "themeDark": "Dark",
+  "pinNotSet": "No shift PIN yet. Sign in with email, then set one in Profile.",
+  "pinLockedOut": "Too many wrong tries. The PIN was removed. Sign in with email.",
+  "pinUseEmail": "Sign in with email instead",
+  "pinSet": "Set PIN",
+  "pinChange": "Change PIN"
 }

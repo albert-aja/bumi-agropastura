@@ -424,7 +424,7 @@
     - Frontend `npm test`: **35/35 pass**; `tsc -b && vite build`: **exit 0**.
 
 ### 2.18 H1 Foundation Hooks & Mobile Phase 1 Scaffold (`009_h1_foundation_hooks.sql`, `mobile/`)
-> **Update:** the four-tab phone navigation was replaced (§2.44, §2.47). Offline PIN unlock does **not** work yet, because no screen creates the PIN (§3.3).
+> **Update:** the four-tab phone navigation was replaced (§2.44, §2.47). Offline PIN unlock is described in §2.50.
 
 - **Scheduler Thread Pool (`application.yml`):** Increased `spring.task.scheduling.pool.size` from `3` to `6` to accommodate all 5 `@Scheduled` workers (`JobWorker`, `NightlyScheduler`, `AggregationService`, `TerrainWorker`, `SatelliteWorker`) plus headroom.
 - **Database Migration & Dev Seed (`009_h1_foundation_hooks.sql`, `007_h1_foundation_seed.sql`):**
@@ -892,7 +892,7 @@ The app works without signal. Records are saved on the phone, shown at once, and
 
 | Screen | What it does | Without signal |
 |---|---|---|
-| Sign in | email and password, then downloads farms and permissions | **not possible** (§3.3) |
+| Sign in | email and password, then downloads farms and permissions. With a shift PIN, the app opens on the PIN screen instead | yes, with the shift PIN (§2.50) |
 | Home (My Work) | counters, my work orders, quick buttons (reading, irrigation, issue, sensors, scan, all tools), zone cards | shows saved data |
 | Tasks and work order | filters; start, tick checklist, complete, add photos | yes, queued |
 | Report and inspection | form built from a server template, optional GPS point and photos | yes, queued |
@@ -969,6 +969,15 @@ The app works without signal. Records are saved on the phone, shown at once, and
 - **Not checked:** signed-in web pages with real data, and the phone app on a device or emulator.
 - **Limits:** map tiles (satellite, street) and map shapes are not darkened, and map colours already drawn do not change until the map is opened again.
 
+### 2.50 Offline Sign-In with a Shift PIN (phone)
+A crew member can close the app in a place with no signal and open it again.
+- **Set up:** Profile, under offline storage: **Set PIN** (4 to 6 digits, typed twice). The same place changes it.
+- **Use:** when a PIN exists and the last online sign-in is at most 12 hours old (build setting, 1 to 24), the app opens on the PIN screen. It shows saved farms, zones and work, and queues new records. **Sign in with email instead** is on the same screen.
+- **Safety:** the PIN is stored salted and hashed in the phone's secure storage. Five wrong tries in a row remove it. Another user signing in removes it. Signing out removes it. Unlocking never skips server sign-in: queued records are sent only with a valid login token of the same user.
+- **Limits:** after the 12 hours the phone needs signal and an email sign-in. A 4-digit PIN protects against a casual finder, not against someone who can read the phone's storage.
+- **Checked:** tests for the PIN rules, the start-up screen and the setup dialog; phone analyzer and all tests. **Not checked** on a real device in airplane mode.
+
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -994,10 +1003,9 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 ### 3.3 Known bugs and risks (fix before real use)
 **Urgent**
 1. **Placeholder agronomy goes live on 1 January 2027.** `032` to `034` hold made-up crop, soil and threshold values.
-2. **The phone cannot be opened without signal after it was closed.** The offline PIN screen exists, but nothing ever creates a PIN (`setPin` is called only by a test), and the app always starts at sign-in.
-3. **Permission scopes are not checked everywhere.** Water, IoT, map, field-operation, sensor and place APIs check role only, so a user limited to livestock can still post irrigation data.
-4. **Unsent phone records have no owner.** If another person signs in on the same phone, the first person's queue is sent under the second person's account.
-5. **A partly filled daily reading replaces the whole day**, including imported or earlier values, because blanks are sent as missing.
+2. **Permission scopes are not checked everywhere.** Water, IoT, map, field-operation, sensor and place APIs check role only, so a user limited to livestock can still post irrigation data.
+3. **Unsent phone records have no owner.** If another person signs in on the same phone, the first person's queue is sent under the second person's account.
+4. **A partly filled daily reading replaces the whole day**, including imported or earlier values, because blanks are sent as missing.
 
 **Phone**
 - Zones and alerts download only at online sign-in and only for the first farm, so Home can show "Healthy" from old data.
@@ -1043,7 +1051,7 @@ Ordered from most to least pressing. Finished items are removed from here and de
 
 ### P0: fix before real use
 Bugs and safety gaps from §3.3. Do these first.
-- [ ] **Offline sign-in that works:** add PIN create and change in Profile (with optional fingerprint or face unlock), and start the app on the PIN screen when a saved session exists and there is no signal.
+- [ ] **Biometric unlock:** open the offline session with fingerprint or face instead of typing the PIN.
 - [ ] **Phone queue ownership:** store the user id on every queued record, never send another user's records, and offer to export the queue before a sign-out that would delete it.
 - [ ] **Check permission scopes on every API**, not only crop, livestock, equipment, fertilizer and inventory. Add one test per controller.
 - [ ] **Safe daily reading:** only send the fields the person filled, or show today's current values first and confirm before replacing them.

@@ -527,5 +527,10 @@
   "themeLabel": "Tema",
   "themeSystem": "Otomatis",
   "themeLight": "Terang",
-  "themeDark": "Gelap"
+  "themeDark": "Gelap",
+  "pinNotSet": "Belum ada PIN shift. Masuk dengan email, lalu buat di Profil.",
+  "pinLockedOut": "Terlalu banyak salah. PIN dihapus. Masuk dengan email.",
+  "pinUseEmail": "Masuk dengan email saja",
+  "pinSet": "Buat PIN",
+  "pinChange": "Ganti PIN"
 }

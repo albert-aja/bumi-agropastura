@@ -1422,4 +1422,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeDark => 'Dark';
+
+  @override
+  String get pinNotSet =>
+      'No shift PIN yet. Sign in with email, then set one in Profile.';
+
+  @override
+  String get pinLockedOut =>
+      'Too many wrong tries. The PIN was removed. Sign in with email.';
+
+  @override
+  String get pinUseEmail => 'Sign in with email instead';
+
+  @override
+  String get pinSet => 'Set PIN';
+
+  @override
+  String get pinChange => 'Change PIN';
 }

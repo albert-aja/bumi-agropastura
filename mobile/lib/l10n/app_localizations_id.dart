@@ -1430,4 +1430,21 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get themeDark => 'Gelap';
+
+  @override
+  String get pinNotSet =>
+      'Belum ada PIN shift. Masuk dengan email, lalu buat di Profil.';
+
+  @override
+  String get pinLockedOut =>
+      'Terlalu banyak salah. PIN dihapus. Masuk dengan email.';
+
+  @override
+  String get pinUseEmail => 'Masuk dengan email saja';
+
+  @override
+  String get pinSet => 'Buat PIN';
+
+  @override
+  String get pinChange => 'Ganti PIN';
 }

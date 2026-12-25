@@ -2761,6 +2761,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeDark;
+
+  /// No description provided for @pinNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift PIN yet. Sign in with email, then set one in Profile.'**
+  String get pinNotSet;
+
+  /// No description provided for @pinLockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong tries. The PIN was removed. Sign in with email.'**
+  String get pinLockedOut;
+
+  /// No description provided for @pinUseEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email instead'**
+  String get pinUseEmail;
+
+  /// No description provided for @pinSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set PIN'**
+  String get pinSet;
+
+  /// No description provided for @pinChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get pinChange;
 }
 
 class _AppLocalizationsDelegate
