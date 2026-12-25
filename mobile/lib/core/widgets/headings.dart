@@ -16,7 +16,8 @@ class PageTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: Theme.of(context).textTheme.headlineSmall),
-        if (subtitle != null) Text(subtitle!, style: const TextStyle(color: AppColors.muted)),
+        if (subtitle != null)
+          Text(subtitle!, style: TextStyle(color: context.colors.muted)),
       ],
     ),
   );
@@ -34,8 +35,11 @@ class SectionHeader extends StatelessWidget {
     padding: const EdgeInsets.only(top: 8, bottom: 8),
     child: Row(
       children: [
-        Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-        if (actionLabel != null && onAction != null) TextButton(onPressed: onAction, child: Text(actionLabel!)),
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
+        if (actionLabel != null && onAction != null)
+          TextButton(onPressed: onAction, child: Text(actionLabel!)),
       ],
     ),
   );

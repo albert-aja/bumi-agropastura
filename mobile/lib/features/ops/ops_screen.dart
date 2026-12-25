@@ -91,7 +91,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               l10n.opsInvalid,
-              style: const TextStyle(color: AppColors.critical, fontSize: 13),
+              style: TextStyle(color: context.colors.critical, fontSize: 13),
             ),
           ),
       ],
@@ -105,22 +105,22 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           if (widget.action == OpsAction.reading)
             BumiCard(
               tone: Tone.info,
-              accentColor: AppColors.water,
+              accentColor: context.colors.water,
               child: Text(l10n.opsReadingReplaces),
             ),
           if (widget.action == OpsAction.irrigation)
             BumiCard(
               tone: Tone.info,
-              accentColor: AppColors.water,
+              accentColor: context.colors.water,
               child: Row(
                 children: [
-                  const Icon(Icons.opacity_outlined, color: AppColors.infoDark),
+                  Icon(Icons.opacity_outlined, color: context.colors.infoDark),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       l10n.irrigationActualBanner,
-                      style: const TextStyle(
-                        color: AppColors.infoDark,
+                      style: TextStyle(
+                        color: context.colors.infoDark,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -131,16 +131,16 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           if (widget.action == OpsAction.irrigationPlan)
             BumiCard(
               tone: Tone.brand,
-              accentColor: AppColors.sage,
+              accentColor: context.colors.sage,
               child: Row(
                 children: [
-                  const Icon(Icons.schedule_outlined, color: AppColors.brand),
+                  Icon(Icons.schedule_outlined, color: context.colors.brand),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       l10n.irrigationPlanBanner,
-                      style: const TextStyle(
-                        color: AppColors.brand,
+                      style: TextStyle(
+                        color: context.colors.brand,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

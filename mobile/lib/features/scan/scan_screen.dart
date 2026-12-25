@@ -128,7 +128,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: AppColors.muted),
+                    Icon(Icons.chevron_right, color: context.colors.muted),
                   ],
                 ),
               ),
@@ -152,7 +152,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             onDetect: (capture) =>
                 _found(capture.barcodes.firstOrNull?.rawValue),
             errorBuilder: (_, _) => ColoredBox(
-              color: AppColors.page,
+              color: context.colors.page,
               child: EmptyState(
                 icon: Icons.no_photography_outlined,
                 message: l10n.scanNoCamera,
@@ -165,7 +165,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 width: 228,
                 height: 228,
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.card, width: 3),
+                  border: Border.all(color: context.colors.onDark, width: 3),
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
@@ -184,14 +184,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.brand.withValues(alpha: 0.9),
+                    color: context.colors.brand.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   child: Text(
                     l10n.scanHint,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.card,
+                    style: TextStyle(
+                      color: context.colors.onDark,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),

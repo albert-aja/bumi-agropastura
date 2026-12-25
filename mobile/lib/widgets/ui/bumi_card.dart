@@ -28,10 +28,10 @@ class BumiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tinted = tone != Tone.neutral;
-    final bg = tinted ? tone.tint : AppColors.card;
+    final bg = tinted ? tone.tint(context) : context.colors.card;
     final borderColor = tinted
-        ? tone.color.withValues(alpha: 0.25)
-        : AppColors.border;
+        ? tone.color(context).withValues(alpha: 0.25)
+        : context.colors.border;
     final body = Padding(
       padding: padding ?? const EdgeInsets.all(16),
       child: child,

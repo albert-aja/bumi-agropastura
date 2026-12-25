@@ -12,11 +12,12 @@ import 'sensor_text.dart';
 import 'sensors_repository.dart';
 
 /// The charted number of each period: the mean, a total, or the minutes a flag was on. Null for a gap.
-num? _value(Map<String, Object?> history, Map point) => switch (history['kind']) {
-  'total' => point['total'] as num?,
-  'flag' => point['minutesOn'] as num?,
-  _ => point['mean'] as num?,
-};
+num? _value(Map<String, Object?> history, Map point) =>
+    switch (history['kind']) {
+      'total' => point['total'] as num?,
+      'flag' => point['minutesOn'] as num?,
+      _ => point['mean'] as num?,
+    };
 
 /// A gap becomes a null spot, so the line breaks there instead of dropping to zero.
 List<FlSpot> chartSpots(Map<String, Object?> history) {
@@ -32,7 +33,11 @@ List<FlSpot> chartSpots(Map<String, Object?> history) {
 
 /// One chart per channel of a place, over 24 hours, 7 days or 30 days.
 class SensorDetailScreen extends StatefulWidget {
-  const SensorDetailScreen({super.key, required this.farmId, required this.place});
+  const SensorDetailScreen({
+    super.key,
+    required this.farmId,
+    required this.place,
+  });
 
   final String farmId;
   final Map<String, Object?> place;
@@ -97,13 +102,15 @@ class _ChannelChart extends ConsumerStatefulWidget {
 class _ChannelChartState extends ConsumerState<_ChannelChart> {
   late Future<Map<String, Object?>> _history = _load();
 
-  Future<Map<String, Object?>> _load() => ref.read(sensorsSourceProvider).history(
-    widget.farmId,
-    widget.place['targetType']! as String,
-    widget.place['targetId']! as String,
-    widget.channel,
-    widget.range,
-  );
+  Future<Map<String, Object?>> _load() => ref
+      .read(sensorsSourceProvider)
+      .history(
+        widget.farmId,
+        widget.place['targetType']! as String,
+        widget.place['targetId']! as String,
+        widget.channel,
+        widget.range,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -123,13 +130,19 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                [channelLabel(l10n, widget.channel), if (unit.isNotEmpty) '($unit)'].join(' '),
+                [
+                  channelLabel(l10n, widget.channel),
+                  if (unit.isNotEmpty) '($unit)',
+                ].join(' '),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
               if (snapshot.hasError) ...[
                 Text(l10n.sensorChartOffline),
-                TextButton(onPressed: () => setState(() => _history = _load()), child: Text(l10n.sensorRetry)),
+                TextButton(
+                  onPressed: () => setState(() => _history = _load()),
+                  child: Text(l10n.sensorRetry),
+                ),
               ] else if (history == null)
                 const Center(child: CircularProgressIndicator())
               else
@@ -141,7 +154,11 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
     );
   }
 
-  Widget _chart(BuildContext context, AppLocalizations l10n, Map<String, Object?> history) {
+  Widget _chart(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, Object?> history,
+  ) {
     final spots = chartSpots(history);
     if (spots.every((s) => s == FlSpot.nullSpot)) {
       return EmptyState(icon: Icons.show_chart, message: l10n.sensorNoRange);
@@ -153,14 +170,18 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
       final start = DateTime.parse((points[i] as Map)['start']! as String);
       // a day starts at the farm's midnight; its middle falls on that date in the phone's zone too
       return daily
-          ? DateFormat.MMMd(locale).format(start.add(const Duration(hours: 12)).toLocal())
+          ? DateFormat.MMMd(
+              locale,
+            ).format(start.add(const Duration(hours: 12)).toLocal())
           : DateFormat.MMMd(locale).add_Hm().format(start.toLocal());
     }
 
     final titles = FlTitlesData(
       topTitles: const AxisTitles(),
       rightTitles: const AxisTitles(),
-      leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
+      leftTitles: const AxisTitles(
+        sideTitles: SideTitles(showTitles: true, reservedSize: 40),
+      ),
       bottomTitles: const AxisTitles(),
     );
     final last = points.length - 1;
@@ -178,14 +199,16 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
                     lineBarsData: [
                       LineChartBarData(
                         spots: spots,
-                        color: AppColors.water,
+                        color: context.colors.water,
                         barWidth: 2,
                         // a lone point between two gaps has no line to show it
                         dotData: FlDotData(
                           checkToShowDot: (spot, bar) {
                             final i = spot.x.toInt();
-                            return (i == 0 || bar.spots[i - 1] == FlSpot.nullSpot) &&
-                                (i == last || bar.spots[i + 1] == FlSpot.nullSpot);
+                            return (i == 0 ||
+                                    bar.spots[i - 1] == FlSpot.nullSpot) &&
+                                (i == last ||
+                                    bar.spots[i + 1] == FlSpot.nullSpot);
                           },
                         ),
                       ),
@@ -202,7 +225,11 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
                           x: i,
                           barRods: [
                             if (spots[i] != FlSpot.nullSpot)
-                              BarChartRodData(toY: spots[i].y, color: AppColors.water, width: last > 40 ? 1 : 6),
+                              BarChartRodData(
+                                toY: spots[i].y,
+                                color: context.colors.water,
+                                width: last > 40 ? 1 : 6,
+                              ),
                           ],
                         ),
                     ],
@@ -213,8 +240,18 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Flexible(child: Text(label(0), style: Theme.of(context).textTheme.bodySmall)),
-            Flexible(child: Text(label(last), style: Theme.of(context).textTheme.bodySmall)),
+            Flexible(
+              child: Text(
+                label(0),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            Flexible(
+              child: Text(
+                label(last),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           ],
         ),
       ],

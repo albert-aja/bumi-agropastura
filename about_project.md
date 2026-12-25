@@ -871,7 +871,7 @@ The **Sensors** page shows what each place measures now and how it has been, so 
 - **Checked live** with the simulator: 17 places with fresh values, hourly chart points present. A day with too few readings stays a gap. Not checked: a real phone, and the web page in a browser.
 
 ### 2.46 Web App Guide, Screen by Screen
-The sidebar has nine pages. The top bar holds the farm picker, connection status and the `EN | ID` switch. The open page is kept in the address, so back and refresh work.
+The sidebar has nine pages. The top bar holds the farm picker, connection status, the theme picker (§2.49) and the `EN | ID` switch. The open page is kept in the address, so back and refresh work.
 
 | Page | Who | What you see | What you can do |
 |---|---|---|---|
@@ -903,7 +903,7 @@ The app works without signal. Records are saved on the phone, shown at once, and
 | Equipment | search and log hours, fuel, maintenance, breakdown, repair | queued |
 | Scan | read a QR label and jump to the item | yes for saved items |
 | Sensors | latest values and charts (§2.45) | last saved list |
-| Profile | sync queue, conflicts, photos, Sync now, farm and language switch, sign out | yes |
+| Profile | sync queue, conflicts, photos, Sync now, farm, language and theme switch (§2.49), sign out | yes |
 
 ### 2.48 Background Jobs, API and Data Reference
 **Scheduled jobs.** `bumi.jobs.enabled=false` turns the calculation and alert jobs off.
@@ -958,6 +958,15 @@ The app works without signal. Records are saved on the phone, shown at once, and
 | `032_water_balance_v2.sql` | `irrigation_line_attribute_versions`, `crop_water_param_versions`, `soil_water_param_versions` |
 | `033_flora_salinity.sql` | `soil_tests` |
 | `035_hydraulics_capacity.sql` | `power_supplies`, `power_supply_versions`, `pump_power_versions` |
+
+### 2.49 Dark Mode for Night Rounds (web and phone)
+- **Choice:** `Auto` (follows the computer or phone, the default), `Light` or `Dark`. Web: a picker on the sign-in page and in the top bar. Phone: Profile, under preferences. The choice is remembered on the device (web `localStorage` key `bumi.theme`, phone secure storage key `theme_mode`). The phone sign-in screen has no picker; it uses the saved choice or follows the phone.
+- **Web:** `theme/colors.ts` holds two sets with the same keys, `ui` and `uiDark`; `theme/mode.ts` picks one, writes the CSS variables and follows system changes. Charts read the variables, so they change at once. Printing is always light, so QR labels stay scannable. The logo sits on a light plate.
+- **Phone:** `AppColors` is a Flutter theme extension with `light` and `dark` values, read as `context.colors`. `onBrand` is text on a brand-colour fill; `onDark` is white text on the side colour, photos and the camera.
+- **Also fixed:** the small icons on the web sign-in panel were drawn huge, over the headline.
+- **Checked:** contrast tests (4.5:1 or better) for the main dark text and background pairs on both apps; web tests and build; phone analyzer and tests. The web sign-in page and a sample layout were looked at in a browser.
+- **Not checked:** signed-in web pages with real data, and the phone app on a device or emulator.
+- **Limits:** map tiles (satellite, street) and map shapes are not darkened, and map colours already drawn do not change until the map is opened again.
 
 ---
 
@@ -1080,7 +1089,7 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export.
 - [ ] **Search, filter & pagination:** Add filters (farm, status, severity, date range) and pagination across zones, snapshot history, alerts, and devices.
-- [ ] **Responsive mobile-first layout & theme polish:** Optimize layout for phone/tablet field use, improve visual hierarchy on `Today`/queue cards, and consider optional dark mode.
+- [ ] **Responsive mobile-first layout & theme polish:** Optimize layout for phone/tablet field use, improve visual hierarchy on `Today`/queue cards.
 - [ ] **Per-day staleness indicator:** Surface stale-period markers directly in snapshot history when `RECALC_WINDOW_EXCEEDED` is active (instead of alert `details.staleFrom` alone).
 
 ### Phone app
@@ -1112,7 +1121,6 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Wording for every alert code** on web and phone in both languages, and server messages sent as codes plus values so the apps translate them.
 - [ ] **Accessibility pass:** keyboard focus in dialogs, confirm before releasing holds or discarding, larger-text and contrast checks.
 - [ ] **Local number and date formats** in Indonesian.
-- [ ] **Dark mode** for night rounds.
 - [ ] **Real farm photo on sign-in:** replace the drawn scenery with a photo we have rights to.
 - [ ] **Check Esri imagery terms** before production use of the satellite basemap, or switch to a licensed source.
 - [ ] **Finish Indonesian words** for rarer backend codes and for messages the server writes in English (alert text, trace notes).

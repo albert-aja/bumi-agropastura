@@ -45,13 +45,13 @@ class BumiQuickActionButton extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.criticalTint,
+                      color: context.colors.criticalTint,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Text(
                       badgeCount > 99 ? '99+' : '$badgeCount',
-                      style: const TextStyle(
-                        color: AppColors.criticalDark,
+                      style: TextStyle(
+                        color: context.colors.criticalDark,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -62,11 +62,11 @@ class BumiQuickActionButton extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13.5,
                 height: 1.25,
-                color: AppColors.text,
+                color: context.colors.text,
               ),
             ),
           ],
