@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/headings.dart';
+import '../../core/widgets/photo_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
 import 'fire_card.dart';
@@ -40,6 +41,7 @@ class FireScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const PhotoStrip(Photos.landFire),
           FireCard(summary: state.fire),
           const SizedBox(height: 8),
           Text(l10n.fireDisclaimer, style: Theme.of(context).textTheme.bodySmall),

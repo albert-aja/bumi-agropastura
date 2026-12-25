@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/list_row_card.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/status_chip.dart';
+import '../../core/widgets/photo_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
@@ -249,6 +250,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
           padding: const EdgeInsets.all(AppSpace.screen),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
+            const PhotoStrip(Photos.tractor),
             TextField(
               decoration: InputDecoration(
                 labelText: l10n.equipmentSearch,
