@@ -711,7 +711,7 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 **Expiry alerts**
 - **What it does:** raises a `FERTILIZER_EXPIRY` alert for a batch that still has stock and whose latest QA log expiry is 30 days away or less (`bumi.fertilizer.expiry-warning-days`). `WARNING` first, `CRITICAL` in the last 7 days and after expiry.
 - **How:** an hourly job (off with `bumi.jobs.enabled=false`) uses the shared alert lifecycle: one live alert per batch, no repeat count inflation within a day, an acknowledged alert reopens when it escalates, and it resolves when the stock is gone or the date moves out.
-- **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`. The mobile app's `AlertItem.zoneId` is optional, so it lists them like any other alert.
+- **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`. The mobile app's `AlertItem.zoneId` is optional, so it lists them like any other alert. On the web, the `farmId` the client adds for the cross-farm action queue lives in `QueueAlert`, so `Alert` stays equal to the backend DTO (`ContractTest`).
 - **Tests:** dispatch and expiry cases in `FertilizerApiTest`.
 - **Not done:** web screens for dispatch. The web action queue lists these under the farm's name; there is no screen to open from them. Alert text is English only, like other alerts.
 
@@ -782,6 +782,37 @@ A retry that sends the same key cannot move stock twice, and stock can only be b
 - **Mobile:** sends one fixed key per queued usage, but still holds a usage with a lost answer for review and never resends it (§2.35). Entering it again by hand makes a new key.
 - **Tests:** `InventoryApiTest` covers replay on all five endpoints, six requests at once, changed content, retry after a refusal, rollback after a ledger write, key length and consumer checks; `InventoryPanel.test.tsx` covers the key rules against a fake server, not the form in a browser.
 
+### 2.44 Mobile Institutional AgTech UI/UX Overhaul (`mobile/lib/theme/`, `mobile/lib/widgets/ui/`, all screens)
+- **Design System & Outdoor-First Theme:**
+  - `mobile/lib/core/theme/app_colors.dart` aligned 1:1 with web palette (`#F7F7F2` canvas, `#FFFFFF` cards with `1px solid #E5E7EB` hairline border and `16px` radius, `#1B3B2B` Deep Forest Green primary / `#142D20` pressed, `#4E6E58` sage / `#EDF3EF` tint, outdoor high-contrast semantic dots/tints `#16A34A`/`#D97706`/`#DC2626`/`#0284C7`). Zero color literals exist anywhere outside `app_colors.dart` (`theme_test.dart`).
+  - `BumiTheme` (`mobile/lib/core/theme/app_theme.dart` + barrel `mobile/lib/theme/bumi_theme.dart`) applies `FontFeature.tabularFigures()` across typography, enforces `48dp×48dp` minimum touch targets (`52dp` buttons & inputs), flat elevation-0 bordered cards, and editorial serif headline reserved strictly for the Login hero (`"Plan the estate. Record the field. Trace every batch."`).
+  - `enum_formatter.dart` (`describeEnum` / `formatEnumLabel`) maps raw backend enums (`TELEMETRY_STALE`, `DATA_INCOMPLETE`, `FLOW_METER`, `OIL_PALM`, sources, qualities, statuses) into localized EN/ID human labels with icons and tones, plus Title Case fallback.
+- **Reusable UI Kit (`mobile/lib/widgets/ui/`):**
+  - `BumiCard` (flat 1px border + optional `3.5px` left status accent bar), `BumiStatusBadge`, `BumiSyncBanner` (`Synced Xm ago` / `Offline · N queued` / `Sync failed · Tap to retry` / `Sign in to sync`), `BumiQuickActionButton`, `BumiNumericField` (explicit Zero-vs-Missing integrity: blank stays `null`/`missing`, typing `0` shows `Recorded` + `"0 is recorded as observed zero"`, inline `Measured`/`Estimated` chips + `Manual` source badge), `BumiBottomSheet` / `showBumiSheet`, `BumiEmptyState`, `BumiSkeleton` / `BumiCardSkeleton`, and `BumiLangToggle` (`EN | ID` segmented pill).
+  - Existing `core/widgets/` (`AppCard`, `StatusChip`, `SyncStatusPill`, `TriStateNumberField`, `ActionTile`, `EmptyState`, `ErrorBanner`, `FloatingNavBar`, `KpiCard`, `IconBadge`) now delegate to or mirror these tokens without breaking API compatibility.
+- **Navigation Shell, Sync Tracking & Auth:**
+  - `MobileShell` updated to 4 workflow-first tabs (`My Work`, `Map`, `Alerts`, `Profile`) inside the dark-forest `FloatingNavBar`, with `Tasks` (`/tasks`) and `Field Ops` (`/field-ops`) cleanly pushed with AppBars & back buttons.
+  - Persistent top farm-context switcher + `SyncStatusPill` (`SessionState.lastSyncedAt` / `syncFailed` updated by `FieldWorkController._syncOnce()` and `SessionController.refreshActiveFarmOnline`). Safe sign-out check extracted as shared `confirmAndSignOut`.
+  - `LoginScreen` features full-bleed paddy hero with dark-green gradient scrim, crisp logo lockup (decorative image excluded from duplicate screen-reader semantics), top-right `EN | ID` pill, editorial serif headline, password visibility toggle, and `#F7F7F2` bottom card. `OfflinePinScreen` refreshed with centered `BumiCard` and tabular masked PIN input.
+- **Screen-by-Screen Overhaul:**
+  - **My Work (`home_screen.dart`):** Hero strip with honest field condition/weather badge (never fake numbers), overlapping 4-KPI card, role/module-gated Quick Capture row (`Log Reading`, `Log Irrigation`, `Report Issue`, `Scan QR`, `All Tools`), left-accent `WorkOrderTile` cards with zone pills, horizontal Assigned Zones carousel with status badges & quick-action bottom sheet, and top 3 `AlertSummaryCard` items.
+  - **Interactive Map (`farm_map_screen.dart`, `farm_geo.dart`):** Full-bleed MapLibre map defaulting to **Satellite** (Esri World Imagery) when online and **Offline** blank style when offline, with Street/Topo/Offline basemap switcher & layer toggles (Zones/Blocks/Assets), alert-colored polygon fills, floating white circular controls (Layers, Fit Bounds, explicit on-tap GPS Recenter), and `DraggableScrollableSheet` featuring search + zone list + Zone Detail card (`Area`, `Open Alerts`, `Type`, `Log Reading`, `Log Irrigation`, `View Tasks`).
+  - **Alerts (`alerts_screen.dart`, `alert_summary_card.dart`):** Filter chips (`All`, `Critical`, `Warning`, `Open`) with counts, `3.5px` colored left border, humanized titles + icons, zone pill (`Farm-wide` when `zoneId == null`), occurrence badge, and `BumiBottomSheet` for Acknowledge/Resolve (`supervisor+`, required non-empty resolution reason preserved). `field_operator` sees read-only details + `Report Issue` CTA.
+  - **Contextual Forms & Secondary Screens:** `OpsScreen` displays visually distinct banners for Actual Execution (`irrigation_events`) vs Advisory Schedule (`irrigation_plans`) and groups context fields in `BumiCard`s above individual `TriStateNumberField` cards. `WorkOrderScreen` adds accent header, Required/Optional checklist labels, local photo thumbnail strip (`errorBuilder`-safe, non-blocking `"Queued upload"` badge), and `Log Consumption` shortcut. `ReportScreen` adds explicit GPS coordinates + privacy hint and removable photo thumbnail strip. `StockScreen`/`StockUseScreen` add append-only consumption notice. `TasksScreen` adds filter chips (`All`/`Open`/`Overdue`/`Done`). `EquipmentScreen`, `ScanScreen`, `FieldOpsLauncherScreen`, and `SyncSheet` upgraded with `BumiCard` / `BumiBottomSheet` / live sync sections.
+  - **Profile & Sync Queue (`profile_screen.dart`):** Dedicated Tab 4 with live `BumiSyncBanner`, last sync timestamp, Conflicts/Pending/Photos queue previews & compare dialog, `Sync Now`, Account/Role/Shift badge & farm switcher, `EN | ID` toggle, Offline Storage counts + PIN readiness check, and safe Logout button.
+- **Localization & Verification:** 100% EN/ID ARB key parity (`flutter gen-l10n`, `l10n_parity_test.dart`), `flutter analyze --no-pub` 0 issues, `flutter test` **92/92 passed** (including new `test/overhaul_ui_test.dart`).
+
+### 2.45 Sensor Screens (IoT simulator part 2)
+The **Sensors** page shows what each place measures now and how it has been, so staff can spot a low tank or a warm cold room without reading a database.
+- **Places:** every tank and cold room (also those with no sensor yet), plus each pen, warehouse, pump, field and water line that has a sensor attached. Follows the farm filter; refreshes every 60 s, and keeps the last values with a notice if a refresh fails.
+- **Cards:** grouped by place type, worst first. Level is shown in words as well as colour. Rain, water volume and eggs show the total for today in the farm's time zone; door and pump show open/closed and on/off. A reading older than the sensor type's limit is greyed with its age and gets no level. With two sensors on one place, the fresh reading with the worst level is shown. A place is never "OK" while a watched value is silent (it shows "No recent data"), and values that could not be refreshed for 3 minutes lose their colour and show their age.
+- **Warning limits** are fixed in `iot/SensorLimits.java` (tank below 30/15 %, cold room above 6/8 °C or door open, pen, warehouse and pump limits as in the design doc). Fields and water lines have no colour. No notifications or stored alerts.
+- **Charts:** 24 h and 7 days by the hour, 30 days by the day, from `telemetry_features`; a missing period is a gap, never zero.
+- **Setup:** managers add and edit tanks and cold rooms on the same page (no deleting; code and tank contents are fixed). The Devices screen can attach a sensor to a field, water line, tank, cold room, pen, warehouse or pump.
+- **API:** `GET /farms/{farmId}/sensors` and `.../sensors/{targetType}/{targetId}/history`, `GET/POST/PATCH .../tanks` and `.../cold-rooms`, read-only `GET .../pumps` (the only route allowed to name a pump; nothing commands one).
+- **Phone:** a Sensors button on Home opens the same cards, view only (places are set up on the web). Refreshes every 60 s, on pull and when the app comes back to the front. Offline it shows the last saved list with its save time; values older than 3 minutes lose their colour and totals stop saying "today". Losing farm access deletes the saved list. Tapping a card opens one chart per value (24 h, 7 days, 30 days): line for measurements, bars for totals and on/off minutes. Charts need a connection. English and Indonesian.
+- **Checked live** with the simulator: 17 places with fresh values, hourly chart points present. A day with too few readings stays a gap. Not checked: a real phone, and the web page in a browser.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
@@ -827,8 +858,12 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
 - [ ] **Translate report choice options:** template options (e.g. `pest`, `leak`) show as raw codes; give each option `labelEn`/`labelId`.
 - [ ] *(Idea)* **Equipment service reminders:** service interval in hours or days, shown in `My Work` when due.
-- [ ] *(Idea)* **Map actions:** tap a zone on the map to start a reading or scouting entry; show open work orders and alerts as map markers.
+- [ ] **Map alert & work order markers:** plot open work orders and alerts directly as interactive pins on top of the satellite zone map. (Zone tap actions are done, see §2.44.)
 - [ ] *(Idea)* **Repeat last entry:** one tap to reuse yesterday's feed or reading values.
+- [ ] **Mobile bundled typography upgrade:** bundle `Plus Jakarta Sans` and `Fraunces` TTF assets in `mobile/assets/fonts/` (currently `Inter-Variable.ttf` + system serif fallback on Login hero) for 100% exact font parity with web.
+- [ ] **Mobile offline PIN setup & biometric unlock:** add in-app PIN creation/change sheet from `ProfileScreen` (plus optional biometric unlock via `local_auth`) so crew can configure offline shift access without extra flows.
+- [ ] **Mobile weather strip wiring:** display cached Open-Meteo / manual farm reading summary inside the `My Work` hero once daily weather auto-import is live.
+- [ ] **Mobile tap-test warning cleanup:** silence `warnIfMissed` hit-test warning in `work_screens_widget_test.dart:147` (`DropdownButtonFormField` label tap offset).
 
 ### Geospatial Intelligence & Farm Digital Twin Follow-Ups
 - [ ] **Optional External Raster Worker (Phase 4/5 upgrade):** Add Python GDAL/`rasterio` + TiTiler worker container when ingesting full multi-GB GeoTIFF/COG scenes directly from Copernicus GLO-30 or Sentinel-2 STAC endpoints.
@@ -866,7 +901,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
 - [ ] **Faster ingest:** `IngestService` inserts one row per statement (about 100 readings/s on a local Docker database); insert each batch in one statement.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
-- [ ] **IoT simulator, part 2 (screens):** Manage tanks and cold rooms; show the new readings on web and mobile (EN/ID).
+- [ ] **Sensor screen polish:** *(web)* round chart tooltips, show a lone point between gaps, let Devices register all 16 sensor types; *(phone)* better chart error words, show the saved list at once on weak signal, ignore an older refresh that finishes late, min/max band, "minutes open" for doors.
+- [ ] **Faster first summary after setup:** on a fresh demo farm the hourly summary job starts at the oldest device attachment (months back) and catches up slowly, so sensor charts stay empty for about an hour. Summarise recent hours first.
 - [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
 

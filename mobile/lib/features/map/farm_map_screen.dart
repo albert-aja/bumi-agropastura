@@ -1,24 +1,95 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
+import '../../core/network/api_models.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/enum_formatter.dart';
+import '../../core/widgets/buttons.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_bottom_sheet.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_status_badge.dart';
+import '../../widgets/ui/bumi_sync_banner.dart';
+import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
+import '../work/sync_sheet.dart';
 import 'farm_geo.dart';
 
-/// A plain background with no tiles, so the map needs no connection at all.
-final _blankStyle =
-    '{"version":8,"sources":{},"layers":[{"id":"bg","type":"background",'
-    '"paint":{"background-color":"${AppColors.hex(AppColors.page)}"}}]}';
+enum MapBasemap { satellite, street, topo, offline }
 
-/// Farm boundaries, blocks, zones and assets drawn from the cached GeoJSON.
+String _buildMapStyle(MapBasemap basemap) {
+  final bgHex = AppColors.hex(AppColors.mapBackground);
+  if (basemap == MapBasemap.offline) {
+    return jsonEncode({
+      'version': 8,
+      'sources': <String, Object?>{},
+      'layers': [
+        {
+          'id': 'bg',
+          'type': 'background',
+          'paint': {'background-color': bgHex},
+        },
+      ],
+    });
+  }
+  final (tiles, maxzoom, attribution) = switch (basemap) {
+    MapBasemap.satellite => (
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      18,
+      'Tiles © Esri',
+    ),
+    MapBasemap.street => (
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      19,
+      '© OpenStreetMap contributors',
+    ),
+    MapBasemap.topo => (
+      'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+      17,
+      '© OpenStreetMap | OpenTopoMap',
+    ),
+    MapBasemap.offline => ('', 18, ''),
+  };
+  return jsonEncode({
+    'version': 8,
+    'sources': {
+      'basemap': {
+        'type': 'raster',
+        'tiles': [tiles],
+        'tileSize': 256,
+        'maxzoom': maxzoom,
+        'attribution': attribution,
+      },
+    },
+    'layers': [
+      {
+        'id': 'bg',
+        'type': 'background',
+        'paint': {'background-color': bgHex},
+      },
+      {
+        'id': 'basemap-raster',
+        'type': 'raster',
+        'source': 'basemap',
+        'paint': {'raster-opacity': 1.0},
+      },
+    ],
+  });
+}
+
+/// Full-bleed Satellite-default GIS map with floating controls & draggable zone sheet.
 class FarmMapScreen extends ConsumerStatefulWidget {
-  const FarmMapScreen({super.key});
+  const FarmMapScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   ConsumerState<FarmMapScreen> createState() => _FarmMapScreenState();
@@ -26,68 +97,219 @@ class FarmMapScreen extends ConsumerStatefulWidget {
 
 class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
   static const _layers = ['farm-fill', 'farm-line', 'farm-point'];
-  MapLibreMapController? _map;
 
-  static final _color = [
+  MapLibreMapController? _map;
+  late MapBasemap _basemap;
+  bool _basemapInitialized = false;
+  bool _showZones = true;
+  bool _showBlocks = true;
+  bool _showAssets = true;
+  bool _styleLoaded = false;
+
+  String _query = '';
+  Map<String, Object?>? _selectedFeature;
+  final _sheetController = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheetController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_basemapInitialized) {
+      final online = ref.read(sessionControllerProvider).isOnline;
+      _basemap = online ? MapBasemap.satellite : MapBasemap.offline;
+      _basemapInitialized = true;
+    }
+  }
+
+  String _alertStatusFor(String? subjectId, List<AlertItem> alerts) {
+    if (subjectId == null) return 'ok';
+    final hits = alerts.where((a) => a.zoneId == subjectId);
+    if (hits.any((a) => a.severity == 'CRITICAL')) return 'critical';
+    if (hits.any((a) => a.severity == 'WARNING')) return 'warning';
+    return 'ok';
+  }
+
+  Map<String, Object?> _enrichFeatures(
+    Map<String, Object?> raw,
+    List<AlertItem> alerts,
+  ) {
+    final list = raw['features'] as List<dynamic>? ?? const [];
+    final out = <Map<String, Object?>>[];
+    for (final item in list) {
+      final f = Map<String, Object?>.from(item as Map);
+      final props = Map<String, Object?>.from(
+        (f['properties'] as Map?) ?? const {},
+      );
+      final type = '${props['subjectType'] ?? ''}';
+      if (type == 'zone' && !_showZones) continue;
+      if (type == 'block' && !_showBlocks) continue;
+      if (type != 'zone' &&
+          type != 'block' &&
+          type != 'farm' &&
+          !_showAssets) {
+        continue;
+      }
+      final id = '${props['subjectId'] ?? props['id'] ?? f['id'] ?? ''}';
+      props['alertStatus'] = _alertStatusFor(id.isEmpty ? null : id, alerts);
+      f['properties'] = props;
+      out.add(f);
+    }
+    return {'type': 'FeatureCollection', 'features': out};
+  }
+
+  static final _fillColorExpr = [
     'match',
     ['get', 'subjectType'],
-    'farm', AppColors.hex(AppColors.muted),
-    'block', AppColors.hex(AppColors.warning),
-    'zone', AppColors.hex(AppColors.ok),
-    AppColors.hex(AppColors.water),
+    'farm',
+    AppColors.hex(AppColors.mapFarmStroke),
+    'block',
+    AppColors.hex(AppColors.mapBlockStroke),
+    [
+      'match',
+      ['get', 'alertStatus'],
+      'critical',
+      AppColors.hex(AppColors.critical),
+      'warning',
+      AppColors.hex(AppColors.warning),
+      AppColors.hex(AppColors.mapZoneFill),
+    ],
+  ];
+
+  static final _lineColorExpr = [
+    'match',
+    ['get', 'subjectType'],
+    'farm',
+    AppColors.hex(AppColors.card),
+    'block',
+    AppColors.hex(AppColors.warning),
+    [
+      'match',
+      ['get', 'alertStatus'],
+      'critical',
+      AppColors.hex(AppColors.critical),
+      'warning',
+      AppColors.hex(AppColors.warning),
+      AppColors.hex(AppColors.ok),
+    ],
   ];
 
   Future<void> _draw(Map<String, Object?> features) async {
-    final map = _map!;
-    await map.addGeoJsonSource('farm', Map<String, dynamic>.from(features));
-    await map.addFillLayer(
-      'farm',
-      'farm-fill',
-      FillLayerProperties(fillColor: _color, fillOpacity: 0.2),
-      filter: ['==', ['geometry-type'], 'Polygon'],
-    );
-    await map.addLineLayer(
-      'farm',
-      'farm-line',
-      LineLayerProperties(lineColor: _color, lineWidth: 2),
-    );
-    await map.addCircleLayer(
-      'farm',
-      'farm-point',
-      CircleLayerProperties(circleColor: _color, circleRadius: 6),
-      filter: ['==', ['geometry-type'], 'Point'],
-    );
-    final b = geoBounds(features);
-    if (b == null) return;
-    await map.moveCamera(CameraUpdate.newLatLngBounds(
-      LatLngBounds(
-        southwest: LatLng(b.south, b.west),
-        northeast: LatLng(b.north, b.east),
-      ),
-      left: 24,
-      top: 24,
-      right: 24,
-      bottom: 24,
-    ));
+    final map = _map;
+    if (map == null || !_styleLoaded) return;
+    final alerts = ref.read(sessionControllerProvider).alerts;
+    final enriched = _enrichFeatures(features, alerts);
+    try {
+      await map.setGeoJsonSource('farm', enriched);
+    } catch (_) {
+      await map.addGeoJsonSource('farm', enriched);
+      await map.addFillLayer(
+        'farm',
+        'farm-fill',
+        FillLayerProperties(
+          fillColor: _fillColorExpr,
+          fillOpacity: [
+            'match',
+            ['get', 'subjectType'],
+            'farm',
+            0.06,
+            'block',
+            0.12,
+            0.30,
+          ],
+        ),
+        filter: [
+          '==',
+          ['geometry-type'],
+          'Polygon',
+        ],
+      );
+      await map.addLineLayer(
+        'farm',
+        'farm-line',
+        LineLayerProperties(
+          lineColor: _lineColorExpr,
+          lineWidth: [
+            'match',
+            ['get', 'subjectType'],
+            'farm',
+            2.2,
+            2.0,
+          ],
+        ),
+      );
+      await map.addCircleLayer(
+        'farm',
+        'farm-point',
+        CircleLayerProperties(
+          circleColor: AppColors.hex(AppColors.water),
+          circleRadius: 7,
+          circleStrokeColor: AppColors.hex(AppColors.card),
+          circleStrokeWidth: 2,
+        ),
+        filter: [
+          '==',
+          ['geometry-type'],
+          'Point',
+        ],
+      );
+    }
   }
 
-  Future<void> _describe(Point<double> point) async {
-    final hits = await _map!.queryRenderedFeatures(point, _layers, null);
-    if (hits.isEmpty || !mounted) return;
-    final props = Map<String, dynamic>.from((hits.first as Map)['properties'] as Map);
-    final area = props['areaM2'] as num?;
-    final l10n = AppLocalizations.of(context)!;
-    showAppSheet<void>(
-      context,
-      builder: (_) => ListTile(
-        minVerticalPadding: 20,
-        title: Text('${props['name'] ?? props['code'] ?? ''}'),
-        subtitle: Text([
-          if (props['code'] != null) '${props['code']}',
-          if (area != null) l10n.mapArea((area / 10000).toStringAsFixed(2)),
-        ].join(' · ')),
+  Future<void> _fitBounds(Map<String, Object?> features) async {
+    final map = _map;
+    final b = geoBounds(features);
+    if (map == null || b == null) return;
+    await map.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+          southwest: LatLng(b.south, b.west),
+          northeast: LatLng(b.north, b.east),
+        ),
+        left: 32,
+        top: 96,
+        right: 72,
+        bottom: 220,
       ),
     );
+  }
+
+  Future<void> _selectFeature(Map<String, Object?> feature) async {
+    setState(() => _selectedFeature = feature);
+    if (_sheetController.isAttached) {
+      _sheetController.animateTo(
+        0.48,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    }
+    final b = geoBoundsOfFeature(feature);
+    if (b != null && _map != null) {
+      await _map!.animateCamera(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(b.south, b.west),
+            northeast: LatLng(b.north, b.east),
+          ),
+          left: 48,
+          top: 96,
+          right: 72,
+          bottom: 320,
+        ),
+      );
+    }
+  }
+
+  Future<void> _onMapClick(Point<double> point) async {
+    final map = _map;
+    if (map == null) return;
+    final hits = await map.queryRenderedFeatures(point, _layers, null);
+    if (hits.isEmpty || !mounted) return;
+    await _selectFeature(Map<String, Object?>.from(hits.first as Map));
   }
 
   Future<void> _locate() async {
@@ -101,48 +323,609 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     }
     final here = LatLng(fix.latitude, fix.longitude);
     await _map?.clearCircles();
-    await _map?.addCircle(CircleOptions(
-      geometry: here,
-      circleColor: AppColors.hex(AppColors.critical),
-      circleRadius: 8,
-      circleStrokeColor: AppColors.hex(AppColors.card),
-      circleStrokeWidth: 2,
-    ));
-    await _map?.animateCamera(CameraUpdate.newLatLng(here));
+    await _map?.addCircle(
+      CircleOptions(
+        geometry: here,
+        circleColor: AppColors.hex(AppColors.critical),
+        circleRadius: 8,
+        circleStrokeColor: AppColors.hex(AppColors.card),
+        circleStrokeWidth: 2.5,
+      ),
+    );
+    await _map?.animateCamera(CameraUpdate.newLatLngZoom(here, 16));
+  }
+
+  void _openLayerSheet(Map<String, Object?> features) {
+    final l10n = AppLocalizations.of(context)!;
+    showBumiSheet<void>(
+      context,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheetState) => BumiBottomSheet(
+          title: l10n.mapBasemapTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (bm, label, icon) in [
+                    (
+                      MapBasemap.satellite,
+                      l10n.mapBasemapSatellite,
+                      Icons.satellite_alt_outlined,
+                    ),
+                    (
+                      MapBasemap.street,
+                      l10n.mapBasemapStreet,
+                      Icons.map_outlined,
+                    ),
+                    (
+                      MapBasemap.topo,
+                      l10n.mapBasemapTopo,
+                      Icons.terrain_outlined,
+                    ),
+                    (
+                      MapBasemap.offline,
+                      l10n.mapBasemapOffline,
+                      Icons.cloud_off_outlined,
+                    ),
+                  ])
+                    ChoiceChip(
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      avatar: Icon(icon, size: 18),
+                      label: Text(label),
+                      selected: _basemap == bm,
+                      onSelected: (_) {
+                        setSheetState(() {});
+                        setState(() {
+                          _basemap = bm;
+                          _styleLoaded = false;
+                        });
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(),
+              SwitchListTile(
+                title: Text(l10n.mapLayerZones),
+                value: _showZones,
+                onChanged: (v) {
+                  setSheetState(() {});
+                  setState(() => _showZones = v);
+                  _draw(features);
+                },
+              ),
+              SwitchListTile(
+                title: Text(l10n.mapLayerBlocks),
+                value: _showBlocks,
+                onChanged: (v) {
+                  setSheetState(() {});
+                  setState(() => _showBlocks = v);
+                  _draw(features);
+                },
+              ),
+              SwitchListTile(
+                title: Text(l10n.mapLayerAssets),
+                value: _showAssets,
+                onChanged: (v) {
+                  setSheetState(() {});
+                  setState(() => _showAssets = v);
+                  _draw(features);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final state = ref.watch(sessionControllerProvider);
     final features = ref.watch(fieldWorkProvider.select((s) => s.mapFeatures));
+    final hasBounds = features != null && geoBounds(features) != null;
+
+    if (!hasBounds) {
+      return Scaffold(
+        appBar: widget.embedded ? null : AppBar(title: Text(l10n.actionFarmMap)),
+        body: EmptyState(icon: Icons.map_outlined, message: l10n.mapEmpty),
+      );
+    }
+
+    final rawList = (features['features'] as List<dynamic>? ?? const [])
+        .map((e) => Map<String, Object?>.from(e as Map))
+        .toList();
+    final q = _query.trim().toLowerCase();
+    final filtered = rawList.where((f) {
+      if (q.isEmpty) return true;
+      final props = (f['properties'] as Map?) ?? const {};
+      final hay =
+          '${props['name'] ?? ''} ${props['code'] ?? ''} ${props['subjectType'] ?? ''} ${props['cropCode'] ?? ''}'
+              .toLowerCase();
+      return hay.contains(q);
+    }).toList();
+
+    final farm = state.activeFarm;
+    final canCrop =
+        farm != null &&
+        (farm.isModuleEnabled('crop_plantation') ||
+            farm.isModuleEnabled('horticulture_hydroponics')) &&
+        farm.hasScope('crop');
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: AppColors.page.withValues(alpha: 0),
-        title: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: const ShapeDecoration(color: AppColors.card, shape: StadiumBorder()),
-          child: Text(l10n.actionFarmMap),
-        ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          MapLibreMap(
+            key: ValueKey(_basemap),
+            styleString: _buildMapStyle(_basemap),
+            initialCameraPosition: const CameraPosition(
+              target: LatLng(0, 0),
+              zoom: 2,
+            ),
+            onMapCreated: (c) => _map = c,
+            onStyleLoadedCallback: () async {
+              _styleLoaded = true;
+              await _draw(features);
+              await _fitBounds(features);
+            },
+            onMapClick: (point, _) => _onMapClick(point),
+          ),
+
+          // Top floating farm context + sync pill (zero stacked toolbars)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                child: Row(
+                  children: [
+                    if (!widget.embedded) ...[
+                      _FloatingCircleBtn(
+                        icon: Icons.chevron_left,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).backButtonTooltip,
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.card,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.landscape_outlined,
+                                size: 18,
+                                color: AppColors.brand,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  farm?.name ?? l10n.actionFarmMap,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.text,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 150),
+                      child: BumiSyncBanner(
+                        isOnline: state.isOnline,
+                        queuedCount: state.queuedCount,
+                        conflictCount: state.conflictCount,
+                        authRequired: state.authRefreshRequired,
+                        syncFailed: state.syncFailed,
+                        lastSyncedAt: state.lastSyncedAt,
+                        compact: true,
+                        onTap: () => showAppSheet<void>(
+                          context,
+                          builder: (_) => const SyncSheet(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Right floating circular map controls
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 72,
+            right: 12,
+            child: Column(
+              children: [
+                _FloatingCircleBtn(
+                  icon: Icons.layers_outlined,
+                  tooltip: l10n.mapLayersTooltip,
+                  onTap: () => _openLayerSheet(features),
+                ),
+                const SizedBox(height: 10),
+                _FloatingCircleBtn(
+                  icon: Icons.fit_screen_outlined,
+                  tooltip: l10n.mapFitBounds,
+                  onTap: () => _fitBounds(features),
+                ),
+                const SizedBox(height: 10),
+                _FloatingCircleBtn(
+                  icon: Icons.my_location,
+                  tooltip: l10n.mapMyLocation,
+                  active: true,
+                  onTap: _locate,
+                ),
+              ],
+            ),
+          ),
+
+          // Draggable Bottom Sheet: Search + Zone List OR Selected Zone Detail
+          DraggableScrollableSheet(
+            controller: _sheetController,
+            initialChildSize: 0.28,
+            minChildSize: 0.14,
+            maxChildSize: 0.78,
+            snap: true,
+            snapSizes: const [0.14, 0.28, 0.48, 0.78],
+            builder: (context, scrollController) => Container(
+              decoration: const BoxDecoration(
+                color: AppColors.page,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.sheet),
+                ),
+                border: Border(
+                  top: BorderSide(color: AppColors.border, width: 1),
+                ),
+              ),
+              child: ListView(
+                controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.screen,
+                  10,
+                  AppSpace.screen,
+                  AppSpace.screen,
+                ),
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.borderStrong,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (_selectedFeature != null)
+                    _buildDetail(
+                      context,
+                      l10n,
+                      _selectedFeature!,
+                      state.alerts,
+                      canCrop: canCrop,
+                    )
+                  else ...[
+                    TextField(
+                      decoration: InputDecoration(
+                        hintText: l10n.mapSearchHint,
+                        prefixIcon: const Icon(Icons.search),
+                      ),
+                      onChanged: (v) => setState(() => _query = v),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.mapZonesCount(filtered.length),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (filtered.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          l10n.mapNoMatches,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.muted),
+                        ),
+                      ),
+                    for (final f in filtered)
+                      _buildFeatureRow(context, l10n, f, state.alerts),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-      floatingActionButton: features == null
-          ? null
-          : FloatingActionButton(
-              onPressed: _locate,
-              tooltip: l10n.mapMyLocation,
-              shape: const CircleBorder(),
-              child: const Icon(Icons.my_location),
-            ),
-      body: features == null || geoBounds(features) == null
-          ? EmptyState(icon: Icons.map_outlined, message: l10n.mapEmpty)
-          : MapLibreMap(
-              styleString: _blankStyle,
-              initialCameraPosition: const CameraPosition(target: LatLng(0, 0), zoom: 1),
-              onMapCreated: (c) => _map = c,
-              onStyleLoadedCallback: () => _draw(features),
-              onMapClick: (point, _) => _describe(point),
-            ),
     );
   }
+
+  Widget _buildFeatureRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, Object?> feature,
+    List<AlertItem> alerts,
+  ) {
+    final props = Map<String, Object?>.from(
+      (feature['properties'] as Map?) ?? const {},
+    );
+    final id = '${props['subjectId'] ?? props['id'] ?? feature['id'] ?? ''}';
+    final name = '${props['name'] ?? props['code'] ?? '—'}';
+    final code = props['code'] as String?;
+    final type = '${props['subjectType'] ?? ''}';
+    final area = props['areaM2'] as num?;
+    final alertStatus = _alertStatusFor(id.isEmpty ? null : id, alerts);
+    final (tone, label) = switch (alertStatus) {
+      'critical' => (Tone.critical, l10n.homeZoneCritical),
+      'warning' => (Tone.warning, l10n.homeZoneAttention),
+      _ => (Tone.ok, l10n.homeZoneHealthy),
+    };
+
+    return BumiCard(
+      accentColor: tone.color,
+      padding: const EdgeInsets.all(12),
+      onTap: () => _selectFeature(feature),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (code != null && code.isNotEmpty) code,
+                    formatEnumLabel(l10n, type),
+                    if (area != null)
+                      l10n.mapArea((area / 10000).toStringAsFixed(2)),
+                  ].join(' · '),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          BumiStatusBadge(label: label, tone: tone, showDot: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetail(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, Object?> feature,
+    List<AlertItem> alerts, {
+    required bool canCrop,
+  }) {
+    final props = Map<String, Object?>.from(
+      (feature['properties'] as Map?) ?? const {},
+    );
+    final id = '${props['subjectId'] ?? props['id'] ?? feature['id'] ?? ''}';
+    final name = '${props['name'] ?? props['code'] ?? '—'}';
+    final code = props['code'] as String?;
+    final type = '${props['subjectType'] ?? ''}';
+    final area = props['areaM2'] as num?;
+    final zAlerts = id.isEmpty
+        ? const <AlertItem>[]
+        : alerts.where((a) => a.zoneId == id).toList();
+    final hasCritical = zAlerts.any((a) => a.severity == 'CRITICAL');
+    final hasWarning = zAlerts.any((a) => a.severity == 'WARNING');
+    final (tone, statusLabel) = hasCritical
+        ? (Tone.critical, l10n.homeZoneCritical)
+        : hasWarning
+        ? (Tone.warning, l10n.homeZoneAttention)
+        : (Tone.ok, l10n.homeZoneHealthy);
+    final isZone = type == 'zone' && id.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _selectedFeature = null),
+            icon: const Icon(Icons.arrow_back, size: 18),
+            label: Text(l10n.mapBackToList),
+          ),
+        ),
+        BumiCard(
+          accentColor: tone.color,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  BumiStatusBadge(
+                    label: statusLabel,
+                    tone: tone,
+                    showDot: true,
+                  ),
+                ],
+              ),
+              if (code != null && code.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  code,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _DetailMetric(
+                      label: l10n.mapDetailArea,
+                      value: area != null
+                          ? l10n.mapArea((area / 10000).toStringAsFixed(2))
+                          : '—',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _DetailMetric(
+                      label: l10n.mapDetailAlerts,
+                      value: '${zAlerts.length}',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _DetailMetric(
+                      label: l10n.mapDetailType,
+                      value: formatEnumLabel(l10n, type),
+                    ),
+                  ),
+                ],
+              ),
+              if (isZone && canCrop) ...[
+                const SizedBox(height: 14),
+                PrimaryButton(
+                  label: l10n.actionDailyReading,
+                  icon: Icons.water_drop_outlined,
+                  onPressed: () => context.push('/ops/reading?zoneId=$id'),
+                ),
+                const SizedBox(height: 8),
+                SecondaryButton(
+                  label: l10n.actionActualIrrigation,
+                  icon: Icons.opacity_outlined,
+                  onPressed: () => context.push('/ops/irrigation?zoneId=$id'),
+                ),
+              ],
+              const SizedBox(height: 8),
+              SecondaryButton(
+                label: l10n.mapViewTasks,
+                icon: Icons.checklist_outlined,
+                onPressed: () => context.push('/tasks'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FloatingCircleBtn extends StatelessWidget {
+  const _FloatingCircleBtn({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: tooltip,
+    child: Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Material(
+        color: active ? AppColors.brand : AppColors.card,
+        shape: const CircleBorder(
+          side: BorderSide(color: AppColors.border, width: 1),
+        ),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Icon(
+              icon,
+              color: active ? AppColors.card : AppColors.text,
+              size: 22,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _DetailMetric extends StatelessWidget {
+  const _DetailMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: AppColors.subtle,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: AppColors.muted, fontSize: 11),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.text,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 }

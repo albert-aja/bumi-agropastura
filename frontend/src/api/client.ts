@@ -7,6 +7,11 @@ import type {
   Alert,
   AlertTransition,
   DeviceHealth,
+  ColdRoom,
+  Pump,
+  Tank,
+  SensorHistory,
+  SensorPlace,
   DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
@@ -102,6 +107,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const post = <T,>(path: string, body?: unknown, headers?: Record<string, string>) =>
   request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body), headers })
 
+const patch = (path: string, body: unknown) => request<void>(path, { method: 'PATCH', body: JSON.stringify(body) })
+
 async function postMultipart<T>(path: string, formData: FormData): Promise<T> {
   const token = await getAccessToken()
   const res = await fetch(`${BASE}${path}`, {
@@ -185,6 +192,18 @@ export const api = {
     equipment: () => request<LabelRow[]>(`/farms/${farmId}/equipment`),
     work_order: () => request<LabelRow[]>(`/farms/${farmId}/work-orders`),
   })[type](),
+  tanks: (farmId: string) => request<Tank[]>(`/farms/${farmId}/tanks`),
+  coldRooms: (farmId: string) => request<ColdRoom[]>(`/farms/${farmId}/cold-rooms`),
+  pumps: (farmId: string) => request<Pump[]>(`/farms/${farmId}/pumps`),
+  pens: (farmId: string) => request<{ id: string; code: string; name: string }[]>(`/farms/${farmId}/pens`),
+  createTank: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/tanks`, body),
+  createColdRoom: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/cold-rooms`, body),
+  updateTank: (farmId: string, id: string, body: unknown) => patch(`/farms/${farmId}/tanks/${id}`, body),
+  updateColdRoom: (farmId: string, id: string, body: unknown) => patch(`/farms/${farmId}/cold-rooms/${id}`, body),
+  // a request that hangs would leave old values on screen without any notice
+  sensors: (farmId: string) => request<SensorPlace[]>(`/farms/${farmId}/sensors`, { signal: AbortSignal.timeout(30_000) }),
+  sensorHistory: (farmId: string, targetType: string, targetId: string, channel: string, range: string) =>
+    request<SensorHistory>(`/farms/${farmId}/sensors/${targetType}/${targetId}/history?channel=${channel}&range=${range}`),
   deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
   zoneSnapshots: (farmId: string, zoneId: string) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),

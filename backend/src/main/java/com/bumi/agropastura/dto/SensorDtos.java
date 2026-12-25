@@ -1,0 +1,28 @@
+package com.bumi.agropastura.dto;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/** What the sensor screens show. Levels are ok, warning, critical or none; kinds are value, total or flag. */
+public final class SensorDtos {
+    private SensorDtos() {}
+
+    public record SensorReadingDto(String channel, String unit, BigDecimal value, OffsetDateTime ts, boolean stale,
+                                   String level, String kind) {}
+
+    /**
+     * {@code sensors} counts attached sensors, so "no sensor" and "nothing heard" can be told apart. {@code missing}
+     * means a value with a warning limit that an attached sensor should send is not fresh.
+     */
+    public record SensorPlaceDto(String targetType, UUID targetId, String name, String level, int sensors,
+                                 boolean missing, List<SensorReadingDto> readings) {}
+
+    /** One period of a chart. A gap has every value null: it is never zero. */
+    public record SensorPointDto(OffsetDateTime start, BigDecimal mean, BigDecimal min, BigDecimal max,
+                                 BigDecimal total, BigDecimal minutesOn) {}
+
+    public record SensorHistoryDto(String channel, String unit, String kind, String period,
+                                   List<SensorPointDto> points) {}
+}

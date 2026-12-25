@@ -4,13 +4,19 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/enum_formatter.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/buttons.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/kpi_card.dart';
 import '../../core/widgets/photo_banner.dart';
-import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/states.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_bottom_sheet.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_quick_action_button.dart';
+import '../../widgets/ui/bumi_status_badge.dart';
 import '../alerts/alert_summary_card.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
@@ -27,40 +33,144 @@ class HomeScreen extends ConsumerWidget {
     _ => l10n.roleFieldOperator,
   };
 
+  void _openZoneActions(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, Object?> zone, {
+    required bool canCrop,
+    required int alertCount,
+  }) {
+    final id = zone['id'] as String?;
+    final name = '${zone['name'] ?? zone['code'] ?? ''}';
+    final code = zone['code'] as String?;
+    final crop = zone['cropCode'] as String?;
+    showBumiSheet<void>(
+      context,
+      builder: (sheet) => BumiBottomSheet(
+        title: name,
+        subtitle: [
+          ?code,
+          if (crop != null) formatEnumLabel(l10n, crop),
+          l10n.homeZoneOpenAlerts(alertCount),
+        ].join(' · '),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (canCrop && id != null) ...[
+              PrimaryButton(
+                label: l10n.actionDailyReading,
+                icon: Icons.water_drop_outlined,
+                onPressed: () {
+                  Navigator.of(sheet).pop();
+                  context.push('/ops/reading?zoneId=$id');
+                },
+              ),
+              const SizedBox(height: 8),
+              SecondaryButton(
+                label: l10n.actionActualIrrigation,
+                icon: Icons.opacity_outlined,
+                onPressed: () {
+                  Navigator.of(sheet).pop();
+                  context.push('/ops/irrigation?zoneId=$id');
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+            SecondaryButton(
+              label: l10n.homeViewOnMap,
+              icon: Icons.map_outlined,
+              onPressed: () {
+                Navigator.of(sheet).pop();
+                context.go('/map');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(sessionControllerProvider);
+    final work = ref.watch(fieldWorkProvider);
     final farm = state.activeFarm;
 
     if (farm == null) {
       return EmptyState(icon: Icons.lock_outline, message: l10n.farmNoAccess);
     }
 
-    final mine = myWork(
-      ref.watch(fieldWorkProvider).orders,
-      state.userId,
-      DateTime.now(),
-    );
+    final showCrop =
+        (farm.isModuleEnabled('crop_plantation') ||
+            farm.isModuleEnabled('horticulture_hydroponics')) &&
+        farm.hasScope('crop');
+    final fieldOps = farm.isModuleEnabled('field_ops');
+    final mine = myWork(work.orders, state.userId, DateTime.now());
     const side = EdgeInsets.symmetric(horizontal: AppSpace.screen);
 
+    final quickActions = <({IconData icon, String label, Tone tone, VoidCallback onTap})>[
+      if (showCrop) ...[
+        (
+          icon: Icons.water_drop_outlined,
+          label: l10n.actionDailyReading,
+          tone: Tone.ok,
+          onTap: () => context.push('/ops/reading'),
+        ),
+        (
+          icon: Icons.opacity_outlined,
+          label: l10n.actionActualIrrigation,
+          tone: Tone.info,
+          onTap: () => context.push('/ops/irrigation'),
+        ),
+      ],
+      if (fieldOps)
+        (
+          icon: Icons.report_problem_outlined,
+          label: l10n.actionIssueReport,
+          tone: Tone.warning,
+          onTap: () => context.push('/report?kind=report'),
+        ),
+      (
+        icon: Icons.sensors,
+        label: l10n.actionSensors,
+        tone: Tone.info,
+        onTap: () => context.push('/sensors'),
+      ),
+      (
+        icon: Icons.qr_code_scanner,
+        label: l10n.actionScan,
+        tone: Tone.brand,
+        onTap: () => context.push('/scan'),
+      ),
+      (
+        icon: Icons.apps_rounded,
+        label: l10n.homeAllTools,
+        tone: Tone.neutral,
+        onTap: () => context.push('/field-ops'),
+      ),
+    ];
+
+    final quickPerRow = MediaQuery.textScalerOf(context).scale(1) > 1.35 ? 1 : 2;
+
     return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpace.screen),
+      padding: const EdgeInsets.only(bottom: AppSpace.section),
       physics: const ClampingScrollPhysics(),
       children: [
         Stack(
           children: [
-            // The photo stops part way down the number card.
             Positioned(
               top: 0,
               left: 0,
               right: 0,
-              bottom: 62,
+              bottom: 58,
               child: PhotoBanner(
                 photo: Photos.paddy,
                 alignment: Alignment.bottomCenter,
+                top: .65,
+                bottom: .82,
                 radius: const BorderRadius.vertical(
-                  bottom: Radius.circular(32),
+                  bottom: Radius.circular(28),
                 ),
                 child: const SizedBox.expand(),
               ),
@@ -81,9 +191,9 @@ class HomeScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpace.screen,
-                    12,
+                    8,
                     AppSpace.screen,
-                    22,
+                    18,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,7 +203,7 @@ class HomeScreen extends ConsumerWidget {
                           context,
                         ).formatFullDate(DateTime.now()),
                         style: const TextStyle(
-                          color: AppColors.track,
+                          color: AppColors.onSide,
                           fontSize: 13,
                         ),
                       ),
@@ -106,11 +216,22 @@ class HomeScreen extends ConsumerWidget {
                               fontWeight: FontWeight.w700,
                             ),
                       ),
-                      const SizedBox(height: 8),
-                      StatusChip(
-                        label: _roleLabel(l10n, farm.role),
-                        tone: Tone.ok,
-                        icon: Icons.verified_user_outlined,
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          StatusChip(
+                            label: _roleLabel(l10n, farm.role),
+                            tone: Tone.ok,
+                            icon: Icons.verified_user_outlined,
+                          ),
+                          StatusChip(
+                            label: l10n.homeWeatherNotRecorded,
+                            tone: Tone.neutral,
+                            icon: Icons.wb_cloudy_outlined,
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -162,6 +283,119 @@ class HomeScreen extends ConsumerWidget {
               ),
               if (mine.isEmpty) AppCard(child: Text(l10n.myWorkEmpty)),
               ...mine.map(WorkOrderTile.new),
+              SectionHeader(l10n.homeQuickCapture),
+              for (var i = 0; i < quickActions.length; i += quickPerRow)
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var j = i; j < i + quickPerRow; j++) ...[
+                        if (j > i) const SizedBox(width: AppSpace.gap),
+                        Expanded(
+                          child: j < quickActions.length
+                              ? BumiQuickActionButton(
+                                  icon: quickActions[j].icon,
+                                  label: quickActions[j].label,
+                                  tone: quickActions[j].tone,
+                                  onTap: quickActions[j].onTap,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              if (work.zones.isNotEmpty) ...[
+                SectionHeader(
+                  l10n.homeAssignedZones,
+                  actionLabel: l10n.homeViewOnMap,
+                  onAction: () => context.go('/map'),
+                ),
+                SizedBox(
+                  height: 132,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: work.zones.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (_, idx) {
+                      final z = work.zones[idx];
+                      final zid = z['id'] as String?;
+                      final zAlerts = state.alerts
+                          .where((a) => a.zoneId == zid)
+                          .toList();
+                      final hasCritical = zAlerts.any(
+                        (a) => a.severity == 'CRITICAL',
+                      );
+                      final hasWarning = zAlerts.any(
+                        (a) => a.severity == 'WARNING',
+                      );
+                      final (statusTone, statusLabel) = hasCritical
+                          ? (Tone.critical, l10n.homeZoneCritical)
+                          : hasWarning
+                          ? (Tone.warning, l10n.homeZoneAttention)
+                          : (Tone.ok, l10n.homeZoneHealthy);
+                      return SizedBox(
+                        width: 196,
+                        child: BumiCard(
+                          margin: EdgeInsets.zero,
+                          accentColor: statusTone.color,
+                          padding: const EdgeInsets.all(12),
+                          onTap: () => _openZoneActions(
+                            context,
+                            l10n,
+                            z,
+                            canCrop: showCrop,
+                            alertCount: zAlerts.length,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  BumiStatusBadge(
+                                    label: statusLabel,
+                                    tone: statusTone,
+                                    showDot: true,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '${z['name'] ?? z['code'] ?? ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall,
+                                  ),
+                                  if (z['code'] != null)
+                                    Text(
+                                      '${z['code']}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.muted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              Text(
+                                l10n.homeZoneOpenAlerts(zAlerts.length),
+                                style: const TextStyle(
+                                  color: AppColors.secondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
               SectionHeader(
                 l10n.homeRecentAlerts,
                 actionLabel: l10n.seeAll,

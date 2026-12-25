@@ -101,6 +101,8 @@ line is printed per device).
 device of a random fault (lost connection, stuck or spiking value). Restarting reports duplicates, which is normal.
 The seed attaches the new devices 30 days before it is applied: older readings are stored but not aggregated. On a
 fresh database the hourly/daily features catch up gradually; raw readings and device health show at once.
+To see the values, open **Sensors** in the web app: cards fill within minutes, and a chart gets a point each time an hour
+closes.
 
 From **Git Bash** the IntelliJ-bundled Maven path contains spaces. Quoting it is enough for argument-free goals
 (`"$MVN" -q compile`), but `mvn.cmd` from a spaced path breaks on an argument that itself contains a space

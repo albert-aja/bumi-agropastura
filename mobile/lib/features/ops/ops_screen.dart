@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/widgets/tri_state_number_field.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/states.dart';
+import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_card.dart';
 import '../work/field_work_controller.dart';
 import 'ops_forms.dart';
 import 'ops_labels.dart';
@@ -69,27 +69,100 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         : const <String>[];
     final held = work.isHeld(_values['groupId'] as String?);
 
+    final fields = opsFields[widget.action]!
+        .where((f) => isVisible(f, _values))
+        .toList();
+    final contextFields = fields
+        .where((f) => f.kind != FieldKind.measure)
+        .toList();
+    final measureFields = fields
+        .where((f) => f.kind == FieldKind.measure)
+        .toList();
+
+    Widget buildField(OpsField field) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KeyedSubtree(
+          key: ValueKey(field.key),
+          child: _input(l10n, work, field),
+        ),
+        if (errors.contains(field.key))
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              l10n.opsInvalid,
+              style: const TextStyle(color: AppColors.critical, fontSize: 13),
+            ),
+          ),
+      ],
+    );
+
     return Scaffold(
       appBar: AppBar(title: Text(opsTitle(l10n, widget.action))),
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
           if (widget.action == OpsAction.reading)
-            AppCard(tone: Tone.info, child: Text(l10n.opsReadingReplaces)),
-          if (held) ErrorBanner(message: l10n.opsHeld, icon: Icons.block),
-          for (final field in opsFields[widget.action]!)
-            if (isVisible(field, _values)) ...[
-              const SizedBox(height: AppSpace.gap),
-              KeyedSubtree(
-                key: ValueKey(field.key),
-                child: _input(l10n, work, field),
+            BumiCard(
+              tone: Tone.info,
+              accentColor: AppColors.water,
+              child: Text(l10n.opsReadingReplaces),
+            ),
+          if (widget.action == OpsAction.irrigation)
+            BumiCard(
+              tone: Tone.info,
+              accentColor: AppColors.water,
+              child: Row(
+                children: [
+                  const Icon(Icons.opacity_outlined, color: AppColors.infoDark),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.irrigationActualBanner,
+                      style: const TextStyle(
+                        color: AppColors.infoDark,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              if (errors.contains(field.key))
-                Text(
-                  l10n.opsInvalid,
-                  style: const TextStyle(color: AppColors.critical),
-                ),
-            ],
+            ),
+          if (widget.action == OpsAction.irrigationPlan)
+            BumiCard(
+              tone: Tone.brand,
+              accentColor: AppColors.sage,
+              child: Row(
+                children: [
+                  const Icon(Icons.schedule_outlined, color: AppColors.brand),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.irrigationPlanBanner,
+                      style: const TextStyle(
+                        color: AppColors.brand,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (held) ErrorBanner(message: l10n.opsHeld, icon: Icons.block),
+          if (contextFields.isNotEmpty)
+            BumiCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (idx, field) in contextFields.indexed) ...[
+                    if (idx > 0) const SizedBox(height: AppSpace.gap),
+                    buildField(field),
+                  ],
+                ],
+              ),
+            ),
+          for (final field in measureFields) buildField(field),
         ],
       ),
       bottomNavigationBar: BottomActionBar(

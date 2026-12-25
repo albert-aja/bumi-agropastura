@@ -241,10 +241,11 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         await db.cacheDocs(farm.id, 'map', [
           {...await api.mapFeatures(farm.id), 'id': 'features'},
         ]);
-        _session.setOnline(true);
+        _session.recordSyncResult(success: true);
       }
     } catch (_) {
       _session.setOnline(false); // queued work stays; next trigger retries
+      _session.recordSyncResult(success: false);
     }
     await _session.refreshCounts();
     await load();

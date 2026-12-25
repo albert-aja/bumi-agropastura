@@ -53,6 +53,7 @@ void main() {
       await tester.pumpAndSettle();
       final button = find.text('See all').at(index);
       await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(find.text('at $path'), findsOneWidget);

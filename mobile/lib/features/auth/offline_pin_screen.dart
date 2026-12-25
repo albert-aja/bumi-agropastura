@@ -9,6 +9,8 @@ import '../../core/widgets/buttons.dart';
 import '../../core/widgets/list_row_card.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_lang_toggle.dart';
 import '../farm_context/farm_context_provider.dart';
 
 class OfflinePinScreen extends ConsumerStatefulWidget {
@@ -53,39 +55,75 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final locale = ref.watch(
+      sessionControllerProvider.select((s) => s.locale),
+    );
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.screen),
+            child: BumiLangToggle(
+              locale: locale,
+              onToggle: () =>
+                  ref.read(sessionControllerProvider.notifier).toggleLocale(),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpace.screen),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: IconBadge(Icons.lock_outline)),
-              const SizedBox(height: AppSpace.gap),
-              Text(
-                l10n.pinUnlockTitle,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              Text(
-                l10n.pinUnlockSubtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _pinCtrl,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                decoration: InputDecoration(labelText: l10n.pinLabel),
-              ),
-              const SizedBox(height: AppSpace.gap),
-              if (_error != null) ErrorBanner(message: _error!),
-              PrimaryButton(label: l10n.pinUnlockButton, onPressed: _unlock, icon: Icons.lock_open_rounded),
-            ],
+          child: BumiCard(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Center(
+                  child: IconBadge(
+                    Icons.lock_outline,
+                    tone: Tone.brand,
+                    size: 56,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  l10n.pinUnlockTitle,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  l10n.pinUnlockSubtitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.secondary),
+                ),
+                const SizedBox(height: 22),
+                TextField(
+                  controller: _pinCtrl,
+                  keyboardType: TextInputType.number,
+                  obscureText: true,
+                  maxLength: 6,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 8,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                  decoration: InputDecoration(labelText: l10n.pinLabel),
+                  onSubmitted: (_) => _unlock(),
+                ),
+                const SizedBox(height: AppSpace.gap),
+                if (_error != null) ErrorBanner(message: _error!),
+                PrimaryButton(
+                  label: l10n.pinUnlockButton,
+                  onPressed: _unlock,
+                  icon: Icons.lock_open_rounded,
+                ),
+              ],
+            ),
           ),
         ),
       ),
