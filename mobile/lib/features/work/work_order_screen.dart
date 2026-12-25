@@ -35,9 +35,7 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
   }
 
   /// Queues one action (ignoring double taps), then tries to sync in the background.
-  Future<void> _run(
-    Future<void> Function(FieldWorkController c) action,
-  ) async {
+  Future<void> _run(Future<void> Function(FieldWorkController c) action) async {
     if (_busy) return;
     setState(() => _busy = true);
     final controller = ref.read(fieldWorkProvider.notifier);
@@ -93,12 +91,12 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
         ? Tone.ok
         : Tone.neutral;
     final accent = order.isOverdue(DateTime.now())
-        ? AppColors.critical
+        ? context.colors.critical
         : order.status == 'in_progress'
-        ? AppColors.warning
+        ? context.colors.warning
         : order.status == 'completed'
-        ? AppColors.ok
-        : AppColors.sage;
+        ? context.colors.ok
+        : context.colors.sage;
     final zoneName = order.zoneId == null
         ? null
         : work.zones.where((z) => z['id'] == order.zoneId).firstOrNull?['name']
@@ -146,16 +144,16 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                   if (order.startedAt != null)
                     Text(
                       l10n.workStartedAt(_time(context, order.startedAt!)),
-                      style: const TextStyle(
-                        color: AppColors.secondary,
+                      style: TextStyle(
+                        color: context.colors.secondary,
                         fontSize: 13,
                       ),
                     ),
                   if (order.completedAt != null)
                     Text(
                       l10n.workCompletedAt(_time(context, order.completedAt!)),
-                      style: const TextStyle(
-                        color: AppColors.secondary,
+                      style: TextStyle(
+                        color: context.colors.secondary,
                         fontSize: 13,
                       ),
                     ),
@@ -164,7 +162,7 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                   const SizedBox(height: 10),
                   Text(
                     order.description!,
-                    style: const TextStyle(color: AppColors.secondary),
+                    style: TextStyle(color: context.colors.secondary),
                   ),
                 ],
               ],
@@ -199,8 +197,8 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                             : l10n.workOptional,
                         style: TextStyle(
                           color: item.required
-                              ? AppColors.brand
-                              : AppColors.muted,
+                              ? context.colors.brand
+                              : context.colors.muted,
                           fontSize: 12,
                         ),
                       ),
@@ -226,7 +224,9 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                       controller: _note,
                       maxLength: 2000,
                       maxLines: 3,
-                      decoration: InputDecoration(labelText: l10n.workNoteLabel),
+                      decoration: InputDecoration(
+                        labelText: l10n.workNoteLabel,
+                      ),
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -239,8 +239,8 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                     const SizedBox(height: 10),
                     Text(
                       l10n.photoQueued(attachments.length),
-                      style: const TextStyle(
-                        color: AppColors.secondary,
+                      style: TextStyle(
+                        color: context.colors.secondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -262,13 +262,13 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                                 child: Container(
                                   width: 88,
                                   height: 88,
-                                  color: AppColors.subtle,
+                                  color: context.colors.subtle,
                                   child: Image.file(
                                     File(a.filePath),
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => const Icon(
+                                    errorBuilder: (_, _, _) => Icon(
                                       Icons.image_outlined,
-                                      color: AppColors.muted,
+                                      color: context.colors.muted,
                                     ),
                                   ),
                                 ),
@@ -284,8 +284,8 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: rejected
-                                        ? AppColors.criticalTint
-                                        : AppColors.warningTint,
+                                        ? context.colors.criticalTint
+                                        : context.colors.warningTint,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -299,8 +299,8 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                                       fontSize: 9,
                                       fontWeight: FontWeight.w700,
                                       color: rejected
-                                          ? AppColors.criticalDark
-                                          : AppColors.warningDark,
+                                          ? context.colors.criticalDark
+                                          : context.colors.warningDark,
                                     ),
                                   ),
                                 ),
@@ -323,8 +323,9 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                   SecondaryButton(
                     label: l10n.actionIssueReport,
                     icon: Icons.report_problem_outlined,
-                    onPressed: () =>
-                        context.push('/report?kind=report&workOrderId=${order.id}'),
+                    onPressed: () => context.push(
+                      '/report?kind=report&workOrderId=${order.id}',
+                    ),
                   ),
                 ],
               ),
@@ -349,8 +350,8 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
                         l10n.workRequiredOpen,
-                        style: const TextStyle(
-                          color: AppColors.warningDark,
+                        style: TextStyle(
+                          color: context.colors.warningDark,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

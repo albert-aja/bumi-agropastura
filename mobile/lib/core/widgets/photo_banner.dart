@@ -39,7 +39,7 @@ class PhotoBanner extends StatelessWidget {
       children: [
         Positioned.fill(
           child: ColoredBox(
-            color: AppColors.side,
+            color: context.colors.side,
             child: Image.asset(
               photo,
               fit: BoxFit.cover,
@@ -55,9 +55,9 @@ class PhotoBanner extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppColors.side.withValues(alpha: top),
-                  AppColors.side.withValues(alpha: (top + bottom) / 4),
-                  AppColors.side.withValues(alpha: bottom),
+                  context.colors.side.withValues(alpha: top),
+                  context.colors.side.withValues(alpha: (top + bottom) / 4),
+                  context.colors.side.withValues(alpha: bottom),
                 ],
               ),
             ),

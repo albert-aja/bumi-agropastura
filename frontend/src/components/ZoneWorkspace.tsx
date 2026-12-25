@@ -2,7 +2,6 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
 import { availableShare, waterTone } from '../lib/water'
-import { ui } from '../theme/colors'
 import type { RunResult, Snapshot, ZoneSummary } from '../types/api'
 import TraceViewer from './TraceViewer'
 import { Badge, Card, DataTable, EmptyState, Notice, Progress, SectionHeader } from './ui'
@@ -55,13 +54,13 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale }
             <SectionHeader title={t(locale, 'zone.trend')} />
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={series} margin={{ top: 22, right: 16, bottom: 0, left: -12 }}>
-                <CartesianGrid stroke={ui.line} vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: ui.muted }} />
-                <YAxis tick={{ fontSize: 11, fill: ui.muted }} domain={[(min: number) => Math.floor(Math.min(min, zone.wiltingPointMm)), (max: number) => Math.ceil(Math.max(max, zone.fieldCapacityMm))]} />
+                <CartesianGrid stroke="var(--c-line)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--c-muted)' }} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={[(min: number) => Math.floor(Math.min(min, zone.wiltingPointMm)), (max: number) => Math.ceil(Math.max(max, zone.fieldCapacityMm))]} />
                 <Tooltip />
-                <ReferenceLine y={zone.fieldCapacityMm} stroke={ui.okDot} strokeDasharray="5 5" label={{ value: t(locale, 'zone.fc'), fontSize: 11, fill: ui.muted, position: 'insideBottomRight' }} />
-                <ReferenceLine y={zone.wiltingPointMm} stroke={ui.badDot} strokeDasharray="5 5" label={{ value: t(locale, 'zone.wp'), fontSize: 11, fill: ui.muted, position: 'insideTopRight' }} />
-                <Line dataKey="closing" name="mm" stroke={ui.water} strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
+                <ReferenceLine y={zone.fieldCapacityMm} stroke="var(--c-okDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.fc'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideBottomRight' }} />
+                <ReferenceLine y={zone.wiltingPointMm} stroke="var(--c-badDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.wp'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideTopRight' }} />
+                <Line dataKey="closing" name="mm" stroke="var(--c-water)" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </Card>

@@ -615,5 +615,13 @@
   "weatherShowWeek": "Show 7 days",
   "weatherShowLess": "Show 3 days",
   "weatherLastSynced": "Last synced {time}",
-  "@weatherLastSynced": {"placeholders": {"time": {"type": "String"}}}
+  "@weatherLastSynced": {"placeholders": {"time": {"type": "String"}}},
+  "themeLabel": "Theme",
+  "themeSystem": "Auto",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "sensorsUpdating": "Saved {time}. Updating…",
+  "@sensorsUpdating": { "placeholders": { "time": { "type": "String" } } },
+  "sensorChartFailed": "Could not load this chart.",
+  "sensorMinutesOpen": "minutes open"
 }

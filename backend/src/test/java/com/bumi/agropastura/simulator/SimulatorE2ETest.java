@@ -40,9 +40,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * /api/v1/ingest endpoint (MockMvc, full security filter chain) -> AggregationService.runOnce at scenario end.
  * Scenarios are cut to the days the assertions need to keep the run short. Each test rolls back.
  */
-// a slow machine must not cut a catch-up short: one runOnce has to reach the scenario end
-@SpringBootTest(properties = {"bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
-        "bumi.aggregation.time-budget=PT30M"})
+@SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional

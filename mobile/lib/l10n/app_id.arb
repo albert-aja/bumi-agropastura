@@ -530,5 +530,12 @@
   "weatherShowWeek": "Tampilkan 7 hari",
   "weatherShowLess": "Tampilkan 3 hari",
   "weatherLastSynced": "Terakhir sinkron {time}",
-  "@weatherLastSynced": {"placeholders": {"time": {"type": "String"}}}
+  "@weatherLastSynced": {"placeholders": {"time": {"type": "String"}}},
+  "themeLabel": "Tema",
+  "themeSystem": "Otomatis",
+  "themeLight": "Terang",
+  "themeDark": "Gelap",
+  "sensorsUpdating": "Disimpan {time}. Memperbarui…",
+  "sensorChartFailed": "Grafik ini gagal dimuat.",
+  "sensorMinutesOpen": "menit terbuka"
 }

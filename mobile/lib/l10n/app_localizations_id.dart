@@ -1438,4 +1438,27 @@ class AppLocalizationsId extends AppLocalizations {
   String weatherLastSynced(String time) {
     return 'Terakhir sinkron $time';
   }
+
+  @override
+  String get themeLabel => 'Tema';
+
+  @override
+  String get themeSystem => 'Otomatis';
+
+  @override
+  String get themeLight => 'Terang';
+
+  @override
+  String get themeDark => 'Gelap';
+
+  @override
+  String sensorsUpdating(String time) {
+    return 'Disimpan $time. Memperbarui…';
+  }
+
+  @override
+  String get sensorChartFailed => 'Grafik ini gagal dimuat.';
+
+  @override
+  String get sensorMinutesOpen => 'menit terbuka';
 }

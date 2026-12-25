@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -238,7 +239,7 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
 
     @Test
     void zoneMeter_doesNotCloseTheSuspicionOfASharedLine() {
-        lineAlertThenOnlyTheZoneMeter(LINE_A, null, "1.66667"); // 2400 L = 100 * 0.4 * 60
+        lineAlertThenOnlyTheZoneMeter(LINE_A, null, "4.16667"); // 6000 L = 100 * 60: napier runs alone
         assertTrue(live(SUSPECT), "the corn branch was not measured");
     }
 
@@ -409,6 +410,207 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
         run(LINE_B, D1);
         assertTrue(live(SUSPECT));
         assertFalse(live(CLOG));
+    }
+
+    // ------------------------------------------------------------------ the running share in water_balance@2 (spec 5.1)
+
+    private double irrigatedMm(LocalDate d) {
+        water(d);
+        return runService.run(zones.selectById(NAPIER), d, key(), null).snapshot().actualIrrigationMm().doubleValue();
+    }
+
+    @Test
+    void golden_aloneTheZoneGetsTheFullLineFlow_togetherItsShare() {
+        baseline();
+        event(NAPIER, LINE_A, D1, "06:00", "120");
+        // alone: 100 L/min * 120 min = 12000 L / 2500 m2 = 4.80 mm
+        assertEquals(4.80, irrigatedMm(D1), 1e-9);
+
+        event(CORN01, LINE_A, D1, "07:00", "60");
+        assertEquals(List.of(D1), pending("water_balance", NAPIER), "corn took part of the flow: the day is stale");
+        // 60 min alone * 1 + 60 min together * 0.4 / (0.6 + 0.4) = 84 min of full flow ; 8400 L / 2500 m2 = 3.36 mm
+        assertEquals(3.36, irrigatedMm(D1), 1e-9);
+        assertEquals(1, jdbc.queryForObject("select count(*) from run_input_refs i where i.detail->>'role' = 'same_line_other_zone' "
+                + "and i.run_id = (select run_id from water_balance_snapshots where zone_id = ? and is_latest_accepted)",
+                Integer.class, NAPIER));
+
+        // the zone meter is compared with the same 8400 L
+        samples(meter("zone", NAPIER), "volume_l", local(D1, "00:00"), 1440, "5.83333");
+        aggregateLate();
+        assertEquals(1.0, num(water(D1), "qRatio"), 1e-3);
+    }
+
+    @Test
+    void golden_withoutAStartTime_fullFlowOnlyWhenNoOtherZoneUsedTheLine() {
+        baseline();
+        event(NAPIER, LINE_A, D1, null, "60");
+        assertEquals(2.40, irrigatedMm(D1), 1e-9); // 100 * 60 / 2500
+        event(CORN01, LINE_A, D1, "07:00", "60");
+        assertEquals(0.96, irrigatedMm(D1), 1e-9); // together or not is unknown: 100 * 0.4 * 60 / 2500
+    }
+
+    @Test
+    void golden_anIrrigationPastMidnight_keepsItsWholeVolumeOnItsOwnDate() {
+        baseline();
+        event(NAPIER, LINE_A, D1, "23:00", "120");
+        assertEquals(4.80, irrigatedMm(D1), 1e-9);
+        water(D2);
+        event(CORN01, LINE_A, D2, "00:00", "60");
+        assertEquals(List.of(D1, D2), pending("water_balance", NAPIER));
+        assertEquals(3.36, irrigatedMm(D1), 1e-9); // 60 alone + 60 * 0.4, as above
+    }
+
+    @Test
+    void runningShare_isTheShareAmongTheZonesThatRun() {
+        UUID x = UUID.randomUUID();
+        Map<UUID, Double> shares = Map.of(CORN01, 0.5, NAPIER, 0.3, CORN02, 0.2);
+        assertEquals(1.0, LineDayResolver.runningShare(NAPIER, Set.of(NAPIER), shares), 1e-12);
+        assertEquals(0.375, LineDayResolver.runningShare(NAPIER, Set.of(NAPIER, CORN01), shares), 1e-12); // 0.3 / 0.8
+        assertEquals(0.3, LineDayResolver.runningShare(NAPIER, Set.of(NAPIER, CORN01, CORN02), shares), 1e-12);
+        assertEquals(0.3, LineDayResolver.runningShare(NAPIER, Set.of(NAPIER, x), shares), 1e-12, "x is not linked: split unknown");
+    }
+
+    @Test
+    void onASharedLine_theRestIsExpectedAtTheFullFlow_whenTheZoneRunsAlone() {
+        nominal(LINE_A);
+        baseline();
+        event(NAPIER, LINE_A, D1, "06:00", "60");
+        event(NAPIER, LINE_A, D1, "17:00", "60"); // the line meter is silent
+        UUID dev = meter("irrigation_line", LINE_A);
+        samples(dev, "flow_l_min", local(D1, "06:00"), 60, "100");
+        samples(dev, "pressure_kpa", local(D1, "06:00"), 60, "250");
+        samples(meter("zone", NAPIER), "volume_l", local(D1, "00:00"), 1440, "8.33333"); // 12000 L
+        aggregateLate();
+        assertEquals(1.0, num(water(D1), "qRatio"), 1e-3); // 6000 by the line + 100 * 60
+        assertFalse(live(SUSPECT));
+    }
+
+    // ------------------------------------------------------------------ two of three zones: still the full line flow (spec 5.6)
+
+    /** L-A with shares corn 1 0.3, napier 0.3, corn 2 0.4; corn 1 and napier run together for an hour. */
+    private UUID twoOfThreeZones() {
+        nominal(LINE_A);
+        jdbc.update("update zone_irrigation_lines set allocation_fraction = 0.3 where irrigation_line_id = ?", LINE_A);
+        jdbc.update("insert into zone_irrigation_lines (farm_id, zone_id, irrigation_line_id, allocation_fraction) "
+                + "values (?, ?, ?, 0.4)", FARM, CORN02, LINE_A);
+        event(CORN01, LINE_A, D1, "06:00", "60");
+        event(NAPIER, LINE_A, D1, "06:00", "60");
+        return meter("irrigation_line", LINE_A);
+    }
+
+    @Test
+    void twoOfThreeZones_healthyLine_isNormal_forTheLineAndForTheZoneMeter() {
+        baseline();
+        UUID dev = twoOfThreeZones();
+        samples(meter("zone", NAPIER), "volume_l", local(D1, "00:00"), 1440, "2.08333"); // 3000 L = 6000 * 0.3 / 0.6
+        samples(dev, "flow_l_min", local(D1, "06:00"), 60, "100");
+        aggregateLate();
+        assertEquals(1.0, num(water(D1), "qRatio"), 1e-3, "no pressure: the zone meter checks its half of the flow");
+        samples(dev, "pressure_kpa", local(D1, "06:00"), 60, "250");
+        run(LINE_A, D1);
+        assertEquals(6000, num(window(LINE_A, D1, 0), "expectedL"), 1e-9);
+        assertEquals(1.0, num(window(LINE_A, D1, 0), "qRatio"), 1e-9);
+        assertFalse(live(SUSPECT));
+    }
+
+    @Test
+    void twoOfThreeZones_aClogAtSixtyPercent_isFound() {
+        UUID dev = twoOfThreeZones();
+        samples(dev, "flow_l_min", local(D1, "06:00"), 60, "60");
+        samples(dev, "pressure_kpa", local(D1, "06:00"), 60, "350");
+        run(LINE_A, D1);
+        assertTrue(live(CLOG));
+    }
+
+    // ------------------------------------------------------------------ a zone on two lines
+
+    /** 1 January: napier irrigates from L-B only and its meter reads 48%. The next day's meter gives {@code litresPerMinute}. */
+    private void suspicionOnLineB_thenADayWith(UUID line, String litresPerMinute) {
+        baseline();
+        UUID zoneMeter = meter("zone", NAPIER);
+        event(NAPIER, LINE_B, D1, "06:00", "60");
+        samples(zoneMeter, "volume_l", local(D1, "00:00"), 1440, "5"); // 7200 of 15000 L
+        event(NAPIER, line, D2, "06:00", "60");
+        samples(zoneMeter, "volume_l", local(D2, "00:00"), 1440, litresPerMinute);
+        aggregateLate();
+        water(D1);
+        assertTrue(live(SUSPECT));
+        assertEquals(1.0, num(water(D2), "qRatio"), 1e-3);
+    }
+
+    @Test
+    void aNormalDayOnAnotherLine_leavesTheSuspicionAlone() {
+        nominal(LINE_A);
+        nominal(LINE_B);
+        suspicionOnLineB_thenADayWith(LINE_A, "4.16667"); // 6000 L = 100 * 60
+        assertTrue(live(SUSPECT), "L-B was not used on 2 January");
+
+        UUID a = meter("irrigation_line", LINE_A), b = meter("irrigation_line", LINE_B);
+        samples(a, "flow_l_min", local(D2, "06:00"), 60, "100");
+        samples(a, "pressure_kpa", local(D2, "06:00"), 60, "250");
+        run(LINE_A, D2);
+        assertTrue(live(SUSPECT), "L-A's own meter says nothing about L-B either");
+
+        event(NAPIER, LINE_B, D2, "08:00", "60");
+        samples(b, "flow_l_min", local(D2, "08:00"), 60, "250");
+        samples(b, "pressure_kpa", local(D2, "08:00"), 60, "250");
+        run(LINE_B, D2);
+        assertFalse(live(SUSPECT), "now L-B was judged");
+        assertEquals(HydraulicsLineService.HANDED_TO_LINE, resolvedReason(SUSPECT));
+    }
+
+    @Test
+    void aNormalDayOnTheSameLine_resolvesTheSuspicion() {
+        suspicionOnLineB_thenADayWith(LINE_B, "10.4167"); // 15000 L
+        assertFalse(live(SUSPECT));
+    }
+
+    @Test
+    void aSecondSuspicionOnAnotherLine_keepsBothLines() {
+        baseline();
+        UUID zoneMeter = meter("zone", NAPIER);
+        event(NAPIER, LINE_B, D1, "06:00", "60");
+        event(NAPIER, LINE_A, D2, "06:00", "60");
+        samples(zoneMeter, "volume_l", local(D1, "00:00"), 1440, "5"); // 48%
+        samples(zoneMeter, "volume_l", local(D2, "00:00"), 1440, "2"); // 2880 of 6000 L
+        aggregateLate();
+        water(D1);
+        water(D2);
+        assertEquals(Set.of(LINE_A.toString(), LINE_B.toString()),
+                Set.copyOf((List<?>) alertsOf(SUSPECT).get(0).getDetails().get("lineIds")));
+    }
+
+    /** L-A is clogged at 06:00 (its meter shows it) and unmeasured at 12:00; L-B, without a meter, runs at 17:00. */
+    private Map<String, Object> faultOnLineA_andLineBWith(String litresPerMinute) {
+        nominal(LINE_A);
+        baseline();
+        event(NAPIER, LINE_A, D1, "06:00", "60");
+        event(NAPIER, LINE_A, D1, "12:00", "60");
+        event(NAPIER, LINE_B, D1, "17:00", "60");
+        UUID dev = meter("irrigation_line", LINE_A);
+        samples(dev, "flow_l_min", local(D1, "06:00"), 60, "60");
+        samples(dev, "pressure_kpa", local(D1, "06:00"), 60, "350");
+        samples(meter("zone", NAPIER), "volume_l", local(D1, "00:00"), 1440, litresPerMinute);
+        aggregateLate();
+        Map<String, Object> out = water(D1);
+        run(LINE_A, D1);
+        assertTrue(live(CLOG));
+        return out;
+    }
+
+    @Test
+    void aFaultOnOneLine_doesNotDeferTheCheckOfAnother() {
+        // metered 3600 + 3600 on L-A, 3000 on L-B = 10200 L ; without the open L-A run 3600 + 15000 = 18600 L are expected
+        assertEquals(10200 / 18600.0, num(faultOnLineA_andLineBWith("7.08333"), "qRatio"), 1e-3);
+        assertTrue(live(SUSPECT));
+        assertEquals(List.of(LINE_B.toString()), alertsOf(SUSPECT).get(0).getDetails().get("lineIds"));
+    }
+
+    @Test
+    void aFaultOnOneLine_andEnoughWaterOverall_decidesNothingAboutTheOther() {
+        // 3600 + 3600 + 15000 = 22200 L: how much of it came from the open L-A run is unknown
+        assertFalse(faultOnLineA_andLineBWith("15.41667").containsKey("qRatio"));
+        assertFalse(live(SUSPECT));
     }
 
     // ------------------------------------------------------------------ triggers

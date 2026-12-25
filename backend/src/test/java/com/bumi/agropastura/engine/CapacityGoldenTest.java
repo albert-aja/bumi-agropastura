@@ -41,7 +41,7 @@ class CapacityGoldenTest {
     }
 
     static Line line(String code, double flow, Pump... pumps) {
-        return new Line(code, flow, Map.of(Z1, 0.6, Z2, 0.4), List.of(pumps));
+        return new Line(code, flow, Set.of(Z1, Z2), List.of(pumps));
     }
 
     static Plan plan(UUID zone, Line line, double start, double minutes) {
@@ -90,11 +90,20 @@ class CapacityGoldenTest {
     }
 
     @Test
-    void zonesOnOneLine_needTheSharesTogether_theFullFlowAlone() {
+    void zonesOnOneLine_needTheFullFlow_togetherAndAlone() {
         Line a = line("A", 100, P1);
-        // zone 1 alone 100, both 60 + 40 = 100, zone 2 alone 100
+        // zone 1 alone 100, both together 100, zone 2 alone 100
         Run r = run(false, plan(Z1, a, 360, 60), plan(Z2, a, 390, 60));
         assertEquals(List.of(100.0, 100.0, 100.0), r.rows("flowChecks").stream().map(x -> x.get("need")).toList());
+    }
+
+    @Test
+    void twoOfThreeZones_stillNeedTheFullLineFlow() {
+        // shares 0.4/0.3/0.3 on a 100 L/min line, zones 2 and 3 together: 100, not 60 ; the pump gives 80
+        Line a = new Line("A", 100, Set.of(Z1, Z2, Z3), List.of(new Pump("P-1", 80.0, null, null)));
+        Run r = run(false, plan(Z2, a, 360, 60), plan(Z3, a, 360, 60));
+        assertEquals(List.of("PUMP_CAPACITY_EXCEEDED"), r.codes());
+        assertEquals(List.of(100.0), r.rows("flowChecks").stream().map(x -> x.get("need")).toList());
     }
 
     @Test

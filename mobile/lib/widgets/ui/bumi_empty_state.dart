@@ -30,14 +30,14 @@ class BumiEmptyState extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
-              color: AppColors.subtle,
+            decoration: BoxDecoration(
+              color: context.colors.subtle,
               shape: BoxShape.circle,
               border: Border.fromBorderSide(
-                BorderSide(color: AppColors.border),
+                BorderSide(color: context.colors.border),
               ),
             ),
-            child: Icon(icon, size: 30, color: AppColors.muted),
+            child: Icon(icon, size: 30, color: context.colors.muted),
           ),
           const SizedBox(height: AppSpace.gap),
           if (title != null) ...[
@@ -51,7 +51,7 @@ class BumiEmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted),
+            style: TextStyle(color: context.colors.muted),
           ),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: AppSpace.gap),

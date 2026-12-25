@@ -45,12 +45,15 @@ class ErrorBanner extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     child: Row(
       children: [
-        Icon(icon, color: tone.textColor, size: 20),
+        Icon(icon, color: tone.textColor(context), size: 20),
         const SizedBox(width: AppSpace.gap),
         Expanded(
           child: Text(
             message,
-            style: TextStyle(color: tone.textColor, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: tone.textColor(context),
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ],

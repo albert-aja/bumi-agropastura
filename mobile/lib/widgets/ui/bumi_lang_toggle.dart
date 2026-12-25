@@ -22,12 +22,14 @@ class BumiLangToggle extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final isEn = locale.languageCode.toLowerCase() == 'en';
     final borderColor = dark
-        ? AppColors.card.withValues(alpha: 0.35)
-        : AppColors.borderStrong;
-    final bg = dark ? AppColors.brandDark.withValues(alpha: 0.5) : AppColors.card;
-    final activeBg = dark ? AppColors.card : AppColors.brand;
-    final activeFg = dark ? AppColors.brand : AppColors.card;
-    final inactiveFg = dark ? AppColors.onSide : AppColors.secondary;
+        ? context.colors.onDark.withValues(alpha: 0.35)
+        : context.colors.borderStrong;
+    final bg = dark
+        ? context.colors.side.withValues(alpha: 0.5)
+        : context.colors.card;
+    final activeBg = dark ? context.colors.onDark : context.colors.brand;
+    final activeFg = dark ? context.colors.side : context.colors.onBrand;
+    final inactiveFg = dark ? context.colors.onSide : context.colors.secondary;
 
     Widget seg(String code, bool active) => AnimatedContainer(
       duration: const Duration(milliseconds: 140),

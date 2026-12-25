@@ -11,7 +11,7 @@ Future<T?> showBumiSheet<T>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: AppColors.page,
+  backgroundColor: context.colors.page,
   showDragHandle: true,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
@@ -58,7 +58,7 @@ class BumiBottomSheet extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     subtitle!,
-                    style: const TextStyle(color: AppColors.secondary),
+                    style: TextStyle(color: context.colors.secondary),
                   ),
                 ],
                 const SizedBox(height: AppSpace.gap),

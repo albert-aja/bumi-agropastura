@@ -1,6 +1,7 @@
 import type { FieldSpec } from './forms'
 
-export const DEVICE_TYPES = ['WEATHER_STATION', 'SOIL_PROBE', 'FLOW_METER']
+export const DEVICE_TYPES = ['WEATHER_STATION', 'SOIL_PROBE', 'FLOW_METER', 'WATER_METER', 'TANK_LEVEL', 'WATER_QUALITY', 'PUMP_MONITOR',
+  'RAIN_GAUGE', 'WIND_SENSOR', 'SUNLIGHT_SENSOR', 'PEN_CLIMATE', 'ANIMAL_SCALE', 'EGG_COUNTER', 'SILO_SENSOR', 'COLD_ROOM_SENSOR', 'FUEL_TANK']
 
 export const REGISTER_FIELDS: FieldSpec[] = [
   { key: 'serial', kind: 'text' },

@@ -40,11 +40,11 @@ class LineGoldenTest {
 
     /** 60 minutes with one zone running. */
     static Window hour(double flow, Double pressure) {
-        return new Window("06:00-07:00", 60, 60, flow, 60, pressure, null);
+        return new Window("06:00-07:00", 60, flow, 60, pressure, null);
     }
 
     static Window broken() {
-        return new Window("17:00-17:45", 45, 45, null, 45, null, "flow data covers less than 80%");
+        return new Window("17:00-17:45", 45, null, 45, null, "flow data covers less than 80%");
     }
 
     @Test
@@ -84,18 +84,9 @@ class LineGoldenTest {
     }
 
     @Test
-    void severalZones_expectTheRunningShares() {
-        // zones with shares 0.3 and 0.4 run together for 60 min: 60 * 0.7 = 42 share-minutes ; 4200 L ; metered 70 * 60
-        Run r = run(250.0, new Window("06:00-07:00", 60, 42, 70.0, 60, 250.0, null));
-        assertEquals(4200, (double) r.window(0).get("expectedL"), 1e-9);
-        assertEquals(1.0, (double) r.window(0).get("qRatio"), 1e-9);
-        assertEquals(List.of(), r.codes());
-    }
-
-    @Test
     void wholeDayMeter_comparesTheVolume() {
         // no start time: mean 5 L/min over 1440 min = 7200 L against 105 min * 100 = 10500 L -> 0.686
-        Run r = run(250.0, new Window("day", 105, 105, 5.0, 1440, 340.0, null));
+        Run r = run(250.0, new Window("day", 105, 5.0, 1440, 340.0, null));
         assertEquals(0.686, (double) r.window(0).get("qRatio"), 1e-9);
         assertEquals(List.of("CLOGGED_LINE"), r.codes());
     }
@@ -108,7 +99,7 @@ class LineGoldenTest {
 
     @Test
     void worstWindowWins() {
-        Run r = run(250.0, hour(60, 350.0), new Window("17:00-18:00", 60, 60, 150.0, 60, 125.0, null));
+        Run r = run(250.0, hour(60, 350.0), new Window("17:00-18:00", 60, 150.0, 60, 125.0, null));
         assertEquals(List.of("PIPE_BURST_LEAK"), r.codes());
         assertEquals(2, ((List<?>) r.ctx().alerts().get(0).details().get("windows")).size());
     }

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
+import com.bumi.agropastura.platform.ConfigResolver;
 import com.bumi.agropastura.platform.LineRecalcService;
 import com.bumi.agropastura.platform.jobs.JobQueue;
 import com.bumi.agropastura.platform.jobs.JobRequest;
@@ -17,6 +18,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /** Actual operational state (readings, events, plans, baselines). Never touches calculated state. */
@@ -33,6 +36,9 @@ public class InputService {
     private final JobQueue jobQueue;
     private final FarmMapper farms;
     private final LineRecalcService lineRecalc;
+    private final LineDayResolver lineDays;
+    private final ZoneMapper zones;
+    private final ConfigResolver configs;
     private final Clock clock;
 
     /** A correction creates a new revision; the old one stays (is_current=false) so past runs stay explainable. */
@@ -149,6 +155,7 @@ public class InputService {
         Instant end = r.startedAt() == null ? null : LineDayResolver.end(e);
         if (end != null && end.isAfter(r.eventDate().plusDays(1).atStartOfDay(tz).toInstant()))
             lateData(zone, r.eventDate().plusDays(1)); // the zone meter of the next day saw the part after midnight
+        if (r.durationMin().signum() > 0) sharingZones(zone, line, tz, r.eventDate(), end);
         if (r.durationMin().signum() > 0) lineRecalc.eventSaved(zone.getFarmId(), tz, r.irrigationLineId(), r.eventDate(), end);
         return e.getId();
     }
@@ -205,6 +212,20 @@ public class InputService {
         baselines.insert(b);
         lateData(zone, r.asOfDate());
         return b.getId();
+    }
+
+    /** The running share of the other zones that used the line on these days changed, so their irrigation did too (version 2). */
+    private void sharingZones(Zone zone, IrrigationLine line, ZoneId tz, LocalDate date, Instant endsAt) {
+        LocalDate last = endsAt == null ? date : endsAt.minusNanos(1).atZone(tz).toLocalDate();
+        for (LocalDate d = date; !d.isAfter(last); d = d.plusDays(1)) {
+            for (IrrigationEvent o : lineDays.flowMinutes(line, d, tz).events()) {
+                if (o.getZoneId().equals(zone.getId())) continue;
+                Zone other = zones.selectById(o.getZoneId());
+                // the day a zone meter saw it, and the day its volume is booked on
+                for (LocalDate day : new TreeSet<>(List.of(d, o.getEventDate())))
+                    if (configs.resolve("water_balance", day).getModuleVersion() == 2) lateData(other, day);
+            }
+        }
     }
 
     /** Input at or before a date that already has a run makes that run stale: queue a late_data recalculation. */

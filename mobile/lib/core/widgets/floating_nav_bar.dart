@@ -29,32 +29,32 @@ class FloatingNavBar extends StatelessWidget {
     child: Container(
       margin: const EdgeInsets.fromLTRB(14, 6, 14, 12),
       padding: const EdgeInsets.all(6),
-      decoration: const ShapeDecoration(
-        color: AppColors.side,
+      decoration: ShapeDecoration(
+        color: context.colors.side,
         shape: StadiumBorder(),
       ),
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++)
             if (i == index)
-              Expanded(child: _tab(i))
+              Expanded(child: _tab(context, i))
             else
-              SizedBox(width: 56, child: _tab(i)),
+              SizedBox(width: 56, child: _tab(context, i)),
         ],
       ),
     ),
   );
 
-  Widget _tab(int i) {
+  Widget _tab(BuildContext context, int i) {
     final item = items[i];
     final selected = i == index;
-    final color = selected ? AppColors.side : AppColors.onSide;
+    final color = selected ? context.colors.side : context.colors.onSide;
     final icon = Badge(
       isLabelVisible: item.badge > 0,
       label: ExcludeSemantics(
         child: Text(item.badge > 99 ? '99+' : '${item.badge}'),
       ),
-      backgroundColor: AppColors.critical,
+      backgroundColor: context.colors.critical,
       child: Icon(selected ? item.selectedIcon : item.icon, color: color),
     );
     return Semantics(
@@ -68,7 +68,7 @@ class FloatingNavBar extends StatelessWidget {
         message: item.label,
         excludeFromSemantics: true,
         child: Material(
-          color: selected ? AppColors.card : AppColors.side,
+          color: selected ? context.colors.onDark : context.colors.side,
           shape: const StadiumBorder(),
           child: InkWell(
             customBorder: const StadiumBorder(),

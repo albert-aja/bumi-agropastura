@@ -137,8 +137,8 @@ class SyncEngine {
         }
         continue;
       }
-      // The server cannot de-duplicate stock issues, so hold the record before sending it:
-      // if the app dies here it waits for review instead of taking the stock twice.
+      // Kept from before the server de-duplicated stock issues: hold the record before sending it,
+      // so if the app dies here it waits for review.
       if (policyForRecordType(record.recordType) == ConflictPolicy.stockLedger) {
         await _db.markConflict(
           localId: record.localId,
