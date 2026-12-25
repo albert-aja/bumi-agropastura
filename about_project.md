@@ -1319,14 +1319,19 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 - `README.md` is out of date (migrations, jobs, phone app, map).
 
 ### 3.4 Work on branches, not merged
-| Branch | Adds | Migration |
-|---|---|---|
-| `feat/unify-ops` | pen capacity and herd history, equipment retire, member names, work order targets and cancel, two-language choices, photo download with local or S3 storage | `037` |
-| `feat/phase1-db-ingest` | database constraints, batch ingest, test isolation | `038` |
-| `feat/phase3-bridge` | hydraulic alerts on map, event publisher, fewer telemetry writes, per-organization calculation settings, trace drawer | `039` |
-| `feat/phase4a-compliance` | same commit as phase 3; compliance work there is not committed yet | (`040`, uncommitted) |
+`037` to `042` are now all present on `merge/open-branches`: `037` and `038` (§2.50, §2.51), and on 26 December 2026 the phase 3 bridge, compliance locks and pen checks (`039`, `040`, `042`, §2.66 to §2.68), followed by the fire map colour and tracker fixes from local `main`. The backend and its tests compile and the web type check passes. **No tests were run**, and the phone app was not analyzed because the Flutter SDK on the build machine is older than the app needs.
 
-Merge them in migration number order. With Flyway on, adding a lower number after a higher one fails. All of them edit shared files and this document, so expect conflicts.
+A database that already ran `041` or a later file sees `039`, `040` and `042` as late migrations: Flyway then needs out-of-order migrations allowed, and the Supabase CLI needs `db push --include-all`.
+
+Still not merged:
+
+| Branch | Adds | Before merging |
+|---|---|---|
+| `feat/harvest-reconciliation` | harvest reconciliation tables and calculations (`042`) | service code is uncommitted; renumber, `042` is taken |
+| `feat/fertilizer-follow-ups` | plan document; code in progress | code is uncommitted |
+| `feat/phase4d-ration` | ration module (`043`) | uncommitted |
+| `feat/flora-npk` | NPK balance (`043`) | uncommitted; one of the two `043` files must be renumbered |
+| `feat/vaccination` | vaccination and movement | uncommitted |
 
 ## 4. Todo List & Recommendations
 
@@ -1350,7 +1355,8 @@ Needed to run this for a real company.
 - [ ] **Monitoring:** health endpoint (add Actuator), job backlog, failed jobs, sensor summary lag, error alerts.
 - [ ] **API documentation** (OpenAPI) and a refreshed `README.md`.
 - [ ] **Browser and phone end-to-end tests** for the main daily flows.
-- [ ] **Merge the open branches** (§3.4) in migration order.
+- [ ] **Run the tests on the merged branch** (backend, web, phone on Flutter 3.50.4 or newer) before it goes to `main`.
+- [ ] **Merge the remaining branches** (§3.4) once their work is committed, after giving each a free migration number.
 - [ ] **Security & DB hardening (from F0/F1/H1 review):**
   - Drop `idx_telemetry_readings_received`: `idx_telemetry_readings_received_id` (`038`) serves the same queries, and every ingest pays for both.
   - Decide how to correct a config from its own start date. Rows cannot be edited and `038` allows one per start date, so today a fix can only start a day later.
