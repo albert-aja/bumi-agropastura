@@ -1,3 +1,4 @@
+import { phrase } from '../lib/traceNotes'
 import { t, type Locale } from '../i18n'
 import type { AlertTransition } from '../types/api'
 import { Badge, Button, Notice } from './ui'
@@ -37,7 +38,7 @@ export default function AlertHistory({ code, transitions, currentUserId, error, 
                       {x.fromStatus && <><Badge tone={x.fromStatus}>{formatEnumLabel(x.fromStatus, locale)}</Badge> → </>}
                       <Badge tone={x.toStatus}>{formatEnumLabel(x.toStatus, locale)}</Badge>
                       <div className="muted">{when(x.createdAt)} · {actor(x.actorUserId)}</div>
-                      {x.reason && <div>{x.reason}</div>}
+                      {x.reason && <div>{phrase(x.reason, locale)}</div>}
                     </li>
                   ))}
                 </ol>

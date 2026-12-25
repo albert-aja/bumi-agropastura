@@ -1,3 +1,4 @@
+import { fmtDate, fmtNum } from '../lib/locale'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
@@ -17,7 +18,7 @@ export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; histo
           <span className="zone-pill">{zone.cropCode ? formatEnumLabel(zone.cropCode, locale) : t(locale, 'zones.noActiveBatch')}{zone.stage ? ` · ${formatEnumLabel(zone.stage, locale)}` : ''}</span>
           <span className="zone-pill">{formatEnumLabel(zone.soilCode, locale)}</span>
           {zone.activePhiUntilDate && <Badge tone="WARNING">{t(locale, 'phi.badge', { date: zone.activePhiUntilDate })}</Badge>}
-          <span className="zone-pill">{zone.areaM2} m²</span>
+          <span className="zone-pill">{fmtNum(zone.areaM2, locale)} m²</span>
         </div>
       </div>
       <div>
@@ -25,12 +26,12 @@ export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; histo
         <Progress label={t(locale, 'zone.moisture')} tone={waterTone(zone.latestWaterStatus)}
           value={availableShare(zone.latestClosingMm, zone.wiltingPointMm, zone.fieldCapacityMm)} />
         <div className="muted">{zone.latestClosingMm == null ? t(locale, 'ui.noData')
-          : <Traceable farmId={zone.farmId} runId={zone.latestRunId} locale={locale}>{`${zone.latestClosingMm} mm`}</Traceable>}</div>
+          : <Traceable farmId={zone.farmId} runId={zone.latestRunId} locale={locale}>{`${fmtNum(zone.latestClosingMm, locale)} mm`}</Traceable>}</div>
       </div>
       <div>
         <div className="kpi-label">{t(locale, 'zone.lastRun')}</div>
         {latest
-          ? <><Badge tone={latest.acceptanceStatus}>{formatEnumLabel(latest.acceptanceStatus, locale)}</Badge><div className="muted">{latest.snapshotDate}</div></>
+          ? <><Badge tone={latest.acceptanceStatus}>{formatEnumLabel(latest.acceptanceStatus, locale)}</Badge><div className="muted">{fmtDate(latest.snapshotDate, locale)}</div></>
           : <div className="muted">{t(locale, 'ui.noData')}</div>}
       </div>
     </Card>
@@ -58,8 +59,8 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale }
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={series} margin={{ top: 22, right: 16, bottom: 0, left: -12 }}>
                 <CartesianGrid stroke="var(--c-line)" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--c-muted)' }} />
-                <YAxis tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={[(min: number) => Math.floor(Math.min(min, zone.wiltingPointMm)), (max: number) => Math.ceil(Math.max(max, zone.fieldCapacityMm))]} />
+                <XAxis dataKey="date" tickFormatter={(v) => fmtDate(String(v), locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} />
+                <YAxis tickFormatter={(v) => fmtNum(v, locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={[(min: number) => Math.floor(Math.min(min, zone.wiltingPointMm)), (max: number) => Math.ceil(Math.max(max, zone.fieldCapacityMm))]} />
                 <Tooltip />
                 <ReferenceLine y={zone.fieldCapacityMm} stroke="var(--c-okDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.fc'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideBottomRight' }} />
                 <ReferenceLine y={zone.wiltingPointMm} stroke="var(--c-badDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.wp'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideTopRight' }} />
@@ -75,9 +76,9 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale }
               <tbody>
                 {history.map((s) => (
                   <tr key={s.id} className={s.id === selected?.id ? 'sel' : ''}>
-                    <td><button type="button" className="link-btn" aria-pressed={s.id === selected?.id} onClick={() => onSelect(s)}>{s.snapshotDate}</button></td>
+                    <td><button type="button" className="link-btn" aria-pressed={s.id === selected?.id} onClick={() => onSelect(s)}>{fmtDate(s.snapshotDate, locale)}</button></td>
                     <td><Badge tone={s.acceptanceStatus}>{formatEnumLabel(s.acceptanceStatus, locale)}</Badge></td>
-                    <td>{s.closingMm ?? '—'}</td>
+                    <td>{fmtNum(s.closingMm, locale)}</td>
                   </tr>
                 ))}
               </tbody>

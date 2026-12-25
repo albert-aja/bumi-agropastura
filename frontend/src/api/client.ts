@@ -1,7 +1,8 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
-import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute, Pen, PenAnalytics } from '../types/api'
+import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -140,7 +141,6 @@ type LabelRow = { id: string; code?: string; name?: string; title?: string; stat
 export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
-  pens: (farmId: string) => request<Pen[]>(`/farms/${farmId}/pens`),
   penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
   zoneAttributes: (farmId: string, zoneId: string) => request<ZoneAttribute[]>(`/farms/${farmId}/zones/${zoneId}/attributes`),
@@ -155,6 +155,8 @@ export const api = {
       return post<unknown>(`/farms/${farmId}/zones/${zoneId}/treatments`, treatment, { 'Idempotency-Key': key })
     },
   })[action](),
+  cancelIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanCancelRequest = {}) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/cancel`, body),
   registerDevice: (farmId: string, body: unknown) =>
     post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),
   rotateKey: (farmId: string, id: string) => post<{ apiKey: string }>(`/farms/${farmId}/devices/${id}/rotate-key`),
@@ -203,6 +205,35 @@ export const api = {
   tanks: (farmId: string) => request<Tank[]>(`/farms/${farmId}/tanks`),
   coldRooms: (farmId: string) => request<ColdRoom[]>(`/farms/${farmId}/cold-rooms`),
   pumps: (farmId: string) => request<Pump[]>(`/farms/${farmId}/pumps`),
+  pens: (farmId: string) => request<Pen[]>(`/farms/${farmId}/pens`),
+  createPen: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/pens`, body),
+  animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
+  createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
+  groupEvents: (farmId: string, id: string) => request<LivestockEvent[]>(`/farms/${farmId}/animal-groups/${id}/events`),
+  groupHolds: (farmId: string, id: string) => request<QuarantineHold[]>(`/farms/${farmId}/animal-groups/${id}/quarantine`),
+  quarantine: (farmId: string, id: string, body: unknown) => post<void>(`/farms/${farmId}/animal-groups/${id}/quarantine`, body),
+  releaseQuarantine: (farmId: string, id: string, body: unknown) =>
+    post<void>(`/farms/${farmId}/animal-groups/${id}/quarantine/release`, body),
+  groupRation: (farmId: string, id: string) => request<Ration[]>(`/farms/${farmId}/livestock/groups/${id}/ration`),
+  groupPerformance: (farmId: string, id: string) =>
+    request<HerdPerformance>(`/farms/${farmId}/livestock/groups/${id}/performance`),
+  workOrders: (farmId: string) => request<WorkOrder[]>(`/farms/${farmId}/work-orders`),
+  createWorkOrder: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/work-orders`, body),
+  cancelWorkOrder: (farmId: string, id: string) => post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/cancel`),
+  members: (farmId: string) => request<Member[]>(`/farms/${farmId}/members`),
+  fieldReports: (farmId: string) => request<FieldReport[]>(`/farms/${farmId}/field-reports`),
+  reportTemplates: (farmId: string, all = false) => request<ReportTemplate[]>(`/farms/${farmId}/report-templates?all=${all}`),
+  publishTemplate: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/report-templates`, body),
+  /** Photos need the bearer token, so they cannot be a plain image source. */
+  attachmentContent: async (farmId: string, id: string) =>
+    (await downloadBlob(`/farms/${farmId}/attachments/${id}/content`)).blob,
+  equipment: (farmId: string) => request<Equipment[]>(`/farms/${farmId}/equipment`),
+  createEquipment: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/equipment`, body),
+  retireEquipment: (farmId: string, id: string) => post<void>(`/farms/${farmId}/equipment/${id}/retire`),
+  equipmentLogs: (farmId: string, id: string) => request<EquipmentLog[]>(`/farms/${farmId}/equipment/${id}/logs`),
+  addEquipmentLog: (farmId: string, id: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/equipment/${id}/logs`, body),
+  bootstrap: () => request<Bootstrap>('/me/bootstrap'),
   createTank: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/tanks`, body),
   createColdRoom: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/cold-rooms`, body),
   updateTank: (farmId: string, id: string, body: unknown) => patch(`/farms/${farmId}/tanks/${id}`, body),

@@ -28,6 +28,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerPinUnlock());
+  }
+
+  /// A crew member who closed the app without signal starts on the PIN screen.
+  Future<void> _offerPinUnlock() async {
+    if (!mounted || ref.read(startupPinOfferedProvider)) return;
+    ref.read(startupPinOfferedProvider.notifier).state = true;
+    var allowed = false;
+    try {
+      allowed = await ref
+          .read(offlineSessionManagerProvider)
+          .canUnlockOffline(DateTime.now());
+    } catch (_) {
+      // Unreadable secure storage leaves the normal sign-in.
+    }
+    if (allowed && mounted) context.go('/pin-unlock');
+  }
+
+  @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();

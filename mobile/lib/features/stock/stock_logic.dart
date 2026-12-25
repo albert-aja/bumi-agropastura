@@ -1,6 +1,7 @@
 /// Stock usage rules shared by the screens and the sync queue.
 library;
 
+import '../../core/format.dart';
 import '../../core/db/local_database.dart';
 
 export '../../core/sync/sync_engine.dart' show consumptionType, stockUnconfirmed;
@@ -22,7 +23,7 @@ num queuedQuantity(List<SyncRecord> records, String itemId) {
 }
 
 /// 70.0 reads as 70.
-String formatQuantity(Object? v) {
+String formatQuantity(String locale, Object? v) {
   final n = v is num ? v : num.tryParse('$v') ?? 0;
-  return n == n.roundToDouble() ? '${n.round()}' : '$n';
+  return formatNumber(locale, n, digits: 4);
 }

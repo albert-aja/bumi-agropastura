@@ -53,6 +53,17 @@ bumi:
     max-cascade-days: 60
     # A job 'running' longer than this is assumed orphaned (worker died) and is reclaimed.
     lease: PT15M
+  attachments:
+    # where chunks are staged, and where photos stay when storage is local
+    dir: ${BUMI_ATTACHMENTS_DIR:data/attachments}
+    # local | s3 (any S3-compatible service, Supabase Storage included; keep the bucket private)
+    storage: ${BUMI_ATTACHMENTS_STORAGE:local}
+    s3:
+      endpoint: ${BUMI_S3_ENDPOINT:}
+      region: ${BUMI_S3_REGION:}
+      bucket: ${BUMI_S3_BUCKET:}
+      access-key: ${BUMI_S3_ACCESS_KEY:}
+      secret-key: ${BUMI_S3_SECRET_KEY:}
   weather:
     enabled: ${BUMI_WEATHER_ENABLED:true}
     forecast-interval: PT6H

@@ -50,7 +50,13 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
           open(Icons.qr_code_scanner, l10n.actionScan, '/scan'),
         ]),
         if (showCrop) ...[
-          _section(context, l10n.fieldOpsCropSection, Photos.paddy),
+          _section(
+            context,
+            l10n.fieldOpsCropSection,
+            farm.isModuleEnabled('crop_plantation')
+                ? Photos.seedlings
+                : Photos.vegetables,
+          ),
           _grid(context, [
             open(
               Icons.water_drop_outlined,
@@ -79,7 +85,7 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
           ]),
         ],
         if (showLivestock) ...[
-          _section(context, l10n.fieldOpsLivestockSection, Photos.cattle),
+          _section(context, l10n.fieldOpsLivestockSection, Photos.holstein),
           _grid(context, [
             open(Icons.grass_outlined, l10n.actionFeedLog, '/ops/feed'),
             open(

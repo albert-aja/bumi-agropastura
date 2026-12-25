@@ -3,9 +3,16 @@
 -- Pen heat stress (fauna.thi@1) and stocking density (fauna.stocking@1). 041 belongs to feat/iot-gps.
 -- =====================================================================
 
--- Pens are calculation subjects now. 'herd' stays for animal groups. calculation_results and calc_jobs have no check.
+-- Pens are calculation subjects now. 'herd' stays for animal groups. The three subject lists move together (038).
 alter table calculation_runs drop constraint calculation_runs_subject_type_check;
 alter table calculation_runs add constraint calculation_runs_subject_type_check check (subject_type in (
+    'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','herd_pen'));
+
+alter table calculation_results drop constraint ck_results_subject_type;
+alter table calculation_results add constraint ck_results_subject_type check (subject_type in (
+    'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','herd_pen'));
+alter table calc_jobs drop constraint ck_calc_jobs_subject_type;
+alter table calc_jobs add constraint ck_calc_jobs_subject_type check (subject_type in (
     'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','herd_pen'));
 
 -- Unknown area stays null: the stocking run of such a pen is incomplete, never a division by a guess.

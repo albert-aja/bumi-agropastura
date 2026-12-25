@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../core/format.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -717,7 +718,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                     if (code != null && code.isNotEmpty) code,
                     formatEnumLabel(l10n, type),
                     if (area != null)
-                      l10n.mapArea((area / 10000).toStringAsFixed(2)),
+                      l10n.mapArea(formatNumber(l10n.localeName, area / 10000)),
                   ].join(' · '),
                   style: TextStyle(color: context.colors.muted, fontSize: 12),
                 ),
@@ -803,7 +804,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                     child: _DetailMetric(
                       label: l10n.mapDetailArea,
                       value: area != null
-                          ? l10n.mapArea((area / 10000).toStringAsFixed(2))
+                          ? l10n.mapArea(formatNumber(l10n.localeName, area / 10000))
                           : '—',
                     ),
                   ),

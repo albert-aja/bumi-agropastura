@@ -1,3 +1,4 @@
+import { fmtFixed, fmtNum } from '../../lib/locale'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
@@ -310,9 +311,9 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
             <>
               <div className="muted text-[11px] [margin:8px_0_6px]">
                 {t(locale, 'gis.hydraulics.totals', {
-                  plan: flora.totalPlannedMm.toFixed(1),
-                  act: flora.totalActualMm.toFixed(1),
-                  eff: flora.totalEffectiveMm.toFixed(1),
+                  plan: fmtFixed(flora.totalPlannedMm, locale, 1),
+                  act: fmtFixed(flora.totalActualMm, locale, 1),
+                  eff: fmtFixed(flora.totalEffectiveMm, locale, 1),
                 })}
               </div>
               <div className="overflow-x-auto">
@@ -352,9 +353,9 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
                           </Traceable>
                         ) : '—'}
                       </td>
-                      <td>{z.plannedIrrigationMm ?? '—'}</td>
-                      <td>{z.actualIrrigationMm ?? '—'}</td>
-                      <td>{z.effectiveIrrigationMm ?? '—'}</td>
+                      <td>{fmtNum(z.plannedIrrigationMm, locale)}</td>
+                      <td>{fmtNum(z.actualIrrigationMm, locale)}</td>
+                      <td>{fmtNum(z.effectiveIrrigationMm, locale)}</td>
                       <td>
                         <span className={`badge ${z.hydraulicallyConnected ? 'OK' : 'WARNING'}`}>
                           {z.hydraulicallyConnected ? t(locale, 'gis.hydraulics.linked') : t(locale, 'gis.hydraulics.gap')}

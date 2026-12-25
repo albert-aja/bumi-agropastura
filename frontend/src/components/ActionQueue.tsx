@@ -1,4 +1,5 @@
 import { needsReason } from '../lib/compliance'
+import { alertText } from '../lib/alertText'
 import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { t, type Locale } from '../i18n'
@@ -59,7 +60,7 @@ export default function ActionQueue({ items, canAct, onOpen, onAct, locale = 'en
           {i.alert.zoneId
             ? <button type="button" className="zone-pill" onClick={() => onOpen(i.alert.zoneId!)}>{i.zoneCode}</button>
             : <span className="zone-pill">{i.zoneCode}</span>}
-          <p className="muted">{i.alert.message}</p>
+          <p className="muted">{alertText(i.alert, locale)}</p>
           {canAct(i.farmId) && (
             <div className="flex gap-2">
               {i.alert.status === 'OPEN' && <Button onClick={() => ask('ack', i)}>{t(locale, 'queue.ack')}</Button>}
@@ -71,7 +72,7 @@ export default function ActionQueue({ items, canAct, onOpen, onAct, locale = 'en
       {asking && (
         <Modal title={t(locale, `queue.${asking.verb}`)} closeLabel={t(locale, 'ui.cancel')} onClose={() => setAsking(null)}>
           <p className="mb-2"><strong>{asking.item.zoneCode}</strong> · {formatEnumLabel(asking.item.alert.code, locale)}</p>
-          <p className="muted mb-3">{asking.item.alert.message}</p>
+          <p className="muted mb-3">{alertText(asking.item.alert, locale)}</p>
           <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="mt-3 flex justify-end">
             <Button variant="primary" disabled={needsReason(asking.item.alert.code, asking.verb) && !note.trim()} onClick={() => { onAct(asking.verb, asking.item, note.trim() || undefined); setAsking(null) }}>

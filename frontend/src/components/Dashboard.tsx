@@ -1,3 +1,5 @@
+import { alertText } from '../lib/alertText'
+import { fmtNum } from '../lib/locale'
 import { BellRing, Cpu, Droplets, Sprout } from 'lucide-react'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
@@ -25,7 +27,7 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
   return (
     <div className="page">
       <div className="kpi-grid">
-        <KpiCard icon={Sprout} label={t(locale, 'dash.zones')} value={zones.length} hint={t(locale, 'dash.area', { area })} />
+        <KpiCard icon={Sprout} label={t(locale, 'dash.zones')} value={zones.length} hint={t(locale, 'dash.area', { area: fmtNum(area, locale) })} />
         <KpiCard icon={Droplets} tone={stressed.length ? 'warn' : 'water'} label={t(locale, 'dash.stress')} value={measured ? stressed.length : '—'}
           hint={stressed.map((z) => z.code).join(', ')} />
         <KpiCard icon={BellRing} tone={queue.length ? 'bad' : 'ok'} label={t(locale, 'dash.alerts')} value={queue.length} />
@@ -50,7 +52,7 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
                     <td><button type="button" className="link-btn" onClick={() => onOpenZone(z.id)}>{z.code}</button><div className="muted">{z.name}</div></td>
                     <td>{z.cropCode ? formatEnumLabel(z.cropCode, locale) : t(locale, 'zones.noActiveBatch')}</td>
                     <td>{z.latestClosingMm == null ? <span className="muted">{t(locale, 'ui.noData')}</span>
-                      : <Traceable farmId={z.farmId} runId={z.latestRunId} locale={locale}>{`${z.latestClosingMm} mm`}</Traceable>}</td>
+                      : <Traceable farmId={z.farmId} runId={z.latestRunId} locale={locale}>{`${fmtNum(z.latestClosingMm, locale)} mm`}</Traceable>}</td>
                     <td>{z.latestWaterStatus && <Badge tone={z.latestWaterStatus}>{formatEnumLabel(z.latestWaterStatus, locale)}</Badge>}</td>
                     <td className="w-48">
                       <Progress label={t(locale, 'zone.moisture')} tone={waterTone(z.latestWaterStatus)}
@@ -68,7 +70,7 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
           {queue.slice(0, 6).map((i) => (
             <div key={i.alert.id} className={`queue-card ${i.alert.severity}`}>
               <strong>{formatEnumLabel(i.alert.code, locale)}</strong> <span className="zone-pill">{i.zoneCode}</span>
-              <p className="muted">{i.alert.message}</p>
+              <p className="muted">{alertText(i.alert, locale)}</p>
             </div>
           ))}
           <Button onClick={() => onOpenZone(queue[0]?.alert.zoneId ?? zones[0]?.id ?? '')}>{t(locale, 'dash.viewZones')}</Button>

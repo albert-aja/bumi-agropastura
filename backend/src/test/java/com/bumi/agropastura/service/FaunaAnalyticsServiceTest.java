@@ -220,7 +220,7 @@ class FaunaAnalyticsServiceTest extends FieldModulesTestBase {
 
     @Test
     void newGroupsAndAreaChangesAreRecalculatedAtOnce() {
-        UUID created = herds.createPen(FARM, new PenRequest("IT-NEW", "New", false, new BigDecimal("30")));
+        UUID created = herds.createPen(FARM, new PenRequest("IT-NEW", "New", false, null, new BigDecimal("30")));
         assertEquals(List.of(YESTERDAY, TODAY), pending(STOCKING, created));
         drain();
         herds.createGroup(FARM, new GroupRequest("IT-G", "g", "cattle", created, 3));

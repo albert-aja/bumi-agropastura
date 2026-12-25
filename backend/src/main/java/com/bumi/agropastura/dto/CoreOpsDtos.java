@@ -35,10 +35,11 @@ public final class CoreOpsDtos {
     }
 
     public record PenRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
-                             boolean quarantine, @Positive BigDecimal areaM2) {
+                             boolean quarantine, @Positive Integer capacity,
+                             @Positive BigDecimal areaM2) {
     }
 
-    public record PenDto(UUID id, String code, String name, boolean quarantine, BigDecimal areaM2) {
+    public record PenDto(UUID id, String code, String name, boolean quarantine, Integer capacity, BigDecimal areaM2) {
     }
 
     public record PenAreaRequest(@NotNull @Positive BigDecimal areaM2) {
@@ -59,7 +60,7 @@ public final class CoreOpsDtos {
     public record GroupRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
                                @NotBlank @Pattern(regexp = "cattle|buffalo|goat|sheep|pig|poultry|fish|other")
                                String species,
-                               @NotNull UUID penId, @PositiveOrZero int initialHead) {
+                               @NotNull UUID penId, @NotNull @PositiveOrZero Integer initialHead) {
     }
 
     public record GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
@@ -98,5 +99,14 @@ public final class CoreOpsDtos {
     }
 
     public record TreatmentListDto(java.time.LocalDate activePhiUntilDate, List<TreatmentDto> treatments) {
+    }
+
+    public record LivestockEventDto(UUID id, String type, Integer head, BigDecimal quantity, String uom, String item,
+                                    String product, UUID fromPenId, UUID toPenId, Integer withdrawalDays, String note,
+                                    OffsetDateTime observedAt, UUID recordedBy, UUID animalId) {
+    }
+
+    public record QuarantineHoldDto(UUID id, String reason, OffsetDateTime startsAt, OffsetDateTime releasedAt,
+                                    UUID createdBy, UUID releasedBy) {
     }
 }

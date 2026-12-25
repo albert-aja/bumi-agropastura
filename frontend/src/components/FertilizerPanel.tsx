@@ -1,3 +1,4 @@
+import { fmtDate, fmtNum } from '../lib/locale'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
@@ -10,10 +11,10 @@ import ApiForm, { type Choices } from './ApiForm'
 interface Hold { id: string; batchId: string; internal: boolean; label: string }
 type Options = [string, string][]
 
-const num = (n: number | null) => (n == null ? '—' : String(n))
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; locale: Locale }) {
+  const num = (n: number | null) => fmtNum(n, locale)
   const [farmId, setFarmId] = useState('')
   const [action, setAction] = useState<FertAction>('batch')
   const [batches, setBatches] = useState<FertBatch[]>([])
@@ -73,7 +74,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
     if (active === 'transfer') {
       const r = await api.fertTransfer(id, body, key)
       setHolds((all) => all.filter((h) => h.id !== body.reservationId))
-      setNote(t(locale, 'fert.transferred', { cost: r.totalCost, n: r.estimatedNKg, p: r.estimatedPKg, k: r.estimatedKKg }))
+      setNote(t(locale, 'fert.transferred', { cost: num(r.totalCost), n: num(r.estimatedNKg), p: num(r.estimatedPKg), k: num(r.estimatedKKg) }))
     }
     if (active === 'sku') {
       const made = await api.fertCreateSku(id, body)
@@ -81,7 +82,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
     }
     if (active === 'packing') {
       const r = await api.fertPack(id, body)
-      setNote(t(locale, 'fert.packed', { bulk: r.bulkConsumed, loss: r.lossQuantity, cost: r.unitCostPerPack }))
+      setNote(t(locale, 'fert.packed', { bulk: num(r.bulkConsumed), loss: num(r.lossQuantity), cost: num(r.unitCostPerPack) }))
     }
     if (active === 'reserve') {
       const sent = reserveBody(body as Parameters<typeof reserveBody>[0])
@@ -91,7 +92,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
         id: r.id, farmId: id, batchId: String(sent.batchId), internal: sent.type === 'internal_block',
         label: `${batchName(String(sent.batchId))} · ${amount} · ${sent.customerRef ?? blockName(String(sent.blockId))}`,
       }])
-      setNote(t(locale, 'fert.held', { cost: r.landedUnitCost ?? '—' }))
+      setNote(t(locale, 'fert.held', { cost: num(r.landedUnitCost) }))
     }
     setReload((n) => n + 1)
   }
@@ -138,7 +139,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                 <td>{num(b.unitCost)}</td>
                 <td>{num(b.yieldPct)}</td>
                 <td>{num(b.estimatedNPct)} / {num(b.estimatedPPct)} / {num(b.estimatedKPct)}</td>
-                <td>{b.expiresOn ?? '—'}</td>
+                <td>{fmtDate(b.expiresOn, locale)}</td>
               </tr>
             ))}
           </tbody>
@@ -192,7 +193,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                   <td>{o.skuCode ?? t(locale, 'opt.packType.bulk')}</td>
                   <td>{o.availablePacks ?? `${num(o.availableBulk)} ${o.uomCode}`}</td>
                   <td>{num(o.unitCost)}</td>
-                  <td>{o.expiresOn ?? '—'}</td>
+                  <td>{fmtDate(o.expiresOn, locale)}</td>
                   <td>{o.labCertificateRef ?? '—'}</td>
                   <td>{num(o.labNPct)} / {num(o.labPPct)} / {num(o.labKPct)}</td>
                 </tr>
@@ -210,7 +211,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
             <tbody>
               {credits.map((c, i) => (
                 <tr key={i}>
-                  <td>{c.creditDate}</td>
+                  <td>{fmtDate(c.creditDate, locale)}</td>
                   <td>{blockName(c.blockId)}</td>
                   <td>{batchName(c.batchId)}</td>
                   <td>{num(c.estimatedNKg)} / {num(c.estimatedPKg)} / {num(c.estimatedKKg)}</td>

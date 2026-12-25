@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/photo_banner.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
@@ -106,6 +107,17 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          if (_photo(widget.action) case final photo?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.gap),
+              child: PhotoBanner(
+                photo: photo,
+                radius: BorderRadius.circular(12),
+                top: .1,
+                bottom: .35,
+                child: const SizedBox(height: 96, width: double.infinity),
+              ),
+            ),
           if (widget.action == OpsAction.reading)
             BumiCard(
               tone: Tone.info,
@@ -304,3 +316,16 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
     }
   }
 }
+
+/// The farm photo above a form; equipment forms have none.
+String? _photo(OpsAction action) => switch (action) {
+  OpsAction.reading ||
+  OpsAction.irrigation ||
+  OpsAction.irrigationPlan => Photos.soil,
+  OpsAction.scouting => Photos.seedlings,
+  OpsAction.harvest => Photos.vegetables,
+  OpsAction.feed || OpsAction.movement => Photos.holstein,
+  OpsAction.weight || OpsAction.health => Photos.jersey,
+  OpsAction.output || OpsAction.birthDeath => Photos.chickens,
+  _ => null,
+};

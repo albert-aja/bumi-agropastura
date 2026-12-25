@@ -1,3 +1,4 @@
+import { fmtDate, fmtNum } from '../lib/locale'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
 import { availableShare, waterTone } from '../lib/water'
@@ -29,7 +30,7 @@ export default function ZoneList({ zones, selectedId, onSelect, locale = 'en' }:
           <span className="meta">
             {z.latestClosingMm == null
               ? t(locale, 'zones.noSnapshotYet')
-              : t(locale, 'zones.lastReading', { mm: z.latestClosingMm, date: z.latestSnapshotDate ?? '', fc: z.fieldCapacityMm ?? '—', wp: z.wiltingPointMm ?? '—' })}
+              : t(locale, 'zones.lastReading', { mm: fmtNum(z.latestClosingMm, locale), date: z.latestSnapshotDate ? fmtDate(z.latestSnapshotDate, locale) : '', fc: fmtNum(z.fieldCapacityMm, locale), wp: fmtNum(z.wiltingPointMm, locale) })}
             {z.openAlertCount > 0 && <> · {t(locale, z.openAlertCount > 1 ? 'zones.alertMany' : 'zones.alertOne', { count: z.openAlertCount })}</>}
           </span>
         </button>

@@ -194,6 +194,8 @@ public final class ApiDtos {
 
     public record AlertActionRequest(@Size(max = 500) String reason) {}
 
+    public record IrrigationPlanCancelRequest(@Size(max = 500) String reason) {}
+
     public record IdDto(UUID id) {}
 
     // ------------------------------------------------------------------ mobile / H1 bootstrap & audit

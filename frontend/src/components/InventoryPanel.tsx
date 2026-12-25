@@ -1,3 +1,4 @@
+import { fmtDate, fmtNum } from '../lib/locale'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
@@ -33,10 +34,10 @@ export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; local
                   {s.code} · {s.name}
                 </button>
               </td>
-              <td>{s.onHand} {s.uomCode}</td>
+              <td>{fmtNum(s.onHand, locale)} {s.uomCode}</td>
               <td className={s.expired > 0 ? 'inv-warn' : ''}>{s.expired}</td>
-              <td>{s.reserved}</td>
-              <td><strong>{s.available}</strong></td>
+              <td>{fmtNum(s.reserved, locale)}</td>
+              <td><strong>{fmtNum(s.available, locale)}</strong></td>
               <td className="w-40"><Progress label={t(locale, 'inv.level')} tone="ok" value={s.onHand > 0 ? s.available / s.onHand : null} /></td>
             </tr>
           ))}
@@ -156,7 +157,7 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
       case 'item': return data.items.map((i) => [i.id, `${i.code} · ${i.name} (${i.uomCode})`])
       case 'bin': return data.bins.map((b) => [b.id, binName(b)])
       case 'warehouse': return data.warehouses.map((w) => [w.id, `${w.code} · ${w.name}`])
-      case 'lot': return lots.map((l) => [l.lotId, `${l.lotCode} (${l.onHand})`])
+      case 'lot': return lots.map((l) => [l.lotId, `${l.lotCode} (${fmtNum(l.onHand, locale)})`])
       case 'category': return CATEGORIES.map((c) => [c, t(locale, `inv.category.${c}`)])
       case 'unit': return UNITS.map((u) => [u, u])
       case 'consumerType': return CONSUMERS.map((c) => [c, t(locale, `inv.consumer.${c}`)])
@@ -205,8 +206,8 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
           <ul className="lot-list">
             {shownLots.map((l) => (
               <li key={l.lotId} className={l.expired ? 'lot-tag inv-warn' : 'lot-tag'}>
-                {l.lotCode}: {l.onHand}
-                {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: l.expiresOn })}`}
+                {l.lotCode}: {fmtNum(l.onHand, locale)}
+                {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: fmtDate(l.expiresOn, locale) })}`}
               </li>
             ))}
           </ul>
