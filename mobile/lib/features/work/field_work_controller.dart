@@ -109,11 +109,15 @@ class FieldWorkState {
   List<Map<String, Object?>> taggedAnimals(String? groupId) {
     final reported = {
       for (final r in records)
-        if (r.syncStatus != 'conflict') (r.payload['body'] as Map?)?['animalId'],
+        if (r.syncStatus != 'conflict')
+          (r.payload['body'] as Map?)?['animalId'],
     };
     return [
       for (final a in animals)
-        if (a['groupId'] == groupId && a['status'] == 'active' && !reported.contains(a['id'])) a,
+        if (a['groupId'] == groupId &&
+            a['status'] == 'active' &&
+            !reported.contains(a['id']))
+          a,
     ];
   }
 
@@ -122,10 +126,15 @@ class FieldWorkState {
   bool isHeld(String? groupId) {
     if (groupId == null) return false;
     final now = DateTime.now();
-    final server = groups.any((g) =>
-        g['id'] == groupId &&
-        (g['quarantined'] == true ||
-            (DateTime.tryParse(g['withdrawalUntil'] as String? ?? '')?.isAfter(now) ?? false)));
+    final server = groups.any(
+      (g) =>
+          g['id'] == groupId &&
+          (g['quarantined'] == true ||
+              (DateTime.tryParse(
+                    g['withdrawalUntil'] as String? ?? '',
+                  )?.isAfter(now) ??
+                  false)),
+    );
     return server ||
         records.any((r) {
           final body = r.payload['body'] as Map?;
@@ -163,7 +172,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   bool _syncAgain = false;
   static const _uuid = Uuid();
 
-  SessionController get _session => _ref.read(sessionControllerProvider.notifier);
+  SessionController get _session =>
+      _ref.read(sessionControllerProvider.notifier);
   SessionState get _sessionState => _ref.read(sessionControllerProvider);
   Future<LocalDatabase> get _db => _ref.read(localDatabaseProvider.future);
 
@@ -173,9 +183,14 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     if (farm == null) return;
     final db = await _db;
     final records = await db.unsyncedRecords();
-    final orders = (await db.readDocs(farm.id, 'work_order')).map(WorkOrder.fromJson).toList();
-    final templates =
-        (await db.readDocs(farm.id, 'report_template')).map(ReportTemplate.fromJson).toList();
+    final orders = (await db.readDocs(
+      farm.id,
+      'work_order',
+    )).map(WorkOrder.fromJson).toList();
+    final templates = (await db.readDocs(
+      farm.id,
+      'report_template',
+    )).map(ReportTemplate.fromJson).toList();
     final attachments = await db.pendingAttachments();
     final zones = await db.readCachedZones(farm.id);
     final blocks = await db.readDocs(farm.id, 'palm_block');
@@ -233,30 +248,58 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       if (await _session.ensureFreshToken()) {
         final api = _session.apiClient;
         final queued = await db.unsyncedRecords();
-        await SyncEngine(db: db, tokenRefresher: _Ready(), transport: api).flushQueue();
+        await SyncEngine(
+          db: db,
+          tokenRefresher: _Ready(),
+          transport: api,
+        ).flushQueue();
         await keepSent(db, queued);
         await AttachmentUploader(db: db, transport: api).flush();
         if (farm.isModuleEnabled('field_ops')) {
-          await db.cacheDocs(farm.id, 'work_order', await api.workOrders(farm.id));
-          await db.cacheDocs(farm.id, 'report_template', await api.reportTemplates(farm.id));
+          await db.cacheDocs(
+            farm.id,
+            'work_order',
+            await api.workOrders(farm.id),
+          );
+          await db.cacheDocs(
+            farm.id,
+            'report_template',
+            await api.reportTemplates(farm.id),
+          );
         }
         if (farm.hasScope('crop') &&
             (farm.isModuleEnabled('crop_plantation') ||
                 farm.isModuleEnabled('horticulture_hydroponics'))) {
-          await db.cacheDocs(farm.id, 'irrigation_line', await api.irrigationLines(farm.id));
+          await db.cacheDocs(
+            farm.id,
+            'irrigation_line',
+            await api.irrigationLines(farm.id),
+          );
           // zones carry the pre-harvest hold date, which a just-sent treatment changes
           await db.cacheZones(farm.id, await api.zones(farm.id), DateTime.now());
         }
         if (farm.hasScope('crop') && farm.isModuleEnabled('crop_plantation')) {
-          await db.cacheDocs(farm.id, 'palm_block', await api.palmBlocks(farm.id));
+          await db.cacheDocs(
+            farm.id,
+            'palm_block',
+            await api.palmBlocks(farm.id),
+          );
         }
         if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
           await db.cacheDocs(farm.id, 'pen', await api.pens(farm.id));
-          await db.cacheDocs(farm.id, 'animal_group', await api.animalGroups(farm.id));
+          await db.cacheDocs(
+            farm.id,
+            'animal_group',
+            await api.animalGroups(farm.id),
+          );
           await db.cacheDocs(farm.id, 'animal', await api.animals(farm.id));
         }
         if (farm.hasScope('equipment') && farm.isModuleEnabled('field_ops')) {
-          await db.cacheDocs(farm.id, 'equipment', await api.equipment(farm.id));
+          await db.cacheDocs(
+            farm.id,
+            'equipment',
+            await api.equipment(farm.id),
+          );
         }
         if (farm.isModuleEnabled('inventory')) {
           await db.cacheDocs(farm.id, 'stock', await api.stock(farm.id));
@@ -284,22 +327,35 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     await load();
   }
 
-  Future<void> _enqueue(String type, String group, String path, Map<String, Object?> body,
-      {Map<String, Object?> extra = const {}, String? recordId}) async {
+  Future<void> _enqueue(
+    String type,
+    String group,
+    String path,
+    Map<String, Object?> body, {
+    Map<String, Object?> extra = const {},
+    String? recordId,
+  }) async {
     final farm = _sessionState.activeFarm!;
     final now = DateTime.now().toUtc();
     final id = recordId ?? _uuid.v4();
-    await (await _db).enqueue(SyncRecord(
-      localId: id,
-      tenantId: farm.organizationId,
-      farmId: farm.id,
-      recordType: type,
-      payload: {'group': group, 'path': '/farms/${farm.id}$path', 'body': body, ...extra},
-      createdAt: now,
-      updatedAt: now,
-      syncStatus: 'pending',
-      idempotencyKey: id,
-    ));
+    await (await _db).enqueue(
+      SyncRecord(
+        localId: id,
+        tenantId: farm.organizationId,
+        farmId: farm.id,
+        recordType: type,
+        payload: {
+          'group': group,
+          'path': '/farms/${farm.id}$path',
+          'body': body,
+          ...extra,
+        },
+        createdAt: now,
+        updatedAt: now,
+        syncStatus: 'pending',
+        idempotencyKey: id,
+      ),
+    );
     await _session.refreshCounts();
     await load();
   }
@@ -307,22 +363,41 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   String _now() => DateTime.now().toUtc().toIso8601String();
 
   Future<void> start(String orderId) => _enqueue(
-        'work_order_start', orderId, '/work-orders/$orderId/begin', {'at': _now()});
+    'work_order_start',
+    orderId,
+    '/work-orders/$orderId/begin',
+    {'at': _now()},
+  );
 
   Future<void> setItem(String orderId, String itemId, bool done) => _enqueue(
-        'work_order_checklist', orderId, '/work-orders/$orderId/checklist/$itemId',
-        {'done': done, 'at': _now()},
-        extra: {'itemId': itemId});
+    'work_order_checklist',
+    orderId,
+    '/work-orders/$orderId/checklist/$itemId',
+    {'done': done, 'at': _now()},
+    extra: {'itemId': itemId},
+  );
 
   Future<void> complete(String orderId, String? note) => _enqueue(
-        'work_order_complete', orderId, '/work-orders/$orderId/complete',
-        {'at': _now(), if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
+    'work_order_complete',
+    orderId,
+    '/work-orders/$orderId/complete',
+    {
+      'at': _now(),
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    },
+  );
 
   Future<void> submitOp(OpsAction action, Map<String, Object?> values) {
     final id = _uuid.v4();
     final r = buildRequest(action, values, id: id, now: DateTime.now());
-    return _enqueue(r.recordType, r.group, r.path, r.body,
-        extra: {'holdOnRefusal': r.holdOnRefusal}, recordId: id);
+    return _enqueue(
+      r.recordType,
+      r.group,
+      r.path,
+      r.body,
+      extra: {'holdOnRefusal': r.holdOnRefusal},
+      recordId: id,
+    );
   }
 
   Future<void> setEquipmentServiceInterval(
@@ -369,13 +444,18 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     required num quantity,
     required String referenceType,
     required String referenceId,
-  }) =>
-      _enqueue(consumptionType, 'stock:$itemId', '/inventory/issues', {
-        'itemId': itemId,
-        'quantity': quantity,
-        'referenceType': referenceType,
-        'referenceId': referenceId,
-      }, extra: {'holdOnRefusal': false});
+  }) => _enqueue(
+    consumptionType,
+    'stock:$itemId',
+    '/inventory/issues',
+    {
+      'itemId': itemId,
+      'quantity': quantity,
+      'referenceType': referenceType,
+      'referenceId': referenceId,
+    },
+    extra: {'holdOnRefusal': false},
+  );
 
   bool _startingPatrol = false;
 
@@ -396,7 +476,10 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     if ((await db.readDocs(farm.id, 'fire_patrol')).isNotEmpty) return;
     final id = _uuid.v4();
     final at = _now();
-    await _enqueue('fire_patrol', id, '/fire/patrols', {'id': id, 'startedAt': at}, recordId: id);
+    await _enqueue('fire_patrol', id, '/fire/patrols', {
+      'id': id,
+      'startedAt': at,
+    }, recordId: id);
     await db.cacheDocs(farm.id, 'fire_patrol', [
       {'id': id, 'startedAt': at, 'stops': <Object?>[]},
     ]);
@@ -416,20 +499,34 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     if (patrol == null) return;
     final patrolId = patrol['id']! as String;
     final id = _uuid.v4();
-    await _enqueue('fire_stop', patrolId, '/fire/patrols/$patrolId/stops', {
-      'id': id,
-      'at': _now(),
-      if (gps != null) ...{'lat': gps.latitude, 'lon': gps.longitude, 'accuracyM': gps.accuracyM},
-      'answers': answers,
-      if (note.trim().isNotEmpty) 'note': note.trim(),
-      'photoCount': photos.take(3).length,
-    }, extra: {'holdOnRefusal': false}, recordId: id);
+    await _enqueue(
+      'fire_stop',
+      patrolId,
+      '/fire/patrols/$patrolId/stops',
+      {
+        'id': id,
+        'at': _now(),
+        if (gps != null) ...{
+          'lat': gps.latitude,
+          'lon': gps.longitude,
+          'accuracyM': gps.accuracyM,
+        },
+        'answers': answers,
+        if (note.trim().isNotEmpty) 'note': note.trim(),
+        'photoCount': photos.take(3).length,
+      },
+      extra: {'holdOnRefusal': false},
+      recordId: id,
+    );
     // after the stop record, so the uploader always knows the photo still waits for it
     for (final photo in photos.take(3)) {
       await queuePhoto('fire_stop', id, photo);
     }
     await db.cacheDocs(farm.id, 'fire_patrol', [
-      {...patrol, 'stops': [...patrol['stops'] as List<Object?>, id]},
+      {
+        ...patrol,
+        'stops': [...patrol['stops'] as List<Object?>, id],
+      },
     ]);
     await load();
     unawaited(sync());
@@ -441,7 +538,9 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final patrol = (await db.readDocs(farm.id, 'fire_patrol')).firstOrNull;
     if (patrol == null) return;
     final patrolId = patrol['id']! as String;
-    await _enqueue('fire_finish', patrolId, '/fire/patrols/$patrolId/finish', {'at': _now()});
+    await _enqueue('fire_finish', patrolId, '/fire/patrols/$patrolId/finish', {
+      'at': _now(),
+    });
     await db.cacheDocs(farm.id, 'fire_patrol', const []);
     await load();
     unawaited(sync());
@@ -475,24 +574,30 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   }
 
   /// Copies the photo out of the camera cache (the OS may purge it) and queues it.
-  Future<void> queuePhoto(String subjectType, String subjectId, CapturedPhoto photo) async {
+  Future<void> queuePhoto(
+    String subjectType,
+    String subjectId,
+    CapturedPhoto photo,
+  ) async {
     final farm = _sessionState.activeFarm!;
     final id = _uuid.v4();
     final dir = Directory(p.join(await getDatabasesPath(), 'photos'));
     await dir.create(recursive: true);
     final copy = await File(photo.path).copy(p.join(dir.path, id));
     final bytes = await copy.readAsBytes();
-    await (await _db).enqueueAttachment(PendingAttachment(
-      id: id,
-      farmId: farm.id,
-      subjectType: subjectType,
-      subjectId: subjectId,
-      filePath: copy.path,
-      mimeType: photo.mimeType,
-      byteSize: bytes.length,
-      sha256: sha256.convert(bytes).toString(),
-      createdAt: DateTime.now().toUtc(),
-    ));
+    await (await _db).enqueueAttachment(
+      PendingAttachment(
+        id: id,
+        farmId: farm.id,
+        subjectType: subjectType,
+        subjectId: subjectId,
+        filePath: copy.path,
+        mimeType: photo.mimeType,
+        byteSize: bytes.length,
+        sha256: sha256.convert(bytes).toString(),
+        createdAt: DateTime.now().toUtc(),
+      ),
+    );
     await _session.refreshCounts();
     await load();
   }
@@ -518,9 +623,17 @@ Future<void> keepSent(LocalDatabase db, List<SyncRecord> queued) async {
   final waiting = {for (final r in await db.unsyncedRecords()) r.localId};
   final sent = queued.where((r) => !waiting.contains(r.localId)).toList();
   for (final farmId in {for (final r in sent) r.farmId}) {
-    final orders = (await db.readDocs(farmId, 'work_order')).map(WorkOrder.fromJson).toList();
-    final updated = applyPending(orders, sent.where((r) => r.farmId == farmId).toList());
-    await db.cacheDocs(farmId, 'work_order', [for (final o in updated) o.toJson()]);
+    final orders = (await db.readDocs(
+      farmId,
+      'work_order',
+    )).map(WorkOrder.fromJson).toList();
+    final updated = applyPending(
+      orders,
+      sent.where((r) => r.farmId == farmId).toList(),
+    );
+    await db.cacheDocs(farmId, 'work_order', [
+      for (final o in updated) o.toJson(),
+    ]);
   }
 }
 
@@ -531,12 +644,15 @@ class _Ready implements TokenRefresher {
 }
 
 /// Rebuilt when the user or farm changes, so one farm never shows another's work.
-final fieldWorkProvider = StateNotifierProvider<FieldWorkController, FieldWorkState>((ref) {
-  ref.watch(sessionControllerProvider.select((s) => (s.userId, s.activeFarm?.id)));
-  final controller = FieldWorkController(ref);
-  Future.microtask(() async {
-    await controller.load();
-    await controller.sync();
-  });
-  return controller;
-});
+final fieldWorkProvider =
+    StateNotifierProvider<FieldWorkController, FieldWorkState>((ref) {
+      ref.watch(
+        sessionControllerProvider.select((s) => (s.userId, s.activeFarm?.id)),
+      );
+      final controller = FieldWorkController(ref);
+      Future.microtask(() async {
+        await controller.load();
+        await controller.sync();
+      });
+      return controller;
+    });
