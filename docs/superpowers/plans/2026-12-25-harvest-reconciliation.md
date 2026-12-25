@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **Start only after `feat/unify-ops` is merged to `main`.** Tasks 8 and 10 need its `GET /attachments/{id}/content`, `AttachmentService.refs` and `api.attachmentContent`. Work on branch `feat/harvest-reconciliation`.
-- Migration is `042_harvest_reconciliation.sql`. 036 to 041 are taken by other branches.
+- Migration is `052_harvest_reconciliation.sql`. 036 to 051 are taken by main and other branches.
 - Advisory only. App text says "gap" or "not collected", never "theft", except the reason a supervisor picks.
 - A blank number stays missing or is refused. It never becomes `0`.
 - Records are never updated or deleted.
@@ -37,7 +37,7 @@
 
 | File | Responsibility |
 |---|---|
-| `supabase/migrations/042_harvest_reconciliation.sql` | tables, current-record views, config, constraints, RLS |
+| `supabase/migrations/052_harvest_reconciliation.sql` | tables, current-record views, config, constraints, RLS |
 | `backend/.../harvest/HarvestDtos.java` | request and response records |
 | `backend/.../harvest/HarvestSetupService.java` | mills, bunch weights, start date |
 | `backend/.../harvest/HarvestRecordService.java` | loads, tickets, harvest corrections |
@@ -57,7 +57,7 @@
 ### Task 1: Migration and database access rules
 
 **Files:**
-- Create: `supabase/migrations/042_harvest_reconciliation.sql`
+- Create: `supabase/migrations/052_harvest_reconciliation.sql`
 - Test: `test/harvest/HarvestSchemaTest.java` (set-up as `CoreOpsApiTest`; act as a user as in `FertilizerApiTest:297-301`)
 
 **Interfaces — Produces:**
@@ -463,6 +463,6 @@ Future<void> submitMillTicket(Map<String, Object?> body, CapturedPhoto? photo);
 - Modify: `about_project.md`
 
 - [ ] **Step 1:** Fresh scratch database, then full `mvn test` (including `ContractTest`), `npm test && npm run build`, `flutter test`. Expected: 0 failures. Record the counts.
-- [ ] **Step 2:** In `about_project.md`: new section 2.x with data, formulas, alert codes, access rules, screens, tests and known limits (copy the spec's list); add `042` to the migration table and the web and phone guides; remove "Harvest reconciliation" from section 4.
+- [ ] **Step 2:** In `about_project.md`: new section 2.x with data, formulas, alert codes, access rules, screens, tests and known limits (copy the spec's list); add `052` to the migration table and the web and phone guides; remove "Harvest reconciliation" from section 4.
 - [ ] **Step 3:** Add to the todo list: harvest thresholds per organization (needs `ConfigResolver`), trips split over two tickets, reminder when a bunch weight sample is old, field review of the placeholder thresholds.
 - [ ] **Step 4:** `git commit -m "docs: harvest reconciliation"`
