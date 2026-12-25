@@ -431,7 +431,7 @@
 - GPS is read only when the user taps the button. Photos are resized to 1600 px / quality 70, queued apart from data, and resumed by offset.
 - The sync engine is wired to the network: flush on reconnect and after each action, order kept within one work order or report, refused changes listed with reason and discard.
 
-**Limits:** no web UI for work orders or templates; photos cannot be viewed; a photo is lost if Android kills the app while the camera is open; not tried on a physical device.
+**Limits:** no web UI for work orders or templates; no screen shows photos yet (the API does, §2.45); a photo is lost if Android kills the app while the camera is open; not tried on a physical device.
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase2-field-ops.md`.
 
 ### 2.21 Dual-Track Homemade Fertilizer (`011_fertilizer_dual_track.sql`, `backend/.../fertilizer/`)
@@ -558,7 +558,7 @@ Three advisory calculation modules that turn raw sensor data into device-health 
 **Mobile**
 - Offline equipment list searchable by code, name or place; four actions on the shared Phase 3 form.
 
-**Limits:** no log history view on mobile (API exists); no web UI to register or retire equipment.
+**Limits:** no log history view on mobile (API exists); no web UI to register or retire equipment (API in §2.45).
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase4-equipment.md`.
 
 ### 2.28 Mobile Phase 5 (part 1) — Offline Map, QR Labels & Conflict Compare (`mobile/lib/features/map/`, `scan/`)
@@ -800,6 +800,35 @@ The **Sensors** page shows what each place measures now and how it has been, so 
 - **API:** `GET /farms/{farmId}/sensors` and `.../sensors/{targetType}/{targetId}/history`, `GET/POST/PATCH .../tanks` and `.../cold-rooms`, read-only `GET .../pumps` (the only route allowed to name a pump; nothing commands one).
 - **Not yet:** the phone screens. Left from review: chart tooltip not rounded, a single point between gaps is hard to see, and the Devices screen can register only 3 of the 16 sensor types. Charts were not checked with live aggregated data or in a browser.
 
+### 2.45 Unify Ops, slice 1: backend (`037_unify_ops.sql`, `backend/.../storage/`)
+Everything the web and phone screens for field work, livestock and equipment need. Records only; nothing commands a machine.
+
+**Database (`037`):** `livestock_pens.capacity` (optional, above 0, display only); `work_orders.equipment_id` and `group_id` (a work order has at most one of zone, equipment, herd); `attachments.storage_provider` and `storage_key`; `user_profiles` (display names, backend only). Number `036` is reserved for the weather bundle.
+
+**Endpoints** (under `/api/v1/farms/{farmId}`, same module, scope and role gates as their neighbours):
+- `GET /members` (`field_operator+`): farm members and org owners and managers with role and display name.
+- `GET /attachments/{id}/content` (`field_operator+`, `field_ops`): streams a finished photo (`inline`, `private, max-age=300`). Other farm `403`, unfinished upload `409`, missing file `404`, store unreachable `502`.
+- `POST /work-orders/{id}/cancel` (`supervisor+`): from `assigned` or `in_progress` only.
+- `GET /report-templates?all=true`: every visible version; each carries `global`.
+- `GET /animal-groups/{id}/events` (newest 500, oldest first) and `GET /animal-groups/{id}/quarantine` (hold history).
+- `POST /equipment/{id}/retire` (`supervisor+`): one way.
+
+**Behaviour changes:**
+- Work orders take `equipmentId` or `groupId` as a target and return `targetName`, `createdAt` and `attachments`. `assignedTo` must be a member of the farm.
+- Field reports return `createdAt` (server time) and `attachments`. A new photo on a work order moves its `updatedAt` so sync sees it.
+- Choice fields may carry `optionLabels` (`code -> {labelEn, labelId}`); `options` stay plain codes and answers stay codes, so older apps keep working. Seeded `PROBLEM` is now version 2 with both languages.
+- A new herd needs `initialHead`; new equipment needs `initialHours` unless it is a facility. A blank is refused, never stored as 0.
+- `GET /me/bootstrap` stores the caller's name from the sign-in token (`user_metadata.full_name`, `name`, else the email before `@`). A member who has not signed in since has no name.
+
+**Photo storage:** chunks are staged in `bumi.attachments.dir`. `BUMI_ATTACHMENTS_STORAGE` is `local` (default) or `s3`; `s3` needs `BUMI_S3_ENDPOINT`, `BUMI_S3_REGION`, `BUMI_S3_BUCKET` (private), `BUMI_S3_ACCESS_KEY`, `BUMI_S3_SECRET_KEY`, and startup fails if one is blank. Each row records where it was written, so switching back keeps old photos readable while the S3 settings stay.
+
+**Web contract:** types and client calls are in `types/api.ts` and `api/client.ts`, checked by `ContractTest`.
+
+**Limits:** no web or phone screens yet; a real S3 or Supabase Storage service has not been tried; upload staging is per server instance; with `BUMI_FLYWAY_ENABLED=true`, `036` added after `037` was applied would be rejected as out of order.
+**Design and plan:** `docs/superpowers/specs/2026-12-24-unify-ops-design.md`, `docs/superpowers/plans/2026-12-25-unify-ops-backend.md`.
+
+---
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
@@ -838,6 +867,9 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Pen QR labels:** add a `pen` type to the mobile scanner and the web labels tab.
 - [ ] *(Idea)* **Label sheet sizes:** presets for common sticker paper.
 - [ ] **Mobile device test:** run the app on a real Android/iOS phone against a live Supabase login (camera, GPS, offline unlock, reconnect sync).
+- [ ] **Unify Ops, slice 2 (web):** Field Ops, Livestock and Equipment screens on the §2.45 API.
+- [ ] **Unify Ops, slice 3 (phone):** choice labels, photo viewer, work order target name, report list and detail, real-device checklist.
+- [ ] **Display name editing:** let a member set the name shown to others.
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
 - [ ] **Translate report choice options:** template options (e.g. `pest`, `leak`) show as raw codes; give each option `labelEn`/`labelId`.
 - [ ] *(Idea)* **Equipment service reminders:** service interval in hours or days, shown in `My Work` when due.
