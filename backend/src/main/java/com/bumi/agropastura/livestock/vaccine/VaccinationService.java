@@ -132,6 +132,10 @@ public class VaccinationService {
             if (added == 0) {
                 throw new ConflictException("vaccination is not of this group, is voided or has no untagged head left");
             }
+            if (exists("select 1 from lvs_vaccinations v join lvs_animals a on a.birth_date > v.given_on"
+                    + " where v.id = ? and a.id = ?", id, animalId)) {
+                throw new ConflictException("the animal was not born yet on the day of the vaccination");
+            }
         }
     }
 
@@ -147,6 +151,7 @@ public class VaccinationService {
         return shot(farmId, id);
     }
 
+    /** The same postponement sent twice on one day is one row. */
     @Transactional
     public UUID postpone(UUID farmId, UUID user, PostponeRequest r) {
         requireDisease(r.disease());
@@ -156,15 +161,23 @@ public class VaccinationService {
         if (r.untilOn() == null || !r.untilOn().isAfter(herdOnDay.today(farmId))) {
             throw new IllegalArgumentException("untilOn must be after today");
         }
-        if (r.groupId() != null) {
-            herds.species(farmId, r.groupId()); // refuses another farm's herd
-        } else if (!exists("select 1 from lvs_animals where id = ? and farm_id = ?", r.animalId(), farmId)) {
-            throw denied();
-        }
+        UUID herd = r.groupId() != null ? r.groupId()
+                : jdbc.queryForList("select group_id from lvs_animals where id = ? and farm_id = ?",
+                                UUID.class, r.animalId(), farmId)
+                        .stream().findFirst().orElseThrow(VaccinationService::denied);
+        herds.lockGroup(farmId, herd);
+        String reason = r.reason().trim();
+        // checked after the lock, so a concurrent retry is seen here
+        List<UUID> same = jdbc.queryForList("select id from lvs_vaccine_postponements where farm_id = ?"
+                        + " and disease = ? and group_id is not distinct from ? and animal_id is not distinct from ?"
+                        + " and until_on = ? and reason = ? and created_by = ?"
+                        + " and livestock_day(farm_id, created_at) = livestock_day(farm_id, now())",
+                UUID.class, farmId, r.disease(), r.groupId(), r.animalId(), r.untilOn(), reason, user);
+        if (!same.isEmpty()) return same.get(0);
         return jdbc.queryForObject("insert into lvs_vaccine_postponements"
                         + " (farm_id, disease, group_id, animal_id, until_on, reason, created_by)"
                         + " values (?,?,?,?,?,?,?) returning id",
-                UUID.class, farmId, r.disease(), r.groupId(), r.animalId(), r.untilOn(), r.reason().trim(), user);
+                UUID.class, farmId, r.disease(), r.groupId(), r.animalId(), r.untilOn(), reason, user);
     }
 
     // ------------------------------------------------------------------ reading
@@ -241,7 +254,7 @@ public class VaccinationService {
         }
         // a shot given elsewhere may be older than the herd on this farm, so it is held against today's heads
         LocalDate countedOn = s.elsewhere() ? herdOnDay.today(farmId) : s.givenOn();
-        int untaggedTotal = herdOnDay.untaggedHeads(s.groupId(), countedOn);
+        int untaggedTotal = herdOnDay.untaggedHeads(s.groupId(), countedOn, s.heads().animalIds());
         if (s.heads().untagged() > untaggedTotal) {
             throw new ConflictException("only " + untaggedTotal + " untagged head in this group");
         }

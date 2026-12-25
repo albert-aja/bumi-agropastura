@@ -176,7 +176,7 @@ public class HerdEventService {
     /**
      * Writes one vaccination to the ledger, with the same event and audit as {@link #record}. Call with the group
      * locked, inside the caller's transaction. {@code reference} is the first event when this one only holds
-     * another herd for the same shot.
+     * another herd for the same shot; it is not audited, since the first event's audit follows moved animals.
      */
     public void insertVaccination(UUID farmId, UUID groupId, UUID id, String vaccine, Integer withdrawalDays,
                                   String note, Timestamp at, UUID user, UUID reference) {
@@ -185,7 +185,7 @@ public class HerdEventService {
                 id, farmId, groupId, vaccine, withdrawalDays, note, at, user, reference);
         events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", id,
                 Map.of("groupId", groupId, "type", "vaccination"));
-        if (withdrawalDays != null && withdrawalDays > 0) audit.onTreatment(farmId, id);
+        if (reference == null && withdrawalDays != null && withdrawalDays > 0) audit.onTreatment(farmId, id);
     }
 
     public String species(UUID farmId, UUID groupId) {

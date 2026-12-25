@@ -20,7 +20,8 @@ class HerdOnDay {
 
     private static final String EVENT_DAY = "livestock_day(e.farm_id, e.observed_at)";
     private static final String REMOVAL =
-            "(e.event_type in ('mortality', 'sale', 'cull') or e.product = 'live_animal')";
+            "(e.event_type in ('mortality', 'sale', 'cull') or coalesce(e.product, '') = 'live_animal')";
+    private static final String LEAVING = "(e.event_type = 'transfer_out' or " + REMOVAL + ")";
 
     private final JdbcTemplate jdbc;
 
@@ -28,7 +29,7 @@ class HerdOnDay {
     record Animal(UUID id, UUID groupId, boolean active) {
     }
 
-    private record Candidate(Animal animal, String tag, boolean goneBefore, boolean inHerd) {
+    private record Candidate(Animal animal, String tag, boolean unborn, boolean goneBefore, boolean inHerd) {
     }
 
     LocalDate day(UUID farmId, Timestamp at) {
@@ -49,11 +50,12 @@ class HerdOnDay {
     }
 
     /**
-     * Refuses an animal that had left the farm before {@code day}, or that is not in the herd and was not moved
-     * out of it since. Leaving on the day itself or later is fine: the shot may be synced late.
+     * Refuses an animal that was born after {@code day}, had left the farm before it, or is not in the herd and
+     * was not moved out of it since. Leaving on the day itself or later is fine: the shot may be synced late.
      */
     List<Animal> requireAnimals(UUID farmId, UUID groupId, LocalDate day, List<UUID> animalIds) {
         List<Candidate> found = jdbc.query("select a.id, a.tag, a.group_id, a.status = 'active' as active,"
+                        + " coalesce(a.birth_date > ?, false) as unborn,"
                         // a removed animal keeps the herd it was removed from
                         + " exists (select 1 from livestock_events e where e.group_id = a.group_id"
                         + "   and e.animal_id = a.id and " + REMOVAL + " and " + EVENT_DAY + " < ?) as gone_before,"
@@ -63,17 +65,20 @@ class HerdOnDay {
                         + " from lvs_animals a where a.farm_id = ? and a.id = any(?) order by a.tag",
                 ps -> {
                     ps.setObject(1, day);
-                    ps.setObject(2, groupId);
+                    ps.setObject(2, day);
                     ps.setObject(3, groupId);
-                    ps.setObject(4, day);
-                    ps.setObject(5, farmId);
-                    setIds(ps, 6, animalIds);
+                    ps.setObject(4, groupId);
+                    ps.setObject(5, day);
+                    ps.setObject(6, farmId);
+                    setIds(ps, 7, animalIds);
                 },
                 (rs, i) -> new Candidate(new Animal(rs.getObject("id", UUID.class),
                         rs.getObject("group_id", UUID.class), rs.getBoolean("active")),
-                        rs.getString("tag"), rs.getBoolean("gone_before"), rs.getBoolean("in_herd")));
+                        rs.getString("tag"), rs.getBoolean("unborn"), rs.getBoolean("gone_before"),
+                        rs.getBoolean("in_herd")));
         if (found.size() < animalIds.size()) throw new AccessDeniedException("access denied");
         for (Candidate c : found) {
+            if (c.unborn()) throw new ConflictException("animal " + c.tag() + " was not born yet on that day");
             if (c.goneBefore()) {
                 throw new ConflictException("animal " + c.tag() + " had already left the farm on that day");
             }
@@ -83,23 +88,41 @@ class HerdOnDay {
     }
 
     /**
-     * Head count at the end of the day minus the tagged animals there that day: those active in the herd now,
-     * undone by the named transfers and removals dated later. An animal born later is in neither number.
+     * Untagged heads that were in the herd at some time of the day: all heads there minus the tagged animals there.
+     * Heads that left on the day itself were still there. Tagged animals are those active in the herd now, undone by
+     * the named arrivals and departures since. An animal that got its tag after the day was an untagged head then,
+     * unless the shot names it; one born after the day is in neither number.
      */
-    int untaggedHeads(UUID groupId, LocalDate day) {
-        String born = "(a.birth_date is null or a.birth_date <= ?)";
-        Integer heads = jdbc.queryForObject("select g.initial_head"
+    int untaggedHeads(UUID groupId, LocalDate day, List<UUID> named) {
+        String tagged = "(a.birth_date is null or a.birth_date <= ?)"
+                + " and (livestock_day(a.farm_id, a.created_at) <= ? or a.id = any(?))";
+        List<Integer> heads = jdbc.query("select g.initial_head"
                         + " + coalesce((select sum(livestock_head_delta(e)) from livestock_events e"
-                        + "   where e.group_id = g.id and " + EVENT_DAY + " <= ?), 0)"
+                        + "   where e.group_id = g.id"
+                        + "   and (" + EVENT_DAY + " < ? or (" + EVENT_DAY + " = ? and not " + LEAVING + "))), 0)"
                         + " - (select count(*) from lvs_animals a where a.farm_id = g.farm_id and a.group_id = g.id"
-                        + "   and a.status = 'active' and " + born + ")"
+                        + "   and a.status = 'active' and " + tagged + ")"
                         + " - coalesce((select sum(case when e.event_type = 'transfer_in' then -1 else 1 end)"
                         + "   from livestock_events e join lvs_animals a on a.id = e.animal_id"
-                        + "   where e.group_id = g.id and " + EVENT_DAY + " > ? and " + born
-                        + "   and (e.event_type in ('transfer_in', 'transfer_out') or " + REMOVAL + ")), 0)"
+                        + "   where e.group_id = g.id"
+                        + "   and ((e.event_type = 'transfer_in' and " + EVENT_DAY + " > ?)"
+                        + "     or (" + LEAVING + " and " + EVENT_DAY + " >= ?))"
+                        + "   and " + tagged + "), 0) as untagged"
                         + " from animal_groups g where g.id = ?",
-                Integer.class, day, day, day, day, groupId);
-        return Math.max(0, heads);
+                ps -> {
+                    ps.setObject(1, day);
+                    ps.setObject(2, day);
+                    ps.setObject(3, day);
+                    ps.setObject(4, day);
+                    setIds(ps, 5, named);
+                    ps.setObject(6, day);
+                    ps.setObject(7, day);
+                    ps.setObject(8, day);
+                    ps.setObject(9, day);
+                    setIds(ps, 10, named);
+                    ps.setObject(11, groupId);
+                }, (rs, i) -> rs.getInt("untagged"));
+        return Math.max(0, heads.get(0));
     }
 
     private static void setIds(PreparedStatement ps, int index, List<UUID> ids) throws SQLException {
