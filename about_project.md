@@ -792,6 +792,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Stock and equipment.** Expired and waiting-to-send quantities and equipment status are chips; consumption saves from a bottom bar. The old outdoor button is gone.
 - **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
 - **Photos.** Four bundled CC0 photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own.
+- **Photo library (not yet shown in any screen).** Six farm photos sit in `assets/images/` at the repo root, ready for the web and phone apps: `cattle-jersey-feeding.jpg` and `cattle-holstein-feeding.jpg` (dairy barns), `poultry-chickens.jpg`, `corn-seedlings.jpg`, `vegetable-beds.jpg` and `soil-in-hands.jpg`. Each is a JPEG with a long edge of 1920 px (300-800 KB). `assets/images/CREDITS.md` records photographer and Unsplash id (Unsplash License). Photos of things the app does not cover (horse, vineyards) or of cool-climate Western farms were left out.
 
 ### 2.40 Water Balance v2 (`water_balance@2`, `032`, `WaterBalanceV2Module`)
 The daily water calculation of the scientific layer (F2). Dates from **2027-01-01** run version 2; earlier dates keep version 1 unchanged.
@@ -1193,3 +1194,4 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.
+- [ ] **Use the photo library in the apps:** show the `assets/images/` photos on the livestock, crop and horticulture screens (copy what each app needs into `mobile/assets/photos/` and `frontend/src/assets/`).
