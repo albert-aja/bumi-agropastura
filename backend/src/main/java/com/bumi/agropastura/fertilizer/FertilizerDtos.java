@@ -136,4 +136,27 @@ public final class FertilizerDtos {
                               BigDecimal quantity, BigDecimal unitPrice, BigDecimal revenue, BigDecimal costOfGoods,
                               BigDecimal freightCost, String currency, LocalDate dispatchDate, String documentRef) {
     }
+
+    public record PolicyRequest(
+            @NotNull LocalDate effectiveFrom,
+            @NotNull @Min(1) @Max(365) Integer minDaysSolid,
+            @NotNull @Min(1) @Max(365) Integer minDaysLiquid,
+            @NotNull @DecimalMin("20") @DecimalMax("80") BigDecimal maxTemperatureC,
+            @NotNull @DecimalMin("10") @DecimalMax("95") BigDecimal maxMoisturePct,
+            @NotNull @DecimalMin("5") @DecimalMax("60") BigDecimal maxCnRatio,
+            @NotNull @DecimalMin("0") @DecimalMax("90") BigDecimal nLossPctSolid,
+            @NotNull @DecimalMin("0") @DecimalMax("90") BigDecimal nLossPctLiquid,
+            @Size(max = 120) String reviewerName,
+            @PastOrPresent LocalDate reviewedOn,
+            @Size(max = 1000) String note) {
+    }
+
+    public record PolicyDto(UUID id, Integer version, LocalDate effectiveFrom, int minDaysSolid, int minDaysLiquid,
+                            BigDecimal maxTemperatureC, BigDecimal maxMoisturePct, BigDecimal maxCnRatio,
+                            BigDecimal nLossPctSolid, BigDecimal nLossPctLiquid, String reviewerName,
+                            LocalDate reviewedOn, String note, boolean isDefault, boolean reviewed) {
+    }
+
+    public record PolicyOverview(PolicyDto current, List<PolicyDto> history) {
+    }
 }

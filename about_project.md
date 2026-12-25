@@ -1161,6 +1161,14 @@ Planners can set an Idul Adha target date and species, then compare active regis
 
 ---
 
+### 2.67 Fertilizer Policy, Block Nutrient Balance and Season Plans (`013`-`015`, `backend/.../fertilizer/`)
+Migrations use the free numbers `013` to `015`. A database already past `047` must still run them by hand.
+
+**Policy per organization (`013_fertilizer_policies.sql`)**
+- **What it does:** each organization sets its own QA release limits (curing days, temperature, moisture, C:N) and the nitrogen lost from solid and liquid batches. Without a policy the built-in values apply: 21 / 14 days, 40 C, 50 %, 25, 30 % and 15 % loss. **These are starting values, not sourced figures.**
+- **Versions:** append-only, each with an effective date (past dates allowed) and optionally the reviewer's name and date. QA release uses the policy in force today, and the release transition stores which one.
+- **API:** `GET` / `POST /api/v1/farms/{farmId}/fertilizer/policy`. Anyone on the farm reads; only a manager adds a version.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1361,7 +1369,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 
 ### Fertilizer follow-ups
 - [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.
-- [ ] **Agronomist review:** confirm QA thresholds and make them configurable per organization.
+- [ ] **Agronomist review:** get the values in `docs/agronomist-review-fertilizer.md` confirmed and enter them as a reviewed policy.
 - [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.
 
 ### Business horizons (H2 to H6)

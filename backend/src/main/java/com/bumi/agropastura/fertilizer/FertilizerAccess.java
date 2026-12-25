@@ -1,0 +1,48 @@
+package com.bumi.agropastura.fertilizer;
+
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.ModuleConfigService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Component;
+
+import java.util.UUID;
+
+/** Who may call a fertilizer endpoint. Every call needs the inventory module; customer work also needs commerce. */
+@Component
+@RequiredArgsConstructor
+class FertilizerAccess {
+
+    static final String INVENTORY = "inventory";
+    static final String COMMERCE = "commerce";
+
+    private final FarmAccessGuard guard;
+    private final FarmMapper farms;
+    private final ModuleConfigService modules;
+
+    record Caller(UUID user, UUID organizationId) {
+    }
+
+    Caller reader(Authentication auth, UUID farmId) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        return caller(user, farmId);
+    }
+
+    Caller writer(Authentication auth, UUID farmId, Role min, String scope) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, min, scope);
+        Caller c = caller(user, farmId);
+        if (scope.equals(COMMERCE)) modules.requireEnabled(c.organizationId(), "commerce_b2b");
+        return c;
+    }
+
+    private Caller caller(UUID user, UUID farmId) {
+        Farm farm = farms.selectById(farmId);
+        modules.requireEnabled(farm.getOrganizationId(), INVENTORY);
+        return new Caller(user, farm.getOrganizationId());
+    }
+}
