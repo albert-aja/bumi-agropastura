@@ -607,5 +607,6 @@
   "sensorRange30d": "30 days",
   "sensorNoRange": "No data for this period",
   "sensorMinutesOn": "minutes on",
-  "sensorChartOffline": "Charts need a connection."
+  "sensorChartOffline": "Charts need a connection.",
+  "sensorSignInAgain": "Your sign-in has expired. Sign in again."
 }

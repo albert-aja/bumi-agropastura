@@ -63,7 +63,8 @@ export function readingText(r: SensorReading, locale: Locale): string {
     return t(locale, r.value >= 0.5 ? on : off)
   }
   const value = `${Math.round(r.value * 100) / 100} ${unitText(r.unit, locale)}`
-  return r.kind === 'total' ? `${value} ${t(locale, 'sensors.today')}` : value
+  // an old total may be yesterday's: its age is shown beside it instead
+  return r.kind === 'total' && !r.stale ? `${value} ${t(locale, 'sensors.today')}` : value
 }
 
 /** The words for a whole place: its level, or why it has none. */

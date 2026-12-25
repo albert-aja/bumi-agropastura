@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -23,22 +24,35 @@ class SensorsScreen extends ConsumerStatefulWidget {
   ConsumerState<SensorsScreen> createState() => _SensorsScreenState();
 }
 
-class _SensorsScreenState extends ConsumerState<SensorsScreen> {
+class _SensorsScreenState extends ConsumerState<SensorsScreen> with WidgetsBindingObserver {
   SensorSnapshot? _snapshot;
-  bool _failed = false;
+  Object? _error;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 60), (_) => _load());
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(const Duration(seconds: 60), (_) => _refresh());
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  /// Redraw first, so values that aged while nothing ran lose their colour before the request returns.
+  void _refresh() {
+    setState(() {});
+    _load();
   }
 
   Future<void> _load() async {
@@ -49,10 +63,10 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> {
       if (!mounted) return;
       setState(() {
         _snapshot = snapshot;
-        _failed = false;
+        _error = null;
       });
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
     }
   }
 
@@ -75,7 +89,11 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> {
   List<Widget> _content(AppLocalizations l10n) {
     final snapshot = _snapshot;
     final retry = TextButton(onPressed: _load, child: Text(l10n.sensorRetry));
-    if (_failed) return [ErrorBanner(message: l10n.sensorsLoadFailed), retry];
+    final error = _error;
+    if (error != null) {
+      final expired = error is DioException && error.response?.statusCode == 401;
+      return [ErrorBanner(message: expired ? l10n.sensorSignInAgain : l10n.sensorsLoadFailed), retry];
+    }
     if (snapshot == null) return const [Center(child: CircularProgressIndicator())];
     final loadedAt = snapshot.loadedAt;
     if (loadedAt == null) return [ErrorBanner(message: l10n.sensorsNothingSaved), retry];
@@ -137,13 +155,19 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(place['name']! as String, style: Theme.of(context).textTheme.titleSmall),
-              ),
-              if (status != null) BumiStatusBadge(label: status, tone: levelTone(level)),
-            ],
+          // the badge drops under the name when both do not fit, rather than squeezing it away
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(place['name']! as String, style: Theme.of(context).textTheme.titleSmall),
+                if (status != null) BumiStatusBadge(label: status, tone: levelTone(level)),
+              ],
+            ),
           ),
           for (final r in readings)
             Padding(

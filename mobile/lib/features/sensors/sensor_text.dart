@@ -81,7 +81,8 @@ String readingText(AppLocalizations l, Map<String, Object?> r) {
     return value >= .5 ? l.sensorOn : l.sensorOff;
   }
   final text = '${sensorNumber(value)} ${unitLabel(l, r['unit']! as String)}';
-  return r['kind'] == 'total' ? l.sensorToday(text) : text;
+  // an old total may be yesterday's: its age is shown beside it instead
+  return r['kind'] == 'total' && r['stale'] != true ? l.sensorToday(text) : text;
 }
 
 String ageText(AppLocalizations l, DateTime at, DateTime now) {

@@ -1407,4 +1407,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sensorChartOffline => 'Charts need a connection.';
+
+  @override
+  String get sensorSignInAgain => 'Your sign-in has expired. Sign in again.';
 }

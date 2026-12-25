@@ -56,6 +56,7 @@ class SensorsRepository implements SensorsSource {
     required this.cards,
     required this.series,
     required this.database,
+    this.refresh,
     this.now = DateTime.now,
   });
 
@@ -64,12 +65,16 @@ class SensorsRepository implements SensorsSource {
   final Future<LocalDatabase> Function() database;
   final DateTime Function() now;
 
+  /// Renews an expired sign-in. A failure is not fatal: offline, the saved list still has to show.
+  final Future<bool> Function()? refresh;
+
   static const _kind = 'sensors';
   /// Marks when the list was saved, so an empty farm differs from one never loaded.
   static const _stamp = '_saved';
 
   @override
   Future<SensorSnapshot> load(String farmId) async {
+    await refresh?.call();
     try {
       final places = await cards(farmId);
       final at = now();
@@ -82,6 +87,8 @@ class SensorsRepository implements SensorsSource {
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       // a refusal is not an outage: someone who lost access must not keep reading the saved list
+      // and a 403 takes the saved copy with it, or it would come back the next time the phone is offline
+      if (status == 403) await (await database()).cacheDocs(farmId, _kind, []);
       if (status == 401 || status == 403) rethrow;
       final docs = await (await database()).readDocs(farmId, _kind);
       if (docs.isEmpty) return const SensorSnapshot([], null, true);
@@ -100,14 +107,19 @@ class SensorsRepository implements SensorsSource {
     String targetId,
     String channel,
     String range,
-  ) => series(farmId, targetType, targetId, channel, range);
+  ) async {
+    await refresh?.call();
+    return series(farmId, targetType, targetId, channel, range);
+  }
 }
 
 final sensorsSourceProvider = Provider<SensorsSource>((ref) {
-  final api = ref.read(sessionControllerProvider.notifier).apiClient;
+  final controller = ref.read(sessionControllerProvider.notifier);
+  final api = controller.apiClient;
   return SensorsRepository(
     cards: api.sensors,
     series: api.sensorHistory,
     database: () => ref.read(localDatabaseProvider.future),
+    refresh: controller.ensureFreshToken,
   );
 });

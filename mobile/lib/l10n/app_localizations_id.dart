@@ -1414,4 +1414,8 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sensorChartOffline => 'Grafik memerlukan koneksi.';
+
+  @override
+  String get sensorSignInAgain =>
+      'Sesi masuk sudah berakhir. Silakan masuk lagi.';
 }

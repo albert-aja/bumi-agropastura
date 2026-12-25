@@ -82,6 +82,10 @@ describe('SensorsPage', () => {
     expect(html([{ farmId: 'f1', place: old }])).toContain('5 min ago')
   })
 
+  it('stops calling an old total today\'s', () => {
+    expect(readingText(reading({ channel: 'egg_count', unit: 'eggs', kind: 'total', value: 12, stale: true }), 'en')).toBe('12 eggs')
+  })
+
   it('words units that are words', () => {
     expect(readingText(reading({ channel: 'egg_count', unit: 'eggs', kind: 'total', value: 12 }), 'id')).toBe('12 telur hari ini')
     expect(readingText(reading({ channel: 'wind_dir_deg', unit: 'deg', value: 180 }), 'en')).toBe('180 °')

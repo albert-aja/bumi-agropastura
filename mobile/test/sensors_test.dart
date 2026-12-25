@@ -2,7 +2,9 @@ import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/features/home/home_screen.dart';
 import 'package:bumi_mobile/features/sensors/sensor_detail_screen.dart';
 import 'package:bumi_mobile/features/sensors/sensors_repository.dart';
+import 'package:bumi_mobile/features/sensors/sensor_text.dart';
 import 'package:bumi_mobile/features/sensors/sensors_screen.dart';
+import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -49,8 +51,12 @@ class _FakeSensors implements SensorsSource {
   final SensorSnapshot snapshot;
   final Map<String, Object?> Function(String range)? histories;
   final asked = <String>[];
+  var loads = 0;
   @override
-  Future<SensorSnapshot> load(String farmId) async => snapshot;
+  Future<SensorSnapshot> load(String farmId) async {
+    loads++;
+    return snapshot;
+  }
   @override
   Future<Map<String, Object?>> history(
     String farmId,
@@ -131,6 +137,91 @@ void main() {
         throwsA(isA<DioException>()),
       );
     });
+  });
+
+  group('repository freshness', () {
+    late LocalDatabase db;
+    setUp(() async {
+      db = await LocalDatabase.open(factory: databaseFactoryFfi, pathOverride: inMemoryDatabasePath);
+    });
+    tearDown(() => db.close());
+
+    test('renews the sign-in before asking the server', () async {
+      final calls = <String>[];
+      final repo = SensorsRepository(
+        cards: (_) async {
+          calls.add('cards');
+          return [];
+        },
+        series: (_, _, _, _, _) async {
+          calls.add('series');
+          return {};
+        },
+        database: () async => db,
+        refresh: () async {
+          calls.add('refresh');
+          return true;
+        },
+      );
+      await repo.load('f');
+      await repo.history('f', 'tank', 't', 'level_pct', '24h');
+      expect(calls, ['refresh', 'cards', 'refresh', 'series']);
+    });
+
+    test('forgets the saved list once access is refused', () async {
+      Object? failure;
+      final repo = SensorsRepository(
+        cards: (_) async => failure == null ? [_place()] : throw failure,
+        series: (_, _, _, _, _) async => {},
+        database: () async => db,
+      );
+      await repo.load('f');
+      failure = DioException(
+        requestOptions: RequestOptions(),
+        response: Response(requestOptions: RequestOptions(), statusCode: 403),
+      );
+      await expectLater(repo.load('f'), throwsA(isA<DioException>()));
+      failure = _offline();
+      expect((await repo.load('f')).loadedAt, isNull);
+    });
+  });
+
+  test('a total that is no longer fresh is not called today\'s', () async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final total = _reading({'channel': 'egg_count', 'unit': 'eggs', 'kind': 'total', 'value': 120});
+    expect(readingText(l10n, total), '120 eggs today');
+    expect(readingText(l10n, {...total, 'stale': true}), '120 eggs');
+  });
+
+  testWidgets('coming back to the app reloads at once', (tester) async {
+    final source = _FakeSensors(_snapshot([_place()]));
+    await tester.pumpWidget(_app(source.snapshot, source: source));
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(source.loads, 2);
+  });
+
+  testWidgets('large Indonesian text keeps the place name readable', (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final snapshot = _snapshot([_place({'level': 'none', 'missing': true})]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sensorsSourceProvider.overrideWithValue(_FakeSensors(snapshot))],
+        child: wrapRoutes(
+          [GoRoute(path: '/home', builder: (_, _) => const SensorsScreen())],
+          state: session(),
+          locale: const Locale('id'),
+          textScale: 1.6,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.text('Milk room')).width, greaterThan(120));
   });
 
   test('values that could not be refreshed lose their level', () {

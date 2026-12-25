@@ -2731,6 +2731,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Charts need a connection.'**
   String get sensorChartOffline;
+
+  /// No description provided for @sensorSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in has expired. Sign in again.'**
+  String get sensorSignInAgain;
 }
 
 class _AppLocalizationsDelegate
