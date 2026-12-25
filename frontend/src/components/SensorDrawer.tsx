@@ -25,6 +25,17 @@ export function periodLabel(iso: string, period: 'hour' | 'day', locale: Locale,
     ? { day: 'numeric', month: 'short', timeZone } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone })
 }
 
+const rounded = (v: number) => String(Math.round(v * 100) / 100)
+
+export function tooltipText(v: number | string | (number | string)[]) {
+  return Array.isArray(v) ? v.map((x) => rounded(Number(x))).join(' – ') : rounded(Number(v))
+}
+
+/** A value with a gap on both sides has no line through it, so it needs its own dot. */
+export function isLonePoint(data: { value: number | null }[], i: number) {
+  return data[i].value !== null && (data[i - 1]?.value ?? null) === null && (data[i + 1]?.value ?? null) === null
+}
+
 export function SensorChart({ history, locale, timeZone }: { history: SensorHistory; locale: Locale; timeZone?: string }) {
   const data = chartData(history)
   if (data.every((d) => d.value === null)) return <EmptyState>{t(locale, 'sensors.noRange')}</EmptyState>
@@ -36,11 +47,12 @@ export function SensorChart({ history, locale, timeZone }: { history: SensorHist
         <CartesianGrid stroke={ui.line} vertical={false} />
         <XAxis dataKey="time" tickFormatter={label} minTickGap={32} tick={{ fontSize: 11, fill: ui.muted }} />
         <YAxis tick={{ fontSize: 11, fill: ui.muted }} domain={history.kind === 'value' ? ['auto', 'auto'] : [0, 'auto']} />
-        <Tooltip labelFormatter={(v) => label(String(v))} />
+        <Tooltip labelFormatter={(v) => label(String(v))} formatter={(v) => tooltipText(v as number | number[])} />
         {history.kind === 'value' ? (
           <>
             <Area dataKey="band" name={t(locale, 'sensors.minMax')} stroke="none" fill={ui.water} fillOpacity={0.15} isAnimationActive={false} />
-            <Line dataKey="value" name={unit} stroke={ui.water} strokeWidth={2} dot={false} isAnimationActive={false} />
+            <Line dataKey="value" name={unit} stroke={ui.water} strokeWidth={2} isAnimationActive={false}
+              dot={({ key, index, cx, cy }) => isLonePoint(data, index) ? <circle key={key} cx={cx} cy={cy} r={3} fill={ui.water} /> : <g key={key} />} />
           </>
         ) : <Bar dataKey="value" name={unit} fill={ui.water} isAnimationActive={false} />}
       </ComposedChart>
