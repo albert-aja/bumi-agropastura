@@ -1,5 +1,8 @@
 package com.bumi.agropastura.service;
 
+import com.bumi.agropastura.storage.AttachmentStorage;
+import com.bumi.agropastura.storage.AttachmentStores;
+import lombok.extern.slf4j.Slf4j;
 import com.bumi.agropastura.dto.FieldOpsDtos.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -18,8 +21,10 @@ import java.util.UUID;
 
 /**
  * Resumable photo upload: init, then chunks at the offset the server reports, then complete.
- * Bytes go to local disk under a server-generated id; the client file name is only a label.
+ * Chunks are staged on local disk under a server-generated id, then handed to the configured store.
+ * The client file name is only a label.
  */
+@Slf4j
 @Service
 public class AttachmentService {
 
@@ -27,11 +32,13 @@ public class AttachmentService {
     static final long MAX_BYTES = 10 * 1024 * 1024;
 
     private final JdbcTemplate jdbc;
+    private final AttachmentStores stores;
     private final Path root;
 
-    public AttachmentService(JdbcTemplate jdbc,
+    public AttachmentService(JdbcTemplate jdbc, AttachmentStores stores,
                              @Value("${bumi.attachments.dir:data/attachments}") String dir) {
         this.jdbc = jdbc;
+        this.stores = stores;
         this.root = Path.of(dir);
     }
 
@@ -99,11 +106,34 @@ public class AttachmentService {
             actual = "";
         }
         if (!actual.equals(row.sha256)) {
-            jdbc.update("update attachments set received_bytes = 0 where id = ?", id);
+            // a concurrent complete may have finished and removed the staged file already
+            Row now = find("id = ?", id);
+            if (now.status.equals("complete")) return now.dto();
+            jdbc.update("update attachments set received_bytes = 0 where id = ? and status = 'pending'", id);
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "checksum mismatch; upload again");
         }
-        jdbc.update("update attachments set status = 'complete', completed_at = now() where id = ?", id);
+        AttachmentStorage store = stores.active();
+        boolean remote = !store.provider().equals("local");
+        String key = remote ? farmId + "/" + id : id.toString();
+        try {
+            store.put(key, path(id), jdbc.queryForObject("select content_type from attachments where id = ?",
+                    String.class, id));
+        } catch (RuntimeException e) {
+            log.warn("attachment {} not stored: {}", id, e.toString());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "photo storage is not reachable; try again");
+        }
+        jdbc.update("update attachments set status = 'complete', completed_at = now(), storage_provider = ?,"
+                + " storage_key = ? where id = ?", store.provider(), key, id);
+        if (remote) removeStaged(id);
         return find("id = ?", id).dto();
+    }
+
+    private void removeStaged(UUID id) {
+        try {
+            Files.deleteIfExists(path(id));
+        } catch (IOException e) {
+            log.warn("staged upload {} not removed: {}", id, e.toString());
+        }
     }
 
     Path path(UUID id) {
