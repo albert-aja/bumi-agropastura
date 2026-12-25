@@ -37,8 +37,8 @@ class IotDeviceSchemaTest {
     }
 
     @Test
-    void sixteenDeviceTypes() {
-        assertEquals(16, jdbc.queryForObject("select count(*) from device_types", Integer.class));
+    void eighteenDeviceTypes() {
+        assertEquals(18, jdbc.queryForObject("select count(*) from device_types", Integer.class));
     }
 
     @Test
