@@ -5,6 +5,7 @@ import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.inventory.InventoryDtos.IssueRequest;
 import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.livestock.LivestockDtos.*;
+import com.bumi.agropastura.livestock.vaccine.VaccinationService;
 import com.bumi.agropastura.service.HerdEventService;
 import com.bumi.agropastura.service.IdempotencyService;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,7 @@ public class LivestockService {
     private final IdempotencyService idempotency;
     private final HerdEventService herds;
     private final com.bumi.agropastura.service.WithdrawalAuditService audit;
+    private final VaccinationService vaccinations;
 
     private record Group(UUID id, String species) {
     }
@@ -68,8 +70,12 @@ public class LivestockService {
         }
         requireParent(farmId, r.damId(), "female");
         requireParent(farmId, r.sireId(), "male");
-        return insertAnimal(farmId, orgId, user, group.id(), r.tag(), r.rfid(), r.sex(), r.birthDate(),
+        UUID animal = insertAnimal(farmId, orgId, user, group.id(), r.tag(), r.rfid(), r.sex(), r.birthDate(),
                 r.damId(), r.sireId());
+        if (r.vaccinationIds() != null) {
+            vaccinations.carryOver(farmId, group.id(), animal, r.vaccinationIds());
+        }
+        return animal;
     }
 
     public List<AnimalDto> animals(UUID farmId, UUID groupId) {
