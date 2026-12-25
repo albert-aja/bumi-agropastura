@@ -60,7 +60,7 @@
   - `field_readings`: revisioned daily readings (`rainfall_mm`, `temp_max_c`, `et0_mm`, optional `soil_moisture_mm`), each carrying `source` (`manual | weather_api | simulated | iot_sensor`) and `quality` (`measured | imported | estimated | carried_forward | missing`). Partial unique index `ux_field_readings_current` guarantees one current revision per `(zone_id, reading_date)`. SQL check constraints enforce `(quality = 'missing') = (value IS NULL)`.
   - `storage_baselines`: opening soil-water baseline as of a specific date (`source`, `quality`).
   - `irrigation_plans`: advisory planned depth per zone/date (`status`: `planned | cancelled | superseded`).
-  - `irrigation_events`: logged actual irrigation with `duration_min`, optional `volume_l` (metered `volume_l` takes precedence over `flow_rate_l_min * duration_min * allocation_fraction`), `is_voided`, `source`, `quality`.
+  - `irrigation_events`: logged actual irrigation with `duration_min`, optional `volume_l` (metered `volume_l` takes precedence over $\text{flow rate (L/min)} \times \text{duration (min)} \times \text{allocation fraction}$), `is_voided`, `source`, `quality`.
 - **Endpoints (`ApiController.java`):**
   - `POST /api/v1/farms/{farmId}/readings` (`field_operator+`)
   - `POST /api/v1/farms/{farmId}/irrigation-events` (`field_operator+`)
@@ -73,14 +73,14 @@
   - `CalculationEngine`, `CalculationModule`, `FormulaStep`, `CalculationContext` have zero DB, clock, network, or random dependencies. Identical inputs + versions always yield identical outputs and traces.
 - **`WaterBalanceModule` (`engine/modules/water/WaterBalanceModule.java`, 11 steps):**
   1. `input_completeness`: checks required inputs (`rainfall_mm`, `et0_mm`, `opening_storage`) and planned-but-unlogged irrigation. Missing required input halts run as `incomplete` (`DATA_INCOMPLETE`). Missing optional `temp_max_c` is noted and downstream check skipped. Opening gap > `max_opening_gap_days` raises `OPENING_STALE`.
-  2. `irrigation_three_way`: computes `effective = cutoff ? 0 : actual * efficiency`; raises `IRRIGATION_AFTER_CUTOFF` if water was logged during a cutoff stage, and `IRRIGATION_DEVIATES_FROM_PLAN` if actual diverges from plan beyond `plan_deviation_fraction` (default `0.2`).
-  3. `effective_rain`: `rainRunoff = rain * runoffFactor`, `effectiveRain = rain - rainRunoff`.
-  4. `crop_et`: `ETc = ET0 * Kc`.
+  2. `irrigation_three_way`: computes $\text{effective} = 0$ during cutoff, else $\text{actual} \times \text{efficiency}$; raises `IRRIGATION_AFTER_CUTOFF` if water was logged during a cutoff stage, and `IRRIGATION_DEVIATES_FROM_PLAN` if actual diverges from plan beyond `plan_deviation_fraction` (default `0.2`).
+  3. `effective_rain`: $R_{\text{runoff}} = R \times f_{\text{runoff}}$, $R_{\text{eff}} = R - R_{\text{runoff}}$.
+  4. `crop_et`: $ET_c = ET_0 \times K_c$.
   5. `heat_check`: skipped when `temp_max_c` or `heat_threshold_c` is missing; raises `HEAT_STRESS` if `temp_max_c > heat_threshold_c`.
-  6. `water_budget`: `available = opening + effectiveRain + effectiveIrrigation - ETc`.
-  7. `drainage`: `excess = max(0, available - FC)`, `drain = min(excess, maxDrain)`, `surplus = excess - drain`; raises `WATERLOGGING_RISK` when `surplus > 0`.
-  8. `closing_storage`: `closing = max(0, available - drain - surplus)` (clamped within `[0, FC]`).
-  9. `stress_check`: `threshold = FC - RAF * (FC - WP)`; `< WP` → `CRITICAL` (`BELOW_WILTING_POINT`), `< threshold` → `STRESS` (`WATER_STRESS`), else `OK`.
+  6. `water_budget`: $W_{\text{avail}} = S_{\text{open}} + R_{\text{eff}} + I_{\text{eff}} - ET_c$.
+  7. `drainage`: $E = \max(0,\ W_{\text{avail}} - FC)$, $D = \min(E,\ D_{\max})$, $W_{\text{surplus}} = E - D$; raises `WATERLOGGING_RISK` when $W_{\text{surplus}} > 0$.
+  8. `closing_storage`: $S_{\text{close}} = \max(0,\ W_{\text{avail}} - D - W_{\text{surplus}})$ (clamped within $[0, FC]$).
+  9. `stress_check`: $T = FC - RAF \times (FC - WP)$; $S_{\text{close}} < WP$ → `CRITICAL` (`BELOW_WILTING_POINT`), $S_{\text{close}} < T$ → `STRESS` (`WATER_STRESS`), else `OK`.
   10. `irrigation_recommendation`: advisory refill to `FC` when stressed and not at cutoff; else `0`.
   11. `sensor_reconcile`: compares end-of-day sensor moisture against model `closing`; raises `SENSOR_DRIFT` when `|measured - closing| > sensor_drift_mm` (default `20`).
 - **Persistence & Idempotency (`RunService.java`):**
@@ -297,7 +297,7 @@
   - Repeatable seed `005_gis_terrain_seed.sql`: seeds `DEM-ALPHA-GLO30` (West Java highland `760–782 m`) and `DEM-BRAVO-DEMNAS` (Central Kalimantan lowland `22–26 m`), baseline completed runs, and initial `zone_terrain_stats`.
 - **Pure Java DEM Parser & Terrain Analyzer (`backend/src/main/java/com/bumi/agropastura/gis/terrain/`):**
   - `DemGrid.java`: Esri ASCII Grid (`.asc`) and regular `lon,lat,elevation_m` CSV parser (`MAX_CELLS = 250_000`), bilinear interpolation, `cos(lat)` metric spacing for `EPSG:4326`, JSON payload round-trip.
-  - `TerrainAnalyzer.java`: Horn (1981) 3×3 finite-difference slope (deg/pct) and aspect (0–360° clockwise from N, `-1` flat), D8 steepest-descent flow accumulation, Topographic Wetness Index (`TWI = ln(a / tan(max(beta, 0.005)))`), FAO/agronomic slope/aspect/drainage/runoff classifiers, and `centroid_bilinear` fallback for tiny plots. Explicitly documented as **DEM terrain heuristics, separate from advanced hydrodynamic modeling**.
+  - `TerrainAnalyzer.java`: Horn (1981) 3×3 finite-difference slope (deg/pct) and aspect (0–360° clockwise from N, `-1` flat), D8 steepest-descent flow accumulation, Topographic Wetness Index ($TWI = \ln\left(\dfrac{a}{\tan(\max(\beta,\ 0.005))}\right)$), FAO/agronomic slope/aspect/drainage/runoff classifiers, and `centroid_bilinear` fallback for tiny plots. Explicitly documented as **DEM terrain heuristics, separate from advanced hydrodynamic modeling**.
 - **Async Worker & REST API (`GisTerrainService`, `TerrainWorker`, `GisController`):**
   - `POST /farms/{farmId}/gis/terrain/runs` returns `202 Accepted` and **only enqueues** a `queued` run (idempotent on `Idempotency-Key`, zero raster math in HTTP request thread).
   - `TerrainWorker` (`@Scheduled`, toggleable via `bumi.gis.terrain-worker-enabled`) claims queued jobs via `FOR UPDATE SKIP LOCKED` and executes `GisTerrainService.executeRun(...)`.
@@ -438,14 +438,14 @@
 Backend and database only; there is no web or mobile screen yet. The migration is `011` because `002` was already taken.
 
 - **Two tracks:** an internal circular loop (manure/residue -> fertilizer -> estate block) and an optional surplus sale track (B2B/retail). The internal loop needs module `inventory`; anything touching a customer also needs module `commerce_b2b` (off by default) and the `commerce` farm scope.
-- **Batches and BOM:** a batch lists its inputs (`internal_manure`, `internal_residue`, `purchased_booster`) with quantity, cost and N/P/K %, plus output quantity, labor and inbound freight. Yield % is stored. Unit cost = (inputs + labor + freight) / output. The batch is also a `trace_lots` row, linked to source lots when given. Solid batches are in kg, liquid in L.
+- **Batches and BOM:** a batch lists its inputs (`internal_manure`, `internal_residue`, `purchased_booster`) with quantity, cost and N/P/K %, plus output quantity, labor and inbound freight. Yield % is stored. $\text{Unit cost} = \dfrac{\text{inputs} + \text{labor} + \text{freight}}{\text{output}}$. The batch is also a `trace_lots` row, linked to source lots when given. Solid batches are in kg, liquid in L.
 - **Lot states:** `CURING`, `QA_HOLD`, `INTERNAL_READY`, `SELLABLE`, `DEPLETED`, enforced in Java and by a database trigger, each change audited in `fertilizer_lot_transitions`. A batch becomes `DEPLETED` by itself when nothing is left.
 - **QA release rules (`QaPolicy`, outside the calculation engine):** judged on the latest QA log. Solid: cured >= 21 days, temperature <= 40 C, moisture <= 50 %, C:N <= 25. Liquid: cured >= 14 days. Sale also needs a lab certificate, lab N-P-K and a future expiry date. **These thresholds are starting defaults; an agronomist must confirm them.** An optional weighed quantity on release posts curing loss and raises the unit cost.
 - **Estimated vs lab NPK:** block nutrient credits (`fertilizer_nutrient_credits`, always `ESTIMATED`) come from the BOM; buyers only ever see lab values. The estimate assumes no nutrient is lost during curing, so nitrogen is likely overstated.
-- **Internal transfer:** posts an append-only `internal_transfers` row (cost = quantity x unit cost + freight) and the block's N/P/K credit. Safe to retry with `Idempotency-Key`.
-- **Packaging:** SKUs (`bulk`, `tote`, `bag`) with bagging loss % and per-pack material/labor costs. Packing draws bulk = packs x net / (1 - loss), and gives a cost per pack. Packs stay traceable to their batch; availability is listed first-expiry-first.
+- **Internal transfer:** posts an append-only `internal_transfers` row ($\text{cost} = \text{quantity} \times \text{unit cost} + \text{freight}$) and the block's N/P/K credit. Safe to retry with `Idempotency-Key`.
+- **Packaging:** SKUs (`bulk`, `tote`, `bag`) with bagging loss % and per-pack material/labor costs. Packing draws $\text{bulk} = \dfrac{\text{packs} \times \text{net}}{1 - \text{loss}}$, and gives a cost per pack. Packs stay traceable to their batch; availability is listed first-expiry-first.
 - **Reservations:** bulk or packed holds. Stock held for a block cannot be taken by a sale, by packing or by another transfer (`409`). Customer holds need a `SELLABLE`, in-date batch. Holds can be released.
-- **Stock ledger:** `fertilizer_stock_movements` is append-only; on hand = sum of movements. Historical calculation runs, harvest records and earlier ledger rows are not changed.
+- **Stock ledger:** `fertilizer_stock_movements` is append-only; $\text{on hand} = \sum \text{movements}$. Historical calculation runs, harvest records and earlier ledger rows are not changed.
 - **Security:** RLS is read-only for app users on every new table; customer holds are hidden without the `commerce` scope; all writes go through the API with role checks.
 - **API (`/api/v1/farms/{farmId}/fertilizer`):** `batches`, `batches/{id}`, `batches/{id}/qa-logs`, `batches/{id}/disposition`, `internal-transfers`, `nutrient-credits`, `skus`, `packing-runs`, `reservations`, `reservations/{id}/release`, `commercial/availability`.
 - **Tests:** `FertilizerApiTest` (DB-backed, 11 cases) and `FertilizerMathTest`.
@@ -478,12 +478,12 @@ Compares one farm with the other farms of the same organization on the same date
   - When `asOf` is omitted it uses the same default as the `State` tab: the reference farm's latest twin event date, otherwise today (UTC). Every farm is evaluated at that one date for a like-for-like comparison.
   - **Cap:** at most **25 farms** per request: the reference farm first, then the others by farm code. The response carries `totalPeerFarms` and `truncated`.
 - **Metrics per farm (pure class `gis/twin/DigitalTwinBenchmark.java`):**
-  - `zones`; `mappedAreaHa` = sum of zone area (GIS area, else recorded area) / 10 000.
-  - `attentionShare`, `watchShare`, `optimalShare`, `noDataShare` = zones per condition band / total zones.
-  - `waterStressShare` = zones in `STRESS`/`CRITICAL` / zones with a known water status.
+  - `zones`; $\text{mappedAreaHa} = \dfrac{\sum \text{zone area}}{10000}$ (GIS area, else recorded area).
+  - `attentionShare`, `watchShare`, `optimalShare`, `noDataShare`: each is $\dfrac{\text{zones in that condition band}}{\text{total zones}}$.
+  - $\text{waterStressShare} = \dfrac{\text{zones in STRESS or CRITICAL}}{\text{zones with a known water status}}$.
   - `meanNdvi` = mean NDVI over zones with **valid** satellite data (same validity rule as the twin, now shared as `DigitalTwinAnalyzer.isValidSatellite`).
-  - `alertsPer100Ha` = active alerts / mapped area × 100.
-  - `hydraulicCoverage` = hydraulically connected zones / total zones; `floraCoverage` = zones with a Flora snapshot / total zones.
+  - $\text{alertsPer100Ha} = \dfrac{\text{active alerts}}{\text{mapped area (ha)}} \times 100$.
+  - $\text{hydraulicCoverage} = \dfrac{\text{hydraulically connected zones}}{\text{total zones}}$; $\text{floraCoverage} = \dfrac{\text{zones with a Flora snapshot}}{\text{total zones}}$.
   - **Missing stays missing:** a zero denominator or absent input gives `null`, never `0` or `NaN`.
   - Rounding: shares 4 decimals, hectares and per-100-ha 2 decimals, NDVI 3 decimals.
 - **Medians and ranks:** each metric gets the organization **median** over non-null values and a **rank** per farm (1 = best, ties share a rank: 1, 1, 3). Lower is better for `attention`/`watch`/`noData`/`waterStress` shares and `alertsPer100Ha`; higher is better for `optimalShare`, `meanNdvi`, `hydraulicCoverage`, `floraCoverage`; `zones` and `mappedAreaHa` are informational and unranked. Null values get no rank.
@@ -508,17 +508,17 @@ Three advisory calculation modules that turn raw sensor data into device-health 
 - **`telemetry.health@1` (subject: device):**
   - Runs for the farm-local "today" every 15 minutes for each active device.
   - **Stale:** minutes since the device's last received reading. `TELEMETRY_STALE` when that exceeds the device type's `stale_after_min`, or when the device has never sent anything.
-  - **Battery runway:** least-squares straight line through the device's hourly `battery_v` readings over the last 7 days (slope in V/day, rounded to 1 µV/day). Runway days = (latest V − type `v_min`) / discharge rate, counted from now, clamped at 0 once below `v_min`. Only when the battery is actually draining (slope < 0) and there are at least 24 points; otherwise runway is `null` (charging, flat or too little data is never shown as a number). `BATTERY_SERVICE_DUE` when runway < 14 days.
+  - **Battery runway:** least-squares straight line through the device's hourly `battery_v` readings over the last 7 days (slope in V/day, rounded to 1 µV/day). $\text{Runway days} = \dfrac{V_{\text{latest}} - V_{\min}}{\text{discharge rate}}$ ($V_{\min}$ = type `v_min`), counted from now, clamped at 0 once below `v_min`. Only when the battery is actually draining (slope < 0) and there are at least 24 points; otherwise runway is `null` (charging, flat or too little data is never shown as a number). `BATTERY_SERVICE_DUE` when runway < 14 days.
   - Alerts go on the zone the device is attached to **right now**, keyed per device (`zone:code:device`), so two devices on one zone never close each other's alerts. An unattached device gets a stored result but no alert. When a device moves zone, its alerts follow it.
 - **`telemetry.dewpoint@1` (subject: zone with an air temperature + humidity sensor):**
-  - Per hour of the day: Magnus dew point Td = c·γ / (b − γ), γ = ln(RH/100) + b·T/(c + T), b = 17.62, c = 243.12 °C, from the hour's mean temperature and mean RH.
-  - `CONDENSATION_RISK` when an hour's **minimum** air temperature − Td ≤ 1.0 °C. No leaf/surface temperature sensor exists, so minimum air temperature stands in for surface temperature (may under-warn on clear cold nights).
+  - Per hour of the day: Magnus dew point $T_d = \dfrac{c \cdot \gamma}{b - \gamma}$, $\gamma = \ln\left(\dfrac{RH}{100}\right) + \dfrac{b \cdot T}{c + T}$, $b = 17.62$, $c = 243.12$ °C, from the hour's mean temperature and mean RH.
+  - `CONDENSATION_RISK` when an hour's **minimum** air temperature $- \ T_d \le 1.0$ °C. No leaf/surface temperature sensor exists, so minimum air temperature stands in for surface temperature (may under-warn on clear cold nights).
   - Outputs: hourly Td series, smallest depression, number of risk hours, hours skipped for missing data.
   - Runs for "today" every 15 minutes (partial day) and once for yesterday after 01:00 farm time (full day). **A partial-day run can raise or update an alert but never close it** — only a full closed day can show the risk has passed.
 - **`telemetry.residual@1` (subject: zone with a soil moisture probe):**
-  - For each of the last 7 days: residual = daily mean measured soil moisture (`measured` quality only) − that day's latest accepted water-balance closing storage.
+  - For each of the last 7 days: $\text{residual} = \overline{\theta}_{\text{day}} - S_{\text{close}}$, where $\overline{\theta}_{\text{day}}$ is the daily mean soil moisture (`measured` quality only) and $S_{\text{close}}$ is that day's latest accepted water-balance closing storage.
   - Needs at least 5 paired days, else `incomplete` with no verdict.
-  - `SENSOR_BIAS_SUSPECT` when |mean residual| > 15 mm **and** the bias is persistent: |mean| > 3 × standard deviation / √n. A noisy but unbiased sensor is not flagged.
+  - `SENSOR_BIAS_SUSPECT` when $|\overline{r}| > 15$ mm **and** the bias is persistent: $|\overline{r}| > 3 \times \dfrac{s}{\sqrt{n}}$ ($\overline{r}$ = mean residual, $s$ = standard deviation). A noisy but unbiased sensor is not flagged.
   - Declared as depending on `water_balance`, so a water-balance recalculation (late data, edits) re-runs it. Zones without a soil probe are skipped and record nothing.
 - **Stored results:** every run writes a `calculation_runs` row (subject device or zone, farm-local date, idempotency key, supersedes chain) and one `calculation_results` row with outputs, flags, completeness and a Trace v2 trace. Input provenance is kept in `outputs.provenance`. The database keeps exactly one latest accepted result per module/subject/period.
 - **Alert safety rules:**
@@ -533,7 +533,7 @@ Three advisory calculation modules that turn raw sensor data into device-health 
 ### 2.26 Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)
 **Data**
 - Append-only `crop_observations` (EC, pH, dissolved oxygen, water temperature, pest/disease, severity), `harvest_reports` (kg, t, bunch, crate, piece; grade) and `livestock_events`.
-- `livestock_pens` (with quarantine pens), `animal_groups` (head count = initial + births - deaths - live output), `quarantine_holds`. Seed `009_core_operations_seed.sql`.
+- `livestock_pens` (with quarantine pens), `animal_groups` ($\text{head count} = \text{initial} + \text{births} - \text{deaths} - \text{live output}$), `quarantine_holds`. Seed `009_core_operations_seed.sql`.
 
 **API** (`/api/v1/farms/{farmId}`; scopes `crop` / `livestock` and matching tenant modules)
 - `POST /crop-observations`, `/harvest-reports`; `GET /irrigation-lines`.
@@ -579,7 +579,7 @@ Three advisory calculation modules that turn raw sensor data into device-health 
 First slice of the H2 domain set. Covers the generic stock of feed, seed, crop protection, veterinary, fuel, spare parts, packaging and other items. Fertilizer keeps its own batch ledger from `011`; this module does not replace it.
 - **Data:** `inv_warehouses` and `inv_bins` belong to one farm. `inv_items` is the organization-wide catalog (category check, `uom_code` FK to `uom_definitions`). `inv_lots` is per farm and item, with an optional `expires_on`. `inv_ledger` is the append-only stock ledger: one signed row per lot and bin, with check constraints per movement type (receipt and transfer-in positive, issue and transfer-out negative, adjustment needs a reason). `inv_reservations` fixes its quantity at creation; only `fulfilled_quantity` and `status` move, forward only (`active` to `fulfilled` or `released`).
 - **Immutability:** ledger, warehouse, bin, item and lot rows use the `forbid_mutation` trigger. Expiry of an existing lot cannot change; a receipt with a different expiry gets `409`.
-- **On hand and availability:** on hand is the sum of the ledger. Lots with `expires_on` before today are *expired*: they are counted separately and never issued or promised. Available = usable on hand minus remaining quantity of active holds.
+- **On hand and availability:** $\text{on hand} = \sum \text{ledger}$. Lots with `expires_on` before today are *expired*: they are counted separately and never issued or promised. $\text{Available} = \text{usable on hand} - \text{remaining quantity of active holds}$.
 - **FEFO (`FefoAllocator`, pure logic):** earliest expiry first, lots without expiry last, then lot and bin id for a stable order. Stock can be split across bins. Expired lots are skipped.
 - **Reservations hold stock:** a hold can only be drawn by its own reservation. Other consumers see the stock as taken. Issuing against a reservation fulfils it; the status becomes `fulfilled` when the full quantity is drawn.
 - **Concurrency:** every stock-changing call locks the item row (`select ... for update`), so two issues of one item run one after another.
@@ -600,7 +600,7 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **Animal registry (`lvs_animals`):** ear tag (unique per farm), optional RFID (unique per organization), sex, birth date, dam and sire. Only the current herd and status (`active`, `sold`, `dead`, `culled`) can change. Registering identifies a head already counted.
 - **Movements:** heads or one named animal move between herds of the same species as a paired `transfer_out` / `transfer_in`. This differs from the mobile `movement` event, which moves a whole herd to another pen.
 - **Breeding and calving:** matings (natural or AI) store an expected due date from species gestation (cattle 283, buffalo 310, goat 150, sheep 147, pig 114 days). A birth adds the live born to the dam's herd and registers tagged offspring with lineage.
-- **Weighing, ADG and FCR:** stored as average kg per head, like the mobile weighing form, so both sources count. Mobile weighings carry no sample size: on a day that has sized samples only those are used. ADG compares the first and last weighing days; FCR = feed kg / (gain per head x mean head count of those days), and is an estimate.
+- **Weighing, ADG and FCR:** stored as average kg per head, like the mobile weighing form, so both sources count. Mobile weighings carry no sample size: on a day that has sized samples only those are used. ADG compares the first and last weighing days; $FCR = \dfrac{\text{feed (kg)}}{\text{gain per head} \times \text{mean head count of those days}}$, and is an estimate.
 - **Rations and feeding:** ration plans give kg per head per day per feed item and the herd's daily need. A feeding through this API also draws the quantity from D6 inventory (FEFO) in the same transaction and needs a mass unit. Mobile feedings in kg count toward FCR but do not draw stock. The same feed logged in both places counts twice; record it once.
 - **Grazing rotation:** enter and exit a paddock (`blocks`), one at a time per herd. Pens (§2.26) are housing.
 - **Aquaculture:** `fish` herds are refused unless `bumi.livestock.aquaculture-enabled=true` (default off), on both APIs.
