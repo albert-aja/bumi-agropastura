@@ -538,6 +538,29 @@ class AggregationTest {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
+    /** Recent hours are summarised ahead of the watermark, so a move during a backlog must recompute them too. */
+    @Test
+    void move_duringBacklog_recomputesRecentHoursAlreadySummarised() throws Exception {
+        UUID lineA = line("LA"), lineB = line("LB");
+        UUID dev = soilProbe("AGG-MOVE-BACKLOG");
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'irrigation_line', ?, tstzrange(?, null))""", farm.getId(), dev, lineA,
+                ts(DAY_END.minus(Duration.ofDays(30))));
+        Instant moved = DAY_END.minusSeconds(3 * 3600);
+        series(dev, moved, DAY_END, i -> 100.0, RECEIVED);
+        aggregation.runOnce(NOW, Duration.ZERO);
+        assertEquals("measured", lineFeature(lineA, "hour", moved).get("quality"));
+
+        deviceService.attach(farm.getId(), dev,
+                new AttachRequest("irrigation_line", lineB, null, moved.atOffset(ZoneOffset.UTC)));
+        aggregation.runOnce(NOW, Duration.ofMinutes(5));
+
+        assertEquals("missing", lineFeature(lineA, "hour", moved).get("quality"),
+                "the old place must not keep the moved sensor's readings");
+        assertEquals("measured", lineFeature(lineB, "hour", moved).get("quality"));
+    }
+
     /**
      * Readings first, a pass, then the device is moved with a start in the already aggregated past: the move records
      * re-aggregation requests for the old and the new subject, and the next pass moves the readings' contribution.

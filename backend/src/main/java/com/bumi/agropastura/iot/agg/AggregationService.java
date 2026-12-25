@@ -181,13 +181,14 @@ public class AggregationService {
      * @return number of feature rows written
      */
     public int runOnce(Instant now, Duration budget) {
-        long deadline = System.nanoTime() + budget.toNanos();
         int[] late = {0};
         try {
             late[0] += tx.execute(status -> recentFirst(now));
         } catch (RuntimeException e) {
             log.error("aggregation: recent hours failed; running late data and chunks anyway", e);
         }
+        // after the recent hours, so repeating them does not slow down catching up
+        long deadline = System.nanoTime() + budget.toNanos();
         try {
             lateData(now, deadline, late);
         } catch (RuntimeException e) {
