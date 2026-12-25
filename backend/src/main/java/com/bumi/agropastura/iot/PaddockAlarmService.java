@@ -77,13 +77,14 @@ public class PaddockAlarmService {
         }
         if (!animal.active() || paddock == null) return;
 
-        List<Boolean> inside = fixes(d, paddock, attachedFrom, key(d.getFarmId(), animalId), now);
-        if (inside.isEmpty()) return;
-        boolean allOut = inside.size() >= IN_A_ROW && inside.subList(0, IN_A_ROW).stream().noneMatch(x -> x);
-        boolean allIn = inside.size() >= IN_A_ROW && inside.subList(0, IN_A_ROW).stream().allMatch(x -> x);
+        Timestamp since = since(d.getFarmId(), animalId, paddock, attachedFrom);
+        List<Boolean> inside = newest(d, paddock, since, now);
+        if (inside.size() < IN_A_ROW) return;
+        boolean allOut = inside.stream().noneMatch(x -> x);
+        boolean allIn = inside.stream().allMatch(x -> x);
         if (live != null && allIn) {
             resolve(live, now);
-        } else if (live == null && allOut && armed(inside)) {
+        } else if (live == null && allOut && armed(d, paddock, since)) {
             AlertDraft draft = new AlertDraft(CODE, AlertDraft.WARNING,
                     "Animal " + animal.tag() + " has left paddock " + paddock.name(),
                     Map.of("animalId", animalId.toString(), "animalTag", animal.tag(),
@@ -142,33 +143,37 @@ public class PaddockAlarmService {
                 || !Objects.equals(live.getDetails().get("groupId"), animal.groupId().toString());
     }
 
-    /** Inside flags of the recent fixes that count, newest first; empty when the newest one is old news. */
-    private List<Boolean> fixes(Device d, Paddock paddock, Timestamp attachedFrom, String dedupKey, Instant now) {
+    /** Fixes before this moment say nothing: an earlier paddock or animal, or an alert already closed. */
+    private Timestamp since(UUID farmId, UUID animalId, Paddock paddock, Timestamp attachedFrom) {
         Timestamp resolved = jdbc.queryForObject("select max(resolved_at) from anomaly_alerts where dedup_key = ?",
-                Timestamp.class, dedupKey);
+                Timestamp.class, key(farmId, animalId));
         Timestamp since = paddock.since().after(attachedFrom) ? paddock.since() : attachedFrom;
-        if (resolved != null && resolved.after(since)) since = resolved;
-        record Fix(Instant ts, boolean inside) {}
-        List<Fix> fixes = jdbc.query("""
-                select p.ts, ST_Distance(f.geom::geography, ST_SetSRID(ST_MakePoint(p.lon, p.lat), 4326)::geography)
-                              <= greatest(coalesce(p.accuracy_m, 0), ?) as inside
-                from device_positions p
-                join spatial_feature_versions f on f.subject_type = 'block' and f.subject_id = ? and f.is_current
-                where p.device_id = ? and p.ts > ? and (p.accuracy_m is null or p.accuracy_m <= ?)
-                order by p.ts desc limit 200""",
-                (rs, i) -> new Fix(rs.getTimestamp(1).toInstant(), rs.getBoolean(2)),
-                MIN_MARGIN_M, paddock.blockId(), d.getId(), since, MAX_ACCURACY_M);
-        if (fixes.isEmpty() || Duration.between(fixes.get(0).ts(), now).compareTo(RECENT) > 0) return List.of();
-        return fixes.stream().map(Fix::inside).toList();
+        return resolved != null && resolved.after(since) ? resolved : since;
     }
 
-    private static boolean armed(List<Boolean> newestFirst) {
-        int run = 0;
-        for (boolean in : newestFirst) {
-            run = in ? run + 1 : 0;
-            if (run == IN_A_ROW) return true;
-        }
-        return false;
+    /** Every usable fix since then, with whether it is in the paddock. Parameters: margin, block, device, since, accuracy. */
+    private static final String FIXES = """
+            select p.ts, ST_Distance(f.geom::geography, ST_SetSRID(ST_MakePoint(p.lon, p.lat), 4326)::geography)
+                          <= greatest(coalesce(p.accuracy_m, 0), ?) as inside
+            from device_positions p
+            join spatial_feature_versions f on f.subject_type = 'block' and f.subject_id = ? and f.is_current
+            where p.device_id = ? and p.ts > ? and (p.accuracy_m is null or p.accuracy_m <= ?)""";
+
+    /** Inside flags of the newest fixes, at most three, leaving out any that is old news. */
+    private List<Boolean> newest(Device d, Paddock paddock, Timestamp since, Instant now) {
+        return jdbc.query(FIXES + " order by p.ts desc limit " + IN_A_ROW,
+                        (rs, i) -> Map.entry(rs.getTimestamp(1).toInstant(), rs.getBoolean(2)),
+                        MIN_MARGIN_M, paddock.blockId(), d.getId(), since, MAX_ACCURACY_M)
+                .stream().filter(f -> Duration.between(f.getKey(), now).compareTo(RECENT) <= 0)
+                .map(Map.Entry::getValue).toList();
+    }
+
+    /** Has the animal ever been seen three times in a row inside? Looks at all of them, however long the upload. */
+    private boolean armed(Device d, Paddock paddock, Timestamp since) {
+        return jdbc.queryForObject("select exists (select 1 from (select inside, lag(inside, 1) over w as b, "
+                        + "lag(inside, 2) over w as c from (" + FIXES + ") x window w as (order by ts)) y "
+                        + "where inside and b and c)", Boolean.class,
+                MIN_MARGIN_M, paddock.blockId(), d.getId(), since, MAX_ACCURACY_M);
     }
 
     private static String key(UUID farmId, UUID animalId) {

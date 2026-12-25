@@ -10,7 +10,7 @@ on conflict do nothing;
 insert into spatial_feature_versions (
     id, farm_id, subject_type, subject_id, version, is_current, valid_during, geom, geom_type, source_srid, calc_srid,
     area_m2, perimeter_m, centroid_lon, centroid_lat, source_type, change_reason, created_by)
-select '96000000-0000-0000-0000-000000000021', 'c0000000-0000-0000-0000-000000000001', 'block',
+select '96000000-0000-0000-0000-000000000041', 'c0000000-0000-0000-0000-000000000001', 'block',
        'd0000000-0000-0000-0000-000000000011', 1, true, tstzrange('2026-01-01 00:00:00+07'::timestamptz, null, '[)'),
        g4326, 'Polygon', 32748, 32748, round(ST_Area(gutm)::numeric, 2), round(ST_Perimeter(gutm)::numeric, 2),
        round(ST_X(ST_Centroid(g4326))::numeric, 6), round(ST_Y(ST_Centroid(g4326))::numeric, 6),

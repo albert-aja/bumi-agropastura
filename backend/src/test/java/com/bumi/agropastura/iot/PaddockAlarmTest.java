@@ -70,6 +70,31 @@ class PaddockAlarmTest extends GpsTestBase {
         alarm.evaluate(deviceMapper.selectById(collar), ts);
     }
 
+    /** A fix that arrives without the alarm looking, as in the middle of a late upload. */
+    private void store(double lat) {
+        Instant ts = t.plusSeconds(60L * ++minute);
+        jdbc.update("insert into device_positions(farm_id, device_id, ts, lat, lon, accuracy_m, source) "
+                + "values (?, ?, ?::timestamptz, ?, ?, 4, 'simulated')", farm.getId(), collar, ts.toString(), lat, LON);
+    }
+
+    @Test
+    void oldOutsideFixesDoNotHelpAFreshOne() {
+        walk(IN, IN, IN);
+        store(OUT);
+        store(OUT);
+        minute += 300;
+        walk(OUT);
+        assertEquals(List.of(), alerts());
+    }
+
+    @Test
+    void aVeryLongLateUploadStillShowsTheEscape() {
+        walk(IN, IN, IN);
+        for (int i = 0; i < 250; i++) store(OUT);
+        walk(OUT);
+        assertEquals(List.of("OPEN"), alerts());
+    }
+
     private void walk(double... lats) {
         for (double lat : lats) step(lat, 4.0);
     }
