@@ -69,7 +69,7 @@ class VaccinationSchemaTest {
 
     private String shot(String event) {
         return insert("insert into lvs_vaccinations (event_id, farm_id, group_id, disease, dose, vaccine, given_on,"
-                + " elsewhere, untagged_heads, untagged_needing, created_by) values (?::uuid, ?::uuid, ?::uuid,"
+                + " elsewhere, untagged_heads, untagged_total, created_by) values (?::uuid, ?::uuid, ?::uuid,"
                 + " 'PMK', 'first', 'Aftopor', current_date, false, 4, 4, ?::uuid)", event, FARM, group, OPERATOR);
     }
 

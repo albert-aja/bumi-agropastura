@@ -1,6 +1,7 @@
 package com.bumi.agropastura.livestock.vaccine;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -24,8 +25,8 @@ public final class VaccineRules {
     public record Schedule(String disease, Set<String> species, int firstAgeDays, int firstAgeDamDays,
                            Integer dose2GapDays, int repeatDays, Integer withdrawalDays) {}
 
-    /** heads and needing are only used for untagged shots. */
-    public record Shot(String dose, LocalDate givenOn, int heads, int needing) {}
+    /** heads and herdHeads (all untagged heads in the herd that day) are only used for untagged shots. */
+    public record Shot(String dose, LocalDate givenOn, int heads, int herdHeads) {}
 
     public record Birth(LocalDate on, int heads) {}
 
@@ -42,15 +43,6 @@ public final class VaccineRules {
     public static Due untagged(Schedule s, int heads, List<Birth> births, List<Shot> shots, LocalDate postponedUntil,
                                LocalDate today) {
         return postpone(untaggedDue(s, heads, births, shots, today), postponedUntil, today);
-    }
-
-    /** Heads that need the shot on that day: all of them, less those born here and still under the first age. */
-    public static int needing(Schedule s, int heads, List<Birth> births, LocalDate day) {
-        int young = births.stream()
-                .filter(b -> day.isBefore(b.on().plusDays(s.firstAgeDays())))
-                .mapToInt(Birth::heads)
-                .sum();
-        return Math.max(0, heads - young);
     }
 
     private static Due animalDue(Schedule s, LocalDate birth, Dam dam, List<Shot> shots, LocalDate today) {
@@ -72,63 +64,122 @@ public final class VaccineRules {
     }
 
     private static Due untaggedDue(Schedule s, int heads, List<Birth> births, List<Shot> shots, LocalDate today) {
+        return summarize(groupsOn(s, heads, births, shots, today), heads, today);
+    }
+
+    /** Replays the shots over the herd's untagged heads and returns the groups as they stand today. */
+    private static List<Group> groupsOn(Schedule s, int heads, List<Birth> births, List<Shot> shots,
+                                        LocalDate today) {
+        List<Group> groups = new ArrayList<>();
+        LocalDate matchedOn = LocalDate.MIN;
+        for (Shot shot : shots.stream().sorted(BY_DATE).toList()) {
+            matchToHerd(groups, s, shot.herdHeads(), births, matchedOn, shot.givenOn());
+            recordShot(groups, s, shot);
+            matchedOn = shot.givenOn();
+        }
+        matchToHerd(groups, s, heads, births, matchedOn, today);
+        return groups;
+    }
+
+    /** Makes the groups add up to the real head count on that day. after: the day they were last matched. */
+    private static void matchToHerd(List<Group> groups, Schedule s, int heads, List<Birth> births,
+                                    LocalDate after, LocalDate day) {
+        int counted = total(groups);
+        if (counted > heads) {
+            removeLeavers(groups, counted - heads);
+        } else {
+            addNewcomers(groups, s, heads - counted, births, after, day);
+        }
+        groups.removeIf(group -> group.heads <= 0);
+    }
+
+    /** Which heads left is not known, so they come off the latest dates first and late heads stay. */
+    private static void removeLeavers(List<Group> groups, int leavers) {
+        Comparator<Group> latestDateFirst =
+                Comparator.comparing(group -> group.dueOn, Comparator.nullsLast(Comparator.reverseOrder()));
+        for (Group group : groups.stream().sorted(latestDateFirst).toList()) {
+            leavers -= group.take(leavers);
+        }
+    }
+
+    /** New heads are the births since the last match, newest first; the rest have no known history. */
+    private static void addNewcomers(List<Group> groups, Schedule s, int newcomers, List<Birth> births,
+                                     LocalDate after, LocalDate day) {
+        int age = Math.max(s.firstAgeDays(), s.firstAgeDamDays());
+        List<Birth> since = births.stream()
+                .filter(birth -> birth.on().isAfter(after) && !birth.on().isAfter(day))
+                .sorted(Comparator.comparing(Birth::on).thenComparingInt(Birth::heads).reversed())
+                .toList();
+        for (Birth birth : since) {
+            int born = Math.min(birth.heads(), newcomers);
+            if (born > 0) {
+                groups.add(new Group(FIRST, birth.on().plusDays(age), born));
+                newcomers -= born;
+            }
+        }
+        if (newcomers > 0) {
+            groups.add(new Group(null, null, newcomers));
+        }
+    }
+
+    /** Moves the shot heads into a new group with the next dose and date. */
+    private static void recordShot(List<Group> groups, Schedule s, Shot shot) {
+        int left = shot.heads();
+        for (Group group : groups.stream().sorted(takingOrder(shot)).toList()) {
+            left -= group.take(left);
+        }
+        groups.removeIf(group -> group.heads <= 0);
+        groups.add(new Group(nextDose(s, shot.dose()), nextDate(s, shot.dose(), shot.givenOn()),
+                shot.heads() - left));
+    }
+
+    /** Heads whose turn it is, then unknown history, then the rest; earliest date first in each. */
+    private static Comparator<Group> takingOrder(Shot shot) {
+        LocalDate turnBy = shot.givenOn().plusDays(SOON_DAYS);
+        return Comparator.<Group>comparingInt(group -> {
+            if (group.isUnknown()) {
+                return 1;
+            }
+            if (group.dose.equals(shot.dose())) {
+                return group.dueOn.isAfter(turnBy) ? 2 : 0;
+            }
+            return 3;
+        }).thenComparing(group -> group.dueOn, Comparator.nullsFirst(Comparator.naturalOrder()));
+    }
+
+    /** The row shows the most urgent group. */
+    private static Due summarize(List<Group> groups, int heads, LocalDate today) {
         if (heads <= 0) {
             return new Due(State.UP_TO_DATE, null, null, 0, 0, null);
         }
-        int needed = needing(s, heads, births, today);
-        if (needed == 0) {
-            // Only newborns: due when the first of them reaches first age.
-            LocalDate firstToGrow = births.stream()
-                    .map(b -> b.on().plusDays(s.firstAgeDays()))
-                    .filter(day -> day.isAfter(today))
-                    .min(Comparator.naturalOrder())
+        List<Group> late = groups.stream()
+                .filter(group -> !group.isUnknown() && group.dueOn.isBefore(today))
+                .toList();
+        int unknown = total(groups.stream().filter(Group::isUnknown).toList());
+        int young = total(groups.stream()
+                .filter(group -> FIRST.equals(group.dose) && group.dueOn.isAfter(today))
+                .toList());
+        int needed = heads - young;
+        int covered = needed - total(late) - unknown;
+
+        if (!late.isEmpty()) {
+            Group oldest = late.stream()
+                    .min(Comparator.<Group, LocalDate>comparing(group -> group.dueOn)
+                            .thenComparing(group -> group.heads, Comparator.reverseOrder()))
                     .orElseThrow();
-            return new Due(stateOn(firstToGrow, today), FIRST, firstToGrow, 0, 0, null);
+            return new Due(State.OVERDUE, oldest.dose, oldest.dueOn, covered, needed, null);
         }
-        Round round = lastRound(s, shots);
-        if (round == null) {
-            return new Due(State.UNKNOWN, FIRST, null, 0, needed, "history");
+        if (unknown > 0) {
+            return unknown == needed
+                    ? new Due(State.UNKNOWN, FIRST, null, covered, needed, "history")
+                    : new Due(State.PARTLY_DONE, FIRST, null, covered, needed, null);
         }
-        int covered = Math.min(round.heads, needed);
-        boolean overdue = round.next.isBefore(today);
-        if (!overdue && covered < needed) {
-            // Starting a late round, and never finishing it, does not clear the lateness.
-            if (!round.finished && round.dueSince != null && round.dueSince.isBefore(today)) {
-                return new Due(State.OVERDUE, round.dose, round.dueSince, covered, needed, null);
-            }
-            return new Due(State.PARTLY_DONE, round.dose, today, covered, needed, null);
-        }
-        return new Due(stateOn(round.next, today), nextDose(s, round.dose), round.next, covered, needed, null);
+        Group next = groups.stream().min(Comparator.comparing(group -> group.dueOn)).orElseThrow();
+        return new Due(stateOn(next.dueOn, today), next.dose, next.dueOn, covered, needed, null);
     }
 
-    /** Counts the shots into rounds and returns the last one, or null when there are no shots. */
-    private static Round lastRound(Schedule s, List<Shot> shots) {
-        Round round = null;
-        for (Shot shot : shots.stream().sorted(BY_DATE).toList()) {
-            int stage = stage(shot.dose());
-            boolean open = round != null && round.heads < shot.needing();
-            boolean past = round != null && !shot.givenOn().isBefore(round.next);
-            if (round != null && stage < stage(round.dose) && shot.heads() < shot.needing()) {
-                // Catch-up: a newborn or moved-in head. A second dose changes nothing.
-                if (stage == 0) {
-                    round.add(shot);
-                }
-            } else if (open && stage == stage(round.dose) && !(stage == 2 && past)) {
-                round.add(shot);
-            } else {
-                round = new Round(shot.dose(), nextDate(s, shot.dose(), shot.givenOn()), dueSinceAfter(round));
-                round.add(shot);
-            }
-        }
-        return round;
-    }
-
-    /** The date a round started after this one has been owed since; an unfinished round hands on its older date. */
-    private static LocalDate dueSinceAfter(Round previous) {
-        if (previous == null) {
-            return null;
-        }
-        return !previous.finished && previous.dueSince != null ? previous.dueSince : previous.next;
+    private static int total(List<Group> groups) {
+        return groups.stream().mapToInt(group -> group.heads).sum();
     }
 
     private static Due postpone(Due due, LocalDate postponedUntil, LocalDate today) {
@@ -166,25 +217,27 @@ public final class VaccineRules {
         return givenOn.plusDays(hasSecondDose(s, dose) ? s.dose2GapDays() : s.repeatDays());
     }
 
-    /** One pass over the untagged heads of a herd: the dose and next date come from its first shot. */
-    private static final class Round {
+    /** Untagged heads that share a next dose and date; both are null when their history is unknown. */
+    private static final class Group {
         private final String dose;
-        private final LocalDate next;
-        /** The previous round's next date; null for the first round. */
-        private final LocalDate dueSince;
+        private final LocalDate dueOn;
         private int heads;
-        /** True once the heads reached the number needing one of its shots. */
-        private boolean finished;
 
-        private Round(String dose, LocalDate next, LocalDate dueSince) {
+        private Group(String dose, LocalDate dueOn, int heads) {
             this.dose = dose;
-            this.next = next;
-            this.dueSince = dueSince;
+            this.dueOn = dueOn;
+            this.heads = heads;
         }
 
-        private void add(Shot shot) {
-            heads += shot.heads();
-            finished |= heads >= shot.needing();
+        private boolean isUnknown() {
+            return dose == null;
+        }
+
+        /** Removes up to that many heads and returns how many went. */
+        private int take(int wanted) {
+            int taken = Math.min(wanted, heads);
+            heads -= taken;
+            return taken;
         }
     }
 }
