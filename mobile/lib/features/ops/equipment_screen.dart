@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -136,7 +137,9 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
                           Text(
                             [
                               if (e['engineHours'] != null)
-                                l10n.equipmentHours('${e['engineHours']}'),
+                                l10n.equipmentHours(
+                                  formatNumber(l10n.localeName, num.tryParse('${e['engineHours']}') ?? 0),
+                                ),
                               if (e['location'] != null) '${e['location']}',
                             ].join(' · '),
                             style: TextStyle(color: context.colors.secondary),

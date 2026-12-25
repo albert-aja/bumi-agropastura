@@ -328,12 +328,10 @@
   /* Sign in */
   .auth { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
   .auth-hero { position: relative; overflow: hidden; background: var(--c-side); color: var(--c-onSide2); }
-  .auth-hero > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .auth-hero .sun { fill: var(--c-warnDot); }
-  .auth-hero .hill-far { fill: color-mix(in srgb, var(--c-sage) 75%, var(--c-side)); }
-  .auth-hero .hill-near { fill: color-mix(in srgb, var(--c-sage) 40%, var(--c-side)); }
-  .auth-hero .rows { fill: none; stroke: var(--c-sage); stroke-width: 8; }
-  .auth-copy { position: relative; padding: 56px 48px; max-width: 560px; }
+  .auth-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .auth-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--c-side) 88%, transparent), color-mix(in srgb, var(--c-side) 45%, transparent)); }
+  .page-photo { display: block; width: 100%; height: 120px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+  .auth-copy { position: relative; z-index: 1; padding: 56px 48px; max-width: 560px; }
   .auth-copy h2 { font-family: 'Fraunces Variable', Georgia, serif; font-size: 40px; font-weight: 600; line-height: 1.15; color: var(--c-onSide2); }
   .auth-copy ul { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 10px; }
   .auth-copy li { display: flex; align-items: center; gap: 10px; }

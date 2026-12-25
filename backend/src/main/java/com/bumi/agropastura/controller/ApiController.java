@@ -184,6 +184,16 @@ public class ApiController {
                 () -> new IdDto(inputs.savePlan(zone, r, user)), IdDto.class);
     }
 
+    /** planned -> cancelled, once: a second request gets 409. The plan row stays. */
+    @PostMapping("/farms/{farmId}/irrigation-plans/{planId}/cancel")
+    public IdDto cancelPlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID planId,
+                            @Valid @RequestBody(required = false) IrrigationPlanCancelRequest body) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.SUPERVISOR);
+        inputs.cancelPlan(farmId, planId, body == null ? null : body.reason(), user);
+        return new IdDto(planId);
+    }
+
     @PostMapping("/farms/{farmId}/storage-baselines")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto saveBaseline(Authentication auth, @PathVariable UUID farmId,

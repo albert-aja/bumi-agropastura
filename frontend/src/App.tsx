@@ -1,3 +1,4 @@
+import seedlings from './assets/corn-seedlings.jpg'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
@@ -227,6 +228,7 @@ function Workspace({ email }: { email: string }) {
       ) : (
       <div className="split">
         <aside className="left">
+          <img className="page-photo" src={seedlings} alt="" />
           {/* primary: what needs a human now; secondary: the zone overview below it */}
           <ActionQueue items={queue} canAct={canAct} locale={locale}
             onOpen={(id) => { setZoneId(id); setTab('Snapshots') }}

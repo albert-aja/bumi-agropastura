@@ -45,11 +45,18 @@ class OfflineSessionManager {
   static const _kLastOnlineAuth = 'bumi.last_online_auth_at';
   static const _kPinHash = 'bumi.pin_hash';
   static const _kPinSalt = 'bumi.pin_salt';
+  static const _kPinFails = 'bumi.pin_fails';
+
+  /// Wrong tries in a row before the PIN is removed.
+  static const maxPinAttempts = 5;
 
   Future<void> recordOnlineAuth({
     required String userId,
     required DateTime now,
   }) async {
+    final previous = await cachedUserId();
+    // A PIN belongs to the person who made it.
+    if (previous != null && previous != userId) await clearPin();
     await _store.write(_kUserId, userId);
     await _store.write(_kLastOnlineAuth, now.toUtc().toIso8601String());
   }
@@ -73,13 +80,30 @@ class OfflineSessionManager {
     final salt = base64UrlEncode(saltBytes);
     await _store.write(_kPinSalt, salt);
     await _store.write(_kPinHash, _hashPin(pin.trim(), salt));
+    await _store.write(_kPinFails, '0');
+  }
+
+  Future<void> clearPin() async {
+    await _store.write(_kPinHash, '');
+    await _store.write(_kPinSalt, '');
+    await _store.write(_kPinFails, '0');
   }
 
   Future<bool> verifyPin(String pin) async {
     final salt = await _store.read(_kPinSalt);
     final stored = await _store.read(_kPinHash);
-    if (salt == null || stored == null) return false;
-    return _hashPin(pin.trim(), salt) == stored;
+    if (salt == null || stored == null || stored.isEmpty) return false;
+    if (_hashPin(pin.trim(), salt) == stored) {
+      await _store.write(_kPinFails, '0');
+      return true;
+    }
+    final fails = (int.tryParse(await _store.read(_kPinFails) ?? '') ?? 0) + 1;
+    if (fails >= maxPinAttempts) {
+      await clearPin();
+    } else {
+      await _store.write(_kPinFails, '$fails');
+    }
+    return false;
   }
 
   Future<bool> canUnlockOffline(DateTime now) async {

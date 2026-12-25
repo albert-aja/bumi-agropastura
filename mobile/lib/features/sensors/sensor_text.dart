@@ -1,4 +1,5 @@
 import '../../core/theme/enum_formatter.dart';
+import '../../core/format.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -69,10 +70,7 @@ String unitLabel(AppLocalizations l, String unit) => switch (unit) {
   _ => unit,
 };
 
-String sensorNumber(num value) {
-  final rounded = (value * 100).round() / 100;
-  return rounded == rounded.roundToDouble() ? '${rounded.round()}' : '$rounded';
-}
+String sensorNumber(String locale, num value) => formatNumber(locale, value);
 
 String readingText(AppLocalizations l, Map<String, Object?> r) {
   final value = r['value']! as num;
@@ -80,7 +78,7 @@ String readingText(AppLocalizations l, Map<String, Object?> r) {
     if (r['channel'] == 'door_open') return value >= .5 ? l.sensorOpen : l.sensorClosed;
     return value >= .5 ? l.sensorOn : l.sensorOff;
   }
-  final text = '${sensorNumber(value)} ${unitLabel(l, r['unit']! as String)}';
+  final text = '${sensorNumber(l.localeName, value)} ${unitLabel(l, r['unit']! as String)}';
   // an old total may be yesterday's: its age is shown beside it instead
   return r['kind'] == 'total' && r['stale'] != true ? l.sensorToday(text) : text;
 }

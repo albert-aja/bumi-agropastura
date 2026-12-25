@@ -23,6 +23,9 @@ final offlineSessionManagerProvider = Provider<OfflineSessionManager>(
   ),
 );
 
+/// The app offers the PIN screen once per start; after that sign-in stays put.
+final startupPinOfferedProvider = StateProvider<bool>((ref) => false);
+
 final localDatabaseProvider = FutureProvider<LocalDatabase>(
   (ref) => LocalDatabase.open(),
 );

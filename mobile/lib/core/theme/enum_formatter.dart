@@ -1,3 +1,4 @@
+import '../../features/alerts/alert_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -12,6 +13,14 @@ HumanizedEnum describeEnum(AppLocalizations l10n, String? code) {
     return (label: '—', icon: Icons.help_outline, tone: Tone.neutral);
   }
   final upper = code.trim().toUpperCase();
+  final known = _describe(l10n, code, upper);
+  final title = alertTitle(l10n, upper);
+  return title == null
+      ? known
+      : (label: title, icon: known.icon, tone: known.tone);
+}
+
+HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
   return switch (upper) {
     // Alerts & calculation codes
     'TELEMETRY_STALE' => (

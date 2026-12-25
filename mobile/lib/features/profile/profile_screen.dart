@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_lang_toggle.dart';
 import '../../widgets/ui/bumi_sync_banner.dart';
+import '../auth/offline_pin_tile.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../shell/mobile_shell.dart';
 import '../work/conflict_compare.dart';
@@ -542,19 +543,7 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              FutureBuilder<bool>(
-                future: ref.read(offlineSessionManagerProvider).hasPin(),
-                builder: (_, snap) {
-                  final ready = snap.data ?? false;
-                  return StatusChip(
-                    label: ready
-                        ? l10n.profileOfflinePinReady
-                        : l10n.profileOfflinePinNotSet,
-                    tone: ready ? Tone.ok : Tone.neutral,
-                    icon: ready ? Icons.lock_outline : Icons.lock_open_outlined,
-                  );
-                },
-              ),
+              const OfflinePinTile(),
             ],
           ),
         ),
