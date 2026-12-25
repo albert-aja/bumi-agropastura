@@ -15,7 +15,7 @@ describe('TrackerCard', () => {
     const en = html(base, 'en')
     for (const text of ['COW-01', 'Last seen', 'Battery 4.1 V', 'Outside its paddock']) expect(en).toContain(text)
     const id = html(base, 'id')
-    for (const text of ['Terakhir terlihat', 'Baterai 4.1 V', 'Di luar padang']) expect(id).toContain(text)
+    for (const text of ['Terakhir terlihat', 'Baterai 4,1 V', 'Di luar padang']) expect(id).toContain(text)
   })
   it('says there is no position yet', () => {
     const h = html({ ...base, latest: null, batteryV: null, outside: false, stale: true }, 'en')
