@@ -1169,6 +1169,16 @@ Planners can set an Idul Adha target date and species, then compare active regis
   - Frontend: `PalmHarvestPanel.test.tsx` (3/3 passed), `tsc -b && vite build` passed, `palm.*`/`nav.palm` EN/ID keys 65/65 match. (Pre-existing branch failures: `theme.test.ts` on `FireMap.tsx`, `i18n.test.ts` 4 non-palm key diffs.)
   - Mobile: `flutter gen-l10n` & `flutter analyze --no-pub` 0 issues; EN/ID ARB parity 621/621 match (`palm_harvest_test.dart` added; `flutter test --no-pub` currently blocked on this host by Dart 3.12 vs `pubspec.yaml` `^3.14.0`).
 
+### 2.69 API Description (OpenAPI) and README
+Developers can read every API route without reading the Java code.
+
+- **Made from the code:** the `springdoc` library builds the description from the controllers (181 operations when added), so it follows new routes by itself.
+- **Off by default:** set `BUMI_API_DOCS=true` to serve it at `/v3/api-docs` and as a page at `/swagger-ui.html`. Both then open without login, so keep it off on a server strangers can reach. The API calls still need their login.
+- **Logins shown:** every route takes a Supabase user token, except the two device ingest routes, which take `X-Device-Serial` and `X-Device-Key`.
+- **Saved copy:** `docs/api/openapi.json`. `OpenApiTest` fails when the saved route list falls behind; run it with `BUMI_WRITE_API_DOCS=1` to rewrite the file.
+- **README:** rewritten to cover database, backend, web, phone, API description, simulator, MQTT and tests.
+- **Not checked yet:** `OpenApiTest` and `OpenApiOffTest` were written but not run (tests skipped on request). The server was started once with the docs on: the description and page answered, and a farm route without login was refused. The "off by default" state was not tried.
+
 ---
 
 ### 2.65 F2 Field Setup Inputs and Actual Irrigation Time
@@ -1315,8 +1325,7 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 - Attachment content is not checked to be a real image, has no size quota per user, and lives on the server's local disk.
 - One farm with a bad time zone text could stop a scheduler loop for the others (not reproduced).
 - Terrain and satellite workers could retry a broken run forever (not reproduced).
-- No CI, no deployment files, no backup plan, no monitoring, no API documentation.
-- `README.md` is out of date (migrations, jobs, phone app, map).
+- No CI, no deployment files, no backup plan, no monitoring.
 
 ### 3.4 Work on branches, not merged
 `037` to `042` are now all present on `merge/open-branches`: `037` and `038` (§2.50, §2.51), and on 26 December 2026 the phase 3 bridge, compliance locks and pen checks (`039`, `040`, `042`, §2.66 to §2.68), followed by the fire map colour and tracker fixes from local `main`. The backend and its tests compile and the web type check passes. **No tests were run**, and the phone app was not analyzed because the Flutter SDK on the build machine is older than the app needs.
@@ -1353,7 +1362,6 @@ Needed to run this for a real company.
 - [ ] **Deployment kit:** container files, sample environment file, step-by-step deploy guide, and migration order rules.
 - [ ] **Backups and restore drill** for the database and uploaded photos.
 - [ ] **Monitoring:** health endpoint (add Actuator), job backlog, failed jobs, sensor summary lag, error alerts.
-- [ ] **API documentation** (OpenAPI) and a refreshed `README.md`.
 - [ ] **Browser and phone end-to-end tests** for the main daily flows.
 - [ ] **Run the tests on the merged branch** (backend, web, phone on Flutter 3.50.4 or newer) before it goes to `main`.
 - [ ] **Merge the remaining branches** (§3.4) once their work is committed, after giving each a free migration number.
