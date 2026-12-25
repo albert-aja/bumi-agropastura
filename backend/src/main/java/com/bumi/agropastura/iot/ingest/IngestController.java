@@ -21,13 +21,22 @@ public class IngestController {
 
     public record IngestRequest(List<IngestReading> readings) {}
 
+    public record PositionRequest(List<PositionFix> positions) {}
+
     private final IngestService ingest;
+    private final PositionIngestService positions;
     private final Clock clock;
 
     @PostMapping(IngestWebConfig.PATH)
     public IngestResult ingest(@RequestAttribute(IngestAuthInterceptor.DEVICE) Device device,
                                @RequestBody(required = false) IngestRequest body) {
         return ingest.ingest(device, body == null ? null : body.readings(), clock.instant());
+    }
+
+    @PostMapping(IngestWebConfig.POSITIONS_PATH)
+    public IngestResult positions(@RequestAttribute(IngestAuthInterceptor.DEVICE) Device device,
+                                  @RequestBody(required = false) PositionRequest body) {
+        return positions.ingest(device, body == null ? null : body.positions(), clock.instant());
     }
 
     @ExceptionHandler(DeviceAuthException.class)
