@@ -97,6 +97,9 @@ class AggregationTest {
     @BeforeEach
     void fixtures() {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            // a pass in 2001 would delete later requests as already covered, and commit that
+            assertEquals(0, jdbc.queryForObject("select count(*) from aggregation_requests", Integer.class),
+                    "pending aggregation_requests; rerun bash scripts/scratch-db.sh");
             watermarkBefore = jdbc.queryForMap("select last_received_at, last_hour_end from aggregation_state where id = 1");
             rowsBefore = rowCounts();
         }
@@ -111,16 +114,19 @@ class AggregationTest {
     void cleanUp() {
         aggregation.lateSliceForTest(AggregationService.LATE_SLICE);
         if (watermarkBefore == null) return;
-        // the append-only triggers forbid deletes; the scratch DB superuser may switch them off for one transaction
+        // the append-only triggers forbid deletes; the scratch DB superuser may switch them off for one transaction.
+        // That also switches off foreign keys: rows made by insert triggers (spatial_layers, org_module_configs) do not
+        // cascade and are deleted here
         new TransactionTemplate(txm).executeWithoutResult(s -> {
             jdbc.execute("set local session_replication_role = replica");
             jdbc.update("delete from calc_config_versions where notes like 'AggregationTest:%'");
             if (farm != null && farm.getId() != null) {
                 for (String table : List.of("calc_jobs", "telemetry_features", "telemetry_readings", "aggregation_requests",
-                        "device_attachments", "devices")) {
+                        "device_attachments", "devices", "spatial_layers")) {
                     jdbc.update("delete from " + table + " where farm_id = ?", farm.getId());
                 }
                 jdbc.update("delete from farms where id = ?", farm.getId());
+                jdbc.update("delete from org_module_configs where organization_id = ?", farm.getOrganizationId());
                 jdbc.update("delete from organizations where id = ?", farm.getOrganizationId());
             }
             jdbc.update("update aggregation_state set last_received_at = ?, last_hour_end = ? where id = 1",
@@ -139,6 +145,8 @@ class AggregationTest {
                        (select count(*) from calc_config_versions) as configs,
                        (select count(*) from device_attachments) as attachments,
                        (select count(*) from devices) as devices,
+                       (select count(*) from spatial_layers) as spatial_layers,
+                       (select count(*) from org_module_configs) as org_module_configs,
                        (select count(*) from farms) as farms,
                        (select count(*) from organizations) as organizations""");
     }
