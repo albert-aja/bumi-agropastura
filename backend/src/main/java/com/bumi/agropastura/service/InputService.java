@@ -223,7 +223,7 @@ public class InputService {
                 Zone other = zones.selectById(o.getZoneId());
                 // the day a zone meter saw it, and the day its volume is booked on
                 for (LocalDate day : new TreeSet<>(List.of(d, o.getEventDate())))
-                    if (configs.resolve("water_balance", day).getModuleVersion() == 2) lateData(other, day);
+                    if (configs.resolveForFarm("water_balance", day, zone.getFarmId()).getModuleVersion() == 2) lateData(other, day);
             }
         }
     }

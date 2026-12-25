@@ -32,6 +32,7 @@ class SyncSheet extends ConsumerWidget {
     'irrigation_plan' => l10n.actionIrrigationPlan,
     'crop_observation' => l10n.actionScouting,
     'harvest_report' => l10n.actionHarvest,
+    'crop_treatment' => l10n.actionCropTreatment,
     'livestock_event' => l10n.fieldOpsLivestockSection,
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,

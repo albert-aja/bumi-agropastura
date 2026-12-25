@@ -87,7 +87,7 @@ public class GisDigitalTwinService {
                     r.zoneId(), r.code(), r.name(), r.blockCode(), r.areaM2(), r.gisAreaM2(),
                     r.featureVersionId(), r.geometryVersion(), r.centroidLon(), r.centroidLat(), r.geometry(),
                     r.cropCode(), r.cropStage(), r.batchStatus(),
-                    r.snapshotDate(), r.waterStatus(), r.openingMm(), r.closingMm(),
+                    r.runId(), r.snapshotDate(), r.waterStatus(), r.openingMm(), r.closingMm(),
                     r.plannedIrrigationMm(), r.actualIrrigationMm(), r.effectiveIrrigationMm(),
                     r.rainfallMm(), r.tempMaxC(), r.et0Mm(),
                     r.activeAlertCount(), isConnected, srcCount,

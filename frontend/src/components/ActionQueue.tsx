@@ -1,3 +1,4 @@
+import { needsReason } from '../lib/compliance'
 import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { t, type Locale } from '../i18n'
@@ -73,7 +74,7 @@ export default function ActionQueue({ items, canAct, onOpen, onAct, locale = 'en
           <p className="muted mb-3">{asking.item.alert.message}</p>
           <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="mt-3 flex justify-end">
-            <Button variant="primary" onClick={() => { onAct(asking.verb, asking.item, note.trim() || undefined); setAsking(null) }}>
+            <Button variant="primary" disabled={needsReason(asking.item.alert.code, asking.verb) && !note.trim()} onClick={() => { onAct(asking.verb, asking.item, note.trim() || undefined); setAsking(null) }}>
               {t(locale, 'ui.confirm')}
             </Button>
           </div>

@@ -1453,4 +1453,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sensorMinutesOpen => 'minutes open';
+
+  @override
+  String get actionCropTreatment => 'Crop Treatment (Spray)';
+
+  @override
+  String get opsFieldProductName => 'Product name';
+
+  @override
+  String get opsFieldPhiDays => 'Days before harvest is allowed (PHI)';
+
+  @override
+  String get alertPhiHoldActive => 'Pre-harvest interval running';
+
+  @override
+  String get alertPhiConflictOnHarvest => 'Harvest inside pre-harvest interval';
+
+  @override
+  String get alertRetroactivePhi => 'Spray recorded after harvest';
+
+  @override
+  String get alertRetroactiveWithdrawal => 'Produce left during withdrawal';
+
+  @override
+  String get alertFaunaHeatMild => 'Mild heat stress risk';
+
+  @override
+  String get alertFaunaHeatCritical => 'Critical heat stress risk';
+
+  @override
+  String get alertOvercrowding => 'Pen getting crowded';
+
+  @override
+  String get alertBatchSplitDue => 'Batch split due';
+
+  @override
+  String opsPhiHold(String date) {
+    return 'Pre-harvest interval until $date. This harvest will be held for review.';
+  }
 }

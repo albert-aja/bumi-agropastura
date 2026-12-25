@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
-import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute, Pen, PenAnalytics } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -41,6 +41,7 @@ import type {
   SatelliteObservation,
   SatelliteObservationCreateRequest,
   SatelliteRunCreateRequest,
+  RunDetail,
   Snapshot,
   SpatialAsset,
   SpatialAssetCreateRequest,
@@ -139,6 +140,8 @@ type LabelRow = { id: string; code?: string; name?: string; title?: string; stat
 export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  pens: (farmId: string) => request<Pen[]>(`/farms/${farmId}/pens`),
+  penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
   zoneAttributes: (farmId: string, zoneId: string) => request<ZoneAttribute[]>(`/farms/${farmId}/zones/${zoneId}/attributes`),
   setup: (farmId: string, action: SetupAction, body: unknown, key: string) => ({
@@ -147,6 +150,10 @@ export const api = {
     baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
     attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
     location: () => post<unknown>(`/farms/${farmId}/location`, body),
+    treatment: () => {
+      const { zoneId, ...treatment } = body as { zoneId: string }
+      return post<unknown>(`/farms/${farmId}/zones/${zoneId}/treatments`, treatment, { 'Idempotency-Key': key })
+    },
   })[action](),
   registerDevice: (farmId: string, body: unknown) =>
     post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),
@@ -196,7 +203,6 @@ export const api = {
   tanks: (farmId: string) => request<Tank[]>(`/farms/${farmId}/tanks`),
   coldRooms: (farmId: string) => request<ColdRoom[]>(`/farms/${farmId}/cold-rooms`),
   pumps: (farmId: string) => request<Pump[]>(`/farms/${farmId}/pumps`),
-  pens: (farmId: string) => request<{ id: string; code: string; name: string }[]>(`/farms/${farmId}/pens`),
   createTank: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/tanks`, body),
   createColdRoom: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/cold-rooms`, body),
   updateTank: (farmId: string, id: string, body: unknown) => patch(`/farms/${farmId}/tanks/${id}`, body),
@@ -289,6 +295,7 @@ export const api = {
   gisWaterSources: (farmId: string) => request<WaterSource[]>(`/farms/${farmId}/gis/water-sources`),
   gisCreateWaterSource: (farmId: string, body: WaterSourceCreateRequest) =>
     post<WaterSource>(`/farms/${farmId}/gis/water-sources`, body),
+  runDetail: (farmId: string, runId: string) => request<RunDetail>(`/farms/${farmId}/calculations/runs/${runId}`),
   gisHydraulicNetwork: (farmId: string) => request<HydraulicNetwork>(`/farms/${farmId}/gis/hydraulics/network`),
   gisCreateHydraulicNode: (farmId: string, body: HydraulicNodeCreateRequest) =>
     post<HydraulicNode>(`/farms/${farmId}/gis/hydraulics/nodes`, body),

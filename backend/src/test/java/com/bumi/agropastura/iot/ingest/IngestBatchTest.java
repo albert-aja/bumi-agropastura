@@ -45,7 +45,7 @@ class IngestBatchTest {
         when(types.selectById(device.getDeviceTypeVersionId())).thenReturn(v);
         CalcConfigVersion cfg = new CalcConfigVersion();
         cfg.setConfig(Map.of("max_batch", 5000, "future_skew_min", 5));
-        when(configs.resolve(eq("telemetry_aggregation"), any())).thenReturn(cfg);
+        when(configs.resolveForFarm(eq("telemetry_aggregation"), any(), any())).thenReturn(cfg);
         when(readings.insertIgnoringDuplicates(anyList())).thenAnswer(i -> {
             List<TelemetryReading> rows = i.getArgument(0);
             statements.add(rows.size());

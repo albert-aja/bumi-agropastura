@@ -1,7 +1,7 @@
 import type { Role } from '../types/api'
 import type { FieldSpec } from './forms'
 
-export type SetupAction = 'event' | 'plan' | 'baseline' | 'attributes' | 'location'
+export type SetupAction = 'event' | 'plan' | 'baseline' | 'attributes' | 'location' | 'treatment'
 
 const SOURCES = ['manual', 'weather_api', 'simulated', 'iot_sensor']
 const zoneId: FieldSpec = { key: 'zoneId', kind: 'select' }
@@ -46,6 +46,16 @@ export const SETUP: Record<SetupAction, { role: Role; fields: FieldSpec[] }> = {
       { key: 'effectiveFrom', kind: 'date' },
       { key: 'exposureIndex', kind: 'number', min: 0.001 },
       { key: 'fCover', kind: 'number', min: 0, max: 1 },
+      { key: 'notes', kind: 'text', optional: true },
+    ],
+  },
+  treatment: {
+    role: 'field_operator',
+    fields: [
+      zoneId,
+      { key: 'productName', kind: 'text' },
+      { key: 'appliedAt', kind: 'datetime' },
+      { key: 'phiDays', kind: 'number', min: 0, max: 3650, integer: true },
       { key: 'notes', kind: 'text', optional: true },
     ],
   },

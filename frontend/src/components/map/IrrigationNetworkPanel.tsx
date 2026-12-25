@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
-import { CircleDot, Droplets, Link2, Spline, Unlink, Waves } from 'lucide-react'
+import { CircleDot, Droplets, Link2, Spline, TriangleAlert, Unlink, Waves } from 'lucide-react'
 import { formatEnumLabel } from '../../lib/format'
+import { Traceable } from '../TraceDrawer'
 import { SegmentedTabs } from '../ui'
 import { PanelHead, StatTile } from './panelUi'
 import type {
@@ -74,6 +75,8 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const [notice, setNotice] = useState('')
+
+  const alerted = [...(network?.edges ?? []), ...(network?.nodes ?? [])].filter((part) => part.alerts.length > 0)
 
   const stops = floraLegendStops(
     choroplethMetric,
@@ -207,6 +210,24 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
             </div>
           )}
 
+          {alerted.length > 0 && (
+            <>
+              <div className="map-section-title mt-[10px]">{t(locale, 'gis.hydraulics.alerts')}</div>
+              <div className="map-history-list max-h-[200px] [overflow-y:auto]">
+                {alerted.flatMap((part) => part.alerts.map((a) => (
+                  <div key={`${part.id}:${a.id}`} className="hyd-row map-node-card">
+                    <TriangleAlert size={16} className="map-node-icon" aria-hidden />
+                    <div className="map-node-text">
+                      <strong>{part.code}</strong>
+                      <div className="meta">{t(locale, `gis.hydraulics.alert.${a.code}`)} · {a.lastSeenDate}</div>
+                    </div>
+                    <span className={`badge ${a.severity}`}>{formatEnumLabel(a.severity, locale)}</span>
+                  </div>
+                )))}
+              </div>
+            </>
+          )}
+
           <div className="map-section-title mt-[10px]">{t(locale, 'gis.hydraulics.nodes')}</div>
           {!network || network.nodes.length === 0 ? (
             <p className="muted">{t(locale, 'gis.hydraulics.noNodes')}</p>
@@ -326,7 +347,9 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
                       </td>
                       <td>
                         {z.waterStatus ? (
-                          <span className={`badge ${z.waterStatus}`}>{formatEnumLabel(z.waterStatus, locale)}</span>
+                          <Traceable farmId={farmId} runId={z.runId} locale={locale}>
+                            <span className={`badge ${z.waterStatus}`}>{formatEnumLabel(z.waterStatus, locale)}</span>
+                          </Traceable>
                         ) : '—'}
                       </td>
                       <td>{z.plannedIrrigationMm ?? '—'}</td>

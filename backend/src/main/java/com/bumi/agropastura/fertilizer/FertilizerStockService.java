@@ -1,5 +1,6 @@
 package com.bumi.agropastura.fertilizer;
 
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.fertilizer.FertilizerDtos.*;
@@ -37,6 +38,7 @@ public class FertilizerStockService {
     private final NutrientCreditMapper credits;
     private final IdempotencyService idempotency;
     private final JdbcTemplate jdbc;
+    private final DomainEventPublisher events;
 
     // ---------------------------------------------------------------- internal loop
     /** The batch lock is taken before the idempotency lookup, so concurrent retries cannot post twice. */
@@ -85,6 +87,8 @@ public class FertilizerStockService {
         c.setKKg(FertilizerMath.share(r.quantity(), b.getEstKPct()));
         c.setBasis("ESTIMATED");
         credits.insert(c);
+        events.publish(b.getFarmId(), DomainEventPublisher.FERTILIZER_CREDIT_POSTED, "internal_transfer", transferId,
+                Map.of("creditId", c.getId(), "blockId", r.blockId(), "batchId", b.getId(), "quantity", r.quantity()));
 
         move(b, null, "internal_transfer", r.quantity().negate(), 0, transferId, user);
         if (hold != null) {

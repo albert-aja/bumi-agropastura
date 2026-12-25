@@ -43,10 +43,12 @@ export interface ZoneSummary {
   cropCode: string | null
   stage: string | null
   latestSnapshotId: string | null
+  latestRunId: string | null
   latestSnapshotDate: string | null
   latestClosingMm: number | null
   latestWaterStatus: WaterStatus | null
   openAlertCount: number
+  activePhiUntilDate: string | null
 }
 
 export interface TraceEntry {
@@ -94,6 +96,44 @@ export interface Snapshot {
   activeFlags: Json
   trace: (TraceEntry | TraceStepV2)[]
   inputs: Json
+}
+
+export interface InputRef {
+  refType: string
+  refId: string | null
+  detail: Json | null
+}
+
+export interface RunDetail {
+  runId: string
+  moduleKey: string
+  moduleVersion: number
+  subjectType: string
+  subjectId: string
+  calcDate: string
+  status: string
+  outputs: Json
+  activeFlags: Json
+  completeness: Json
+  traceVersion: number
+  traceSteps: (TraceEntry | TraceStepV2)[]
+  inputRefs: InputRef[]
+}
+
+export interface Treatment {
+  id: string
+  zoneId: string
+  productName: string
+  appliedAt: string
+  appliedDate: string
+  phiDays: number
+  phiUntilDate: string
+  notes: string | null
+}
+
+export interface TreatmentList {
+  activePhiUntilDate: string | null
+  treatments: Treatment[]
 }
 
 export interface AlertTransition {
@@ -480,6 +520,15 @@ export interface WaterSource {
   createdAt: string
 }
 
+export interface HydraulicAlert {
+  id: string
+  code: string
+  severity: string
+  status: string
+  message: string
+  lastSeenDate: string
+}
+
 export interface HydraulicNode {
   id: string
   farmId: string
@@ -495,6 +544,7 @@ export interface HydraulicNode {
   centroidLon: number | null
   centroidLat: number | null
   metadata: Json
+  alerts: HydraulicAlert[]
 }
 
 export interface HydraulicEdge {
@@ -513,6 +563,7 @@ export interface HydraulicEdge {
   status: string
   geometry: Json | null
   metadata: Json
+  alerts: HydraulicAlert[]
 }
 
 export interface HydraulicNetwork {
@@ -546,6 +597,7 @@ export interface FloraZoneSpatial {
   centroidLat: number | null
   geometry: Json | null
   snapshotId: string | null
+  runId: string | null
   snapshotDate: string | null
   waterStatus: string | null
   openingMm: number | null
@@ -876,6 +928,7 @@ export interface DigitalTwinZone {
   cropCode: string | null
   cropStage: string | null
   batchStatus: string | null
+  runId: string | null
   snapshotDate: string | null
   waterStatus: string | null
   openingMm: number | null
@@ -1012,3 +1065,35 @@ export interface InvItem { id: string; code: string; name: string; category: str
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
 export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
+
+export interface Pen {
+  id: string
+  code: string
+  name: string
+  quarantine: boolean
+  areaM2: number | null
+}
+export interface FaunaThiSummary {
+  runId: string
+  date: string
+  status: string
+  maxThi: number | null
+  meanThi: number | null
+  hoursMild: number | null
+  hoursCritical: number | null
+}
+export interface FaunaStockingSummary {
+  runId: string
+  date: string
+  status: string
+  totalHeads: number | null
+  utilizationRatio: number | null
+}
+export interface PenAnalytics {
+  penId: string
+  code: string
+  name: string
+  areaM2: number | null
+  thi: FaunaThiSummary | null
+  stocking: FaunaStockingSummary | null
+}

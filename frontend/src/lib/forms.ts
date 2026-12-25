@@ -5,6 +5,8 @@ export interface FieldSpec {
   optional?: boolean
   min?: number
   max?: number
+  /** A number that must be whole. */
+  integer?: boolean
   /** For selects whose choices come from data, the caller supplies them by this key. */
   options?: string[]
 }
@@ -37,7 +39,7 @@ export function buildForm(fields: FieldSpec[], values: Record<string, string>): 
     }
     if (f.kind === 'number') {
       const n = Number(raw)
-      if (!Number.isFinite(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) return null
+      if (!Number.isFinite(n) || (f.integer && !Number.isInteger(n)) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) return null
       body[f.key] = n
     } else if (f.kind === 'datetime') {
       const at = new Date(raw)

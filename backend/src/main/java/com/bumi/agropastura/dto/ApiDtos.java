@@ -52,8 +52,8 @@ public final class ApiDtos {
     public record ZoneSummaryDto(UUID id, UUID farmId, String farmName, String code, String name, BigDecimal areaM2,
                                  String soilCode, BigDecimal fieldCapacityMm, BigDecimal wiltingPointMm,
                                  String cropCode, String stage,
-                                 UUID latestSnapshotId, LocalDate latestSnapshotDate, BigDecimal latestClosingMm,
-                                 String latestWaterStatus, long openAlertCount) {}
+                                 UUID latestSnapshotId, UUID latestRunId, LocalDate latestSnapshotDate, BigDecimal latestClosingMm,
+                                 String latestWaterStatus, long openAlertCount, LocalDate activePhiUntilDate) {}
 
     public record AnomalyAlertDto(UUID id, UUID zoneId, String code, String severity, String status, String message,
                                   Map<String, Object> details, LocalDate firstSeenDate, LocalDate lastSeenDate,
@@ -67,6 +67,14 @@ public final class ApiDtos {
                               Map<String, Object> activeFlags, List<Map<String, Object>> trace,
                               Map<String, Object> inputs,
                               int moduleVersion, BigDecimal surfaceDepletionCloseMm) {}
+
+    public record InputRefDto(String refType, UUID refId, Map<String, Object> detail) {}
+
+    /** The stored calculation behind a value: a water balance day or any other module's result. */
+    public record RunDetailDto(UUID runId, String moduleKey, int moduleVersion, String subjectType, UUID subjectId,
+                               LocalDate calcDate, String status, Map<String, Object> outputs,
+                               Map<String, Object> activeFlags, Map<String, Object> completeness, int traceVersion,
+                               List<Map<String, Object>> traceSteps, List<InputRefDto> inputRefs) {}
 
     /** Result of POST /runs. snapshot is null for a failed run. */
     public record RunResultDto(UUID runId, String status, boolean replayed, String errorDetail, UUID supersedesRunId,

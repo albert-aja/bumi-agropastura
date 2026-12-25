@@ -68,6 +68,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         ? invalidFields(widget.action, _values)
         : const <String>[];
     final held = work.isHeld(_values['groupId'] as String?);
+    final zoneId = _values['zoneId'] as String?;
+    final phiUntil = widget.action == OpsAction.harvest && zoneId != null
+        ? phiHoldUntil(zones: work.zones, records: work.records, zoneId: zoneId, now: DateTime.now())
+        : null;
 
     final fields = opsFields[widget.action]!
         .where((f) => isVisible(f, _values))
@@ -149,6 +153,8 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               ),
             ),
           if (held) ErrorBanner(message: l10n.opsHeld, icon: Icons.block),
+          if (phiUntil != null)
+            ErrorBanner(message: l10n.opsPhiHold(phiUntil), tone: Tone.warning),
           if (contextFields.isNotEmpty)
             BumiCard(
               padding: const EdgeInsets.all(14),
@@ -290,9 +296,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       case FieldKind.text:
         return TextFormField(
           decoration: InputDecoration(labelText: label),
-          maxLength: field.key == 'note' ? 2000 : 200,
+          maxLength: field.key.startsWith('note') ? 2000 : 200,
           minLines: 1,
-          maxLines: field.key == 'note' ? 4 : 1,
+          maxLines: field.key.startsWith('note') ? 4 : 1,
           onChanged: (v) => setState(() => _values[field.key] = v),
         );
     }

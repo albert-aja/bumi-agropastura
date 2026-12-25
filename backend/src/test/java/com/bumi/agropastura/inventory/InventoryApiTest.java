@@ -270,6 +270,9 @@ class InventoryApiTest {
 
         assertThat(again).isEqualTo(first).contains("allocations");
         assertThat(ledgerRows(item, "issue")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from domain_events_outbox where event_type = 'INVENTORY_ISSUED'"
+                + " and aggregate_id in (select id from inv_ledger where item_id = ?::uuid and movement_type = 'issue')"
+                + " and payload->>'itemId' = ?", Integer.class, item, item)).isEqualTo(1);
     }
 
     @Test

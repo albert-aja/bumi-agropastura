@@ -8,6 +8,7 @@ import com.bumi.agropastura.entity.Zone;
 import com.bumi.agropastura.mapper.CalcJobMapper;
 import com.bumi.agropastura.mapper.ZoneMapper;
 import com.bumi.agropastura.service.RunService;
+import com.bumi.agropastura.service.UnregisteredModuleVersionException;
 import com.bumi.agropastura.service.ModuleRunRecorder;
 import com.bumi.agropastura.service.ModuleRunner;
 import lombok.extern.slf4j.Slf4j;
@@ -155,7 +156,8 @@ public class JobWorker {
     private void markError(CalcJob job, RuntimeException e) {
         // a newer pending job for the same key will redo this work; re-pending would violate the pending-only index
         boolean superseded = jobs.hasPendingSibling(job.getId());
-        boolean giveUp = superseded || job.getAttempts() >= MAX_ATTEMPTS;
+        boolean giveUp = superseded || job.getAttempts() >= MAX_ATTEMPTS
+                || e instanceof UnregisteredModuleVersionException;
         String msg = String.valueOf(e.getMessage() == null ? e.getClass().getName() : e.getMessage());
         if (superseded) msg = "superseded by a pending job; " + msg;
         if (msg.length() > 2000) msg = msg.substring(0, 2000);

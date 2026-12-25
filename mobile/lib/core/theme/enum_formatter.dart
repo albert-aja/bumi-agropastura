@@ -85,6 +85,46 @@ HumanizedEnum describeEnum(AppLocalizations l10n, String? code) {
       tone: Tone.critical,
     ),
 
+    'PHI_HOLD_ACTIVE' => (
+      label: l10n.alertPhiHoldActive,
+      icon: Icons.block,
+      tone: Tone.critical,
+    ),
+    'PHI_CONFLICT_ON_HARVEST' => (
+      label: l10n.alertPhiConflictOnHarvest,
+      icon: Icons.report_outlined,
+      tone: Tone.critical,
+    ),
+    'RETROACTIVE_PHI_CONFLICT' => (
+      label: l10n.alertRetroactivePhi,
+      icon: Icons.history_outlined,
+      tone: Tone.critical,
+    ),
+    'RETROACTIVE_WITHDRAWAL_CONFLICT' => (
+      label: l10n.alertRetroactiveWithdrawal,
+      icon: Icons.history_outlined,
+      tone: Tone.critical,
+    ),
+    'FAUNA_HEAT_MILD' => (
+      label: l10n.alertFaunaHeatMild,
+      icon: Icons.thermostat_outlined,
+      tone: Tone.warning,
+    ),
+    'FAUNA_HEAT_CRITICAL' => (
+      label: l10n.alertFaunaHeatCritical,
+      icon: Icons.thermostat_outlined,
+      tone: Tone.critical,
+    ),
+    'OVERCROWDING_WARN' => (
+      label: l10n.alertOvercrowding,
+      icon: Icons.groups_outlined,
+      tone: Tone.warning,
+    ),
+    'BATCH_SPLIT_DUE' => (
+      label: l10n.alertBatchSplitDue,
+      icon: Icons.call_split_outlined,
+      tone: Tone.critical,
+    ),
     // Devices & sensors
     'FLOW_METER' => (
       label: l10n.enumFlowMeter,

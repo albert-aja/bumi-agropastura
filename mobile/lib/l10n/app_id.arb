@@ -537,5 +537,17 @@
   "themeDark": "Gelap",
   "sensorsUpdating": "Disimpan {time}. Memperbarui…",
   "sensorChartFailed": "Grafik ini gagal dimuat.",
-  "sensorMinutesOpen": "menit terbuka"
+  "sensorMinutesOpen": "menit terbuka",
+  "actionCropTreatment": "Perlakuan Tanaman (Semprot)",
+  "opsFieldProductName": "Nama produk",
+  "opsFieldPhiDays": "Hari tunggu sebelum panen (PHI)",
+  "alertPhiHoldActive": "Masa tunggu panen berlaku",
+  "alertPhiConflictOnHarvest": "Panen dalam masa tunggu",
+  "alertRetroactivePhi": "Semprot dicatat setelah panen",
+  "alertRetroactiveWithdrawal": "Hasil ternak keluar saat masa henti obat",
+  "alertFaunaHeatMild": "Risiko cekaman panas ringan",
+  "alertFaunaHeatCritical": "Risiko cekaman panas kritis",
+  "alertOvercrowding": "Kandang mulai terlalu padat",
+  "alertBatchSplitDue": "Kelompok ternak perlu dipecah",
+  "opsPhiHold": "Masa tunggu panen sampai {date}. Panen ini akan ditahan untuk diperiksa."
 }

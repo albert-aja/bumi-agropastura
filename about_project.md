@@ -508,7 +508,7 @@ Small correctness and robustness fixes that were left over from the F0/F1 whole-
 - **Module version check (`RunService`, `ModuleRegistry`):**
   - Before a run row is created, `RunService` looks up the resolved config's `module_version` with `ModuleRegistry.find(key, version)`. A config that points at a version no module implements fails with `IllegalStateException("unregistered module version: water_balance@N")` and **no run row is written**. Replays of an existing idempotency key are unaffected.
   - `ModuleRegistry` refuses to start when two descriptors register the same `key@version`, so a duplicate registration can never silently shadow another.
-  - Known limitation: through `POST /runs` this surfaces as a generic `500`; through the job queue the job is retried up to 3 times and then marked `failed` with the message in `last_error` (see the todo list).
+  - `POST /runs` answers `409` and a calc job fails on its first attempt (see §2.44).
 - **Immutable trace steps (`TraceStep`, `CalculationContext.step`):** a recorded Trace v2 step now keeps its own copies of `inputs` (ordered, null values allowed) and `flagsApplied`, so a caller changing its map or list afterwards cannot alter a step already in the trace. Null `inputs`/`flags` are treated as empty instead of throwing.
 - **Devices (`DeviceService`):**
   - `list` is a single query (constant number of queries regardless of device count), returning the same fields as before: type code, `lastSeenAt` (`max(received_at)`), latest measured battery voltage, current attachment and target name. Tenant scoping is unchanged (`farm_id` filter plus the `(device_id, farm_id)` foreign key).
@@ -999,6 +999,93 @@ A 7-day Open-Meteo forecast for planning, and an automatic import of yesterday's
 - **Mobile:** forecast cached in SQLite (`cached_weather_forecasts`, schema 3) at sign-in and each farm sync, never failing the sync. Home shows 3 days (7 on request) with `Last synced`, or `Location not set`. Past days are not shown.
 - **Known limits:** only yesterday is imported, so a server outage longer than a day leaves a gap; a zone added after that day's import is not backfilled; minimum temperature, humidity and forecast ET0 are not imported into readings.
 
+### 2.52 Phase 3 Bridge Infrastructure (`039_phase3_bridge_infra.sql`)
+
+Advisory only: nothing here controls a pump or valve. Nothing stored is deleted or compacted.
+
+**Hydraulic links and alerts on the network**
+- A pump, manifold, water source or zone can be linked to at most one hydraulic node per farm (partial unique index on `hydraulic_nodes (farm_id, linked_table, linked_id)`). `hydraulic_edges.linked_irrigation_line_id` stays non-unique: one line spans several edges. The migration backfills unlinked rows only from exact entity codes and the line link tables, never from geometry.
+- `GET /api/v1/farms/{farmId}/gis/hydraulics/network` returns live (`OPEN`/`ACKNOWLEDGED`) alerts on each node and edge (`HydraulicAlertProjector`). `CLOGGED_LINE`, `PIPE_BURST_LEAK` and `SUSPECT_CLOG_OR_LEAK` go to the edges of their line and the zone intakes reached (a zone's own suspicion marks that zone only). `PUMP_CAPACITY_EXCEEDED` goes to the pumps it names; `POWER_CAP_EXCEEDED` names a supply, so its pumps are looked up from `pump_power_versions`.
+- Web: the Irrigation Network panel lists "Active alerts", and the map draws affected edges and nodes in the severity colour while the panel is open (EN/ID).
+
+**Domain events outbox (`backend/.../events/`)**
+- `DomainEventPublisher` appends to `domain_events_outbox` inside the caller's transaction (it refuses to run without one). The same event type and aggregate id is stored once (`idempotency_key`).
+- `OutboxDispatcher` runs every 15 s (`bumi.outbox.enabled`), takes up to 100 due rows with `FOR UPDATE SKIP LOCKED`, and delivers each in its own savepoint. `domain_event_consumptions (event_id, consumer_key)` stops a consumer running twice. A failure backs off 30 s, doubling, and after 5 attempts the row is `failed` with `last_error`.
+- Events: `FERTILIZER_CREDIT_POSTED`, `INVENTORY_ISSUED` (one per ledger row), `HARVEST_RECORDED`, `LIVESTOCK_EVENT_RECORDED` (every insert path). The only consumer today is `audit.log`.
+- Both tables are backend only: row level security on, no policy. Events flow forward only; a consumer must never trigger an upstream calculation.
+- The scheduler pool is 10 threads.
+
+**Intraday telemetry write skipping**
+- A 15-minute job for `telemetry.health` or `telemetry.dewpoint` on the current day stores no run, input refs or result when the latest accepted result of the day (same calc config) is unchanged and the alert plan would open, resolve, re-open or re-grade nothing. The job is `done` with `run_id` null.
+- Ignored when comparing: `evaluatedAt`, `minutesSinceLastSeen`, `lastReceivedAt`, `provenance.closedHoursUntil`, `provenance.batteryWindow`, `provenance.featureIds`; `batteryRunwayDays` is compared in whole days.
+- Always stored: the first run of a day, closed days, requested (non-job) runs, any change, any alert transition. Incomplete results are never latest-accepted, so they are stored every tick.
+- Live alerts keep a current message ("no telemetry for N min"), but `occurrence_count` now counts stored runs, not ticks.
+- Device health treats a later skipped job as confirming the stored battery result, so it does not expire after one hour.
+
+**Organization calc configs**
+- `ConfigResolver.resolve(module, date, organizationId)` (and `resolveForFarm`): latest `effective_from` on or before the date wins; on the same date the organization's row beats the global one; then the higher version. A newer global default therefore replaces an older override. Version numbers are unique per organization scope.
+- A config naming a module version the build does not have returns `409` with code `UNREGISTERED_MODULE_VERSION`; a calc job is `failed` on the first attempt.
+
+**Trace drawer**
+- `GET /api/v1/farms/{farmId}/calculations/runs/{runId}` (`field_operator` and up; another farm's run answers `403`): module, version, subject, date, status, outputs, flags, completeness, trace version, trace steps and input refs, for water balance snapshots and for every other module's results.
+- Web: `TraceDrawer` opens over the current screen from the water value in Dashboard and Zones, and from the water status in the Digital Twin and Flora tables. Zone summaries carry `latestRunId`; twin and flora zones carry `runId`.
+
+### 2.53 Compliance Locks: Pre-Harvest Interval and Late-Recorded Withdrawal (`040_compliance_locks.sql`)
+
+Advisory and record gates only. No treatment, harvest or livestock event is ever changed or deleted. All day checks use the farm's calendar (`farms.timezone`), both ends included.
+
+**Crop treatments**
+- `POST /api/v1/farms/{farmId}/zones/{zoneId}/treatments` (`field_operator`+, `crop` scope, `Idempotency-Key`): product, time applied, `phiDays` (required, 0 to 3650), optional inventory item and notes. The server stores the farm-local `applied_date` and `phi_until_date`. `GET` returns the treatments and `activePhiUntilDate`. Zone summaries carry the same date.
+- `crop_treatments` and `compliance_conflicts` are append-only, readable by farm members, written only by the backend. `harvest_reports` stays immutable; a harvest inside an interval is linked in `compliance_conflicts`.
+
+**Harvest gate**
+- A harvest inside an interval sent without `X-Client-Platform: mobile` answers `409` with code `PHI_HOLD_ACTIVE`, `phiUntilDate` and `treatmentId`.
+- From mobile (offline sync) it is stored (`201`), linked, and raises `CRITICAL` `PHI_CONFLICT_ON_HARVEST`. A retry of a stored harvest always succeeds.
+- A treatment that arrives after the harvest raises `CRITICAL` `RETROACTIVE_PHI_CONFLICT`. Harvest and treatment of one zone are serialised.
+
+**Late-recorded livestock withdrawal (`WithdrawalAuditService`)**
+- When an event with withdrawal days is recorded, the herd's `output`, `sale`, `cull` and `transfer_out` events inside the period are found, following moved heads into receiving herds, including through further moves. Later produce, sales, culls and moves are checked against earlier treatments too, so records on a receiving herd are caught in any order.
+- One `CRITICAL` `RETROACTIVE_WITHDRAWAL_CONFLICT` per treatment, with `eventIds` and `downstreamGroupIds`. A resolved alert opens again only if a new event turns up.
+
+**Closing compliance alerts**
+- Only a supervisor or above, with a non-blank reason. Calculation runs skip them and a database trigger refuses a system close.
+
+**Mobile**
+- New "Crop Treatment (Spray)" field action, queued offline and sent in zone order before later harvests. The harvest form warns while an interval runs, from the cached zone date or a treatment still queued, and still saves.
+
+**Web**
+- Hold badge on the zone list and zone header, a "Crop treatment" form in Field Setup, and words for the new alert codes (EN/ID). Resolving a compliance alert needs a note.
+
+### 2.54 Pen Heat Stress and Stocking Density (`042_fauna_thi_stocking.sql`, `fauna.thi@1`, `fauna.stocking@1`)
+
+Two advisory checks per livestock pen. They never control fans or misters and are not a veterinary diagnosis. **Every threshold is a placeholder pending veterinary and husbandry review.**
+
+**Data**
+- Pens can be calculation subjects (`herd_pen`). `livestock_pens.area_m2` is optional. An unknown area stays empty and makes the stocking check incomplete.
+
+**Heat stress (`fauna.thi@1`)**
+- Per closed hour, from the pen climate sensor: $THI = (1.8T+32) - (0.55-0.0055\,RH)(1.8T-26)$. At 30 °C and 70 % RH it is 81.38.
+- The most heat-sensitive species in the pen sets the mild and critical lines (cattle 72/80, buffalo 74/82, goat 75/83, sheep 74/82, pig 74/82, poultry 72/78).
+- One valid hour can raise an alert. A finished day clears a heat alert only with at least 12 valid hours. A running day never clears one.
+- `fish`, `other`, or no valid hour: the run is incomplete and decides nothing. An emptied pen clears its heat alerts.
+
+**Stocking (`fauna.stocking@1`)**
+- Each group uses a share of the floor: head against head/m², or (poultry) head x average weight against kg/m². The shares of all groups add up.
+- From 0.90 it warns (`OVERCROWDING_WARN`), from 1.05 it also asks to split (`BATCH_SPLIT_DUE`).
+- Defaults: cattle 0.25 head/m², buffalo 0.20, goat and sheep 0.67, pig 1.0, poultry 30 kg/m².
+- A group's weight is its latest group weighing. Single-animal weighings are not used.
+
+**History**
+- A past day uses the pen, head count and weight of that day, not of today. A group registered later is left out unless it has events by then.
+
+**When it runs**
+- Heat: every 15 minutes for today, and once after 01:00 for yesterday. Late sensor data re-runs it.
+- Stocking: once after 01:00 for yesterday; at once after a new group, a new measured pen or an area change; and after any herd event, for every day from the event date (up to 60 days, then `RECALC_WINDOW_EXCEEDED`).
+
+**API**
+- `POST /pens` takes `areaM2`; `PATCH /pens/{penId}` sets it (supervisor and up). `GET /pens/analytics` gives each pen's latest results with `runId` for the trace drawer.
+- Web and mobile show the four alert codes in English and Indonesian. There is no herd screen on the web yet.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1115,6 +1202,19 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Plain-language help** on terms such as field capacity, wilting point, ETc and NDVI.
 - [ ] **Printable daily sheet** per zone for crews without a phone.
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
+### Compliance Follow-Ups (after §2.53)
+- [ ] **Harvest hold on downstream stock:** quarantine the trace lot of a held harvest so it cannot be packed or sold.
+- [ ] **PHI and withdrawal from a product list:** fill `phiDays` and withdrawal days from the inventory item instead of typing them.
+- [ ] **Compliance conflict view:** one screen listing held harvests and affected herd events with export for auditors.
+- [ ] **Web herd screen:** show withdrawal conflicts on the herd card (Phase 4D).
+
+### Fauna Follow-Ups (after §2.54)
+- [ ] **Vet review of thresholds:** confirm THI lines and densities per species and farm system (poultry and pig need their own heat index).
+- [ ] **Pen area on screen:** set `area_m2` from the web herd screen (Phase 4D); today it is API only.
+- [ ] **Stale sensor alert:** a heat alert stays open when the pen's sensor is removed; let the health check close or flag it.
+- [ ] **Heat forecast:** warn the day before from the weather forecast.
+
+### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export.
 - [ ] **Search, filter & pagination:** Add filters (farm, status, severity, date range) and pagination across zones, snapshot history, alerts, and devices.
 - [ ] **Responsive mobile-first layout & theme polish:** Optimize layout for phone/tablet field use, improve visual hierarchy on `Today`/queue cards.
@@ -1188,16 +1288,44 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Benchmark trends over time:** Add a date range to the benchmark so each farm's rank and metrics can be plotted over weeks/seasons (small sparkline per cell), not just one `asOf` date.
 - [ ] **Faster benchmark:** Replace the per-farm full twin computation with one aggregate SQL query (or a short cache keyed by `(farmId, asOf)`) so organizations with more than 25 farms can be compared without a cap.
 - [ ] **Benchmark CSV export & mobile view:** Download the benchmark table as CSV for managers, and show a compact read-only version in the mobile app.
-- [ ] **Clear error for an unregistered module version:** Map it to a `409`/`503` with the message (today a generic `500`) and mark the job `failed` immediately instead of retrying it 3 times, since the error is permanent until the config is fixed.
 - [ ] **Late-data pass tuning:** Add a `(received_at, id)` index on `telemetry_readings` for the slice walk, skip the walk on a brand-new install (no `last_hour_end`), and add a test for the "latest 2 minutes" branch where the bookmark deliberately waits.
-- [ ] **Telemetry result retention:** Health and today's dewpoint store about 96 rows per device/zone per day. Keep only the final row per day after it closes (or skip storing when outputs are unchanged).
 - [ ] **Device health follow-ups:** Browser check of the health screen, a compact mobile version, and a larger battery chart per device (click the small line).
 - [ ] **Condensation & sensor-bias views:** Show the hourly dew point vs minimum temperature chart for a zone, and a measured-vs-modelled soil moisture chart for zones flagged `SENSOR_BIAS_SUSPECT`, linked from the alert.
-- [ ] **Organization-specific calc configs:** Make `ConfigResolver` prefer an organization's own config over the global one (affects water balance and telemetry thresholds), with an admin form to tune thresholds.
 - [ ] **Store normalised units:** Save the NFC-normalised (or the channel's canonical) unit in `telemetry_readings.unit`, so grouping or filtering by unit never sees two spellings of the same unit.
 - [ ] **Device attachment history UI:** Show each device's attachment timeline (past, current, planned, emptied on retire) in the Devices screen, including who moved it and when; keep the planned start of a cancelled move in an audit row.
 
 ### Fertilizer follow-ups
+### Scientific Calculation Layer Roadmap (F2 – F7)
+- [ ] **Web and mobile for F2:** EN/ID labels for the new alert codes; forms for soil tests, line attributes, power supplies, irrigation start time, plan start time and duration; `Snapshot` and reading fields in `types/api.ts`.
+- [ ] **F2 agronomist review:** replace placeholder values in `032`-`034`.
+- [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
+- [ ] **Cancel or edit an irrigation plan:** a wrong plan keeps its capacity alert until the day passes.
+- [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
+- [ ] **F5 — Fauna Modules:** `fauna.thi@1` and `fauna.stocking@1` are done (§2.54). Implement `fauna.ration@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
+- [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry, and enable `cold_room` device attachments.
+- [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
+
+### Platform (M0) & Water/Irrigation (M1) Completion
+- [ ] **Skip unchanged closed-day runs:** the scheduler re-runs yesterday's dew point all day and every pass is stored.
+- [ ] **Skip unchanged incomplete results:** dew point stores every tick until the day has enough valid hours.
+- [ ] **Outbox operations:** a screen or metric for `failed` events with a retry button, and the first real consumer (trace lot for a harvest).
+- [ ] **Organization calc config editor:** managers override thresholds from the web instead of SQL.
+- [ ] **Trace drawer reach:** open it from the alert cards and the map feature inspector; translate formula step and output names to Indonesian.
+- [ ] **Hydraulic topology editing:** edit and link existing nodes and edges from the web (create only today).
+- [ ] **Org-level profile publishing UI & template cloning:** Admin workflow cloning global templates (`organization_id IS NULL`) into org-owned immutable versions.
+- [ ] **Daily weather auto-import:** Farm-level scheduled import (e.g., Open-Meteo: rain, `T_max`, `T_min`, `RH`, FAO-56 `ET0`, forecast `ET0`) tagged `weather_api / imported`, with block-level rain gauge override (`manual / measured`).
+- [ ] **Phone + SMS OTP auth (field crew):** Optional SMS OTP sign-in complementing email/password + offline shift PIN grace policy.
+- [ ] **Unified `Today` home screen (Web):** Cross-module action queue combining open alerts, zones missing daily data, irrigation plans awaiting approval, incomplete runs, and upcoming crop stage transitions.
+- [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
+- [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
+- [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
+- [ ] **Faster ingest:** `IngestService` inserts one row per statement (about 100 readings/s on a local Docker database); insert each batch in one statement.
+- [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
+- [ ] **IoT simulator, part 2 (screens):** Manage tanks and cold rooms; show the new readings on web and mobile (EN/ID).
+- [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
+- [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
+
+### Fertilizer Follow-Ups (after §2.21)
 - [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.
 - [ ] **Agronomist review:** confirm QA thresholds and make them configurable per organization.
 - [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.
@@ -1210,7 +1338,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **H2 — D4 Production & Harvest Intelligence:** Crop harvest & livestock output events (milk, eggs, liveweight, wool) minting immutable `production_lots` with grading/quality/rejects and plan-vs-actual variance.
 - [ ] **H2 — Integrated Crop ↔ Livestock Transfers UI/API:** Operational workflows over `internal_transfers` (crop residue→feed, manure/slurry→soil amendment, by-products→feed, shared land/water/labor/machinery allocation).
 - [ ] **H2 — D9 Agricultural Business Management:** Season/annual budgets, operational expense capture, cost-allocation engine (per ha, per head, per unit output), internal transfer costing, budget-vs-actual, and farm/domain gross-margin P&L (**external ERP bridge instead of built-in statutory GL**).
-- [ ] **H3 — D7/D10 Agricultural Intelligence:** livestock THI heat-stress, yield/output & forage forecasting, anomaly/risk indicators, role-based dashboards (AI as supporting analytics only, no mandatory chatbot).
+- [ ] **H3 — D7/D10 Agricultural Intelligence:** yield/output & forage forecasting, anomaly/risk indicators, role-based dashboards (AI as supporting analytics only, no mandatory chatbot).
 - [ ] **H4 — Optional Post-Production & Value Chain (disabled by default):** Bulk storage/silo/cold-room telemetry & inventory (`cold_room`/`tank` attachments enabled), grading/packing, upstream bulk commodity processing (milling, drying, extraction, filtration, irradiation) with mass-balance invariant, bulk B2B lots (`sack`/`drum`/`tanker`/`ibc_tote`) + COA + full forward/backward recall trace & **PT Surya Boga Nusantara bulk handoff** (consumer FMCG formulation/retail packaging stays outside Bumi).
 - [ ] **H5 — Optional B2B Commerce & External ERP Bridge (disabled by default):** Bulk-goods catalog, customers/suppliers, contracts, quotes, sales orders, procurement POs, weighbridge/dispatch, toggleable commercial AR/AP/invoicing, and idempotent `erp_export_batches` to external accounting/ERP (no public consumer e-commerce or payment gateways).
 - [ ] **H6 — Advanced Enterprise Intelligence:** Cross-farm/multi-season benchmarking, scenario simulation / expanded digital twin, predictive machinery maintenance, and water/nutrient-circularity sustainability reporting.

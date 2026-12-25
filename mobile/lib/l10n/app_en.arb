@@ -623,5 +623,18 @@
   "sensorsUpdating": "Saved {time}. Updating…",
   "@sensorsUpdating": { "placeholders": { "time": { "type": "String" } } },
   "sensorChartFailed": "Could not load this chart.",
-  "sensorMinutesOpen": "minutes open"
+  "sensorMinutesOpen": "minutes open",
+  "actionCropTreatment": "Crop Treatment (Spray)",
+  "opsFieldProductName": "Product name",
+  "opsFieldPhiDays": "Days before harvest is allowed (PHI)",
+  "alertPhiHoldActive": "Pre-harvest interval running",
+  "alertPhiConflictOnHarvest": "Harvest inside pre-harvest interval",
+  "alertRetroactivePhi": "Spray recorded after harvest",
+  "alertRetroactiveWithdrawal": "Produce left during withdrawal",
+  "alertFaunaHeatMild": "Mild heat stress risk",
+  "alertFaunaHeatCritical": "Critical heat stress risk",
+  "alertOvercrowding": "Pen getting crowded",
+  "alertBatchSplitDue": "Batch split due",
+  "opsPhiHold": "Pre-harvest interval until {date}. This harvest will be held for review.",
+  "@opsPhiHold": {"placeholders": {"date": {"type": "String"}}}
 }

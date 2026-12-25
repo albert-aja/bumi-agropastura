@@ -226,6 +226,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             (farm.isModuleEnabled('crop_plantation') ||
                 farm.isModuleEnabled('horticulture_hydroponics'))) {
           await db.cacheDocs(farm.id, 'irrigation_line', await api.irrigationLines(farm.id));
+          // zones carry the pre-harvest hold date, which a just-sent treatment changes
+          await db.cacheZones(farm.id, await api.zones(farm.id), DateTime.now());
         }
         if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
           await db.cacheDocs(farm.id, 'pen', await api.pens(farm.id));

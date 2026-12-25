@@ -47,6 +47,7 @@ class CoreOpsApiTest {
     }
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     ResultActions send(String user, String url, String body) throws Exception {
         return mvc.perform(post(url).with(jwt().jwt(j -> j.subject(user)))
@@ -72,9 +73,15 @@ class CoreOpsApiTest {
         send(OPERATOR, ALPHA + "/crop-observations", """
                 {"id":"%s","zoneId":"%s","observedAt":"2026-04-01T08:00:00Z"}"""
                 .formatted(UUID.randomUUID(), ZONE)).andExpect(status().isBadRequest());
-        send(OPERATOR, ALPHA + "/harvest-reports", """
+        String harvestId = UUID.randomUUID().toString();
+        String harvest = """
                 {"id":"%s","zoneId":"%s","quantity":0,"uom":"kg","observedAt":"2026-04-01T08:00:00Z"}"""
-                .formatted(UUID.randomUUID(), ZONE)).andExpect(status().isCreated());
+                .formatted(harvestId, ZONE);
+        send(OPERATOR, ALPHA + "/harvest-reports", harvest).andExpect(status().isCreated());
+        send(OPERATOR, ALPHA + "/harvest-reports", harvest).andExpect(status().isCreated());
+        org.junit.jupiter.api.Assertions.assertEquals(1, jdbc.queryForObject("select count(*) from domain_events_outbox "
+                + "where event_type = 'HARVEST_RECORDED' and aggregate_id = ?::uuid and payload->>'zoneId' = ?",
+                Integer.class, harvestId, ZONE));
         send(OPERATOR, BRAVO + "/crop-observations", observation).andExpect(status().isForbidden());
     }
 

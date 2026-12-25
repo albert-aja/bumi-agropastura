@@ -150,6 +150,10 @@ public class AlertService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "alert is " + a.getStatus() + "; cannot move to " + target);
         }
+        if ("RESOLVED".equals(target) && ComplianceAlerts.CODES.contains(a.getCode())
+                && (reason == null || reason.isBlank())) {
+            throw new IllegalArgumentException("say why this compliance alert is resolved");
+        }
         AlertTransition t = new AlertTransition();
         t.setAlertId(alertId);
         t.setFromStatus(a.getStatus());
