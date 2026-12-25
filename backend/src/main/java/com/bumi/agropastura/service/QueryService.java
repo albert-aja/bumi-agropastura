@@ -1,6 +1,8 @@
 package com.bumi.agropastura.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.bumi.agropastura.dto.ApiDtos.InputRefDto;
+import com.bumi.agropastura.dto.ApiDtos.RunDetailDto;
 import com.bumi.agropastura.dto.ApiDtos.SnapshotDto;
 import com.bumi.agropastura.dto.ApiDtos.ZoneSummaryDto;
 import com.bumi.agropastura.entity.*;
@@ -9,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,6 +30,9 @@ public class QueryService {
     private final CropProfileMapper crops;
     private final WaterBalanceSnapshotMapper snapshots;
     private final AnomalyAlertMapper alerts;
+    private final CalculationRunMapper runs;
+    private final CalculationResultMapper results;
+    private final RunInputRefMapper refs;
 
     public List<ZoneSummaryDto> zoneSummaries(List<Farm> farms) {
         if (farms.isEmpty()) return List.of();
@@ -50,7 +56,7 @@ public class QueryService {
             return new ZoneSummaryDto(z.getId(), z.getFarmId(), farmNames.get(z.getFarmId()), z.getCode(), z.getName(),
                     z.getAreaM2(), sp.getCode(), sv.getFieldCapacityMm(), sv.getWiltingPointMm(),
                     cropCode, b == null ? null : b.getStage(),
-                    s == null ? null : s.getId(), s == null ? null : s.getSnapshotDate(),
+                    s == null ? null : s.getId(), s == null ? null : s.getRunId(), s == null ? null : s.getSnapshotDate(),
                     s == null ? null : s.getClosingMm(), s == null ? null : s.getWaterStatus(), open);
         }).toList();
     }
@@ -68,5 +74,45 @@ public class QueryService {
         WaterBalanceSnapshot s = snapshots.selectById(id);
         if (s == null) throw new org.springframework.security.access.AccessDeniedException("access denied");
         return s;
+    }
+
+    /** Read-only. A run of another farm answers like a run that does not exist. */
+    public RunDetailDto runDetail(UUID farmId, UUID runId) {
+        CalculationRun run = runs.selectById(runId);
+        if (run == null || !farmId.equals(run.getFarmId()))
+            throw new org.springframework.security.access.AccessDeniedException("access denied");
+        Map<String, Object> outputs = new LinkedHashMap<>(), flags = Map.of(), completeness = Map.of();
+        List<Map<String, Object>> trace = List.of();
+        WaterBalanceSnapshot s = snapshots.selectOne(new LambdaQueryWrapper<WaterBalanceSnapshot>()
+                .eq(WaterBalanceSnapshot::getRunId, runId));
+        if (s != null) {
+            if (s.getOutputs() != null) outputs.putAll(s.getOutputs());
+            // the headline numbers live in their own columns
+            outputs.put("openingMm", s.getOpeningMm());
+            outputs.put("closingMm", s.getClosingMm());
+            outputs.put("waterStatus", s.getWaterStatus());
+            outputs.put("plannedIrrigationMm", s.getPlannedIrrigationMm());
+            outputs.put("actualIrrigationMm", s.getActualIrrigationMm());
+            outputs.put("effectiveIrrigationMm", s.getEffectiveIrrigationMm());
+            flags = s.getActiveFlagsJson();
+            completeness = s.getCompleteness();
+            trace = s.getCalculationTraceJson();
+        } else {
+            CalculationResult r = results.selectOne(new LambdaQueryWrapper<CalculationResult>()
+                    .eq(CalculationResult::getRunId, runId));
+            if (r != null) {
+                outputs.putAll(r.getOutputs());
+                flags = r.getFlags();
+                completeness = r.getCompleteness();
+                trace = r.getCalculationTraceJson();
+            }
+        }
+        if (trace == null) trace = List.of();
+        List<InputRefDto> inputs = refs.selectList(new LambdaQueryWrapper<RunInputRef>().eq(RunInputRef::getRunId, runId))
+                .stream().map(x -> new InputRefDto(x.getRefType(), x.getRefId(), x.getDetail())).toList();
+        return new RunDetailDto(run.getId(), run.getModule(), run.getModuleVersion() == null ? 1 : run.getModuleVersion(),
+                run.getSubjectType(), run.getSubjectId(), run.getCalcDate(), run.getStatus(), outputs,
+                flags == null ? Map.of() : flags, completeness == null ? Map.of() : completeness,
+                !trace.isEmpty() && trace.get(0).containsKey("outputValue") ? 2 : 1, trace, inputs);
     }
 }

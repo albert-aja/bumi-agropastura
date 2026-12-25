@@ -1,5 +1,7 @@
 package com.bumi.agropastura.inventory;
 
+import java.util.LinkedHashMap;
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.inventory.FefoAllocator.LotStock;
 import com.bumi.agropastura.inventory.InventoryDtos.*;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,7 @@ public class InventoryService {
     static final String NIL = "00000000-0000-0000-0000-000000000000";
 
     private final JdbcTemplate jdbc;
+    private final DomainEventPublisher events;
 
     // ------------------------------------------------------------------ catalog
 
@@ -377,11 +380,21 @@ public class InventoryService {
 
     private UUID insertLedger(UUID farmId, UUID itemId, UUID lotId, UUID binId, String type, BigDecimal qty,
                               String refType, UUID refId, String reason, UUID user) {
-        return jdbc.queryForObject(
+        UUID id = jdbc.queryForObject(
                 "insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity,"
                         + " reference_type, reference_id, reason, recorded_by)"
                         + " values (?,?,?,?,?,?,?,?,?,?) returning id",
                 UUID.class, farmId, itemId, lotId, binId, type, qty, refType, refId, reason, user);
+        if ("issue".equals(type)) {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("itemId", itemId);
+            payload.put("lotId", lotId);
+            payload.put("quantity", qty.negate());
+            payload.put("referenceType", refType);
+            payload.put("referenceId", refId);
+            events.publish(farmId, DomainEventPublisher.INVENTORY_ISSUED, "inv_ledger", id, payload);
+        }
+        return id;
     }
 
     private static ResponseStatusException conflict(String reason) {

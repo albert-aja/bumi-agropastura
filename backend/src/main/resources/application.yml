@@ -26,10 +26,10 @@ spring:
     validate-on-migrate: true
   task:
     scheduling:
-      # 5 @Scheduled workers (JobWorker, NightlyScheduler, AggregationService, TerrainWorker, SatelliteWorker)
+      # One thread per @Scheduled worker (jobs, nightly, analytics, aggregation, terrain, satellite, outbox, expiry)
       # plus headroom so heavy catch-up or raster runs never starve calc jobs or schedulers.
       pool:
-        size: 6
+        size: 10
 
 mybatis-plus:
   type-handlers-package: com.bumi.agropastura.config

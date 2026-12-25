@@ -101,6 +101,12 @@ public class ApiController {
         return RunService.toDto(s);
     }
 
+    @GetMapping("/farms/{farmId}/calculations/runs/{runId}")
+    public RunDetailDto runDetail(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID runId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return queries.runDetail(farmId, runId);
+    }
+
     @GetMapping("/farms/{farmId}/alerts")
     public List<AnomalyAlertDto> alerts(Authentication auth, @PathVariable UUID farmId,
                                         @RequestParam(required = false) UUID zoneId,

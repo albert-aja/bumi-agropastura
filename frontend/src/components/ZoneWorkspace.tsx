@@ -4,6 +4,7 @@ import { formatEnumLabel } from '../lib/format'
 import { availableShare, waterTone } from '../lib/water'
 import { ui } from '../theme/colors'
 import type { RunResult, Snapshot, ZoneSummary } from '../types/api'
+import { Traceable } from './TraceDrawer'
 import TraceViewer from './TraceViewer'
 import { Badge, Card, DataTable, EmptyState, Notice, Progress, SectionHeader } from './ui'
 
@@ -23,7 +24,8 @@ export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; histo
         <div className="kpi-label">{t(locale, 'zone.moisture')}</div>
         <Progress label={t(locale, 'zone.moisture')} tone={waterTone(zone.latestWaterStatus)}
           value={availableShare(zone.latestClosingMm, zone.wiltingPointMm, zone.fieldCapacityMm)} />
-        <div className="muted">{zone.latestClosingMm == null ? t(locale, 'ui.noData') : `${zone.latestClosingMm} mm`}</div>
+        <div className="muted">{zone.latestClosingMm == null ? t(locale, 'ui.noData')
+          : <Traceable farmId={zone.farmId} runId={zone.latestRunId} locale={locale}>{`${zone.latestClosingMm} mm`}</Traceable>}</div>
       </div>
       <div>
         <div className="kpi-label">{t(locale, 'zone.lastRun')}</div>

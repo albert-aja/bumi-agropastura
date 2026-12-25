@@ -1,5 +1,7 @@
 package com.bumi.agropastura.service;
 
+import java.util.Map;
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,6 +17,7 @@ import java.util.UUID;
 public class CropOpsService {
 
     private final JdbcTemplate jdbc;
+    private final DomainEventPublisher events;
 
     @Transactional
     public UUID observe(UUID farmId, ObservationRequest r, UUID user) {
@@ -38,6 +41,8 @@ public class CropOpsService {
                 r.id(), farmId, r.zoneId(), r.quantity(), r.uom(), r.grade(), r.note(),
                 WorkOrderService.deviceTime(r.observedAt()), user);
         if (inserted == 0) requireSameRecord("harvest_reports", r.id(), farmId, user);
+        else events.publish(farmId, DomainEventPublisher.HARVEST_RECORDED, "harvest_report", r.id(),
+                Map.of("zoneId", r.zoneId(), "quantity", r.quantity(), "uom", r.uom()));
         return r.id();
     }
 

@@ -12,6 +12,7 @@ import type {
   DigitalTwinTimeline,
   DigitalTwinZone,
 } from '../../types/api'
+import { Traceable } from '../TraceDrawer'
 
 interface DigitalTwinPanelProps {
   locale: Locale
@@ -162,7 +163,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                         </span>
                       </td>
                       <td>{formatEnumLabel(z.cropCode, locale)}</td>
-                      <td>{formatEnumLabel(z.waterStatus, locale)}</td>
+                      <td><Traceable farmId={state.farmId} runId={z.runId} locale={locale}>{formatEnumLabel(z.waterStatus, locale)}</Traceable></td>
                       <td>{z.ndviMean !== null ? z.ndviMean.toFixed(2) : '—'}</td>
                       <td>{z.attachedDeviceCount}</td>
                     </tr>

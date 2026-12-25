@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import type { FeatureVersion, SpatialLayer, ZoneSummary } from '../../types/api'
+import type { FeatureVersion, HydraulicNetwork, SpatialLayer, ZoneSummary } from '../../types/api'
 import DigitalTwinPanel from './DigitalTwinPanel'
 import FeatureInspector from './FeatureInspector'
 import ImportWizardModal from './ImportWizardModal'
@@ -9,6 +9,8 @@ import MapLayerPanel from './MapLayerPanel'
 import MeasureDrawToolbar from './MeasureDrawToolbar'
 import SatelliteIntelligencePanel from './SatelliteIntelligencePanel'
 import TerrainIntelligencePanel from './TerrainIntelligencePanel'
+import { buildHydraulicAlertGeoJson } from './mapGeometry'
+import { palette } from '../../theme/colors'
 
 const noop = () => {}
 
@@ -28,7 +30,7 @@ const layers: SpatialLayer[] = [
 const zoneSummary: ZoneSummary = {
   id: 'z1', farmId: 'f1', farmName: 'Alpha', code: 'Z-CORN-01', name: 'Corn Plot',
   areaM2: 1000, soilCode: 'LOAM', fieldCapacityMm: 100, wiltingPointMm: 50, cropCode: 'CORN', stage: 'vegetative',
-  latestSnapshotId: 's1', latestSnapshotDate: '2026-03-01', latestClosingMm: 88, latestWaterStatus: 'OK', openAlertCount: 1,
+  latestSnapshotId: 's1', latestRunId: 'r1', latestSnapshotDate: '2026-03-01', latestClosingMm: 88, latestWaterStatus: 'OK', openAlertCount: 1,
 }
 
 const featureHistory: FeatureVersion[] = [
@@ -182,7 +184,7 @@ describe('GIS Phase 2 UI Panels', () => {
     const net = {
       farmId: 'f1',
       waterSources: [{ id: 'w1', farmId: 'f1', code: 'WS-01', name: 'Reservoir', sourceType: 'reservoir', capacityM3: 1000, reliableFlowLMin: 500, status: 'active', spatialAssetId: null, metadata: {}, createdAt: '2026-03-01T00:00:00Z' }],
-      nodes: [{ id: 'n1', farmId: 'f1', nodeKind: 'manifold', code: 'HN-M-1', name: 'Manifold 1', linkedTable: null, linkedId: null, spatialAssetId: null, elevationM: null, status: 'active', geometry: null, centroidLon: 107.6, centroidLat: -6.9, metadata: {} }],
+      nodes: [{ id: 'n1', farmId: 'f1', nodeKind: 'manifold', code: 'HN-M-1', name: 'Manifold 1', linkedTable: null, linkedId: null, spatialAssetId: null, elevationM: null, status: 'active', geometry: null, centroidLon: 107.6, centroidLat: -6.9, metadata: {}, alerts: [] }],
       edges: [],
       connectedZoneIds: ['z1'],
       unconnectedZoneIds: ['z2'],
@@ -324,7 +326,7 @@ describe('GIS Phase 2 UI Panels', () => {
       zones: [{
         zoneId: 'z1', code: 'Z-1', name: 'Zone 1', blockCode: 'B-1', areaM2: 1000, gisAreaM2: 1000,
         featureVersionId: 'fv1', geometryVersion: 1, centroidLon: 107.6, centroidLat: -6.9, geometry: null,
-        cropCode: 'CORN', cropStage: 'growing', batchStatus: 'active', snapshotDate: '2026-03-01',
+        cropCode: 'CORN', cropStage: 'growing', batchStatus: 'active', runId: 'r1', snapshotDate: '2026-03-01',
         waterStatus: 'OK', openingMm: 100, closingMm: 95, plannedIrrigationMm: 10, actualIrrigationMm: 10,
         effectiveIrrigationMm: 9, rainfallMm: 5, tempMaxC: 31, et0Mm: 5, activeAlertCount: 0,
         hydraulicallyConnected: true, connectedWaterSourceCount: 1, elevationMeanM: 770, slopeMeanDeg: 3,
@@ -355,3 +357,45 @@ describe('GIS Phase 2 UI Panels', () => {
     expect(idHtml).toContain('Belum ada sensor IoT')
   })
 })
+
+const alertNet: HydraulicNetwork = {
+  farmId: 'f1',
+  waterSources: [],
+  nodes: [{ id: 'n1', farmId: 'f1', nodeKind: 'pump', code: 'HN-P-1', name: 'Pump 1', linkedTable: 'pumps', linkedId: 'p1', spatialAssetId: null, elevationM: null, status: 'active', geometry: null, centroidLon: 107.6, centroidLat: -6.9, metadata: {},
+    alerts: [{ id: 'a1', code: 'PUMP_CAPACITY_EXCEEDED', severity: 'WARNING', status: 'OPEN', message: 'Pump over rated flow', lastSeenDate: '2026-03-10' }] }],
+  edges: [{ id: 'e1', farmId: 'f1', code: 'HE-L-A', name: 'Lateral A', edgeKind: 'lateral_line', fromNodeId: 'n1', toNodeId: 'n2', linkedIrrigationLineId: 'l1', spatialAssetId: null, diameterMm: null, ratedFlowLMin: null, allocationFraction: 1, status: 'active', geometry: { type: 'LineString', coordinates: [[107.6, -6.9], [107.61, -6.9]] }, metadata: {},
+    alerts: [{ id: 'a2', code: 'PIPE_BURST_LEAK', severity: 'CRITICAL', status: 'ACKNOWLEDGED', message: 'High flow, low pressure', lastSeenDate: '2026-03-10' }] }],
+  connectedZoneIds: [],
+  unconnectedZoneIds: [],
+}
+
+describe('hydraulic alerts on the network', () => {
+  const render = (locale: 'en' | 'id') => renderToString(
+    <IrrigationNetworkPanel
+      locale={locale} farmId="f1" canManage={false} network={alertNet} flora={null} trace={null}
+      traceDirection="both" choroplethMetric="none" floraDate="" loading={false}
+      onClose={noop} onChangeDirection={noop} onTraceNode={noop} onClearTrace={noop}
+      onChangeChoropleth={noop} onChangeFloraDate={noop} onFocusZone={noop} onOpenFlora={noop} onMutated={noop}
+    />,
+  )
+
+  it('lists each affected edge and node with its alert, in both languages', () => {
+    for (const [locale, title, pump] of [['en', 'Active alerts', 'Pump capacity exceeded'], ['id', 'Peringatan aktif', 'Kapasitas pompa terlampaui']] as const) {
+      const html = render(locale)
+      expect(html).toContain(title)
+      expect(html).toContain('HE-L-A')
+      expect(html).toContain('HN-P-1')
+      expect(html).toContain(pump)
+    }
+  })
+
+  it('draws affected edges and nodes in the severity colour', () => {
+    const features = buildHydraulicAlertGeoJson(alertNet).features
+    expect(features.map((f) => [f.properties.code, f.properties.color])).toEqual([
+      ['HE-L-A', palette.red800],
+      ['HN-P-1', palette.orange800],
+    ])
+    expect(buildHydraulicAlertGeoJson(null).features).toEqual([])
+  })
+})
+

@@ -1,5 +1,7 @@
 package com.bumi.agropastura.service;
 
+import java.util.Map;
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +28,7 @@ public class HerdEventService {
             + " from livestock_events e where e.group_id = g.id), 0)";
 
     private final JdbcTemplate jdbc;
+    private final DomainEventPublisher events;
 
     @Value("${bumi.livestock.aquaculture-enabled:false}")
     private boolean aquacultureEnabled;
@@ -108,6 +111,8 @@ public class HerdEventService {
                         + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(), farmId, groupId, r.type(), r.head(), r.quantity(), r.uom(), r.item(), r.product(),
                 toPen == null ? null : pen, toPen, r.withdrawalDays(), r.note(), at, user, r.animalId());
+        events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", r.id(),
+                Map.of("groupId", groupId, "type", r.type()));
         if (r.animalId() != null) {
             jdbc.update("update lvs_animals set status = ? where id = ?",
                     r.type().equals("mortality") ? "dead" : "sold", r.animalId());

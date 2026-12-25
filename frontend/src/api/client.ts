@@ -36,6 +36,7 @@ import type {
   SatelliteObservation,
   SatelliteObservationCreateRequest,
   SatelliteRunCreateRequest,
+  RunDetail,
   Snapshot,
   SpatialAsset,
   SpatialAssetCreateRequest,
@@ -264,6 +265,7 @@ export const api = {
   gisWaterSources: (farmId: string) => request<WaterSource[]>(`/farms/${farmId}/gis/water-sources`),
   gisCreateWaterSource: (farmId: string, body: WaterSourceCreateRequest) =>
     post<WaterSource>(`/farms/${farmId}/gis/water-sources`, body),
+  runDetail: (farmId: string, runId: string) => request<RunDetail>(`/farms/${farmId}/calculations/runs/${runId}`),
   gisHydraulicNetwork: (farmId: string) => request<HydraulicNetwork>(`/farms/${farmId}/gis/hydraulics/network`),
   gisCreateHydraulicNode: (farmId: string, body: HydraulicNodeCreateRequest) =>
     post<HydraulicNode>(`/farms/${farmId}/gis/hydraulics/nodes`, body),

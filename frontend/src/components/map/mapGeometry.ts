@@ -7,6 +7,7 @@ import type {
   GeoJsonFeature,
   GeoJsonFeatureCollection,
   GeoJsonGeometry,
+  HydraulicAlert,
   HydraulicNetwork,
   HydraulicTrace,
   SatelliteZoneDelta,
@@ -437,6 +438,30 @@ export function buildHydraulicTraceGeoJson(
         code: n.code,
         color: isRoot ? palette.amber600 : isUp ? palette.violet600 : palette.sky650,
       },
+    })
+  }
+  return { type: 'FeatureCollection', features }
+}
+
+/** Edges and nodes with a live hydraulic alert, coloured by their worst severity. */
+export function buildHydraulicAlertGeoJson(network: HydraulicNetwork | null): GeoJsonFeatureCollection {
+  const features: GeoJsonFeature[] = []
+  const color = (alerts: HydraulicAlert[]) =>
+    alerts.some((a) => a.severity === 'CRITICAL') ? palette.red800 : palette.orange800
+  for (const e of network?.edges ?? []) {
+    if (!e.alerts.length || !e.geometry) continue
+    features.push({
+      type: 'Feature',
+      geometry: e.geometry as unknown as GeoJsonGeometry,
+      properties: { kind: 'alert_edge', code: e.code, color: color(e.alerts) },
+    })
+  }
+  for (const n of network?.nodes ?? []) {
+    if (!n.alerts.length || n.centroidLon === null || n.centroidLat === null) continue
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [n.centroidLon, n.centroidLat] },
+      properties: { kind: 'alert_node', code: n.code, color: color(n.alerts) },
     })
   }
   return { type: 'FeatureCollection', features }

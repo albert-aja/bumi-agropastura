@@ -133,7 +133,7 @@ class LineDayResolver {
     private final Clock clock;
 
     LineDay resolve(IrrigationLine line, LocalDate date, ZoneId tz) {
-        LineConfig cfg = LineConfig.from(configs.resolve(LineModule.KEY, date).getConfig());
+        LineConfig cfg = LineConfig.from(configs.resolveForFarm(LineModule.KEY, date, line.getFarmId()).getConfig());
         Instant from = date.atStartOfDay(tz).toInstant(), to = date.plusDays(1).atStartOfDay(tz).toInstant();
         Instant now = clock.instant();
 

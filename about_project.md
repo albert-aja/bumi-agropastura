@@ -457,7 +457,7 @@ Small correctness and robustness fixes that were left over from the F0/F1 whole-
 - **Module version check (`RunService`, `ModuleRegistry`):**
   - Before a run row is created, `RunService` looks up the resolved config's `module_version` with `ModuleRegistry.find(key, version)`. A config that points at a version no module implements fails with `IllegalStateException("unregistered module version: water_balance@N")` and **no run row is written**. Replays of an existing idempotency key are unaffected.
   - `ModuleRegistry` refuses to start when two descriptors register the same `key@version`, so a duplicate registration can never silently shadow another.
-  - Known limitation: through `POST /runs` this surfaces as a generic `500`; through the job queue the job is retried up to 3 times and then marked `failed` with the message in `last_error` (see the todo list).
+  - `POST /runs` answers `409` and a calc job fails on its first attempt (see §2.44).
 - **Immutable trace steps (`TraceStep`, `CalculationContext.step`):** a recorded Trace v2 step now keeps its own copies of `inputs` (ordered, null values allowed) and `flagsApplied`, so a caller changing its map or list afterwards cannot alter a step already in the trace. Null `inputs`/`flags` are treated as empty instead of throwing.
 - **Devices (`DeviceService`):**
   - `list` is a single query (constant number of queries regardless of device count), returning the same fields as before: type code, `lastSeenAt` (`max(received_at)`), latest measured battery voltage, current attachment and target name. Tenant scoping is unchanged (`farm_id` filter plus the `(device_id, farm_id)` foreign key).
@@ -782,6 +782,37 @@ A retry that sends the same key cannot move stock twice, and stock can only be b
 - **Mobile:** sends one fixed key per queued usage, but still holds a usage with a lost answer for review and never resends it (§2.35). Entering it again by hand makes a new key.
 - **Tests:** `InventoryApiTest` covers replay on all five endpoints, six requests at once, changed content, retry after a refusal, rollback after a ledger write, key length and consumer checks; `InventoryPanel.test.tsx` covers the key rules against a fake server, not the form in a browser.
 
+### 2.44 Phase 3 Bridge Infrastructure (`039_phase3_bridge_infra.sql`)
+
+Advisory only: nothing here controls a pump or valve. Nothing stored is deleted or compacted.
+
+**Hydraulic links and alerts on the network**
+- A pump, manifold, water source or zone can be linked to at most one hydraulic node per farm (partial unique index on `hydraulic_nodes (farm_id, linked_table, linked_id)`). `hydraulic_edges.linked_irrigation_line_id` stays non-unique: one line spans several edges. The migration backfills unlinked rows only from exact entity codes and the line link tables, never from geometry.
+- `GET /api/v1/farms/{farmId}/gis/hydraulics/network` returns live (`OPEN`/`ACKNOWLEDGED`) alerts on each node and edge (`HydraulicAlertProjector`). `CLOGGED_LINE`, `PIPE_BURST_LEAK` and `SUSPECT_CLOG_OR_LEAK` go to the edges of their line and the zone intakes reached (a zone's own suspicion marks that zone only). `PUMP_CAPACITY_EXCEEDED` goes to the pumps it names; `POWER_CAP_EXCEEDED` names a supply, so its pumps are looked up from `pump_power_versions`.
+- Web: the Irrigation Network panel lists "Active alerts", and the map draws affected edges and nodes in the severity colour while the panel is open (EN/ID).
+
+**Domain events outbox (`backend/.../events/`)**
+- `DomainEventPublisher` appends to `domain_events_outbox` inside the caller's transaction (it refuses to run without one). The same event type and aggregate id is stored once (`idempotency_key`).
+- `OutboxDispatcher` runs every 15 s (`bumi.outbox.enabled`), takes up to 100 due rows with `FOR UPDATE SKIP LOCKED`, and delivers each in its own savepoint. `domain_event_consumptions (event_id, consumer_key)` stops a consumer running twice. A failure backs off 30 s, doubling, and after 5 attempts the row is `failed` with `last_error`.
+- Events: `FERTILIZER_CREDIT_POSTED`, `INVENTORY_ISSUED` (one per ledger row), `HARVEST_RECORDED`, `LIVESTOCK_EVENT_RECORDED` (every insert path). The only consumer today is `audit.log`.
+- Both tables are backend only: row level security on, no policy. Events flow forward only; a consumer must never trigger an upstream calculation.
+- The scheduler pool is 10 threads.
+
+**Intraday telemetry write skipping**
+- A 15-minute job for `telemetry.health` or `telemetry.dewpoint` on the current day stores no run, input refs or result when the latest accepted result of the day (same calc config) is unchanged and the alert plan would open, resolve, re-open or re-grade nothing. The job is `done` with `run_id` null.
+- Ignored when comparing: `evaluatedAt`, `minutesSinceLastSeen`, `lastReceivedAt`, `provenance.closedHoursUntil`, `provenance.batteryWindow`, `provenance.featureIds`; `batteryRunwayDays` is compared in whole days.
+- Always stored: the first run of a day, closed days, requested (non-job) runs, any change, any alert transition. Incomplete results are never latest-accepted, so they are stored every tick.
+- Live alerts keep a current message ("no telemetry for N min"), but `occurrence_count` now counts stored runs, not ticks.
+- Device health treats a later skipped job as confirming the stored battery result, so it does not expire after one hour.
+
+**Organization calc configs**
+- `ConfigResolver.resolve(module, date, organizationId)` (and `resolveForFarm`): latest `effective_from` on or before the date wins; on the same date the organization's row beats the global one; then the higher version. A newer global default therefore replaces an older override. Version numbers are unique per organization scope.
+- A config naming a module version the build does not have returns `409` with code `UNREGISTERED_MODULE_VERSION`; a calc job is `failed` on the first attempt.
+
+**Trace drawer**
+- `GET /api/v1/farms/{farmId}/calculations/runs/{runId}` (`field_operator` and up; another farm's run answers `403`): module, version, subject, date, status, outputs, flags, completeness, trace version, trace steps and input refs, for water balance snapshots and for every other module's results.
+- Web: `TraceDrawer` opens over the current screen from the water value in Dashboard and Zones, and from the water status in the Digital Twin and Flora tables. Zone summaries carry `latestRunId`; twin and flora zones carry `runId`.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
@@ -836,12 +867,9 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Benchmark trends over time:** Add a date range to the benchmark so each farm's rank and metrics can be plotted over weeks/seasons (small sparkline per cell), not just one `asOf` date.
 - [ ] **Faster benchmark:** Replace the per-farm full twin computation with one aggregate SQL query (or a short cache keyed by `(farmId, asOf)`) so organizations with more than 25 farms can be compared without a cap.
 - [ ] **Benchmark CSV export & mobile view:** Download the benchmark table as CSV for managers, and show a compact read-only version in the mobile app.
-- [ ] **Clear error for an unregistered module version:** Map it to a `409`/`503` with the message (today a generic `500`) and mark the job `failed` immediately instead of retrying it 3 times, since the error is permanent until the config is fixed.
 - [ ] **Late-data pass tuning:** Add a `(received_at, id)` index on `telemetry_readings` for the slice walk, skip the walk on a brand-new install (no `last_hour_end`), and add a test for the "latest 2 minutes" branch where the bookmark deliberately waits.
-- [ ] **Telemetry result retention:** Health and today's dewpoint store about 96 rows per device/zone per day. Keep only the final row per day after it closes (or skip storing when outputs are unchanged).
 - [ ] **Device health follow-ups:** Browser check of the health screen, a compact mobile version, and a larger battery chart per device (click the small line).
 - [ ] **Condensation & sensor-bias views:** Show the hourly dew point vs minimum temperature chart for a zone, and a measured-vs-modelled soil moisture chart for zones flagged `SENSOR_BIAS_SUSPECT`, linked from the alert.
-- [ ] **Organization-specific calc configs:** Make `ConfigResolver` prefer an organization's own config over the global one (affects water balance and telemetry thresholds), with an admin form to tune thresholds.
 - [ ] **Store normalised units:** Save the NFC-normalised (or the channel's canonical) unit in `telemetry_readings.unit`, so grouping or filtering by unit never sees two spellings of the same unit.
 - [ ] **Device attachment history UI:** Show each device's attachment timeline (past, current, planned, emptied on retire) in the Devices screen, including who moved it and when; keep the planned start of a cancelled move in an audit row.
 
@@ -856,10 +884,15 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
 
 ### Platform (M0) & Water/Irrigation (M1) Completion
+- [ ] **Skip unchanged closed-day runs:** the scheduler re-runs yesterday's dew point all day and every pass is stored.
+- [ ] **Skip unchanged incomplete results:** dew point stores every tick until the day has enough valid hours.
+- [ ] **Outbox operations:** a screen or metric for `failed` events with a retry button, and the first real consumer (trace lot for a harvest).
+- [ ] **Organization calc config editor:** managers override thresholds from the web instead of SQL.
+- [ ] **Trace drawer reach:** open it from the alert cards and the map feature inspector; translate formula step and output names to Indonesian.
+- [ ] **Hydraulic topology editing:** edit and link existing nodes and edges from the web (create only today).
 - [ ] **Org-level profile publishing UI & template cloning:** Admin workflow cloning global templates (`organization_id IS NULL`) into org-owned immutable versions.
 - [ ] **Daily weather auto-import:** Farm-level scheduled import (e.g., Open-Meteo: rain, `T_max`, `T_min`, `RH`, FAO-56 `ET0`, forecast `ET0`) tagged `weather_api / imported`, with block-level rain gauge override (`manual / measured`).
 - [ ] **Phone + SMS OTP auth (field crew):** Optional SMS OTP sign-in complementing email/password + offline shift PIN grace policy.
-- [ ] **Domain Events Outbox publisher worker:** Dispatch pending rows from `domain_events_outbox` for cross-module cascades, ERP exports, and downstream B2B handoffs.
 - [ ] **Unified `Today` home screen (Web):** Cross-module action queue combining open alerts, zones missing daily data, irrigation plans awaiting approval, incomplete runs, and upcoming crop stage transitions.
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.

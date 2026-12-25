@@ -1,5 +1,7 @@
 package com.bumi.agropastura.livestock;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -190,6 +192,13 @@ class LivestockApiTest {
                     .andExpect(status().isCreated());
         }
         expectHeads(a, 3);
+        everyEventPublishedOnce(a);
+    }
+
+    private void everyEventPublishedOnce(String a) {
+        assertEquals(0, jdbc.queryForObject("select count(*) from livestock_events e where e.farm_id = ?::uuid "
+                + "and e.group_id = ?::uuid and (select count(*) from domain_events_outbox o where o.aggregate_id = e.id "
+                + "and o.event_type = 'LIVESTOCK_EVENT_RECORDED') <> 1", Integer.class, FARM, a));
     }
 
     @Test
@@ -250,6 +259,7 @@ class LivestockApiTest {
         idOf(headEvent(SUPERVISOR, a, "sale", 3, TODAY));
         expectHeads(a, 5);
         fieldEvent(a, "mortality", "'head':6").andExpect(status().isConflict());
+        everyEventPublishedOnce(a);
     }
 
     @Test

@@ -4,6 +4,7 @@ import { formatEnumLabel } from '../lib/format'
 import { availableShare, waterTone } from '../lib/water'
 import type { DeviceHealth, ZoneSummary } from '../types/api'
 import type { QueueItem } from './ActionQueue'
+import { Traceable } from './TraceDrawer'
 import { Badge, Button, Card, DataTable, EmptyState, KpiCard, Progress, SectionHeader } from './ui'
 
 export default function Dashboard({ zones, queue, devices, locale, onOpenZone }: {
@@ -40,7 +41,8 @@ export default function Dashboard({ zones, queue, devices, locale, onOpenZone }:
                   <tr key={z.id}>
                     <td><button type="button" className="link-btn" onClick={() => onOpenZone(z.id)}>{z.code}</button><div className="muted">{z.name}</div></td>
                     <td>{z.cropCode ? formatEnumLabel(z.cropCode, locale) : t(locale, 'zones.noActiveBatch')}</td>
-                    <td>{z.latestClosingMm == null ? <span className="muted">{t(locale, 'ui.noData')}</span> : `${z.latestClosingMm} mm`}</td>
+                    <td>{z.latestClosingMm == null ? <span className="muted">{t(locale, 'ui.noData')}</span>
+                      : <Traceable farmId={z.farmId} runId={z.latestRunId} locale={locale}>{`${z.latestClosingMm} mm`}</Traceable>}</td>
                     <td>{z.latestWaterStatus && <Badge tone={z.latestWaterStatus}>{formatEnumLabel(z.latestWaterStatus, locale)}</Badge>}</td>
                     <td className="w-48">
                       <Progress label={t(locale, 'zone.moisture')} tone={waterTone(z.latestWaterStatus)}

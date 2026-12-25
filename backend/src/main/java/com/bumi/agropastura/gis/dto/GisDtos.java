@@ -2,6 +2,7 @@ package com.bumi.agropastura.gis.dto;
 
 import jakarta.validation.constraints.*;
 
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -264,6 +265,16 @@ public final class GisDtos {
             Map<String, Object> metadata
     ) {}
 
+    /** A live (OPEN or ACKNOWLEDGED) alert shown on the part of the network it is about. */
+    public record HydraulicAlertDto(
+            UUID id,
+            String code,
+            String severity,
+            String status,
+            String message,
+            LocalDate lastSeenDate
+    ) {}
+
     public record HydraulicNodeDto(
             UUID id,
             UUID farmId,
@@ -278,7 +289,8 @@ public final class GisDtos {
             Map<String, Object> geometry,
             BigDecimal centroidLon,
             BigDecimal centroidLat,
-            Map<String, Object> metadata
+            Map<String, Object> metadata,
+            List<HydraulicAlertDto> alerts
     ) {}
 
     public record HydraulicNodeCreateRequest(
@@ -308,7 +320,8 @@ public final class GisDtos {
             BigDecimal allocationFraction,
             String status,
             Map<String, Object> geometry,
-            Map<String, Object> metadata
+            Map<String, Object> metadata,
+            List<HydraulicAlertDto> alerts
     ) {}
 
     public record HydraulicEdgeCreateRequest(
@@ -357,6 +370,7 @@ public final class GisDtos {
             BigDecimal centroidLat,
             Map<String, Object> geometry,
             UUID snapshotId,
+            UUID runId,
             java.time.LocalDate snapshotDate,
             String waterStatus,
             BigDecimal openingMm,
@@ -659,6 +673,7 @@ public final class GisDtos {
             String cropCode,
             String cropStage,
             String batchStatus,
+            UUID runId,
             java.time.LocalDate snapshotDate,
             String waterStatus,
             BigDecimal openingMm,
