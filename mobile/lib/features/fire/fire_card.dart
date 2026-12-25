@@ -58,8 +58,11 @@ class FireCard extends StatelessWidget {
                   ? l10n.fireNoKey
                   : !s.hasCoordinates
                   ? l10n.fireNoLocation
+                  : fetched == null
+                  ? l10n.fireNotChecked
                   : l10n.fireHotspotCount(s.hotspots.length),
             ),
+            if (s.lastStatus == 'failed') Text(l10n.fireFailed),
             if (fetched != null)
               Text(
                 l10n.fireFetched(

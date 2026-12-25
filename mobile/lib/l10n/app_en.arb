@@ -672,5 +672,11 @@
   "fireDirS": "south",
   "fireDirSW": "south-west",
   "fireDirW": "west",
-  "fireDirNW": "north-west"
+  "fireDirNW": "north-west",
+  "fireNotChecked": "Hot spots not checked yet",
+  "fireFailed": "The last hot spot update failed.",
+  "fireSaving": "Saving…",
+  "enumFireHotspot": "Hot spot nearby",
+  "enumFireDrySpell": "Long dry spell",
+  "enumFirePatrolSmoke": "Smoke or fire on patrol"
 }

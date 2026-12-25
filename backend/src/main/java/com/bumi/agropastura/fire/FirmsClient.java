@@ -33,7 +33,7 @@ public interface FirmsClient {
             throw new IllegalStateException("FIRMS: unexpected answer");
         }
         List<Detection> out = new ArrayList<>();
-        for (int i = 1; i < lines.length; i++) {
+        for (int i = 1; i < lines.length; i++) try {
             String[] c = lines[i].split(",", -1);
             if (c.length < header.size()) throw new IllegalStateException("FIRMS: short row");
             int hhmm = Integer.parseInt(c[time].trim()); // UTC; leading zeros may be dropped
@@ -46,6 +46,8 @@ public interface FirmsClient {
             };
             out.add(new Detection(source, at, Double.parseDouble(c[lat]), Double.parseDouble(c[lon]), confidence,
                     frp < 0 || c[frp].isBlank() ? null : Double.valueOf(c[frp])));
+        } catch (java.time.DateTimeException | NumberFormatException e) {
+            throw new IllegalStateException("FIRMS: unreadable row");
         }
         return out;
     }

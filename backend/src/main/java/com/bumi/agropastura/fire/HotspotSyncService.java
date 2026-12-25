@@ -67,17 +67,25 @@ public class HotspotSyncService {
         }
         double lat = farm.getLatitude().doubleValue(), lon = farm.getLongitude().doubleValue();
         List<FirmsClient.Detection> detections = new ArrayList<>();
-        try { // network first, so no database transaction waits on NASA
-            double[] box = Geo.bbox(lat, lon, radiusKm);
-            for (String source : SOURCES) detections.addAll(client.area(source, box, DAYS));
-        } catch (IllegalStateException e) {
-            status(farmId, "failed", e.getMessage());
+        List<String> failures = new ArrayList<>();
+        double[] box = Geo.bbox(lat, lon, radiusKm);
+        for (String source : SOURCES) { // network first, so no database transaction waits on NASA
+            try {
+                detections.addAll(client.area(source, box, DAYS));
+            } catch (IllegalStateException e) {
+                failures.add(source + " " + e.getMessage());
+            }
+        }
+        String error = failures.isEmpty() ? null : String.join("; ", failures);
+        if (failures.size() == SOURCES.size()) {
+            status(farmId, "failed", error);
             return;
         }
-        tx.executeWithoutResult(s -> store(farm, lat, lon, detections));
+        tx.executeWithoutResult(s -> store(farm, lat, lon, detections, error));
     }
 
-    private void store(Farm farm, double lat, double lon, List<FirmsClient.Detection> detections) {
+    private void store(Farm farm, double lat, double lon, List<FirmsClient.Detection> detections,
+                       String error) {
         jdbc.query("select pg_advisory_xact_lock(hashtext(?))", rs -> { }, CODE + farm.getId());
         List<Found> fresh = new ArrayList<>();
         for (FirmsClient.Detection d : detections) {
@@ -91,7 +99,8 @@ public class HotspotSyncService {
             if (added == 1 && !"low".equals(d.confidence())) fresh.add(new Found(d, km, bearing));
         }
         if (!fresh.isEmpty()) alert(farm, fresh);
-        status(farm.getId(), "ok", null);
+        // a partial answer is still an answer: it moves last_fetched_at but says that a feed failed
+        status(farm.getId(), error == null ? "ok" : "failed", error, true);
     }
 
     /** One alert per farm per day; later detections that day only update it. */
@@ -113,10 +122,14 @@ public class HotspotSyncService {
     }
 
     private void status(UUID farmId, String status, String error) {
+        status(farmId, status, error, false);
+    }
+
+    private void status(UUID farmId, String status, String error, boolean fetched) {
         jdbc.update("insert into fire_sync_status (farm_id, last_fetched_at, last_status, last_error)"
-                        + " values (?, case when ? = 'ok' then now() end, ?, ?) on conflict (farm_id) do update set"
+                        + " values (?, case when ? then now() end, ?, ?) on conflict (farm_id) do update set"
                         + " last_fetched_at = coalesce(excluded.last_fetched_at, fire_sync_status.last_fetched_at),"
                         + " last_status = excluded.last_status, last_error = excluded.last_error, updated_at = now()",
-                farmId, status, status, error);
+                farmId, fetched, status, error);
     }
 }

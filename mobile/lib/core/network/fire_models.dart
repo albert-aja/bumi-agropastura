@@ -29,6 +29,7 @@ class FireSummary {
     required this.hotspotsConfigured,
     required this.hotspots,
     this.lastFetchedAt,
+    this.lastStatus,
   });
 
   final int dryDays;
@@ -39,6 +40,7 @@ class FireSummary {
   final bool hasCoordinates;
   final bool hotspotsConfigured;
   final DateTime? lastFetchedAt;
+  final String? lastStatus;
   final List<FireHotspot> hotspots;
 
   factory FireSummary.fromJson(Map<String, Object?> j) => FireSummary(
@@ -48,6 +50,7 @@ class FireSummary {
     hasCoordinates: j['hasCoordinates'] == true,
     hotspotsConfigured: j['hotspotsConfigured'] == true,
     lastFetchedAt: DateTime.tryParse(j['lastFetchedAt'] as String? ?? ''),
+    lastStatus: j['lastStatus'] as String?,
     hotspots: [
       for (final h in j['hotspots'] as List<Object?>? ?? const [])
         FireHotspot.fromJson(Map<String, Object?>.from(h! as Map)),

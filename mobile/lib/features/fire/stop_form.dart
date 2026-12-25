@@ -48,10 +48,9 @@ class _StopFormState extends ConsumerState<StopForm> {
       return;
     }
     setState(() => _saving = true);
+    final work = ref.read(fieldWorkProvider.notifier);
     final gps = await _gps;
-    await ref
-        .read(fieldWorkProvider.notifier)
-        .addPatrolStop(answers: _answers, note: _note.text, gps: gps, photos: _photos);
+    await work.addPatrolStop(answers: _answers, note: _note.text, gps: gps, photos: _photos);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -124,7 +123,7 @@ class _StopFormState extends ConsumerState<StopForm> {
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _saving || _answers.length < questions.length ? null : _save,
-            child: Text(l10n.fireSaveStop),
+            child: Text(_saving ? l10n.fireSaving : l10n.fireSaveStop),
           ),
         ],
       ),

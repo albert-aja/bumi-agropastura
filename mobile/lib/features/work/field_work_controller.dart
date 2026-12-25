@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -335,10 +336,12 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     if ((await db.readDocs(farm.id, 'fire_patrol')).isNotEmpty) return;
     final id = _uuid.v4();
     final at = _now();
+    await _enqueue('fire_patrol', id, '/fire/patrols', {'id': id, 'startedAt': at}, recordId: id);
     await db.cacheDocs(farm.id, 'fire_patrol', [
       {'id': id, 'startedAt': at, 'stops': <Object?>[]},
     ]);
-    await _enqueue('fire_patrol', id, '/fire/patrols', {'id': id, 'startedAt': at}, recordId: id);
+    await load();
+    unawaited(sync());
   }
 
   Future<void> addPatrolStop({
@@ -353,12 +356,6 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     if (patrol == null) return;
     final patrolId = patrol['id']! as String;
     final id = _uuid.v4();
-    for (final photo in photos.take(3)) {
-      await queuePhoto('fire_stop', id, photo);
-    }
-    await db.cacheDocs(farm.id, 'fire_patrol', [
-      {...patrol, 'stops': [...patrol['stops'] as List<Object?>, id]},
-    ]);
     await _enqueue('fire_stop', patrolId, '/fire/patrols/$patrolId/stops', {
       'id': id,
       'at': _now(),
@@ -367,6 +364,15 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       if (note.trim().isNotEmpty) 'note': note.trim(),
       'photoCount': photos.take(3).length,
     }, extra: {'holdOnRefusal': false}, recordId: id);
+    // after the stop record, so the uploader always knows the photo still waits for it
+    for (final photo in photos.take(3)) {
+      await queuePhoto('fire_stop', id, photo);
+    }
+    await db.cacheDocs(farm.id, 'fire_patrol', [
+      {...patrol, 'stops': [...patrol['stops'] as List<Object?>, id]},
+    ]);
+    await load();
+    unawaited(sync());
   }
 
   Future<void> finishPatrol() async {
@@ -375,8 +381,10 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final patrol = (await db.readDocs(farm.id, 'fire_patrol')).firstOrNull;
     if (patrol == null) return;
     final patrolId = patrol['id']! as String;
-    await db.cacheDocs(farm.id, 'fire_patrol', const []);
     await _enqueue('fire_finish', patrolId, '/fire/patrols/$patrolId/finish', {'at': _now()});
+    await db.cacheDocs(farm.id, 'fire_patrol', const []);
+    await load();
+    unawaited(sync());
   }
 
   /// Returns the report id, so photos can be attached to it.

@@ -1603,4 +1603,22 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get fireDirNW => 'barat laut';
+
+  @override
+  String get fireNotChecked => 'Titik panas belum diperiksa';
+
+  @override
+  String get fireFailed => 'Pembaruan titik panas terakhir gagal.';
+
+  @override
+  String get fireSaving => 'Menyimpan…';
+
+  @override
+  String get enumFireHotspot => 'Titik panas di dekat kebun';
+
+  @override
+  String get enumFireDrySpell => 'Kemarau panjang';
+
+  @override
+  String get enumFirePatrolSmoke => 'Asap atau api saat patroli';
 }

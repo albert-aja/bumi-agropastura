@@ -580,5 +580,11 @@
   "fireDirS": "selatan",
   "fireDirSW": "barat daya",
   "fireDirW": "barat",
-  "fireDirNW": "barat laut"
+  "fireDirNW": "barat laut",
+  "fireNotChecked": "Titik panas belum diperiksa",
+  "fireFailed": "Pembaruan titik panas terakhir gagal.",
+  "fireSaving": "Menyimpan…",
+  "enumFireHotspot": "Titik panas di dekat kebun",
+  "enumFireDrySpell": "Kemarau panjang",
+  "enumFirePatrolSmoke": "Asap atau api saat patroli"
 }

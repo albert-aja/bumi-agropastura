@@ -48,7 +48,7 @@ export default function FireWatchPage({ farmId, locale }: { farmId: string; loca
               value={summary.level === 'unknown' ? '–' : summary.atLeast ? tr('atLeast', { n: summary.dryDays }) : summary.dryDays}
               hint={tr('upTo', { date: summary.asOf })} />
             <KpiCard icon={Gauge} label={tr('level')} tone={TONE[summary.level]} value={tr(`level.${summary.level}`)} />
-            <KpiCard icon={Flame} label={tr('hotspots')} value={summary.hotspotsConfigured && summary.hasCoordinates ? summary.hotspots.length : '–'}
+            <KpiCard icon={Flame} label={tr('hotspots')} value={summary.hotspotsConfigured && summary.hasCoordinates && summary.lastFetchedAt ? summary.hotspots.length : '–'}
               hint={summary.lastFetchedAt ? tr('fetched', { time: when(summary.lastFetchedAt) }) : tr('never')} />
           </div>
           <p className="muted">{tr('disclaimer')}</p>

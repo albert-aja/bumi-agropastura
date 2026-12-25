@@ -1026,7 +1026,7 @@ Everything the web and phone screens for field work, livestock and equipment nee
 **Limits:** no web or phone screens yet; a real S3 or Supabase Storage service has not been tried; upload staging is per server instance; with `BUMI_FLYWAY_ENABLED=true`, `036` added after `037` was applied would be rejected as out of order.
 **Design and plan:** `docs/superpowers/specs/2026-12-24-unify-ops-design.md`, `docs/superpowers/plans/2026-12-25-unify-ops-backend.md`.
 
-### 2.52 Fire Watch (`043_fire_watch.sql`, `backend/.../fire/`, web, mobile)
+### 2.52 Fire Watch (`045_fire_watch.sql`, `backend/.../fire/`, web, mobile)
 Early warning for dry-season fire: nearby satellite hot spots, days without rain, and patrol rounds with proof.
 
 **Not yet verified:** on the user's instruction, tests stopped after the schema and dry-day rule (7 of 7 passed). Everything else only compiles / analyzes; it has not been run end to end, and `RainSyncTest` is written but never passed. The FIRMS column names were not checked against NASA's attribute table (the site refused automated reading); the parser reads by header name and records a failure if they differ.
@@ -1037,7 +1037,7 @@ Early warning for dry-season fire: nearby satellite hot spots, days without rain
 - **Web.** New "Fire watch" menu (one farm at a time): dry days, risk level, hot spot count and last update, map and table of hot spots, patrol list, and a patrol's stops with map, answers, notes and photos. The web does not create patrols.
 - **API** (`/api/v1/farms/{farmId}/fire`, field operator and above, needs the field operations module): `GET summary`, `GET patrols`, `GET patrols/{id}`, `POST patrols`, `POST patrols/{id}/stops`, `POST patrols/{id}/finish`. Photos use the existing upload with subject `fire_stop`. Users can only read the new tables (RLS); the backend writes.
 - **Settings:** `BUMI_FIRE_ENABLED` (default true), `BUMI_FIRMS_MAP_KEY`, `BUMI_FIRMS_URL`. Open-Meteo's free tier is for non-commercial use.
-- **Merge order:** built on `feat/weather-bundle` and `feat/unify-ops`; merge those to `main` first. Re-check migration number 043 before merging.
+- **Merge order:** built on `feat/weather-bundle` and `feat/unify-ops`; merge those to `main` first. `main` is already at migration 044, hence 045; re-check before merging.
 
 ---
 

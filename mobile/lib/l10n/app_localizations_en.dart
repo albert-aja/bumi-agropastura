@@ -1595,4 +1595,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fireDirNW => 'north-west';
+
+  @override
+  String get fireNotChecked => 'Hot spots not checked yet';
+
+  @override
+  String get fireFailed => 'The last hot spot update failed.';
+
+  @override
+  String get fireSaving => 'Saving…';
+
+  @override
+  String get enumFireHotspot => 'Hot spot nearby';
+
+  @override
+  String get enumFireDrySpell => 'Long dry spell';
+
+  @override
+  String get enumFirePatrolSmoke => 'Smoke or fire on patrol';
 }

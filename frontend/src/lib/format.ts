@@ -1,5 +1,8 @@
 /** Words for backend enums: FLOW_METER -> "Flow Meter". Raw codes stay in API calls and raw trace data. */
 const SPECIAL: Record<string, [en: string, id: string]> = {
+  FIRE_HOTSPOT: ['Hot Spot Nearby', 'Titik Panas di Dekat Kebun'],
+  FIRE_DRY_SPELL: ['Long Dry Spell', 'Kemarau Panjang'],
+  FIRE_PATROL_SMOKE: ['Smoke or Fire on Patrol', 'Asap atau Api saat Patroli'],
   DATA_INCOMPLETE: ['Incomplete Data', 'Data Tidak Lengkap'],
   TELEMETRY_STALE: ['Stale Telemetry', 'Telemetri Basi'],
   WATER_STRESS: ['Water Stress', 'Cekaman Air'],

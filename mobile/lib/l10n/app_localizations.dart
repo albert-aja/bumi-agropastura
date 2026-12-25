@@ -3073,6 +3073,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'north-west'**
   String get fireDirNW;
+
+  /// No description provided for @fireNotChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spots not checked yet'**
+  String get fireNotChecked;
+
+  /// No description provided for @fireFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The last hot spot update failed.'**
+  String get fireFailed;
+
+  /// No description provided for @fireSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get fireSaving;
+
+  /// No description provided for @enumFireHotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spot nearby'**
+  String get enumFireHotspot;
+
+  /// No description provided for @enumFireDrySpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Long dry spell'**
+  String get enumFireDrySpell;
+
+  /// No description provided for @enumFirePatrolSmoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoke or fire on patrol'**
+  String get enumFirePatrolSmoke;
 }
 
 class _AppLocalizationsDelegate
