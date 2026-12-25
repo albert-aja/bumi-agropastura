@@ -1,5 +1,6 @@
 package com.bumi.agropastura.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -46,14 +47,21 @@ public final class FieldOpsDtos {
     public record ChecklistRequest(@NotNull Boolean done, @NotNull OffsetDateTime at) {
     }
 
+    /** Either label may be blank or absent; clients then show the code. */
+    public record OptionLabelDto(@Size(max = 100) String labelEn, @Size(max = 100) String labelId) {
+    }
+
+    /** {@code options} stay plain codes so older apps keep working; labels are a separate map by code. */
     public record TemplateFieldDto(@NotBlank @Pattern(regexp = "[a-zA-Z][a-zA-Z0-9_]{0,39}") String key,
                                    @NotBlank @Pattern(regexp = "text|number|boolean|choice") String type,
                                    boolean required, @NotBlank String labelEn, @NotBlank String labelId,
-                                   List<String> options) {
+                                   List<String> options,
+                                   @JsonInclude(JsonInclude.Include.NON_NULL)
+                                   Map<String, @Valid @NotNull OptionLabelDto> optionLabels) {
     }
 
     public record TemplateDto(UUID id, String code, int version, String kind, String nameEn, String nameId,
-                              List<TemplateFieldDto> fields) {
+                              List<TemplateFieldDto> fields, boolean global) {
     }
 
     public record TemplateRequest(@NotBlank @Pattern(regexp = "[A-Z0-9_]{1,40}") String code,

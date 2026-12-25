@@ -97,8 +97,9 @@ public class FieldOpsController {
 
     // ---------------------------------------------------------------- field reports
     @GetMapping("/farms/{farmId}/report-templates")
-    public List<TemplateDto> templates(Authentication auth, @PathVariable UUID farmId) {
-        return reports.templates(caller(auth, farmId, Role.FIELD_OPERATOR).organizationId());
+    public List<TemplateDto> templates(Authentication auth, @PathVariable UUID farmId,
+                                       @RequestParam(defaultValue = "false") boolean all) {
+        return reports.templates(caller(auth, farmId, Role.FIELD_OPERATOR).organizationId(), all);
     }
 
     @PostMapping("/farms/{farmId}/report-templates")

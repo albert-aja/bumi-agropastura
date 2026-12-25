@@ -192,4 +192,48 @@ class FieldOpsApiTest {
         send(OPERATOR, done + "/complete", "{\"at\":\"2026-04-01T09:00:00Z\"}").andExpect(status().isOk());
         send(SUPERVISOR, done + "/cancel", "").andExpect(status().isConflict());
     }
+
+    static final String PROBLEM_V2 = "00000000-0000-0000-0010-000000000011";
+
+    ResultActions templates(String query) throws Exception {
+        return mvc.perform(get(ALPHA + "/report-templates" + query).with(jwt().jwt(j -> j.subject(OPERATOR))));
+    }
+
+    @Test
+    void templates_latestCarriesLabels_allKeepsHistory() throws Exception {
+        templates("").andExpect(jsonPath("$[0].code").value("PROBLEM"))
+                .andExpect(jsonPath("$[0].version").value(2))
+                .andExpect(jsonPath("$[0].global").value(true))
+                .andExpect(jsonPath("$[0].fields[0].options[0]").value("pest"))
+                .andExpect(jsonPath("$[0].fields[0].optionLabels.pest.labelId").value("Hama"));
+        templates("?all=true").andExpect(jsonPath("$[1].code").value("PROBLEM"))
+                .andExpect(jsonPath("$[1].version").value(1))
+                .andExpect(jsonPath("$[1].fields[0].optionLabels").doesNotExist());
+    }
+
+    @Test
+    void publish_optionLabels() throws Exception {
+        String form = "{\"code\":\"NEWFORM\",\"kind\":\"report\",\"nameEn\":\"N\",\"nameId\":\"N\","
+                + "\"fields\":[{\"key\":\"c\",\"type\":\"%s\",\"required\":true,\"labelEn\":\"C\",\"labelId\":\"C\"%s}]}";
+        String url = ALPHA + "/report-templates";
+        String options = ",\"options\":[\"a\"]";
+        send(MANAGER, url, form.formatted("choice", options)).andExpect(status().isCreated());
+        send(MANAGER, url, form.formatted("choice", options + ",\"optionLabels\":{\"a\":{\"labelEn\":\"A\",\"labelId\":\"\"}}"))
+                .andExpect(status().isCreated());
+        send(MANAGER, url, form.formatted("choice", options + ",\"optionLabels\":{\"b\":{\"labelEn\":\"B\"}}"))
+                .andExpect(status().isBadRequest());
+        send(MANAGER, url, form.formatted("text", ",\"optionLabels\":{\"a\":{\"labelEn\":\"A\"}}"))
+                .andExpect(status().isBadRequest());
+        send(MANAGER, url, form.formatted("choice", options + ",\"optionLabels\":{\"a\":null}"))
+                .andExpect(status().isBadRequest());
+        send(SUPERVISOR, url, form.formatted("choice", options)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void submit_acceptsRawCodeOnly() throws Exception {
+        String report = "{\"id\":\"%s\",\"templateId\":\"" + PROBLEM_V2 + "\",\"observedAt\":\"2026-04-01T08:00:00Z\","
+                + "\"answers\":{\"category\":\"%s\",\"description\":\"x\"}}";
+        send(OPERATOR, ALPHA + "/field-reports", report.formatted(UUID.randomUUID(), "pest")).andExpect(status().isCreated());
+        send(OPERATOR, ALPHA + "/field-reports", report.formatted(UUID.randomUUID(), "Hama")).andExpect(status().isBadRequest());
+    }
 }
