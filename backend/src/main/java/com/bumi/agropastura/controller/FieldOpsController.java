@@ -1,5 +1,10 @@
 package com.bumi.agropastura.controller;
 
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import java.util.concurrent.TimeUnit;
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.dto.FieldOpsDtos.*;
 import com.bumi.agropastura.security.FarmAccessGuard;
@@ -143,5 +148,18 @@ public class FieldOpsController {
     @PostMapping("/farms/{farmId}/attachments/{id}/complete")
     public AttachmentDto completeUpload(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         return attachments.complete(farmId, id, caller(auth, farmId, Role.FIELD_OPERATOR).user());
+    }
+
+    @GetMapping("/farms/{farmId}/attachments/{id}/content")
+    public ResponseEntity<InputStreamResource> content(Authentication auth, @PathVariable UUID farmId,
+                                                       @PathVariable UUID id) {
+        caller(auth, farmId, Role.FIELD_OPERATOR);
+        AttachmentService.Content file = attachments.content(farmId, id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .contentLength(file.byteSize())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePrivate())
+                .body(new InputStreamResource(file.body()));
     }
 }

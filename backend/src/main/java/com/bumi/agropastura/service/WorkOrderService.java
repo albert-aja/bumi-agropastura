@@ -35,6 +35,7 @@ public class WorkOrderService {
 
     private final JdbcTemplate jdbc;
     private final MemberService members;
+    private final AttachmentService attachments;
 
     public List<WorkOrderDto> list(UUID farmId, OffsetDateTime updatedSince) {
         String where = "w.farm_id = ?" + (updatedSince == null ? "" : " and w.updated_at > ?");
@@ -45,16 +46,21 @@ public class WorkOrderService {
         jdbc.query("select * from work_order_checklist_items where farm_id = ? order by position", rs -> {
             items.computeIfAbsent(rs.getObject("work_order_id", UUID.class), k -> new ArrayList<>()).add(item(rs));
         }, farmId);
+        Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "work_order");
         return jdbc.query(SELECT + " where " + where + " order by w.due_date nulls last, w.created_at, w.id",
-                (rs, i) -> order(rs, items.getOrDefault(rs.getObject("id", UUID.class), List.of())), args);
+                (rs, i) -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    return order(rs, items.getOrDefault(id, List.of()), photos.getOrDefault(id, List.of()));
+                }, args);
     }
 
     public WorkOrderDto get(UUID farmId, UUID id) {
         List<ChecklistItemDto> items = jdbc.query(
                 "select * from work_order_checklist_items where work_order_id = ? and farm_id = ? order by position",
                 (rs, i) -> item(rs), id, farmId);
+        List<AttachmentRefDto> photos = attachments.refs(farmId, "work_order").getOrDefault(id, List.of());
         return jdbc.query(SELECT + " where w.id = ? and w.farm_id = ?",
-                        (rs, i) -> order(rs, items), id, farmId)
+                        (rs, i) -> order(rs, items, photos), id, farmId)
                 .stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
     }
@@ -183,12 +189,13 @@ public class WorkOrderService {
                 rs.getBoolean("required"), rs.getBoolean("done"), time(rs, "done_at"));
     }
 
-    private static WorkOrderDto order(ResultSet rs, List<ChecklistItemDto> items) throws SQLException {
+    private static WorkOrderDto order(ResultSet rs, List<ChecklistItemDto> items, List<AttachmentRefDto> photos)
+            throws SQLException {
         return new WorkOrderDto(rs.getObject("id", UUID.class), rs.getObject("zone_id", UUID.class),
                 rs.getObject("equipment_id", UUID.class), rs.getObject("group_id", UUID.class),
                 rs.getString("target_name"), rs.getString("title"), rs.getString("description"), rs.getString("status"),
                 rs.getString("priority"), rs.getObject("assigned_to", UUID.class),
                 rs.getObject("due_date", LocalDate.class), time(rs, "created_at"), time(rs, "started_at"), time(rs, "completed_at"),
-                rs.getString("completion_note"), time(rs, "updated_at"), items);
+                rs.getString("completion_note"), time(rs, "updated_at"), items, photos);
     }
 }

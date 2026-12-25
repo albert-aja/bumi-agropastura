@@ -26,6 +26,7 @@ public class FieldReportService {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final AttachmentService attachments;
 
     /**
      * Latest version per code, where an organization's own template hides the global one with the same code;
@@ -95,6 +96,7 @@ public class FieldReportService {
     }
 
     public List<FieldReportDto> recent(UUID farmId) {
+        Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "field_report");
         return jdbc.query("select * from field_reports where farm_id = ? order by created_at desc limit 100",
                 (rs, i) -> new FieldReportDto(rs.getObject("id", UUID.class),
                         rs.getObject("template_id", UUID.class), rs.getObject("zone_id", UUID.class),
@@ -102,7 +104,9 @@ public class FieldReportService {
                         (Double) rs.getObject("latitude"), (Double) rs.getObject("longitude"),
                         (Double) rs.getObject("accuracy_m"),
                         rs.getTimestamp("observed_at").toInstant().atOffset(ZoneOffset.UTC),
-                        rs.getObject("reported_by", UUID.class)),
+                        rs.getObject("reported_by", UUID.class),
+                        rs.getTimestamp("created_at").toInstant().atOffset(ZoneOffset.UTC),
+                        photos.getOrDefault(rs.getObject("id", UUID.class), List.of())),
                 farmId);
     }
 

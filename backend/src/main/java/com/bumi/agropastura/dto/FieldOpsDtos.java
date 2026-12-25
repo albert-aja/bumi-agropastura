@@ -24,7 +24,11 @@ public final class FieldOpsDtos {
                                String title, String description, String status, String priority, UUID assignedTo,
                                LocalDate dueDate, OffsetDateTime createdAt, OffsetDateTime startedAt,
                                OffsetDateTime completedAt, String completionNote, OffsetDateTime updatedAt,
-                               List<ChecklistItemDto> checklist) {
+                               List<ChecklistItemDto> checklist, List<AttachmentRefDto> attachments) {
+    }
+
+    /** A finished photo; its bytes come from {@code /attachments/{id}/content}. */
+    public record AttachmentRefDto(UUID id, String fileName, String contentType, long byteSize) {
     }
 
     public record ChecklistItemRequest(@NotBlank @Size(max = 200) String label, Boolean required) {
@@ -80,7 +84,8 @@ public final class FieldOpsDtos {
 
     public record FieldReportDto(UUID id, UUID templateId, UUID zoneId, UUID workOrderId,
                                  Map<String, Object> answers, Double latitude, Double longitude, Double accuracyM,
-                                 OffsetDateTime observedAt, UUID reportedBy) {
+                                 OffsetDateTime observedAt, UUID reportedBy, OffsetDateTime createdAt,
+                                 List<AttachmentRefDto> attachments) {
     }
 
     public record AttachmentInitRequest(@NotNull UUID clientId,

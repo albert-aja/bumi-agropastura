@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Arrays;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -235,5 +237,75 @@ class FieldOpsApiTest {
                 + "\"answers\":{\"category\":\"%s\",\"description\":\"x\"}}";
         send(OPERATOR, ALPHA + "/field-reports", report.formatted(UUID.randomUUID(), "pest")).andExpect(status().isCreated());
         send(OPERATOR, ALPHA + "/field-reports", report.formatted(UUID.randomUUID(), "Hama")).andExpect(status().isBadRequest());
+    }
+
+    static final String ORDER_ID = "00000000-0000-0000-0010-000000000101";
+    static final byte[] PHOTO = {(byte) 0xFF, (byte) 0xD8, 1, 2, 3};
+
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    String initPhoto(String subjectType, String subjectId) throws Exception {
+        String init = """
+                {"clientId":"%s","subjectType":"%s","subjectId":"%s",
+                 "fileName":"a.jpg","contentType":"image/jpeg","byteSize":%d,"sha256":"%s"}
+                """.formatted(UUID.randomUUID(), subjectType, subjectId, PHOTO.length, IdempotencyService.sha256Hex(PHOTO));
+        return send(OPERATOR, ALPHA + "/attachments/init", init).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+    }
+
+    String uploadPhoto(String subjectType, String subjectId) throws Exception {
+        String id = initPhoto(subjectType, subjectId);
+        chunk(ALPHA + "/attachments/" + id, 0, PHOTO).andExpect(status().isOk());
+        send(OPERATOR, ALPHA + "/attachments/" + id + "/complete", "").andExpect(status().isOk());
+        return id;
+    }
+
+    ResultActions content(String user, String farm, String id) throws Exception {
+        return mvc.perform(get(farm + "/attachments/" + id + "/content").with(jwt().jwt(j -> j.subject(user))));
+    }
+
+    @Test
+    void content_streamsBytesWithHeaders() throws Exception {
+        String id = uploadPhoto("work_order", ORDER_ID);
+        content(SUPERVISOR, ALPHA, id).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(PHOTO))
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Content-Length", String.valueOf(PHOTO.length)))
+                .andExpect(header().string("Content-Disposition", "inline"))
+                .andExpect(header().string("Cache-Control", "max-age=300, private"));
+    }
+
+    @Test
+    void content_isFarmScoped_andNeedsCompletion() throws Exception {
+        String id = uploadPhoto("work_order", ORDER_ID);
+        content(MANAGER, BRAVO, id).andExpect(status().isForbidden());
+        content(UUID.randomUUID().toString(), ALPHA, id).andExpect(status().isForbidden());
+        content(OPERATOR, ALPHA, UUID.randomUUID().toString()).andExpect(status().isForbidden());
+        content(OPERATOR, ALPHA, initPhoto("work_order", ORDER_ID)).andExpect(status().isConflict());
+        java.nio.file.Files.delete(java.nio.file.Path.of("target/test-attachments", id));
+        content(OPERATOR, ALPHA, id).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void lists_exposeCompletePhotosOnly() throws Exception {
+        jdbc.update("update work_orders set updated_at = '2000-01-01T00:00:00Z' where id = ?::uuid", ORDER_ID);
+        String done = uploadPhoto("work_order", ORDER_ID);
+        initPhoto("work_order", ORDER_ID);
+        String order = "$[?(@.id=='" + ORDER_ID + "')]";
+        orders(OPERATOR)
+                .andExpect(jsonPath(order + ".attachments[0].id").value(done))
+                .andExpect(jsonPath(order + ".attachments[0].contentType").value("image/jpeg"))
+                .andExpect(jsonPath(order + ".attachments.length()").value(1));
+        assertTrue(jdbc.queryForObject("select updated_at > '2001-01-01' from work_orders where id = ?::uuid",
+                Boolean.class, ORDER_ID));
+
+        String report = UUID.randomUUID().toString();
+        send(OPERATOR, ALPHA + "/field-reports", ("{\"id\":\"%s\",\"templateId\":\"" + PROBLEM_V2 + "\","
+                + "\"observedAt\":\"2026-04-01T08:00:00Z\",\"answers\":{\"category\":\"pest\",\"description\":\"x\"}}")
+                .formatted(report)).andExpect(status().isCreated());
+        String photo = uploadPhoto("field_report", report);
+        mvc.perform(get(ALPHA + "/field-reports").with(jwt().jwt(j -> j.subject(OPERATOR))))
+                .andExpect(jsonPath("$[?(@.id=='" + report + "')].attachments[0].id").value(photo))
+                .andExpect(jsonPath("$[?(@.id=='" + report + "')].createdAt").isNotEmpty());
     }
 }

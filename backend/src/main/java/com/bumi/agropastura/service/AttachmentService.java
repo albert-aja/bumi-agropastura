@@ -1,5 +1,12 @@
 package com.bumi.agropastura.service;
 
+import com.bumi.agropastura.dto.FieldOpsDtos.AttachmentRefDto;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import com.bumi.agropastura.storage.AttachmentStorage;
 import com.bumi.agropastura.storage.AttachmentStores;
 import lombok.extern.slf4j.Slf4j;
@@ -125,7 +132,49 @@ public class AttachmentService {
         jdbc.update("update attachments set status = 'complete', completed_at = now(), storage_provider = ?,"
                 + " storage_key = ? where id = ?", store.provider(), key, id);
         if (remote) removeStaged(id);
+        // incremental sync lists orders by updated_at, so a new photo has to move it
+        jdbc.update("update work_orders set updated_at = now() where id = (select subject_id from attachments"
+                + " where id = ? and subject_type = 'work_order')", id);
         return find("id = ?", id).dto();
+    }
+
+    /** Finished photos of one farm's work orders or field reports, oldest first, by subject. */
+    public Map<UUID, List<AttachmentRefDto>> refs(UUID farmId, String subjectType) {
+        Map<UUID, List<AttachmentRefDto>> bySubject = new HashMap<>();
+        jdbc.query("select id, subject_id, file_name, content_type, byte_size from attachments"
+                + " where farm_id = ? and subject_type = ? and status = 'complete' order by completed_at, id", rs -> {
+            bySubject.computeIfAbsent(rs.getObject("subject_id", UUID.class), k -> new ArrayList<>())
+                    .add(new AttachmentRefDto(rs.getObject("id", UUID.class), rs.getString("file_name"),
+                            rs.getString("content_type"), rs.getLong("byte_size")));
+        }, farmId, subjectType);
+        return bySubject;
+    }
+
+    public record Content(String contentType, long byteSize, InputStream body) {
+    }
+
+    private record Stored(String status, String contentType, long byteSize, String provider, String key) {
+    }
+
+    public Content content(UUID farmId, UUID id) {
+        Stored file = jdbc.query("select status, content_type, byte_size, storage_provider, storage_key"
+                        + " from attachments where farm_id = ? and id = ?",
+                        (rs, i) -> new Stored(rs.getString("status"), rs.getString("content_type"),
+                                rs.getLong("byte_size"), rs.getString("storage_provider"), rs.getString("storage_key")),
+                        farmId, id)
+                .stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+        if (!file.status.equals("complete")) throw new ConflictException("upload is not complete");
+        AttachmentStorage store = stores.of(file.provider);
+        Optional<InputStream> body;
+        try {
+            body = store.open(file.key == null ? id.toString() : file.key);
+        } catch (RuntimeException e) {
+            log.warn("attachment {} not read: {}", id, e.toString());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "photo storage is not reachable; try again");
+        }
+        return new Content(file.contentType, file.byteSize,
+                body.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "photo file is missing")));
     }
 
     private void removeStaged(UUID id) {
