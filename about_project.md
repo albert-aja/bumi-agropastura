@@ -1255,6 +1255,8 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 | `feat/phase3-bridge` | hydraulic alerts on map, event publisher, fewer telemetry writes, per-organization calculation settings, trace drawer | `039` |
 | `feat/phase4a-compliance` | same commit as phase 3; compliance work there is not committed yet | (`040`, uncommitted) |
 
+**Number gaps:** `013` to `018` and `024` to `029` are filled with `*_reserved.sql` files that change nothing. Never put real changes in a reserved file. A database that already ran a later number sees these files as late migrations: Flyway then needs out-of-order migrations allowed, and the Supabase CLI needs `db push --include-all`.
+
 Merge them in migration number order. With Flyway on, adding a lower number after a higher one fails. All of them edit shared files and this document, so expect conflicts.
 
 ## 4. Todo List & Recommendations
@@ -1377,11 +1379,13 @@ F2 engines (§2.40, §2.41), F2 irrigation planning and reading inputs (§2.62),
 - [ ] **Device attachment history UI:** Show each device's attachment timeline (past, current, planned, emptied on retire) in the Devices screen, including who moved it and when; keep the planned start of a cancelled move in an audit row.
 
 ### Fertilizer follow-ups
+*Plan (not started): `docs/superpowers/plans/2026-12-26-fertilizer-follow-ups.md`.*
 - [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.
 - [ ] **Agronomist review:** confirm QA thresholds and make them configurable per organization.
 - [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.
 
 ### Business horizons (H2 to H6)
+*Plan (approved, not started): `docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md`. It splits these items into 20 slices in build order; production lots come first.*
 *Bumi is an agriculture-first operations platform, not a general ledger. Parts of D2, D4, D5 and D8 already exist (§2.26, §2.27, §2.30); the items below describe what each is meant to become.*
 - [ ] **H2 — D2 Universal Crop, Plantation, Garden & Hydroponics:** Annual row crops, perennial plantation age/maturity cohorts, vegetable/fruit/herb gardens, nursery/seedbeds, protected greenhouse/polyhouse & hydroponic/aeroponic/substrate cycles, phenology/growth logs, and replanting plans.
 - [ ] **H2 — D5 Field & Farm Operations Intelligence:** Work orders, schedules, crews/contractors, attendance & piece-rate earnings export (no statutory payroll filing), machinery/fleet usage, fuel, maintenance & downtime.
@@ -1396,9 +1400,9 @@ F2 engines (§2.40, §2.41), F2 irrigation planning and reading inputs (§2.62),
 
 ### New ideas (not yet scheduled)
 Suggestions to widen the scope. Check any outside data source or regulation before building.
+- [ ] **Fresh fruit bunch delivery:** weighbridge tickets with photo, mill grading deductions, price per trip. Plan: `docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md` (builds on `feat/harvest-reconciliation`; waits for `merge/open-branches`).
 - [ ] **Palm stand density & yield per palm:** add `palm_count` on `blocks` so panen summaries can compute kg/palm and bunches/palm alongside t/ha.
-- [ ] **Automated rotation-overdue alert:** emit a farm/block advisory alert when `daysSinceLastHarvest > targetRotationDays` (reuses §2.62 rotation calculation).
-- [ ] **Fresh fruit bunch delivery:** weighbridge tickets with photo, mill grading deductions, price per trip.
+- [ ] **Automated rotation-overdue alert:** emit a farm/block advisory alert when `daysSinceLastHarvest > targetRotationDays` (reuses §2.63 rotation calculation).
 - [ ] **Harvest reconciliation:** field count against truck load against weighbridge, to spot losses and theft.
 - [ ] **Spraying and fertilizing compliance:** chemical, dose, protective equipment, re-entry and pre-harvest waiting days, exportable for ISPO/RSPO audits.
 - [ ] **Fire watch: verify before use:** run the backend, web and phone tests, try one real FIRMS key, walk one offline patrol on a real phone.
@@ -1409,6 +1413,6 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **Peat water table:** readings per block with threshold alerts.
 - [ ] **WhatsApp messages:** daily summary and critical alerts in Bahasa Indonesia.
 - [ ] **Vaccination and movement:** PMK and LSD schedules, due lists, movement permit documents.
-- [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches.
+- [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches. Plan ready for review: `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.

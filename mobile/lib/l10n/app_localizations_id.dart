@@ -2,7 +2,6 @@
 
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2098,5 +2097,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsFieldHarvesterName => 'Nama pemanen';
 
   @override
-  String get opsPalmHarvestHint => 'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
+  String get opsPalmHarvestHint =>
+      'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
 }

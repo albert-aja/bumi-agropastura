@@ -62,7 +62,9 @@ const _order = WorkOrder(
   id: 'wo1',
   title: 'Flush lines',
   status: 'in_progress',
-  checklist: [ChecklistItem(id: 'i1', label: 'Close valve', required: true, done: false)],
+  checklist: [
+    ChecklistItem(id: 'i1', label: 'Close valve', required: true, done: false),
+  ],
 );
 
 const _template = ReportTemplate(
@@ -71,8 +73,20 @@ const _template = ReportTemplate(
   nameEn: 'Pump inspection',
   nameId: 'Inspeksi pompa',
   fields: [
-    TemplateField(key: 'running', type: 'boolean', required: true, labelEn: 'Pump runs', labelId: 'x'),
-    TemplateField(key: 'bar', type: 'number', required: false, labelEn: 'Pressure', labelId: 'x'),
+    TemplateField(
+      key: 'running',
+      type: 'boolean',
+      required: true,
+      labelEn: 'Pump runs',
+      labelId: 'x',
+    ),
+    TemplateField(
+      key: 'bar',
+      type: 'number',
+      required: false,
+      labelEn: 'Pressure',
+      labelId: 'x',
+    ),
   ],
 );
 
@@ -99,8 +113,16 @@ void _tallScreen(WidgetTester tester) {
 
 void main() {
   testWidgets('work tile shows status and priority as words', (tester) async {
-    const late = WorkOrder(id: 'x', title: 'Late job', status: 'assigned', priority: 'high', checklist: []);
-    await tester.pumpWidget(_wrap(const Scaffold(body: WorkOrderTile(late)), const FieldWorkState()));
+    const late = WorkOrder(
+      id: 'x',
+      title: 'Late job',
+      status: 'assigned',
+      priority: 'high',
+      checklist: [],
+    );
+    await tester.pumpWidget(
+      _wrap(const Scaffold(body: WorkOrderTile(late)), const FieldWorkState()),
+    );
     expect(find.widgetWithText(StatusChip, 'Not started'), findsOneWidget);
     expect(find.widgetWithText(StatusChip, 'High priority'), findsOneWidget);
   });
@@ -157,26 +179,43 @@ void main() {
   testWidgets('complete and save sit in the bottom bar', (tester) async {
     _tallScreen(tester);
     await tester.pumpWidget(
-      _wrap(const WorkOrderScreen(orderId: 'wo1'), const FieldWorkState(orders: [_order])),
+      _wrap(
+        const WorkOrderScreen(orderId: 'wo1'),
+        const FieldWorkState(orders: [_order]),
+      ),
     );
-    expect(find.descendant(of: find.byType(BottomActionBar), matching: find.text('Complete work')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomActionBar),
+        matching: find.text('Complete work'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('cannot complete while a required item is open', (tester) async {
     _tallScreen(tester);
     await tester.pumpWidget(
-      _wrap(const WorkOrderScreen(orderId: 'wo1'), const FieldWorkState(orders: [_order])),
+      _wrap(
+        const WorkOrderScreen(orderId: 'wo1'),
+        const FieldWorkState(orders: [_order]),
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Finish all required items first.'), findsOneWidget);
     final button = tester.widget<FilledButton>(
-      find.ancestor(of: find.text('Complete work'), matching: find.bySubtype<FilledButton>()),
+      find.ancestor(
+        of: find.text('Complete work'),
+        matching: find.bySubtype<FilledButton>(),
+      ),
     );
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('required answer blocks save; blank number is left out, not 0', (tester) async {
+  testWidgets('required answer blocks save; blank number is left out, not 0', (
+    tester,
+  ) async {
     _tallScreen(tester);
     await tester.pumpWidget(
       _wrap(

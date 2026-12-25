@@ -13,11 +13,19 @@ class ChecklistItem {
   final bool required;
   final bool done;
 
-  ChecklistItem copyWith({bool? done}) =>
-      ChecklistItem(id: id, label: label, required: required, done: done ?? this.done);
+  ChecklistItem copyWith({bool? done}) => ChecklistItem(
+    id: id,
+    label: label,
+    required: required,
+    done: done ?? this.done,
+  );
 
-  Map<String, Object?> toJson() =>
-      {'id': id, 'label': label, 'required': required, 'done': done};
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'label': label,
+    'required': required,
+    'done': done,
+  };
 
   factory ChecklistItem.fromJson(Map<String, dynamic> j) => ChecklistItem(
     id: j['id'] as String,
@@ -59,7 +67,9 @@ class WorkOrder {
   bool isMine(String? userId) => assignedTo == null || assignedTo == userId;
 
   bool isOverdue(DateTime now) =>
-      isOpen && dueDate != null && dueDate!.isBefore(DateTime(now.year, now.month, now.day));
+      isOpen &&
+      dueDate != null &&
+      dueDate!.isBefore(DateTime(now.year, now.month, now.day));
 
   bool get requiredDone => checklist.every((c) => !c.required || c.done);
 
@@ -120,15 +130,25 @@ List<WorkOrder> applyPending(List<WorkOrder> orders, List<SyncRecord> records) {
   for (final r in records) {
     final order = byId[r.payload['group']];
     if (order == null || r.syncStatus == 'conflict') continue;
-    final body = Map<String, dynamic>.from(r.payload['body'] as Map? ?? const {});
+    final body = Map<String, dynamic>.from(
+      r.payload['body'] as Map? ?? const {},
+    );
     final at = DateTime.tryParse(body['at'] as String? ?? '');
     byId[order.id] = switch (r.recordType) {
-      'work_order_start' => order.copyWith(status: 'in_progress', startedAt: at),
-      'work_order_complete' => order.copyWith(status: 'completed', completedAt: at),
+      'work_order_start' => order.copyWith(
+        status: 'in_progress',
+        startedAt: at,
+      ),
+      'work_order_complete' => order.copyWith(
+        status: 'completed',
+        completedAt: at,
+      ),
       'work_order_checklist' => order.copyWith(
         checklist: [
           for (final c in order.checklist)
-            c.id == r.payload['itemId'] ? c.copyWith(done: body['done'] == true) : c,
+            c.id == r.payload['itemId']
+                ? c.copyWith(done: body['done'] == true)
+                : c,
         ],
       ),
       _ => order,
@@ -139,7 +159,8 @@ List<WorkOrder> applyPending(List<WorkOrder> orders, List<SyncRecord> records) {
 
 /// Open orders for this user: overdue first, then high priority, then due date.
 List<WorkOrder> myWork(List<WorkOrder> orders, String? userId, DateTime now) {
-  int rank(WorkOrder o) => o.isOverdue(now) ? 0 : (o.priority == 'high' ? 1 : 2);
+  int rank(WorkOrder o) =>
+      o.isOverdue(now) ? 0 : (o.priority == 'high' ? 1 : 2);
   final mine = orders.where((o) => o.isOpen && o.isMine(userId)).toList();
   mine.sort((a, b) {
     final byRank = rank(a).compareTo(rank(b));
@@ -203,7 +224,9 @@ class TemplateField {
     required: j['required'] == true,
     labelEn: j['labelEn'] as String,
     labelId: j['labelId'] as String,
-    options: [for (final o in j['options'] as List<dynamic>? ?? const []) o as String],
+    options: [
+      for (final o in j['options'] as List<dynamic>? ?? const []) o as String,
+    ],
   );
 }
 

@@ -2,7 +2,6 @@
 
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2084,5 +2083,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldHarvesterName => 'Harvester name';
 
   @override
-  String get opsPalmHarvestHint => 'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
+  String get opsPalmHarvestHint =>
+      'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
 }
