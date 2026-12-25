@@ -59,10 +59,8 @@ public class InputService {
         optional("rh_mean", r.rhMeanPct(), r.rhMeanSource(), r.rhMeanQuality());
         optional("et0_forecast", r.et0ForecastMm(), r.et0ForecastSource(), r.et0ForecastQuality());
 
-        LambdaQueryWrapper<FieldReading> cur = new LambdaQueryWrapper<FieldReading>()
-                .eq(FieldReading::getZoneId, zone.getId()).eq(FieldReading::getReadingDate, r.readingDate())
-                .eq(FieldReading::getIsCurrent, true);
-        FieldReading old = readings.selectOne(cur);
+        readings.lock(lockKey(zone.getId(), r.readingDate()));
+        FieldReading old = current(zone.getId(), r.readingDate());
         int revision = 1;
         if (old != null) {
             revision = old.getRevision() + 1;
@@ -75,15 +73,19 @@ public class InputService {
         n.setReadingDate(r.readingDate());
         n.setRevision(revision);
         n.setIsCurrent(true);
-        n.setRainfallMm(r.rainfallMm());
-        n.setRainfallSource(r.rainfallSource());
-        n.setRainfallQuality(r.rainfallQuality());
-        n.setTempMaxC(r.tempMaxC());
-        n.setTempMaxSource(r.tempMaxSource());
-        n.setTempMaxQuality(r.tempMaxQuality());
-        n.setEt0Mm(r.et0Mm());
-        n.setEt0Source(r.et0Source());
-        n.setEt0Quality(r.et0Quality());
+        // a field left empty does not erase an imported weather value: it can only be replaced
+        boolean imported = old != null && imported(r.rainfallQuality(), old.getRainfallSource(), old.getRainfallQuality());
+        n.setRainfallMm(imported ? old.getRainfallMm() : r.rainfallMm());
+        n.setRainfallSource(imported ? old.getRainfallSource() : r.rainfallSource());
+        n.setRainfallQuality(imported ? old.getRainfallQuality() : r.rainfallQuality());
+        imported = old != null && imported(r.tempMaxQuality(), old.getTempMaxSource(), old.getTempMaxQuality());
+        n.setTempMaxC(imported ? old.getTempMaxC() : r.tempMaxC());
+        n.setTempMaxSource(imported ? old.getTempMaxSource() : r.tempMaxSource());
+        n.setTempMaxQuality(imported ? old.getTempMaxQuality() : r.tempMaxQuality());
+        imported = old != null && imported(r.et0Quality(), old.getEt0Source(), old.getEt0Quality());
+        n.setEt0Mm(imported ? old.getEt0Mm() : r.et0Mm());
+        n.setEt0Source(imported ? old.getEt0Source() : r.et0Source());
+        n.setEt0Quality(imported ? old.getEt0Quality() : r.et0Quality());
         n.setSoilMoistureMm(r.soilMoistureMm());
         n.setSoilMoistureSource(r.soilMoistureSource());
         n.setSoilMoistureQuality(r.soilMoistureQuality());
@@ -109,6 +111,21 @@ public class InputService {
         readings.insert(n);
         lateData(zone, r.readingDate());
         return n.getId();
+    }
+
+    private static boolean imported(String incoming, String oldSource, String oldQuality) {
+        return "missing".equals(incoming) && "weather_api".equals(oldSource) && "imported".equals(oldQuality);
+    }
+
+    /** The zone's current revision of that day, or null. */
+    public FieldReading current(UUID zoneId, LocalDate date) {
+        return readings.selectOne(new LambdaQueryWrapper<FieldReading>()
+                .eq(FieldReading::getZoneId, zoneId).eq(FieldReading::getReadingDate, date)
+                .eq(FieldReading::getIsCurrent, true));
+    }
+
+    public static String lockKey(UUID zoneId, LocalDate date) {
+        return "reading:" + zoneId + ":" + date;
     }
 
     @Transactional

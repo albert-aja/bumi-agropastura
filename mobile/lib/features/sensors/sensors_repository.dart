@@ -18,6 +18,9 @@ class SensorSnapshot {
 abstract class SensorsSource {
   Future<SensorSnapshot> load(String farmId);
 
+  /// What this phone last saved, without asking the server. Null when there is nothing to show.
+  Future<SensorSnapshot?> saved(String farmId);
+
   Future<Map<String, Object?>> history(
     String farmId,
     String targetType,
@@ -90,14 +93,21 @@ class SensorsRepository implements SensorsSource {
       // and a 403 takes the saved copy with it, or it would come back the next time the phone is offline
       if (status == 403) await (await database()).cacheDocs(farmId, _kind, []);
       if (status == 401 || status == 403) rethrow;
-      final docs = await (await database()).readDocs(farmId, _kind);
-      if (docs.isEmpty) return const SensorSnapshot([], null, true);
-      return SensorSnapshot(
-        docs.where((d) => d['id'] != _stamp).toList(),
-        DateTime.parse(docs.firstWhere((d) => d['id'] == _stamp)['at']! as String),
-        true,
-      );
+      return await _read(farmId, offline: true) ?? const SensorSnapshot([], null, true);
     }
+  }
+
+  @override
+  Future<SensorSnapshot?> saved(String farmId) => _read(farmId, offline: false);
+
+  Future<SensorSnapshot?> _read(String farmId, {required bool offline}) async {
+    final docs = await (await database()).readDocs(farmId, _kind);
+    if (docs.isEmpty) return null;
+    return SensorSnapshot(
+      docs.where((d) => d['id'] != _stamp).toList(),
+      DateTime.parse(docs.firstWhere((d) => d['id'] == _stamp)['at']! as String),
+      offline,
+    );
   }
 
   @override

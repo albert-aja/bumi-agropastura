@@ -86,6 +86,7 @@ class AlertItem {
     required this.severity,
     required this.status,
     required this.message,
+    this.details = const {},
     this.firstSeenDate,
     this.lastSeenDate,
     this.occurrenceCount = 1,
@@ -99,6 +100,9 @@ class AlertItem {
   final String severity;
   final String status;
   final String message;
+
+  /// The values behind the message, used to word it in the reader's language.
+  final Map<String, dynamic> details;
   final String? firstSeenDate;
   final String? lastSeenDate;
   final int occurrenceCount;
@@ -111,6 +115,7 @@ class AlertItem {
     severity: json['severity'] as String,
     status: json['status'] as String,
     message: json['message'] as String,
+    details: (json['details'] as Map?)?.cast<String, dynamic>() ?? const {},
     firstSeenDate: json['firstSeenDate'] as String?,
     lastSeenDate: json['lastSeenDate'] as String?,
     occurrenceCount: (json['occurrenceCount'] as num?)?.toInt() ?? 1,
@@ -124,6 +129,7 @@ class AlertItem {
     'severity': severity,
     'status': status,
     'message': message,
+    'details': details,
     'firstSeenDate': firstSeenDate,
     'lastSeenDate': lastSeenDate,
     'occurrenceCount': occurrenceCount,

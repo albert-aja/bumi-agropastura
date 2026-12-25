@@ -26,15 +26,19 @@ public class FieldReportService {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final AttachmentService attachments;
 
-    /** Latest version per code; an organization's own template hides the global one with the same code. */
-    public List<TemplateDto> templates(UUID organizationId) {
-        return jdbc.query("select distinct on (code) * from field_report_templates"
+    /**
+     * Latest version per code, where an organization's own template hides the global one with the same code;
+     * {@code all} returns every version the organization can see.
+     */
+    public List<TemplateDto> templates(UUID organizationId, boolean all) {
+        return jdbc.query("select " + (all ? "" : "distinct on (code) ") + "* from field_report_templates"
                         + " where organization_id is null or organization_id = ?"
                         + " order by code, organization_id nulls last, version desc",
                 (rs, i) -> new TemplateDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getInt("version"),
                         rs.getString("kind"), rs.getString("name_en"), rs.getString("name_id"),
-                        read(rs.getString("fields"), FIELDS)),
+                        read(rs.getString("fields"), FIELDS), rs.getObject("organization_id") == null),
                 organizationId);
     }
 
@@ -45,6 +49,10 @@ public class FieldReportService {
             if (!keys.add(f.key())) throw new IllegalArgumentException("duplicate field key: " + f.key());
             if (f.type().equals("choice") && (f.options() == null || f.options().isEmpty())) {
                 throw new IllegalArgumentException("choice field needs options: " + f.key());
+            }
+            if (f.optionLabels() != null
+                    && (!f.type().equals("choice") || !f.options().containsAll(f.optionLabels().keySet()))) {
+                throw new IllegalArgumentException("option labels must name options of a choice field: " + f.key());
             }
         }
         Integer version = jdbc.queryForObject("select coalesce(max(version), 0) + 1 from field_report_templates"
@@ -88,6 +96,7 @@ public class FieldReportService {
     }
 
     public List<FieldReportDto> recent(UUID farmId) {
+        Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "field_report");
         return jdbc.query("select * from field_reports where farm_id = ? order by created_at desc limit 100",
                 (rs, i) -> new FieldReportDto(rs.getObject("id", UUID.class),
                         rs.getObject("template_id", UUID.class), rs.getObject("zone_id", UUID.class),
@@ -95,7 +104,9 @@ public class FieldReportService {
                         (Double) rs.getObject("latitude"), (Double) rs.getObject("longitude"),
                         (Double) rs.getObject("accuracy_m"),
                         rs.getTimestamp("observed_at").toInstant().atOffset(ZoneOffset.UTC),
-                        rs.getObject("reported_by", UUID.class)),
+                        rs.getObject("reported_by", UUID.class),
+                        rs.getTimestamp("created_at").toInstant().atOffset(ZoneOffset.UTC),
+                        photos.getOrDefault(rs.getObject("id", UUID.class), List.of())),
                 farmId);
     }
 

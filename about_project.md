@@ -94,7 +94,7 @@
 - **Tables:**
   - `field_readings`: revisioned daily readings (`rainfall_mm`, `temp_max_c`, `et0_mm`, optional `soil_moisture_mm`), each carrying `source` (`manual | weather_api | simulated | iot_sensor`) and `quality` (`measured | imported | estimated | carried_forward | missing`). Partial unique index `ux_field_readings_current` guarantees one current revision per `(zone_id, reading_date)`. SQL check constraints enforce `(quality = 'missing') = (value IS NULL)`.
   - `storage_baselines`: opening soil-water baseline as of a specific date (`source`, `quality`).
-  - `irrigation_plans`: advisory planned depth per zone/date (`status`: `planned | cancelled | superseded`; `042` adds `cancelled_by`, `cancelled_at`, `cancel_reason`).
+  - `irrigation_plans`: advisory planned depth per zone/date (`status`: `planned | cancelled | superseded`; `044` adds `cancelled_by`, `cancelled_at`, `cancel_reason`).
   - `irrigation_events`: logged actual irrigation with `duration_min`, optional `volume_l` (metered `volume_l` takes precedence over $\text{flow rate (L/min)} \times \text{duration (min)} \times \text{allocation fraction}$), `is_voided`, `source`, `quality`.
 - **Endpoints (`ApiController.java`):**
   - `POST /api/v1/farms/{farmId}/readings` (`field_operator+`)
@@ -424,7 +424,7 @@
     - Frontend `npm test`: **35/35 pass**; `tsc -b && vite build`: **exit 0**.
 
 ### 2.18 H1 Foundation Hooks & Mobile Phase 1 Scaffold (`009_h1_foundation_hooks.sql`, `mobile/`)
-> **Update:** the four-tab phone navigation was replaced (§2.44, §2.47). Offline PIN unlock does **not** work yet, because no screen creates the PIN (§3.3).
+> **Update:** the four-tab phone navigation was replaced (§2.44, §2.47). Offline PIN unlock is described in §2.53.
 
 - **Scheduler Thread Pool (`application.yml`):** Increased `spring.task.scheduling.pool.size` from `3` to `6` to accommodate all 5 `@Scheduled` workers (`JobWorker`, `NightlyScheduler`, `AggregationService`, `TerrainWorker`, `SatelliteWorker`) plus headroom.
 - **Database Migration & Dev Seed (`009_h1_foundation_hooks.sql`, `007_h1_foundation_seed.sql`):**
@@ -480,7 +480,7 @@
 - GPS is read only when the user taps the button. Photos are resized to 1600 px / quality 70, queued apart from data, and resumed by offset.
 - The sync engine is wired to the network: flush on reconnect and after each action, order kept within one work order or report, refused changes listed with reason and discard.
 
-**Limits:** no web UI for work orders or templates; photos cannot be viewed; a photo is lost if Android kills the app while the camera is open; not tried on a physical device.
+**Limits:** no web UI for work orders or templates; no screen shows photos yet (the API does, §2.51); a photo is lost if Android kills the app while the camera is open; not tried on a physical device.
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase2-field-ops.md`.
 
 ### 2.21 Dual-Track Homemade Fertilizer (`011_fertilizer_dual_track.sql`, `backend/.../fertilizer/`)
@@ -609,7 +609,7 @@ Three advisory calculation modules that turn raw sensor data into device-health 
 **Mobile**
 - Offline equipment list searchable by code, name or place; four actions on the shared Phase 3 form.
 
-**Limits:** no log history view on mobile (API exists); no web UI to register or retire equipment.
+**Limits:** no log history view on mobile (API exists); no web UI to register or retire equipment (API in §2.51).
 **Plan:** `docs/superpowers/plans/2026-12-23-mobile-phase4-equipment.md`.
 
 ### 2.28 Mobile Phase 5 (part 1) — Offline Map, QR Labels & Conflict Compare (`mobile/lib/features/map/`, `scan/`)
@@ -770,7 +770,7 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 - **How:** an hourly job (off with `bumi.jobs.enabled=false`) uses the shared alert lifecycle: one live alert per batch, no repeat count inflation within a day, an acknowledged alert reopens when it escalates, and it resolves when the stock is gone or the date moves out.
 - **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`. The mobile app's `AlertItem.zoneId` is optional, so it lists them like any other alert. On the web, the `farmId` the client adds for the cross-farm action queue lives in `QueueAlert`, so `Alert` stays equal to the backend DTO (`ContractTest`).
 - **Tests:** dispatch and expiry cases in `FertilizerApiTest`.
-- **Not done:** web screens for dispatch. The web action queue lists these under the farm's name; there is no screen to open from them. Alert text is English only, like other alerts.
+- **Not done:** web screens for dispatch. The web action queue lists these under the farm's name; there is no screen to open from them. Alert wording: §2.55.
 
 
 
@@ -791,8 +791,8 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Alerts and sync.** Severity as a coloured chip with its word, shared dialogs for acknowledge, resolve and record comparison, same supervisor-only rule.
 - **Stock and equipment.** Expired and waiting-to-send quantities and equipment status are chips; consumption saves from a bottom bar. The old outdoor button is gone.
 - **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
-- **Photos.** Four bundled CC0 photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own.
-- **Photo library (not yet shown in any screen).** Six farm photos sit in `assets/images/` at the repo root, ready for the web and phone apps: `cattle-jersey-feeding.jpg` and `cattle-holstein-feeding.jpg` (dairy barns), `poultry-chickens.jpg`, `corn-seedlings.jpg`, `vegetable-beds.jpg` and `soil-in-hands.jpg`. Each is a JPEG with a long edge of 1920 px (300-800 KB). `assets/images/CREDITS.md` records photographer and Unsplash id (Unsplash License). Photos of things the app does not cover (horse, vineyards) or of cool-climate Western farms were left out.
+- **Photos.** Bundled photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own. The crop section banner shows the corn seedlings, or the vegetable beds on a farm without the plantation module (horticulture only). The livestock section banner shows the Holstein barn. The resource section keeps the paddy fields.
+- **Photo library.** Six farm photos sit in `assets/images/` at the repo root, ready for the web and phone apps: `cattle-jersey-feeding.jpg` and `cattle-holstein-feeding.jpg` (dairy barns), `poultry-chickens.jpg`, `corn-seedlings.jpg`, `vegetable-beds.jpg` and `soil-in-hands.jpg`. Each is a JPEG with a long edge of 1920 px (300-800 KB). `assets/images/CREDITS.md` records photographer and Unsplash id (Unsplash License). Photos of things the app does not cover (horse, vineyards) or of cool-climate Western farms were left out. Where they are shown: see §2.56.
 
 ### 2.40 Water Balance v2 (`water_balance@2`, `032`, `WaterBalanceV2Module`)
 The daily water calculation of the scientific layer (F2). Dates from **2027-01-01** run version 2; earlier dates keep version 1 unchanged.
@@ -819,7 +819,7 @@ Visual redesign of the whole web app. API contracts, auth headers, role rules an
 - **Design system:** every colour lives in `theme/colors.ts` (a test rejects hex codes anywhere else); `theme/theme.css` holds component styles; Tailwind 4, Plus Jakarta Sans, Fraunces on the sign-in headline, lucide-react icons, Recharts. Shared parts in `components/ui/`: cards, KPI cards, status badges, tables, empty states, notices, progress bars, segmented tabs, modal, slide-over drawer, skeleton loader.
 - **Readable words:** `lib/format.ts` turns backend codes into words in English and Indonesian (`FLOW_METER` shows as `Flow Meter`). API calls keep the raw codes.
 - **App shell:** collapsible left sidebar (icons, active state, open-alert count, user, role, sign out); top bar with page title area, one farm selector (remembered; Dashboard, Zones and Devices offer "All farms"), connection status and `EN | ID` switch. The open screen is kept in the address (`#/zones`), so back and refresh work.
-- **Sign in:** split screen with drawn farm scenery, headline, tagline and three highlights.
+- **Sign in:** split screen with a farm photo (§2.56), headline, tagline and three highlights.
 - **Dashboard (new):** zones, water stress, open alerts and devices reporting; soil-water table per zone; "Needs action" list. A value with no data shows `—`, never a made-up zero.
 - **Zones:** action queue cards with severity stripe; Acknowledge and Resolve open a note dialog (note is optional and sent as `reason`); zone summary strip; closing-moisture chart with field capacity and wilting point lines; result tiles and trace; daily input with source and quality per value, empty stays missing.
 - **Map:** full-width map with satellite basemap by default (Esri World Imagery; OSM, Topo, Blank kept), one floating toolbar, floating layer panel, slide-over panels for water network, terrain, satellite and digital twin.
@@ -869,6 +869,10 @@ The **Sensors** page shows what each place measures now and how it has been, so 
 - **Setup:** managers add and edit tanks and cold rooms on the same page (no deleting; code and tank contents are fixed). The Devices screen can attach a sensor to a field, water line, tank, cold room, pen, warehouse or pump.
 - **API:** `GET /farms/{farmId}/sensors` and `.../sensors/{targetType}/{targetId}/history`, `GET/POST/PATCH .../tanks` and `.../cold-rooms`, read-only `GET .../pumps` (the only route allowed to name a pump; nothing commands one).
 - **Phone:** a Sensors button on Home opens the same cards, view only (places are set up on the web). Refreshes every 60 s, on pull and when the app comes back to the front. Offline it shows the last saved list with its save time; values older than 3 minutes lose their colour and totals stop saying "today". Losing farm access deletes the saved list. Tapping a card opens one chart per value (24 h, 7 days, 30 days): line for measurements, bars for totals and on/off minutes. Charts need a connection. English and Indonesian.
+- **Recent hours first:** after a long pause, or on a fresh demo farm whose devices were attached months ago, the summary job first summarises the last 3 days, then catches up from the oldest data, so 24 h charts fill within minutes. A device moved during the catch-up has those recent hours recomputed. Limits: it helps only when the shared summary position is behind (not for one new farm on an up-to-date server), and soil drift results for those recent days may rest on short history until the catch-up passes them.
+- **Chart reading:** the web tooltip is rounded to two decimals and a value with a gap on both sides gets its own dot. On the phone, tapping shows one rounded value, the lowest-to-highest range is shaded, and a door's chart counts "minutes open". A chart that the server refuses says "Could not load this chart"; "need a connection" is only for no connection.
+- **Weak signal (phone):** the saved list shows at once with "Updating…", and a slow older refresh that finishes late is ignored.
+- **Registering sensors (web):** the Devices screen offers all 16 sensor types, named in English and Indonesian.
 - **Checked live** with the simulator: 17 places with fresh values, hourly chart points present. A day with too few readings stays a gap. Not checked: a real phone, and the web page in a browser.
 
 ### 2.46 Web App Guide, Screen by Screen
@@ -876,7 +880,7 @@ The sidebar has nine pages. The top bar holds the farm picker, connection status
 
 | Page | Who | What you see | What you can do |
 |---|---|---|---|
-| Sign in | everyone | brand, farm scenery, language switch | sign in with email and password. Default language is Indonesian for field operators and English for others |
+| Sign in | everyone | brand, farm photo, language switch | sign in with email and password. Default language is Indonesian for field operators and English for others |
 | Dashboard | all roles | four figures (zones and area, stressed zones, open alerts, devices reporting), soil water per zone with bars, top six alerts | jump to Zones. `—` means unknown, never zero |
 | Zones | all roles | action queue and zone cards on the left; zone header and tabs on the right | Snapshots tab: closing-moisture chart with field capacity and wilting point lines, history, calculation trace. Daily input tab: enter rain, temperature, ET0, moisture with source and quality; supervisor+ can save and run. Alerts tab: include resolved, open history. Acknowledge and resolve need supervisor+ |
 | Map | all roles | satellite map, layers, feature details with area and history | manager+ draws and edits shapes, imports and exports files. Side panels: irrigation network, terrain, satellite, digital twin (§2.11 to §2.17) |
@@ -892,7 +896,7 @@ The app works without signal. Records are saved on the phone, shown at once, and
 
 | Screen | What it does | Without signal |
 |---|---|---|
-| Sign in | email and password, then downloads farms and permissions | **not possible** (§3.3) |
+| Sign in | email and password, then downloads farms and permissions. With a shift PIN, the app opens on the PIN screen instead | yes, with the shift PIN (§2.53) |
 | Home (My Work) | counters, my work orders, quick buttons (reading, irrigation, issue, sensors, scan, all tools), zone cards | shows saved data |
 | Tasks and work order | filters; start, tick checklist, complete, add photos | yes, queued |
 | Report and inspection | form built from a server template, optional GPS point and photos | yes, queued |
@@ -982,18 +986,46 @@ The app works without signal. Records are saved on the phone, shown at once, and
 - **Test isolation:** the three `AggregationTest` tests that must commit now work in the year 2001, before any other attachment, so they write only for their own farm. Clean-up also runs when a test fails, puts the aggregation watermark back as it was, and checks that no rows are left, including the default map layers and module settings that triggers add for each new farm and organization. These tests refuse to start while `aggregation_requests` holds rows, because a pass in 2001 would delete them.
 - **Tests:** `Phase1HardeningSchemaTest` (each rule), `IngestBatchTest` (statements per batch), `IngestTest.mixedBatch_countsAreExact`.
 
-### 2.51 Cancel an Irrigation Plan (`042_irrigation_plan_cancel.sql`, `InputService.cancelPlan`)
-- **Why:** a wrong plan stayed `planned` for good, so its pump or power alert stayed until the day had passed.
-- **Endpoint:** `POST /api/v1/farms/{farmId}/irrigation-plans/{planId}/cancel`, supervisor or higher, optional body `{"reason": "..."}` (up to 500 characters; blank is stored as empty). It returns the plan id.
-- **Rules:** only `planned -> cancelled`. A second cancel, or a superseded plan, gets `409`. A plan of another farm, or an unknown id, gets `404`. Of two requests at the same time one gets `200` and the other `409`.
-- **Kept:** the plan row is never deleted. `cancelled_by`, `cancelled_at` and `cancel_reason` say who, when and why.
-- **Recalculation:** the status change and the jobs are saved in one transaction. `hydraulics.capacity` is queued for the plan's day, and for the next day when the plan ran past midnight. The check skips passed days, so for a passed day it is queued for today, which closes the old alerts. `water_balance` is queued only when that zone already has a run for the plan date.
-- **Ignored after cancel:** the capacity check, the morning scheduler and the water balance read only `planned` rows. An irrigation event that names a cancelled plan gets `409`; no web or phone screen sends a plan id today.
-- **Replacing a plan:** there is no edit or supersede endpoint; cancel it and create a new one.
-- **Limits:** advisory only, nothing drives pumps or valves. The web has the client call `api.cancelIrrigationPlan` but no button, because no screen lists plans. The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
-- **Tests:** `IrrigationPlanCancelTest` (database and API, including two concurrent cancels), `PlanDaysTest`.
+### 2.51 Unify Ops, slice 1: backend (`037_unify_ops.sql`, `backend/.../storage/`)
+Everything the web and phone screens for field work, livestock and equipment need. Records only; nothing commands a machine.
+
+**Database (`037`):** `livestock_pens.capacity` (optional, above 0, display only); `work_orders.equipment_id` and `group_id` (a work order has at most one of zone, equipment, herd); `attachments.storage_provider` and `storage_key`; `user_profiles` (display names, backend only). Number `036` is reserved for the weather bundle.
+
+**Endpoints** (under `/api/v1/farms/{farmId}`, same module, scope and role gates as their neighbours):
+- `GET /members` (`field_operator+`): farm members and org owners and managers with role and display name.
+- `GET /attachments/{id}/content` (`field_operator+`, `field_ops`): streams a finished photo (`inline`, `private, max-age=300`). Other farm `403`, unfinished upload `409`, missing file `404`, store unreachable `502`.
+- `POST /work-orders/{id}/cancel` (`supervisor+`): from `assigned` or `in_progress` only.
+- `GET /report-templates?all=true`: every visible version; each carries `global`.
+- `GET /animal-groups/{id}/events` (newest 500, oldest first) and `GET /animal-groups/{id}/quarantine` (hold history).
+- `POST /equipment/{id}/retire` (`supervisor+`): one way.
+
+**Behaviour changes:**
+- Work orders take `equipmentId` or `groupId` as a target and return `targetName`, `createdAt` and `attachments`. `assignedTo` must be a member of the farm. An equipment target needs the `equipment` scope; a herd target needs the `livestock` scope and module.
+- Field reports return `createdAt` (server time) and `attachments`. A new photo on a work order moves its `updatedAt` so sync sees it.
+- Choice fields may carry `optionLabels` (`code -> {labelEn, labelId}`); `options` stay plain codes and answers stay codes, so older apps keep working. Seeded `PROBLEM` is now version 2 with both languages.
+- A new herd needs `initialHead`; new equipment needs `initialHours` unless it is a facility. A blank is refused, never stored as 0.
+- `GET /me/bootstrap` stores the caller's name from the sign-in token (`user_metadata.full_name`, `name`, else the email before `@`). A member who has not signed in since has no name.
+
+**Photo storage:** chunks are staged in `bumi.attachments.dir`. `BUMI_ATTACHMENTS_STORAGE` is `local` (default) or `s3`; `s3` needs `BUMI_S3_ENDPOINT`, `BUMI_S3_REGION`, `BUMI_S3_BUCKET` (private), `BUMI_S3_ACCESS_KEY`, `BUMI_S3_SECRET_KEY`, and startup fails if one is blank. Each row records where it was written, so switching back keeps old photos readable while the S3 settings stay.
+
+**Web contract:** types and client calls are in `types/api.ts` and `api/client.ts`, checked by `ContractTest`.
+
+**Limits:** no web or phone screens yet; a real S3 or Supabase Storage service has not been tried; upload staging is per server instance; with `BUMI_FLYWAY_ENABLED=true`, `036` added after `037` was applied would be rejected as out of order.
+**Design and plan:** `docs/superpowers/specs/2026-12-24-unify-ops-design.md`, `docs/superpowers/plans/2026-12-25-unify-ops-backend.md`.
 
 ---
+
+### 2.52 Weather Bundle (`036_weather_bundle.sql`, `backend/.../weather/`, web, mobile)
+A 7-day Open-Meteo forecast for planning, and an automatic import of yesterday's weather into the zones' daily readings. Advisory only; nothing is switched.
+- **Forecast is not observation:** forecasts live in `weather_forecasts` (one row per farm and day, newest fetch wins) and are never copied into `field_readings` or read by a calculation. `weather_sync_status` keeps one row per farm (`ok`, `failed`, `skipped_no_coords`, last successful fetch, last imported day). Users may only read both tables (RLS); the backend is the only writer.
+- **Provider:** `WeatherProvider` / `OpenMeteoWeatherProvider`; one request gives yesterday and seven days by the farm's coordinates, elevation and time zone. Timeouts 5 s / 10 s. A value the service does not send (or an impossible one) is stored as NULL, never 0. Stored error text never holds the URL or API key. Settings: `bumi.weather.enabled`, `forecast-interval` (`PT6H`), `open-meteo.base-url` / `api-key` (`BUMI_OPEN_METEO_URL`, `BUMI_OPEN_METEO_API_KEY`; a commercial plan needs both). The free plan is for non-commercial use.
+- **Schedules:** forecasts every 6 hours; every 15 minutes, farms past 00:30 local time that have not imported yesterday do so, ahead of the 01:00 water balance. A farm without coordinates is skipped. The scheduler pool is 8 threads.
+- **Import rules (`WeatherReadingMerger`), field by field for rainfall, maximum temperature and ET0:** an empty field is filled as `weather_api / imported`; an earlier import is refreshed if the value changed; anything measured, estimated or simulated is never touched; a maximum below the stored minimum is not filled; no change means no new revision. Writes go through `InputService`, so a day that already has a run is queued for `late_data` recalculation.
+- **A blank field no longer erases an imported value:** saving a reading with rainfall, maximum temperature or ET0 left empty keeps the imported value (web, mobile and offline queue). An imported value can be replaced, not blanked. Writers of one zone day take a database advisory lock, so an import cannot overwrite a reading saved at the same moment.
+- **API:** `GET /farms/{farmId}/weather/forecast` (field operator up), `POST /farms/{farmId}/weather/sync` (manager up, forecast plus yesterday), `GET /farms/{farmId}/zones/{zoneId}/readings/{date}` (current reading with provenance, 204 when none).
+- **Web:** Dashboard forecast card per farm (icon, rain and chance, high/low, wind, ET0, `Forecast · Open-Meteo` badge, age, `Out of date` after 12 h, `Refresh` for managers, link to Field Setup → Farm location when coordinates are missing). Zones shows a dashed `Next 48h` strip (today plus tomorrow; a dash if either day lacks the value). Daily Input now loads the day's stored values and marks imported ones `Weather API · Imported`; typing over one records it as a manual measurement.
+- **Mobile:** forecast cached in SQLite (`cached_weather_forecasts`, schema 3) at sign-in and each farm sync, never failing the sync. Home shows 3 days (7 on request) with `Last synced`, or `Location not set`. Past days are not shown.
+- **Known limits:** only yesterday is imported, so a server outage longer than a day leaves a gap; a zone added after that day's import is not backfilled; minimum temperature, humidity and forecast ET0 are not imported into readings.
 
 ## 3. Current Half-Built / Partially Wired Status
 
@@ -1001,7 +1033,7 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 
 ### 3.1 Built on the server, missing a screen
 - **No way to create the basics.** There is no API or screen for organizations, farms, members and their scopes, blocks, zones, crop batches, pumps, manifolds or irrigation lines. A new customer can only be set up with SQL. This is the biggest product gap.
-- **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; new alert codes have no English/Indonesian wording; no screen lists irrigation plans, so cancelling one is API only (§2.51).
+- **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; no screen lists irrigation plans, so cancelling one is API only (§2.57).
 - **Livestock:** no web screen for any `/livestock/*` feature (animals, matings, births, weighings, rations, feeding, grazing, performance).
 - **Field and core operations:** web cannot create or complete work orders, manage report templates, read field reports, manage quarantine, pens, groups or equipment.
 - **Fertilizer:** a reserved sale cannot be dispatched from the web.
@@ -1018,10 +1050,9 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 ### 3.3 Known bugs and risks (fix before real use)
 **Urgent**
 1. **Placeholder agronomy goes live on 1 January 2027.** `032` to `034` hold made-up crop, soil and threshold values.
-2. **The phone cannot be opened without signal after it was closed.** The offline PIN screen exists, but nothing ever creates a PIN (`setPin` is called only by a test), and the app always starts at sign-in.
-3. **Permission scopes are not checked everywhere.** Water, IoT, map, field-operation, sensor and place APIs check role only, so a user limited to livestock can still post irrigation data.
-4. **Unsent phone records have no owner.** If another person signs in on the same phone, the first person's queue is sent under the second person's account.
-5. **A partly filled daily reading replaces the whole day**, including imported or earlier values, because blanks are sent as missing.
+2. **Permission scopes are not checked everywhere.** Water, IoT, map, field-operation, sensor and place APIs check role only, so a user limited to livestock can still post irrigation data.
+3. **Unsent phone records have no owner.** If another person signs in on the same phone, the first person's queue is sent under the second person's account.
+4. **A partly filled daily reading replaces the whole day**, including imported or earlier values, because blanks are sent as missing.
 
 **Phone**
 - Zones and alerts download only at online sign-in and only for the first farm, so Home can show "Healthy" from old data.
@@ -1051,13 +1082,62 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 ### 3.4 Work on branches, not merged
 | Branch | Adds | Migration |
 |---|---|---|
-| `feat/weather-bundle` | weather forecast and yesterday's actual weather, web forecast card, phone weather strip | `036` |
 | `feat/unify-ops` | pen capacity and herd history, equipment retire, member names, work order targets and cancel, two-language choices, photo download with local or S3 storage | `037` |
 | `feat/phase1-db-ingest` | database constraints, batch ingest, test isolation | `038` |
 | `feat/phase3-bridge` | hydraulic alerts on map, event publisher, fewer telemetry writes, per-organization calculation settings, trace drawer | `039` |
 | `feat/phase4a-compliance` | same commit as phase 3; compliance work there is not committed yet | (`040`, uncommitted) |
 
 Merge them in migration number order. With Flyway on, adding a lower number after a higher one fails. All of them edit shared files and this document, so expect conflicts.
+
+### 2.53 Offline Sign-In with a Shift PIN (phone)
+A crew member can close the app in a place with no signal and open it again.
+- **Set up:** Profile, under offline storage: **Set PIN** (4 to 6 digits, typed twice). The same place changes it.
+- **Use:** when a PIN exists and the last online sign-in is at most 12 hours old (build setting, 1 to 24), the app opens on the PIN screen. It shows saved farms, zones and work, and queues new records. **Sign in with email instead** is on the same screen.
+- **Safety:** the PIN is stored salted and hashed in the phone's secure storage. Five wrong tries in a row remove it. Another user signing in removes it. Signing out removes it. Unlocking never skips server sign-in: queued records are sent only with a valid login token of the same user.
+- **Limits:** after the 12 hours the phone needs signal and an email sign-in. A 4-digit PIN protects against a casual finder, not against someone who can read the phone's storage.
+- **Checked:** tests for the PIN rules, the start-up screen and the setup dialog; phone analyzer and all tests. **Not checked** on a real device in airplane mode.
+
+### 2.54 Indonesian Number and Date Formats (web and phone)
+- **Numbers:** with Bahasa Indonesia, numbers read `1.234,5`; with English, `1,234.5`. This covers readings, soil water, stock balances and lots, fertilizer costs and nutrients, map and satellite values, chart axes and tooltips, battery voltage, engine hours, map area.
+- **Dates:** shown as `25 Des 2026` / `25 Dec 2026` (the phone's English form is `Dec 25, 2026`) for snapshots, alerts, expiry dates, credits and conflict comparisons. The calendar day is never shifted by the viewer's time zone.
+- **Missing stays missing:** an unknown value shows `—`, never `0`.
+- **Unchanged on purpose:** coordinates, identifiers (for example `EPSG:32748`) and what is typed into forms keep the dot.
+- **Code:** web `frontend/src/lib/locale.ts` (`fmtNum`, `fmtFixed`, `fmtDate`); phone `mobile/lib/core/format.dart` (`formatNumber`, `formatDay`).
+
+### 2.55 Alert Wording and Server Text in Indonesian
+- **Every alert code** (28) has a title and a message in English and Indonesian on web and phone.
+- **Codes plus values:** the server already stored each alert's `code` and the numbers behind it (`details`). The apps build the sentence from those, so no server or database change was needed, and old alerts are translated too.
+- **Fallback:** an unknown code, or an alert missing a value, shows the server's English sentence.
+- **Device and line alerts** name the device or line. Line faults show flow and pressure as a share of the expected value. Capacity alerts name the worst pump group or power supply.
+- **Trace notes (web):** the calculation trace's "skipped: ..." reasons and system history reasons ("raised by run") are translated by `frontend/src/lib/traceNotes.ts`. A note not in the list stays English.
+- **Not translated:** error messages returned by the API when a request is refused.
+- **Code:** web `frontend/src/lib/alertText.ts` with `alertMsg.*` keys; phone `mobile/lib/features/alerts/alert_text.dart` with `alertMsg*` / `alertTitle*` keys.
+- **Adding a new alert code:** add its title and message to both languages on both apps, and map its values in the two files above.
+
+### 2.56 Farm Photos on Screens
+- **Web sign-in:** a rice paddy photo (CC0) replaces the drawn scenery, with a dark wash so the text stays readable.
+- **Web Zones:** a corn seedling photo above the action queue.
+- **Phone forms:** a photo strip on crop and livestock entry forms: soil (readings, irrigation, plan), seedlings (scouting), vegetable beds (harvest), dairy barns (feed, movement, weight, health), chickens (output, births and deaths). Equipment forms have none.
+- **Files:** reduced copies in `mobile/assets/photos/` and `frontend/src/assets/`, credited in each folder's `CREDITS.md`. They are placeholders until the farm has its own.
+- **Limit:** the web has no livestock or horticulture screens yet, so no photos for them there.
+
+### Checks for 2.54 to 2.56
+Web type check and tests passed before the sign-in and Zones photos were added; the phone analyzer passed before the form photos were added. After that, tests and builds were skipped on request. Phone tests were not run for these changes, and no screen was looked at.
+
+### 2.57 Cancel an Irrigation Plan (`044_irrigation_plan_cancel.sql`, `InputService.cancelPlan`)
+- **Why:** a wrong plan stayed `planned` for good, so its pump or power alert stayed until the day had passed.
+- **Endpoint:** `POST /api/v1/farms/{farmId}/irrigation-plans/{planId}/cancel`, supervisor or higher, optional body `{"reason": "..."}` (up to 500 characters; blank is stored as empty). It returns the plan id.
+- **Rules:** only `planned -> cancelled`. A second cancel, or a superseded plan, gets `409`. A plan of another farm, or an unknown id, gets `404`. Of two requests at the same time one gets `200` and the other `409`.
+- **Kept:** the plan row is never deleted. `cancelled_by`, `cancelled_at` and `cancel_reason` say who, when and why.
+- **Recalculation:** the status change and the jobs are saved in one transaction. `hydraulics.capacity` is queued for the plan's day, and for the next day when the plan ran past midnight. The check skips passed days, so for a passed day it is queued for today, which closes the old alerts. `water_balance` is queued only when that zone already has a run for the plan date.
+- **Alerts that stay:** cancelling a plan does not clear `PUMP_CAPACITY_EXCEEDED` or `POWER_CAP_EXCEEDED` while another plan that day has no start time, because the day cannot be checked. The alert rule is unchanged.
+- **Ignored after cancel:** the capacity check, the morning scheduler and the water balance read only `planned` rows. An irrigation event that names a cancelled plan gets `409`; no web or phone screen sends a plan id today.
+- **Replacing a plan:** there is no edit or supersede endpoint; cancel it and create a new one.
+- **Limits:** advisory only, nothing drives pumps or valves. The web has the client call `api.cancelIrrigationPlan` but no button, because no screen lists plans. The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
+- **Tests:** `IrrigationPlanCancelTest` (database and API, including two concurrent cancels), `PlanDaysTest`.
+
+
+---
 
 ---
 
@@ -1067,7 +1147,7 @@ Ordered from most to least pressing. Finished items are removed from here and de
 
 ### P0: fix before real use
 Bugs and safety gaps from §3.3. Do these first.
-- [ ] **Offline sign-in that works:** add PIN create and change in Profile (with optional fingerprint or face unlock), and start the app on the PIN screen when a saved session exists and there is no signal.
+- [ ] **Biometric unlock:** open the offline session with fingerprint or face instead of typing the PIN.
 - [ ] **Phone queue ownership:** store the user id on every queued record, never send another user's records, and offer to export the queue before a sign-out that would delete it.
 - [ ] **Check permission scopes on every API**, not only crop, livestock, equipment, fertilizer and inventory. Add one test per controller.
 - [ ] **Safe daily reading:** only send the fields the person filled, or show today's current values first and confirm before replacing them.
@@ -1135,6 +1215,11 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Pen QR labels:** add a `pen` type to the mobile scanner and the web labels tab.
 - [ ] *(Idea)* **Label sheet sizes:** presets for common sticker paper.
 - [ ] **Mobile device test:** run the app on a real Android/iOS phone against a live Supabase login (camera, GPS, offline unlock, reconnect sync).
+- [ ] **Unify Ops, slice 2 (web):** Field Ops, Livestock and Equipment screens on the §2.51 API.
+- [ ] **Unify Ops, slice 3 (phone):** choice labels, photo viewer, work order target name, report list and detail, real-device checklist.
+- [ ] **Unify Ops backend follow-ups (§2.51):** photo download returns 502 not 500 when S3 settings are gone, 404 for any missing S3 object; photo `complete` and work order `updatedAt` in one transaction; refuse retired units as targets; load photo refs for one order only.
+- [ ] **Slow-machine test flake:** `AggregationTest.catchUp_failureInChunk2_keepsChunk1Committed` fails when the first chunk takes over the 60 s budget; give the test a longer budget.
+- [ ] **Display name editing:** let a member set the name shown to others.
 - [ ] **Translate report choice options:** template options (e.g. `pest`, `leak`) show as raw codes; give each option `labelEn`/`labelId`.
 - [ ] *(Idea)* **Equipment service reminders:** service interval in hours or days, shown in `My Work` when due.
 - [ ] **Map alert & work order markers:** plot open work orders and alerts directly as interactive pins on top of the satellite zone map. (Zone tap actions are done, see §2.44.)
@@ -1143,12 +1228,8 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Mobile tap-test warning cleanup:** silence `warnIfMissed` hit-test warning in `work_screens_widget_test.dart:147` (`DropdownButtonFormField` label tap offset).
 
 ### Language, look and accessibility
-- [ ] **Wording for every alert code** on web and phone in both languages, and server messages sent as codes plus values so the apps translate them.
 - [ ] **Accessibility pass:** keyboard focus in dialogs, confirm before releasing holds or discarding, larger-text and contrast checks.
-- [ ] **Local number and date formats** in Indonesian.
-- [ ] **Real farm photo on sign-in:** replace the drawn scenery with a photo we have rights to.
 - [ ] **Check Esri imagery terms** before production use of the satellite basemap, or switch to a licensed source.
-- [ ] **Finish Indonesian words** for rarer backend codes and for messages the server writes in English (alert text, trace notes).
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
 
 ### Scientific calculation roadmap (F2, F4 to F7)
@@ -1163,14 +1244,14 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
 
 ### Weather, water and platform
-- [ ] **Weather everywhere:** finish `feat/weather-bundle`, then show coming rain and heat next to the water balance (clearly marked as forecast), import yesterday's actuals, and let a block rain gauge override them.
+- [ ] **Block rain gauge override:** let a block's gauge stand in for the farm-wide weather import.
+- [ ] **Import minimum temperature and humidity too:** `water_balance@2` can use them and Open-Meteo already sends both.
+- [ ] **Weather backfill:** fill missed days after an outage or for a new zone (Open-Meteo past days).
 - [ ] **Domain Events Outbox publisher worker:** Dispatch pending rows from `domain_events_outbox` for cross-module cascades, ERP exports, and downstream B2B handoffs.
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
-- [ ] **Sensor screen polish:** *(web)* round chart tooltips, show a lone point between gaps, let Devices register all 16 sensor types; *(phone)* better chart error words, show the saved list at once on weak signal, ignore an older refresh that finishes late, min/max band, "minutes open" for doors.
-- [ ] **Faster first summary after setup:** on a fresh demo farm the hourly summary job starts at the oldest device attachment (months back) and catches up slowly, so sensor charts stay empty for about an hour. Summarise recent hours first.
 - [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
 - [ ] **Claim-first keys everywhere:** move readings, irrigation events, plans, baselines, livestock and fertilizer writes to the same one-transaction key handling as inventory (§2.43).
@@ -1206,7 +1287,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **H2 — D4 Production & Harvest Intelligence:** Crop harvest & livestock output events (milk, eggs, liveweight, wool) minting immutable `production_lots` with grading/quality/rejects and plan-vs-actual variance.
 - [ ] **H2 — Integrated Crop ↔ Livestock Transfers UI/API:** Operational workflows over `internal_transfers` (crop residue→feed, manure/slurry→soil amendment, by-products→feed, shared land/water/labor/machinery allocation).
 - [ ] **H2 — D9 Agricultural Business Management:** Season/annual budgets, operational expense capture, cost-allocation engine (per ha, per head, per unit output), internal transfer costing, budget-vs-actual, and farm/domain gross-margin P&L (**external ERP bridge instead of built-in statutory GL**).
-- [ ] **H3 — D7/D10 Agricultural Intelligence:** Open-Meteo weather import, livestock THI heat-stress, yield/output & forage forecasting, anomaly/risk indicators, role-based dashboards (AI as supporting analytics only, no mandatory chatbot).
+- [ ] **H3 — D7/D10 Agricultural Intelligence:** livestock THI heat-stress, yield/output & forage forecasting, anomaly/risk indicators, role-based dashboards (AI as supporting analytics only, no mandatory chatbot).
 - [ ] **H4 — Optional Post-Production & Value Chain (disabled by default):** Bulk storage/silo/cold-room telemetry & inventory (`cold_room`/`tank` attachments enabled), grading/packing, upstream bulk commodity processing (milling, drying, extraction, filtration, irradiation) with mass-balance invariant, bulk B2B lots (`sack`/`drum`/`tanker`/`ibc_tote`) + COA + full forward/backward recall trace & **PT Surya Boga Nusantara bulk handoff** (consumer FMCG formulation/retail packaging stays outside Bumi).
 - [ ] **H5 — Optional B2B Commerce & External ERP Bridge (disabled by default):** Bulk-goods catalog, customers/suppliers, contracts, quotes, sales orders, procurement POs, weighbridge/dispatch, toggleable commercial AR/AP/invoicing, and idempotent `erp_export_batches` to external accounting/ERP (no public consumer e-commerce or payment gateways).
 - [ ] **H6 — Advanced Enterprise Intelligence:** Cross-farm/multi-season benchmarking, scenario simulation / expanded digital twin, predictive machinery maintenance, and water/nutrient-circularity sustainability reporting.
@@ -1225,4 +1306,3 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.
-- [ ] **Use the photo library in the apps:** show the `assets/images/` photos on the livestock, crop and horticulture screens (copy what each app needs into `mobile/assets/photos/` and `frontend/src/assets/`).

@@ -1,3 +1,4 @@
+import { fmtFixed } from '../../lib/locale'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
@@ -166,7 +167,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
                 ? `${Math.round(summary.elevationMinM)}–${Math.round(summary.elevationMaxM)} m`
                 : '—'}
             />
-            <StatTile icon={TrendingUp} label={t(locale, 'gis.terrain.meanSlope')} value={summary?.slopeMeanDeg != null ? `${summary.slopeMeanDeg.toFixed(1)}°` : '—'} />
+            <StatTile icon={TrendingUp} label={t(locale, 'gis.terrain.meanSlope')} value={summary?.slopeMeanDeg != null ? `${fmtFixed(summary.slopeMeanDeg, locale, 1)}°` : '—'} />
             <StatTile icon={Droplets} tone="water" label={t(locale, 'gis.terrain.waterlogging')} value={summary ? summary.waterloggingProneZoneIds.length : '—'} />
           </div>
 
@@ -188,9 +189,9 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
                 {summary.zones.map((z) => (
                   <tr className="[cursor:pointer]" key={z.zoneId} onClick={() => props.onFocusZone(z)}>
                     <td><strong>{z.code ?? z.zoneId.slice(0, 8)}</strong></td>
-                    <td>{z.elevationMeanM !== null ? z.elevationMeanM.toFixed(1) : '—'}</td>
+                    <td>{z.elevationMeanM !== null ? fmtFixed(z.elevationMeanM, locale, 1) : '—'}</td>
                     <td>
-                      {z.slopeMeanDeg !== null ? `${z.slopeMeanDeg.toFixed(1)}°` : '—'}
+                      {z.slopeMeanDeg !== null ? `${fmtFixed(z.slopeMeanDeg, locale, 1)}°` : '—'}
                       {z.slopeClass && <div className="muted text-[10px]">{t(locale, `gis.terrain.slope.${z.slopeClass}`)}</div>}
                     </td>
                     <td>{z.aspectCardinal ?? '—'}</td>

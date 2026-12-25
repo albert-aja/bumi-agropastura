@@ -1412,6 +1412,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sensorSignInAgain => 'Your sign-in has expired. Sign in again.';
 
   @override
+  String get weatherTitle => 'Weather forecast';
+
+  @override
+  String get weatherBadge => 'Forecast · Open-Meteo';
+
+  @override
+  String get weatherNoLocation => 'Location not set';
+
+  @override
+  String get weatherShowWeek => 'Show 7 days';
+
+  @override
+  String get weatherShowLess => 'Show 3 days';
+
+  @override
+  String weatherLastSynced(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
   String get themeLabel => 'Theme';
 
   @override
@@ -1422,4 +1442,297 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeDark => 'Dark';
+
+  @override
+  String get pinNotSet =>
+      'No shift PIN yet. Sign in with email, then set one in Profile.';
+
+  @override
+  String get pinLockedOut =>
+      'Too many wrong tries. The PIN was removed. Sign in with email.';
+
+  @override
+  String get pinUseEmail => 'Sign in with email instead';
+
+  @override
+  String get pinSet => 'Set PIN';
+
+  @override
+  String get pinChange => 'Change PIN';
+
+  @override
+  String get alertTitleBatteryServiceDue => 'Battery Service Due';
+
+  @override
+  String get alertTitleBelowWiltingPoint => 'Below Wilting Point';
+
+  @override
+  String get alertTitleCapacityUnchecked => 'Capacity Not Checked';
+
+  @override
+  String get alertTitleCloggedLine => 'Clogged Line';
+
+  @override
+  String get alertTitleCondensationRisk => 'Condensation Risk';
+
+  @override
+  String get alertTitleCriticalDeficit => 'Critical Water Deficit';
+
+  @override
+  String get alertTitleDataIncomplete => 'Incomplete Data';
+
+  @override
+  String get alertTitleEt0Hargreaves => 'ET0 Estimated';
+
+  @override
+  String get alertTitleFertilizerExpiry => 'Fertilizer near Expiry';
+
+  @override
+  String get alertTitleHeatStress => 'Heat Stress';
+
+  @override
+  String get alertTitleIrrigationAfterCutoff => 'Irrigation after Cut-off';
+
+  @override
+  String get alertTitleIrrigationDeviatesFromPlan =>
+      'Irrigation Differs from Plan';
+
+  @override
+  String get alertTitleKeSingleKcFallback => 'Single Crop Coefficient Used';
+
+  @override
+  String get alertTitleLowMoistureWarn => 'Low Soil Moisture';
+
+  @override
+  String get alertTitleMoistureDropAnomaly => 'Unusual Moisture Drop';
+
+  @override
+  String get alertTitleOpeningStale => 'Stale Opening Storage';
+
+  @override
+  String get alertTitlePipeBurstLeak => 'Burst Pipe or Leak';
+
+  @override
+  String get alertTitlePowerCapExceeded => 'Power Limit Exceeded';
+
+  @override
+  String get alertTitlePumpCapacityExceeded => 'Pump Capacity Exceeded';
+
+  @override
+  String get alertTitleRecalcWindowExceeded => 'Recalculation Window Exceeded';
+
+  @override
+  String get alertTitleSalinityLeachingRequired => 'Leaching Required';
+
+  @override
+  String get alertTitleSaturationRisk => 'Saturation Risk';
+
+  @override
+  String get alertTitleSensorBiasSuspect => 'Sensor May be Biased';
+
+  @override
+  String get alertTitleSensorDrift => 'Sensor Drift';
+
+  @override
+  String get alertTitleSuspectClogOrLeak => 'Possible Clog or Leak';
+
+  @override
+  String get alertTitleTelemetryStale => 'Stale Telemetry';
+
+  @override
+  String get alertTitleWaterloggingRisk => 'Waterlogging Risk';
+
+  @override
+  String get alertTitleWaterStress => 'Water Stress';
+
+  @override
+  String alertMsgBatteryServiceDue(String runwayDays) {
+    return 'Battery reaches its minimum voltage in about $runwayDays days; schedule a battery service.';
+  }
+
+  @override
+  String alertMsgBelowWiltingPoint(String closingMm, String wiltingPointMm) {
+    return 'Soil water $closingMm mm is below wilting point $wiltingPointMm mm.';
+  }
+
+  @override
+  String alertMsgCapacityUnchecked(String reasons) {
+    return 'Planned irrigation could not be fully checked: $reasons.';
+  }
+
+  @override
+  String alertMsgLineFault(String lineCode, String flow, String pressure) {
+    return 'Line $lineCode: flow is $flow of expected (pressure against nominal: $pressure).';
+  }
+
+  @override
+  String alertMsgCondensationRisk(String riskHours, String marginC) {
+    return '$riskHours h with air temperature within $marginC °C of the dew point: condensation risk.';
+  }
+
+  @override
+  String alertMsgCriticalDeficit(
+    String closingMm,
+    String wiltingPointMm,
+    String ks,
+  ) {
+    return 'Critical water deficit: soil water $closingMm mm, wilting point $wiltingPointMm mm, Ks $ks.';
+  }
+
+  @override
+  String alertMsgDataIncomplete(String missing) {
+    return 'Calculation incomplete, missing: $missing.';
+  }
+
+  @override
+  String alertMsgEt0Hargreaves(String et0Mm) {
+    return 'ET0 was missing; it was estimated from temperature (Hargreaves): $et0Mm mm.';
+  }
+
+  @override
+  String alertMsgFertilizerSoon(String batchCode, String expiresOn) {
+    return 'Fertilizer batch $batchCode reaches the end of its shelf life on $expiresOn; stock is still on hand.';
+  }
+
+  @override
+  String alertMsgFertilizerPast(String batchCode, String expiresOn) {
+    return 'Fertilizer batch $batchCode is past its shelf life ($expiresOn); stock is still on hand.';
+  }
+
+  @override
+  String alertMsgHeatStress(String tempMaxC, String thresholdC) {
+    return 'Max temperature $tempMaxC °C is above the crop threshold of $thresholdC °C.';
+  }
+
+  @override
+  String alertMsgIrrigationAfterCutoff(String stage, String ignoredMm) {
+    return 'Irrigation recorded at stage \'$stage\' where water is cut off; $ignoredMm mm not counted.';
+  }
+
+  @override
+  String alertMsgIrrigationDeviatesFromPlan(String actualMm, String plannedMm) {
+    return 'Actual irrigation $actualMm mm differs from plan $plannedMm mm.';
+  }
+
+  @override
+  String alertMsgKeSingleKcFallback(String reason) {
+    return 'Soil evaporation taken from the single crop coefficient: $reason.';
+  }
+
+  @override
+  String alertMsgLowMoisture(String closingMm, String thresholdMm) {
+    return 'Soil water $closingMm mm is below the stress threshold $thresholdMm mm.';
+  }
+
+  @override
+  String alertMsgMoistureDropAnomaly(String excessMm) {
+    return 'Soil moisture fell $excessMm mm more than the water balance explains: check for a leak path or a sensor fault.';
+  }
+
+  @override
+  String alertMsgOpeningStale(String gapDays, String limitDays) {
+    return 'Opening storage is $gapDays day(s) old, above the limit of $limitDays.';
+  }
+
+  @override
+  String alertMsgPowerCapExceeded(
+    String need,
+    String supply,
+    String window,
+    String max,
+  ) {
+    return 'Planned irrigation needs $need W from supply $supply at $window; the limit is $max W.';
+  }
+
+  @override
+  String alertMsgPumpCapacityExceeded(
+    String need,
+    String pumps,
+    String window,
+    String max,
+  ) {
+    return 'Planned irrigation needs $need L/min from $pumps at $window; the rated flow is $max L/min.';
+  }
+
+  @override
+  String alertMsgRecalcWindowExceeded(
+    String originDate,
+    String maxCascadeDays,
+    String staleFrom,
+  ) {
+    return 'Late data from $originDate needs recalculation beyond the $maxCascadeDays-day window; results from $staleFrom onward may be stale.';
+  }
+
+  @override
+  String alertMsgSalinityLeachingRequired(
+    String soilEcDsM,
+    String ecThresholdDsM,
+  ) {
+    return 'Soil salinity $soilEcDsM dS/m is above the crop threshold of $ecThresholdDsM dS/m: leaching is required.';
+  }
+
+  @override
+  String alertMsgSaturationRisk(String surfaceExcessMm) {
+    return 'Soil full: $surfaceExcessMm mm could not drain and stays on or runs off the surface.';
+  }
+
+  @override
+  String alertMsgSensorBiasSuspect(String biasMm, String pairedDays) {
+    return 'Soil-moisture sensor reads $biasMm mm off the water balance on average over $pairedDays days: check the probe calibration or placement.';
+  }
+
+  @override
+  String alertMsgSensorDrift(String measuredMm, String modelMm) {
+    return 'Sensor $measuredMm mm differs from model $modelMm mm.';
+  }
+
+  @override
+  String alertMsgZoneClog(String flow) {
+    return 'Zone meter shows $flow of the expected volume: suspect a clog.';
+  }
+
+  @override
+  String alertMsgZoneLeak(String flow) {
+    return 'Zone meter shows $flow of the expected volume: suspect a leak.';
+  }
+
+  @override
+  String alertMsgTelemetryStale(
+    String minutesSinceLastSeen,
+    String staleAfterMin,
+  ) {
+    return 'No telemetry for $minutesSinceLastSeen min (limit $staleAfterMin min).';
+  }
+
+  @override
+  String get alertMsgTelemetryNever => 'Device has never sent telemetry.';
+
+  @override
+  String alertMsgWaterloggingRisk(String surplusMm) {
+    return 'Soil full: $surplusMm mm could not drain and ran off.';
+  }
+
+  @override
+  String get alertPhrase0 => 'opening storage';
+
+  @override
+  String get alertPhrase1 => 'actual irrigation';
+
+  @override
+  String get alertPhrase2 =>
+      'single_kc: the crop has no dual-Kc parameters for this stage';
+
+  @override
+  String get alertPhrase3 => 'De_open unknown';
+
+  @override
+  String sensorsUpdating(String time) {
+    return 'Saved $time. Updating…';
+  }
+
+  @override
+  String get sensorChartFailed => 'Could not load this chart.';
+
+  @override
+  String get sensorMinutesOpen => 'minutes open';
 }

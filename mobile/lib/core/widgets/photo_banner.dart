@@ -7,7 +7,12 @@ abstract final class Photos {
   static const paddy = 'assets/photos/paddy.jpg';
   static const harvest = 'assets/photos/harvest.jpg';
   static const fields = 'assets/photos/fields.jpg';
-  static const cattle = 'assets/photos/cattle.jpg';
+  static const holstein = 'assets/photos/cattle-holstein-feeding.jpg';
+  static const jersey = 'assets/photos/cattle-jersey-feeding.jpg';
+  static const chickens = 'assets/photos/poultry-chickens.jpg';
+  static const soil = 'assets/photos/soil-in-hands.jpg';
+  static const vegetables = 'assets/photos/vegetable-beds.jpg';
+  static const seedlings = 'assets/photos/corn-seedlings.jpg';
 }
 
 /// A photo with a dark wash so white text on it stays readable. The photo takes

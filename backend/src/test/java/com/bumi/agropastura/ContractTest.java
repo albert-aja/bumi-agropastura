@@ -70,6 +70,8 @@ class ContractTest {
         String ts = read(TS_TYPES);
         Map<String, Class<?>> pairs = new LinkedHashMap<>();
         pairs.put("Farm", ApiDtos.FarmDto.class);
+        pairs.put("WeatherForecastDayDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastDayDto.class);
+        pairs.put("WeatherForecastResponseDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastResponseDto.class);
         pairs.put("ZoneAttribute", ApiDtos.ZoneAttributeDto.class);
         pairs.put("ZoneSummary", ApiDtos.ZoneSummaryDto.class);
         pairs.put("Snapshot", ApiDtos.SnapshotDto.class);
@@ -126,6 +128,24 @@ class ContractTest {
         pairs.put("DigitalTwinComparison", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinComparisonDto.class);
         pairs.put("DigitalTwinBenchmarkFarm", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinBenchmarkFarmDto.class);
         pairs.put("DigitalTwinBenchmark", com.bumi.agropastura.gis.dto.GisDtos.DigitalTwinBenchmarkDto.class);
+        pairs.put("WorkOrder", com.bumi.agropastura.dto.FieldOpsDtos.WorkOrderDto.class);
+        pairs.put("ChecklistItem", com.bumi.agropastura.dto.FieldOpsDtos.ChecklistItemDto.class);
+        pairs.put("AttachmentRef", com.bumi.agropastura.dto.FieldOpsDtos.AttachmentRefDto.class);
+        pairs.put("FieldReport", com.bumi.agropastura.dto.FieldOpsDtos.FieldReportDto.class);
+        pairs.put("ReportTemplate", com.bumi.agropastura.dto.FieldOpsDtos.TemplateDto.class);
+        pairs.put("TemplateField", com.bumi.agropastura.dto.FieldOpsDtos.TemplateFieldDto.class);
+        pairs.put("OptionLabel", com.bumi.agropastura.dto.FieldOpsDtos.OptionLabelDto.class);
+        pairs.put("Member", com.bumi.agropastura.dto.MemberDtos.MemberDto.class);
+        pairs.put("Pen", com.bumi.agropastura.dto.CoreOpsDtos.PenDto.class);
+        pairs.put("AnimalGroup", com.bumi.agropastura.dto.CoreOpsDtos.GroupDto.class);
+        pairs.put("LivestockEvent", com.bumi.agropastura.dto.CoreOpsDtos.LivestockEventDto.class);
+        pairs.put("QuarantineHold", com.bumi.agropastura.dto.CoreOpsDtos.QuarantineHoldDto.class);
+        pairs.put("Equipment", com.bumi.agropastura.dto.EquipmentDtos.EquipmentDto.class);
+        pairs.put("EquipmentLog", com.bumi.agropastura.dto.EquipmentDtos.LogDto.class);
+        pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
+        pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
+        pairs.put("Ration", com.bumi.agropastura.livestock.LivestockDtos.RationDto.class);
+        pairs.put("HerdPerformance", com.bumi.agropastura.livestock.LivestockDtos.PerformanceDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
