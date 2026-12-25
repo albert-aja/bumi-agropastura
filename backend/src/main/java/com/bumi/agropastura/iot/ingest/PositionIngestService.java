@@ -1,7 +1,7 @@
 package com.bumi.agropastura.iot.ingest;
 
 import com.bumi.agropastura.entity.Device;
-import com.bumi.agropastura.service.ConfigResolver;
+import com.bumi.agropastura.platform.ConfigResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
