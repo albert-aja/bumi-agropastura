@@ -35,5 +35,5 @@ insert into device_types (code, name) values
 insert into device_type_versions (device_type_id, version, channels, sample_interval_s, stale_after_min, battery)
 select t.id, 1,
        '[{"channel":"battery_v","unit":"V","min":0,"max":15,"agg":["min"],"interval_s":3600}]'::jsonb,
-       3600, 180, '{"v_min":3.3,"v_max":4.2}'::jsonb
+       case t.code when 'ANIMAL_COLLAR' then 60 else 30 end, 180, '{"v_min":3.3,"v_max":4.2}'::jsonb
 from device_types t where t.code in ('ANIMAL_COLLAR', 'TRACTOR_TRACKER');

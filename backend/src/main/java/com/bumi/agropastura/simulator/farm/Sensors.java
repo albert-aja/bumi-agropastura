@@ -21,6 +21,8 @@ public final class Sensors {
             case "COLD_ROOM_SENSOR" -> new ColdRoomSensor(seed, zone);
             case "WIND_SENSOR" -> new WindSensor();
             case "SUNLIGHT_SENSOR" -> new SunlightSensor();
+            case "ANIMAL_COLLAR" -> new CollarSensor(params, seed, zone);
+            case "TRACTOR_TRACKER" -> new TractorSensor(params, seed, zone);
             default -> new RecipeSensor(type, seed, zone);
         };
     }

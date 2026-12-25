@@ -16,6 +16,7 @@ public final class VirtualDevice {
     private static final double DEAD_V = 3.3, FULL_V = 4.2;
     private static final Duration REPLACE_AFTER = Duration.ofHours(24);
     private static final List<String> RANDOM_FAULTS = List.of("offline", "stuck", "spike");
+    private static final List<String> COLLAR_FAULTS = List.of("offline", "escape");   // a collar has nothing to stick or spike
 
     /** magnitude null: a random spike, sized from each channel's range. */
     private record Fault(String type, Instant from, Instant to, Double magnitude) {
@@ -116,6 +117,11 @@ public final class VirtualDevice {
             }
             out.add(new SimReading(serial(), e.getKey(), ts, ch.clamp(v), ch.unit(), 0, deliver));
         }
+        if (sensor instanceof Mover mover) {
+            Mover.Escape escape = active.stream().filter(f -> f.type().equals("escape")).findFirst()
+                    .map(f -> new Mover.Escape(f.from(), f.to())).orElse(null);
+            out.add(new SimReading(serial(), "position", ts, null, null, 0, deliver, mover.position(ts, escape)));
+        }
         if (Math.floorMod(ts.getEpochSecond(), GenContext.BATTERY_INTERVAL_S) == 0) {
             out.add(new SimReading(serial(), "battery_v", ts, Math.round(battery * 10000) / 10000.0, "V", 0, deliver));
         }
@@ -131,7 +137,8 @@ public final class VirtualDevice {
             SplittableRandom r = new SplittableRandom(seed ^ (day.toEpochDay() * 0xC2B2AE3D27D4EB4FL));
             randomFault = null;
             if (r.nextDouble() < faultRatePerDay) {
-                String kind = RANDOM_FAULTS.get(r.nextInt(RANDOM_FAULTS.size()));
+                List<String> kinds = type.code().equals("ANIMAL_COLLAR") ? COLLAR_FAULTS : RANDOM_FAULTS;
+                String kind = kinds.get(r.nextInt(kinds.size()));
                 Instant from = day.atStartOfDay(zone).toInstant().plusSeconds(60L * r.nextInt(1320));
                 long seconds = 60L * r.nextInt(15, 121);
                 if (kind.equals("spike")) {               // one sample: sums (litres, eggs, rain) must stay believable
