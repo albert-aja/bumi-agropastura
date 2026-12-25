@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'dart:convert';
 import 'dart:math';
 
@@ -22,6 +24,8 @@ import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import '../work/sync_sheet.dart';
 import 'farm_geo.dart';
+import 'tracker_panel.dart';
+import 'trackers.dart';
 
 enum MapBasemap { satellite, street, topo, offline }
 
@@ -108,6 +112,14 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
 
   String _query = '';
   Map<String, Object?>? _selectedFeature;
+
+  bool _showTrackers = true;
+  bool _farmDrawn = false; // trackers go on top, so they wait for the farm
+  bool _trackerLayersAdded = false;
+  bool _addingTrackers = false;
+  String? _pickedTracker;
+  List<Tracker> _trackers = const [];
+  List<Fix> _trail = const [];
   final _sheetController = DraggableScrollableController();
 
   @override
@@ -260,6 +272,78 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     }
   }
 
+  /// Cows and tractors, and today's trail of the picked one, on top of the farm shapes.
+  Future<void> _drawTrackers() async {
+    final map = _map;
+    if (map == null || !_farmDrawn || _addingTrackers) return;
+    final markers = trackerGeoJson(_showTrackers ? _trackers : const []);
+    final trail = trailGeoJson(
+      _showTrackers && _pickedTracker != null ? _trail : const [],
+    );
+    if (_trackerLayersAdded) {
+      await map.setGeoJsonSource('tracker-trail', trail);
+      await map.setGeoJsonSource('trackers', markers);
+      return;
+    }
+    _addingTrackers = true;
+    await map.addImage('tracker-animal', await _emojiPng('\u{1F404}'));
+    await map.addImage('tracker-tractor', await _emojiPng('\u{1F69C}'));
+    await map.addGeoJsonSource('tracker-trail', trail);
+    await map.addLineLayer(
+      'tracker-trail',
+      'tracker-trail-line',
+      LineLayerProperties(lineColor: AppColors.hex(AppColors.brand), lineWidth: 3),
+    );
+    await map.addGeoJsonSource('trackers', markers);
+    final byState = [
+      'match',
+      ['get', 'state'],
+      'outside',
+      AppColors.hex(AppColors.critical),
+      'stale',
+      AppColors.hex(AppColors.muted),
+      AppColors.hex(AppColors.card),
+    ];
+    await map.addCircleLayer(
+      'trackers',
+      'tracker-circle',
+      CircleLayerProperties(
+        circleColor: byState,
+        circleRadius: 16,
+        circleStrokeColor: AppColors.hex(AppColors.brand),
+        circleStrokeWidth: 2,
+      ),
+    );
+    await map.addSymbolLayer(
+      'trackers',
+      'tracker-icon',
+      const SymbolLayerProperties(
+        iconImage: ['get', 'icon'],
+        iconSize: 0.5,
+        iconAllowOverlap: true,
+      ),
+    );
+    _trackerLayersAdded = true;
+    _addingTrackers = false;
+    await _drawTrackers(); // whatever arrived while the layers were being added
+  }
+
+  /// Map glyph fonts have no emoji, so the marker pictures are drawn here.
+  static Future<Uint8List> _emojiPng(String emoji) async {
+    final recorder = ui.PictureRecorder();
+    final text = TextPainter(
+      text: TextSpan(text: emoji, style: const TextStyle(fontSize: 40)),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    text.paint(
+      Canvas(recorder),
+      Offset((48 - text.width) / 2, (48 - text.height) / 2),
+    );
+    final image = await recorder.endRecording().toImage(48, 48);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    return bytes!.buffer.asUint8List();
+  }
+
   Future<void> _fitBounds(Map<String, Object?> features) async {
     final map = _map;
     final b = geoBounds(features);
@@ -307,6 +391,19 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
   Future<void> _onMapClick(Point<double> point) async {
     final map = _map;
     if (map == null) return;
+    if (_trackerLayersAdded) {
+      final marks = await map.queryRenderedFeatures(point, const [
+        'tracker-circle',
+      ], null);
+      if (marks.isNotEmpty && mounted) {
+        final props = (marks.first as Map)['properties'] as Map?;
+        setState(() {
+          _pickedTracker = props?['deviceId'] as String?;
+          _trail = const [];
+        });
+        return;
+      }
+    }
     final hits = await map.queryRenderedFeatures(point, _layers, null);
     if (hits.isEmpty || !mounted) return;
     await _selectFeature(Map<String, Object?>.from(hits.first as Map));
@@ -415,6 +512,15 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                   _draw(features);
                 },
               ),
+              SwitchListTile(
+                title: Text(l10n.mapTrackersLayer),
+                value: _showTrackers,
+                onChanged: (v) {
+                  setSheetState(() {});
+                  setState(() => _showTrackers = v);
+                  _drawTrackers();
+                },
+              ),
             ],
           ),
         ),
@@ -470,7 +576,10 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
             onMapCreated: (c) => _map = c,
             onStyleLoadedCallback: () async {
               _styleLoaded = true;
+              _farmDrawn = _trackerLayersAdded = _addingTrackers = false;
               await _draw(features);
+              _farmDrawn = true;
+              await _drawTrackers();
               await _fitBounds(features);
             },
             onMapClick: (point, _) => _onMapClick(point),
@@ -557,6 +666,30 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
               ),
             ),
           ),
+
+          if (farm != null)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 72,
+              left: 12,
+              right: 72,
+              child: TrackerPanel(
+                farmId: farm.id,
+                online: state.isOnline,
+                pickedId: _pickedTracker,
+                onClose: () {
+                  setState(() {
+                    _pickedTracker = null;
+                    _trail = const [];
+                  });
+                  _drawTrackers();
+                },
+                onData: (trackers, trail) {
+                  _trackers = trackers;
+                  _trail = trail;
+                  _drawTrackers();
+                },
+              ),
+            ),
 
           // Right floating circular map controls
           Positioned(

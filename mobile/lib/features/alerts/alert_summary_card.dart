@@ -1,3 +1,4 @@
+import 'alert_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/network/api_models.dart';
@@ -60,7 +61,7 @@ class AlertSummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(alert.message, style: Theme.of(context).textTheme.titleMedium),
+          Text(alertText(l10n, alert), style: Theme.of(context).textTheme.titleMedium),
         ],
       ),
     );

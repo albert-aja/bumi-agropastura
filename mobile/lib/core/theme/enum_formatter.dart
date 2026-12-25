@@ -74,6 +74,11 @@ HumanizedEnum describeEnum(AppLocalizations l10n, String? code) {
       icon: Icons.update_disabled_outlined,
       tone: Tone.critical,
     ),
+    'PADDOCK_EXIT' => (
+      label: l10n.enumPaddockExit,
+      icon: Icons.fence_outlined,
+      tone: Tone.warning,
+    ),
     'FERTILIZER_EXPIRY' => (
       label: l10n.enumFertilizerExpiry,
       icon: Icons.inventory_2_outlined,

@@ -90,6 +90,7 @@ class AlertItem {
     this.lastSeenDate,
     this.occurrenceCount = 1,
     this.resolvedAt,
+    this.details,
   });
 
   final String id;
@@ -103,6 +104,7 @@ class AlertItem {
   final String? lastSeenDate;
   final int occurrenceCount;
   final String? resolvedAt;
+  final Map<String, Object?>? details;
 
   factory AlertItem.fromJson(Map<String, dynamic> json) => AlertItem(
     id: json['id'] as String,
@@ -115,6 +117,9 @@ class AlertItem {
     lastSeenDate: json['lastSeenDate'] as String?,
     occurrenceCount: (json['occurrenceCount'] as num?)?.toInt() ?? 1,
     resolvedAt: json['resolvedAt'] as String?,
+    details: json['details'] == null
+        ? null
+        : Map<String, Object?>.from(json['details'] as Map),
   );
 
   Map<String, Object?> toJson() => {
@@ -128,5 +133,6 @@ class AlertItem {
     'lastSeenDate': lastSeenDate,
     'occurrenceCount': occurrenceCount,
     'resolvedAt': resolvedAt,
+    'details': details,
   };
 }

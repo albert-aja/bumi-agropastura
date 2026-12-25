@@ -1418,4 +1418,43 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get sensorSignInAgain =>
       'Sesi masuk sudah berakhir. Silakan masuk lagi.';
+
+  @override
+  String alertPaddockExit(String tag, String paddock) {
+    return 'Hewan $tag keluar dari padang $paddock';
+  }
+
+  @override
+  String get enumPaddockExit => 'Keluar Padang';
+
+  @override
+  String get mapTrackersLayer => 'Hewan & traktor';
+
+  @override
+  String get mapTrackerAnimal => 'Hewan';
+
+  @override
+  String get mapTrackerTractor => 'Traktor';
+
+  @override
+  String mapTrackerLastSeen(String time) {
+    return 'Terakhir terlihat $time';
+  }
+
+  @override
+  String get mapTrackerNever => 'Belum ada posisi';
+
+  @override
+  String mapTrackerBattery(String volts) {
+    return 'Baterai $volts V';
+  }
+
+  @override
+  String get mapTrackerOutside => 'Di luar padang';
+
+  @override
+  String get mapTrackerStale => 'Tanpa sinyal lebih dari 15 menit';
+
+  @override
+  String get mapTrackersOffline => 'Posisi memerlukan koneksi';
 }

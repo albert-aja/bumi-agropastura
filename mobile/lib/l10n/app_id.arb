@@ -523,5 +523,16 @@
   "sensorNoRange": "Tidak ada data untuk periode ini",
   "sensorMinutesOn": "menit aktif",
   "sensorChartOffline": "Grafik memerlukan koneksi.",
-  "sensorSignInAgain": "Sesi masuk sudah berakhir. Silakan masuk lagi."
+  "sensorSignInAgain": "Sesi masuk sudah berakhir. Silakan masuk lagi.",
+  "alertPaddockExit": "Hewan {tag} keluar dari padang {paddock}",
+  "enumPaddockExit": "Keluar Padang",
+  "mapTrackersLayer": "Hewan & traktor",
+  "mapTrackerAnimal": "Hewan",
+  "mapTrackerTractor": "Traktor",
+  "mapTrackerLastSeen": "Terakhir terlihat {time}",
+  "mapTrackerNever": "Belum ada posisi",
+  "mapTrackerBattery": "Baterai {volts} V",
+  "mapTrackerOutside": "Di luar padang",
+  "mapTrackerStale": "Tanpa sinyal lebih dari 15 menit",
+  "mapTrackersOffline": "Posisi memerlukan koneksi"
 }

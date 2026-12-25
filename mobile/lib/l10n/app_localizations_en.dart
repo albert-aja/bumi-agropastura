@@ -1410,4 +1410,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sensorSignInAgain => 'Your sign-in has expired. Sign in again.';
+
+  @override
+  String alertPaddockExit(String tag, String paddock) {
+    return 'Animal $tag has left paddock $paddock';
+  }
+
+  @override
+  String get enumPaddockExit => 'Left Paddock';
+
+  @override
+  String get mapTrackersLayer => 'Animals & tractors';
+
+  @override
+  String get mapTrackerAnimal => 'Animal';
+
+  @override
+  String get mapTrackerTractor => 'Tractor';
+
+  @override
+  String mapTrackerLastSeen(String time) {
+    return 'Last seen $time';
+  }
+
+  @override
+  String get mapTrackerNever => 'No position yet';
+
+  @override
+  String mapTrackerBattery(String volts) {
+    return 'Battery $volts V';
+  }
+
+  @override
+  String get mapTrackerOutside => 'Outside its paddock';
+
+  @override
+  String get mapTrackerStale => 'No signal for over 15 minutes';
+
+  @override
+  String get mapTrackersOffline => 'Positions need a connection';
 }

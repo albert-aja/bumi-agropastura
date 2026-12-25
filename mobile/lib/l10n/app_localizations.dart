@@ -2737,6 +2737,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your sign-in has expired. Sign in again.'**
   String get sensorSignInAgain;
+
+  /// No description provided for @alertPaddockExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal {tag} has left paddock {paddock}'**
+  String alertPaddockExit(String tag, String paddock);
+
+  /// No description provided for @enumPaddockExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Left Paddock'**
+  String get enumPaddockExit;
+
+  /// No description provided for @mapTrackersLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Animals & tractors'**
+  String get mapTrackersLayer;
+
+  /// No description provided for @mapTrackerAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal'**
+  String get mapTrackerAnimal;
+
+  /// No description provided for @mapTrackerTractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tractor'**
+  String get mapTrackerTractor;
+
+  /// No description provided for @mapTrackerLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {time}'**
+  String mapTrackerLastSeen(String time);
+
+  /// No description provided for @mapTrackerNever.
+  ///
+  /// In en, this message translates to:
+  /// **'No position yet'**
+  String get mapTrackerNever;
+
+  /// No description provided for @mapTrackerBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery {volts} V'**
+  String mapTrackerBattery(String volts);
+
+  /// No description provided for @mapTrackerOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside its paddock'**
+  String get mapTrackerOutside;
+
+  /// No description provided for @mapTrackerStale.
+  ///
+  /// In en, this message translates to:
+  /// **'No signal for over 15 minutes'**
+  String get mapTrackerStale;
+
+  /// No description provided for @mapTrackersOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions need a connection'**
+  String get mapTrackersOffline;
 }
 
 class _AppLocalizationsDelegate

@@ -608,5 +608,19 @@
   "sensorNoRange": "No data for this period",
   "sensorMinutesOn": "minutes on",
   "sensorChartOffline": "Charts need a connection.",
-  "sensorSignInAgain": "Your sign-in has expired. Sign in again."
+  "sensorSignInAgain": "Your sign-in has expired. Sign in again.",
+  "alertPaddockExit": "Animal {tag} has left paddock {paddock}",
+  "@alertPaddockExit": {"placeholders": {"tag": {"type": "String"}, "paddock": {"type": "String"}}},
+  "enumPaddockExit": "Left Paddock",
+  "mapTrackersLayer": "Animals & tractors",
+  "mapTrackerAnimal": "Animal",
+  "mapTrackerTractor": "Tractor",
+  "mapTrackerLastSeen": "Last seen {time}",
+  "@mapTrackerLastSeen": {"placeholders": {"time": {"type": "String"}}},
+  "mapTrackerNever": "No position yet",
+  "mapTrackerBattery": "Battery {volts} V",
+  "@mapTrackerBattery": {"placeholders": {"volts": {"type": "String"}}},
+  "mapTrackerOutside": "Outside its paddock",
+  "mapTrackerStale": "No signal for over 15 minutes",
+  "mapTrackersOffline": "Positions need a connection"
 }
