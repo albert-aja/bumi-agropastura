@@ -30,7 +30,7 @@ spring:
       # satellite, weather forecasts and actuals, outbox, fertilizer expiry) so heavy catch-up or raster runs
       # never starve calc jobs or schedulers.
       pool:
-        size: 14
+        size: 15
 
 mybatis-plus:
   type-handlers-package: com.bumi.agropastura.config

@@ -1775,6 +1775,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get alertTitlePaddockExit => 'Left Paddock';
+
+  @override
+  String alertMsgPaddockExit(String animalTag, String paddockName) {
+    return 'Animal $animalTag has left paddock $paddockName';
+  }
+
+  @override
+  String get enumPaddockExit => 'Left Paddock';
+
+  @override
+  String get mapTrackersLayer => 'Animals & tractors';
+
+  @override
+  String get mapTrackerAnimal => 'Animal';
+
+  @override
+  String get mapTrackerTractor => 'Tractor';
+
+  @override
+  String mapTrackerLastSeen(String time) {
+    return 'Last seen $time';
+  }
+
+  @override
+  String get mapTrackerNever => 'No position yet';
+
+  @override
+  String mapTrackerBattery(String volts) {
+    return 'Battery $volts V';
+  }
+
+  @override
+  String get mapTrackerOutside => 'Outside its paddock';
+
+  @override
+  String get mapTrackerStale => 'No signal for over 15 minutes';
+
+  @override
+  String get mapTrackersOffline => 'Positions need a connection';
+
+  @override
   String get fireTitle => 'Fire watch';
 
   @override

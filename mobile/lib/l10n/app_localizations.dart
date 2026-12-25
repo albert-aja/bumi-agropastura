@@ -3308,6 +3308,78 @@ abstract class AppLocalizations {
   /// **'Pre-harvest interval until {date}. This harvest will be held for review.'**
   String opsPhiHold(String date);
 
+  /// No description provided for @alertTitlePaddockExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Left Paddock'**
+  String get alertTitlePaddockExit;
+
+  /// No description provided for @alertMsgPaddockExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal {animalTag} has left paddock {paddockName}'**
+  String alertMsgPaddockExit(String animalTag, String paddockName);
+
+  /// No description provided for @enumPaddockExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Left Paddock'**
+  String get enumPaddockExit;
+
+  /// No description provided for @mapTrackersLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Animals & tractors'**
+  String get mapTrackersLayer;
+
+  /// No description provided for @mapTrackerAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal'**
+  String get mapTrackerAnimal;
+
+  /// No description provided for @mapTrackerTractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tractor'**
+  String get mapTrackerTractor;
+
+  /// No description provided for @mapTrackerLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {time}'**
+  String mapTrackerLastSeen(String time);
+
+  /// No description provided for @mapTrackerNever.
+  ///
+  /// In en, this message translates to:
+  /// **'No position yet'**
+  String get mapTrackerNever;
+
+  /// No description provided for @mapTrackerBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery {volts} V'**
+  String mapTrackerBattery(String volts);
+
+  /// No description provided for @mapTrackerOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside its paddock'**
+  String get mapTrackerOutside;
+
+  /// No description provided for @mapTrackerStale.
+  ///
+  /// In en, this message translates to:
+  /// **'No signal for over 15 minutes'**
+  String get mapTrackerStale;
+
+  /// No description provided for @mapTrackersOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions need a connection'**
+  String get mapTrackersOffline;
+
   /// No description provided for @fireTitle.
   ///
   /// In en, this message translates to:

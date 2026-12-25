@@ -1790,6 +1790,48 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get alertTitlePaddockExit => 'Keluar Padang';
+
+  @override
+  String alertMsgPaddockExit(String animalTag, String paddockName) {
+    return 'Hewan $animalTag keluar dari padang $paddockName';
+  }
+
+  @override
+  String get enumPaddockExit => 'Keluar Padang';
+
+  @override
+  String get mapTrackersLayer => 'Hewan & traktor';
+
+  @override
+  String get mapTrackerAnimal => 'Hewan';
+
+  @override
+  String get mapTrackerTractor => 'Traktor';
+
+  @override
+  String mapTrackerLastSeen(String time) {
+    return 'Terakhir terlihat $time';
+  }
+
+  @override
+  String get mapTrackerNever => 'Belum ada posisi';
+
+  @override
+  String mapTrackerBattery(String volts) {
+    return 'Baterai $volts V';
+  }
+
+  @override
+  String get mapTrackerOutside => 'Di luar padang';
+
+  @override
+  String get mapTrackerStale => 'Tanpa sinyal lebih dari 15 menit';
+
+  @override
+  String get mapTrackersOffline => 'Posisi memerlukan koneksi';
+
+  @override
   String get fireTitle => 'Siaga api';
 
   @override
