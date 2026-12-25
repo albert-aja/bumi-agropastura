@@ -92,6 +92,10 @@ public final class VaccineRules {
         int covered = Math.min(round.heads, needed);
         boolean overdue = round.next.isBefore(today);
         if (!overdue && covered < needed) {
+            // Starting a late round, and never finishing it, does not clear the lateness.
+            if (!round.finished && round.dueSince != null && round.dueSince.isBefore(today)) {
+                return new Due(State.OVERDUE, round.dose, round.dueSince, covered, needed, null);
+            }
             return new Due(State.PARTLY_DONE, round.dose, today, covered, needed, null);
         }
         return new Due(stateOn(round.next, today), nextDose(s, round.dose), round.next, covered, needed, null);
@@ -107,15 +111,24 @@ public final class VaccineRules {
             if (round != null && stage < stage(round.dose) && shot.heads() < shot.needing()) {
                 // Catch-up: a newborn or moved-in head. A second dose changes nothing.
                 if (stage == 0) {
-                    round.heads += shot.heads();
+                    round.add(shot);
                 }
             } else if (open && stage == stage(round.dose) && !(stage == 2 && past)) {
-                round.heads += shot.heads();
+                round.add(shot);
             } else {
-                round = new Round(shot.dose(), shot.heads(), nextDate(s, shot.dose(), shot.givenOn()));
+                round = new Round(shot.dose(), nextDate(s, shot.dose(), shot.givenOn()), dueSinceAfter(round));
+                round.add(shot);
             }
         }
         return round;
+    }
+
+    /** The date a round started after this one has been owed since; an unfinished round hands on its older date. */
+    private static LocalDate dueSinceAfter(Round previous) {
+        if (previous == null) {
+            return null;
+        }
+        return !previous.finished && previous.dueSince != null ? previous.dueSince : previous.next;
     }
 
     private static Due postpone(Due due, LocalDate postponedUntil, LocalDate today) {
@@ -157,12 +170,21 @@ public final class VaccineRules {
     private static final class Round {
         private final String dose;
         private final LocalDate next;
+        /** The previous round's next date; null for the first round. */
+        private final LocalDate dueSince;
         private int heads;
+        /** True once the heads reached the number needing one of its shots. */
+        private boolean finished;
 
-        private Round(String dose, int heads, LocalDate next) {
+        private Round(String dose, LocalDate next, LocalDate dueSince) {
             this.dose = dose;
-            this.heads = heads;
             this.next = next;
+            this.dueSince = dueSince;
+        }
+
+        private void add(Shot shot) {
+            heads += shot.heads();
+            finished |= heads >= shot.needing();
         }
     }
 }

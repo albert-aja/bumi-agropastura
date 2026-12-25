@@ -183,6 +183,32 @@ class VaccineRulesTest {
     }
 
     @Test
+    void startedLateRoundStaysOverdue() {
+        Due due = untagged(25, List.of(),
+                shot("repeat", "2026-08-01", 25, 25),
+                shot("repeat", "2027-02-20", 1, 25));
+        assertDue(due, State.OVERDUE, "repeat", "2027-01-28");
+        assertHeads(due, 1, 25);
+    }
+
+    @Test
+    void skippedDoseStaysOverdue() {
+        Due due = untagged(25, List.of(),
+                shot("first", "2027-01-10", 25, 25),
+                shot("repeat", "2027-02-20", 1, 25));
+        assertDue(due, State.OVERDUE, "repeat", "2027-02-07");
+        assertHeads(due, 1, 25);
+    }
+
+    @Test
+    void lateRoundOnceFinishedReopensSoftly() {
+        Due due = untagged(26, births("2026-11-20", 1),
+                shot("repeat", "2026-06-01", 25, 25),
+                shot("repeat", "2027-01-10", 25, 25));
+        assertPartly(due, "repeat", 25, 26);
+    }
+
+    @Test
     void movedInHeadsReopen() {
         Due due = untagged(30, List.of(), shot("repeat", "2027-01-10", 25, 25));
         assertPartly(due, "repeat", 25, 30);
