@@ -671,9 +671,36 @@ class AggregationTest {
                 - featuresBefore);
         assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? "
                 + "and revision > 1", Integer.class, zoneA));
+        // past the chunk, only the recent days (summarised first, see below) exist
+        Instant recent = CATCHUP_NOW.minus(AggregationService.MAX_CHUNK).minus(Duration.ofDays(1));
         assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? and "
-                + "period_end > ?", Integer.class, zoneA, ts(hourEnd)));
+                + "period_end > ? and period_end < ?", Integer.class, zoneA, ts(hourEnd), ts(recent)));
         assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
+    }
+
+    /** A long backlog (fresh farm, long outage) must not leave today's charts empty until it has caught up. */
+    @Test
+    void backlog_summarisesRecentDaysFirst() {
+        UUID dev = soilProbe("AGG-RECENT");
+        attach(dev, zoneA, DAY_END.minus(Duration.ofDays(30)), null);
+        Instant lastHour = DAY_END.minusSeconds(3600);
+        series(dev, lastHour, DAY_END, i -> 100.0, RECEIVED);
+
+        aggregation.runOnce(NOW, Duration.ZERO);
+
+        assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", lastHour).get("quality"));
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "day", DAY_START), "yesterday's day point too");
+        assertNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_END.minus(Duration.ofDays(10))),
+                "the middle of the backlog still waits its turn");
+        assertTrue(instantOf(state().get("last_hour_end")).isBefore(DAY_END.minus(Duration.ofDays(20))),
+                "the watermark only moves with the oldest-first chunks");
+
+        aggregation.runOnce(NOW, Duration.ofMinutes(5));
+
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_END.minus(Duration.ofDays(10))));
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from telemetry_features where subject_id = ? and revision > 1", Integer.class, zoneA),
+                "catching up over the recent days rewrites nothing");
     }
 
     static final Instant LATE_BASE = Instant.parse("2026-03-01T17:06:00Z");

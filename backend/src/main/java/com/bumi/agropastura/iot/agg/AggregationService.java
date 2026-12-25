@@ -77,6 +77,10 @@ import java.util.*;
  * {@code time-budget} is spent (shared with (b)), so a long backlog never holds one huge transaction or the scheduler
  * thread for long.
  *
+ * <p>Recent hours first: while the backlog is longer than one chunk (new farm with old attachments, long outage), each
+ * run also aggregates the last {@link #MAX_CHUNK} before the oldest-first chunks, so current charts are not empty until
+ * catch-up finishes. It does not move {@code last_hour_end}; the chunks reach those hours later and find them unchanged.
+ *
  * <p>(d) Re-aggregation requests ({@code aggregation_requests}, recorded by a back-dated attachment change): each chunk
  * recomputes up to {@link #MAX_CHUNK} of requested closed hours (and the closed local days touching them) for the
  * request's subject, advancing or deleting the request in the same transaction. A channel that has a current feature
@@ -180,6 +184,11 @@ public class AggregationService {
         long deadline = System.nanoTime() + budget.toNanos();
         int[] late = {0};
         try {
+            late[0] += tx.execute(status -> recentFirst(now));
+        } catch (RuntimeException e) {
+            log.error("aggregation: recent hours failed; running late data and chunks anyway", e);
+        }
+        try {
             lateData(now, deadline, late);
         } catch (RuntimeException e) {
             log.error("aggregation: late-data slice failed; watermark kept at the last committed slice, "
@@ -209,6 +218,20 @@ public class AggregationService {
     /** Row lock on the watermark row: serialises chunks and late batches of concurrent runs (several instances). */
     private Map<String, Object> lockState() {
         return jdbc.queryForMap("select last_received_at, last_hour_end from aggregation_state where id = 1 for update");
+    }
+
+    /** @return rows written for the last {@link #MAX_CHUNK}; 0 when the next chunk reaches them anyway */
+    private int recentFirst(Instant now) {
+        Instant lastHourEnd = instant(lockState().get("last_hour_end"));
+        Instant hourEnd = now.truncatedTo(ChronoUnit.HOURS);
+        Instant recent = hourEnd.minus(MAX_CHUNK);
+        Instant from = lastHourEnd != null ? lastHourEnd : firstStart(hourEnd);
+        if (!from.isBefore(recent)) return 0;
+        Map<UUID, ZoneId> zones = zones();
+        Set<Target> targets = new LinkedHashSet<>();
+        closedHours(recent, hourEnd, zones, targets);
+        closedDays(recent, hourEnd, zones, targets);
+        return aggregateAll(targets, Set.of());
     }
 
     private Chunk pass(Instant now) {
