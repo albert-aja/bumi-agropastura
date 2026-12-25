@@ -1,10 +1,11 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
+import type { Body } from '../lib/forms'
 import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
-  FirePatrol, FirePatrolDetail, FireSummary,
+  FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
 } from '../types/api'
-import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -38,6 +39,11 @@ import type {
   ImportSummary,
   MeasureRequest,
   MeasureResult,
+  PalmBlock,
+  PalmBlockProfileRequest,
+  PalmHarvestEntry,
+  PalmHarvestRequest,
+  PalmHarvestSummary,
   ReadingRequest,
   RunResult,
   SatelliteComparison,
@@ -148,18 +154,34 @@ export const api = {
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
   penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
+  irrigationPlans: (farmId: string, upcoming = false) => request<IrrigationPlan[]>(
+    `/farms/${farmId}/irrigation-plans?upcoming=${upcoming}`),
   zoneAttributes: (farmId: string, zoneId: string) => request<ZoneAttribute[]>(`/farms/${farmId}/zones/${zoneId}/attributes`),
-  setup: (farmId: string, action: SetupAction, body: unknown, key: string) => ({
-    event: () => post<unknown>(`/farms/${farmId}/irrigation-events`, body, { 'Idempotency-Key': key }),
-    plan: () => post<unknown>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
-    baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
-    attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
-    location: () => post<unknown>(`/farms/${farmId}/location`, body),
-    treatment: () => {
-      const { zoneId, ...treatment } = body as { zoneId: string }
-      return post<unknown>(`/farms/${farmId}/zones/${zoneId}/treatments`, treatment, { 'Idempotency-Key': key })
-    },
-  })[action](),
+  powerSupplies: (farmId: string) => request<{ id: string; code: string; name: string }[]>(`/farms/${farmId}/power-supplies`),
+  setup: (farmId: string, action: SetupAction, body: Body, key: string) => {
+    if (action === 'powerLimit' || action === 'powerLoad') {
+      const { supplyId, ...payload } = body
+      if (typeof supplyId !== 'string' || !supplyId) throw new Error('Missing power supply ID')
+      return action === 'powerLimit'
+        ? post<unknown>(`/farms/${farmId}/power-supplies/${encodeURIComponent(supplyId)}/limits`, payload)
+        : post<unknown>(`/farms/${farmId}/power-supplies/${encodeURIComponent(supplyId)}/loads`, payload)
+    }
+    return ({
+      event: () => post<unknown>(`/farms/${farmId}/irrigation-events`, body, { 'Idempotency-Key': key }),
+      plan: () => post<unknown>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
+      baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
+      attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
+      location: () => post<unknown>(`/farms/${farmId}/location`, body),
+      soilTest: () => post<unknown>(`/farms/${farmId}/soil-tests`, body),
+      lineAttributes: () => post<unknown>(`/farms/${farmId}/irrigation-line-attributes`, body),
+      powerSupply: () => post<unknown>(`/farms/${farmId}/power-supplies`, body),
+      treatment: () => {
+        const { zoneId, ...treatment } = body
+        if (typeof zoneId !== 'string' || !zoneId) throw new Error('Missing zone ID')
+        return post<unknown>(`/farms/${farmId}/zones/${encodeURIComponent(zoneId)}/treatments`, treatment, { 'Idempotency-Key': key })
+      },
+    })[action]()
+  },
   cancelIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanCancelRequest = {}) =>
     post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/cancel`, body),
   registerDevice: (farmId: string, body: unknown) =>
@@ -214,6 +236,11 @@ export const api = {
   createPen: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/pens`, body),
   animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
+  qurbanPlans: (farmId: string) => request<QurbanPlan[]>(`/farms/${farmId}/livestock/qurban/plans`),
+  createQurbanPlan: (farmId: string, body: unknown) => post<QurbanPlan>(`/farms/${farmId}/livestock/qurban/plans`, body),
+  reserveQurban: (farmId: string, body: unknown) => post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations`, body),
+  cancelQurban: (farmId: string, id: string) =>
+    post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations/${id}/cancel`, {}),
   groupEvents: (farmId: string, id: string) => request<LivestockEvent[]>(`/farms/${farmId}/animal-groups/${id}/events`),
   groupHolds: (farmId: string, id: string) => request<QuarantineHold[]>(`/farms/${farmId}/animal-groups/${id}/quarantine`),
   quarantine: (farmId: string, id: string, body: unknown) => post<void>(`/farms/${farmId}/animal-groups/${id}/quarantine`, body),
@@ -435,5 +462,31 @@ export const api = {
     const q = new URLSearchParams()
     if (asOf) q.set('asOf', asOf)
     return request<DigitalTwinBenchmark>(`/farms/${farmId}/gis/digital-twin/benchmark?${q}`)
+  },
+
+  // Oil palm harvest (panen)
+  palmBlocks: (farmId: string) => request<PalmBlock[]>(`/farms/${farmId}/palm-harvest/blocks`),
+  updatePalmBlockProfile: (farmId: string, blockId: string, body: PalmBlockProfileRequest) =>
+    post<PalmBlock>(`/farms/${farmId}/palm-harvest/blocks/${blockId}/profile`, body),
+  palmHarvestEntries: (farmId: string, from?: string, to?: string, blockId?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    if (blockId) q.set('blockId', blockId)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<PalmHarvestEntry[]>(`/farms/${farmId}/palm-harvest/entries${suffix}`)
+  },
+  createPalmHarvestEntry: (farmId: string, body: PalmHarvestRequest, idempotencyKey?: string) =>
+    post<{ id: string }>(
+      `/farms/${farmId}/palm-harvest/entries`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  palmHarvestSummary: (farmId: string, from?: string, to?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<PalmHarvestSummary>(`/farms/${farmId}/palm-harvest/summary${suffix}`)
   },
 }

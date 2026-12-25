@@ -78,6 +78,7 @@ class FieldWorkState {
     this.records = const [],
     this.attachments = const [],
     this.zones = const [],
+    this.blocks = const [],
     this.lines = const [],
     this.pens = const [],
     this.groups = const [],
@@ -98,6 +99,7 @@ class FieldWorkState {
   final List<Map<String, Object?>> stock;
 
   final List<Map<String, Object?>> zones;
+  final List<Map<String, Object?>> blocks;
   final List<Map<String, Object?>> lines;
   final List<Map<String, Object?>> pens;
   final List<Map<String, Object?>> groups;
@@ -176,6 +178,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         (await db.readDocs(farm.id, 'report_template')).map(ReportTemplate.fromJson).toList();
     final attachments = await db.pendingAttachments();
     final zones = await db.readCachedZones(farm.id);
+    final blocks = await db.readDocs(farm.id, 'palm_block');
     final lines = await db.readDocs(farm.id, 'irrigation_line');
     final pens = await db.readDocs(farm.id, 'pen');
     final groups = await db.readDocs(farm.id, 'animal_group');
@@ -192,6 +195,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       records: records,
       attachments: attachments,
       zones: zones,
+      blocks: blocks,
       lines: lines,
       pens: pens,
       groups: groups,
@@ -242,6 +246,9 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
           await db.cacheDocs(farm.id, 'irrigation_line', await api.irrigationLines(farm.id));
           // zones carry the pre-harvest hold date, which a just-sent treatment changes
           await db.cacheZones(farm.id, await api.zones(farm.id), DateTime.now());
+        }
+        if (farm.hasScope('crop') && farm.isModuleEnabled('crop_plantation')) {
+          await db.cacheDocs(farm.id, 'palm_block', await api.palmBlocks(farm.id));
         }
         if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
           await db.cacheDocs(farm.id, 'pen', await api.pens(farm.id));

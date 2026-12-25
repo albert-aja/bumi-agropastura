@@ -1,5 +1,8 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -513,7 +516,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsReadingReplaces =>
-      'Menyimpan akan mengganti catatan zona pada hari itu. Isi semua nilai yang ada.';
+      'Isi semua bacaan yang ada. Suhu minimum, kelembapan rata-rata, dan prakiraan ET0 yang kosong tidak mengubah nilai tersimpan.';
 
   @override
   String get opsFieldZoneId => 'Zona';
@@ -543,6 +546,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsFieldTempMaxC => 'Suhu maksimum (°C)';
 
   @override
+  String get opsFieldTempMinC => 'Suhu minimum (°C)';
+
+  @override
+  String get opsFieldRhMeanPct => 'Kelembapan relatif rata-rata (%)';
+
+  @override
+  String get opsFieldEt0ForecastMm => 'Prakiraan ET0 hari berikutnya (mm)';
+
+  @override
   String get opsFieldEt0Mm => 'ET0 (mm)';
 
   @override
@@ -550,6 +562,48 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsFieldDurationMin => 'Durasi (menit)';
+
+  @override
+  String get opsFieldStartTime => 'Jam mulai (waktu kebun)';
+
+  @override
+  String get irrigationUpcoming => 'Rencana irigasi mendatang';
+
+  @override
+  String get irrigationEmpty => 'Tidak ada rencana mendatang.';
+
+  @override
+  String get irrigationCancelPlan => 'Batalkan rencana';
+
+  @override
+  String get irrigationCancelReason => 'Alasan pembatalan';
+
+  @override
+  String get irrigationCancelFailed =>
+      'Rencana tidak dapat dibatalkan. Muat ulang daftar sebelum mencoba lagi.';
+
+  @override
+  String get irrigationLoadFailed => 'Rencana irigasi tidak dapat dimuat.';
+
+  @override
+  String get irrigationNeedsOnline =>
+      'Sambungkan ke internet untuk melihat atau membatalkan rencana irigasi.';
+
+  @override
+  String get irrigationNoAccess =>
+      'Anda tidak memiliki akses ke rencana irigasi ini.';
+
+  @override
+  String get irrigationNoLine => 'Tidak ada jalur yang dipilih';
+
+  @override
+  String get irrigationNoTime => 'Belum dijadwalkan';
+
+  @override
+  String get irrigationClearTime => 'Hapus jam mulai dan durasi';
+
+  @override
+  String get irrigationClearActualTime => 'Hapus jam mulai irigasi aktual';
 
   @override
   String get opsFieldVolumeL => 'Volume (L)';
@@ -2008,4 +2062,31 @@ class AppLocalizationsId extends AppLocalizations {
   String alertMsgFirePatrolSmokeNote(String note) {
     return 'Patroli melaporkan asap atau api: $note';
   }
+
+  @override
+  String get actionPalmHarvest => 'Panen Kelapa Sawit';
+
+  @override
+  String get opsFieldBlockId => 'Blok';
+
+  @override
+  String get opsFieldBunchCount => 'Jumlah tandan';
+
+  @override
+  String get opsFieldTotalWeightKg => 'Total berat (kg)';
+
+  @override
+  String get opsFieldUnharvestedBunches => 'Tandan tidak terpanen';
+
+  @override
+  String get opsFieldUncollectedBunches => 'Tandan tertinggal';
+
+  @override
+  String get opsFieldLooseFruitLossKg => 'Susut brondolan (kg)';
+
+  @override
+  String get opsFieldHarvesterName => 'Nama pemanen';
+
+  @override
+  String get opsPalmHarvestHint => 'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
 }

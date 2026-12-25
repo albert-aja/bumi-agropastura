@@ -1,5 +1,8 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -511,7 +514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsReadingReplaces =>
-      'Saving replaces this zone\'s entry for that day. Fill in every value you have.';
+      'Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.';
 
   @override
   String get opsFieldZoneId => 'Zone';
@@ -541,6 +544,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldTempMaxC => 'Max temperature (°C)';
 
   @override
+  String get opsFieldTempMinC => 'Min temperature (°C)';
+
+  @override
+  String get opsFieldRhMeanPct => 'Mean relative humidity (%)';
+
+  @override
+  String get opsFieldEt0ForecastMm => 'Next-day forecast ET0 (mm)';
+
+  @override
   String get opsFieldEt0Mm => 'ET0 (mm)';
 
   @override
@@ -548,6 +560,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsFieldDurationMin => 'Duration (minutes)';
+
+  @override
+  String get opsFieldStartTime => 'Start time (farm local)';
+
+  @override
+  String get irrigationUpcoming => 'Upcoming irrigation plans';
+
+  @override
+  String get irrigationEmpty => 'No upcoming plans.';
+
+  @override
+  String get irrigationCancelPlan => 'Cancel plan';
+
+  @override
+  String get irrigationCancelReason => 'Cancellation reason';
+
+  @override
+  String get irrigationCancelFailed =>
+      'Could not cancel this plan. Refresh the list before trying again.';
+
+  @override
+  String get irrigationLoadFailed => 'Could not load irrigation plans.';
+
+  @override
+  String get irrigationNeedsOnline =>
+      'Connect to view or cancel irrigation plans.';
+
+  @override
+  String get irrigationNoAccess =>
+      'You don\'t have access to these irrigation plans.';
+
+  @override
+  String get irrigationNoLine => 'No line selected';
+
+  @override
+  String get irrigationNoTime => 'Not scheduled';
+
+  @override
+  String get irrigationClearTime => 'Clear start time and duration';
+
+  @override
+  String get irrigationClearActualTime => 'Clear actual start time';
 
   @override
   String get opsFieldVolumeL => 'Volume (L)';
@@ -1993,4 +2047,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String alertMsgFirePatrolSmokeNote(String note) {
     return 'Patrol reports smoke or fire: $note';
   }
+
+  @override
+  String get actionPalmHarvest => 'Oil Palm Harvest';
+
+  @override
+  String get opsFieldBlockId => 'Block';
+
+  @override
+  String get opsFieldBunchCount => 'Bunch count';
+
+  @override
+  String get opsFieldTotalWeightKg => 'Total weight (kg)';
+
+  @override
+  String get opsFieldUnharvestedBunches => 'Unharvested bunches';
+
+  @override
+  String get opsFieldUncollectedBunches => 'Uncollected bunches';
+
+  @override
+  String get opsFieldLooseFruitLossKg => 'Loose fruit loss (kg)';
+
+  @override
+  String get opsFieldHarvesterName => 'Harvester name';
+
+  @override
+  String get opsPalmHarvestHint => 'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
 }

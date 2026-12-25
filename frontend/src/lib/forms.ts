@@ -1,10 +1,13 @@
 /** Field-driven forms: what each field is and how the typed text becomes a request body. */
 export interface FieldSpec {
   key: string
-  kind: 'text' | 'number' | 'date' | 'datetime' | 'select' | 'checkbox'
+  kind: 'text' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'checkbox'
   optional?: boolean
   min?: number
   max?: number
+  maxLength?: number
+  /** Reset this field when its parent choice changes. */
+  dependsOn?: string
   /** A number that must be whole. */
   integer?: boolean
   /** For selects whose choices come from data, the caller supplies them by this key. */
@@ -37,6 +40,7 @@ export function buildForm(fields: FieldSpec[], values: Record<string, string>): 
       if (f.optional) continue
       return null
     }
+    if (f.maxLength !== undefined && raw.length > f.maxLength) return null
     if (f.kind === 'number') {
       const n = Number(raw)
       if (!Number.isFinite(n) || (f.integer && !Number.isInteger(n)) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) return null

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blank, edit, fromReading, isApiEstimate } from './reading'
+import { blank, edit, fromReading, isApiEstimate, waterV2ReadingPatch } from './reading'
 
 describe('reading fields', () => {
   const imported = fromReading(3.1, 'weather_api', 'imported')
@@ -18,5 +18,11 @@ describe('reading fields', () => {
   })
   it('leaves other provenance as the person set it', () => {
     expect(edit(fromReading(2, 'iot_sensor', 'measured'), '3')).toEqual({ value: '3', source: 'iot_sensor', quality: 'measured' })
+  })
+  it('omits untouched v2 fields, preserves zero and explicitly clears a changed reading', () => {
+    expect(waterV2ReadingPatch({ rhMeanPct: edit(blank(), '0'), et0ForecastMm: blank() })).toEqual({
+      rhMeanPct: 0, rhMeanSource: 'manual', rhMeanQuality: 'measured',
+      et0ForecastMm: null, et0ForecastSource: 'manual', et0ForecastQuality: 'missing',
+    })
   })
 })

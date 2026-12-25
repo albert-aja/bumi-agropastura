@@ -1,7 +1,7 @@
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/core/network/weather_models.dart';
 import 'package:bumi_mobile/features/home/weather_strip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { atLeast } from '../lib/roles'
-import { locationReady, SETUP, type SetupAction } from '../lib/setup'
+import { locationReady, planReady, SETUP, type SetupAction } from '../lib/setup'
 import type { Farm, IrrigationLine, ZoneAttribute, ZoneSummary } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
-import ApiForm from './ApiForm'
+import ApiForm, { type Choices } from './ApiForm'
+import IrrigationPlans from './IrrigationPlans'
 
 export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
   farms: Farm[]
@@ -22,6 +23,8 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
   const [history, setHistory] = useState<ZoneAttribute[]>([])
   const [saved, setSaved] = useState(0)
   const [err, setErr] = useState('')
+  const [powerChoices, setPowerChoices] = useState<Choices>({})
+  const [powerError, setPowerError] = useState('')
   const farm = farms.find((f) => f.id === (farmId || farms[0]?.id))
   const id = farm?.id ?? ''
   const actions = (Object.keys(SETUP) as SetupAction[]).filter((a) => atLeast(farm?.role, SETUP[a].role))
@@ -44,9 +47,26 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
     return () => { current = false }
   }, [id, zoneId, active, saved])
 
-  const choices = {
+  useEffect(() => {
+    let current = true
+    setPowerChoices({}); setPowerError('')
+    if (!id || (active !== 'powerLimit' && active !== 'powerLoad')) return
+    Promise.all([api.powerSupplies(id), active === 'powerLoad' ? api.pumps(id) : []])
+      .then(([supplies, pumps]) => {
+        if (current) setPowerChoices({
+          supplyId: supplies.map((s) => [s.id, `${s.code} · ${s.name}`]),
+          pumpId: pumps.map((p) => [p.id, `${p.code} · ${p.name}`]),
+        })
+      })
+      .catch((e: unknown) => { if (current) setPowerError(e instanceof Error ? e.message : String(e)) })
+    return () => { current = false }
+  }, [id, active])
+
+  const eligibleLines = active === 'lineAttributes' ? lines : lines.filter((l) => l.zoneId === zoneId)
+  const choices: Choices = {
+    ...powerChoices,
     zoneId: zones.filter((z) => z.farmId === id).map((z): [string, string] => [z.id, `${z.code} · ${z.name}`]),
-    irrigationLineId: lines.filter((l) => l.zoneId === zoneId).map((l): [string, string] => [l.lineId, `${l.code} · ${l.name}`]),
+    irrigationLineId: [...new Map(eligibleLines.map((l) => [l.lineId, `${l.code} · ${l.name}`])).entries()],
   }
 
   return (
@@ -60,6 +80,7 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
         </label>}
       </div>
       {err && <Notice tone="error">{err}</Notice>}
+      {powerError && <Notice tone="error">{powerError}</Notice>}
       {!active ? <p>{t(locale, 'form.noAccess')}</p> : (
         <>
           <SegmentedTabs label={t(locale, 'setup.heading')} value={active} onChange={(a) => { setAction(a); setZoneId('') }}
@@ -80,7 +101,9 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
             locale={locale}
             choices={choices}
             initial={zoneId ? { zoneId } : {}}
-            ready={active === 'location' ? locationReady : undefined}
+            ready={active === 'location' ? locationReady : active === 'plan' ? (body) =>
+              planReady(body) && (!body.irrigationLineId || choices.irrigationLineId.some(([line]) => line === body.irrigationLineId))
+              : undefined}
             onValues={(v) => setZoneId(v.zoneId ?? '')}
             onSubmit={async (body, key) => {
               await api.setup(id, active, body, key)
@@ -89,6 +112,10 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
             }}
           />
           </Card>
+          {active === 'plan' && (
+            <IrrigationPlans key={id} farmId={id} locale={locale} revision={saved} zoneId={zoneId}
+              zones={choices.zoneId} lines={lines} onCancelled={onSaved} />
+          )}
           {history.length > 0 && (
             <>
               <h3>{t(locale, 'setup.history')}</h3>

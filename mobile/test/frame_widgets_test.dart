@@ -1,6 +1,6 @@
 import 'package:bumi_mobile/core/widgets/floating_nav_bar.dart';
 import 'package:bumi_mobile/core/widgets/sync_status_pill.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/ui_harness.dart';

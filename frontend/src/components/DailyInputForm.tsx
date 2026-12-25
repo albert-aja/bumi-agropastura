@@ -4,15 +4,16 @@ import { t, type Locale } from '../i18n'
 import type { Quality, RunResult, Source } from '../types/api'
 import { Badge, Button, Notice } from './ui'
 import { formatEnumLabel } from '../lib/format'
-import { blank, edit, fromReading, isApiEstimate, type FieldState } from '../lib/reading'
+import { blank, edit, fromReading, isApiEstimate, waterV2Fields, waterV2ReadingPatch, type FieldState, type WaterV2Draft } from '../lib/reading'
 
 const SOURCES: Source[] = ['manual', 'weather_api', 'simulated', 'iot_sensor']
 const PRESENT_QUALITIES: Exclude<Quality, 'missing'>[] = ['measured', 'imported', 'estimated', 'carried_forward']
 
 
 /** Empty value = missing (sent as null + quality 'missing'). It is never sent as 0. */
-function Measure({ label, unit, f, set, optional, stored, locale }: {
+function Measure({ label, unit, f, set, optional, stored, locale, min, max }: {
   label: string; unit: string; f: FieldState; set: (f: FieldState) => void; optional?: boolean
+  min?: number; max?: number
   /** what the server holds for this day */
   stored?: FieldState; locale: Locale
 }) {
@@ -20,7 +21,7 @@ function Measure({ label, unit, f, set, optional, stored, locale }: {
   return (
     <div className="measure">
       <label>{label} ({unit}){optional ? ` — ${t(locale, 'input.optional')}` : ''}
-        <input type="number" step="0.1" value={f.value} placeholder={t(locale, 'input.placeholderMissing')}
+        <input type="number" step="0.1" min={min} max={max} value={f.value} placeholder={t(locale, 'input.placeholderMissing')}
                onChange={(e) => set(edit(f, e.target.value))} />
       </label>
       <label className="pill-field">{t(locale, 'input.source')}
@@ -60,6 +61,8 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
   const [et0, setEt0] = useState(blank())
   const [soil, setSoil] = useState(blank())
   const [stored, setStored] = useState<{ rain?: FieldState; temp?: FieldState; et0?: FieldState }>({})
+  const [waterV2Stored, setWaterV2Stored] = useState<WaterV2Draft>({})
+  const [waterV2Draft, setWaterV2Draft] = useState<WaterV2Draft>({})
   const [loading, setLoading] = useState(true)
   const [saved, setSaved] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -70,6 +73,7 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
   useEffect(() => {
     let current = true
     setLoading(true); setStored({}); setRain(blank()); setTemp(blank()); setEt0(blank()); setSoil(blank())
+    setWaterV2Stored({}); setWaterV2Draft({})
     api.currentReading(farmId, zoneId, date).then((r) => {
       if (!current || !r) return
       const next = {
@@ -79,6 +83,9 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
       }
       setStored(next); setRain(next.rain); setTemp(next.temp); setEt0(next.et0)
       setSoil(fromReading(r.soilMoistureMm, r.soilMoistureSource, r.soilMoistureQuality))
+      setWaterV2Stored(Object.fromEntries(waterV2Fields.map(({ key, prefix }) => [
+        key, fromReading(r[key], r[`${prefix}Source`], r[`${prefix}Quality`]),
+      ])))
     }).catch((e: unknown) => { if (current) setErr((e as Error).message) })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
@@ -96,6 +103,7 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
         soilMoistureMm: num(soil),
         soilMoistureSource: num(soil) === null ? null : soil.source,
         soilMoistureQuality: num(soil) === null ? null : soil.quality,
+        ...waterV2ReadingPatch(waterV2Draft),
       })
       setSaved((n) => n + 1)
       if (!canRun) {
@@ -122,6 +130,12 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
       <Measure label={t(locale, 'input.tempMax')} unit="°C" f={temp} set={setTemp} stored={stored.temp} optional locale={locale} />
       <Measure label={t(locale, 'input.et0')} unit="mm" f={et0} set={setEt0} stored={stored.et0} locale={locale} />
       <Measure label={t(locale, 'input.soilMoisture')} unit="mm" f={soil} set={setSoil} optional locale={locale} />
+      <p className="muted">{t(locale, 'input.waterV2Hint')}</p>
+      {waterV2Fields.map((field) => <Measure key={field.key} label={t(locale, `input.${field.prefix}`)}
+        unit={field.unit} min={'min' in field ? field.min : undefined} max={'max' in field ? field.max : undefined}
+        f={waterV2Draft[field.key] ?? waterV2Stored[field.key] ?? blank()}
+        set={(f) => setWaterV2Draft((values) => ({ ...values, [field.key]: f }))}
+        stored={waterV2Draft[field.key] ? undefined : waterV2Stored[field.key]} optional locale={locale} />)}
       <p className="muted">{t(locale, 'input.note')}</p>
       <Button type="submit" variant="primary" disabled={busy || loading}>
         {busy ? t(locale, 'input.saving') : canRun ? t(locale, 'input.saveAndRun') : t(locale, 'input.saveOnly')}

@@ -446,7 +446,8 @@
   - Weak SHA-256 `ETag`, `Cache-Control: private, max-age=60`, and `If-None-Match` → `304 Not Modified` on `GisController.tile` (`.mvt`).
   - **Tests:** `H1FoundationSchemaTest.java`, `H1MobileApiTest.java`, and domain-scope tests in `FarmAccessGuardTest.java`.
 - **Flutter Mobile App — Phase 1 Foundation (`mobile/`):**
-  - Flutter 3.44 / Dart 3.12 scaffold (`android`, `ios`) with `flutter_riverpod`, `go_router`, `dio`, `sqflite` (SQLite), `flutter_secure_storage`, `supabase_flutter`, `connectivity_plus`, `crypto`, `uuid`.
+  - Flutter scaffold (`android`, `ios`) with `flutter_riverpod`, `go_router`, `dio`, `sqflite` (SQLite), `flutter_secure_storage`, `supabase_flutter`, `connectivity_plus`, `crypto`, `uuid`. The Material and Cupertino widgets now come from Flutter's `material_ui` and `cupertino_ui` packages, including in widget tests. The locked dependencies require Flutter >=3.47 and Dart >=3.14; Flutter 3.50.1 includes the required Dart version.
+  - The app and widget tests share localization delegates from the new UI packages so built-in controls use the same English and Bahasa Indonesia locales as app messages generated from the ARB files.
   - **Bilingual EN/ID Localization:** `l10n.yaml`, `app_en.arb`, `app_id.arb` (100% key parity, zero hardcoded Dart UI copy; `field_operator` defaults to `id`).
   - **Local SQLite (`LocalDatabase`):** `sync_records` with mandatory sync metadata (`local_id`, `server_id`, `tenant_id`, `farm_id`, `record_type`, `payload_json`, `created_at`, `updated_at`, `sync_status`, `last_synced_at`, `conflict_status`, `conflict_detail`, `idempotency_key`, `retry_count`, `next_retry_at`, `last_error`), plus `cached_farms`, `cached_zones`, `cached_alerts`, `sync_cursors`, and `attachment_queue`.
   - **Offline Auth & Sync Safety:** `OfflineSessionManager` (salted SHA-256 shift PIN unlock within 12h grace window, max 24h; logout guard blocking silent discard of unsynced rows; clean wipe on confirmed logout). `SyncEngine` (mandatory JWT refresh gate pausing flush with `authRequired: true` if refresh fails; FIFO queue; exponential backoff `5s..900s`; per-entity conflict policies — zero blanket LWW).
@@ -803,7 +804,7 @@ The daily water calculation of the scientific layer (F2). Dates from **2027-01-0
 - **Alerts:** `LOW_MOISTURE_WARN`, `CRITICAL_DEFICIT`, `SATURATION_RISK`, `SUSPECT_CLOG_OR_LEAK`, `MOISTURE_DROP_ANOMALY`, `ET0_HARGREAVES`, `KE_SINGLE_KC_FALLBACK`. Old version 1 alerts of a zone close on its first version 2 run.
 - **Missing inputs:** nothing is filled with zero. Without canopy cover (`f_cover`) or line wetted fraction (`f_w`) the module falls back to single Kc and marks the result `estimated`.
 - **API:** new fields `T_min`, RH and forecast ET0 on field readings; `POST /farms/{id}/irrigation-line-attributes`, `GET /farms/{id}/irrigation-lines/{lineId}/attributes`.
-- **Not done:** all crop, soil and threshold values in `032` are placeholders until an agronomist checks them. Web and mobile have no labels or forms for the new items.
+- **Clients:** web and phone show F2 alert labels in English and Bahasa Indonesia. They can enter minimum temperature, mean relative humidity and next-day forecast ET0 (§2.62). Crop, soil and threshold values in `032` remain placeholders pending agronomist review.
 
 ### 2.41 Salinity and Hydraulics Checks (`033`-`035`, `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)
 > **Verified:** all nine important review findings are fixed and each has a test. The backend suite and the simulator end-to-end tests pass (24 December 2026).
@@ -1069,7 +1070,7 @@ Web type check and tests passed before the sign-in and Zones photos were added; 
 - **Alerts that stay:** cancelling a plan does not clear `PUMP_CAPACITY_EXCEEDED` or `POWER_CAP_EXCEEDED` while another plan that day has no start time, because the day cannot be checked. The alert rule is unchanged.
 - **Ignored after cancel:** the capacity check, the morning scheduler and the water balance read only `planned` rows. An irrigation event that names a cancelled plan gets `409`; no web or phone screen sends a plan id today.
 - **Replacing a plan:** there is no edit or supersede endpoint; cancel it and create a new one.
-- **Limits:** advisory only, nothing drives pumps or valves. The web has the client call `api.cancelIrrigationPlan` but no button, because no screen lists plans. The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
+- **Limits:** advisory only, nothing drives pumps or valves. Web and phone list and cancel upcoming plans (§2.62). The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
 - **Tests:** `IrrigationPlanCancelTest` (database and API, including two concurrent cancels), `PlanDaysTest`.
 
 
@@ -1102,8 +1103,7 @@ Early warning for dry-season fire: nearby satellite hot spots, days without rain
 - **API** (`/api/v1/farms/{farmId}/fire`, field operator and above, needs the field operations module): `GET summary`, `GET patrols`, `GET patrols/{id}`, `POST patrols`, `POST patrols/{id}/stops`, `POST patrols/{id}/finish`. Photos use the existing upload with subject `fire_stop`. Users can only read the new tables (RLS); the backend writes.
 - **Settings:** `BUMI_FIRE_ENABLED` (default true), `BUMI_FIRMS_MAP_KEY`, `BUMI_FIRMS_URL`. Open-Meteo's free tier is for non-commercial use.
 - **Migration:** numbered 045, after `044_irrigation_plan_cancel.sql`.
-
----
+- **Map colours:** the fire map marker colours are kept in `frontend/src/theme/colors.ts`, like every other colour in the web app.
 
 ### 2.60 Moving Things: Animal Collars and Tractor Tracker (IoT simulator part 3)
 The farm map now shows where the cows and the tractor are, and warns when a cow leaves its paddock. Positions come from simulated devices that send like real ones; there are no real devices yet.
@@ -1115,11 +1115,70 @@ The farm map now shows where the cows and the tractor are, and warns when a cow 
 - **Paddock alarm:** alert `PADDOCK_EXIT`. A cow must be seen inside the paddock before the alarm can arm; three fixes in a row outside raise it, three fixes back inside resolve it, and all three must be from the last 15 minutes. A fix with accuracy worse than 100 m is ignored. A person can resolve it by hand. It is checked when fixes arrive and by a sweep every 5 minutes. A failure in the alarm never loses the positions.
 - **Web map:** cow and tractor markers (grey when stale, warning colour when outside). Tap one for name, last seen, battery, paddock warning and today's trail. A checkbox hides them. Updates every 15 s while the page is visible. The alert sentence is in English or Indonesian.
 - **Phone map:** the same markers, card and trail, with an "Animals & tractors" switch in the layers sheet. Online only: offline it says "Positions need a connection" instead of showing old places as current.
+- **Card details:** the battery volts follow the app language (`4,1 V` in Indonesian). If today's trail cannot be loaded, for example after a collar is taken off, the markers still update.
 - **Simulator:** cows graze inside a 100 m square and move little at night; the tractor drives from the shed and works the field 07-11 and 13-16. `full_farm.yaml` has five collars (`SIM-COL-01` to `05`) and one tracker (`SIM-TRK-TR01`). `--mode=live --escape=SIM-COL-01` walks that cow out of the paddock 5 minutes after start for 20 minutes, to show the alarm. A random collar fault is either offline or escape.
 - **Local demo data:** `supabase/seed/012_gps_iot_devices_seed.sql` (a pasture paddock, five cows, the six devices). Loaded by the scratch database only with `BUMI_SIM_FARM=1`. Its device keys are public dev keys: never load it in production.
 - **Not checked yet:** the last test runs were skipped on request. Backend and simulator code compiles and the demo data loads, but the full backend suite has not passed since the simulator was written, nothing was run after merging `main` (web build and phone analyze are clean), and there was no end-to-end run, browser check or phone check.
 
-### 2.61 Phase 3 Bridge Infrastructure (`039_phase3_bridge_infra.sql`)
+### 2.61 Qurban Planner (`046_qurban_planner.sql`, livestock API, web Livestock page)
+Planners can set an Idul Adha target date and species, then compare active registered animals against required age and projected weight.
+
+- **Persisted plans.** `lvs_qurban_plans` stores plan name, target date, species, minimum age, minimum weight and assumed daily gain (`adg_kg_day`). Plans are farm-scoped and listed newest target date first.
+- **Age fit.** Age is measured in completed calendar months on the target date. A missing birth date leaves age unknown and prevents a fit result.
+- **Weight projection.** The latest individual weighing in kg, dated on or before the earlier of the farm's current day and the target day, supplies the baseline. Projected weight = measured weight + assumed gain × days from weighing to target. Group averages are never substituted. Weight and age checks are planning estimates, not health or Qurban certification.
+- **Buyer reservation.** Supervisors and above with the livestock scope can reserve eligible animals in current plans and cancel reservations. `lvs_qurban_reservations` stores the buyer name and optional contact; contacts are not exposed through direct user DB reads. One active hold per animal per plan is enforced by a partial unique index. Cancellation frees the spot without deleting history.
+- **Web UI and API.** Select a farm and open Livestock to create or view a plan, see weighing dates, compare projected weights and manage buyer holds in English or Bahasa Indonesia. The livestock module must be enabled. Under `/api/v1/farms/{farmId}/livestock/qurban`, `GET/POST /plans` lists or creates plans, `POST /reservations` holds a candidate and `POST /reservations/{id}/cancel` releases the hold.
+
+### 2.62 F2 Irrigation Schedule and Optional Weather Inputs (web and phone)
+- **Plan entry:** supervisors can leave a plan unscheduled or enter a line linked to the selected zone, a farm-local start time and a duration together. The time is sent without a device time-zone conversion. Creating a plan on the phone still uses the offline queue. A plan never counts as applied water.
+- **Upcoming plans:** open Field Setup > Irrigation plan on web or Field Ops > Upcoming irrigation plans on phone. The list shows zone, line, date, time and planned depth. The web also narrows the list to a selected zone. `GET /api/v1/farms/{farmId}/irrigation-plans?upcoming=true` returns only `planned` rows dated today or later in the farm's time zone, earliest date first. The unfiltered read retains history.
+- **Cancellation:** supervisors confirm with a non-blank reason, up to 500 characters. Both clients use the existing audit and recalculation endpoint (§2.57) and refresh the list after success. Phone viewing and cancellation require a connection.
+- **Daily readings:** minimum air temperature, mean relative humidity and next-day forecast ET0 accept a measured or estimated value, including zero when valid. Untouched web fields and blank phone fields preserve existing data; on web, clearing an existing value explicitly marks it missing. The web API types include these reading groups, snapshot module version and closing surface depletion.
+- **Verified pre-existing foundations:** F2 salinity and hydraulics engines and localized alerts already existed. F4 can reuse crop scouting's EC/pH/DO observations and the fertilizer and soil-test APIs; F5 can reuse herd, weighing and feed logging and inventory; F6 can reuse cold-room setup and sensor history; F7 can reuse fertilizer cost and nutrient records. Those inputs do not implement the F4–F7 calculation modules.
+- **Validation:** focused web and Flutter tests passed, as did the changed web entrypoints' type check and Flutter analysis. The API integration test for the upcoming filter needs the seeded scratch database; live end-to-end behavior has not been verified.
+
+### 2.63 Oil Palm Harvest (Panen) (`047_oil_palm_harvest.sql`, `backend/.../palm/`, web, mobile)
+- **Database (`supabase/migrations/047_oil_palm_harvest.sql`):**
+  - Added nullable `planting_year` (`1950..2100`) and `target_rotation_days` (`1..60`) on `blocks` (mapped in `Block.java`).
+  - Added append-only `palm_harvest_entries` (`forbid_mutation()` trigger, RLS read-only `field_operator+`, composite `(block_id, farm_id)` and `(zone_id, farm_id)` FKs, indexes on `(farm_id, harvest_date desc)` and `(farm_id, block_id, harvest_date desc)`).
+  - Client-generated `id` enables safe offline idempotent retries. Optional `total_weight_kg`, `unharvested_bunches`, `uncollected_bunches`, `loose_fruit_loss_kg`, `harvester_name`, and `note` stay `NULL` when unrecorded — never coerced to `0`. Observed `0` bunches or `0` losses are valid.
+- **Pure Math & Zero-vs-Missing Integrity (`PalmHarvestMath.java`):**
+  - **ABW / BJR (`kg/bunch`):** divides summed `total_weight_kg` strictly by bunches from **weighed entries only**, so unweighed entries never dilute average bunch weight.
+  - **Yield (`t/ha`):** `totalWeightKg * 10 / areaM2` (`null` when weight or positive area is missing). For planting-year cohorts and farm totals, yield aggregates strictly across blocks that have **both** weighed kg and positive area.
+  - **Harvest rotation:** deduplicates distinct harvest dates in the selected period to compute `avgRotationDays` and `latestRotationDays`; computes `daysSinceLastHarvest` from all-time latest harvest `<= to` and flags `rotationOverdue` when `daysSinceLastHarvest > targetRotationDays`.
+  - **Losses & Loss %:** `totalBunchLosses = unharvested + uncollected` (`null` if both unrecorded); `lossRatePct = totalBunchLosses * 100 / (harvestedBunches + totalBunchLosses)`.
+  - **Planting-year cohorts:** ascending `byPlantingYear` aggregation with unassigned (`null`) blocks grouped last.
+- **Backend API (`PalmHarvestController.java`, `PalmHarvestService.java`, `PalmHarvestDtos.java`):**
+  - Gated by `crop_plantation` tenant module; writes also require `crop` scope.
+  - `GET /api/v1/farms/{farmId}/palm-harvest/blocks` (`field_operator+`)
+  - `POST /api/v1/farms/{farmId}/palm-harvest/blocks/{blockId}/profile` (`supervisor+`, updates `plantingYear`, `targetRotationDays`, optional `areaM2`)
+  - `GET /api/v1/farms/{farmId}/palm-harvest/entries` (`field_operator+`, optional `blockId`, `from`, `to`, `limit`)
+  - `POST /api/v1/farms/{farmId}/palm-harvest/entries` (`field_operator+`, atomic `Idempotency-Key` support via `IdempotencyService.executeAtomic`)
+  - `GET /api/v1/farms/{farmId}/palm-harvest/summary` (`field_operator+`, defaults to last 90 days in farm timezone)
+  - DTOs registered in `ContractTest.java`.
+- **Web UI (`frontend/src/components/PalmHarvestPanel.tsx`, `frontend/src/lib/palmHarvest.ts`):**
+  - Added **Palm harvest / Panen sawit** navigation view (`AppShell.tsx`, `App.tsx`, `Sprout` icon, single-farm scope).
+  - Date-range filter + 5 KPI cards (Total bunches, Weighed FFB t, ABW/BJR kg, Yield t/ha, Bunch losses + loss rate %; missing values display `—`).
+  - 3 tabs: **By block** (yield, ABW, losses, rotation avg/latest, overdue badge, inline `supervisor+` block profile editor), **By planting year** (cohort table + Recharts yield bar chart), and **Harvest log** (idempotent panen entry form keeping blank optionals `null` + recent entries table).
+  - Full 65/65 EN/ID localization parity (`en.ts`, `id.ts`).
+- **Mobile UI (`OpsAction.palmHarvest`):**
+  - Offline caching of farm blocks (`palm_block` via `api_client.dart` + `field_work_controller.dart`), append-only sync policy (`sync_engine.dart`).
+  - New **Oil Palm Harvest / Panen Kelapa Sawit** tile inside `FieldOpsLauncherScreen` (`crop_plantation` + `crop` scope) opening `OpsScreen` with `TriStateNumberField` for optional weight & loose-fruit losses and `0`-valid integer fields for bunch counts & unharvested/uncollected losses. Mapped in `SyncSheet` and `ProfileScreen`, full EN/ID ARB parity.
+- **Verification:**
+  - `PalmHarvestMathTest` (direct `javac`/`java` JUnit runner, 5/5 passed). Note: full `mvn test` currently blocked on `feat/new-web-menus` by 8 pre-existing compile errors in unrelated uncommitted `InputService.java` and `CropOpsService.java`.
+  - Frontend: `PalmHarvestPanel.test.tsx` (3/3 passed), `tsc -b && vite build` passed, `palm.*`/`nav.palm` EN/ID keys 65/65 match. (Pre-existing branch failures: `theme.test.ts` on `FireMap.tsx`, `i18n.test.ts` 4 non-palm key diffs.)
+  - Mobile: `flutter gen-l10n` & `flutter analyze --no-pub` 0 issues; EN/ID ARB parity 621/621 match (`palm_harvest_test.dart` added; `flutter test --no-pub` currently blocked on this host by Dart 3.12 vs `pubspec.yaml` `^3.14.0`).
+
+---
+
+### 2.65 F2 Field Setup Inputs and Actual Irrigation Time
+- **Web > Field Setup:** supervisors enter lab soil saturation-extract EC (`EC_e`, dS/m) by zone and sample date, with source, quality and optional notes. This uses the existing soil-test API and does not treat bulk probe EC as a lab result.
+- **Irrigation line attributes:** managers select a line linked to a farm zone and add an effective-dated version with the irrigation method and optional wetted fraction, water EC (`EC_w`) and nominal pressure. Blank measurements stay unknown; measured zero water EC stays zero.
+- **Power setup:** managers register supplies and initial watt limits, add later limits by effective date, and record a farm pump's rated watt load against a supply. These records feed capacity checks; they do not command equipment. Web forms and help are in English and Bahasa Indonesia.
+- **Actual irrigation (web and phone):** optionally send `startTime` on the selected `eventDate` to `POST /farms/{farmId}/irrigation-events`. The API resolves it using the farm time zone, not the device time zone, and still accepts `startedAt` instead. Unknown time stays blank, ambiguous or nonexistent local times are rejected, and recording on the phone still queues offline.
+- **Validation:** focused web and Flutter tests passed, and the web production build passed. Backend tests could not run because an unrelated equipment controller change does not compile.
+
+### 2.66 Phase 3 Bridge Infrastructure (`039_phase3_bridge_infra.sql`)
 
 Advisory only: nothing here controls a pump or valve. Nothing stored is deleted or compacted.
 
@@ -1150,7 +1209,7 @@ Advisory only: nothing here controls a pump or valve. Nothing stored is deleted 
 - `GET /api/v1/farms/{farmId}/calculations/runs/{runId}` (`field_operator` and up; another farm's run answers `403`): module, version, subject, date, status, outputs, flags, completeness, trace version, trace steps and input refs, for water balance snapshots and for every other module's results.
 - Web: `TraceDrawer` opens over the current screen from the water value in Dashboard and Zones, and from the water status in the Digital Twin and Flora tables. Zone summaries carry `latestRunId`; twin and flora zones carry `runId`.
 
-### 2.62 Compliance Locks: Pre-Harvest Interval and Late-Recorded Withdrawal (`040_compliance_locks.sql`)
+### 2.67 Compliance Locks: Pre-Harvest Interval and Late-Recorded Withdrawal (`040_compliance_locks.sql`)
 
 Advisory and record gates only. No treatment, harvest or livestock event is ever changed or deleted. All day checks use the farm's calendar (`farms.timezone`), both ends included.
 
@@ -1176,7 +1235,7 @@ Advisory and record gates only. No treatment, harvest or livestock event is ever
 **Web**
 - Hold badge on the zone list and zone header, a "Crop treatment" form in Field Setup, and words for the new alert codes (EN/ID). Resolving a compliance alert needs a note.
 
-### 2.63 Pen Heat Stress and Stocking Density (`042_fauna_thi_stocking.sql`, `fauna.thi@1`, `fauna.stocking@1`)
+### 2.68 Pen Heat Stress and Stocking Density (`042_fauna_thi_stocking.sql`, `fauna.thi@1`, `fauna.stocking@1`)
 
 Two advisory checks per livestock pen. They never control fans or misters and are not a veterinary diagnosis. **Every threshold is a placeholder pending veterinary and husbandry review.**
 
@@ -1206,14 +1265,15 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 - `POST /pens` takes `areaM2`; `PATCH /pens/{penId}` sets it (supervisor and up). `GET /pens/analytics` gives each pen's latest results with `runId` for the trace drawer.
 - Web and mobile show the four alert codes in English and Indonesian. The web herd screen does not show pen analytics yet.
 
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
 
 ### 3.1 Built on the server, missing a screen
 - **No way to create the basics.** There is no API or screen for organizations, farms, members and their scopes, blocks, zones, crop batches, pumps, manifolds or irrigation lines. A new customer can only be set up with SQL. This is the biggest product gap.
-- **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; no screen lists irrigation plans, so cancelling one is API only (§2.57).
-- **Livestock:** no web screen for any `/livestock/*` feature (animals, matings, births, weighings, rations, feeding, grazing, performance).
+- **Water and salinity (F2):** soil tests, line attributes and power setup have web forms; phone forms and salinity, line and capacity results screens are still missing. Actual irrigation start can be logged on both clients (§2.65); plans can be scheduled, listed and cancelled (§2.62).
+- **Livestock:** the web includes the Qurban planner (§2.61), but animal registry, matings, births, weighings, rations, feeding, grazing and performance still lack dedicated screens.
 - **Field and core operations:** web cannot create or complete work orders, manage report templates, read field reports, manage quarantine, pens, groups or equipment.
 - **Fertilizer:** a reserved sale cannot be dispatched from the web.
 - **Phone:** no water balance, recommendation or calculation trace; no work order create or assign; no device health.
@@ -1259,14 +1319,19 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 - `README.md` is out of date (migrations, jobs, phone app, map).
 
 ### 3.4 Work on branches, not merged
-| Branch | Adds | Migration |
-|---|---|---|
-| `feat/unify-ops` | pen capacity and herd history, equipment retire, member names, work order targets and cancel, two-language choices, photo download with local or S3 storage | `037` |
-| `feat/phase1-db-ingest` | database constraints, batch ingest, test isolation | `038` |
-| `feat/phase3-bridge` | hydraulic alerts on map, event publisher, fewer telemetry writes, per-organization calculation settings, trace drawer | `039` |
-| `feat/phase4a-compliance` | same commit as phase 3; compliance work there is not committed yet | (`040`, uncommitted) |
+`037` to `042` are now all present on `merge/open-branches`: `037` and `038` (§2.50, §2.51), and on 26 December 2026 the phase 3 bridge, compliance locks and pen checks (`039`, `040`, `042`, §2.66 to §2.68), followed by the fire map colour and tracker fixes from local `main`. The backend and its tests compile and the web type check passes. **No tests were run**, and the phone app was not analyzed because the Flutter SDK on the build machine is older than the app needs.
 
-Merge them in migration number order. With Flyway on, adding a lower number after a higher one fails. All of them edit shared files and this document, so expect conflicts.
+A database that already ran `041` or a later file sees `039`, `040` and `042` as late migrations: Flyway then needs out-of-order migrations allowed, and the Supabase CLI needs `db push --include-all`.
+
+Still not merged:
+
+| Branch | Adds | Before merging |
+|---|---|---|
+| `feat/harvest-reconciliation` | harvest reconciliation tables and calculations (`042`) | service code is uncommitted; renumber, `042` is taken |
+| `feat/fertilizer-follow-ups` | plan document; code in progress | code is uncommitted |
+| `feat/phase4d-ration` | ration module (`043`) | uncommitted |
+| `feat/flora-npk` | NPK balance (`043`) | uncommitted; one of the two `043` files must be renumbered |
+| `feat/vaccination` | vaccination and movement | uncommitted |
 
 ## 4. Todo List & Recommendations
 
@@ -1290,7 +1355,8 @@ Needed to run this for a real company.
 - [ ] **Monitoring:** health endpoint (add Actuator), job backlog, failed jobs, sensor summary lag, error alerts.
 - [ ] **API documentation** (OpenAPI) and a refreshed `README.md`.
 - [ ] **Browser and phone end-to-end tests** for the main daily flows.
-- [ ] **Merge the open branches** (§3.4) in migration order.
+- [ ] **Run the tests on the merged branch** (backend, web, phone on Flutter 3.50.4 or newer) before it goes to `main`.
+- [ ] **Merge the remaining branches** (§3.4) once their work is committed, after giving each a free migration number.
 - [ ] **Security & DB hardening (from F0/F1/H1 review):**
   - Drop `idx_telemetry_readings_received`: `idx_telemetry_readings_received_id` (`038`) serves the same queries, and every ingest pays for both.
   - Decide how to correct a config from its own start date. Rows cannot be edited and `038` allows one per start date, so today a fix can only start a day later.
@@ -1319,13 +1385,13 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Plain-language help** on terms such as field capacity, wilting point, ETc and NDVI.
 - [ ] **Printable daily sheet** per zone for crews without a phone.
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
-### Compliance Follow-Ups (after §2.62)
+### Compliance Follow-Ups (after §2.67)
 - [ ] **Harvest hold on downstream stock:** quarantine the trace lot of a held harvest so it cannot be packed or sold.
 - [ ] **PHI and withdrawal from a product list:** fill `phiDays` and withdrawal days from the inventory item instead of typing them.
 - [ ] **Compliance conflict view:** one screen listing held harvests and affected herd events with export for auditors.
 - [ ] **Web herd screen:** show withdrawal conflicts on the herd card.
 
-### Fauna Follow-Ups (after §2.63)
+### Fauna Follow-Ups (after §2.68)
 - [ ] **Vet review of thresholds:** confirm THI lines and densities per species and farm system (poultry and pig need their own heat index).
 - [ ] **Pen area on screen:** set `area_m2` from the web herd screen; today it is API only.
 - [ ] **Stale sensor alert:** a heat alert stays open when the pen's sensor is removed; let the health check close or flag it.
@@ -1373,11 +1439,10 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
 
 ### Scientific calculation roadmap (F2, F4 to F7)
-F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
-- [ ] **Web and mobile for F2:** EN/ID labels for the new alert codes; forms for soil tests, line attributes, power supplies, irrigation start time, plan start time and duration; `Snapshot` and reading fields in `types/api.ts`.
+F2 engines (§2.40, §2.41), F2 irrigation planning and reading inputs (§2.62), and F3 (§2.25) are built. What is left:
+- [ ] **F2 phone entry forms:** soil tests, line attributes and power supplies. Web forms and actual irrigation start on both clients are in §2.65.
 - [ ] **F2 agronomist review:** replace placeholder values in `032`-`034`.
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
-- [ ] **Irrigation plan list with a cancel button (web and phone):** show the coming plans per zone with line, start time and depth, and cancel one with a reason (EN/ID). Needs a read endpoint for plans; the cancel call already exists.
 - [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
 - [ ] **F5 — Fauna Modules:** Implement `fauna.thi@1`, `fauna.ration@1`, `fauna.stocking@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry.
@@ -1421,7 +1486,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
 - [ ] **Cancel or edit an irrigation plan:** a wrong plan keeps its capacity alert until the day passes.
 - [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
-- [ ] **F5 — Fauna Modules:** `fauna.thi@1` and `fauna.stocking@1` are done (§2.63). Implement `fauna.ration@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
+- [ ] **F5 — Fauna Modules:** `fauna.thi@1` and `fauna.stocking@1` are done (§2.68). Implement `fauna.ration@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry, and enable `cold_room` device attachments.
 - [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
 
@@ -1465,7 +1530,8 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 
 ### New ideas (not yet scheduled)
 Suggestions to widen the scope. Check any outside data source or regulation before building.
-- [ ] **Oil palm harvest (panen):** bunch count, average bunch weight, losses, harvest rotation days, yield per block and year of planting.
+- [ ] **Palm stand density & yield per palm:** add `palm_count` on `blocks` so panen summaries can compute kg/palm and bunches/palm alongside t/ha.
+- [ ] **Automated rotation-overdue alert:** emit a farm/block advisory alert when `daysSinceLastHarvest > targetRotationDays` (reuses §2.62 rotation calculation).
 - [ ] **Fresh fruit bunch delivery:** weighbridge tickets with photo, mill grading deductions, price per trip.
 - [ ] **Harvest reconciliation:** field count against truck load against weighbridge, to spot losses and theft.
 - [ ] **Spraying and fertilizing compliance:** chemical, dose, protective equipment, re-entry and pre-harvest waiting days, exportable for ISPO/RSPO audits.
@@ -1477,7 +1543,6 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **Peat water table:** readings per block with threshold alerts.
 - [ ] **WhatsApp messages:** daily summary and critical alerts in Bahasa Indonesia.
 - [ ] **Vaccination and movement:** PMK and LSD schedules, due lists, movement permit documents.
-- [ ] **Qurban planner:** animals fit by age and weight, projected weight at Idul Adha, buyer reservations.
 - [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.

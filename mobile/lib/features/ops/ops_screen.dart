@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -124,6 +124,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               accentColor: context.colors.water,
               child: Text(l10n.opsReadingReplaces),
             ),
+          if (widget.action == OpsAction.palmHarvest)
+            BumiCard(
+              tone: Tone.brand,
+              accentColor: context.colors.sage,
+              child: Text(l10n.opsPalmHarvestHint),
+            ),
           if (widget.action == OpsAction.irrigation)
             BumiCard(
               tone: Tone.info,
@@ -221,10 +227,16 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           for (final z in work.zones)
             z['id']! as String: '${z['code']} · ${z['name']}',
         }, onPicked: (_) => _values.remove('lineId'));
+      case FieldKind.block:
+        return pick({
+          for (final b in work.blocks)
+            b['id']! as String: '${b['code']} · ${b['name']}',
+        });
       case FieldKind.line:
         return KeyedSubtree(
           key: ValueKey('line:${_values['zoneId']}'),
           child: pick({
+            if (!field.required) '': l10n.irrigationNoLine,
             for (final l in work.lines)
               if (l['zoneId'] == _values['zoneId'])
                 l['lineId']! as String: '${l['code']} · ${l['name']}',
@@ -294,8 +306,53 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               const TriStateReadingValue.missing(),
           onChanged: (v) => setState(() => _values[field.key] = v),
         );
+      case FieldKind.time:
+        final value = _values[field.key] as String?;
+        return Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.schedule),
+                label: Text(value == null ? label : '$label: $value'),
+                onPressed: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: value == null
+                        ? TimeOfDay.now()
+                        : TimeOfDay(
+                            hour: int.parse(value.substring(0, 2)),
+                            minute: int.parse(value.substring(3, 5)),
+                          ),
+                  );
+                  if (picked != null && mounted) {
+                    setState(() => _values[field.key] =
+                        '${picked.hour.toString().padLeft(2, '0')}:'
+                        '${picked.minute.toString().padLeft(2, '0')}');
+                  }
+                },
+              ),
+            ),
+            if (value != null)
+              IconButton(
+                tooltip: widget.action == OpsAction.irrigationPlan
+                    ? l10n.irrigationClearTime
+                    : l10n.irrigationClearActualTime,
+                icon: const Icon(Icons.clear),
+                onPressed: () => setState(() {
+                  _values.remove(field.key);
+                  if (widget.action == OpsAction.irrigationPlan) {
+                    _values.remove('durationMin');
+                  }
+                }),
+              ),
+          ],
+        );
       case FieldKind.number || FieldKind.whole:
         return TextFormField(
+          key: field.key == 'durationMin' && widget.action == OpsAction.irrigationPlan
+              ? ValueKey(_values.containsKey('startTime'))
+              : null,
+          initialValue: _values[field.key] as String?,
           decoration: InputDecoration(labelText: label),
           keyboardType: const TextInputType.numberWithOptions(
             decimal: true,

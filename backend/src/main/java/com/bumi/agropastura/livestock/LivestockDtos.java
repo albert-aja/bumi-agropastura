@@ -1,5 +1,6 @@
 package com.bumi.agropastura.livestock;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -118,6 +119,56 @@ public final class LivestockDtos {
     }
 
     public record GrazingDto(UUID id, UUID groupId, UUID blockId, LocalDate enteredOn, LocalDate exitedOn) {
+    }
+
+    public record QurbanPlanRequest(
+            @NotBlank @Size(max = 120) String name,
+            @NotNull LocalDate targetDate,
+            @NotBlank String species,
+            @NotNull @PositiveOrZero Integer minAgeMonths,
+            @NotNull @Positive @Digits(integer = 7, fraction = 3) BigDecimal minWeightKg,
+            @NotNull @PositiveOrZero @Digits(integer = 4, fraction = 4) BigDecimal adgKgDay) {
+    }
+
+    public record QurbanCandidateDto(
+            UUID animalId,
+            String tag,
+            String sex,
+            LocalDate birthDate,
+            Integer ageMonths,
+            LocalDate weighedOn,
+            BigDecimal currentWeightKg,
+            BigDecimal projectedWeightKg,
+            boolean fit,
+            UUID reservationId,
+            String buyerName) {
+    }
+
+    public record QurbanPlanDto(
+            UUID id,
+            String name,
+            LocalDate targetDate,
+            String species,
+            Integer minAgeMonths,
+            BigDecimal minWeightKg,
+            BigDecimal adgKgDay,
+            List<QurbanCandidateDto> candidates) {
+    }
+
+    public record QurbanReservationRequest(
+            @NotNull UUID planId,
+            @NotNull UUID animalId,
+            @NotBlank @Size(max = 120) String buyerName,
+            @Size(max = 120) String buyerContact) {
+    }
+
+    public record QurbanReservationDto(
+            UUID id,
+            UUID planId,
+            UUID animalId,
+            String buyerName,
+            String buyerContact,
+            String status) {
     }
 
     /** ADG and FCR between the first and last weighing day. FCR is an estimate from group averages. */

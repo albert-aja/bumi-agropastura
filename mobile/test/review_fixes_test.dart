@@ -9,7 +9,7 @@ import 'package:bumi_mobile/core/widgets/kpi_card.dart';
 import 'package:bumi_mobile/core/widgets/status_chip.dart';
 import 'package:bumi_mobile/features/home/home_screen.dart';
 import 'package:bumi_mobile/features/shell/mobile_shell.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
