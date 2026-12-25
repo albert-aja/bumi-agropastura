@@ -48,8 +48,11 @@ class _Cell extends StatelessWidget {
       Container(
         width: 38,
         height: 38,
-        decoration: BoxDecoration(color: kpi.tone.tint, shape: BoxShape.circle),
-        child: Icon(kpi.icon, size: 20, color: kpi.tone.textColor),
+        decoration: BoxDecoration(
+          color: kpi.tone.tint(context),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(kpi.icon, size: 20, color: kpi.tone.textColor(context)),
       ),
       const SizedBox(height: 6),
       FittedBox(
@@ -62,7 +65,7 @@ class _Cell extends StatelessWidget {
       Text(
         kpi.label,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 12, color: AppColors.muted),
+        style: TextStyle(fontSize: 12, color: context.colors.muted),
       ),
     ],
   );

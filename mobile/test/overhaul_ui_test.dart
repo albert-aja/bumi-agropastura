@@ -168,6 +168,11 @@ void main() {
     expect(find.text('Sync Now'), findsOneWidget);
     expect(find.text('EN'), findsOneWidget);
     expect(find.text('ID'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Offline Storage'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Offline Storage'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

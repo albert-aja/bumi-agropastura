@@ -60,10 +60,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     );
   }
 
-  Future<void> _showResolveSheet(
-    BuildContext context,
-    AlertItem alert,
-  ) async {
+  Future<void> _showResolveSheet(BuildContext context, AlertItem alert) async {
     final l10n = AppLocalizations.of(context)!;
     final ctrl = TextEditingController();
     String? error;
@@ -157,8 +154,10 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
 
     final filtered = switch (_filter) {
       _AlertFilter.all => all,
-      _AlertFilter.critical => all.where((a) => a.severity == 'CRITICAL').toList(),
-      _AlertFilter.warning => all.where((a) => a.severity == 'WARNING').toList(),
+      _AlertFilter.critical =>
+        all.where((a) => a.severity == 'CRITICAL').toList(),
+      _AlertFilter.warning =>
+        all.where((a) => a.severity == 'WARNING').toList(),
       _AlertFilter.open => all.where((a) => a.status == 'OPEN').toList(),
     };
 
@@ -201,7 +200,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         if (!canAct)
           AppCard(
             tone: Tone.info,
-            accentColor: AppColors.water,
+            accentColor: context.colors.water,
             child: Text(l10n.alertsViewOnlyNote),
           ),
         if (filtered.isEmpty)
@@ -211,7 +210,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             final tone = severityTone(alert.severity);
             final info = describeEnum(l10n, alert.code);
             return BumiCard(
-              accentColor: tone.color,
+              accentColor: tone.color(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -230,8 +229,8 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                       const Spacer(),
                       Text(
                         _statusLabel(l10n, alert.status),
-                        style: const TextStyle(
-                          color: AppColors.muted,
+                        style: TextStyle(
+                          color: context.colors.muted,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -241,7 +240,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Icon(info.icon, size: 19, color: tone.textColor),
+                      Icon(info.icon, size: 19, color: tone.textColor(context)),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -276,7 +275,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     alert.message,
-                    style: const TextStyle(color: AppColors.secondary),
+                    style: TextStyle(color: context.colors.secondary),
                   ),
                   const SizedBox(height: AppSpace.gap),
                   if (canAct && state.isOnline)
@@ -294,8 +293,8 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                   else if (canAct && !state.isOnline)
                     Text(
                       l10n.alertsOfflineActionHint,
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: context.colors.muted,
                         fontSize: 12,
                       ),
                     )

@@ -4,6 +4,7 @@ import logo from '../assets/logo.png'
 import { t, type Locale } from '../i18n'
 import { supabase } from '../lib/supabase'
 import LangToggle from './shell/LangToggle'
+import ThemeToggle from './shell/ThemeToggle'
 import { Button, Notice } from './ui'
 
 export default function Login({ locale = 'en', onChangeLocale }: {
@@ -44,7 +45,10 @@ export default function Login({ locale = 'en', onChangeLocale }: {
         </div>
       </section>
       <section className="auth-side">
-        {onChangeLocale && <div className="self-end"><LangToggle locale={locale} onChange={onChangeLocale} /></div>}
+        <div className="self-end flex gap-2">
+          <ThemeToggle locale={locale} />
+          {onChangeLocale && <LangToggle locale={locale} onChange={onChangeLocale} />}
+        </div>
         <form className="card auth-card" onSubmit={submit}>
           <img src={logo} alt={t(locale, 'login.title')} />
           <p className="muted text-center">{t(locale, 'login.welcome')}</p>

@@ -142,7 +142,7 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> with WidgetsBindi
         : place['missing'] == true || readings.every((r) => r['stale'] == true)
         ? l10n.sensorNoData
         : null;
-    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.muted);
+    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: context.colors.muted);
 
     final farmId = ref.read(sessionControllerProvider).activeFarm?.id;
     return BumiCard(

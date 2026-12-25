@@ -5,6 +5,7 @@ import { t, type Locale } from '../../i18n'
 import type { Farm, Role } from '../../types/api'
 import { cn } from '../ui'
 import LangToggle from './LangToggle'
+import ThemeToggle from './ThemeToggle'
 
 export const VIEWS = ['Dashboard', 'Zones', 'Map', 'Sensors', 'Devices', 'Inventory', 'Labels', 'Setup', 'Fertilizer'] as const
 export type View = (typeof VIEWS)[number]
@@ -80,6 +81,7 @@ export default function AppShell({ view, onView, farms, farmId, onFarm, locale, 
           )}
           <span className="flex-1" />
           <span className={cn('status-dot', !connected && 'bad')}>{t(locale, connected ? 'ui.online' : 'ui.offline')}</span>
+          <ThemeToggle locale={locale} />
           <LangToggle locale={locale} onChange={onLocale} />
         </header>
         <main className="content">{children}</main>
