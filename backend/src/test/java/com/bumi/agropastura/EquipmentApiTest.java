@@ -139,15 +139,15 @@ class EquipmentApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
         String afterRetry = list().andReturn().getResponse().getContentAsString();
-        assertEquals(JsonPath.read(beforeRetry, "$[0].serviceBaselineAt"),
-                JsonPath.read(afterRetry, "$[0].serviceBaselineAt"));
+        assertEquals((Object) JsonPath.read(beforeRetry, "$[0].serviceBaselineAt"),
+                (Object) JsonPath.read(afterRetry, "$[0].serviceBaselineAt"));
         list().andExpect(jsonPath("$[0].serviceIntervalHours").value(100));
 
-        String observedAt = OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(1).toString();
+        String maintainedAt = OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(1).toString();
         send(OPERATOR, ALPHA + TRACTOR + "/logs",
                 "{\"id\":\"%s\",\"type\":\"maintenance\",\"engineHours\":1235,"
                         .formatted(UUID.randomUUID())
-                        + "\"description\":\"Scheduled service\",\"observedAt\":\"" + observedAt + "\"}")
+                        + "\"description\":\"Scheduled service\",\"observedAt\":\"" + maintainedAt + "\"}")
                 .andExpect(status().isCreated());
         list().andExpect(jsonPath("$[0].serviceBaselineHours").value(1235));
     }

@@ -49,7 +49,7 @@ class IrrigationPlanCancelTest extends FieldModulesTestBase {
 
     private UUID plan(UUID zone, UUID line, LocalDate d, String start, String minutes) {
         return inputs.savePlan(zones.selectById(zone), new IrrigationPlanRequest(zone, line, d, bd("5"), null,
-                start == null ? null : LocalTime.parse(start), bd(minutes)), SUPERVISOR);
+                start == null ? null : LocalTime.parse(start), bd(minutes)), SUPERVISOR, false);
     }
 
     private ResultActions cancel(UUID user, UUID farm, UUID planId, String body) throws Exception {
