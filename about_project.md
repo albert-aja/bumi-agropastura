@@ -1129,6 +1129,16 @@ Planners can set an Idul Adha target date and species, then compare active regis
 - **Buyer reservation.** Supervisors and above with the livestock scope can reserve eligible animals in current plans and cancel reservations. `lvs_qurban_reservations` stores the buyer name and optional contact; contacts are not exposed through direct user DB reads. One active hold per animal per plan is enforced by a partial unique index. Cancellation frees the spot without deleting history.
 - **Web UI and API.** Select a farm and open Livestock to create or view a plan, see weighing dates, compare projected weights and manage buyer holds in English or Bahasa Indonesia. The livestock module must be enabled. Under `/api/v1/farms/{farmId}/livestock/qurban`, `GET/POST /plans` lists or creates plans, `POST /reservations` holds a candidate and `POST /reservations/{id}/cancel` releases the hold.
 
+### 2.62 API Description (OpenAPI) and README
+Developers can read every API route without reading the Java code.
+
+- **Made from the code:** the `springdoc` library builds the description from the controllers (181 operations when added), so it follows new routes by itself.
+- **Off by default:** set `BUMI_API_DOCS=true` to serve it at `/v3/api-docs` and as a page at `/swagger-ui.html`. Both then open without login, so keep it off on a server strangers can reach. The API calls still need their login.
+- **Logins shown:** every route takes a Supabase user token, except the two device ingest routes, which take `X-Device-Serial` and `X-Device-Key`.
+- **Saved copy:** `docs/api/openapi.json`. `OpenApiTest` fails when the saved route list falls behind; run it with `BUMI_WRITE_API_DOCS=1` to rewrite the file.
+- **README:** rewritten to cover database, backend, web, phone, API description, simulator, MQTT and tests.
+- **Not checked yet:** `OpenApiTest` and `OpenApiOffTest` were written but not run (tests skipped on request). The server was started once with the docs on: the description and page answered, and a farm route without login was refused. The "off by default" state was not tried.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -1180,8 +1190,7 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 - Attachment content is not checked to be a real image, has no size quota per user, and lives on the server's local disk.
 - One farm with a bad time zone text could stop a scheduler loop for the others (not reproduced).
 - Terrain and satellite workers could retry a broken run forever (not reproduced).
-- No CI, no deployment files, no backup plan, no monitoring, no API documentation.
-- `README.md` is out of date (migrations, jobs, phone app, map).
+- No CI, no deployment files, no backup plan, no monitoring.
 
 ### 3.4 Work on branches, not merged
 | Branch | Adds | Migration |
@@ -1213,7 +1222,6 @@ Needed to run this for a real company.
 - [ ] **Deployment kit:** container files, sample environment file, step-by-step deploy guide, and migration order rules.
 - [ ] **Backups and restore drill** for the database and uploaded photos.
 - [ ] **Monitoring:** health endpoint (add Actuator), job backlog, failed jobs, sensor summary lag, error alerts.
-- [ ] **API documentation** (OpenAPI) and a refreshed `README.md`.
 - [ ] **Browser and phone end-to-end tests** for the main daily flows.
 - [ ] **Merge the open branches** (§3.4) in migration order.
 - [ ] **Security & DB hardening (from F0/F1/H1 review):**
