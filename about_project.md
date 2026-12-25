@@ -1016,6 +1016,18 @@ Everything the web and phone screens for field work, livestock and equipment nee
 
 ---
 
+### 2.52 Weather Bundle (`036_weather_bundle.sql`, `backend/.../weather/`, web, mobile)
+A 7-day Open-Meteo forecast for planning, and an automatic import of yesterday's weather into the zones' daily readings. Advisory only; nothing is switched.
+- **Forecast is not observation:** forecasts live in `weather_forecasts` (one row per farm and day, newest fetch wins) and are never copied into `field_readings` or read by a calculation. `weather_sync_status` keeps one row per farm (`ok`, `failed`, `skipped_no_coords`, last successful fetch, last imported day). Users may only read both tables (RLS); the backend is the only writer.
+- **Provider:** `WeatherProvider` / `OpenMeteoWeatherProvider`; one request gives yesterday and seven days by the farm's coordinates, elevation and time zone. Timeouts 5 s / 10 s. A value the service does not send (or an impossible one) is stored as NULL, never 0. Stored error text never holds the URL or API key. Settings: `bumi.weather.enabled`, `forecast-interval` (`PT6H`), `open-meteo.base-url` / `api-key` (`BUMI_OPEN_METEO_URL`, `BUMI_OPEN_METEO_API_KEY`; a commercial plan needs both). The free plan is for non-commercial use.
+- **Schedules:** forecasts every 6 hours; every 15 minutes, farms past 00:30 local time that have not imported yesterday do so, ahead of the 01:00 water balance. A farm without coordinates is skipped. The scheduler pool is 8 threads.
+- **Import rules (`WeatherReadingMerger`), field by field for rainfall, maximum temperature and ET0:** an empty field is filled as `weather_api / imported`; an earlier import is refreshed if the value changed; anything measured, estimated or simulated is never touched; a maximum below the stored minimum is not filled; no change means no new revision. Writes go through `InputService`, so a day that already has a run is queued for `late_data` recalculation.
+- **A blank field no longer erases an imported value:** saving a reading with rainfall, maximum temperature or ET0 left empty keeps the imported value (web, mobile and offline queue). An imported value can be replaced, not blanked. Writers of one zone day take a database advisory lock, so an import cannot overwrite a reading saved at the same moment.
+- **API:** `GET /farms/{farmId}/weather/forecast` (field operator up), `POST /farms/{farmId}/weather/sync` (manager up, forecast plus yesterday), `GET /farms/{farmId}/zones/{zoneId}/readings/{date}` (current reading with provenance, 204 when none).
+- **Web:** Dashboard forecast card per farm (icon, rain and chance, high/low, wind, ET0, `Forecast · Open-Meteo` badge, age, `Out of date` after 12 h, `Refresh` for managers, link to Field Setup → Farm location when coordinates are missing). Zones shows a dashed `Next 48h` strip (today plus tomorrow; a dash if either day lacks the value). Daily Input now loads the day's stored values and marks imported ones `Weather API · Imported`; typing over one records it as a manual measurement.
+- **Mobile:** forecast cached in SQLite (`cached_weather_forecasts`, schema 3) at sign-in and each farm sync, never failing the sync. Home shows 3 days (7 on request) with `Last synced`, or `Location not set`. Past days are not shown.
+- **Known limits:** only yesterday is imported, so a server outage longer than a day leaves a gap; a zone added after that day's import is not backfilled; minimum temperature, humidity and forecast ET0 are not imported into readings.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1072,7 +1084,6 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 ### 3.4 Work on branches, not merged
 | Branch | Adds | Migration |
 |---|---|---|
-| `feat/weather-bundle` | weather forecast and yesterday's actual weather, web forecast card, phone weather strip | `036` |
 | `feat/unify-ops` | pen capacity and herd history, equipment retire, member names, work order targets and cancel, two-language choices, photo download with local or S3 storage | `037` |
 | `feat/phase1-db-ingest` | database constraints, batch ingest, test isolation | `038` |
 | `feat/phase3-bridge` | hydraulic alerts on map, event publisher, fewer telemetry writes, per-organization calculation settings, trace drawer | `039` |
@@ -1189,7 +1200,9 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
 
 ### Weather, water and platform
-- [ ] **Weather everywhere:** finish `feat/weather-bundle`, then show coming rain and heat next to the water balance (clearly marked as forecast), import yesterday's actuals, and let a block rain gauge override them.
+- [ ] **Block rain gauge override:** let a block's gauge stand in for the farm-wide weather import.
+- [ ] **Import minimum temperature and humidity too:** `water_balance@2` can use them and Open-Meteo already sends both.
+- [ ] **Weather backfill:** fill missed days after an outage or for a new zone (Open-Meteo past days).
 - [ ] **Domain Events Outbox publisher worker:** Dispatch pending rows from `domain_events_outbox` for cross-module cascades, ERP exports, and downstream B2B handoffs.
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
@@ -1231,7 +1244,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **H2 — D4 Production & Harvest Intelligence:** Crop harvest & livestock output events (milk, eggs, liveweight, wool) minting immutable `production_lots` with grading/quality/rejects and plan-vs-actual variance.
 - [ ] **H2 — Integrated Crop ↔ Livestock Transfers UI/API:** Operational workflows over `internal_transfers` (crop residue→feed, manure/slurry→soil amendment, by-products→feed, shared land/water/labor/machinery allocation).
 - [ ] **H2 — D9 Agricultural Business Management:** Season/annual budgets, operational expense capture, cost-allocation engine (per ha, per head, per unit output), internal transfer costing, budget-vs-actual, and farm/domain gross-margin P&L (**external ERP bridge instead of built-in statutory GL**).
-- [ ] **H3 — D7/D10 Agricultural Intelligence:** Open-Meteo weather import, livestock THI heat-stress, yield/output & forage forecasting, anomaly/risk indicators, role-based dashboards (AI as supporting analytics only, no mandatory chatbot).
+- [ ] **H3 — D7/D10 Agricultural Intelligence:** livestock THI heat-stress, yield/output & forage forecasting, anomaly/risk indicators, role-based dashboards (AI as supporting analytics only, no mandatory chatbot).
 - [ ] **H4 — Optional Post-Production & Value Chain (disabled by default):** Bulk storage/silo/cold-room telemetry & inventory (`cold_room`/`tank` attachments enabled), grading/packing, upstream bulk commodity processing (milling, drying, extraction, filtration, irradiation) with mass-balance invariant, bulk B2B lots (`sack`/`drum`/`tanker`/`ibc_tote`) + COA + full forward/backward recall trace & **PT Surya Boga Nusantara bulk handoff** (consumer FMCG formulation/retail packaging stays outside Bumi).
 - [ ] **H5 — Optional B2B Commerce & External ERP Bridge (disabled by default):** Bulk-goods catalog, customers/suppliers, contracts, quotes, sales orders, procurement POs, weighbridge/dispatch, toggleable commercial AR/AP/invoicing, and idempotent `erp_export_batches` to external accounting/ERP (no public consumer e-commerce or payment gateways).
 - [ ] **H6 — Advanced Enterprise Intelligence:** Cross-farm/multi-season benchmarking, scenario simulation / expanded digital twin, predictive machinery maintenance, and water/nutrient-circularity sustainability reporting.

@@ -26,10 +26,11 @@ spring:
     validate-on-migrate: true
   task:
     scheduling:
-      # 5 @Scheduled workers (JobWorker, NightlyScheduler, AggregationService, TerrainWorker, SatelliteWorker)
+      # 7 @Scheduled tasks (JobWorker, NightlyScheduler, AggregationService, TerrainWorker, SatelliteWorker,
+      # WeatherSyncWorker forecasts and actuals)
       # plus headroom so heavy catch-up or raster runs never starve calc jobs or schedulers.
       pool:
-        size: 6
+        size: 8
 
 mybatis-plus:
   type-handlers-package: com.bumi.agropastura.config
@@ -63,6 +64,13 @@ bumi:
       bucket: ${BUMI_S3_BUCKET:}
       access-key: ${BUMI_S3_ACCESS_KEY:}
       secret-key: ${BUMI_S3_SECRET_KEY:}
+  weather:
+    enabled: ${BUMI_WEATHER_ENABLED:true}
+    forecast-interval: PT6H
+    open-meteo:
+      # A commercial plan needs both its key and its own host (https://customer-api.open-meteo.com/v1/forecast).
+      base-url: ${BUMI_OPEN_METEO_URL:https://api.open-meteo.com/v1/forecast}
+      api-key: ${BUMI_OPEN_METEO_API_KEY:}
   aggregation:
     # one scheduled aggregation run processes 72-hour chunks (one transaction each) until caught up or this is spent
     time-budget: PT60S

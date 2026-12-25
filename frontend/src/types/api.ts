@@ -136,6 +136,28 @@ export interface RunResult {
   openAlerts: Alert[]
 }
 
+export interface WeatherForecastDayDto {
+  date: string
+  rainMm: number | null
+  rainProbPct: number | null
+  tempMaxC: number | null
+  tempMinC: number | null
+  rhMeanPct: number | null
+  windMaxKmh: number | null
+  et0FaoMm: number | null
+  weatherCode: number | null
+}
+
+export interface WeatherForecastResponseDto {
+  farmId: string
+  hasCoordinates: boolean
+  provider: string
+  fetchedAt: string | null
+  lastStatus: 'ok' | 'failed' | 'skipped_no_coords' | null
+  lastError: string | null
+  days: WeatherForecastDayDto[]
+}
+
 export interface ReadingRequest {
   zoneId: string
   readingDate: string

@@ -7,14 +7,16 @@ import type { Farm, IrrigationLine, ZoneAttribute, ZoneSummary } from '../types/
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm from './ApiForm'
 
-export default function SetupPanel({ farms, zones, locale, onSaved }: {
+export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
   farms: Farm[]
   zones: ZoneSummary[]
   locale: Locale
   onSaved: () => void
+  /** where a link from another page wants to land */
+  start?: { farmId: string; action: SetupAction }
 }) {
-  const [farmId, setFarmId] = useState('')
-  const [action, setAction] = useState<SetupAction>('event')
+  const [farmId, setFarmId] = useState(start?.farmId ?? '')
+  const [action, setAction] = useState<SetupAction>(start?.action ?? 'event')
   const [zoneId, setZoneId] = useState('')
   const [lines, setLines] = useState<IrrigationLine[]>([])
   const [history, setHistory] = useState<ZoneAttribute[]>([])

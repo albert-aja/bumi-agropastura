@@ -3,8 +3,8 @@
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-NAME=bumi-pg
-PORT=55432
+NAME="${BUMI_PG_NAME:-bumi-pg}"
+PORT="${BUMI_PG_PORT:-55432}"
 IMAGE="${BUMI_PG_IMAGE:-postgis/postgis:16-3.4}"
 
 shopt -s nullglob
