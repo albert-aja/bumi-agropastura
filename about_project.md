@@ -869,6 +869,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Mobile device test:** run the app on a real Android/iOS phone against a live Supabase login (camera, GPS, offline unlock, reconnect sync).
 - [ ] **Unify Ops, slice 2 (web):** Field Ops, Livestock and Equipment screens on the §2.45 API.
 - [ ] **Unify Ops, slice 3 (phone):** choice labels, photo viewer, work order target name, report list and detail, real-device checklist.
+- [ ] **Unify Ops backend follow-ups (§2.45):** photo download returns 502 not 500 when S3 settings are gone, 404 for any missing S3 object; photo `complete` and work order `updatedAt` in one transaction; refuse retired units as targets; load photo refs for one order only.
+- [ ] **Slow-machine test flake:** `AggregationTest.catchUp_failureInChunk2_keepsChunk1Committed` fails when the first chunk takes over the 60 s budget; give the test a longer budget.
 - [ ] **Display name editing:** let a member set the name shown to others.
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
 - [ ] **Translate report choice options:** template options (e.g. `pest`, `leak`) show as raw codes; give each option `labelEn`/`labelId`.
