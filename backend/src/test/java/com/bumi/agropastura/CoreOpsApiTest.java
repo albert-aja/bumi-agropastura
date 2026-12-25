@@ -111,4 +111,51 @@ class CoreOpsApiTest {
                 .andExpect(jsonPath("$[0].code").value("DAIRY-A"))
                 .andExpect(jsonPath("$[0].headCount").value(9));
     }
+
+    ResultActions read(String url) throws Exception {
+        return mvc.perform(get(url).with(jwt().jwt(j -> j.subject(OPERATOR))));
+    }
+
+    @Test
+    void pen_capacityIsOptional_andNeverZero() throws Exception {
+        send(SUPERVISOR, ALPHA + "/pens", "{\"code\":\"P8\",\"name\":\"Eight\"}").andExpect(status().isCreated());
+        send(SUPERVISOR, ALPHA + "/pens", "{\"code\":\"P9\",\"name\":\"Nine\",\"capacity\":40}")
+                .andExpect(status().isCreated());
+        send(SUPERVISOR, ALPHA + "/pens", "{\"code\":\"P0\",\"name\":\"Zero\",\"capacity\":0}")
+                .andExpect(status().isBadRequest());
+        read(ALPHA + "/pens")
+                .andExpect(jsonPath("$[?(@.code=='P8')].capacity").value(org.hamcrest.Matchers.contains((Object) null)))
+                .andExpect(jsonPath("$[?(@.code=='P9')].capacity").value(40));
+    }
+
+    @Test
+    void group_requiresHeadCount() throws Exception {
+        String group = "{\"code\":\"%s\",\"name\":\"G\",\"species\":\"goat\",\"penId\":\"" + BARN_2 + "\"%s}";
+        send(SUPERVISOR, ALPHA + "/animal-groups", group.formatted("G8", "")).andExpect(status().isBadRequest());
+        send(SUPERVISOR, ALPHA + "/animal-groups", group.formatted("G9", ",\"initialHead\":0"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void events_andHolds_areReadable() throws Exception {
+        event("health", "02", ",\"note\":\"limping\"").andExpect(status().isCreated());
+        event("health", "01", ",\"note\":\"earlier\"").andExpect(status().isCreated());
+        send(SUPERVISOR, ALPHA + GROUP + "/quarantine", "{\"reason\":\"FMD\",\"at\":\"2026-04-02T00:00:00Z\"}")
+                .andExpect(status().isOk());
+        send(SUPERVISOR, ALPHA + GROUP + "/quarantine/release", "{\"at\":\"2026-04-05T00:00:00Z\"}")
+                .andExpect(status().isOk());
+        read(ALPHA + GROUP + "/events").andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].note").value("earlier"))
+                .andExpect(jsonPath("$[1].type").value("health"))
+                .andExpect(jsonPath("$[1].note").value("limping"));
+        read(ALPHA + GROUP + "/quarantine").andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].reason").value("FMD"))
+                .andExpect(jsonPath("$[0].releasedAt").isNotEmpty());
+    }
+
+    @Test
+    void history_isFarmScoped() throws Exception {
+        read(BRAVO + GROUP + "/events").andExpect(status().isForbidden());
+        read(BRAVO + GROUP + "/quarantine").andExpect(status().isForbidden());
+    }
 }
