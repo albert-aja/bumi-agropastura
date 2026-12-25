@@ -1103,6 +1103,7 @@ Early warning for dry-season fire: nearby satellite hot spots, days without rain
 - **API** (`/api/v1/farms/{farmId}/fire`, field operator and above, needs the field operations module): `GET summary`, `GET patrols`, `GET patrols/{id}`, `POST patrols`, `POST patrols/{id}/stops`, `POST patrols/{id}/finish`. Photos use the existing upload with subject `fire_stop`. Users can only read the new tables (RLS); the backend writes.
 - **Settings:** `BUMI_FIRE_ENABLED` (default true), `BUMI_FIRMS_MAP_KEY`, `BUMI_FIRMS_URL`. Open-Meteo's free tier is for non-commercial use.
 - **Migration:** numbered 045, after `044_irrigation_plan_cancel.sql`.
+- **Map colours:** the fire map marker colours are kept in `frontend/src/theme/colors.ts`, like every other colour in the web app.
 
 ### 2.60 Moving Things: Animal Collars and Tractor Tracker (IoT simulator part 3)
 The farm map now shows where the cows and the tractor are, and warns when a cow leaves its paddock. Positions come from simulated devices that send like real ones; there are no real devices yet.
