@@ -109,49 +109,52 @@ class HomeScreen extends ConsumerWidget {
     final mine = myWork(work.orders, state.userId, DateTime.now());
     const side = EdgeInsets.symmetric(horizontal: AppSpace.screen);
 
-    final quickActions = <({IconData icon, String label, Tone tone, VoidCallback onTap})>[
-      if (showCrop) ...[
-        (
-          icon: Icons.water_drop_outlined,
-          label: l10n.actionDailyReading,
-          tone: Tone.ok,
-          onTap: () => context.push('/ops/reading'),
-        ),
-        (
-          icon: Icons.opacity_outlined,
-          label: l10n.actionActualIrrigation,
-          tone: Tone.info,
-          onTap: () => context.push('/ops/irrigation'),
-        ),
-      ],
-      if (fieldOps)
-        (
-          icon: Icons.report_problem_outlined,
-          label: l10n.actionIssueReport,
-          tone: Tone.warning,
-          onTap: () => context.push('/report?kind=report'),
-        ),
-      (
-        icon: Icons.sensors,
-        label: l10n.actionSensors,
-        tone: Tone.info,
-        onTap: () => context.push('/sensors'),
-      ),
-      (
-        icon: Icons.qr_code_scanner,
-        label: l10n.actionScan,
-        tone: Tone.brand,
-        onTap: () => context.push('/scan'),
-      ),
-      (
-        icon: Icons.apps_rounded,
-        label: l10n.homeAllTools,
-        tone: Tone.neutral,
-        onTap: () => context.push('/field-ops'),
-      ),
-    ];
+    final quickActions =
+        <({IconData icon, String label, Tone tone, VoidCallback onTap})>[
+          if (showCrop) ...[
+            (
+              icon: Icons.water_drop_outlined,
+              label: l10n.actionDailyReading,
+              tone: Tone.ok,
+              onTap: () => context.push('/ops/reading'),
+            ),
+            (
+              icon: Icons.opacity_outlined,
+              label: l10n.actionActualIrrigation,
+              tone: Tone.info,
+              onTap: () => context.push('/ops/irrigation'),
+            ),
+          ],
+          if (fieldOps)
+            (
+              icon: Icons.report_problem_outlined,
+              label: l10n.actionIssueReport,
+              tone: Tone.warning,
+              onTap: () => context.push('/report?kind=report'),
+            ),
+          (
+            icon: Icons.sensors,
+            label: l10n.actionSensors,
+            tone: Tone.info,
+            onTap: () => context.push('/sensors'),
+          ),
+          (
+            icon: Icons.qr_code_scanner,
+            label: l10n.actionScan,
+            tone: Tone.brand,
+            onTap: () => context.push('/scan'),
+          ),
+          (
+            icon: Icons.apps_rounded,
+            label: l10n.homeAllTools,
+            tone: Tone.neutral,
+            onTap: () => context.push('/field-ops'),
+          ),
+        ];
 
-    final quickPerRow = MediaQuery.textScalerOf(context).scale(1) > 1.35 ? 1 : 2;
+    final quickPerRow = MediaQuery.textScalerOf(context).scale(1) > 1.35
+        ? 1
+        : 2;
 
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpace.section),
@@ -202,8 +205,8 @@ class HomeScreen extends ConsumerWidget {
                         MaterialLocalizations.of(
                           context,
                         ).formatFullDate(DateTime.now()),
-                        style: const TextStyle(
-                          color: AppColors.onSide,
+                        style: TextStyle(
+                          color: context.colors.onSide,
                           fontSize: 13,
                         ),
                       ),
@@ -212,7 +215,7 @@ class HomeScreen extends ConsumerWidget {
                         l10n.homeGreeting,
                         style: Theme.of(context).textTheme.headlineMedium
                             ?.copyWith(
-                              color: AppColors.card,
+                              color: context.colors.onDark,
                               fontWeight: FontWeight.w700,
                             ),
                       ),
@@ -338,7 +341,7 @@ class HomeScreen extends ConsumerWidget {
                         width: 196,
                         child: BumiCard(
                           margin: EdgeInsets.zero,
-                          accentColor: statusTone.color,
+                          accentColor: statusTone.color(context),
                           padding: const EdgeInsets.all(12),
                           onTap: () => _openZoneActions(
                             context,
@@ -373,8 +376,8 @@ class HomeScreen extends ConsumerWidget {
                                       '${z['code']}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: AppColors.muted,
+                                      style: TextStyle(
+                                        color: context.colors.muted,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -382,8 +385,8 @@ class HomeScreen extends ConsumerWidget {
                               ),
                               Text(
                                 l10n.homeZoneOpenAlerts(zAlerts.length),
-                                style: const TextStyle(
-                                  color: AppColors.secondary,
+                                style: TextStyle(
+                                  color: context.colors.secondary,
                                   fontSize: 12,
                                 ),
                               ),

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
-import { ui } from '../theme/colors'
 import type { SensorHistory, SensorPlace } from '../types/api'
 import { unitText } from './SensorsPage'
 import { EmptyState, Notice, SegmentedTabs, SkeletonLoader, SlideOverDrawer } from './ui'
@@ -33,16 +32,16 @@ export function SensorChart({ history, locale, timeZone }: { history: SensorHist
   return (
     <ResponsiveContainer width="100%" height={180}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-        <CartesianGrid stroke={ui.line} vertical={false} />
-        <XAxis dataKey="time" tickFormatter={label} minTickGap={32} tick={{ fontSize: 11, fill: ui.muted }} />
-        <YAxis tick={{ fontSize: 11, fill: ui.muted }} domain={history.kind === 'value' ? ['auto', 'auto'] : [0, 'auto']} />
+        <CartesianGrid stroke="var(--c-line)" vertical={false} />
+        <XAxis dataKey="time" tickFormatter={label} minTickGap={32} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} />
+        <YAxis tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={history.kind === 'value' ? ['auto', 'auto'] : [0, 'auto']} />
         <Tooltip labelFormatter={(v) => label(String(v))} />
         {history.kind === 'value' ? (
           <>
-            <Area dataKey="band" name={t(locale, 'sensors.minMax')} stroke="none" fill={ui.water} fillOpacity={0.15} isAnimationActive={false} />
-            <Line dataKey="value" name={unit} stroke={ui.water} strokeWidth={2} dot={false} isAnimationActive={false} />
+            <Area dataKey="band" name={t(locale, 'sensors.minMax')} stroke="none" fill="var(--c-water)" fillOpacity={0.15} isAnimationActive={false} />
+            <Line dataKey="value" name={unit} stroke="var(--c-water)" strokeWidth={2} dot={false} isAnimationActive={false} />
           </>
-        ) : <Bar dataKey="value" name={unit} fill={ui.water} isAnimationActive={false} />}
+        ) : <Bar dataKey="value" name={unit} fill="var(--c-water)" isAnimationActive={false} />}
       </ComposedChart>
     </ResponsiveContainer>
   )

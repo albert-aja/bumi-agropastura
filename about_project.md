@@ -22,7 +22,7 @@
 | Area | What is there | Where |
 |---|---|---|
 | Water and irrigation | daily water balance, stress and drainage alerts, irrigation advice, salinity, line and pump capacity checks | §2.4, §2.40, §2.41 |
-| IoT | device registry, ingestion, hourly and daily summaries, health, dew point, sensor bias, simulator, sensor charts | §2.7, §2.8, §2.25, §2.31, §2.45, §2.49 |
+| IoT | device registry, ingestion, hourly and daily summaries, health, dew point, sensor bias, simulator, sensor charts | §2.7, §2.8, §2.25, §2.31, §2.45, §2.50 |
 | Map and geospatial | zones and assets on a map, import and export, irrigation network, terrain, satellite indices, digital twin, benchmark | §2.11 to §2.17, §2.23 |
 | Field operations | work orders, inspection and issue reports with photos, offline capture | §2.20, §2.44 |
 | Crops and livestock | crop observations, harvest reports, herds, pens, animals, breeding, weighing, rations, grazing, quarantine | §2.26, §2.30 |
@@ -180,7 +180,7 @@
   - `IngestBodyLimitFilter` caps request body at **2 MiB** (413 on overflow, both `Content-Length` and chunked).
   - `IngestAuthInterceptor` / `DeviceAuthService` validates `X-Device-Serial` and `X-Device-Key` (hashed, active device) **before** JSON body parsing.
   - `IngestService` (`@Transactional(timeout = 30)`, max `1000` readings/batch from `telemetry_aggregation` config):
-    - Idempotent on `(device_id, channel, ts, seq)` (`seq` defaults to `0`). Rows are written with multi-row inserts, 500 rows per statement (§2.49).
+    - Idempotent on `(device_id, channel, ts, seq)` (`seq` defaults to `0`). Rows are written with multi-row inserts, 500 rows per statement (§2.50).
     - Rejected and **not stored**: `device_mismatch`, `unknown_channel`, `missing_timestamp`.
     - Stored in append-only `telemetry_readings` with `quality = 'missing'`, `value = null`, `raw_value` preserved, `reject_reason` set, and listed in `rejected`: `null_value`, `unit_mismatch`, `out_of_range`, `future_timestamp` (> 5 min skew).
     - Units are compared after Unicode NFC normalisation of both sides, so the same unit written in composed or decomposed form (e.g. `°C`) is not a `unit_mismatch`. The stored `unit` is still the sender's original string.
@@ -792,6 +792,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Stock and equipment.** Expired and waiting-to-send quantities and equipment status are chips; consumption saves from a bottom bar. The old outdoor button is gone.
 - **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
 - **Photos.** Four bundled CC0 photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own.
+- **Photo library (not yet shown in any screen).** Six farm photos sit in `assets/images/` at the repo root, ready for the web and phone apps: `cattle-jersey-feeding.jpg` and `cattle-holstein-feeding.jpg` (dairy barns), `poultry-chickens.jpg`, `corn-seedlings.jpg`, `vegetable-beds.jpg` and `soil-in-hands.jpg`. Each is a JPEG with a long edge of 1920 px (300-800 KB). `assets/images/CREDITS.md` records photographer and Unsplash id (Unsplash License). Photos of things the app does not cover (horse, vineyards) or of cool-climate Western farms were left out.
 
 ### 2.40 Water Balance v2 (`water_balance@2`, `032`, `WaterBalanceV2Module`)
 The daily water calculation of the scientific layer (F2). Dates from **2027-01-01** run version 2; earlier dates keep version 1 unchanged.
@@ -871,7 +872,7 @@ The **Sensors** page shows what each place measures now and how it has been, so 
 - **Checked live** with the simulator: 17 places with fresh values, hourly chart points present. A day with too few readings stays a gap. Not checked: a real phone, and the web page in a browser.
 
 ### 2.46 Web App Guide, Screen by Screen
-The sidebar has nine pages. The top bar holds the farm picker, connection status and the `EN | ID` switch. The open page is kept in the address, so back and refresh work.
+The sidebar has nine pages. The top bar holds the farm picker, connection status, the theme picker (§2.49) and the `EN | ID` switch. The open page is kept in the address, so back and refresh work.
 
 | Page | Who | What you see | What you can do |
 |---|---|---|---|
@@ -903,7 +904,7 @@ The app works without signal. Records are saved on the phone, shown at once, and
 | Equipment | search and log hours, fuel, maintenance, breakdown, repair | queued |
 | Scan | read a QR label and jump to the item | yes for saved items |
 | Sensors | latest values and charts (§2.45) | last saved list |
-| Profile | sync queue, conflicts, photos, Sync now, farm and language switch, sign out | yes |
+| Profile | sync queue, conflicts, photos, Sync now, farm, language and theme switch (§2.49), sign out | yes |
 
 ### 2.48 Background Jobs, API and Data Reference
 **Scheduled jobs.** `bumi.jobs.enabled=false` turns the calculation and alert jobs off.
@@ -959,7 +960,16 @@ The app works without signal. Records are saved on the phone, shown at once, and
 | `033_flora_salinity.sql` | `soil_tests` |
 | `035_hydraulics_capacity.sql` | `power_supplies`, `power_supply_versions`, `pump_power_versions` |
 
-### 2.49 Database Hardening, Batch Ingest & Test Isolation (`038_phase1_hardening.sql`, `IngestService`, `AggregationTest`)
+### 2.49 Dark Mode for Night Rounds (web and phone)
+- **Choice:** `Auto` (follows the computer or phone, the default), `Light` or `Dark`. Web: a picker on the sign-in page and in the top bar. Phone: Profile, under preferences. The choice is remembered on the device (web `localStorage` key `bumi.theme`, phone secure storage key `theme_mode`). The phone sign-in screen has no picker; it uses the saved choice or follows the phone.
+- **Web:** `theme/colors.ts` holds two sets with the same keys, `ui` and `uiDark`; `theme/mode.ts` picks one, writes the CSS variables and follows system changes. Charts read the variables, so they change at once. Printing is always light, so QR labels stay scannable. The logo sits on a light plate.
+- **Phone:** `AppColors` is a Flutter theme extension with `light` and `dark` values, read as `context.colors`. `onBrand` is text on a brand-colour fill; `onDark` is white text on the side colour, photos and the camera.
+- **Also fixed:** the small icons on the web sign-in panel were drawn huge, over the headline.
+- **Checked:** contrast tests (4.5:1 or better) for the main dark text and background pairs on both apps; web tests and build; phone analyzer and tests. The web sign-in page and a sample layout were looked at in a browser.
+- **Not checked:** signed-in web pages with real data, and the phone app on a device or emulator.
+- **Limits:** map tiles (satellite, street) and map shapes are not darkened, and map colours already drawn do not change until the map is opened again.
+
+### 2.50 Database Hardening, Batch Ingest & Test Isolation (`038_phase1_hardening.sql`, `IngestService`, `AggregationTest`)
 - **Why:** the code relied on rules the database did not check, ingest sent one statement per reading, and some tests could leave rows behind for others.
 - **One config per start date:** `ux_calc_config_scope_effective` allows one `calc_config_versions` row per module, scope and `effective_from`. The scope is global, or one organization; an organization may start its own config on the same day as a global one.
 - **Jobs point at real runs:** `calc_jobs.run_id` is a foreign key to `calculation_runs`. It stays empty until the job has run.
@@ -1093,7 +1103,7 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export.
 - [ ] **Search, filter & pagination:** Add filters (farm, status, severity, date range) and pagination across zones, snapshot history, alerts, and devices.
-- [ ] **Responsive mobile-first layout & theme polish:** Optimize layout for phone/tablet field use, improve visual hierarchy on `Today`/queue cards, and consider optional dark mode.
+- [ ] **Responsive mobile-first layout & theme polish:** Optimize layout for phone/tablet field use, improve visual hierarchy on `Today`/queue cards.
 - [ ] **Per-day staleness indicator:** Surface stale-period markers directly in snapshot history when `RECALC_WINDOW_EXCEEDED` is active (instead of alert `details.staleFrom` alone).
 
 ### Phone app
@@ -1125,7 +1135,6 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Wording for every alert code** on web and phone in both languages, and server messages sent as codes plus values so the apps translate them.
 - [ ] **Accessibility pass:** keyboard focus in dialogs, confirm before releasing holds or discarding, larger-text and contrast checks.
 - [ ] **Local number and date formats** in Indonesian.
-- [ ] **Dark mode** for night rounds.
 - [ ] **Real farm photo on sign-in:** replace the drawn scenery with a photo we have rights to.
 - [ ] **Check Esri imagery terms** before production use of the satellite basemap, or switch to a licensed source.
 - [ ] **Finish Indonesian words** for rarer backend codes and for messages the server writes in English (alert text, trace notes).
@@ -1205,3 +1214,4 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.
+- [ ] **Use the photo library in the apps:** show the `assets/images/` photos on the livestock, crop and horticulture screens (copy what each app needs into `mobile/assets/photos/` and `frontend/src/assets/`).

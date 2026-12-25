@@ -86,7 +86,7 @@ class _BumiNumericFieldState extends State<BumiNumericField> {
 
     return BumiCard(
       padding: const EdgeInsets.all(14),
-      accentColor: missing ? AppColors.warning : AppColors.ok,
+      accentColor: missing ? context.colors.warning : context.colors.ok,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

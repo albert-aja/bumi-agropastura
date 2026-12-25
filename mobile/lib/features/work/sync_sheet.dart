@@ -146,7 +146,7 @@ class SyncSheet extends ConsumerWidget {
           ),
           for (final r in conflicts)
             BumiCard(
-              accentColor: AppColors.critical,
+              accentColor: context.colors.critical,
               onTap: () => _compare(context, l10n, r, work),
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -161,7 +161,7 @@ class SyncSheet extends ConsumerWidget {
                         ),
                         Text(
                           _reason(l10n, r),
-                          style: const TextStyle(color: AppColors.secondary),
+                          style: TextStyle(color: context.colors.secondary),
                         ),
                       ],
                     ),
@@ -186,7 +186,7 @@ class SyncSheet extends ConsumerWidget {
           ),
           for (final r in pending)
             BumiCard(
-              accentColor: AppColors.warning,
+              accentColor: context.colors.warning,
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
@@ -208,8 +208,8 @@ class SyncSheet extends ConsumerWidget {
                           r.lastError?.isNotEmpty == true
                               ? r.lastError!
                               : l10n.syncRetryHint,
-                          style: const TextStyle(
-                            color: AppColors.muted,
+                          style: TextStyle(
+                            color: context.colors.muted,
                             fontSize: 12,
                           ),
                         ),
@@ -231,8 +231,8 @@ class SyncSheet extends ConsumerWidget {
           for (final a in photos)
             BumiCard(
               accentColor: a.status == 'rejected'
-                  ? AppColors.critical
-                  : AppColors.warning,
+                  ? context.colors.critical
+                  : context.colors.warning,
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [

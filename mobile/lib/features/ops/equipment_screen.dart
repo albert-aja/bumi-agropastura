@@ -60,7 +60,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: AppColors.muted),
+                    Icon(Icons.chevron_right, color: context.colors.muted),
                   ],
                 ),
               ),
@@ -108,9 +108,9 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
             for (final e in units)
               BumiCard(
                 accentColor: switch (e['status']) {
-                  'under_repair' => AppColors.warning,
-                  'retired' => AppColors.muted,
-                  _ => AppColors.ok,
+                  'under_repair' => context.colors.warning,
+                  'retired' => context.colors.muted,
+                  _ => context.colors.ok,
                 },
                 padding: const EdgeInsets.all(14),
                 onTap: e['status'] == 'retired' ? null : () => _actions(e),
@@ -139,7 +139,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
                                 l10n.equipmentHours('${e['engineHours']}'),
                               if (e['location'] != null) '${e['location']}',
                             ].join(' · '),
-                            style: const TextStyle(color: AppColors.secondary),
+                            style: TextStyle(color: context.colors.secondary),
                           ),
                           const SizedBox(height: 6),
                           StatusChip(
@@ -155,7 +155,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
                       ),
                     ),
                     if (e['status'] != 'retired')
-                      const Icon(Icons.chevron_right, color: AppColors.muted),
+                      Icon(Icons.chevron_right, color: context.colors.muted),
                   ],
                 ),
               ),

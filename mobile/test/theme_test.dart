@@ -28,10 +28,10 @@ void main() {
 
   test('theme uses the institutional AgTech palette', () {
     final t = buildAppTheme();
-    expect(t.scaffoldBackgroundColor, AppColors.page);
-    expect(AppColors.hex(AppColors.page), '#F7F7F2');
-    expect(t.colorScheme.primary, AppColors.brand);
-    expect(AppColors.hex(AppColors.brand), '#1B3B2B');
+    expect(t.scaffoldBackgroundColor, AppColors.light.page);
+    expect(AppColors.hex(AppColors.light.page), '#F7F7F2');
+    expect(t.colorScheme.primary, AppColors.light.brand);
+    expect(AppColors.hex(AppColors.light.brand), '#1B3B2B');
     expect(t.cardTheme.elevation, 0);
     expect(t.cardTheme.shape, isA<RoundedRectangleBorder>());
     expect(
