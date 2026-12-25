@@ -1251,6 +1251,10 @@ export interface Equipment {
   location: string | null
   engineHours: number | null
   status: 'operational' | 'under_repair' | 'retired'
+  serviceIntervalHours: number | null
+  serviceIntervalDays: number | null
+  serviceBaselineAt: string | null
+  serviceBaselineHours: number | null
 }
 
 export interface EquipmentLog {

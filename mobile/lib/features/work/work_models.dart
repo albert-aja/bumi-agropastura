@@ -149,6 +149,35 @@ List<WorkOrder> myWork(List<WorkOrder> orders, String? userId, DateTime now) {
   return mine;
 }
 
+/// Cached equipment whose configured service interval has elapsed.
+List<Map<String, Object?>> dueEquipmentServices(
+  List<Map<String, Object?>> equipment,
+  DateTime now,
+) {
+  return [
+    for (final unit in equipment)
+      if (_equipmentServiceDue(unit, now)) unit,
+  ];
+}
+
+bool _equipmentServiceDue(Map<String, Object?> unit, DateTime now) {
+  if (unit['status'] == 'retired') return false;
+  final hoursInterval = num.tryParse('${unit['serviceIntervalHours'] ?? ''}');
+  if (hoursInterval != null) {
+    final baseline = num.tryParse('${unit['serviceBaselineHours'] ?? ''}');
+    final current = num.tryParse('${unit['engineHours'] ?? ''}');
+    return baseline != null &&
+        current != null &&
+        current >= baseline + hoursInterval;
+  }
+  final daysInterval = int.tryParse('${unit['serviceIntervalDays'] ?? ''}');
+  final baselineAt = DateTime.tryParse('${unit['serviceBaselineAt'] ?? ''}');
+  if (daysInterval == null || baselineAt == null) return false;
+  return !now.toUtc().isBefore(
+    baselineAt.toUtc().add(Duration(days: daysInterval)),
+  );
+}
+
 class TemplateField {
   const TemplateField({
     required this.key,

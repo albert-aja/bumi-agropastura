@@ -735,6 +735,55 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get equipmentServiceSettings => 'Service interval';
+
+  @override
+  String get equipmentServiceInterval => 'Service cadence';
+
+  @override
+  String get equipmentServiceHoursOption => 'Engine hours';
+
+  @override
+  String get equipmentServiceDaysOption => 'Days';
+
+  @override
+  String get equipmentServiceNoInterval => 'No reminder';
+
+  @override
+  String get equipmentServiceSave => 'Save interval';
+
+  @override
+  String get equipmentServiceSaved =>
+      'Service interval saved; sync will send it when online.';
+
+  @override
+  String get equipmentServiceInvalidInterval =>
+      'Enter a number greater than zero.';
+
+  @override
+  String equipmentServiceConfiguredHours(String hours) {
+    return 'Service every $hours engine hours';
+  }
+
+  @override
+  String equipmentServiceConfiguredDays(String days) {
+    return 'Service every $days days';
+  }
+
+  @override
+  String get equipmentServiceDueTitle => 'Service due';
+
+  @override
+  String equipmentServiceDueHours(String current, String due) {
+    return 'Meter: $current h · due at $due h';
+  }
+
+  @override
+  String equipmentServiceDueDate(String date) {
+    return 'Due since $date';
+  }
+
+  @override
   String get opsFieldEquipmentId => 'Equipment or facility';
 
   @override

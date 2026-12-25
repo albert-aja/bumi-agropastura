@@ -291,6 +291,50 @@
   "equipmentUnderRepair": "Dalam perbaikan",
   "equipmentRetired": "Tidak dipakai",
   "equipmentHours": "{hours} jam",
+  "equipmentServiceSettings": "Interval servis",
+  "equipmentServiceInterval": "Jadwal servis",
+  "equipmentServiceHoursOption": "Jam mesin",
+  "equipmentServiceDaysOption": "Hari",
+  "equipmentServiceNoInterval": "Tanpa pengingat",
+  "equipmentServiceSave": "Simpan interval",
+  "equipmentServiceSaved": "Interval servis disimpan; akan disinkronkan saat online.",
+  "equipmentServiceInvalidInterval": "Masukkan angka lebih dari nol.",
+  "equipmentServiceConfiguredHours": "Servis setiap {hours} jam mesin",
+  "@equipmentServiceConfiguredHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceConfiguredDays": "Servis setiap {days} hari",
+  "@equipmentServiceConfiguredDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceDueTitle": "Servis jatuh tempo",
+  "equipmentServiceDueHours": "Meter: {current} jam · jatuh tempo pada {due} jam",
+  "@equipmentServiceDueHours": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceDueDate": "Jatuh tempo sejak {date}",
+  "@equipmentServiceDueDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "opsFieldEquipmentId": "Alat atau fasilitas",
   "opsFieldEngineHours": "Angka hour meter",
   "opsFieldFuelLitres": "Bahan bakar diisi (L)",

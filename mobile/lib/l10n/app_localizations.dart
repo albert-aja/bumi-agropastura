@@ -1467,6 +1467,84 @@ abstract class AppLocalizations {
   /// **'{hours} h'**
   String equipmentHours(String hours);
 
+  /// No description provided for @equipmentServiceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Service interval'**
+  String get equipmentServiceSettings;
+
+  /// No description provided for @equipmentServiceInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Service cadence'**
+  String get equipmentServiceInterval;
+
+  /// No description provided for @equipmentServiceHoursOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine hours'**
+  String get equipmentServiceHoursOption;
+
+  /// No description provided for @equipmentServiceDaysOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get equipmentServiceDaysOption;
+
+  /// No description provided for @equipmentServiceNoInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder'**
+  String get equipmentServiceNoInterval;
+
+  /// No description provided for @equipmentServiceSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save interval'**
+  String get equipmentServiceSave;
+
+  /// No description provided for @equipmentServiceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Service interval saved; sync will send it when online.'**
+  String get equipmentServiceSaved;
+
+  /// No description provided for @equipmentServiceInvalidInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number greater than zero.'**
+  String get equipmentServiceInvalidInterval;
+
+  /// No description provided for @equipmentServiceConfiguredHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Service every {hours} engine hours'**
+  String equipmentServiceConfiguredHours(String hours);
+
+  /// No description provided for @equipmentServiceConfiguredDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Service every {days} days'**
+  String equipmentServiceConfiguredDays(String days);
+
+  /// No description provided for @equipmentServiceDueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service due'**
+  String get equipmentServiceDueTitle;
+
+  /// No description provided for @equipmentServiceDueHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter: {current} h · due at {due} h'**
+  String equipmentServiceDueHours(String current, String due);
+
+  /// No description provided for @equipmentServiceDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due since {date}'**
+  String equipmentServiceDueDate(String date);
+
   /// No description provided for @opsFieldEquipmentId.
   ///
   /// In en, this message translates to:
