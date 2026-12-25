@@ -86,6 +86,10 @@ public class TripModule extends TelemetryModule {
     private void completeness(CalculationContext c) {
         List<String> optional = new ArrayList<>();
         if (!in.voided()) {
+            // checked here: r() turns Infinity and NaN into finite numbers, so no later check would see them
+            if (in.lines().isEmpty() || weighed(in) && !(expectedKg(in) > 0))
+                throw new IllegalStateException("truck load " + in.loadId()
+                        + " has no lines or an expected weight of 0 or less");
             if (in.netKg() == null) optional.add("mill_ticket");
             in.lines().stream().filter(l -> l.avgKg() == null)
                     .forEach(l -> optional.add("bunch_weight:" + l.zoneCode()));

@@ -160,4 +160,28 @@ class HarvestTripGoldenTest {
         assertEquals(Set.of(GAP, TICKET, INDEPENDENT), r.result().evaluatedCodes());
         for (String code : List.of(GAP, TICKET, INDEPENDENT)) assertEquals(Set.of(), TripModule.signature(code, in));
     }
+
+    @Test
+    void noTicketAndNoWeight_isNoTicket() {
+        Run r = run(input(false, List.of(line(100, null)), null, 5, false));
+        assertEquals("no_ticket", r.result().outputs().get("comparison"));
+        for (String k : List.of("expectedKg", "netKg", "gapKg", "gapPct"))
+            assertFalse(r.result().outputs().containsKey(k), k);
+    }
+
+    @Test
+    void heavierThanExpected_canBeCritical() {
+        assertEquals("CRITICAL", thousand(1101).severity());
+    }
+
+    @Test
+    void nothingLoaded_isRefused() {
+        for (List<Line> lines : List.of(List.<Line>of(), List.of(line(0, 10.0)), List.of(line(100, 0.0)))) {
+            for (Double netKg : new Double[] {0.0, 500.0, null}) {
+                IllegalStateException e = assertThrows(IllegalStateException.class,
+                        () -> run(input(false, lines, netKg, 5, false)), lines + " net " + netKg);
+                assertTrue(e.getMessage().contains("expected weight"), e.getMessage());
+            }
+        }
+    }
 }
