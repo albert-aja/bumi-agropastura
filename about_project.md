@@ -22,7 +22,7 @@
 | Area | What is there | Where |
 |---|---|---|
 | Water and irrigation | daily water balance, stress and drainage alerts, irrigation advice, salinity, line and pump capacity checks | §2.4, §2.40, §2.41 |
-| IoT | device registry, ingestion, hourly and daily summaries, health, dew point, sensor bias, simulator, sensor charts | §2.7, §2.8, §2.25, §2.31, §2.45 |
+| IoT | device registry, ingestion, hourly and daily summaries, health, dew point, sensor bias, simulator, sensor charts | §2.7, §2.8, §2.25, §2.31, §2.45, §2.50 |
 | Map and geospatial | zones and assets on a map, import and export, irrigation network, terrain, satellite indices, digital twin, benchmark | §2.11 to §2.17, §2.23 |
 | Field operations | work orders, inspection and issue reports with photos, offline capture | §2.20, §2.44 |
 | Crops and livestock | crop observations, harvest reports, herds, pens, animals, breeding, weighing, rations, grazing, quarantine | §2.26, §2.30 |
@@ -180,7 +180,7 @@
   - `IngestBodyLimitFilter` caps request body at **2 MiB** (413 on overflow, both `Content-Length` and chunked).
   - `IngestAuthInterceptor` / `DeviceAuthService` validates `X-Device-Serial` and `X-Device-Key` (hashed, active device) **before** JSON body parsing.
   - `IngestService` (`@Transactional(timeout = 30)`, max `1000` readings/batch from `telemetry_aggregation` config):
-    - Idempotent on `(device_id, channel, ts, seq)` (`seq` defaults to `0`).
+    - Idempotent on `(device_id, channel, ts, seq)` (`seq` defaults to `0`). Rows are written with multi-row inserts, 500 rows per statement (§2.50).
     - Rejected and **not stored**: `device_mismatch`, `unknown_channel`, `missing_timestamp`.
     - Stored in append-only `telemetry_readings` with `quality = 'missing'`, `value = null`, `raw_value` preserved, `reject_reason` set, and listed in `rejected`: `null_value`, `unit_mismatch`, `out_of_range`, `future_timestamp` (> 5 min skew).
     - Units are compared after Unicode NFC normalisation of both sides, so the same unit written in composed or decomposed form (e.g. `°C`) is not a `unit_mismatch`. The stored `unit` is still the sender's original string.
@@ -972,6 +972,19 @@ The app works without signal. Records are saved on the phone, shown at once, and
 - **Not checked:** signed-in web pages with real data, and the phone app on a device or emulator.
 - **Limits:** map tiles (satellite, street) and map shapes are not darkened, and map colours already drawn do not change until the map is opened again.
 
+### 2.50 Database Hardening, Batch Ingest & Test Isolation (`038_phase1_hardening.sql`, `IngestService`, `AggregationTest`)
+- **Why:** the code relied on rules the database did not check, ingest sent one statement per reading, and some tests could leave rows behind for others.
+- **One config per start date:** `ux_calc_config_scope_effective` allows one `calc_config_versions` row per module, scope and `effective_from`. The scope is global, or one organization; an organization may start its own config on the same day as a global one.
+- **Jobs point at real runs:** `calc_jobs.run_id` is a foreign key to `calculation_runs`. It stays empty until the job has run.
+- **Known subjects only:** `calculation_results` and `calc_jobs` accept the same `subject_type` list as `calculation_runs`: zone, batch, herd, lot, cold_room, device, irrigation_line, pump, farm. A device can also be attached to a tank, herd pen or warehouse; no module runs on those, so no job is made for them. A module that does must first extend all three lists.
+- **Missing means empty:** a `telemetry_features` row with `quality = 'missing'` cannot hold a min, max, mean, sum or time above. Sample count and completeness may still be filled.
+- **Late-data index:** `(received_at, id)` on `telemetry_readings` matches the order in which aggregation walks late readings.
+- **Old data:** `038` changes no rows. It fails if an old row breaks a rule (as a whole when it runs in one transaction, as Flyway does); the queries that find such rows are at the top of the file. The seeds have none.
+- **Migration order:** `036` and `037` are reserved by other branches. Flyway refuses to start if they appear after `038` is applied, unless out-of-order migrations are allowed; the Supabase CLI needs `db push --include-all`. The scratch database always applies all files in number order.
+- **Batch ingest:** a batch is written with one insert per 500 readings, still in one transaction of at most 30 seconds. A reading sent twice, earlier or in the same batch, is stored once (the first one) and counted in `duplicates`. `accepted`, `duplicates` and `rejected` mean the same as before.
+- **Test isolation:** the three `AggregationTest` tests that must commit now work in the year 2001, before any other attachment, so they write only for their own farm. Clean-up also runs when a test fails, puts the aggregation watermark back as it was, and checks that no rows are left, including the default map layers and module settings that triggers add for each new farm and organization. These tests refuse to start while `aggregation_requests` holds rows, because a pass in 2001 would delete them.
+- **Tests:** `Phase1HardeningSchemaTest` (each rule), `IngestBatchTest` (statements per batch), `IngestTest.mixedBatch_countsAreExact`.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -1064,9 +1077,9 @@ Needed to run this for a real company.
 - [ ] **Browser and phone end-to-end tests** for the main daily flows.
 - [ ] **Merge the open branches** (§3.4) in migration order.
 - [ ] **Security & DB hardening (from F0/F1/H1 review):**
-  - Add missing DB constraints: unique `(module, effective_from)` on `calc_config_versions` (scoped by `coalesce(organization_id, nil)`), FK `calc_jobs.run_id -> calculation_runs(id)`, `subject_type` check on `calculation_results`/`calc_jobs`, and `telemetry_features` check tying `quality = 'missing'` to null aggregates.
+  - Drop `idx_telemetry_readings_received`: `idx_telemetry_readings_received_id` (`038`) serves the same queries, and every ingest pays for both.
+  - Decide how to correct a config from its own start date. Rows cannot be edited and `038` allows one per start date, so today a fix can only start a day later.
   - Reconcile dual hydraulic schemas (`001` `pumps`/`manifolds`/`irrigation_lines` vs `006` `water_sources`/`hydraulic_nodes`/`hydraulic_edges`).
-- [ ] **Backend test isolation:** Isolate `AggregationTest` so it does not leave committed rows in `telemetry_features` that collide with `IotSchemaTest` and `SimulatorE2ETest` during a single full `mvn test` run (reset/clean or run non-transactional tests on separate timestamps).
 
 ### Onboarding and administration
 So a customer can start without SQL.
@@ -1147,7 +1160,6 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
-- [ ] **Faster ingest:** `IngestService` inserts one row per statement (about 100 readings/s on a local Docker database); insert each batch in one statement.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
 - [ ] **Faster first summary after setup:** on a fresh demo farm the hourly summary job starts at the oldest device attachment (months back) and catches up slowly, so sensor charts stay empty for about an hour. Summarise recent hours first.
 - [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
