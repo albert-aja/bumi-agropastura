@@ -2815,6 +2815,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'minutes open'**
   String get sensorMinutesOpen;
+
+  /// No description provided for @fireTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire watch'**
+  String get fireTitle;
+
+  /// No description provided for @fireNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync once to see fire watch.'**
+  String get fireNotSynced;
+
+  /// No description provided for @fireLevelNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal risk'**
+  String get fireLevelNormal;
+
+  /// No description provided for @fireLevelWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get fireLevelWatch;
+
+  /// No description provided for @fireLevelHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High risk'**
+  String get fireLevelHigh;
+
+  /// No description provided for @fireLevelUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk unknown'**
+  String get fireLevelUnknown;
+
+  /// No description provided for @fireDryDaysUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Days without rain: unknown'**
+  String get fireDryDaysUnknown;
+
+  /// No description provided for @fireDryDaysAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {n} days without rain'**
+  String fireDryDaysAtLeast(int n);
+
+  /// No description provided for @fireDryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days without rain'**
+  String fireDryDays(int n);
+
+  /// No description provided for @fireNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spot feed is not set up yet.'**
+  String get fireNoKey;
+
+  /// No description provided for @fireNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'This farm has no location.'**
+  String get fireNoLocation;
+
+  /// No description provided for @fireHotspotCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} hot spots nearby in 7 days'**
+  String fireHotspotCount(int n);
+
+  /// No description provided for @fireFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spots updated {time}'**
+  String fireFetched(String time);
+
+  /// No description provided for @fireDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'A hot spot is a satellite heat signal, not a confirmed fire. Risk levels are our own defaults, not an official standard.'**
+  String get fireDisclaimer;
+
+  /// No description provided for @firePatrol.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol'**
+  String get firePatrol;
+
+  /// No description provided for @fireStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol stop'**
+  String get fireStop;
+
+  /// No description provided for @fireStartPatrol.
+  ///
+  /// In en, this message translates to:
+  /// **'Start patrol'**
+  String get fireStartPatrol;
+
+  /// No description provided for @firePatrolStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String firePatrolStarted(String time);
+
+  /// No description provided for @fireStopCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} stops recorded'**
+  String fireStopCount(int n);
+
+  /// No description provided for @fireAddStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add stop'**
+  String get fireAddStop;
+
+  /// No description provided for @fireFinishPatrol.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish patrol'**
+  String get fireFinishPatrol;
+
+  /// No description provided for @fireSaveStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Save stop'**
+  String get fireSaveStop;
+
+  /// No description provided for @fireAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get fireAddPhoto;
+
+  /// No description provided for @fireNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get fireNote;
+
+  /// No description provided for @fireYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get fireYes;
+
+  /// No description provided for @fireNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get fireNo;
+
+  /// No description provided for @fireLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your location…'**
+  String get fireLocating;
+
+  /// No description provided for @fireNoGps.
+  ///
+  /// In en, this message translates to:
+  /// **'No location; the stop is saved without it.'**
+  String get fireNoGps;
+
+  /// No description provided for @fireSmokeNeedsProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoke or fire needs a photo or a note.'**
+  String get fireSmokeNeedsProof;
+
+  /// No description provided for @fireQSmoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoke or fire seen?'**
+  String get fireQSmoke;
+
+  /// No description provided for @fireQDryFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry fuel piled up?'**
+  String get fireQDryFuel;
+
+  /// No description provided for @fireQFirebreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the fire break clear?'**
+  String get fireQFirebreak;
+
+  /// No description provided for @fireQWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the water source usable?'**
+  String get fireQWater;
+
+  /// No description provided for @fireQBurning.
+  ///
+  /// In en, this message translates to:
+  /// **'People burning nearby?'**
+  String get fireQBurning;
+
+  /// No description provided for @fireHotspotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spots'**
+  String get fireHotspotsTitle;
+
+  /// No description provided for @fireDirN.
+  ///
+  /// In en, this message translates to:
+  /// **'north'**
+  String get fireDirN;
+
+  /// No description provided for @fireDirNE.
+  ///
+  /// In en, this message translates to:
+  /// **'north-east'**
+  String get fireDirNE;
+
+  /// No description provided for @fireDirE.
+  ///
+  /// In en, this message translates to:
+  /// **'east'**
+  String get fireDirE;
+
+  /// No description provided for @fireDirSE.
+  ///
+  /// In en, this message translates to:
+  /// **'south-east'**
+  String get fireDirSE;
+
+  /// No description provided for @fireDirS.
+  ///
+  /// In en, this message translates to:
+  /// **'south'**
+  String get fireDirS;
+
+  /// No description provided for @fireDirSW.
+  ///
+  /// In en, this message translates to:
+  /// **'south-west'**
+  String get fireDirSW;
+
+  /// No description provided for @fireDirW.
+  ///
+  /// In en, this message translates to:
+  /// **'west'**
+  String get fireDirW;
+
+  /// No description provided for @fireDirNW.
+  ///
+  /// In en, this message translates to:
+  /// **'north-west'**
+  String get fireDirNW;
 }
 
 class _AppLocalizationsDelegate

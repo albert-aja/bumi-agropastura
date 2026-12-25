@@ -36,6 +36,8 @@ class ProfileScreen extends ConsumerWidget {
     'work_order_checklist' => l10n.syncItemChecklist,
     'work_order_complete' => l10n.syncItemComplete,
     'field_report' => l10n.syncItemReport,
+    'fire_patrol' || 'fire_finish' => l10n.firePatrol,
+    'fire_stop' => l10n.fireStop,
     'field_reading' => l10n.actionDailyReading,
     'irrigation_event' => l10n.actionActualIrrigation,
     'irrigation_plan' => l10n.actionIrrigationPlan,

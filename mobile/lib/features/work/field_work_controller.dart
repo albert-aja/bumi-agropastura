@@ -14,6 +14,7 @@ import '../../core/sync/sync_engine.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../ops/ops_forms.dart';
 import 'work_models.dart';
+import '../../core/network/fire_models.dart';
 
 class GpsFix {
   const GpsFix(this.latitude, this.longitude, this.accuracyM);
@@ -83,6 +84,8 @@ class FieldWorkState {
     this.equipment = const [],
     this.stock = const [],
     this.mapFeatures,
+    this.fire,
+    this.activePatrol,
   });
 
   /// Cached GeoJSON FeatureCollection of the farm; null until first download.
@@ -136,6 +139,12 @@ class FieldWorkState {
   final List<SyncRecord> records;
   final List<PendingAttachment> attachments;
 
+  /// Last synced fire watch summary.
+  final FireSummary? fire;
+
+  /// The patrol being walked: id, startedAt, stops. Kept on the phone until finished.
+  final Map<String, Object?>? activePatrol;
+
   WorkOrder? order(String id) => orders.where((o) => o.id == id).firstOrNull;
 
   int photosFor(String subjectId) =>
@@ -173,6 +182,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final equipment = await db.readDocs(farm.id, 'equipment');
     final map = await db.readDocs(farm.id, 'map');
     final stock = await db.readDocs(farm.id, 'stock');
+    final fire = await db.readDocs(farm.id, 'fire_summary');
+    final patrol = await db.readDocs(farm.id, 'fire_patrol');
     if (!mounted) return;
     state = FieldWorkState(
       orders: applyPending(orders, records),
@@ -187,6 +198,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       equipment: equipment,
       stock: stock,
       mapFeatures: map.firstOrNull,
+      fire: fire.isEmpty ? null : FireSummary.fromJson(fire.first),
+      activePatrol: patrol.firstOrNull,
     );
   }
 
@@ -241,6 +254,15 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         await db.cacheDocs(farm.id, 'map', [
           {...await api.mapFeatures(farm.id), 'id': 'features'},
         ]);
+        if (farm.isModuleEnabled('field_ops')) {
+          try {
+            await db.cacheDocs(farm.id, 'fire_summary', [
+              {...await api.fireSummary(farm.id), 'id': 'summary'},
+            ]);
+          } catch (_) {
+            // fire watch is extra: an older server or a failure must not fail the sync
+          }
+        }
         _session.recordSyncResult(success: true);
         await _session.refreshWeather(farm.id);
       }
@@ -306,6 +328,56 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         'referenceType': referenceType,
         'referenceId': referenceId,
       }, extra: {'holdOnRefusal': false});
+
+  Future<void> startPatrol() async {
+    final farm = _sessionState.activeFarm!;
+    final db = await _db;
+    if ((await db.readDocs(farm.id, 'fire_patrol')).isNotEmpty) return;
+    final id = _uuid.v4();
+    final at = _now();
+    await db.cacheDocs(farm.id, 'fire_patrol', [
+      {'id': id, 'startedAt': at, 'stops': <Object?>[]},
+    ]);
+    await _enqueue('fire_patrol', id, '/fire/patrols', {'id': id, 'startedAt': at}, recordId: id);
+  }
+
+  Future<void> addPatrolStop({
+    required Map<String, bool> answers,
+    String note = '',
+    GpsFix? gps,
+    List<CapturedPhoto> photos = const [],
+  }) async {
+    final farm = _sessionState.activeFarm!;
+    final db = await _db;
+    final patrol = (await db.readDocs(farm.id, 'fire_patrol')).firstOrNull;
+    if (patrol == null) return;
+    final patrolId = patrol['id']! as String;
+    final id = _uuid.v4();
+    for (final photo in photos.take(3)) {
+      await queuePhoto('fire_stop', id, photo);
+    }
+    await db.cacheDocs(farm.id, 'fire_patrol', [
+      {...patrol, 'stops': [...patrol['stops'] as List<Object?>, id]},
+    ]);
+    await _enqueue('fire_stop', patrolId, '/fire/patrols/$patrolId/stops', {
+      'id': id,
+      'at': _now(),
+      if (gps != null) ...{'lat': gps.latitude, 'lon': gps.longitude, 'accuracyM': gps.accuracyM},
+      'answers': answers,
+      if (note.trim().isNotEmpty) 'note': note.trim(),
+      'photoCount': photos.take(3).length,
+    }, extra: {'holdOnRefusal': false}, recordId: id);
+  }
+
+  Future<void> finishPatrol() async {
+    final farm = _sessionState.activeFarm!;
+    final db = await _db;
+    final patrol = (await db.readDocs(farm.id, 'fire_patrol')).firstOrNull;
+    if (patrol == null) return;
+    final patrolId = patrol['id']! as String;
+    await db.cacheDocs(farm.id, 'fire_patrol', const []);
+    await _enqueue('fire_finish', patrolId, '/fire/patrols/$patrolId/finish', {'at': _now()});
+  }
 
   /// Returns the report id, so photos can be attached to it.
   Future<String> submitReport({

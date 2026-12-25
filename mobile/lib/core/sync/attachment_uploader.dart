@@ -41,10 +41,13 @@ class AttachmentUploader {
   final UploadTransport _transport;
 
   Future<void> flush() async {
-    // A photo of a report that has not reached the server yet has nothing to attach to.
+    // A photo of a report or patrol stop that has not reached the server yet has nothing to attach to.
     final unsentReports = {
       for (final r in await _db.unsyncedRecords())
         if (r.recordType == 'field_report') r.payload['group'],
+      // stops share their patrol's group, so a stop is matched by its own id
+      for (final r in await _db.unsyncedRecords())
+        if (r.recordType == 'fire_stop') r.localId,
     };
     for (final a in await _db.pendingAttachments()) {
       if (a.status == 'rejected' || unsentReports.contains(a.subjectId)) continue;
