@@ -2761,6 +2761,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeDark;
+
+  /// No description provided for @sensorsUpdating.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {time}. Updating…'**
+  String sensorsUpdating(String time);
+
+  /// No description provided for @sensorChartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this chart.'**
+  String get sensorChartFailed;
+
+  /// No description provided for @sensorMinutesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes open'**
+  String get sensorMinutesOpen;
 }
 
 class _AppLocalizationsDelegate

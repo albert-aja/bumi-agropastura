@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,20 @@ List<FlSpot> chartSpots(Map<String, Object?> history) {
       else
         FlSpot.nullSpot,
   ];
+}
+
+/// Lowest and highest of each period. Both are null together, which the shading between them requires.
+(List<FlSpot>, List<FlSpot>) bandSpots(Map<String, Object?> history) {
+  final points = history['points']! as List;
+  final low = <FlSpot>[], high = <FlSpot>[];
+  for (var i = 0; i < points.length; i++) {
+    final point = points[i] as Map;
+    final min = point['min'] as num?, max = point['max'] as num?;
+    final known = min != null && max != null;
+    low.add(known ? FlSpot(i.toDouble(), min.toDouble()) : FlSpot.nullSpot);
+    high.add(known ? FlSpot(i.toDouble(), max.toDouble()) : FlSpot.nullSpot);
+  }
+  return (low, high);
 }
 
 /// One chart per channel of a place, over 24 hours, 7 days or 30 days.
@@ -124,7 +139,7 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
           final unit = history == null
               ? ''
               : history['kind'] == 'flag'
-              ? l10n.sensorMinutesOn
+              ? (widget.channel == 'door_open' ? l10n.sensorMinutesOpen : l10n.sensorMinutesOn)
               : unitLabel(l10n, history['unit']! as String);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,11 +153,11 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
               ),
               const SizedBox(height: 8),
               if (snapshot.hasError) ...[
-                Text(l10n.sensorChartOffline),
-                TextButton(
-                  onPressed: () => setState(() => _history = _load()),
-                  child: Text(l10n.sensorRetry),
-                ),
+                Text(switch (snapshot.error) {
+                  DioException(response: _?) => l10n.sensorChartFailed,
+                  _ => l10n.sensorChartOffline,
+                }),
+                TextButton(onPressed: () => setState(() => _history = _load()), child: Text(l10n.sensorRetry)),
               ] else if (history == null)
                 const Center(child: CircularProgressIndicator())
               else
@@ -185,6 +200,8 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
       bottomTitles: const AxisTitles(),
     );
     final last = points.length - 1;
+    final (low, high) = bandSpots(history);
+    final banded = low.any((s) => s != FlSpot.nullSpot);
     return Column(
       children: [
         SizedBox(
@@ -196,6 +213,21 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
                     borderData: FlBorderData(show: false),
                     minX: 0,
                     maxX: last.toDouble(),
+                    // one rounded line for the measurement; the shading's edges have no colour to print in
+                    lineTouchData: LineTouchData(
+                      touchTooltipData: LineTouchTooltipData(
+                        getTooltipItems: (touched) => [
+                          for (final spot in touched)
+                            spot.barIndex == 0
+                                ? LineTooltipItem(sensorNumber(spot.y), TextStyle(color: AppColors.light.card))
+                                : null,
+                        ],
+                      ),
+                    ),
+                    betweenBarsData: [
+                      if (banded)
+                        BetweenBarsData(fromIndex: 1, toIndex: 2, color: context.colors.water.withValues(alpha: .15)),
+                    ],
                     lineBarsData: [
                       LineChartBarData(
                         spots: spots,
@@ -212,6 +244,9 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
                           },
                         ),
                       ),
+                      if (banded)
+                        for (final edge in [low, high])
+                          LineChartBarData(spots: edge, color: AppColors.transparent, dotData: const FlDotData(show: false)),
                     ],
                   ),
                 )

@@ -612,5 +612,9 @@
   "themeLabel": "Theme",
   "themeSystem": "Auto",
   "themeLight": "Light",
-  "themeDark": "Dark"
+  "themeDark": "Dark",
+  "sensorsUpdating": "Saved {time}. Updating…",
+  "@sensorsUpdating": { "placeholders": { "time": { "type": "String" } } },
+  "sensorChartFailed": "Could not load this chart.",
+  "sensorMinutesOpen": "minutes open"
 }

@@ -527,5 +527,8 @@
   "themeLabel": "Tema",
   "themeSystem": "Otomatis",
   "themeLight": "Terang",
-  "themeDark": "Gelap"
+  "themeDark": "Gelap",
+  "sensorsUpdating": "Disimpan {time}. Memperbarui…",
+  "sensorChartFailed": "Grafik ini gagal dimuat.",
+  "sensorMinutesOpen": "menit terbuka"
 }

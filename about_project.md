@@ -869,6 +869,9 @@ The **Sensors** page shows what each place measures now and how it has been, so 
 - **Setup:** managers add and edit tanks and cold rooms on the same page (no deleting; code and tank contents are fixed). The Devices screen can attach a sensor to a field, water line, tank, cold room, pen, warehouse or pump.
 - **API:** `GET /farms/{farmId}/sensors` and `.../sensors/{targetType}/{targetId}/history`, `GET/POST/PATCH .../tanks` and `.../cold-rooms`, read-only `GET .../pumps` (the only route allowed to name a pump; nothing commands one).
 - **Phone:** a Sensors button on Home opens the same cards, view only (places are set up on the web). Refreshes every 60 s, on pull and when the app comes back to the front. Offline it shows the last saved list with its save time; values older than 3 minutes lose their colour and totals stop saying "today". Losing farm access deletes the saved list. Tapping a card opens one chart per value (24 h, 7 days, 30 days): line for measurements, bars for totals and on/off minutes. Charts need a connection. English and Indonesian.
+- **Chart reading:** the web tooltip is rounded to two decimals and a value with a gap on both sides gets its own dot. On the phone, tapping shows one rounded value, the lowest-to-highest range is shaded, and a door's chart counts "minutes open". A chart that the server refuses says "Could not load this chart"; "need a connection" is only for no connection.
+- **Weak signal (phone):** the saved list shows at once with "Updating…", and a slow older refresh that finishes late is ignored.
+- **Registering sensors (web):** the Devices screen offers all 16 sensor types, named in English and Indonesian.
 - **Checked live** with the simulator: 17 places with fresh values, hourly chart points present. A day with too few readings stays a gap. Not checked: a real phone, and the web page in a browser.
 
 ### 2.46 Web App Guide, Screen by Screen
@@ -1146,7 +1149,6 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
 - [ ] **Faster ingest:** `IngestService` inserts one row per statement (about 100 readings/s on a local Docker database); insert each batch in one statement.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
-- [ ] **Sensor screen polish:** *(web)* round chart tooltips, show a lone point between gaps, let Devices register all 16 sensor types; *(phone)* better chart error words, show the saved list at once on weak signal, ignore an older refresh that finishes late, min/max band, "minutes open" for doors.
 - [ ] **Faster first summary after setup:** on a fresh demo farm the hourly summary job starts at the oldest device attachment (months back) and catches up slowly, so sensor charts stay empty for about an hour. Summarise recent hours first.
 - [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
