@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import '../../core/format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -179,8 +180,18 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
     final titles = FlTitlesData(
       topTitles: const AxisTitles(),
       rightTitles: const AxisTitles(),
-      leftTitles: const AxisTitles(
-        sideTitles: SideTitles(showTitles: true, reservedSize: 40),
+      leftTitles: AxisTitles(
+        sideTitles: SideTitles(
+          showTitles: true,
+          reservedSize: 40,
+          getTitlesWidget: (value, meta) => SideTitleWidget(
+            meta: meta,
+            child: Text(
+              formatNumber(AppLocalizations.of(context)!.localeName, value),
+              style: const TextStyle(fontSize: 11),
+            ),
+          ),
+        ),
       ),
       bottomTitles: const AxisTitles(),
     );

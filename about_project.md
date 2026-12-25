@@ -770,7 +770,7 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 - **How:** an hourly job (off with `bumi.jobs.enabled=false`) uses the shared alert lifecycle: one live alert per batch, no repeat count inflation within a day, an acknowledged alert reopens when it escalates, and it resolves when the stock is gone or the date moves out.
 - **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`. The mobile app's `AlertItem.zoneId` is optional, so it lists them like any other alert. On the web, the `farmId` the client adds for the cross-farm action queue lives in `QueueAlert`, so `Alert` stays equal to the backend DTO (`ContractTest`).
 - **Tests:** dispatch and expiry cases in `FertilizerApiTest`.
-- **Not done:** web screens for dispatch. The web action queue lists these under the farm's name; there is no screen to open from them. Alert text is English only, like other alerts.
+- **Not done:** web screens for dispatch. The web action queue lists these under the farm's name; there is no screen to open from them. Alert wording: §2.52.
 
 
 
@@ -792,7 +792,7 @@ The field app shares the web visual system. Design: `docs/superpowers/specs/2026
 - **Stock and equipment.** Expired and waiting-to-send quantities and equipment status are chips; consumption saves from a bottom bar. The old outdoor button is gone.
 - **Map and scan.** Full-screen map with layer colours from the colour file, round location button and area sheet; scanner with a viewfinder frame.
 - **Photos.** Four bundled CC0 photos (`mobile/assets/photos/`, see CREDITS.md) for sign-in, Home and the Field Ops section banners; placeholders until the farm has its own.
-- **Photo library (not yet shown in any screen).** Six farm photos sit in `assets/images/` at the repo root, ready for the web and phone apps: `cattle-jersey-feeding.jpg` and `cattle-holstein-feeding.jpg` (dairy barns), `poultry-chickens.jpg`, `corn-seedlings.jpg`, `vegetable-beds.jpg` and `soil-in-hands.jpg`. Each is a JPEG with a long edge of 1920 px (300-800 KB). `assets/images/CREDITS.md` records photographer and Unsplash id (Unsplash License). Photos of things the app does not cover (horse, vineyards) or of cool-climate Western farms were left out.
+- **Photo library.** Six farm photos sit in `assets/images/` at the repo root, ready for the web and phone apps: `cattle-jersey-feeding.jpg` and `cattle-holstein-feeding.jpg` (dairy barns), `poultry-chickens.jpg`, `corn-seedlings.jpg`, `vegetable-beds.jpg` and `soil-in-hands.jpg`. Each is a JPEG with a long edge of 1920 px (300-800 KB). `assets/images/CREDITS.md` records photographer and Unsplash id (Unsplash License). Photos of things the app does not cover (horse, vineyards) or of cool-climate Western farms were left out. Where they are shown: see §2.53.
 
 ### 2.40 Water Balance v2 (`water_balance@2`, `032`, `WaterBalanceV2Module`)
 The daily water calculation of the scientific layer (F2). Dates from **2027-01-01** run version 2; earlier dates keep version 1 unchanged.
@@ -819,7 +819,7 @@ Visual redesign of the whole web app. API contracts, auth headers, role rules an
 - **Design system:** every colour lives in `theme/colors.ts` (a test rejects hex codes anywhere else); `theme/theme.css` holds component styles; Tailwind 4, Plus Jakarta Sans, Fraunces on the sign-in headline, lucide-react icons, Recharts. Shared parts in `components/ui/`: cards, KPI cards, status badges, tables, empty states, notices, progress bars, segmented tabs, modal, slide-over drawer, skeleton loader.
 - **Readable words:** `lib/format.ts` turns backend codes into words in English and Indonesian (`FLOW_METER` shows as `Flow Meter`). API calls keep the raw codes.
 - **App shell:** collapsible left sidebar (icons, active state, open-alert count, user, role, sign out); top bar with page title area, one farm selector (remembered; Dashboard, Zones and Devices offer "All farms"), connection status and `EN | ID` switch. The open screen is kept in the address (`#/zones`), so back and refresh work.
-- **Sign in:** split screen with drawn farm scenery, headline, tagline and three highlights.
+- **Sign in:** split screen with a farm photo (§2.53), headline, tagline and three highlights.
 - **Dashboard (new):** zones, water stress, open alerts and devices reporting; soil-water table per zone; "Needs action" list. A value with no data shows `—`, never a made-up zero.
 - **Zones:** action queue cards with severity stripe; Acknowledge and Resolve open a note dialog (note is optional and sent as `reason`); zone summary strip; closing-moisture chart with field capacity and wilting point lines; result tiles and trace; daily input with source and quality per value, empty stays missing.
 - **Map:** full-width map with satellite basemap by default (Esri World Imagery; OSM, Topo, Blank kept), one floating toolbar, floating layer panel, slide-over panels for water network, terrain, satellite and digital twin.
@@ -876,7 +876,7 @@ The sidebar has nine pages. The top bar holds the farm picker, connection status
 
 | Page | Who | What you see | What you can do |
 |---|---|---|---|
-| Sign in | everyone | brand, farm scenery, language switch | sign in with email and password. Default language is Indonesian for field operators and English for others |
+| Sign in | everyone | brand, farm photo, language switch | sign in with email and password. Default language is Indonesian for field operators and English for others |
 | Dashboard | all roles | four figures (zones and area, stressed zones, open alerts, devices reporting), soil water per zone with bars, top six alerts | jump to Zones. `—` means unknown, never zero |
 | Zones | all roles | action queue and zone cards on the left; zone header and tabs on the right | Snapshots tab: closing-moisture chart with field capacity and wilting point lines, history, calculation trace. Daily input tab: enter rain, temperature, ET0, moisture with source and quality; supervisor+ can save and run. Alerts tab: include resolved, open history. Acknowledge and resolve need supervisor+ |
 | Map | all roles | satellite map, layers, feature details with area and history | manager+ draws and edits shapes, imports and exports files. Side panels: irrigation network, terrain, satellite, digital twin (§2.11 to §2.17) |
@@ -978,6 +978,33 @@ A crew member can close the app in a place with no signal and open it again.
 - **Checked:** tests for the PIN rules, the start-up screen and the setup dialog; phone analyzer and all tests. **Not checked** on a real device in airplane mode.
 
 
+### 2.51 Indonesian Number and Date Formats (web and phone)
+- **Numbers:** with Bahasa Indonesia, numbers read `1.234,5`; with English, `1,234.5`. This covers readings, soil water, stock balances and lots, fertilizer costs and nutrients, map and satellite values, chart axes and tooltips, battery voltage, engine hours, map area.
+- **Dates:** shown as `25 Des 2026` / `25 Dec 2026` (the phone's English form is `Dec 25, 2026`) for snapshots, alerts, expiry dates, credits and conflict comparisons. The calendar day is never shifted by the viewer's time zone.
+- **Missing stays missing:** an unknown value shows `—`, never `0`.
+- **Unchanged on purpose:** coordinates, identifiers (for example `EPSG:32748`) and what is typed into forms keep the dot.
+- **Code:** web `frontend/src/lib/locale.ts` (`fmtNum`, `fmtFixed`, `fmtDate`); phone `mobile/lib/core/format.dart` (`formatNumber`, `formatDay`).
+
+### 2.52 Alert Wording and Server Text in Indonesian
+- **Every alert code** (28) has a title and a message in English and Indonesian on web and phone.
+- **Codes plus values:** the server already stored each alert's `code` and the numbers behind it (`details`). The apps build the sentence from those, so no server or database change was needed, and old alerts are translated too.
+- **Fallback:** an unknown code, or an alert missing a value, shows the server's English sentence.
+- **Device and line alerts** name the device or line. Line faults show flow and pressure as a share of the expected value. Capacity alerts name the worst pump group or power supply.
+- **Trace notes (web):** the calculation trace's "skipped: ..." reasons and system history reasons ("raised by run") are translated by `frontend/src/lib/traceNotes.ts`. A note not in the list stays English.
+- **Not translated:** error messages returned by the API when a request is refused.
+- **Code:** web `frontend/src/lib/alertText.ts` with `alertMsg.*` keys; phone `mobile/lib/features/alerts/alert_text.dart` with `alertMsg*` / `alertTitle*` keys.
+- **Adding a new alert code:** add its title and message to both languages on both apps, and map its values in the two files above.
+
+### 2.53 Farm Photos on Screens
+- **Web sign-in:** a rice paddy photo (CC0) replaces the drawn scenery, with a dark wash so the text stays readable.
+- **Web Zones:** a corn seedling photo above the action queue.
+- **Phone forms:** a photo strip on crop and livestock entry forms: soil (readings, irrigation, plan), seedlings (scouting), vegetable beds (harvest), dairy barns (feed, movement, weight, health), chickens (output, births and deaths). Equipment forms have none.
+- **Files:** reduced copies in `mobile/assets/photos/` and `frontend/src/assets/`, credited in each folder's `CREDITS.md`. They are placeholders until the farm has its own.
+- **Limit:** the web has no livestock or horticulture screens yet, so no photos for them there.
+
+### Checks for 2.51 to 2.53
+Web type check and tests passed before the sign-in and Zones photos were added; the phone analyzer passed before the form photos were added. After that, tests and builds were skipped on request. Phone tests were not run for these changes, and no screen was looked at.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -986,7 +1013,7 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 
 ### 3.1 Built on the server, missing a screen
 - **No way to create the basics.** There is no API or screen for organizations, farms, members and their scopes, blocks, zones, crop batches, pumps, manifolds or irrigation lines. A new customer can only be set up with SQL. This is the biggest product gap.
-- **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; new alert codes have no English/Indonesian wording; no way to cancel an irrigation plan.
+- **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; no way to cancel an irrigation plan.
 - **Livestock:** no web screen for any `/livestock/*` feature (animals, matings, births, weighings, rations, feeding, grazing, performance).
 - **Field and core operations:** web cannot create or complete work orders, manage report templates, read field reports, manage quarantine, pens, groups or equipment.
 - **Fertilizer:** a reserved sale cannot be dispatched from the web.
@@ -1127,12 +1154,8 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Mobile tap-test warning cleanup:** silence `warnIfMissed` hit-test warning in `work_screens_widget_test.dart:147` (`DropdownButtonFormField` label tap offset).
 
 ### Language, look and accessibility
-- [ ] **Wording for every alert code** on web and phone in both languages, and server messages sent as codes plus values so the apps translate them.
 - [ ] **Accessibility pass:** keyboard focus in dialogs, confirm before releasing holds or discarding, larger-text and contrast checks.
-- [ ] **Local number and date formats** in Indonesian.
-- [ ] **Real farm photo on sign-in:** replace the drawn scenery with a photo we have rights to.
 - [ ] **Check Esri imagery terms** before production use of the satellite basemap, or switch to a licensed source.
-- [ ] **Finish Indonesian words** for rarer backend codes and for messages the server writes in English (alert text, trace notes).
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
 
 ### Scientific calculation roadmap (F2, F4 to F7)
@@ -1210,4 +1233,3 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.
-- [ ] **Use the photo library in the apps:** show the `assets/images/` photos on the livestock, crop and horticulture screens (copy what each app needs into `mobile/assets/photos/` and `frontend/src/assets/`).

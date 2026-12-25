@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/locale'
 import { useEffect, useState } from 'react'
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
@@ -34,8 +35,8 @@ export function SensorChart({ history, locale, timeZone }: { history: SensorHist
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
         <CartesianGrid stroke="var(--c-line)" vertical={false} />
         <XAxis dataKey="time" tickFormatter={label} minTickGap={32} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} />
-        <YAxis tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={history.kind === 'value' ? ['auto', 'auto'] : [0, 'auto']} />
-        <Tooltip labelFormatter={(v) => label(String(v))} />
+        <YAxis tickFormatter={(v) => fmtNum(v, locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={history.kind === 'value' ? ['auto', 'auto'] : [0, 'auto']} />
+        <Tooltip labelFormatter={(v) => label(String(v))} formatter={(v) => (Array.isArray(v) ? v.map((x) => fmtNum(x as number, locale)).join(' – ') : fmtNum(v as number, locale))} />
         {history.kind === 'value' ? (
           <>
             <Area dataKey="band" name={t(locale, 'sensors.minMax')} stroke="none" fill="var(--c-water)" fillOpacity={0.15} isAnimationActive={false} />

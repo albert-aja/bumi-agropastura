@@ -2791,6 +2791,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change PIN'**
   String get pinChange;
+
+  /// No description provided for @alertTitleBatteryServiceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery Service Due'**
+  String get alertTitleBatteryServiceDue;
+
+  /// No description provided for @alertTitleBelowWiltingPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Below Wilting Point'**
+  String get alertTitleBelowWiltingPoint;
+
+  /// No description provided for @alertTitleCapacityUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity Not Checked'**
+  String get alertTitleCapacityUnchecked;
+
+  /// No description provided for @alertTitleCloggedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Clogged Line'**
+  String get alertTitleCloggedLine;
+
+  /// No description provided for @alertTitleCondensationRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Condensation Risk'**
+  String get alertTitleCondensationRisk;
+
+  /// No description provided for @alertTitleCriticalDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical Water Deficit'**
+  String get alertTitleCriticalDeficit;
+
+  /// No description provided for @alertTitleDataIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete Data'**
+  String get alertTitleDataIncomplete;
+
+  /// No description provided for @alertTitleEt0Hargreaves.
+  ///
+  /// In en, this message translates to:
+  /// **'ET0 Estimated'**
+  String get alertTitleEt0Hargreaves;
+
+  /// No description provided for @alertTitleFertilizerExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer near Expiry'**
+  String get alertTitleFertilizerExpiry;
+
+  /// No description provided for @alertTitleHeatStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Heat Stress'**
+  String get alertTitleHeatStress;
+
+  /// No description provided for @alertTitleIrrigationAfterCutoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation after Cut-off'**
+  String get alertTitleIrrigationAfterCutoff;
+
+  /// No description provided for @alertTitleIrrigationDeviatesFromPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation Differs from Plan'**
+  String get alertTitleIrrigationDeviatesFromPlan;
+
+  /// No description provided for @alertTitleKeSingleKcFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Crop Coefficient Used'**
+  String get alertTitleKeSingleKcFallback;
+
+  /// No description provided for @alertTitleLowMoistureWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Low Soil Moisture'**
+  String get alertTitleLowMoistureWarn;
+
+  /// No description provided for @alertTitleMoistureDropAnomaly.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual Moisture Drop'**
+  String get alertTitleMoistureDropAnomaly;
+
+  /// No description provided for @alertTitleOpeningStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale Opening Storage'**
+  String get alertTitleOpeningStale;
+
+  /// No description provided for @alertTitlePipeBurstLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Burst Pipe or Leak'**
+  String get alertTitlePipeBurstLeak;
+
+  /// No description provided for @alertTitlePowerCapExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Power Limit Exceeded'**
+  String get alertTitlePowerCapExceeded;
+
+  /// No description provided for @alertTitlePumpCapacityExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump Capacity Exceeded'**
+  String get alertTitlePumpCapacityExceeded;
+
+  /// No description provided for @alertTitleRecalcWindowExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalculation Window Exceeded'**
+  String get alertTitleRecalcWindowExceeded;
+
+  /// No description provided for @alertTitleSalinityLeachingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaching Required'**
+  String get alertTitleSalinityLeachingRequired;
+
+  /// No description provided for @alertTitleSaturationRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation Risk'**
+  String get alertTitleSaturationRisk;
+
+  /// No description provided for @alertTitleSensorBiasSuspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor May be Biased'**
+  String get alertTitleSensorBiasSuspect;
+
+  /// No description provided for @alertTitleSensorDrift.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor Drift'**
+  String get alertTitleSensorDrift;
+
+  /// No description provided for @alertTitleSuspectClogOrLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible Clog or Leak'**
+  String get alertTitleSuspectClogOrLeak;
+
+  /// No description provided for @alertTitleTelemetryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale Telemetry'**
+  String get alertTitleTelemetryStale;
+
+  /// No description provided for @alertTitleWaterloggingRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Waterlogging Risk'**
+  String get alertTitleWaterloggingRisk;
+
+  /// No description provided for @alertTitleWaterStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Water Stress'**
+  String get alertTitleWaterStress;
+
+  /// No description provided for @alertMsgBatteryServiceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery reaches its minimum voltage in about {runwayDays} days; schedule a battery service.'**
+  String alertMsgBatteryServiceDue(String runwayDays);
+
+  /// No description provided for @alertMsgBelowWiltingPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil water {closingMm} mm is below wilting point {wiltingPointMm} mm.'**
+  String alertMsgBelowWiltingPoint(String closingMm, String wiltingPointMm);
+
+  /// No description provided for @alertMsgCapacityUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned irrigation could not be fully checked: {reasons}.'**
+  String alertMsgCapacityUnchecked(String reasons);
+
+  /// No description provided for @alertMsgLineFault.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {lineCode}: flow is {flow} of expected (pressure against nominal: {pressure}).'**
+  String alertMsgLineFault(String lineCode, String flow, String pressure);
+
+  /// No description provided for @alertMsgCondensationRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'{riskHours} h with air temperature within {marginC} °C of the dew point: condensation risk.'**
+  String alertMsgCondensationRisk(String riskHours, String marginC);
+
+  /// No description provided for @alertMsgCriticalDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical water deficit: soil water {closingMm} mm, wilting point {wiltingPointMm} mm, Ks {ks}.'**
+  String alertMsgCriticalDeficit(
+    String closingMm,
+    String wiltingPointMm,
+    String ks,
+  );
+
+  /// No description provided for @alertMsgDataIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation incomplete, missing: {missing}.'**
+  String alertMsgDataIncomplete(String missing);
+
+  /// No description provided for @alertMsgEt0Hargreaves.
+  ///
+  /// In en, this message translates to:
+  /// **'ET0 was missing; it was estimated from temperature (Hargreaves): {et0Mm} mm.'**
+  String alertMsgEt0Hargreaves(String et0Mm);
+
+  /// No description provided for @alertMsgFertilizerSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer batch {batchCode} reaches the end of its shelf life on {expiresOn}; stock is still on hand.'**
+  String alertMsgFertilizerSoon(String batchCode, String expiresOn);
+
+  /// No description provided for @alertMsgFertilizerPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer batch {batchCode} is past its shelf life ({expiresOn}); stock is still on hand.'**
+  String alertMsgFertilizerPast(String batchCode, String expiresOn);
+
+  /// No description provided for @alertMsgHeatStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Max temperature {tempMaxC} °C is above the crop threshold of {thresholdC} °C.'**
+  String alertMsgHeatStress(String tempMaxC, String thresholdC);
+
+  /// No description provided for @alertMsgIrrigationAfterCutoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation recorded at stage \'{stage}\' where water is cut off; {ignoredMm} mm not counted.'**
+  String alertMsgIrrigationAfterCutoff(String stage, String ignoredMm);
+
+  /// No description provided for @alertMsgIrrigationDeviatesFromPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual irrigation {actualMm} mm differs from plan {plannedMm} mm.'**
+  String alertMsgIrrigationDeviatesFromPlan(String actualMm, String plannedMm);
+
+  /// No description provided for @alertMsgKeSingleKcFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil evaporation taken from the single crop coefficient: {reason}.'**
+  String alertMsgKeSingleKcFallback(String reason);
+
+  /// No description provided for @alertMsgLowMoisture.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil water {closingMm} mm is below the stress threshold {thresholdMm} mm.'**
+  String alertMsgLowMoisture(String closingMm, String thresholdMm);
+
+  /// No description provided for @alertMsgMoistureDropAnomaly.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil moisture fell {excessMm} mm more than the water balance explains: check for a leak path or a sensor fault.'**
+  String alertMsgMoistureDropAnomaly(String excessMm);
+
+  /// No description provided for @alertMsgOpeningStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening storage is {gapDays} day(s) old, above the limit of {limitDays}.'**
+  String alertMsgOpeningStale(String gapDays, String limitDays);
+
+  /// No description provided for @alertMsgPowerCapExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned irrigation needs {need} W from supply {supply} at {window}; the limit is {max} W.'**
+  String alertMsgPowerCapExceeded(
+    String need,
+    String supply,
+    String window,
+    String max,
+  );
+
+  /// No description provided for @alertMsgPumpCapacityExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned irrigation needs {need} L/min from {pumps} at {window}; the rated flow is {max} L/min.'**
+  String alertMsgPumpCapacityExceeded(
+    String need,
+    String pumps,
+    String window,
+    String max,
+  );
+
+  /// No description provided for @alertMsgRecalcWindowExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Late data from {originDate} needs recalculation beyond the {maxCascadeDays}-day window; results from {staleFrom} onward may be stale.'**
+  String alertMsgRecalcWindowExceeded(
+    String originDate,
+    String maxCascadeDays,
+    String staleFrom,
+  );
+
+  /// No description provided for @alertMsgSalinityLeachingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil salinity {soilEcDsM} dS/m is above the crop threshold of {ecThresholdDsM} dS/m: leaching is required.'**
+  String alertMsgSalinityLeachingRequired(
+    String soilEcDsM,
+    String ecThresholdDsM,
+  );
+
+  /// No description provided for @alertMsgSaturationRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil full: {surfaceExcessMm} mm could not drain and stays on or runs off the surface.'**
+  String alertMsgSaturationRisk(String surfaceExcessMm);
+
+  /// No description provided for @alertMsgSensorBiasSuspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil-moisture sensor reads {biasMm} mm off the water balance on average over {pairedDays} days: check the probe calibration or placement.'**
+  String alertMsgSensorBiasSuspect(String biasMm, String pairedDays);
+
+  /// No description provided for @alertMsgSensorDrift.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor {measuredMm} mm differs from model {modelMm} mm.'**
+  String alertMsgSensorDrift(String measuredMm, String modelMm);
+
+  /// No description provided for @alertMsgZoneClog.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone meter shows {flow} of the expected volume: suspect a clog.'**
+  String alertMsgZoneClog(String flow);
+
+  /// No description provided for @alertMsgZoneLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone meter shows {flow} of the expected volume: suspect a leak.'**
+  String alertMsgZoneLeak(String flow);
+
+  /// No description provided for @alertMsgTelemetryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'No telemetry for {minutesSinceLastSeen} min (limit {staleAfterMin} min).'**
+  String alertMsgTelemetryStale(
+    String minutesSinceLastSeen,
+    String staleAfterMin,
+  );
+
+  /// No description provided for @alertMsgTelemetryNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Device has never sent telemetry.'**
+  String get alertMsgTelemetryNever;
+
+  /// No description provided for @alertMsgWaterloggingRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil full: {surplusMm} mm could not drain and ran off.'**
+  String alertMsgWaterloggingRisk(String surplusMm);
+
+  /// No description provided for @alertPhrase0.
+  ///
+  /// In en, this message translates to:
+  /// **'opening storage'**
+  String get alertPhrase0;
+
+  /// No description provided for @alertPhrase1.
+  ///
+  /// In en, this message translates to:
+  /// **'actual irrigation'**
+  String get alertPhrase1;
+
+  /// No description provided for @alertPhrase2.
+  ///
+  /// In en, this message translates to:
+  /// **'single_kc: the crop has no dual-Kc parameters for this stage'**
+  String get alertPhrase2;
+
+  /// No description provided for @alertPhrase3.
+  ///
+  /// In en, this message translates to:
+  /// **'De_open unknown'**
+  String get alertPhrase3;
 }
 
 class _AppLocalizationsDelegate
