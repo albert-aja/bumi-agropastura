@@ -1,0 +1,48 @@
+package com.bumi.agropastura.storage;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Optional;
+
+public class LocalAttachmentStorage implements AttachmentStorage {
+
+    private final Path root;
+
+    public LocalAttachmentStorage(Path root) {
+        this.root = root;
+    }
+
+    @Override
+    public String provider() {
+        return "local";
+    }
+
+    @Override
+    public void put(String key, Path staged, String contentType) {
+        Path target = root.resolve(key);
+        // the upload directory and the store are normally the same, so there is nothing to move
+        if (target.toAbsolutePath().equals(staged.toAbsolutePath())) return;
+        try {
+            Files.createDirectories(target.getParent());
+            Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Override
+    public Optional<InputStream> open(String key) {
+        try {
+            return Optional.of(Files.newInputStream(root.resolve(key)));
+        } catch (NoSuchFileException e) {
+            return Optional.empty();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

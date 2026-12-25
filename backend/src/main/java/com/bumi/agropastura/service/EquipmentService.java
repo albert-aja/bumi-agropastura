@@ -37,11 +37,25 @@ public class EquipmentService {
     }
 
     public UUID create(UUID farmId, EquipmentRequest r) {
+        if (r.initialHours() == null && !r.category().equals("facility")) {
+            throw new IllegalArgumentException("initialHours is required");
+        }
         UUID id = UUID.randomUUID();
         jdbc.update("insert into equipment (id, farm_id, code, name, category, location, initial_hours)"
                         + " values (?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.category(), r.location(),
                 r.initialHours() == null ? BigDecimal.ZERO : r.initialHours());
         return id;
+    }
+
+    /** One way: a retired unit keeps its history and is never brought back. */
+    @Transactional
+    public void retire(UUID farmId, UUID equipmentId) {
+        Boolean retired = jdbc.query("select retired from equipment where id = ? and farm_id = ? for update",
+                        (rs, i) -> rs.getBoolean(1), equipmentId, farmId)
+                .stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+        if (retired) throw new ConflictException("equipment is already retired");
+        jdbc.update("update equipment set retired = true where id = ?", equipmentId);
     }
 
     private record Unit(String category, BigDecimal initialHours) {

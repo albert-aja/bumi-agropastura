@@ -60,6 +60,17 @@ bumi:
       # A commercial plan needs both its key and its own host (https://customer-api.open-meteo.com/v1/forecast).
       base-url: ${BUMI_OPEN_METEO_URL:https://api.open-meteo.com/v1/forecast}
       api-key: ${BUMI_OPEN_METEO_API_KEY:}
+  attachments:
+    # where chunks are staged, and where photos stay when storage is local
+    dir: ${BUMI_ATTACHMENTS_DIR:data/attachments}
+    # local | s3 (any S3-compatible service, Supabase Storage included; keep the bucket private)
+    storage: ${BUMI_ATTACHMENTS_STORAGE:local}
+    s3:
+      endpoint: ${BUMI_S3_ENDPOINT:}
+      region: ${BUMI_S3_REGION:}
+      bucket: ${BUMI_S3_BUCKET:}
+      access-key: ${BUMI_S3_ACCESS_KEY:}
+      secret-key: ${BUMI_S3_SECRET_KEY:}
   aggregation:
     # one scheduled aggregation run processes 72-hour chunks (one transaction each) until caught up or this is spent
     time-budget: PT60S

@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -50,12 +51,14 @@ public class ApiController {
     private final PowerSupplyService powerSupplies;
     private final ModuleConfigService moduleConfigs;
     private final IdempotencyService idempotency;
+    private final MemberService members;
 
     // ---------------------------------------------------------------- reads
 
     @GetMapping("/me/bootstrap")
     public BootstrapDto bootstrap(Authentication auth) {
         UUID user = FarmAccessGuard.userId(auth);
+        if (auth.getPrincipal() instanceof Jwt jwt) members.remember(jwt);
         List<Farm> accessible = guard.accessibleFarms(user);
         List<BootstrapFarmDto> farmDtos = new ArrayList<>(accessible.size());
         Role highest = null;

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -33,14 +34,14 @@ public class HerdEventService {
     public List<PenDto> pens(UUID farmId) {
         return jdbc.query("select * from livestock_pens where farm_id = ? order by code",
                 (rs, i) -> new PenDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
-                        rs.getBoolean("is_quarantine")),
+                        rs.getBoolean("is_quarantine"), (Integer) rs.getObject("capacity")),
                 farmId);
     }
 
     public UUID createPen(UUID farmId, PenRequest r) {
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into livestock_pens (id, farm_id, code, name, is_quarantine) values (?,?,?,?,?)",
-                id, farmId, r.code(), r.name(), r.quarantine());
+        jdbc.update("insert into livestock_pens (id, farm_id, code, name, is_quarantine, capacity)"
+                + " values (?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.quarantine(), r.capacity());
         return id;
     }
 
@@ -70,6 +71,40 @@ public class HerdEventService {
                             rs.getBoolean("quarantined"),
                             until == null ? null : until.toInstant().atOffset(ZoneOffset.UTC));
                 }, farmId);
+    }
+
+    /** The newest 500 events of one herd, oldest first. */
+    public List<LivestockEventDto> events(UUID farmId, UUID groupId) {
+        requireGroup(farmId, groupId);
+        return jdbc.query("select * from (select * from livestock_events where group_id = ?"
+                        + " order by observed_at desc, created_at desc limit 500) e order by observed_at, created_at",
+                (rs, i) -> new LivestockEventDto(rs.getObject("id", UUID.class), rs.getString("event_type"),
+                        (Integer) rs.getObject("head"), rs.getBigDecimal("quantity"), rs.getString("uom"),
+                        rs.getString("item"), rs.getString("product"), rs.getObject("from_pen_id", UUID.class),
+                        rs.getObject("to_pen_id", UUID.class), (Integer) rs.getObject("withdrawal_days"),
+                        rs.getString("note"), time(rs.getTimestamp("observed_at")),
+                        rs.getObject("recorded_by", UUID.class), rs.getObject("animal_id", UUID.class)),
+                groupId);
+    }
+
+    /** Quarantine holds of one herd, newest first. */
+    public List<QuarantineHoldDto> holds(UUID farmId, UUID groupId) {
+        requireGroup(farmId, groupId);
+        return jdbc.query("select * from quarantine_holds where group_id = ? order by starts_at desc",
+                (rs, i) -> new QuarantineHoldDto(rs.getObject("id", UUID.class), rs.getString("reason"),
+                        time(rs.getTimestamp("starts_at")), time(rs.getTimestamp("released_at")),
+                        rs.getObject("created_by", UUID.class), rs.getObject("released_by", UUID.class)),
+                groupId);
+    }
+
+    private static OffsetDateTime time(Timestamp t) {
+        return t == null ? null : t.toInstant().atOffset(ZoneOffset.UTC);
+    }
+
+    private void requireGroup(UUID farmId, UUID groupId) {
+        if (jdbc.queryForList("select 1 from animal_groups where id = ? and farm_id = ?", groupId, farmId).isEmpty()) {
+            throw new AccessDeniedException("access denied");
+        }
     }
 
     @Transactional

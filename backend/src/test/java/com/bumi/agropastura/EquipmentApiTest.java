@@ -91,4 +91,22 @@ class EquipmentApiTest {
         mvc.perform(get(BRAVO + "/equipment").with(jwt().jwt(j -> j.subject(OPERATOR))))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void create_requiresStartHours_exceptFacility() throws Exception {
+        String unit = "{\"code\":\"%s\",\"name\":\"U\",\"category\":\"%s\"%s}";
+        send(SUPERVISOR, ALPHA + "/equipment", unit.formatted("PU-8", "pump", "")).andExpect(status().isBadRequest());
+        send(SUPERVISOR, ALPHA + "/equipment", unit.formatted("PU-9", "pump", ",\"initialHours\":0"))
+                .andExpect(status().isCreated());
+        send(SUPERVISOR, ALPHA + "/equipment", unit.formatted("FC-9", "facility", "")).andExpect(status().isCreated());
+    }
+
+    @Test
+    void retire_isSupervisorOnly_andOneWay() throws Exception {
+        send(OPERATOR, ALPHA + TRACTOR + "/retire", "").andExpect(status().isForbidden());
+        send(SUPERVISOR, BRAVO + TRACTOR + "/retire", "").andExpect(status().isForbidden());
+        send(SUPERVISOR, ALPHA + TRACTOR + "/retire", "").andExpect(status().isOk());
+        list().andExpect(jsonPath("$[0].status").value("retired"));
+        send(SUPERVISOR, ALPHA + TRACTOR + "/retire", "").andExpect(status().isConflict());
+    }
 }

@@ -1012,3 +1012,193 @@ export interface InvItem { id: string; code: string; name: string; category: str
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
 export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
+
+export interface ChecklistItem {
+  id: string
+  position: number
+  label: string
+  required: boolean
+  done: boolean
+  doneAt: string | null
+}
+
+/** A finished photo; fetch its bytes with api.attachmentContent. */
+export interface AttachmentRef {
+  id: string
+  fileName: string
+  contentType: string
+  byteSize: number
+}
+
+export interface WorkOrder {
+  id: string
+  zoneId: string | null
+  equipmentId: string | null
+  groupId: string | null
+  targetName: string | null
+  title: string
+  description: string | null
+  status: 'assigned' | 'in_progress' | 'completed' | 'cancelled'
+  priority: 'low' | 'normal' | 'high'
+  assignedTo: string | null
+  dueDate: string | null
+  createdAt: string
+  startedAt: string | null
+  completedAt: string | null
+  completionNote: string | null
+  updatedAt: string
+  checklist: ChecklistItem[]
+  attachments: AttachmentRef[]
+}
+
+export interface FieldReport {
+  id: string
+  templateId: string
+  zoneId: string | null
+  workOrderId: string | null
+  answers: Record<string, unknown>
+  latitude: number | null
+  longitude: number | null
+  accuracyM: number | null
+  observedAt: string
+  reportedBy: string
+  createdAt: string
+  attachments: AttachmentRef[]
+}
+
+export interface OptionLabel {
+  labelEn?: string | null
+  labelId?: string | null
+}
+
+export interface TemplateField {
+  key: string
+  type: 'text' | 'number' | 'boolean' | 'choice'
+  required: boolean
+  labelEn: string
+  labelId: string
+  options?: string[] | null
+  optionLabels?: Record<string, OptionLabel>
+}
+
+export interface ReportTemplate {
+  id: string
+  code: string
+  version: number
+  kind: 'report' | 'inspection'
+  nameEn: string
+  nameId: string
+  fields: TemplateField[]
+  global: boolean
+}
+
+export interface Member {
+  userId: string
+  role: Role
+  displayName: string | null
+}
+
+export interface Pen {
+  id: string
+  code: string
+  name: string
+  quarantine: boolean
+  capacity: number | null
+}
+
+export interface AnimalGroup {
+  id: string
+  code: string
+  name: string
+  species: string
+  penId: string
+  headCount: number
+  quarantined: boolean
+  withdrawalUntil: string | null
+}
+
+export interface LivestockEvent {
+  id: string
+  type: 'feeding' | 'weighing' | 'health' | 'treatment' | 'vaccination' | 'birth' | 'mortality' | 'movement' | 'output'
+  head: number | null
+  quantity: number | null
+  uom: string | null
+  item: string | null
+  product: string | null
+  fromPenId: string | null
+  toPenId: string | null
+  withdrawalDays: number | null
+  note: string | null
+  observedAt: string
+  recordedBy: string
+  animalId: string | null
+}
+
+export interface QuarantineHold {
+  id: string
+  reason: string
+  startsAt: string
+  releasedAt: string | null
+  createdBy: string
+  releasedBy: string | null
+}
+
+export interface Ration {
+  itemId: string
+  itemCode: string
+  kgPerHeadDay: number
+  validFrom: string
+  kgPerDay: number
+}
+
+export interface HerdPerformance {
+  groupId: string
+  firstWeighedOn: string | null
+  lastWeighedOn: string | null
+  firstAvgKg: number | null
+  lastAvgKg: number | null
+  adgKg: number | null
+  feedKg: number | null
+  fcr: number | null
+}
+
+export interface Equipment {
+  id: string
+  code: string
+  name: string
+  category: 'tractor' | 'vehicle' | 'pump' | 'generator' | 'implement' | 'facility' | 'other'
+  location: string | null
+  engineHours: number | null
+  status: 'operational' | 'under_repair' | 'retired'
+}
+
+export interface EquipmentLog {
+  id: string
+  type: 'hours' | 'fuel' | 'maintenance' | 'breakdown' | 'repair'
+  engineHours: number | null
+  fuelLitres: number | null
+  description: string | null
+  backInService: boolean
+  observedAt: string
+}
+
+export interface BootstrapFarm {
+  id: string
+  organizationId: string
+  code: string
+  name: string
+  timezone: string
+  role: Role
+  scopes: string[]
+  enabledModules: Record<string, boolean>
+  latitude: number | null
+  longitude: number | null
+  utmSrid: number | null
+}
+
+export interface Bootstrap {
+  userId: string
+  defaultLocale: string
+  serverTime: string
+  farms: BootstrapFarm[]
+}
