@@ -51,7 +51,7 @@ class IngestBodyLimitFilterTest {
 
     @Test
     void controllerMapsWrappedCapExceptionTo413_andOtherUnreadableTo400() {
-        IngestController c = new IngestController(null, null);
+        IngestController c = new IngestController(null, null, null, null);
         var tooLarge = new HttpMessageNotReadableException("I/O error",
                 new IngestBodyLimitFilter.BodyTooLargeException(), new MockHttpInputMessage(new byte[0]));
         assertEquals(413, c.unreadable(tooLarge).getStatus());

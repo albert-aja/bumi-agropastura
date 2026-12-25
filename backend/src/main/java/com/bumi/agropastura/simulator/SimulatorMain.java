@@ -1,5 +1,6 @@
 package com.bumi.agropastura.simulator;
 
+import java.time.LocalDateTime;
 import com.bumi.agropastura.simulator.farm.FarmEngine;
 import com.bumi.agropastura.simulator.farm.LiveRunner;
 
@@ -35,7 +36,7 @@ public final class SimulatorMain {
     static final int MAX_BATCH = 500;
     static final String DEFAULT_URL = "http://localhost:8080/api/v1/ingest";
     private static final Set<String> OPTIONS = Set.of("scenario", "ingest-url", "mode", "replay",
-            "backfill-days", "fault-rate");
+            "backfill-days", "fault-rate", "escape");
 
     public enum Mode { FAST, REALTIME, LIVE }
 
@@ -73,6 +74,7 @@ public final class SimulatorMain {
         if (mode != Mode.LIVE && (opts.containsKey("backfill-days") || opts.containsKey("fault-rate"))) {
             return usage(out, "--backfill-days and --fault-rate need --mode=live");
         }
+        if (mode != Mode.LIVE && opts.containsKey("escape")) return usage(out, "--escape needs --mode=live");
         int backfill;
         double faultRate;
         try {
@@ -90,6 +92,7 @@ public final class SimulatorMain {
                 if (!spec.farm() || opts.containsKey("replay")) {
                     return usage(out, "--mode=live needs an engine: farm scenario and no --replay");
                 }
+                if (opts.containsKey("escape")) spec = withEscape(spec, opts.get("escape"), Instant.now());
                 out.printf("live: %s, %d devices, backfill %d days, ingest %s (Ctrl+C to stop)%n", spec.name(),
                         spec.devices().size(), backfill, url);
                 LiveRunner live = new LiveRunner(FarmEngine.devices(spec, faultRate), FarmEngine.world(spec),
@@ -121,10 +124,21 @@ public final class SimulatorMain {
         }
     }
 
+    /** A demo switch: this cow walks out in 5 minutes (by then the alarm has seen it inside) and is back 20 later. */
+    private static ScenarioSpec withEscape(ScenarioSpec s, String serial, Instant now) {
+        if (s.devices().stream().noneMatch(d -> d.serial().equals(serial) && d.type().equals("ANIMAL_COLLAR"))) {
+            throw new IllegalArgumentException("--escape needs the serial of a collar in the scenario");
+        }
+        LocalDateTime from = LocalDateTime.ofInstant(now, ZoneId.of(s.timezone())).plusMinutes(5);
+        List<ScenarioSpec.EventSpec> events = new ArrayList<>(s.events());
+        events.add(new ScenarioSpec.EventSpec("escape", serial, from.toString(), from.plusMinutes(20).toString(), 1.0));
+        return new ScenarioSpec(s.name(), s.seed(), s.start(), s.days(), s.timezone(), s.devices(), events, s.farm());
+    }
+
     private static int usage(PrintStream out, String error) {
         out.println("error: " + error);
         out.println("usage: --scenario=<classpath or file> [--ingest-url=" + DEFAULT_URL + "] [--mode=fast|realtime|live]"
-                + " [--replay=<csv>] [--backfill-days=0..365] [--fault-rate=0..1]");
+                + " [--escape=<collar serial>] [--replay=<csv>] [--backfill-days=0..365] [--fault-rate=0..1]");
         return 2;
     }
 

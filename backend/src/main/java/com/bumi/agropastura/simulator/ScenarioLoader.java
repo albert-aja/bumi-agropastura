@@ -23,7 +23,7 @@ public final class ScenarioLoader {
             "heatwave", "WEATHER_STATION", "bias", "SOIL_PROBE", "clog", "FLOW_METER", "burst", "FLOW_METER",
             "silence", "", "battery_drain", "", "late", "");
     /** Events only the farm engine knows (any device type). */
-    static final Set<String> FARM_EVENT_TYPES = Set.of("offline", "stuck", "spike", "drift");
+    static final Set<String> FARM_EVENT_TYPES = Set.of("offline", "stuck", "spike", "drift", "escape");
 
     private ScenarioLoader() {
     }
@@ -94,6 +94,8 @@ public final class ScenarioLoader {
                     .orElseThrow(() -> new IllegalArgumentException("event references unknown device " + dev));
             if (!need.isEmpty() && !need.equals(ds.type()))
                 throw new IllegalArgumentException("event " + type + " needs a " + need + " device, got " + ds.type());
+            if (type.equals("escape") && !ds.type().equals("ANIMAL_COLLAR"))
+                throw new IllegalArgumentException("event escape needs an ANIMAL_COLLAR device, got " + ds.type());
             String from = str(e, "from", null), to = str(e, "to", null);
             try {
                 if (!LocalDateTime.parse(from).isBefore(LocalDateTime.parse(to)))

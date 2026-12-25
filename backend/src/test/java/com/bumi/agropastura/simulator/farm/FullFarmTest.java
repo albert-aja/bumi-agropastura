@@ -22,7 +22,10 @@ class FullFarmTest {
     @Test
     void scenarioLoadsWithEveryType() {
         var types = spec().devices().stream().map(ScenarioSpec.DeviceSpec::type).collect(Collectors.toSet());
-        assertEquals(new HashSet<>(SensorsTest.ALL), types);
+        var expected = new HashSet<>(SensorsTest.ALL);
+        expected.add("ANIMAL_COLLAR");   // the trackers need an area, so SensorsTest leaves them to MoverTest
+        expected.add("TRACTOR_TRACKER");
+        assertEquals(expected, types);
     }
 
     @Test
@@ -44,6 +47,13 @@ class FullFarmTest {
             c.setAutoCommit(false);
             try (Statement s = c.createStatement()) {
                 s.execute(Files.readString(Path.of("../supabase/seed/011_iot_devices_seed.sql")));
+                s.execute(Files.readString(Path.of("../supabase/seed/012_gps_iot_devices_seed.sql")));
+            }
+            try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("select count(*) from "
+                    + "spatial_feature_versions where subject_type = 'block' and is_current "
+                    + "and subject_id = 'd0000000-0000-0000-0000-000000000011'")) {
+                r.next();
+                assertEquals(1, r.getInt(1), "the pasture paddock has no map shape");
             }
             try (PreparedStatement q = c.prepareStatement("""
                      select d.key_hash, t.code, (select count(*) from device_attachments a

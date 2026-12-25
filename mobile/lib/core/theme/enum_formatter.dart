@@ -83,6 +83,11 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.update_disabled_outlined,
       tone: Tone.critical,
     ),
+    'PADDOCK_EXIT' => (
+      label: l10n.enumPaddockExit,
+      icon: Icons.fence_outlined,
+      tone: Tone.warning,
+    ),
     'FIRE_HOTSPOT' => (
       label: l10n.enumFireHotspot,
       icon: Icons.local_fire_department_outlined,

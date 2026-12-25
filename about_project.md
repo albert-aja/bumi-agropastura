@@ -1105,7 +1105,21 @@ Early warning for dry-season fire: nearby satellite hot spots, days without rain
 
 ---
 
-### 2.60 Phase 3 Bridge Infrastructure (`039_phase3_bridge_infra.sql`)
+### 2.60 Moving Things: Animal Collars and Tractor Tracker (IoT simulator part 3)
+The farm map now shows where the cows and the tractor are, and warns when a cow leaves its paddock. Positions come from simulated devices that send like real ones; there are no real devices yet.
+
+- **Devices:** two new types, `ANIMAL_COLLAR` (fix every 60 s) and `TRACTOR_TRACKER` (every 30 s). Both also report battery once an hour. A collar is attached to one animal, a tracker to one tractor or vehicle in the equipment list. Trackers do not appear on the Sensors screens.
+- **New door for positions:** `POST /api/v1/ingest/positions` with the same device key header and size limit as readings. Each fix has serial, time, latitude, longitude and accuracy. A fix is refused (with a reason) when the serial does not match the key, the device is not a tracker, time or position is missing or out of range, or the time is in the future. Sending the same fix twice is counted as a duplicate, not stored twice.
+- **Storage:** table `device_positions` (migration `041_iot_positions.sql`), append-only: rows cannot be changed or deleted, one row per device and time.
+- **Reading:** `GET /api/v1/farms/{farmId}/positions` gives each tracker's name, latest fix, battery, a "stale" mark (no fix for 15 minutes) and an "outside" mark. `GET .../positions/{deviceId}/track` gives today's path.
+- **Paddock alarm:** alert `PADDOCK_EXIT`. A cow must be seen inside the paddock before the alarm can arm; three fixes in a row outside raise it, three fixes back inside resolve it, and all three must be from the last 15 minutes. A fix with accuracy worse than 100 m is ignored. A person can resolve it by hand. It is checked when fixes arrive and by a sweep every 5 minutes. A failure in the alarm never loses the positions.
+- **Web map:** cow and tractor markers (grey when stale, warning colour when outside). Tap one for name, last seen, battery, paddock warning and today's trail. A checkbox hides them. Updates every 15 s while the page is visible. The alert sentence is in English or Indonesian.
+- **Phone map:** the same markers, card and trail, with an "Animals & tractors" switch in the layers sheet. Online only: offline it says "Positions need a connection" instead of showing old places as current.
+- **Simulator:** cows graze inside a 100 m square and move little at night; the tractor drives from the shed and works the field 07-11 and 13-16. `full_farm.yaml` has five collars (`SIM-COL-01` to `05`) and one tracker (`SIM-TRK-TR01`). `--mode=live --escape=SIM-COL-01` walks that cow out of the paddock 5 minutes after start for 20 minutes, to show the alarm. A random collar fault is either offline or escape.
+- **Local demo data:** `supabase/seed/012_gps_iot_devices_seed.sql` (a pasture paddock, five cows, the six devices). Loaded by the scratch database only with `BUMI_SIM_FARM=1`. Its device keys are public dev keys: never load it in production.
+- **Not checked yet:** the last test runs were skipped on request. Backend and simulator code compiles and the demo data loads, but the full backend suite has not passed since the simulator was written, nothing was run after merging `main` (web build and phone analyze are clean), and there was no end-to-end run, browser check or phone check.
+
+### 2.61 Phase 3 Bridge Infrastructure (`039_phase3_bridge_infra.sql`)
 
 Advisory only: nothing here controls a pump or valve. Nothing stored is deleted or compacted.
 
@@ -1136,7 +1150,7 @@ Advisory only: nothing here controls a pump or valve. Nothing stored is deleted 
 - `GET /api/v1/farms/{farmId}/calculations/runs/{runId}` (`field_operator` and up; another farm's run answers `403`): module, version, subject, date, status, outputs, flags, completeness, trace version, trace steps and input refs, for water balance snapshots and for every other module's results.
 - Web: `TraceDrawer` opens over the current screen from the water value in Dashboard and Zones, and from the water status in the Digital Twin and Flora tables. Zone summaries carry `latestRunId`; twin and flora zones carry `runId`.
 
-### 2.61 Compliance Locks: Pre-Harvest Interval and Late-Recorded Withdrawal (`040_compliance_locks.sql`)
+### 2.62 Compliance Locks: Pre-Harvest Interval and Late-Recorded Withdrawal (`040_compliance_locks.sql`)
 
 Advisory and record gates only. No treatment, harvest or livestock event is ever changed or deleted. All day checks use the farm's calendar (`farms.timezone`), both ends included.
 
@@ -1162,7 +1176,7 @@ Advisory and record gates only. No treatment, harvest or livestock event is ever
 **Web**
 - Hold badge on the zone list and zone header, a "Crop treatment" form in Field Setup, and words for the new alert codes (EN/ID). Resolving a compliance alert needs a note.
 
-### 2.62 Pen Heat Stress and Stocking Density (`042_fauna_thi_stocking.sql`, `fauna.thi@1`, `fauna.stocking@1`)
+### 2.63 Pen Heat Stress and Stocking Density (`042_fauna_thi_stocking.sql`, `fauna.thi@1`, `fauna.stocking@1`)
 
 Two advisory checks per livestock pen. They never control fans or misters and are not a veterinary diagnosis. **Every threshold is a placeholder pending veterinary and husbandry review.**
 
@@ -1305,13 +1319,13 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **Plain-language help** on terms such as field capacity, wilting point, ETc and NDVI.
 - [ ] **Printable daily sheet** per zone for crews without a phone.
 - [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
-### Compliance Follow-Ups (after §2.61)
+### Compliance Follow-Ups (after §2.62)
 - [ ] **Harvest hold on downstream stock:** quarantine the trace lot of a held harvest so it cannot be packed or sold.
 - [ ] **PHI and withdrawal from a product list:** fill `phiDays` and withdrawal days from the inventory item instead of typing them.
 - [ ] **Compliance conflict view:** one screen listing held harvests and affected herd events with export for auditors.
 - [ ] **Web herd screen:** show withdrawal conflicts on the herd card.
 
-### Fauna Follow-Ups (after §2.62)
+### Fauna Follow-Ups (after §2.63)
 - [ ] **Vet review of thresholds:** confirm THI lines and densities per species and farm system (poultry and pig need their own heat index).
 - [ ] **Pen area on screen:** set `area_m2` from the web herd screen; today it is API only.
 - [ ] **Stale sensor alert:** a heat alert stays open when the pen's sensor is removed; let the health check close or flag it.
@@ -1377,7 +1391,11 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
-- [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
+- [ ] **Check moving things end to end:** run the full backend, web and phone tests, then the backend with the simulator and `--escape=SIM-COL-01`; expect no rejected fixes, six trackers on the web and phone maps, and one paddock alert that raises and resolves.
+- [ ] **Push notification for alerts:** tell the herder on the phone when a cow leaves its paddock.
+- [ ] **Old position clean-up:** six trackers add about 10,000 rows a day; keep full detail for some weeks, then thin it.
+- [ ] **Tracker setup screen:** attach a collar to an animal or a tracker to a tractor from the Devices screen (today only the API and the seed do it).
+- [ ] **Web history for farm-level alerts:** a list of past paddock exits, not only the open ones.
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
 - [ ] **Claim-first keys everywhere:** move readings, irrigation events, plans, baselines, livestock and fertilizer writes to the same one-transaction key handling as inventory (§2.43).
 - [ ] **Send refusal reasons to clients:** errors raised with `ResponseStatusException` lose their text (e.g. "not enough unreserved stock"), so web and mobile show only the status.
@@ -1403,7 +1421,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
 - [ ] **Cancel or edit an irrigation plan:** a wrong plan keeps its capacity alert until the day passes.
 - [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
-- [ ] **F5 — Fauna Modules:** `fauna.thi@1` and `fauna.stocking@1` are done (§2.62). Implement `fauna.ration@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
+- [ ] **F5 — Fauna Modules:** `fauna.thi@1` and `fauna.stocking@1` are done (§2.63). Implement `fauna.ration@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry, and enable `cold_room` device attachments.
 - [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
 

@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Plain-HTTP sink for {@code POST /api/v1/ingest} (no Spring). A 5xx answer or an I/O failure is retried up to
@@ -45,12 +46,24 @@ public class HttpIngestSink implements IngestSink {
 
     @Override
     public IngestResultDto send(String serial, String key, List<SimReading> batch) {
-        HttpRequest req = HttpRequest.newBuilder(ingestUrl)
+        List<SimReading> readings = batch.stream().filter(r -> r.position() == null).toList();
+        List<SimReading> fixes = batch.stream().filter(r -> r.position() != null).toList();
+        if (fixes.isEmpty()) return post(ingestUrl, serial, key, body(readings));
+        URI positionsUrl = URI.create(ingestUrl + "/positions");
+        if (readings.isEmpty()) return post(positionsUrl, serial, key, positionsBody(fixes));
+        IngestResultDto first = post(ingestUrl, serial, key, body(readings));
+        IngestResultDto then = post(positionsUrl, serial, key, positionsBody(fixes));
+        return new IngestResultDto(first.accepted() + then.accepted(), first.duplicates() + then.duplicates(),
+                Stream.concat(first.rejected().stream(), then.rejected().stream()).toList());
+    }
+
+    private IngestResultDto post(URI url, String serial, String key, String body) {
+        HttpRequest req = HttpRequest.newBuilder(url)
                 .timeout(Duration.ofSeconds(60))
                 .header("Content-Type", "application/json")
                 .header("X-Device-Serial", serial)
                 .header("X-Device-Key", key)
-                .POST(HttpRequest.BodyPublishers.ofString(body(batch), StandardCharsets.UTF_8))
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                 .build();
         for (int attempt = 0; ; attempt++) {
             try {
@@ -85,6 +98,24 @@ public class HttpIngestSink implements IngestSink {
         }
         try {
             return JSON.writeValueAsString(Map.of("readings", readings));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static String positionsBody(List<SimReading> fixes) {
+        List<Map<String, Object>> positions = new ArrayList<>(fixes.size());
+        for (SimReading r : fixes) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("deviceSerial", r.deviceSerial());
+            m.put("ts", r.ts());
+            m.put("lat", r.position().lat());
+            m.put("lon", r.position().lon());
+            m.put("accuracyM", r.position().accuracyM());
+            positions.add(m);
+        }
+        try {
+            return JSON.writeValueAsString(Map.of("positions", positions));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

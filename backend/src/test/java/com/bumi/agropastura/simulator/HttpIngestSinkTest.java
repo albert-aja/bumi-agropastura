@@ -25,6 +25,7 @@ class HttpIngestSinkTest {
     final List<String> bodies = new ArrayList<>();
     final List<String> serials = new ArrayList<>();
     final List<String> keys = new ArrayList<>();
+    final List<String> paths = new ArrayList<>();
 
     /** Responds with the given statuses in turn (the last one repeats); 200 returns a result body. */
     URI serve(int... statuses) throws IOException {
@@ -32,6 +33,7 @@ class HttpIngestSinkTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/v1/ingest", ex -> {
             bodies.add(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            paths.add(ex.getRequestURI().getPath());
             serials.add(ex.getRequestHeaders().getFirst("X-Device-Serial"));
             keys.add(ex.getRequestHeaders().getFirst("X-Device-Key"));
             int status = statuses[Math.min(n.getAndIncrement(), statuses.length - 1)];
@@ -47,12 +49,35 @@ class HttpIngestSinkTest {
         return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/api/v1/ingest");
     }
 
+    @Test
+    void positionsGoToTheirOwnDoorAndResultsAreSummed() throws IOException {
+        List<SimReading> mixed = new ArrayList<>(BATCH);
+        mixed.add(FIX);
+        IngestResultDto result = new HttpIngestSink(serve(200), Duration.ZERO).send("SN-1", "k", mixed);
+        assertEquals(2, bodies.size());
+        assertFalse(bodies.get(0).contains("position"));
+        assertEquals("{\"positions\":[{\"deviceSerial\":\"SN-1\",\"ts\":\"2026-03-01T00:00:00Z\",\"lat\":-6.2,"
+                + "\"lon\":106.8,\"accuracyM\":4.0}]}", bodies.get(1));
+        assertEquals("/api/v1/ingest/positions", paths.get(1));
+        assertEquals(2, result.accepted());
+        assertEquals(2, result.rejected().size());
+    }
+
+    @Test
+    void aBatchOfOneKindIsOneRequest() throws IOException {
+        HttpIngestSink sink = new HttpIngestSink(serve(200), Duration.ZERO);
+        sink.send("SN-1", "k", BATCH);
+        sink.send("SN-1", "k", List.of(FIX));
+        assertEquals(List.of("/api/v1/ingest", "/api/v1/ingest/positions"), paths);
+    }
+
     @AfterEach
     void stop() {
         if (server != null) server.stop(0);
     }
 
     static final Instant T = Instant.parse("2026-03-01T00:00:00Z");
+    static final SimReading FIX = new SimReading("SN-1", "position", T, null, null, 0, T, new SimPosition(-6.2, 106.8, 4));
     static final List<SimReading> BATCH = List.of(
             new SimReading("SN-1", "soil_moisture_mm", T, 120.5, "mm", 0, T.plusSeconds(60)),
             new SimReading("SN-1", "soil_moisture_mm", T.plusSeconds(900), null, "mm", 1, T.plusSeconds(960)));

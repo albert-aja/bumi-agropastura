@@ -3,6 +3,8 @@ import { palette } from '../../theme/colors'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import TrackerCard from './TrackerCard'
+import { useTrackerLayer } from './useTrackerLayer'
 import {
   Boxes, Download, Droplets, Layers, Map as MapIcon, Maximize, MousePointer2, Mountain, PenLine, Ruler,
   Satellite, Square, Upload, type LucideIcon,
@@ -205,6 +207,8 @@ export default function FarmMapView({
   const benchmarkFarmRef = useRef<string>('')
   benchmarkFarmRef.current = farmId
   const benchmarkRequestRef = useRef(0)
+
+  const trackerLayer = useTrackerLayer(mapReady ? mapRef.current : null, farmId, styleSeq, mode === 'inspect')
 
   modeRef.current = mode
   drawGeomTypeRef.current = drawGeomType
@@ -1158,6 +1162,10 @@ export default function FarmMapView({
         </div>
       </div>
 
+      {trackerLayer.selected && (
+        <TrackerCard tracker={trackerLayer.selected} locale={locale} onClose={trackerLayer.clear} />
+      )}
+
       <div className="map-overlay">
         <div className="map-toolbar" role="toolbar" aria-label={t(locale, 'gis.toolbar.label')}>
           {farms.length > 1 && (
@@ -1204,6 +1212,13 @@ export default function FarmMapView({
             )}
             {tool(false, Maximize, 'gis.fitFarm', () => fitToFarm(summary?.bbox), false)}
           </div>
+
+          {trackerLayer.trackers.length > 0 && (
+            <label className="map-trackers-toggle">
+              <input type="checkbox" checked={trackerLayer.visible} onChange={(e) => trackerLayer.setVisible(e.target.checked)} />
+              {t(locale, 'map.trackers.toggle')}
+            </label>
+          )}
 
           <div className="map-toolbar-group">
             {tool(showLayers, Layers, 'gis.toggleLayers', () => setShowLayers((v) => !v))}

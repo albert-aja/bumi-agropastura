@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarOff, Flame, Footprints, Gauge } from 'lucide-react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
@@ -13,9 +13,19 @@ export default function FireWatchPage({ farmId, locale }: { farmId: string; loca
   const [patrols, setPatrols] = useState<FirePatrol[]>([])
   const [detail, setDetail] = useState<FirePatrolDetail>()
   const [error, setError] = useState('')
+  const wanted = useRef('')
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, `fire.${key}`, params)
   const when = (iso: string) => new Date(iso).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e))
+
+  /** Only the patrol clicked last may show, whatever order the answers arrive in. */
+  const open = (id: string) => {
+    wanted.current = id
+    setError('')
+    api.firePatrol(farmId, id)
+      .then((d) => { if (wanted.current === id) setDetail(d) })
+      .catch((e) => { if (wanted.current === id) fail(e) })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -76,7 +86,7 @@ export default function FireWatchPage({ farmId, locale }: { farmId: string; loca
             <Card>
               {patrols.map((p) => (
                 <Button key={p.id} variant="secondary" aria-pressed={detail?.patrol.id === p.id}
-                  onClick={() => { setError(''); api.firePatrol(farmId, p.id).then(setDetail).catch(fail) }}>
+                  onClick={() => open(p.id)}>
                   {when(p.startedAt)} · {p.startedByName ?? tr('unknownUser')} · {tr('stops', { n: p.stopCount })}
                   {p.smokeSeen && <Badge tone="bad">{tr('smoke')}</Badge>}
                   {!p.finishedAt && <Badge>{tr('open')}</Badge>}
