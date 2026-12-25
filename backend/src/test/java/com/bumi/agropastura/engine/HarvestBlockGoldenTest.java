@@ -154,6 +154,40 @@ class HarvestBlockGoldenTest {
         assertEquals(5, r.out("waiting"), 0);
     }
 
+    /** Bunches on consecutive days from 5 January. */
+    static SortedMap<LocalDate, Double> fromFifth(double... bunches) {
+        SortedMap<LocalDate, Double> m = new TreeMap<>();
+        for (int i = 0; i < bunches.length; i++) m.put(jan(5 + i), bunches[i]);
+        return m;
+    }
+
+    @Test
+    void decimalResidue_leavesNothingWaiting() {
+        Run r = run(input(fromFifth(1.1, 2.2, 0.7), days(7, 4)));
+        assertEquals(List.of(), r.codes());
+        assertEquals(0, r.out("waiting"), 0);
+        assertEquals(0, r.out("overdueBunches"), 0);
+        assertNull(r.oldest());
+    }
+
+    @Test
+    void decimalResidue_isNoSurplus() {
+        Input in = input(fromFifth(0.7, 0.2, 0.1), days(7, 1));
+        Run r = run(in);
+        assertEquals(List.of(), r.codes());
+        assertEquals(0, r.out("waiting"), 0);
+        assertEquals(Map.of(), r.result().outputs().get("surplus"));
+        assertEquals(Set.of(), BlockModule.signature(OVERLOADED, in));
+    }
+
+    @Test
+    void messages_writeWholeNumbersPlain() {
+        Run r = run(input(days(5, 30, 6, 20), days(5, 40)));
+        assertEquals(List.of("20 bunches not collected more than 2 days after harvest.",
+                "10 more bunches loaded than harvested."),
+                r.ctx().alerts().stream().map(AlertDraft::message).toList());
+    }
+
     @Test
     void badNumber_isRefused() {
         for (double bad : new double[] {Double.NaN, Double.POSITIVE_INFINITY, -1}) {

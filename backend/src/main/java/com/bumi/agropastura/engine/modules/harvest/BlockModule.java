@@ -73,17 +73,21 @@ public class BlockModule extends TelemetryModule {
         return new Balance(waiting, surplus);
     }
 
-    /** Takes bunches from the oldest waiting days and returns what could not be taken. */
+    /**
+     * Takes bunches from the oldest waiting days and returns what could not be taken. Every difference is rounded to
+     * the 3 decimals of the data: floating point residue would otherwise count as fruit and raise an alert.
+     */
     private static double take(SortedMap<LocalDate, Double> waiting, double bunches) {
         while (bunches > 0 && !waiting.isEmpty()) {
             LocalDate oldest = waiting.firstKey();
             double there = waiting.get(oldest);
-            if (there > bunches) {
-                waiting.put(oldest, there - bunches);
+            double left = r(there - bunches);
+            if (left > 0) {
+                waiting.put(oldest, left);
                 return 0;
             }
             waiting.remove(oldest);
-            bunches -= there;
+            bunches = r(bunches - there);
         }
         return bunches;
     }
@@ -131,7 +135,7 @@ public class BlockModule extends TelemetryModule {
         surplus.forEach((d, v) -> t.put("surplus_" + d, TraceValue.of(r(v), "bunches")));
         c.step("overloaded", "surplus = loaded bunches beyond those waiting, days before as_of only", t,
                 surplus.isEmpty() ? List.of() : List.of(OVERLOADED), r(total), "bunches");
-        if (!surplus.isEmpty()) raise(c, OVERLOADED, r(total) + " more bunches loaded than harvested.");
+        if (!surplus.isEmpty()) raise(c, OVERLOADED, plain(total) + " more bunches loaded than harvested.");
     }
 
     private void notCollected(CalculationContext c) {
@@ -142,11 +146,11 @@ public class BlockModule extends TelemetryModule {
                 Map.of("uncollected_days", TraceValue.of(limit, "days")),
                 overdue > 0 ? List.of(NOT_COLLECTED) : List.of(), r(overdue), "bunches");
         if (overdue > 0) raise(c, NOT_COLLECTED,
-                r(overdue) + " bunches not collected more than " + limit + " days after harvest.");
+                plain(overdue) + " bunches not collected more than " + limit + " days after harvest.");
     }
 
     private static double total(Map<LocalDate, Double> m) {
-        return m.values().stream().mapToDouble(Double::doubleValue).sum();
+        return r(m.values().stream().mapToDouble(Double::doubleValue).sum());
     }
 
     private void raise(CalculationContext c, String code, String message) {
