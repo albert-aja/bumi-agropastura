@@ -59,7 +59,7 @@ Numbers up to `040` are taken on other branches. Check all branches again before
 **Ingest:** `POST /api/v1/ingest/positions`, body
 `{"positions":[{"deviceSerial","ts","lat","lon","accuracyM"}]}`.
 Same device key check, body size cap and batch limit as `/api/v1/ingest` (the filter and interceptor are registered
-for one path today, so the new path must be added to both). Same response shape. A repeated `(device, ts)` counts as
+for one path today, so the new path must be added to both, and to the open-route list in `SecurityConfig`). Same response shape. A repeated `(device, ts)` counts as
 a duplicate. Rejected and not stored: other device's serial, missing time, missing or out-of-range lat/lon, time too
 far in the future, a device type that is not a tracker.
 
@@ -81,12 +81,20 @@ move its history.
 - The paddock is the block of the animal's group's open `lvs_grazing` row, using that block's current map shape.
   No open row or no shape: no alarm.
 - A fix is outside when it is farther from the shape than the larger of its accuracy and 5 m.
-- Opens after 3 outside fixes in a row. Resolves after 3 inside fixes in a row, or when the herd leaves that paddock.
+- An animal is **armed** once it has 3 inside fixes in a row, counted since the grazing row was recorded and since
+  its last alert was resolved. So cows still walking to a new paddock raise nothing, and a person resolving an alert
+  is not alerted again until the cow has been back. A cow that never arrives raises nothing.
+- An armed animal's alert opens after 3 outside fixes in a row. It resolves after 3 inside fixes in a row.
+- It also resolves when the herd leaves the paddock, the collar is detached, the animal is no longer active or
+  changes group, or the paddock shape is gone. A scheduled sweep does this, so no fix is needed. A silent collar
+  leaves the alert open.
 - Checked when positions arrive. Only fixes newer than 15 minutes count, so a late upload of old data raises nothing.
 - One live alert per animal: farm-level `anomaly_alerts` row (`zone_id` null), code `PADDOCK_EXIT`, severity
   `WARNING`, details with animal tag and paddock name. It uses the existing alert lifecycle (acknowledge, resolve,
   history).
 - Title and message are shown in the user's language on web and phone, built from the code and details.
+- Shown where farm-level alerts already show (web action queue, phone alert list). No new alert history screen on
+  web, whose alert panel lists zone alerts only.
 
 ### 4. Simulator
 
