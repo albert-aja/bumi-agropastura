@@ -8,6 +8,8 @@ export interface FieldSpec {
   maxLength?: number
   /** Reset this field when its parent choice changes. */
   dependsOn?: string
+  /** A number that must be whole. */
+  integer?: boolean
   /** For selects whose choices come from data, the caller supplies them by this key. */
   options?: string[]
 }
@@ -41,7 +43,7 @@ export function buildForm(fields: FieldSpec[], values: Record<string, string>): 
     if (f.maxLength !== undefined && raw.length > f.maxLength) return null
     if (f.kind === 'number') {
       const n = Number(raw)
-      if (!Number.isFinite(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) return null
+      if (!Number.isFinite(n) || (f.integer && !Number.isInteger(n)) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) return null
       body[f.key] = n
     } else if (f.kind === 'datetime') {
       const at = new Date(raw)

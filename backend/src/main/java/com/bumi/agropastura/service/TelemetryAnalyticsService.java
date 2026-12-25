@@ -93,8 +93,10 @@ public class TelemetryAnalyticsService implements ModuleRunner {
     public ModuleRunRecorder.Outcome run(String key, UUID farmId, UUID subjectId, LocalDate date, String idempotencyKey,
                                          UUID requestedBy) {
         String subjectType = subjectTypeOf(key);
+        // the 15-minute jobs re-run a day whose result rarely changes; an asked-for run is always stored
+        boolean skipUnchanged = requestedBy == null && idempotencyKey.startsWith("job:") && !RESIDUAL.equals(key);
         return recorder.run(new ModuleRunRecorder.Request(key, farmId, subjectType, subjectId, date, idempotencyKey,
-                requestedBy, false), day -> prepare(key, farmId, subjectId, day));
+                requestedBy, false), day -> prepare(key, farmId, subjectId, day), skipUnchanged);
     }
 
     private Prepared prepare(String key, UUID farmId, UUID subjectId, Day day) {

@@ -34,7 +34,7 @@ public class LineRecalcService {
      * re-run for zones that irrigated from the line, have a zone meter value that day and were already calculated.
      */
     public void telemetryChanged(UUID farmId, UUID lineId, LocalDate date) {
-        if (configs.resolve("water_balance", date).getModuleVersion() != 2) return;
+        if (configs.resolveForFarm("water_balance", date, farmId).getModuleVersion() != 2) return;
         for (UUID zone : jdbc.queryForList("""
                 select distinct e.zone_id from irrigation_events e join farms f on f.id = e.farm_id
                 cross join (select ?::date as day) x

@@ -1,3 +1,4 @@
+import { needsReason } from '../lib/compliance'
 import { alertText } from '../lib/alertText'
 import { fmtDate } from '../lib/locale'
 import { useCallback, useEffect, useState } from 'react'
@@ -87,8 +88,9 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
         <Modal title={t(locale, `alerts.${asking.verb}`)} closeLabel={t(locale, 'ui.cancel')} onClose={() => setAsking(null)}>
           <p className="muted mb-3"><strong>{formatEnumLabel(asking.alert.code, locale)}</strong> · {alertText(asking.alert, locale)}</p>
           <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          {needsReason(asking.alert.code, asking.verb) && !note.trim() && <p className="muted">{t(locale, 'alerts.reasonRequired')}</p>}
           <div className="mt-3 flex justify-end">
-            <Button variant="primary" onClick={() => {
+            <Button variant="primary" disabled={needsReason(asking.alert.code, asking.verb) && !note.trim()} onClick={() => {
               const { verb, alert } = asking
               setAsking(null)
               void act(() => api[verb](farmId, alert.id, note.trim() || undefined))

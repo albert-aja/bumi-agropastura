@@ -21,6 +21,7 @@ export default function ZoneList({ zones, selectedId, onSelect, locale = 'en' }:
             <span><strong>{z.code}</strong> · {z.name}</span>
             {z.latestWaterStatus && <Badge tone={z.latestWaterStatus}>{formatEnumLabel(z.latestWaterStatus, locale)}</Badge>}
           </span>
+          {z.activePhiUntilDate && <Badge tone="WARNING">{t(locale, 'phi.badge', { date: z.activePhiUntilDate })}</Badge>}
           <span className="meta">
             {z.farmName} · {z.cropCode ? formatEnumLabel(z.cropCode, locale) : t(locale, 'zones.noActiveBatch')} · {formatEnumLabel(z.soilCode, locale)} · {z.areaM2} m²
           </span>

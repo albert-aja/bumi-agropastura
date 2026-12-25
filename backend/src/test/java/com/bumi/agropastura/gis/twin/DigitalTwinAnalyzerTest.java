@@ -22,7 +22,7 @@ class DigitalTwinAnalyzerTest {
                 BigDecimal.valueOf(1000), BigDecimal.valueOf(1000), UUID.randomUUID(), 1,
                 BigDecimal.valueOf(107.6), BigDecimal.valueOf(-6.9), null,
                 "CORN", "growing", "active",
-                LocalDate.of(2026, 3, 1), waterStatus, BigDecimal.valueOf(100), BigDecimal.valueOf(90),
+                null, LocalDate.of(2026, 3, 1), waterStatus, BigDecimal.valueOf(100), BigDecimal.valueOf(90),
                 BigDecimal.valueOf(10), actualIrr, actualIrr, rain, BigDecimal.valueOf(31), BigDecimal.valueOf(5),
                 alerts, connected, connected ? 1 : 0,
                 BigDecimal.valueOf(770), BigDecimal.valueOf(5), "moderate", drainage, runoff,

@@ -27,7 +27,7 @@ public class PositionIngestService {
 
     @Transactional(timeout = 30)
     public IngestResult ingest(Device d, List<PositionFix> fixes, Instant now) {
-        Map<String, Object> cfg = configs.resolve("telemetry_aggregation", LocalDate.ofInstant(now, ZoneOffset.UTC)).getConfig();
+        Map<String, Object> cfg = configs.resolveForFarm("telemetry_aggregation", LocalDate.ofInstant(now, ZoneOffset.UTC), d.getFarmId()).getConfig();
         int maxBatch = ((Number) cfg.get("max_batch")).intValue();
         Instant latestAllowed = now.plusSeconds(((Number) cfg.get("future_skew_min")).longValue() * 60);
         if (fixes == null || fixes.isEmpty() || fixes.size() > maxBatch) {

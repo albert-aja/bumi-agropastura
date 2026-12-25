@@ -31,6 +31,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.bumi.agropastura.iot.DeviceHealthService;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -78,6 +80,7 @@ class TelemetryAnalyticsServiceTest {
     @Autowired JobQueue queue;
     @Autowired RunService runService;
     @Autowired CascadeService cascade;
+    @Autowired com.bumi.agropastura.iot.DeviceService deviceService;
 
     Farm farm;
     Zone zoneA;
@@ -154,6 +157,117 @@ class TelemetryAnalyticsServiceTest {
 
     private static double num(Object o) {
         return ((Number) o).doubleValue();
+    }
+
+    // ------------------------------------------------------------------ intraday write skipping (job runs only)
+
+    private long rows(String table) {
+        return jdbc.queryForObject("select count(*) from " + table + " where "
+                + ("run_input_refs".equals(table) ? "run_id in (select id from calculation_runs where farm_id = ?)"
+                : "farm_id = ?"), Long.class, farm.getId());
+    }
+
+    private List<Long> stored() {
+        return List.of(rows("calculation_runs"), rows("run_input_refs"), rows("calculation_results"));
+    }
+
+    private ModuleRunRecorder.Outcome job(Instant now, String module, UUID subject, LocalDate date, String n) {
+        return at(now).run(module, farm.getId(), subject, date, "job:" + n + "-" + subject, null);
+    }
+
+    @Test
+    void skip_anUnchangedTickStoresNothing_butKeepsTheAlertMessageCurrent() {
+        UUID dev = device("SOIL_PROBE", "SK-1");
+        attach(dev, zoneA.getId());
+        reading(dev, "soil_moisture_mm", NOW.minusSeconds(7200), 100, NOW.minusSeconds(7200));
+        assertNotNull(job(NOW, "telemetry.health", dev, TODAY, "1").runId(), "first run of the day is stored");
+        List<Long> before = stored();
+
+        var second = job(NOW.plusSeconds(600), "telemetry.health", dev, TODAY, "2");   // only the clock moved
+
+        assertNull(second.runId());
+        assertEquals("unchanged", second.status());
+        assertEquals(before, stored());
+        AnomalyAlert a = alertsOf(zoneA.getId(), "TELEMETRY_STALE").get(0);
+        assertTrue(a.getMessage().contains("130 min"), a.getMessage());
+        assertEquals(1, a.getOccurrenceCount(), "occurrences count stored runs");
+    }
+
+    @Test
+    void skip_aHealthyDeviceThatKeepsReportingIsNotStoredAgain() {
+        UUID dev = device("SOIL_PROBE", "SK-2");
+        reading(dev, "soil_moisture_mm", NOW.minusSeconds(300), 100, NOW.minusSeconds(300));
+        job(NOW, "telemetry.health", dev, TODAY, "1");
+        reading(dev, "soil_moisture_mm", NOW.plusSeconds(600), 101, NOW.plusSeconds(600));
+        assertNull(job(NOW.plusSeconds(900), "telemetry.health", dev, TODAY, "2").runId());
+    }
+
+    @Test
+    void skip_neverAppliesToAChangedStatus_aClosedDay_orARequestedRun() {
+        UUID dev = device("SOIL_PROBE", "SK-3");
+        attach(dev, zoneA.getId());
+        reading(dev, "soil_moisture_mm", NOW.minusSeconds(600), 100, NOW.minusSeconds(600));
+        job(NOW, "telemetry.health", dev, TODAY, "1");
+        assertNotNull(job(NOW.plusSeconds(7200), "telemetry.health", dev, TODAY, "2").runId(), "went stale");
+        assertNotNull(at(NOW.plusSeconds(7260)).run("telemetry.health", farm.getId(), dev, TODAY, "api-1", null).runId(),
+                "a requested run is always stored");
+        assertNotNull(job(NOW, "telemetry.health", dev, D2, "3").runId());
+        assertNotNull(job(NOW.plusSeconds(600), "telemetry.health", dev, D2, "4").runId(), "closed day");
+    }
+
+    @Test
+    void skip_dewPointStoresOnlyWhenAnHourOrValueChanges() {
+        Instant start = Instant.parse("2026-03-02T17:00:00Z");   // local 03-03
+        for (int i = 0; i < 12; i++) {
+            feature(zoneA.getId(), "temp_c", "hour", start.plus(Duration.ofHours(i)), 25.0, 24.0);
+            feature(zoneA.getId(), "rh_pct", "hour", start.plus(Duration.ofHours(i)), 60.0, 55.0);
+        }
+        job(NOW, "telemetry.dewpoint", zoneA.getId(), TODAY, "1");
+        List<Long> before = stored();
+
+        assertNull(job(NOW.plusSeconds(900), "telemetry.dewpoint", zoneA.getId(), TODAY, "2").runId());
+        assertEquals(before, stored());
+
+        feature(zoneA.getId(), "temp_c", "hour", start.plus(Duration.ofHours(12)), 25.0, 24.0);
+        feature(zoneA.getId(), "rh_pct", "hour", start.plus(Duration.ofHours(12)), 60.0, 55.0);
+        assertNotNull(job(NOW.plusSeconds(3900), "telemetry.dewpoint", zoneA.getId(), TODAY, "3").runId());
+    }
+
+    @Test
+    void skip_aSkippedTickStillConfirmsTheBatteryResult() {
+        UUID dev = device("SOIL_PROBE", "SK-4");
+        reading(dev, "soil_moisture_mm", NOW.minusSeconds(60), 100, NOW.minusSeconds(60));
+        job(NOW, "telemetry.health", dev, TODAY, "1");
+        Instant later = NOW.plus(Duration.ofHours(3));
+        var health = new DeviceHealthService(deviceService, jdbc, json, Clock.fixed(later, ZoneOffset.UTC));
+        assertFalse(health.list(farm.getId()).get(0).batteryCurrent(), "no run for three hours");
+
+        jdbc.update("insert into calc_jobs (farm_id, module_key, subject_type, subject_id, period_date, origin_date, "
+                        + "reason, status, finished_at) values (?, 'telemetry.health', 'device', ?, ?, ?, 'manual', 'done', ?)",
+                farm.getId(), dev, java.sql.Date.valueOf(TODAY), java.sql.Date.valueOf(TODAY),
+                Timestamp.from(later.minusSeconds(60)));
+        var confirmed = health.list(farm.getId()).get(0);
+        assertTrue(confirmed.batteryCurrent());
+        assertEquals(later.minusSeconds(60), confirmed.evaluatedAt().toInstant());
+    }
+
+    @Autowired QueryService queries;
+
+    @Test
+    void runDetail_alsoServesResultsThatHaveNoSnapshot() {
+        UUID dev = device("SOIL_PROBE", "RD-1");
+        reading(dev, "soil_moisture_mm", NOW.minusSeconds(60), 100, NOW.minusSeconds(60));
+        var o = at(NOW).run("telemetry.health", farm.getId(), dev, TODAY, "rd", null);
+
+        var d = queries.runDetail(farm.getId(), o.runId());
+        assertEquals("telemetry.health", d.moduleKey());
+        assertEquals("device", d.subjectType());
+        assertEquals(2, d.traceVersion());
+        assertEquals(false, d.outputs().get("stale"));
+        assertFalse(d.traceSteps().isEmpty());
+        assertEquals("calc_config_version", d.inputRefs().get(0).refType());
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> queries.runDetail(UUID.randomUUID(), o.runId()));
     }
 
     // ------------------------------------------------------------------ telemetry.health
@@ -337,7 +451,7 @@ class TelemetryAnalyticsServiceTest {
         CalculationRun r = new CalculationRun();
         r.setFarmId(farm.getId()); r.setZoneId(z.getId()); r.setSubjectType("zone"); r.setSubjectId(z.getId());
         r.setCalcDate(date); r.setModule("water_balance");
-        r.setCalcConfigVersionId(configResolver.resolve("water_balance", date).getId());
+        r.setCalcConfigVersionId(configResolver.resolve("water_balance", date, null).getId());
         r.setIdempotencyKey("w-" + UUID.randomUUID()); r.setStatus("completed");
         runs.insert(r);
         jdbc.update("""
@@ -657,7 +771,7 @@ class TelemetryAnalyticsServiceTest {
         CalculationRun water = new CalculationRun();
         water.setFarmId(farm.getId()); water.setZoneId(zoneA.getId()); water.setSubjectType("zone");
         water.setSubjectId(zoneA.getId()); water.setCalcDate(D2); water.setModule("water_balance");
-        water.setCalcConfigVersionId(configResolver.resolve("water_balance", D2).getId());
+        water.setCalcConfigVersionId(configResolver.resolve("water_balance", D2, null).getId());
         water.setIdempotencyKey("w-" + UUID.randomUUID()); water.setStatus("completed");
         runs.insert(water);
         UUID waterAlert = UUID.randomUUID();

@@ -1028,4 +1028,65 @@ class GisApiTest {
         assertTrue(dto.truncated());
         assertTrue(dto.farms().stream().anyMatch(f -> f.reference() && f.farmId().equals(FARM_BRAVO)));
     }
+
+    private void liveAlert(String code, UUID zone, String details) {
+        jdbc.update("insert into anomaly_alerts (farm_id, zone_id, dedup_key, code, severity, message, details, "
+                        + "first_seen_date, last_seen_date) values (?, ?, ?, ?, 'WARNING', 'm', ?::jsonb, "
+                        + "date '2026-03-10', date '2026-03-10')",
+                FARM_ALPHA, zone, "gis-test:" + UUID.randomUUID(), code, details);
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode network() throws Exception {
+        return new com.fasterxml.jackson.databind.ObjectMapper().readTree(mvc.perform(
+                get("/api/v1/farms/{f}/gis/hydraulics/network", FARM_ALPHA).with(as(SUPERVISOR_ALPHA)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    /** code of each node or edge that carries the alert code */
+    private static java.util.Set<String> carrying(com.fasterxml.jackson.databind.JsonNode list, String alert) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        list.forEach(x -> x.path("alerts").forEach(a -> {
+            if (alert.equals(a.path("code").asText())) out.add(x.path("code").asText());
+        }));
+        return out;
+    }
+
+    private static final String LINE_A = "f3000000-0000-0000-0000-00000000000a";
+
+    @Test
+    void lineAlertsAreProjectedOntoTheLinkedEdgesAndTheirZoneIntakes() throws Exception {
+        liveAlert("CLOGGED_LINE", null, "{\"lineId\": \"" + LINE_A + "\"}");
+        liveAlert("PIPE_BURST_LEAK", null, "{\"lineId\": \"f3000000-0000-0000-0000-00000000000c\"}");
+        var net = network();
+        assertEquals(java.util.Set.of("HE-M1-LA-C1", "HE-M1-LA-N1"), carrying(net.path("edges"), "CLOGGED_LINE"));
+        assertEquals(java.util.Set.of("HN-Z-CORN-01", "HN-Z-NAPIER-01"), carrying(net.path("nodes"), "CLOGGED_LINE"));
+        assertEquals(java.util.Set.of("HE-M2-LC-C2"), carrying(net.path("edges"), "PIPE_BURST_LEAK"));
+    }
+
+    @Test
+    void aZoneSuspicionMarksItsOwnIntakeAndTheEdgesOfItsLines() throws Exception {
+        liveAlert("SUSPECT_CLOG_OR_LEAK", ZONE_CORN_01, "{\"lineIds\": [\"" + LINE_A + "\"]}");
+        var net = network();
+        assertEquals(java.util.Set.of("HE-M1-LA-C1", "HE-M1-LA-N1"), carrying(net.path("edges"), "SUSPECT_CLOG_OR_LEAK"));
+        assertEquals(java.util.Set.of("HN-Z-CORN-01"), carrying(net.path("nodes"), "SUSPECT_CLOG_OR_LEAK"));
+    }
+
+    @Test
+    void capacityAlertsAreProjectedOntoThePumpNodes_andResolvedOnesAreNot() throws Exception {
+        liveAlert("PUMP_CAPACITY_EXCEEDED", null, "{\"exceeded\": [{\"pumps\": \"P-1+P-2\"}]}");
+        var net = network();
+        assertEquals(java.util.Set.of("HN-P-1", "HN-P-2"), carrying(net.path("nodes"), "PUMP_CAPACITY_EXCEEDED"));
+        assertEquals(java.util.Set.of(), carrying(net.path("edges"), "PUMP_CAPACITY_EXCEEDED"));
+
+        UUID supply = UUID.randomUUID();
+        jdbc.update("insert into power_supplies (id, farm_id, code, name) values (?, ?, 'PLN-T', 't')", supply, FARM_ALPHA);
+        jdbc.update("insert into pump_power_versions (farm_id, pump_id, power_supply_id, effective_from, rated_power_w) "
+                + "values (?, 'f1000000-0000-0000-0000-000000000002', ?, date '2026-01-01', 750)", FARM_ALPHA, supply);
+        liveAlert("POWER_CAP_EXCEEDED", null, "{\"exceeded\": [{\"supply\": \"PLN-T\"}]}");
+        assertEquals(java.util.Set.of("HN-P-2"), carrying(network().path("nodes"), "POWER_CAP_EXCEEDED"));
+
+        jdbc.update("insert into alert_transitions (alert_id, from_status, to_status, actor_type, reason) "
+                + "select id, 'OPEN', 'RESOLVED', 'system', 't' from anomaly_alerts where dedup_key like 'gis-test:%'");
+        assertEquals(java.util.Set.of(), carrying(network().path("nodes"), "PUMP_CAPACITY_EXCEEDED"));
+    }
 }

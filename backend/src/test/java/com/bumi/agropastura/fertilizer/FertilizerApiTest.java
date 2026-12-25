@@ -250,6 +250,9 @@ class FertilizerApiTest {
                     .andExpect(status().isCreated());
         }
         read(OPERATOR, BASE + "/batches/" + batch).andExpect(jsonPath("$.onHandBulk").value(700.0));
+        org.junit.jupiter.api.Assertions.assertEquals(1, jdbc.queryForObject("select count(*) from domain_events_outbox o"
+                + " join fertilizer_nutrient_credits c on c.internal_transfer_id = o.aggregate_id"
+                + " where o.event_type = 'FERTILIZER_CREDIT_POSTED' and c.batch_id = ?::uuid", Integer.class, batch));
     }
 
     @Test

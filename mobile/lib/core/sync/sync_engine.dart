@@ -16,6 +16,7 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'equipment_log' ||
   'harvest_report' ||
   'palm_harvest' ||
+  'crop_treatment' ||
   'field_report' ||
   'fire_patrol' ||
   'fire_stop' ||

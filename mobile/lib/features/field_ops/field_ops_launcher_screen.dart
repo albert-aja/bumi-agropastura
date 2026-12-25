@@ -91,6 +91,8 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
                 l10n.actionPalmHarvest,
                 '/ops/palmHarvest',
               ),
+            if (farm.isModuleEnabled('crop_plantation'))
+              open(Icons.sanitizer_outlined, l10n.actionCropTreatment, '/ops/cropTreatment'),
           ]),
         ],
         if (showLivestock) ...[

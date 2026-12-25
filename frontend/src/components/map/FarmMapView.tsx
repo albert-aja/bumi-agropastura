@@ -54,6 +54,7 @@ import {
   buildDraftGeometry,
   buildDigitalTwinChoroplethGeoJson,
   buildFloraChoroplethGeoJson,
+  buildHydraulicAlertGeoJson,
   buildHydraulicTraceGeoJson,
   buildMapStyle,
   DEFAULT_BASEMAP,
@@ -88,6 +89,7 @@ const TERRAIN_SRC = 'bumi-terrain-choropleth'
 const SATELLITE_SRC = 'bumi-satellite-choropleth'
 const TWIN_SRC = 'bumi-twin-choropleth'
 const TRACE_SRC = 'bumi-hydraulic-trace'
+const ALERT_SRC = 'bumi-hydraulic-alerts'
 
 function mapLayerIds(code: string) {
   return {
@@ -636,6 +638,27 @@ export default function FarmMapView({
       })
     }
 
+    if (!map.getSource(ALERT_SRC)) {
+      map.addSource(ALERT_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    }
+    if (!map.getLayer('bumi-hydraulic-alert-line')) {
+      map.addLayer({
+        id: 'bumi-hydraulic-alert-line',
+        type: 'line',
+        source: ALERT_SRC,
+        paint: { 'line-color': ['get', 'color'], 'line-width': 5 },
+      })
+    }
+    if (!map.getLayer('bumi-hydraulic-alert-point')) {
+      map.addLayer({
+        id: 'bumi-hydraulic-alert-point',
+        type: 'circle',
+        source: ALERT_SRC,
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: { 'circle-color': ['get', 'color'], 'circle-radius': 8, 'circle-stroke-color': palette.white, 'circle-stroke-width': 2 },
+      })
+    }
+
     if (!map.getSource(TRACE_SRC)) {
       map.addSource(TRACE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     }
@@ -858,6 +881,15 @@ export default function FarmMapView({
     if (!src) return
     src.setData(buildDigitalTwinChoroplethGeoJson(twinState?.zones ?? [], twinOverlay) as never)
   }, [twinState, twinOverlay, mapReady, styleSeq])
+
+  // Live hydraulic alerts, shown while the hydraulics panel is open
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const src = map.getSource(ALERT_SRC) as GeoJSONSource | undefined
+    if (!src) return
+    src.setData(buildHydraulicAlertGeoJson(showHydraulics ? hydNetwork : null) as never)
+  }, [hydNetwork, showHydraulics, mapReady, styleSeq])
 
   // Sync hydraulic trace highlight GeoJSON overlay
   useEffect(() => {

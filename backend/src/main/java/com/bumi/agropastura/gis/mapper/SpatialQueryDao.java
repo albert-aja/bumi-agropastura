@@ -588,7 +588,7 @@ public class SpatialQueryDao {
                            sfv.id as sfv_id, sfv.area_m2 as gis_area_m2,
                            sfv.centroid_lon, sfv.centroid_lat,
                            ST_AsGeoJSON(sfv.geom) as geojson,
-                           snap.id as snap_id, snap.snapshot_date, snap.water_status,
+                           snap.id as snap_id, snap.run_id as snap_run_id, snap.snapshot_date, snap.water_status,
                            snap.opening_mm, snap.closing_mm,
                            snap.planned_irrigation_mm, snap.actual_irrigation_mm, snap.effective_irrigation_mm
                       from zones z
@@ -601,7 +601,7 @@ public class SpatialQueryDao {
                            limit 1
                       ) sfv on true
                       left join lateral (
-                          select id, snapshot_date, water_status, opening_mm, closing_mm,
+                          select id, run_id, snapshot_date, water_status, opening_mm, closing_mm,
                                  planned_irrigation_mm, actual_irrigation_mm, effective_irrigation_mm
                             from water_balance_snapshots w
                            where w.farm_id = z.farm_id and w.zone_id = z.id
@@ -618,7 +618,7 @@ public class SpatialQueryDao {
                            sfv.id as sfv_id, sfv.area_m2 as gis_area_m2,
                            sfv.centroid_lon, sfv.centroid_lat,
                            ST_AsGeoJSON(sfv.geom) as geojson,
-                           snap.id as snap_id, snap.snapshot_date, snap.water_status,
+                           snap.id as snap_id, snap.run_id as snap_run_id, snap.snapshot_date, snap.water_status,
                            snap.opening_mm, snap.closing_mm,
                            snap.planned_irrigation_mm, snap.actual_irrigation_mm, snap.effective_irrigation_mm
                       from zones z
@@ -626,7 +626,7 @@ public class SpatialQueryDao {
                         on sfv.farm_id = z.farm_id and sfv.subject_type = 'zone'
                        and sfv.subject_id = z.id and sfv.is_current = true
                       left join lateral (
-                          select id, snapshot_date, water_status, opening_mm, closing_mm,
+                          select id, run_id, snapshot_date, water_status, opening_mm, closing_mm,
                                  planned_irrigation_mm, actual_irrigation_mm, effective_irrigation_mm
                             from water_balance_snapshots w
                            where w.farm_id = z.farm_id and w.zone_id = z.id
@@ -654,6 +654,7 @@ public class SpatialQueryDao {
                     rs.getBigDecimal("centroid_lat"),
                     rawGeo != null ? parseJsonMap(rawGeo) : null,
                     rs.getObject("snap_id", UUID.class),
+                    rs.getObject("snap_run_id", UUID.class),
                     snapDate != null ? snapDate.toLocalDate() : null,
                     rs.getString("water_status"),
                     rs.getBigDecimal("opening_mm"),
@@ -678,6 +679,7 @@ public class SpatialQueryDao {
             BigDecimal centroidLat,
             Map<String, Object> geometry,
             UUID snapshotId,
+            UUID runId,
             LocalDate snapshotDate,
             String waterStatus,
             BigDecimal openingMm,
@@ -796,7 +798,7 @@ public class SpatialQueryDao {
                        sfv.id as sfv_id, sfv.version as geom_version, sfv.area_m2 as gis_area_m2,
                        sfv.centroid_lon, sfv.centroid_lat, ST_AsGeoJSON(sfv.geom) as geojson,
                        bat.crop_code, bat.stage as crop_stage, bat.status as batch_status,
-                       snap.snapshot_date, snap.water_status, snap.opening_mm, snap.closing_mm,
+                       snap.run_id as snap_run_id, snap.snapshot_date, snap.water_status, snap.opening_mm, snap.closing_mm,
                        snap.planned_irrigation_mm, snap.actual_irrigation_mm, snap.effective_irrigation_mm,
                        fr.rainfall_mm, fr.temp_max_c, fr.et0_mm,
                        coalesce(al.alert_count, 0) as active_alert_count,
@@ -827,7 +829,7 @@ public class SpatialQueryDao {
                        limit 1
                   ) bat on true
                   left join lateral (
-                      select snapshot_date, water_status, opening_mm, closing_mm,
+                      select run_id, snapshot_date, water_status, opening_mm, closing_mm,
                              planned_irrigation_mm, actual_irrigation_mm, effective_irrigation_mm
                         from water_balance_snapshots w
                        where w.farm_id = z.farm_id and w.zone_id = z.id
@@ -903,6 +905,7 @@ public class SpatialQueryDao {
                     rs.getString("crop_code"),
                     rs.getString("crop_stage"),
                     rs.getString("batch_status"),
+                    rs.getObject("snap_run_id", UUID.class),
                     snapDate != null ? snapDate.toLocalDate() : null,
                     rs.getString("water_status"),
                     rs.getBigDecimal("opening_mm"),
@@ -1000,6 +1003,7 @@ public class SpatialQueryDao {
             String cropCode,
             String cropStage,
             String batchStatus,
+            UUID runId,
             LocalDate snapshotDate,
             String waterStatus,
             BigDecimal openingMm,

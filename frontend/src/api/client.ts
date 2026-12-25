@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, QuarantineHold, Ration, ReportTemplate, WorkOrder,
+import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
 } from '../types/api'
 import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
@@ -50,6 +50,7 @@ import type {
   SatelliteObservation,
   SatelliteObservationCreateRequest,
   SatelliteRunCreateRequest,
+  RunDetail,
   Snapshot,
   SpatialAsset,
   SpatialAssetCreateRequest,
@@ -151,6 +152,7 @@ export const api = {
   firePatrol: (farmId: string, id: string) => request<FirePatrolDetail>(`/farms/${farmId}/fire/patrols/${id}`),
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
   irrigationPlans: (farmId: string, upcoming = false) => request<IrrigationPlan[]>(
     `/farms/${farmId}/irrigation-plans?upcoming=${upcoming}`),
@@ -173,6 +175,11 @@ export const api = {
       soilTest: () => post<unknown>(`/farms/${farmId}/soil-tests`, body),
       lineAttributes: () => post<unknown>(`/farms/${farmId}/irrigation-line-attributes`, body),
       powerSupply: () => post<unknown>(`/farms/${farmId}/power-supplies`, body),
+      treatment: () => {
+        const { zoneId, ...treatment } = body
+        if (typeof zoneId !== 'string' || !zoneId) throw new Error('Missing zone ID')
+        return post<unknown>(`/farms/${farmId}/zones/${encodeURIComponent(zoneId)}/treatments`, treatment, { 'Idempotency-Key': key })
+      },
     })[action]()
   },
   cancelIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanCancelRequest = {}) =>
@@ -354,6 +361,7 @@ export const api = {
   gisWaterSources: (farmId: string) => request<WaterSource[]>(`/farms/${farmId}/gis/water-sources`),
   gisCreateWaterSource: (farmId: string, body: WaterSourceCreateRequest) =>
     post<WaterSource>(`/farms/${farmId}/gis/water-sources`, body),
+  runDetail: (farmId: string, runId: string) => request<RunDetail>(`/farms/${farmId}/calculations/runs/${runId}`),
   gisHydraulicNetwork: (farmId: string) => request<HydraulicNetwork>(`/farms/${farmId}/gis/hydraulics/network`),
   gisCreateHydraulicNode: (farmId: string, body: HydraulicNodeCreateRequest) =>
     post<HydraulicNode>(`/farms/${farmId}/gis/hydraulics/nodes`, body),

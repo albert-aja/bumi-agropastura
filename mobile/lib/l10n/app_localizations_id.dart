@@ -1805,6 +1805,45 @@ class AppLocalizationsId extends AppLocalizations {
   String get sensorMinutesOpen => 'menit terbuka';
 
   @override
+  String get actionCropTreatment => 'Perlakuan Tanaman (Semprot)';
+
+  @override
+  String get opsFieldProductName => 'Nama produk';
+
+  @override
+  String get opsFieldPhiDays => 'Hari tunggu sebelum panen (PHI)';
+
+  @override
+  String get alertPhiHoldActive => 'Masa tunggu panen berlaku';
+
+  @override
+  String get alertPhiConflictOnHarvest => 'Panen dalam masa tunggu';
+
+  @override
+  String get alertRetroactivePhi => 'Semprot dicatat setelah panen';
+
+  @override
+  String get alertRetroactiveWithdrawal =>
+      'Hasil ternak keluar saat masa henti obat';
+
+  @override
+  String get alertFaunaHeatMild => 'Risiko cekaman panas ringan';
+
+  @override
+  String get alertFaunaHeatCritical => 'Risiko cekaman panas kritis';
+
+  @override
+  String get alertOvercrowding => 'Kandang mulai terlalu padat';
+
+  @override
+  String get alertBatchSplitDue => 'Kelompok ternak perlu dipecah';
+
+  @override
+  String opsPhiHold(String date) {
+    return 'Masa tunggu panen sampai $date. Panen ini akan ditahan untuk diperiksa.';
+  }
+
+  @override
   String get alertTitlePaddockExit => 'Keluar Padang';
 
   @override

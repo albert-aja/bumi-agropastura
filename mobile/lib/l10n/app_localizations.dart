@@ -3333,6 +3333,78 @@ abstract class AppLocalizations {
   /// **'minutes open'**
   String get sensorMinutesOpen;
 
+  /// No description provided for @actionCropTreatment.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Treatment (Spray)'**
+  String get actionCropTreatment;
+
+  /// No description provided for @opsFieldProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get opsFieldProductName;
+
+  /// No description provided for @opsFieldPhiDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days before harvest is allowed (PHI)'**
+  String get opsFieldPhiDays;
+
+  /// No description provided for @alertPhiHoldActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-harvest interval running'**
+  String get alertPhiHoldActive;
+
+  /// No description provided for @alertPhiConflictOnHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest inside pre-harvest interval'**
+  String get alertPhiConflictOnHarvest;
+
+  /// No description provided for @alertRetroactivePhi.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray recorded after harvest'**
+  String get alertRetroactivePhi;
+
+  /// No description provided for @alertRetroactiveWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce left during withdrawal'**
+  String get alertRetroactiveWithdrawal;
+
+  /// No description provided for @alertFaunaHeatMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Mild heat stress risk'**
+  String get alertFaunaHeatMild;
+
+  /// No description provided for @alertFaunaHeatCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical heat stress risk'**
+  String get alertFaunaHeatCritical;
+
+  /// No description provided for @alertOvercrowding.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen getting crowded'**
+  String get alertOvercrowding;
+
+  /// No description provided for @alertBatchSplitDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch split due'**
+  String get alertBatchSplitDue;
+
+  /// No description provided for @opsPhiHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-harvest interval until {date}. This harvest will be held for review.'**
+  String opsPhiHold(String date);
+
   /// No description provided for @alertTitlePaddockExit.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+import { COMPLIANCE_CODES } from './compliance'
 /** Words for backend enums: FLOW_METER -> "Flow Meter". Raw codes stay in API calls and raw trace data. */
 const SPECIAL: Record<string, [en: string, id: string]> = {
   BATTERY_SERVICE_DUE: ["Battery Service Due", "Baterai Perlu Diservis"],
@@ -76,8 +78,12 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
   harvest_ready: ['Harvest Ready', 'Siap Panen'],
 }
 
+const ALERT_LABELS = ['PHI_HOLD_ACTIVE', ...COMPLIANCE_CODES,
+  'FAUNA_HEAT_MILD', 'FAUNA_HEAT_CRITICAL', 'OVERCROWDING_WARN', 'BATCH_SPLIT_DUE']
+
 export function formatEnumLabel(code: string | null | undefined, locale: 'en' | 'id' = 'en'): string {
   if (!code) return '—'
+  if (ALERT_LABELS.includes(code)) return t(locale, `alertCode.${code}`)
   const known = SPECIAL[code] ?? SPECIAL[code.toLowerCase()]
   if (known) return known[locale === 'id' ? 1 : 0]
   return code.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[_\s]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')

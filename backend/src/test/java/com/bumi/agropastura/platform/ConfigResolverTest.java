@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -47,9 +48,53 @@ class ConfigResolverTest {
         v2.setConfig(v1.getConfig());
         cfg.insert(v2);
 
-        assertEquals(1, resolver.resolve("water_balance", LocalDate.of(2026, 3, 31)).getVersion());
-        assertEquals(2, resolver.resolve("water_balance", LocalDate.of(2026, 4, 1)).getModuleVersion());
-        assertThrows(IllegalStateException.class, () -> resolver.resolve("no_such_module", LocalDate.of(2026, 4, 1)));
+        assertEquals(1, resolver.resolve("water_balance", LocalDate.of(2026, 3, 31), null).getVersion());
+        assertEquals(2, resolver.resolve("water_balance", LocalDate.of(2026, 4, 1), null).getModuleVersion());
+        assertThrows(IllegalStateException.class, () -> resolver.resolve("no_such_module", LocalDate.of(2026, 4, 1), null));
+    }
+
+    static final UUID ORG = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    private void config(int version, UUID org, LocalDate from) {
+        jdbc.update("insert into calc_config_versions (module, version, module_version, effective_from, organization_id, config) "
+                + "values ('org_test', ?, 1, ?, ?, '{}'::jsonb)", version, java.sql.Date.valueOf(from), org);
+    }
+
+    private UUID otherOrg() {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into organizations (id, name) values (?, 'other')", id);
+        return id;
+    }
+
+    private Integer versionFor(UUID org, LocalDate date) {
+        return resolver.resolve("org_test", date, org).getVersion();
+    }
+
+    @Test
+    void orgOverrideWinsOnTheSameEffectiveDate_andOtherOrgsAreNotSeen() {
+        LocalDate from = LocalDate.of(2026, 6, 1);
+        config(2, null, from);
+        config(1, ORG, from);
+        config(9, otherOrg(), from);
+        assertEquals(1, versionFor(ORG, from));
+        assertEquals(2, versionFor(null, from));
+        assertEquals(2, versionFor(UUID.randomUUID(), from), "an org without a row gets the global one");
+    }
+
+    @Test
+    void newerGlobalReplacesAnOlderOrgOverride() {
+        config(1, ORG, LocalDate.of(2026, 6, 1));
+        config(2, null, LocalDate.of(2027, 1, 1));
+        assertEquals(1, versionFor(ORG, LocalDate.of(2026, 12, 31)));
+        assertEquals(2, versionFor(ORG, LocalDate.of(2027, 1, 1)));
+    }
+
+    @Test
+    void versionNumbersAreScopedToTheOrganization() {
+        config(1, null, LocalDate.of(2026, 6, 1));
+        config(1, ORG, LocalDate.of(2026, 6, 1));
+        assertThrows(org.springframework.dao.DuplicateKeyException.class, () -> config(1, ORG, LocalDate.of(2026, 7, 1)));
     }
 
     @Test

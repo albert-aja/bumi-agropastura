@@ -215,4 +215,24 @@ class GisSchemaTest {
         assertTrue(jdbc.queryForObject("select count(*) from vegetation_index_results where farm_id = ?", Integer.class, FARM_ALPHA) > 0);
         assertEquals(0, jdbc.queryForObject("select count(*) from vegetation_index_results where farm_id = ?", Integer.class, FARM_BRAVO));
     }
+
+    private static final String NODE = "insert into hydraulic_nodes (farm_id, node_kind, code, name, linked_table, linked_id) "
+            + "values (?::uuid, 'pump', ?, 'x', 'pumps', ?::uuid)";
+
+    @Test
+    void anEntityIsLinkedToAtMostOneHydraulicNodePerFarm() {
+        String alpha = "c0000000-0000-0000-0000-000000000001";
+        String pumpOne = "f1000000-0000-0000-0000-000000000001";   // already HN-P-1 in the seed
+        assertThrows(org.springframework.dao.DuplicateKeyException.class,
+                () -> jdbc.update(NODE, alpha, "HN-P-1-COPY", pumpOne));
+    }
+
+    @Test
+    void theLinkIsUniqueWithinAFarmOnly_andUnlinkedNodesAreFree() {
+        String bravo = "c0000000-0000-0000-0000-000000000002";
+        assertEquals(1, jdbc.update(NODE, bravo, "HN-OTHER-FARM", "f1000000-0000-0000-0000-000000000001"));
+        String junction = "insert into hydraulic_nodes (farm_id, node_kind, code, name) values (?::uuid, 'junction', ?, 'x')";
+        assertEquals(1, jdbc.update(junction, bravo, "J1"));
+        assertEquals(1, jdbc.update(junction, bravo, "J2"));
+    }
 }

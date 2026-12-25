@@ -1,5 +1,6 @@
 package com.bumi.agropastura.controller;
 
+import com.bumi.agropastura.service.UnregisteredModuleVersionException;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.IdempotencyKeyReusedException;
 import org.springframework.dao.DuplicateKeyException;
@@ -36,7 +37,23 @@ public class ApiExceptionHandler {
         return body;
     }
 
+    @ExceptionHandler(UnregisteredModuleVersionException.class)
+    ProblemDetail unregisteredModule(UnregisteredModuleVersionException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        body.setProperty("code", "UNREGISTERED_MODULE_VERSION");
+        return body;
+    }
+
     /** Server state disagrees; the reason is meant for the user to read. */
+    @ExceptionHandler(com.bumi.agropastura.service.PhiHoldException.class)
+    ProblemDetail phiHold(com.bumi.agropastura.service.PhiHoldException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        body.setProperty("code", "PHI_HOLD_ACTIVE");
+        body.setProperty("phiUntilDate", e.phiUntilDate().toString());
+        body.setProperty("treatmentId", e.treatmentId().toString());
+        return body;
+    }
+
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
