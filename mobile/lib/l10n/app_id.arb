@@ -516,5 +516,11 @@
   "sensorToday": "{value} hari ini",
   "sensorMinutesAgo": "{n} mnt lalu",
   "sensorHoursAgo": "{n} jam lalu",
-  "sensorDaysAgo": "{n} hr lalu"
+  "sensorDaysAgo": "{n} hr lalu",
+  "sensorRange24h": "24 jam",
+  "sensorRange7d": "7 hari",
+  "sensorRange30d": "30 hari",
+  "sensorNoRange": "Tidak ada data untuk periode ini",
+  "sensorMinutesOn": "menit aktif",
+  "sensorChartOffline": "Grafik memerlukan koneksi."
 }

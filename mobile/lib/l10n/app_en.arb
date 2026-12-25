@@ -601,5 +601,11 @@
   "sensorHoursAgo": "{n} h ago",
   "@sensorHoursAgo": { "placeholders": { "n": { "type": "int" } } },
   "sensorDaysAgo": "{n} d ago",
-  "@sensorDaysAgo": { "placeholders": { "n": { "type": "int" } } }
+  "@sensorDaysAgo": { "placeholders": { "n": { "type": "int" } } },
+  "sensorRange24h": "24 h",
+  "sensorRange7d": "7 days",
+  "sensorRange30d": "30 days",
+  "sensorNoRange": "No data for this period",
+  "sensorMinutesOn": "minutes on",
+  "sensorChartOffline": "Charts need a connection."
 }

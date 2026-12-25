@@ -2695,6 +2695,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} d ago'**
   String sensorDaysAgo(int n);
+
+  /// No description provided for @sensorRange24h.
+  ///
+  /// In en, this message translates to:
+  /// **'24 h'**
+  String get sensorRange24h;
+
+  /// No description provided for @sensorRange7d.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get sensorRange7d;
+
+  /// No description provided for @sensorRange30d.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get sensorRange30d;
+
+  /// No description provided for @sensorNoRange.
+  ///
+  /// In en, this message translates to:
+  /// **'No data for this period'**
+  String get sensorNoRange;
+
+  /// No description provided for @sensorMinutesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes on'**
+  String get sensorMinutesOn;
+
+  /// No description provided for @sensorChartOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Charts need a connection.'**
+  String get sensorChartOffline;
 }
 
 class _AppLocalizationsDelegate

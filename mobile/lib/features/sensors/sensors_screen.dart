@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../farm_context/farm_context_provider.dart';
+import 'sensor_detail_screen.dart';
 import 'sensor_text.dart';
 import 'sensors_repository.dart';
 
@@ -125,8 +126,14 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> {
         : null;
     final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.muted);
 
+    final farmId = ref.read(sessionControllerProvider).activeFarm?.id;
     return BumiCard(
       margin: const EdgeInsets.only(bottom: 10),
+      onTap: readings.isEmpty || farmId == null
+          ? null
+          : () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => SensorDetailScreen(farmId: farmId, place: place),
+            )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

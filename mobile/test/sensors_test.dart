@@ -1,8 +1,10 @@
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/features/home/home_screen.dart';
+import 'package:bumi_mobile/features/sensors/sensor_detail_screen.dart';
 import 'package:bumi_mobile/features/sensors/sensors_repository.dart';
 import 'package:bumi_mobile/features/sensors/sensors_screen.dart';
 import 'package:dio/dio.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,8 +45,10 @@ DioException _offline() => DioException(
 );
 
 class _FakeSensors implements SensorsSource {
-  _FakeSensors(this.snapshot);
+  _FakeSensors(this.snapshot, [this.histories]);
   final SensorSnapshot snapshot;
+  final Map<String, Object?> Function(String range)? histories;
+  final asked = <String>[];
   @override
   Future<SensorSnapshot> load(String farmId) async => snapshot;
   @override
@@ -54,13 +58,18 @@ class _FakeSensors implements SensorsSource {
     String targetId,
     String channel,
     String range,
-  ) async => throw _offline();
+  ) async {
+    final load = histories;
+    if (load == null) throw _offline();
+    asked.add('$channel $range');
+    return load(range);
+  }
 }
 
-Widget _app(SensorSnapshot snapshot, {Locale locale = const Locale('en')}) =>
+Widget _app(SensorSnapshot snapshot, {Locale locale = const Locale('en'), _FakeSensors? source}) =>
     ProviderScope(
       overrides: [
-        sensorsSourceProvider.overrideWithValue(_FakeSensors(snapshot)),
+        sensorsSourceProvider.overrideWithValue(source ?? _FakeSensors(snapshot)),
       ],
       child: wrapRoutes(
         [GoRoute(path: '/home', builder: (_, _) => const SensorsScreen())],
@@ -182,6 +191,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ruang pendingin'), findsOneWidget);
     expect(find.text('Suhu'), findsOneWidget);
+  });
+
+  Map<String, Object?> history(List<num?> means) => {
+    'channel': 'temp_c',
+    'unit': '°C',
+    'kind': 'value',
+    'period': 'hour',
+    'points': [
+      for (var i = 0; i < means.length; i++)
+        {'start': DateTime.utc(2026, 12, 18, i).toIso8601String(), 'mean': means[i], 'min': null, 'max': null, 'total': null, 'minutesOn': null},
+    ],
+  };
+
+  test('a gap breaks the line instead of dropping to zero', () {
+    final spots = chartSpots(history([4, null, 5]));
+    expect(spots, [const FlSpot(0, 4), FlSpot.nullSpot, const FlSpot(2, 5)]);
+  });
+
+  testWidgets('a card opens its charts and the range can be changed', (tester) async {
+    phoneScreen(tester);
+    final source = _FakeSensors(_snapshot([_place()]), (range) => history([4, 5]));
+    await tester.pumpWidget(_app(source.snapshot, source: source));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Milk room'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LineChart), findsOneWidget);
+    await tester.tap(find.text('7 days'));
+    await tester.pumpAndSettle();
+    expect(source.asked, ['temp_c 24h', 'temp_c 7d']);
+  });
+
+  testWidgets('says so when a range has no data', (tester) async {
+    phoneScreen(tester);
+    final source = _FakeSensors(_snapshot([_place()]), (range) => history([null, null]));
+    await tester.pumpWidget(_app(source.snapshot, source: source));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Milk room'));
+    await tester.pumpAndSettle();
+    expect(find.text('No data for this period'), findsOneWidget);
+    expect(find.byType(LineChart), findsNothing);
+  });
+
+  testWidgets('charts need a connection', (tester) async {
+    phoneScreen(tester);
+    await tester.pumpWidget(_app(_snapshot([_place()], offline: true)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Milk room'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('need a connection'), findsOneWidget);
   });
 
   testWidgets('the home screen opens sensors', (tester) async {

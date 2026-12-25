@@ -1389,4 +1389,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String sensorDaysAgo(int n) {
     return '$n d ago';
   }
+
+  @override
+  String get sensorRange24h => '24 h';
+
+  @override
+  String get sensorRange7d => '7 days';
+
+  @override
+  String get sensorRange30d => '30 days';
+
+  @override
+  String get sensorNoRange => 'No data for this period';
+
+  @override
+  String get sensorMinutesOn => 'minutes on';
+
+  @override
+  String get sensorChartOffline => 'Charts need a connection.';
 }
