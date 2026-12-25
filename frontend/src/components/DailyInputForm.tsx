@@ -1,26 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { Quality, RunResult, Source } from '../types/api'
-import { Button, Notice } from './ui'
+import { Badge, Button, Notice } from './ui'
 import { formatEnumLabel } from '../lib/format'
+import { blank, edit, fromReading, isApiEstimate, type FieldState } from '../lib/reading'
 
 const SOURCES: Source[] = ['manual', 'weather_api', 'simulated', 'iot_sensor']
 const PRESENT_QUALITIES: Exclude<Quality, 'missing'>[] = ['measured', 'imported', 'estimated', 'carried_forward']
 
-interface FieldState { value: string; source: Source; quality: Exclude<Quality, 'missing'> }
-const blank = (): FieldState => ({ value: '', source: 'manual', quality: 'measured' })
 
 /** Empty value = missing (sent as null + quality 'missing'). It is never sent as 0. */
-function Measure({ label, unit, f, set, optional, locale }: {
-  label: string; unit: string; f: FieldState; set: (f: FieldState) => void; optional?: boolean; locale: Locale
+function Measure({ label, unit, f, set, optional, stored, locale }: {
+  label: string; unit: string; f: FieldState; set: (f: FieldState) => void; optional?: boolean
+  /** what the server holds for this day */
+  stored?: FieldState; locale: Locale
 }) {
   const empty = f.value.trim() === ''
   return (
     <div className="measure">
       <label>{label} ({unit}){optional ? ` — ${t(locale, 'input.optional')}` : ''}
         <input type="number" step="0.1" value={f.value} placeholder={t(locale, 'input.placeholderMissing')}
-               onChange={(e) => set({ ...f, value: e.target.value })} />
+               onChange={(e) => set(edit(f, e.target.value))} />
       </label>
       <label className="pill-field">{t(locale, 'input.source')}
         <select value={f.source} onChange={(e) => set({ ...f, source: e.target.value as Source })}>
@@ -34,6 +35,12 @@ function Measure({ label, unit, f, set, optional, locale }: {
           </select>
         )}
       </label>
+      {stored && isApiEstimate(stored) && (
+        <div>
+          <Badge>{t(locale, 'input.apiImported')}</Badge>
+          <span className="muted">{t(locale, empty ? 'input.apiKept' : isApiEstimate(f) ? 'input.apiOverrideHint' : 'input.apiOverriding')}</span>
+        </div>
+      )}
     </div>
   )
 }
@@ -52,9 +59,30 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
   const [temp, setTemp] = useState(blank())
   const [et0, setEt0] = useState(blank())
   const [soil, setSoil] = useState(blank())
+  const [stored, setStored] = useState<{ rain?: FieldState; temp?: FieldState; et0?: FieldState }>({})
+  const [loading, setLoading] = useState(true)
+  const [saved, setSaved] = useState(0)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
+
+  // show what the day already holds, so an API estimate is not mistaken for an empty field
+  useEffect(() => {
+    let current = true
+    setLoading(true); setStored({}); setRain(blank()); setTemp(blank()); setEt0(blank()); setSoil(blank())
+    api.currentReading(farmId, zoneId, date).then((r) => {
+      if (!current || !r) return
+      const next = {
+        rain: fromReading(r.rainfallMm, r.rainfallSource, r.rainfallQuality),
+        temp: fromReading(r.tempMaxC, r.tempMaxSource, r.tempMaxQuality),
+        et0: fromReading(r.et0Mm, r.et0Source, r.et0Quality),
+      }
+      setStored(next); setRain(next.rain); setTemp(next.temp); setEt0(next.et0)
+      setSoil(fromReading(r.soilMoistureMm, r.soilMoistureSource, r.soilMoistureQuality))
+    }).catch((e: unknown) => { if (current) setErr((e as Error).message) })
+      .finally(() => { if (current) setLoading(false) })
+    return () => { current = false }
+  }, [farmId, zoneId, date, saved])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -69,6 +97,7 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
         soilMoistureSource: num(soil) === null ? null : soil.source,
         soilMoistureQuality: num(soil) === null ? null : soil.quality,
       })
+      setSaved((n) => n + 1)
       if (!canRun) {
         setMsg(t(locale, 'input.savedOperatorMsg'))
         return
@@ -89,12 +118,12 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
       <label className="mb-3 max-w-[200px]">{t(locale, 'input.date')}
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
       </label>
-      <Measure label={t(locale, 'input.rainfall')} unit="mm" f={rain} set={setRain} locale={locale} />
-      <Measure label={t(locale, 'input.tempMax')} unit="°C" f={temp} set={setTemp} optional locale={locale} />
-      <Measure label={t(locale, 'input.et0')} unit="mm" f={et0} set={setEt0} locale={locale} />
+      <Measure label={t(locale, 'input.rainfall')} unit="mm" f={rain} set={setRain} stored={stored.rain} locale={locale} />
+      <Measure label={t(locale, 'input.tempMax')} unit="°C" f={temp} set={setTemp} stored={stored.temp} optional locale={locale} />
+      <Measure label={t(locale, 'input.et0')} unit="mm" f={et0} set={setEt0} stored={stored.et0} locale={locale} />
       <Measure label={t(locale, 'input.soilMoisture')} unit="mm" f={soil} set={setSoil} optional locale={locale} />
       <p className="muted">{t(locale, 'input.note')}</p>
-      <Button type="submit" variant="primary" disabled={busy}>
+      <Button type="submit" variant="primary" disabled={busy || loading}>
         {busy ? t(locale, 'input.saving') : canRun ? t(locale, 'input.saveAndRun') : t(locale, 'input.saveOnly')}
       </Button>
       {msg && <p>{msg}</p>}

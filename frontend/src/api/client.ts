@@ -52,6 +52,7 @@ import type {
   TerrainRunCreateRequest,
   VegetationIndexResult,
   WaterSource,
+  WeatherForecastResponseDto,
   WaterSourceCreateRequest,
   ZoneAreaSyncResult,
   ZoneSummary,
@@ -211,6 +212,11 @@ export const api = {
     return request<Alert[]>(`/farms/${farmId}/alerts?${q}`)
   },
   saveReading: (farmId: string, r: ReadingRequest) => post<{ id: string }>(`/farms/${farmId}/readings`, r),
+  /** Nothing comes back (204) when the day has no reading yet. */
+  currentReading: (farmId: string, zoneId: string, date: string) =>
+    request<ReadingRequest | undefined>(`/farms/${farmId}/zones/${zoneId}/readings/${date}`),
+  getWeatherForecast: (farmId: string) => request<WeatherForecastResponseDto>(`/farms/${farmId}/weather/forecast`),
+  syncWeather: (farmId: string) => post<WeatherForecastResponseDto>(`/farms/${farmId}/weather/sync`),
   /** Reuse the same key when retrying the same click so a retry cannot create a second run. */
   run: (farmId: string, zoneId: string, date: string, idempotencyKey: string) =>
     post<RunResult>(`/farms/${farmId}/runs`, { zoneId, date }, { 'Idempotency-Key': idempotencyKey }),
