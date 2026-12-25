@@ -84,10 +84,6 @@ export const palette = {
   amber500: '#f59e0b',
   blue600: '#2563eb',
   blue700: '#1d4ed8',
-  fireFarm: '#1f6f43',
-  fireHotspot: '#d9480f',
-  fireStop: '#1c7ed6',
-  fireSmoke: '#c92a2a',
 } as const
 
 export function applyColors(root: HTMLElement, scheme: Scheme = 'light'): void {

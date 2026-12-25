@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { palette } from '../theme/colors'
+import { palette, ui } from '../theme/colors'
 import { buildMapStyle } from './map/mapGeometry'
 
 export interface FirePoint { lat: number; lon: number; label: string; kind: 'farm' | 'hotspot' | 'stop' | 'smoke' }
 
-const COLORS = { farm: palette.fireFarm, hotspot: palette.fireHotspot, stop: palette.fireStop, smoke: palette.fireSmoke }
+const COLORS = { farm: ui.brand, hotspot: palette.orange800, stop: palette.sky600, smoke: palette.red800 }
 
 /** A small map that fits itself to the given points. */
 export default function FireMap({ points, label }: { points: FirePoint[]; label: string }) {
