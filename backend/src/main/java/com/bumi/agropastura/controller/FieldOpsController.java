@@ -75,6 +75,12 @@ public class FieldOpsController {
         return workOrders.start(farmId, id, r.at(), c.user(), c.role());
     }
 
+    @PostMapping("/farms/{farmId}/work-orders/{id}/cancel")
+    public WorkOrderDto cancel(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        caller(auth, farmId, Role.SUPERVISOR);
+        return workOrders.cancel(farmId, id);
+    }
+
     @PostMapping("/farms/{farmId}/work-orders/{id}/complete")
     public WorkOrderDto complete(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                                  @Valid @RequestBody CompleteRequest r) {

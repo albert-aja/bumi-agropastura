@@ -18,8 +18,10 @@ public final class FieldOpsDtos {
                                    OffsetDateTime doneAt) {
     }
 
-    public record WorkOrderDto(UUID id, UUID zoneId, String title, String description, String status,
-                               String priority, UUID assignedTo, LocalDate dueDate, OffsetDateTime startedAt,
+    /** At most one of zone, equipment and herd is the target; {@code targetName} is its name. */
+    public record WorkOrderDto(UUID id, UUID zoneId, UUID equipmentId, UUID groupId, String targetName,
+                               String title, String description, String status, String priority, UUID assignedTo,
+                               LocalDate dueDate, OffsetDateTime createdAt, OffsetDateTime startedAt,
                                OffsetDateTime completedAt, String completionNote, OffsetDateTime updatedAt,
                                List<ChecklistItemDto> checklist) {
     }
@@ -27,7 +29,7 @@ public final class FieldOpsDtos {
     public record ChecklistItemRequest(@NotBlank @Size(max = 200) String label, Boolean required) {
     }
 
-    public record WorkOrderRequest(UUID zoneId, @NotBlank @Size(max = 200) String title,
+    public record WorkOrderRequest(UUID zoneId, UUID equipmentId, UUID groupId, @NotBlank @Size(max = 200) String title,
                                    @Size(max = 2000) String description,
                                    @Pattern(regexp = "low|normal|high") String priority,
                                    UUID assignedTo, LocalDate dueDate,

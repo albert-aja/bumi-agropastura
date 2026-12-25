@@ -137,4 +137,59 @@ class FieldOpsApiTest {
         return mvc.perform(put(url + "/chunks?offset=" + offset).with(jwt().jwt(j -> j.subject(OPERATOR)))
                 .contentType(MediaType.APPLICATION_OCTET_STREAM).content(bytes));
     }
+
+    static final String MANAGER = "b0000000-0000-0000-0000-000000000002";
+    static final String TRACTOR_ID = "00000000-0000-0000-0020-000000000001";
+    static final String HERD_ID = "00000000-0000-0000-0012-000000000101";
+
+    String createOrder(String extra) throws Exception {
+        return send(SUPERVISOR, ALPHA + "/work-orders", "{\"title\":\"T\"" + extra + "}")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+    }
+
+    ResultActions orders(String user) throws Exception {
+        return mvc.perform(get(ALPHA + "/work-orders").with(jwt().jwt(j -> j.subject(user))));
+    }
+
+    @Test
+    void create_withEquipmentOrHerdTarget_returnsTargetName() throws Exception {
+        String tractor = createOrder(",\"equipmentId\":\"" + TRACTOR_ID + "\"");
+        String herd = createOrder(",\"groupId\":\"" + HERD_ID + "\"");
+        orders(OPERATOR)
+                .andExpect(jsonPath("$[?(@.id=='" + tractor + "')].targetName").value("Tractor 1"))
+                .andExpect(jsonPath("$[?(@.id=='" + tractor + "')].equipmentId").value(TRACTOR_ID))
+                .andExpect(jsonPath("$[?(@.id=='" + herd + "')].targetName").value("Dairy herd A"))
+                .andExpect(jsonPath("$[?(@.id=='" + herd + "')].createdAt").isNotEmpty());
+        mvc.perform(get(ALPHA + "/work-orders").param("updatedSince", "2020-01-01T00:00:00Z")
+                .with(jwt().jwt(j -> j.subject(OPERATOR)))).andExpect(status().isOk());
+    }
+
+    @Test
+    void create_refusesBadTargetsAndAssignee() throws Exception {
+        String url = ALPHA + "/work-orders";
+        send(SUPERVISOR, url, "{\"title\":\"T\",\"equipmentId\":\"" + TRACTOR_ID + "\",\"groupId\":\""
+                + HERD_ID + "\"}").andExpect(status().isBadRequest());
+        send(MANAGER, BRAVO + "/work-orders", "{\"title\":\"T\",\"equipmentId\":\"" + TRACTOR_ID + "\"}")
+                .andExpect(status().isForbidden());
+        send(MANAGER, BRAVO + "/work-orders", "{\"title\":\"T\",\"groupId\":\"" + HERD_ID + "\"}")
+                .andExpect(status().isForbidden());
+        send(SUPERVISOR, url, "{\"title\":\"T\",\"assignedTo\":\"" + UUID.randomUUID() + "\"}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cancel_onlyFromOpenStates() throws Exception {
+        String order = ALPHA + "/work-orders/00000000-0000-0000-0010-000000000102";
+        send(OPERATOR, order + "/cancel", "").andExpect(status().isForbidden());
+        send(SUPERVISOR, order + "/cancel", "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("cancelled"));
+        send(SUPERVISOR, order + "/cancel", "").andExpect(status().isConflict());
+        send(OPERATOR, order + "/begin", "{\"at\":\"2026-04-01T08:00:00Z\"}").andExpect(status().isConflict());
+
+        String done = ALPHA + "/work-orders/" + createOrder("");
+        send(OPERATOR, done + "/begin", "{\"at\":\"2026-04-01T08:00:00Z\"}").andExpect(status().isOk());
+        send(OPERATOR, done + "/complete", "{\"at\":\"2026-04-01T09:00:00Z\"}").andExpect(status().isOk());
+        send(SUPERVISOR, done + "/cancel", "").andExpect(status().isConflict());
+    }
 }
