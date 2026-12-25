@@ -118,6 +118,13 @@ public class ApiController {
                 r.getEt0ForecastMm(), r.getEt0ForecastSource(), r.getEt0ForecastQuality()));
     }
 
+    @GetMapping("/farms/{farmId}/irrigation-plans")
+    public List<IrrigationPlanDto> irrigationPlans(Authentication auth, @PathVariable UUID farmId,
+                                                  @RequestParam(defaultValue = "false") boolean upcoming) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return inputs.plans(farmId, upcoming);
+    }
+
     @GetMapping("/farms/{farmId}/snapshots/{id}")
     public SnapshotDto snapshot(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);

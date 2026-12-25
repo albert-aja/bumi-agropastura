@@ -74,6 +74,11 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
                 l10n.actionIrrigationPlan,
                 '/ops/irrigationPlan',
               ),
+            open(
+              Icons.calendar_month_outlined,
+              l10n.irrigationUpcoming,
+              '/irrigation-plans',
+            ),
             open(Icons.eco_outlined, l10n.actionScouting, '/ops/scouting'),
             open(
               Icons.inventory_2_outlined,

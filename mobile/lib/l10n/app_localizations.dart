@@ -1038,7 +1038,7 @@ abstract class AppLocalizations {
   /// No description provided for @opsReadingReplaces.
   ///
   /// In en, this message translates to:
-  /// **'Saving replaces this zone\'s entry for that day. Fill in every value you have.'**
+  /// **'Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.'**
   String get opsReadingReplaces;
 
   /// No description provided for @opsFieldZoneId.
@@ -1095,6 +1095,24 @@ abstract class AppLocalizations {
   /// **'Max temperature (°C)'**
   String get opsFieldTempMaxC;
 
+  /// No description provided for @opsFieldTempMinC.
+  ///
+  /// In en, this message translates to:
+  /// **'Min temperature (°C)'**
+  String get opsFieldTempMinC;
+
+  /// No description provided for @opsFieldRhMeanPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Mean relative humidity (%)'**
+  String get opsFieldRhMeanPct;
+
+  /// No description provided for @opsFieldEt0ForecastMm.
+  ///
+  /// In en, this message translates to:
+  /// **'Next-day forecast ET0 (mm)'**
+  String get opsFieldEt0ForecastMm;
+
   /// No description provided for @opsFieldEt0Mm.
   ///
   /// In en, this message translates to:
@@ -1112,6 +1130,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Duration (minutes)'**
   String get opsFieldDurationMin;
+
+  /// No description provided for @opsFieldStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time (farm local)'**
+  String get opsFieldStartTime;
+
+  /// No description provided for @irrigationUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming irrigation plans'**
+  String get irrigationUpcoming;
+
+  /// No description provided for @irrigationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming plans.'**
+  String get irrigationEmpty;
+
+  /// No description provided for @irrigationCancelPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel plan'**
+  String get irrigationCancelPlan;
+
+  /// No description provided for @irrigationCancelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation reason'**
+  String get irrigationCancelReason;
+
+  /// No description provided for @irrigationCancelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not cancel this plan. Refresh the list before trying again.'**
+  String get irrigationCancelFailed;
+
+  /// No description provided for @irrigationLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load irrigation plans.'**
+  String get irrigationLoadFailed;
+
+  /// No description provided for @irrigationNeedsOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to view or cancel irrigation plans.'**
+  String get irrigationNeedsOnline;
+
+  /// No description provided for @irrigationNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have access to these irrigation plans.'**
+  String get irrigationNoAccess;
+
+  /// No description provided for @irrigationNoLine.
+  ///
+  /// In en, this message translates to:
+  /// **'No line selected'**
+  String get irrigationNoLine;
+
+  /// No description provided for @irrigationNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scheduled'**
+  String get irrigationNoTime;
+
+  /// No description provided for @irrigationClearTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear start time and duration'**
+  String get irrigationClearTime;
+
+  /// No description provided for @irrigationClearActualTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear actual start time'**
+  String get irrigationClearActualTime;
 
   /// No description provided for @opsFieldVolumeL.
   ///

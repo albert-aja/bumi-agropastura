@@ -94,6 +94,8 @@ export interface Snapshot {
   activeFlags: Json
   trace: (TraceEntry | TraceStepV2)[]
   inputs: Json
+  moduleVersion: number
+  surfaceDepletionCloseMm: number | null
 }
 
 export interface AlertTransition {
@@ -160,6 +162,18 @@ export interface IrrigationPlanCancelRequest {
   reason?: string | null
 }
 
+export interface IrrigationPlan {
+  id: string
+  zoneId: string
+  irrigationLineId: string | null
+  planDate: string
+  plannedDepthMm: number
+  startTime: string | null
+  durationMin: number | null
+  status: string
+  note: string | null
+}
+
 export interface WeatherForecastDayDto {
   date: string
   rainMm: number | null
@@ -197,6 +211,15 @@ export interface ReadingRequest {
   soilMoistureMm: number | null
   soilMoistureSource: Source | null
   soilMoistureQuality: Quality | null
+  tempMinC?: number | null
+  tempMinSource?: Source | null
+  tempMinQuality?: Quality | null
+  rhMeanPct?: number | null
+  rhMeanSource?: Source | null
+  rhMeanQuality?: Quality | null
+  et0ForecastMm?: number | null
+  et0ForecastSource?: Source | null
+  et0ForecastQuality?: Quality | null
 }
 
 export interface Attachment {

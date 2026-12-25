@@ -804,7 +804,7 @@ The daily water calculation of the scientific layer (F2). Dates from **2027-01-0
 - **Alerts:** `LOW_MOISTURE_WARN`, `CRITICAL_DEFICIT`, `SATURATION_RISK`, `SUSPECT_CLOG_OR_LEAK`, `MOISTURE_DROP_ANOMALY`, `ET0_HARGREAVES`, `KE_SINGLE_KC_FALLBACK`. Old version 1 alerts of a zone close on its first version 2 run.
 - **Missing inputs:** nothing is filled with zero. Without canopy cover (`f_cover`) or line wetted fraction (`f_w`) the module falls back to single Kc and marks the result `estimated`.
 - **API:** new fields `T_min`, RH and forecast ET0 on field readings; `POST /farms/{id}/irrigation-line-attributes`, `GET /farms/{id}/irrigation-lines/{lineId}/attributes`.
-- **Not done:** all crop, soil and threshold values in `032` are placeholders until an agronomist checks them. Web and mobile have no labels or forms for the new items.
+- **Clients:** web and phone show F2 alert labels in English and Bahasa Indonesia. They can enter minimum temperature, mean relative humidity and next-day forecast ET0 (§2.62). Crop, soil and threshold values in `032` remain placeholders pending agronomist review.
 
 ### 2.41 Salinity and Hydraulics Checks (`033`-`035`, `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)
 > **Verified:** all nine important review findings are fixed and each has a test. The backend suite and the simulator end-to-end tests pass (24 December 2026).
@@ -1070,7 +1070,7 @@ Web type check and tests passed before the sign-in and Zones photos were added; 
 - **Alerts that stay:** cancelling a plan does not clear `PUMP_CAPACITY_EXCEEDED` or `POWER_CAP_EXCEEDED` while another plan that day has no start time, because the day cannot be checked. The alert rule is unchanged.
 - **Ignored after cancel:** the capacity check, the morning scheduler and the water balance read only `planned` rows. An irrigation event that names a cancelled plan gets `409`; no web or phone screen sends a plan id today.
 - **Replacing a plan:** there is no edit or supersede endpoint; cancel it and create a new one.
-- **Limits:** advisory only, nothing drives pumps or valves. The web has the client call `api.cancelIrrigationPlan` but no button, because no screen lists plans. The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
+- **Limits:** advisory only, nothing drives pumps or valves. Web and phone list and cancel upcoming plans (§2.62). The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
 - **Tests:** `IrrigationPlanCancelTest` (database and API, including two concurrent cancels), `PlanDaysTest`.
 
 
@@ -1127,7 +1127,15 @@ Planners can set an Idul Adha target date and species, then compare active regis
 - **Buyer reservation.** Supervisors and above with the livestock scope can reserve eligible animals in current plans and cancel reservations. `lvs_qurban_reservations` stores the buyer name and optional contact; contacts are not exposed through direct user DB reads. One active hold per animal per plan is enforced by a partial unique index. Cancellation frees the spot without deleting history.
 - **Web UI and API.** Select a farm and open Livestock to create or view a plan, see weighing dates, compare projected weights and manage buyer holds in English or Bahasa Indonesia. The livestock module must be enabled. Under `/api/v1/farms/{farmId}/livestock/qurban`, `GET/POST /plans` lists or creates plans, `POST /reservations` holds a candidate and `POST /reservations/{id}/cancel` releases the hold.
 
-### 2.62 Oil Palm Harvest (Panen) (`047_oil_palm_harvest.sql`, `backend/.../palm/`, web, mobile)
+### 2.62 F2 Irrigation Schedule and Optional Weather Inputs (web and phone)
+- **Plan entry:** supervisors can leave a plan unscheduled or enter a line linked to the selected zone, a farm-local start time and a duration together. The time is sent without a device time-zone conversion. Creating a plan on the phone still uses the offline queue. A plan never counts as applied water.
+- **Upcoming plans:** open Field Setup > Irrigation plan on web or Field Ops > Upcoming irrigation plans on phone. The list shows zone, line, date, time and planned depth. The web also narrows the list to a selected zone. `GET /api/v1/farms/{farmId}/irrigation-plans?upcoming=true` returns only `planned` rows dated today or later in the farm's time zone, earliest date first. The unfiltered read retains history.
+- **Cancellation:** supervisors confirm with a non-blank reason, up to 500 characters. Both clients use the existing audit and recalculation endpoint (§2.57) and refresh the list after success. Phone viewing and cancellation require a connection.
+- **Daily readings:** minimum air temperature, mean relative humidity and next-day forecast ET0 accept a measured or estimated value, including zero when valid. Untouched web fields and blank phone fields preserve existing data; on web, clearing an existing value explicitly marks it missing. The web API types include these reading groups, snapshot module version and closing surface depletion.
+- **Verified pre-existing foundations:** F2 salinity and hydraulics engines and localized alerts already existed. F4 can reuse crop scouting's EC/pH/DO observations and the fertilizer and soil-test APIs; F5 can reuse herd, weighing and feed logging and inventory; F6 can reuse cold-room setup and sensor history; F7 can reuse fertilizer cost and nutrient records. Those inputs do not implement the F4–F7 calculation modules.
+- **Validation:** focused web and Flutter tests passed, as did the changed web entrypoints' type check and Flutter analysis. The API integration test for the upcoming filter needs the seeded scratch database; live end-to-end behavior has not been verified.
+
+### 2.63 Oil Palm Harvest (Panen) (`047_oil_palm_harvest.sql`, `backend/.../palm/`, web, mobile)
 - **Database (`supabase/migrations/047_oil_palm_harvest.sql`):**
   - Added nullable `planting_year` (`1950..2100`) and `target_rotation_days` (`1..60`) on `blocks` (mapped in `Block.java`).
   - Added append-only `palm_harvest_entries` (`forbid_mutation()` trigger, RLS read-only `field_operator+`, composite `(block_id, farm_id)` and `(zone_id, farm_id)` FKs, indexes on `(farm_id, harvest_date desc)` and `(farm_id, block_id, harvest_date desc)`).
@@ -1161,13 +1169,20 @@ Planners can set an Idul Adha target date and species, then compare active regis
 
 ---
 
+### 2.65 F2 Field Setup Inputs and Actual Irrigation Time
+- **Web > Field Setup:** supervisors enter lab soil saturation-extract EC (`EC_e`, dS/m) by zone and sample date, with source, quality and optional notes. This uses the existing soil-test API and does not treat bulk probe EC as a lab result.
+- **Irrigation line attributes:** managers select a line linked to a farm zone and add an effective-dated version with the irrigation method and optional wetted fraction, water EC (`EC_w`) and nominal pressure. Blank measurements stay unknown; measured zero water EC stays zero.
+- **Power setup:** managers register supplies and initial watt limits, add later limits by effective date, and record a farm pump's rated watt load against a supply. These records feed capacity checks; they do not command equipment. Web forms and help are in English and Bahasa Indonesia.
+- **Actual irrigation (web and phone):** optionally send `startTime` on the selected `eventDate` to `POST /farms/{farmId}/irrigation-events`. The API resolves it using the farm time zone, not the device time zone, and still accepts `startedAt` instead. Unknown time stays blank, ambiguous or nonexistent local times are rejected, and recording on the phone still queues offline.
+- **Validation:** focused web and Flutter tests passed, and the web production build passed. Backend tests could not run because an unrelated equipment controller change does not compile.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
 
 ### 3.1 Built on the server, missing a screen
 - **No way to create the basics.** There is no API or screen for organizations, farms, members and their scopes, blocks, zones, crop batches, pumps, manifolds or irrigation lines. A new customer can only be set up with SQL. This is the biggest product gap.
-- **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; no screen lists irrigation plans, so cancelling one is API only (§2.57).
+- **Water and salinity (F2):** soil tests, line attributes and power setup have web forms; phone forms and salinity, line and capacity results screens are still missing. Actual irrigation start can be logged on both clients (§2.65); plans can be scheduled, listed and cancelled (§2.62).
 - **Livestock:** the web includes the Qurban planner (§2.61), but animal registry, matings, births, weighings, rations, feeding, grazing and performance still lack dedicated screens.
 - **Field and core operations:** web cannot create or complete work orders, manage report templates, read field reports, manage quarantine, pens, groups or equipment.
 - **Fertilizer:** a reserved sale cannot be dispatched from the web.
@@ -1315,11 +1330,10 @@ Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors
 - [ ] **`DevicesPanel` & `TraceViewer` polish:** Add loading state and per-farm error isolation (replace all-or-nothing `Promise.all` in `App.tsx`); refresh `now` on an interval for relative `lastSeenAt` and staleness; handle future `lastSeenAt` explicitly (do not show `"just now"`); move inline header styles to `style.css`.
 
 ### Scientific calculation roadmap (F2, F4 to F7)
-F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
-- [ ] **Web and mobile for F2:** EN/ID labels for the new alert codes; forms for soil tests, line attributes, power supplies, irrigation start time, plan start time and duration; `Snapshot` and reading fields in `types/api.ts`.
+F2 engines (§2.40, §2.41), F2 irrigation planning and reading inputs (§2.62), and F3 (§2.25) are built. What is left:
+- [ ] **F2 phone entry forms:** soil tests, line attributes and power supplies. Web forms and actual irrigation start on both clients are in §2.65.
 - [ ] **F2 agronomist review:** replace placeholder values in `032`-`034`.
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
-- [ ] **Irrigation plan list with a cancel button (web and phone):** show the coming plans per zone with line, start time and depth, and cancel one with a reason (EN/ID). Needs a read endpoint for plans; the cancel call already exists.
 - [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
 - [ ] **F5 — Fauna Modules:** Implement `fauna.thi@1`, `fauna.ration@1`, `fauna.stocking@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry.

@@ -514,7 +514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsReadingReplaces =>
-      'Saving replaces this zone\'s entry for that day. Fill in every value you have.';
+      'Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.';
 
   @override
   String get opsFieldZoneId => 'Zone';
@@ -544,6 +544,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldTempMaxC => 'Max temperature (°C)';
 
   @override
+  String get opsFieldTempMinC => 'Min temperature (°C)';
+
+  @override
+  String get opsFieldRhMeanPct => 'Mean relative humidity (%)';
+
+  @override
+  String get opsFieldEt0ForecastMm => 'Next-day forecast ET0 (mm)';
+
+  @override
   String get opsFieldEt0Mm => 'ET0 (mm)';
 
   @override
@@ -551,6 +560,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsFieldDurationMin => 'Duration (minutes)';
+
+  @override
+  String get opsFieldStartTime => 'Start time (farm local)';
+
+  @override
+  String get irrigationUpcoming => 'Upcoming irrigation plans';
+
+  @override
+  String get irrigationEmpty => 'No upcoming plans.';
+
+  @override
+  String get irrigationCancelPlan => 'Cancel plan';
+
+  @override
+  String get irrigationCancelReason => 'Cancellation reason';
+
+  @override
+  String get irrigationCancelFailed =>
+      'Could not cancel this plan. Refresh the list before trying again.';
+
+  @override
+  String get irrigationLoadFailed => 'Could not load irrigation plans.';
+
+  @override
+  String get irrigationNeedsOnline =>
+      'Connect to view or cancel irrigation plans.';
+
+  @override
+  String get irrigationNoAccess =>
+      'You don\'t have access to these irrigation plans.';
+
+  @override
+  String get irrigationNoLine => 'No line selected';
+
+  @override
+  String get irrigationNoTime => 'Not scheduled';
+
+  @override
+  String get irrigationClearTime => 'Clear start time and duration';
+
+  @override
+  String get irrigationClearActualTime => 'Clear actual start time';
 
   @override
   String get opsFieldVolumeL => 'Volume (L)';

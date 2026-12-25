@@ -1,10 +1,11 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
+import type { Body } from '../lib/forms'
 import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, QuarantineHold, Ration, ReportTemplate, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
 } from '../types/api'
-import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -151,14 +152,29 @@ export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
+  irrigationPlans: (farmId: string, upcoming = false) => request<IrrigationPlan[]>(
+    `/farms/${farmId}/irrigation-plans?upcoming=${upcoming}`),
   zoneAttributes: (farmId: string, zoneId: string) => request<ZoneAttribute[]>(`/farms/${farmId}/zones/${zoneId}/attributes`),
-  setup: (farmId: string, action: SetupAction, body: unknown, key: string) => ({
-    event: () => post<unknown>(`/farms/${farmId}/irrigation-events`, body, { 'Idempotency-Key': key }),
-    plan: () => post<unknown>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
-    baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
-    attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
-    location: () => post<unknown>(`/farms/${farmId}/location`, body),
-  })[action](),
+  powerSupplies: (farmId: string) => request<{ id: string; code: string; name: string }[]>(`/farms/${farmId}/power-supplies`),
+  setup: (farmId: string, action: SetupAction, body: Body, key: string) => {
+    if (action === 'powerLimit' || action === 'powerLoad') {
+      const { supplyId, ...payload } = body
+      if (typeof supplyId !== 'string' || !supplyId) throw new Error('Missing power supply ID')
+      return action === 'powerLimit'
+        ? post<unknown>(`/farms/${farmId}/power-supplies/${encodeURIComponent(supplyId)}/limits`, payload)
+        : post<unknown>(`/farms/${farmId}/power-supplies/${encodeURIComponent(supplyId)}/loads`, payload)
+    }
+    return ({
+      event: () => post<unknown>(`/farms/${farmId}/irrigation-events`, body, { 'Idempotency-Key': key }),
+      plan: () => post<unknown>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
+      baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
+      attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
+      location: () => post<unknown>(`/farms/${farmId}/location`, body),
+      soilTest: () => post<unknown>(`/farms/${farmId}/soil-tests`, body),
+      lineAttributes: () => post<unknown>(`/farms/${farmId}/irrigation-line-attributes`, body),
+      powerSupply: () => post<unknown>(`/farms/${farmId}/power-supplies`, body),
+    })[action]()
+  },
   cancelIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanCancelRequest = {}) =>
     post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/cancel`, body),
   registerDevice: (farmId: string, body: unknown) =>
