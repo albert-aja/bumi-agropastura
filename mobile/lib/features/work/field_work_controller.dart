@@ -330,7 +330,20 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         'referenceId': referenceId,
       }, extra: {'holdOnRefusal': false});
 
+  bool _startingPatrol = false;
+
+  /// A second tap while the first is still saving must not open a second patrol.
   Future<void> startPatrol() async {
+    if (_startingPatrol) return;
+    _startingPatrol = true;
+    try {
+      await _startPatrol();
+    } finally {
+      _startingPatrol = false;
+    }
+  }
+
+  Future<void> _startPatrol() async {
     final farm = _sessionState.activeFarm!;
     final db = await _db;
     if ((await db.readDocs(farm.id, 'fire_patrol')).isNotEmpty) return;
