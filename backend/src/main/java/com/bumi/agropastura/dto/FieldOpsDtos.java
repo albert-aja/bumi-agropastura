@@ -1,5 +1,6 @@
 package com.bumi.agropastura.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -18,16 +19,22 @@ public final class FieldOpsDtos {
                                    OffsetDateTime doneAt) {
     }
 
-    public record WorkOrderDto(UUID id, UUID zoneId, String title, String description, String status,
-                               String priority, UUID assignedTo, LocalDate dueDate, OffsetDateTime startedAt,
+    /** At most one of zone, equipment and herd is the target; {@code targetName} is its name. */
+    public record WorkOrderDto(UUID id, UUID zoneId, UUID equipmentId, UUID groupId, String targetName,
+                               String title, String description, String status, String priority, UUID assignedTo,
+                               LocalDate dueDate, OffsetDateTime createdAt, OffsetDateTime startedAt,
                                OffsetDateTime completedAt, String completionNote, OffsetDateTime updatedAt,
-                               List<ChecklistItemDto> checklist) {
+                               List<ChecklistItemDto> checklist, List<AttachmentRefDto> attachments) {
+    }
+
+    /** A finished photo; its bytes come from {@code /attachments/{id}/content}. */
+    public record AttachmentRefDto(UUID id, String fileName, String contentType, long byteSize) {
     }
 
     public record ChecklistItemRequest(@NotBlank @Size(max = 200) String label, Boolean required) {
     }
 
-    public record WorkOrderRequest(UUID zoneId, @NotBlank @Size(max = 200) String title,
+    public record WorkOrderRequest(UUID zoneId, UUID equipmentId, UUID groupId, @NotBlank @Size(max = 200) String title,
                                    @Size(max = 2000) String description,
                                    @Pattern(regexp = "low|normal|high") String priority,
                                    UUID assignedTo, LocalDate dueDate,
@@ -44,14 +51,21 @@ public final class FieldOpsDtos {
     public record ChecklistRequest(@NotNull Boolean done, @NotNull OffsetDateTime at) {
     }
 
+    /** Either label may be blank or absent; clients then show the code. */
+    public record OptionLabelDto(@Size(max = 100) String labelEn, @Size(max = 100) String labelId) {
+    }
+
+    /** {@code options} stay plain codes so older apps keep working; labels are a separate map by code. */
     public record TemplateFieldDto(@NotBlank @Pattern(regexp = "[a-zA-Z][a-zA-Z0-9_]{0,39}") String key,
                                    @NotBlank @Pattern(regexp = "text|number|boolean|choice") String type,
                                    boolean required, @NotBlank String labelEn, @NotBlank String labelId,
-                                   List<String> options) {
+                                   List<String> options,
+                                   @JsonInclude(JsonInclude.Include.NON_NULL)
+                                   Map<String, @Valid @NotNull OptionLabelDto> optionLabels) {
     }
 
     public record TemplateDto(UUID id, String code, int version, String kind, String nameEn, String nameId,
-                              List<TemplateFieldDto> fields) {
+                              List<TemplateFieldDto> fields, boolean global) {
     }
 
     public record TemplateRequest(@NotBlank @Pattern(regexp = "[A-Z0-9_]{1,40}") String code,
@@ -70,7 +84,8 @@ public final class FieldOpsDtos {
 
     public record FieldReportDto(UUID id, UUID templateId, UUID zoneId, UUID workOrderId,
                                  Map<String, Object> answers, Double latitude, Double longitude, Double accuracyM,
-                                 OffsetDateTime observedAt, UUID reportedBy) {
+                                 OffsetDateTime observedAt, UUID reportedBy, OffsetDateTime createdAt,
+                                 List<AttachmentRefDto> attachments) {
     }
 
     public record AttachmentInitRequest(@NotNull UUID clientId,

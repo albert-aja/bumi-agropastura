@@ -1420,6 +1420,26 @@ class AppLocalizationsId extends AppLocalizations {
       'Sesi masuk sudah berakhir. Silakan masuk lagi.';
 
   @override
+  String get weatherTitle => 'Prakiraan cuaca';
+
+  @override
+  String get weatherBadge => 'Prakiraan · Open-Meteo';
+
+  @override
+  String get weatherNoLocation => 'Lokasi belum diatur';
+
+  @override
+  String get weatherShowWeek => 'Tampilkan 7 hari';
+
+  @override
+  String get weatherShowLess => 'Tampilkan 3 hari';
+
+  @override
+  String weatherLastSynced(String time) {
+    return 'Terakhir sinkron $time';
+  }
+
+  @override
   String get themeLabel => 'Tema';
 
   @override
@@ -1718,4 +1738,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get alertPhrase3 => 'deplesi permukaan awal tidak diketahui';
+
+  @override
+  String sensorsUpdating(String time) {
+    return 'Disimpan $time. Memperbarui…';
+  }
+
+  @override
+  String get sensorChartFailed => 'Grafik ini gagal dimuat.';
+
+  @override
+  String get sensorMinutesOpen => 'menit terbuka';
 }

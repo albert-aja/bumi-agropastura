@@ -524,6 +524,13 @@
   "sensorMinutesOn": "menit aktif",
   "sensorChartOffline": "Grafik memerlukan koneksi.",
   "sensorSignInAgain": "Sesi masuk sudah berakhir. Silakan masuk lagi.",
+  "weatherTitle": "Prakiraan cuaca",
+  "weatherBadge": "Prakiraan · Open-Meteo",
+  "weatherNoLocation": "Lokasi belum diatur",
+  "weatherShowWeek": "Tampilkan 7 hari",
+  "weatherShowLess": "Tampilkan 3 hari",
+  "weatherLastSynced": "Terakhir sinkron {time}",
+  "@weatherLastSynced": {"placeholders": {"time": {"type": "String"}}},
   "themeLabel": "Tema",
   "themeSystem": "Otomatis",
   "themeLight": "Terang",
@@ -593,5 +600,8 @@
   "alertPhrase0": "cadangan awal",
   "alertPhrase1": "irigasi aktual",
   "alertPhrase2": "tanaman tidak punya parameter Kc ganda untuk fase ini",
-  "alertPhrase3": "deplesi permukaan awal tidak diketahui"
+  "alertPhrase3": "deplesi permukaan awal tidak diketahui",
+  "sensorsUpdating": "Disimpan {time}. Memperbarui…",
+  "sensorChartFailed": "Grafik ini gagal dimuat.",
+  "sensorMinutesOpen": "menit terbuka"
 }

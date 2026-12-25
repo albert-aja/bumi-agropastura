@@ -1412,6 +1412,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sensorSignInAgain => 'Your sign-in has expired. Sign in again.';
 
   @override
+  String get weatherTitle => 'Weather forecast';
+
+  @override
+  String get weatherBadge => 'Forecast · Open-Meteo';
+
+  @override
+  String get weatherNoLocation => 'Location not set';
+
+  @override
+  String get weatherShowWeek => 'Show 7 days';
+
+  @override
+  String get weatherShowLess => 'Show 3 days';
+
+  @override
+  String weatherLastSynced(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
   String get themeLabel => 'Theme';
 
   @override
@@ -1704,4 +1724,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertPhrase3 => 'De_open unknown';
+
+  @override
+  String sensorsUpdating(String time) {
+    return 'Saved $time. Updating…';
+  }
+
+  @override
+  String get sensorChartFailed => 'Could not load this chart.';
+
+  @override
+  String get sensorMinutesOpen => 'minutes open';
 }

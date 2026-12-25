@@ -19,6 +19,7 @@ import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 import DeviceAdmin from './components/DeviceAdmin'
 import FertilizerPanel from './components/FertilizerPanel'
 import SetupPanel from './components/SetupPanel'
+import { LookAhead } from './components/WeatherForecastCard'
 import LabelsPanel from './components/LabelsPanel'
 import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
@@ -66,6 +67,7 @@ function Workspace({ email }: { email: string }) {
   const [alertKey, setAlertKey] = useState(0)
   const [err, setErr] = useState('')
   const [view, setViewState] = useState<View>(viewFromHash)
+  const [setupStart, setSetupStart] = useState<{ farmId: string; action: 'location' }>()
   const [farmChoice, setFarmChoice] = useState(() => { try { return localStorage.getItem(FARM_KEY) ?? '' } catch { return '' } })
   const [loaded, setLoaded] = useState(false)
   const [locale, setLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
@@ -159,19 +161,21 @@ function Workspace({ email }: { email: string }) {
     setTab('Snapshots')
   }
 
+  const openLocation = (farmId: string) => { setSetupStart({ farmId, action: 'location' }); setView('Setup') }
   const openZone = (id: string) => { if (id) setZoneId(id); setTab('Snapshots'); setView('Zones') }
   const shownDevices = shownFarms.every((f) => devices[f.id]?.devices)
     ? shownFarms.flatMap((f) => devices[f.id]?.devices ?? []) : null
 
   return (
-    <AppShell view={view} onView={setView} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
+    <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} role={(active ?? farms[0])?.role}
       onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}>
       {err && <div className="px-6 pt-3"><Notice tone="error">{err}</Notice></div>}
       {!loaded ? (
         <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
       ) : err && farms.length === 0 ? null : view === 'Dashboard' ? (
-        <Dashboard zones={shownZones} queue={queue} devices={shownDevices} locale={locale} onOpenZone={openZone} />
+        <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
+          onOpenZone={openZone} onSetLocation={openLocation} />
       ) : view === 'Map' ? (
         <FarmMapView
           key={active?.id}
@@ -187,7 +191,7 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Fertilizer' ? (
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Setup' ? (
-        <SetupPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} onSaved={() => void loadAll()} />
+        <SetupPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} onSaved={() => void loadAll()} start={setupStart} />
       ) : view === 'Sensors' ? (
         <SensorsPage key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Labels' ? (
@@ -249,6 +253,8 @@ function Workspace({ email }: { email: string }) {
                 <AlertsPanel farmId={zone.farmId} zoneId={zone.id} canAct={canAct(zone.farmId)}
                              refreshKey={alertKey} onChanged={() => void loadAll()} locale={locale} />
               )}
+
+              {tab === 'Snapshots' && <LookAhead farmId={zone.farmId} locale={locale} />}
 
               {tab === 'Snapshots' && (
                 <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale} />

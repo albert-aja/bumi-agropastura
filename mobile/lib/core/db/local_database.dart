@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../network/weather_models.dart';
+
 /// Mandatory sync metadata stored on every outbound/mutable record.
 class SyncRecord {
   const SyncRecord({
@@ -149,7 +151,7 @@ class LocalDatabase {
   LocalDatabase._(this._db);
 
   final Database _db;
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
 
   static Future<LocalDatabase> open({
     DatabaseFactory? factory,
@@ -164,6 +166,7 @@ class LocalDatabase {
         version: schemaVersion,
         onUpgrade: (db, from, to) async {
           if (from < 2) await _upgradeToV2(db);
+          if (from < 3) await _upgradeToV3(db);
         },
         onCreate: (db, version) async {
           await db.execute('''
@@ -243,6 +246,7 @@ class LocalDatabase {
             )
           ''');
           await _upgradeToV2(db);
+          await _upgradeToV3(db);
         },
       ),
     );
@@ -264,6 +268,63 @@ class LocalDatabase {
     );
     await db.execute(
       "ALTER TABLE attachment_queue ADD COLUMN subject_type TEXT NOT NULL DEFAULT ''",
+    );
+  }
+
+  static Future<void> _upgradeToV3(Database db) async {
+    await db.execute('''
+      CREATE TABLE cached_weather_forecasts (
+        farm_id       TEXT NOT NULL,
+        forecast_date TEXT NOT NULL,
+        payload_json  TEXT NOT NULL,
+        fetched_at    TEXT,
+        synced_at     TEXT NOT NULL,
+        PRIMARY KEY (farm_id, forecast_date)
+      )
+    ''');
+  }
+
+  /// Replaces the farm's cached forecast. A farm without coordinates is kept as one row with an empty date.
+  Future<void> cacheForecast(String farmId, Map<String, Object?> response, DateTime syncedAt) async {
+    final located = response['hasCoordinates'] == true;
+    final days = located ? (response['days'] as List<Object?>? ?? const []) : const <Object?>[];
+    Map<String, Object?> row(String date, Object? payload) => {
+      'farm_id': farmId,
+      'forecast_date': date,
+      'payload_json': jsonEncode(payload),
+      'fetched_at': response['fetchedAt'] as String?,
+      'synced_at': syncedAt.toIso8601String(),
+    };
+    await _db.transaction((txn) async {
+      await txn.delete('cached_weather_forecasts', where: 'farm_id = ?', whereArgs: [farmId]);
+      if (!located) await txn.insert('cached_weather_forecasts', row('', const <String, Object?>{}));
+      for (final d in days) {
+        await txn.insert('cached_weather_forecasts', row((d! as Map)['date'] as String, d));
+      }
+    });
+  }
+
+  /// Null when nothing was ever pulled for the farm.
+  Future<WeatherCache?> readForecast(String farmId) async {
+    final rows = await _db.query(
+      'cached_weather_forecasts',
+      where: 'farm_id = ?',
+      whereArgs: [farmId],
+      orderBy: 'forecast_date ASC',
+    );
+    if (rows.isEmpty) return null;
+    final located = rows.first['forecast_date'] != '';
+    return WeatherCache(
+      farmId: farmId,
+      hasCoordinates: located,
+      days: located
+          ? rows
+                .map((r) => WeatherDay.fromJson(
+                      Map<String, Object?>.from(jsonDecode(r['payload_json']! as String) as Map),
+                    ))
+                .toList()
+          : const [],
+      syncedAt: DateTime.parse(rows.first['synced_at']! as String),
     );
   }
 
@@ -536,6 +597,7 @@ class LocalDatabase {
       await txn.delete('sync_cursors');
       await txn.delete('attachment_queue');
       await txn.delete('cached_docs');
+      await txn.delete('cached_weather_forecasts');
     });
   }
 
