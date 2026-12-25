@@ -49,6 +49,12 @@ public class EquipmentController {
         return new IdDto(equipment.create(farmId, r));
     }
 
+    @PostMapping("/farms/{farmId}/equipment/{id}/retire")
+    public void retire(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        require(auth, farmId, Role.SUPERVISOR);
+        equipment.retire(farmId, id);
+    }
+
     @GetMapping("/farms/{farmId}/equipment/{id}/logs")
     public List<LogDto> logs(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         require(auth, farmId, Role.FIELD_OPERATOR);
