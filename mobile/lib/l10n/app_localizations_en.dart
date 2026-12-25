@@ -27,30 +27,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginButton => 'Sign In';
 
   @override
-  String get loginInvalid =>
-      'Invalid email or password. Check credentials and try again.';
+  String get loginInvalid => 'Invalid email or password. Check credentials and try again.';
 
   @override
-  String get loginMissingConfig =>
-      'Supabase URL/Key not configured for this build.';
+  String get loginMissingConfig => 'Supabase URL/Key not configured for this build.';
 
   @override
-  String get loginOfflineHint =>
-      'Offline? Unlock your cached shift session with PIN.';
+  String get loginOfflineHint => 'Offline? Unlock your cached shift session with PIN.';
 
   @override
   String get pinUnlockTitle => 'Unlock Field Shift';
 
   @override
-  String get pinUnlockSubtitle =>
-      'Enter your 4–6 digit shift PIN to access cached assignments offline.';
+  String get pinUnlockSubtitle => 'Enter your 4–6 digit shift PIN to access cached assignments offline.';
 
   @override
   String get pinSetupTitle => 'Set Offline Shift PIN';
 
   @override
-  String get pinSetupSubtitle =>
-      'Create a 4–6 digit PIN to unlock your session offline during field shifts.';
+  String get pinSetupSubtitle => 'Create a 4–6 digit PIN to unlock your session offline during field shifts.';
 
   @override
   String get pinLabel => 'Shift PIN';
@@ -74,8 +69,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinInvalidLength => 'PIN must be 4 to 6 digits.';
 
   @override
-  String get pinGraceExpired =>
-      'Offline shift window expired. Connect online and sign in again.';
+  String get pinGraceExpired => 'Offline shift window expired. Connect online and sign in again.';
 
   @override
   String get navMyWork => 'My Work';
@@ -147,8 +141,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logoutSafeTitle => 'Sign out?';
 
   @override
-  String get logoutSafeBody =>
-      'Local cached records and session tokens will be cleared from this device.';
+  String get logoutSafeBody => 'Local cached records and session tokens will be cleared from this device.';
 
   @override
   String get logoutUnsyncedTitle => 'Unsynced Records Remaining';
@@ -189,8 +182,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeNoAlerts => 'No active alerts for this farm.';
 
   @override
-  String get homeAuthPauseBanner =>
-      'Sync paused: refresh your sign-in before sending queued field records.';
+  String get homeAuthPauseBanner => 'Sync paused: refresh your sign-in before sending queued field records.';
 
   @override
   String get tasksTitle => 'Assigned Tasks';
@@ -199,8 +191,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldOpsTitle => 'Field Operations';
 
   @override
-  String get fieldOpsSubtitle =>
-      'Actions filtered by active farm modules and your role scope.';
+  String get fieldOpsSubtitle => 'Actions filtered by active farm modules and your role scope.';
 
   @override
   String get fieldOpsCropSection => 'Crop, Garden & Hydroponics';
@@ -257,8 +248,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertsEmpty => 'No open or acknowledged alerts.';
 
   @override
-  String get alertsViewOnlyNote =>
-      'Field operators can view alerts and report issues. Only supervisors or managers can acknowledge or resolve alerts.';
+  String get alertsViewOnlyNote => 'Field operators can view alerts and report issues. Only supervisors or managers can acknowledge or resolve alerts.';
 
   @override
   String get alertsAcknowledge => 'Acknowledge';
@@ -273,8 +263,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertsResolveReasonLabel => 'Resolution Reason (required)';
 
   @override
-  String get alertsResolveReasonRequired =>
-      'Please enter a non-empty reason to resolve this alert.';
+  String get alertsResolveReasonRequired => 'Please enter a non-empty reason to resolve this alert.';
 
   @override
   String get alertsAckDialogTitle => 'Acknowledge Alert';
@@ -322,8 +311,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get triStateValueHint => 'Enter number (0 is valid)';
 
   @override
-  String get triStateMissingHelper =>
-      'Blank means missing data. Never recorded as 0.';
+  String get triStateMissingHelper => 'Blank means missing data. Never recorded as 0.';
 
   @override
   String get commonCancel => 'Cancel';
@@ -424,8 +412,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportChoose => 'Choose a form';
 
   @override
-  String get reportNoTemplates =>
-      'No forms available. Connect once to download them.';
+  String get reportNoTemplates => 'No forms available. Connect once to download them.';
 
   @override
   String get reportLocationAdd => 'Add my location';
@@ -436,8 +423,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reportLocationFailed =>
-      'Location unavailable. Check GPS and permission.';
+  String get reportLocationFailed => 'Location unavailable. Check GPS and permission.';
 
   @override
   String get reportSubmit => 'Save report';
@@ -506,12 +492,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsNoChoices => 'nothing cached yet. Connect once.';
 
   @override
-  String get opsHeld =>
-      'On quarantine or withdrawal hold. Milk, eggs, animals and moves out may be refused.';
+  String get opsHeld => 'On quarantine or withdrawal hold. Milk, eggs, animals and moves out may be refused.';
 
   @override
-  String get opsReadingReplaces =>
-      'Saving replaces this zone\'s entry for that day. Fill in every value you have.';
+  String get opsReadingReplaces => 'Saving replaces this zone\'s entry for that day. Fill in every value you have.';
 
   @override
   String get opsFieldZoneId => 'Zone';
@@ -781,15 +765,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockWorkOrder => 'Work order';
 
   @override
-  String get stockOverAvailable =>
-      'More than the last known available stock. The server may refuse it.';
+  String get stockOverAvailable => 'More than the last known available stock. The server may refuse it.';
 
   @override
   String get stockNoAccess => 'You do not have access to record stock usage.';
 
   @override
-  String get stockUnconfirmed =>
-      'No answer from the server. Check the stock balance before entering this again, then discard it.';
+  String get stockUnconfirmed => 'No answer from the server. Check the stock balance before entering this again, then discard it.';
 
   @override
   String get menuTooltip => 'Menu';
@@ -798,8 +780,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seeAll => 'See all';
 
   @override
-  String get loginHeadline =>
-      'Plan the estate. Record the field. Trace every batch.';
+  String get loginHeadline => 'Plan the estate. Record the field. Trace every batch.';
 
   @override
   String get navMap => 'Map';
@@ -1078,8 +1059,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertsReportIssueAction => 'Report Issue';
 
   @override
-  String get alertsOfflineActionHint =>
-      'Connect online to acknowledge or resolve alerts.';
+  String get alertsOfflineActionHint => 'Connect online to acknowledge or resolve alerts.';
 
   @override
   String alertsLastSeen(String date) {
@@ -1087,12 +1067,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get irrigationActualBanner =>
-      'Actual Execution — logs water physically applied to this zone.';
+  String get irrigationActualBanner => 'Actual Execution — logs water physically applied to this zone.';
 
   @override
-  String get irrigationPlanBanner =>
-      'Advisory Schedule — planned irrigation target, separate from actual execution.';
+  String get irrigationPlanBanner => 'Advisory Schedule — planned irrigation target, separate from actual execution.';
 
   @override
   String get numericStatusRecorded => 'Recorded';
@@ -1110,8 +1088,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get numericSourceManual => 'Manual';
 
   @override
-  String get stockAppendOnlyNotice =>
-      'Consumption is queued as an append-only intent. The warehouse ledger updates on sync.';
+  String get stockAppendOnlyNotice => 'Consumption is queued as an append-only intent. The warehouse ledger updates on sync.';
 
   @override
   String get workQuickConsume => 'Log Consumption';
@@ -1134,8 +1111,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reportAttachGpsHint =>
-      'Location is only captured when you tap this button.';
+  String get reportAttachGpsHint => 'Location is only captured when you tap this button.';
 
   @override
   String get tasksFilterAll => 'All';
@@ -1227,8 +1203,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sensorRetry => 'Try again';
 
   @override
-  String get sensorsNothingSaved =>
-      'Offline. Nothing saved yet: open this once with a connection.';
+  String get sensorsNothingSaved => 'Offline. Nothing saved yet: open this once with a connection.';
 
   @override
   String get sensorNone => 'No sensor';
@@ -1444,12 +1419,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get pinNotSet =>
-      'No shift PIN yet. Sign in with email, then set one in Profile.';
+  String get pinNotSet => 'No shift PIN yet. Sign in with email, then set one in Profile.';
 
   @override
-  String get pinLockedOut =>
-      'Too many wrong tries. The PIN was removed. Sign in with email.';
+  String get pinLockedOut => 'Too many wrong tries. The PIN was removed. Sign in with email.';
 
   @override
   String get pinUseEmail => 'Sign in with email instead';
@@ -1494,8 +1467,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTitleIrrigationAfterCutoff => 'Irrigation after Cut-off';
 
   @override
-  String get alertTitleIrrigationDeviatesFromPlan =>
-      'Irrigation Differs from Plan';
+  String get alertTitleIrrigationDeviatesFromPlan => 'Irrigation Differs from Plan';
 
   @override
   String get alertTitleKeSingleKcFallback => 'Single Crop Coefficient Used';
@@ -1571,11 +1543,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertMsgCriticalDeficit(
-    String closingMm,
-    String wiltingPointMm,
-    String ks,
-  ) {
+  String alertMsgCriticalDeficit(String closingMm, String wiltingPointMm, String ks) {
     return 'Critical water deficit: soil water $closingMm mm, wilting point $wiltingPointMm mm, Ks $ks.';
   }
 
@@ -1635,39 +1603,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertMsgPowerCapExceeded(
-    String need,
-    String supply,
-    String window,
-    String max,
-  ) {
+  String alertMsgPowerCapExceeded(String need, String supply, String window, String max) {
     return 'Planned irrigation needs $need W from supply $supply at $window; the limit is $max W.';
   }
 
   @override
-  String alertMsgPumpCapacityExceeded(
-    String need,
-    String pumps,
-    String window,
-    String max,
-  ) {
+  String alertMsgPumpCapacityExceeded(String need, String pumps, String window, String max) {
     return 'Planned irrigation needs $need L/min from $pumps at $window; the rated flow is $max L/min.';
   }
 
   @override
-  String alertMsgRecalcWindowExceeded(
-    String originDate,
-    String maxCascadeDays,
-    String staleFrom,
-  ) {
+  String alertMsgRecalcWindowExceeded(String originDate, String maxCascadeDays, String staleFrom) {
     return 'Late data from $originDate needs recalculation beyond the $maxCascadeDays-day window; results from $staleFrom onward may be stale.';
   }
 
   @override
-  String alertMsgSalinityLeachingRequired(
-    String soilEcDsM,
-    String ecThresholdDsM,
-  ) {
+  String alertMsgSalinityLeachingRequired(String soilEcDsM, String ecThresholdDsM) {
     return 'Soil salinity $soilEcDsM dS/m is above the crop threshold of $ecThresholdDsM dS/m: leaching is required.';
   }
 
@@ -1697,10 +1648,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertMsgTelemetryStale(
-    String minutesSinceLastSeen,
-    String staleAfterMin,
-  ) {
+  String alertMsgTelemetryStale(String minutesSinceLastSeen, String staleAfterMin) {
     return 'No telemetry for $minutesSinceLastSeen min (limit $staleAfterMin min).';
   }
 
@@ -1719,8 +1667,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertPhrase1 => 'actual irrigation';
 
   @override
-  String get alertPhrase2 =>
-      'single_kc: the crop has no dual-Kc parameters for this stage';
+  String get alertPhrase2 => 'single_kc: the crop has no dual-Kc parameters for this stage';
 
   @override
   String get alertPhrase3 => 'De_open unknown';
@@ -1784,8 +1731,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fireDisclaimer =>
-      'A hot spot is a satellite heat signal, not a confirmed fire. Risk levels are our own defaults, not an official standard.';
+  String get fireDisclaimer => 'A hot spot is a satellite heat signal, not a confirmed fire. Risk levels are our own defaults, not an official standard.';
 
   @override
   String get firePatrol => 'Patrol';

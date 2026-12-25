@@ -27,30 +27,25 @@ class AppLocalizationsId extends AppLocalizations {
   String get loginButton => 'Masuk';
 
   @override
-  String get loginInvalid =>
-      'Email atau kata sandi salah. Periksa kembali lalu coba lagi.';
+  String get loginInvalid => 'Email atau kata sandi salah. Periksa kembali lalu coba lagi.';
 
   @override
-  String get loginMissingConfig =>
-      'URL/Kunci Supabase belum dikonfigurasi pada build ini.';
+  String get loginMissingConfig => 'URL/Kunci Supabase belum dikonfigurasi pada build ini.';
 
   @override
-  String get loginOfflineHint =>
-      'Offline? Buka sesi shift tersimpan dengan PIN.';
+  String get loginOfflineHint => 'Offline? Buka sesi shift tersimpan dengan PIN.';
 
   @override
   String get pinUnlockTitle => 'Buka Sesi Shift';
 
   @override
-  String get pinUnlockSubtitle =>
-      'Masukkan PIN 4–6 digit untuk mengakses tugas tersimpan secara offline.';
+  String get pinUnlockSubtitle => 'Masukkan PIN 4–6 digit untuk mengakses tugas tersimpan secara offline.';
 
   @override
   String get pinSetupTitle => 'Atur PIN Shift Offline';
 
   @override
-  String get pinSetupSubtitle =>
-      'Buat PIN 4–6 digit untuk membuka sesi offline selama shift lapangan.';
+  String get pinSetupSubtitle => 'Buat PIN 4–6 digit untuk membuka sesi offline selama shift lapangan.';
 
   @override
   String get pinLabel => 'PIN Shift';
@@ -74,8 +69,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get pinInvalidLength => 'PIN harus terdiri dari 4 hingga 6 angka.';
 
   @override
-  String get pinGraceExpired =>
-      'Masa shift offline berakhir. Sambungkan internet dan masuk kembali.';
+  String get pinGraceExpired => 'Masa shift offline berakhir. Sambungkan internet dan masuk kembali.';
 
   @override
   String get navMyWork => 'Kerja Saya';
@@ -123,8 +117,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get farmSwitcherTitle => 'Kebun / Unit Aktif';
 
   @override
-  String get farmNoAccess =>
-      'Belum ada kebun atau unit yang ditugaskan ke akun Anda.';
+  String get farmNoAccess => 'Belum ada kebun atau unit yang ditugaskan ke akun Anda.';
 
   @override
   String get roleOwner => 'Pemilik';
@@ -148,8 +141,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get logoutSafeTitle => 'Keluar dari akun?';
 
   @override
-  String get logoutSafeBody =>
-      'Data cache lokal dan token sesi akan dihapus dari perangkat ini.';
+  String get logoutSafeBody => 'Data cache lokal dan token sesi akan dihapus dari perangkat ini.';
 
   @override
   String get logoutUnsyncedTitle => 'Ada Data Belum Tersinkron';
@@ -190,8 +182,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeNoAlerts => 'Tidak ada peringatan aktif untuk unit ini.';
 
   @override
-  String get homeAuthPauseBanner =>
-      'Sinkronisasi dijeda: perbarui login Anda sebelum mengirim catatan lapangan.';
+  String get homeAuthPauseBanner => 'Sinkronisasi dijeda: perbarui login Anda sebelum mengirim catatan lapangan.';
 
   @override
   String get tasksTitle => 'Tugas Ditugaskan';
@@ -200,8 +191,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get fieldOpsTitle => 'Operasi Lapangan';
 
   @override
-  String get fieldOpsSubtitle =>
-      'Aksi disaring sesuai modul aktif unit dan cakupan peran Anda.';
+  String get fieldOpsSubtitle => 'Aksi disaring sesuai modul aktif unit dan cakupan peran Anda.';
 
   @override
   String get fieldOpsCropSection => 'Tanaman, Kebun & Hidroponik';
@@ -258,8 +248,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertsEmpty => 'Tidak ada peringatan terbuka atau diakui.';
 
   @override
-  String get alertsViewOnlyNote =>
-      'Operator lapangan dapat melihat peringatan dan melapor masalah. Hanya supervisor atau manajer yang dapat mengakui atau menyelesaikan peringatan.';
+  String get alertsViewOnlyNote => 'Operator lapangan dapat melihat peringatan dan melapor masalah. Hanya supervisor atau manajer yang dapat mengakui atau menyelesaikan peringatan.';
 
   @override
   String get alertsAcknowledge => 'Akui';
@@ -274,8 +263,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertsResolveReasonLabel => 'Alasan Penyelesaian (wajib)';
 
   @override
-  String get alertsResolveReasonRequired =>
-      'Masukkan alasan yang tidak kosong untuk menyelesaikan peringatan ini.';
+  String get alertsResolveReasonRequired => 'Masukkan alasan yang tidak kosong untuk menyelesaikan peringatan ini.';
 
   @override
   String get alertsAckDialogTitle => 'Akui Peringatan';
@@ -323,8 +311,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get triStateValueHint => 'Masukkan angka (0 valid)';
 
   @override
-  String get triStateMissingHelper =>
-      'Kosong berarti data hilang. Tidak pernah dicatat sebagai 0.';
+  String get triStateMissingHelper => 'Kosong berarti data hilang. Tidak pernah dicatat sebagai 0.';
 
   @override
   String get commonCancel => 'Batal';
@@ -345,8 +332,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get myWorkEmpty => 'Tidak ada perintah kerja terbuka untuk Anda.';
 
   @override
-  String get tasksEmpty =>
-      'Belum ada perintah kerja. Tarik ke bawah untuk memuat.';
+  String get tasksEmpty => 'Belum ada perintah kerja. Tarik ke bawah untuk memuat.';
 
   @override
   String get workStatusAssigned => 'Belum mulai';
@@ -426,8 +412,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get reportChoose => 'Pilih formulir';
 
   @override
-  String get reportNoTemplates =>
-      'Belum ada formulir. Sambungkan sekali untuk mengunduh.';
+  String get reportNoTemplates => 'Belum ada formulir. Sambungkan sekali untuk mengunduh.';
 
   @override
   String get reportLocationAdd => 'Tambahkan lokasi saya';
@@ -438,8 +423,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get reportLocationFailed =>
-      'Lokasi tidak tersedia. Periksa GPS dan izin.';
+  String get reportLocationFailed => 'Lokasi tidak tersedia. Periksa GPS dan izin.';
 
   @override
   String get reportSubmit => 'Simpan laporan';
@@ -508,12 +492,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsNoChoices => 'belum ada data. Sambungkan sekali.';
 
   @override
-  String get opsHeld =>
-      'Dalam karantina atau masa henti obat. Susu, telur, ternak, dan pemindahan keluar bisa ditolak.';
+  String get opsHeld => 'Dalam karantina atau masa henti obat. Susu, telur, ternak, dan pemindahan keluar bisa ditolak.';
 
   @override
-  String get opsReadingReplaces =>
-      'Menyimpan akan mengganti catatan zona pada hari itu. Isi semua nilai yang ada.';
+  String get opsReadingReplaces => 'Menyimpan akan mengganti catatan zona pada hari itu. Isi semua nilai yang ada.';
 
   @override
   String get opsFieldZoneId => 'Zona';
@@ -597,8 +579,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsFieldType => 'Jenis';
 
   @override
-  String get opsFieldWithdrawalDays =>
-      'Masa henti obat, hari (0 jika tidak ada)';
+  String get opsFieldWithdrawalDays => 'Masa henti obat, hari (0 jika tidak ada)';
 
   @override
   String get opsFieldProduct => 'Produk';
@@ -667,8 +648,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get equipmentSearch => 'Cari kode, nama, atau lokasi';
 
   @override
-  String get equipmentEmpty =>
-      'Alat tidak ditemukan. Sambungkan sekali untuk mengunduh.';
+  String get equipmentEmpty => 'Alat tidak ditemukan. Sambungkan sekali untuk mengunduh.';
 
   @override
   String get equipmentOperational => 'Siap pakai';
@@ -726,8 +706,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get scanNotBumi => 'Bukan label Bumi.';
 
   @override
-  String get scanUnknown =>
-      'Tidak ditemukan di kebun ini. Sinkronkan lalu coba lagi.';
+  String get scanUnknown => 'Tidak ditemukan di kebun ini. Sinkronkan lalu coba lagi.';
 
   @override
   String get scanNoCamera => 'Kamera tidak tersedia. Izinkan akses kamera.';
@@ -786,16 +765,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get stockWorkOrder => 'Perintah kerja';
 
   @override
-  String get stockOverAvailable =>
-      'Melebihi stok tersedia terakhir. Server mungkin menolaknya.';
+  String get stockOverAvailable => 'Melebihi stok tersedia terakhir. Server mungkin menolaknya.';
 
   @override
-  String get stockNoAccess =>
-      'Anda tidak punya akses untuk mencatat pemakaian stok.';
+  String get stockNoAccess => 'Anda tidak punya akses untuk mencatat pemakaian stok.';
 
   @override
-  String get stockUnconfirmed =>
-      'Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini.';
+  String get stockUnconfirmed => 'Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini.';
 
   @override
   String get menuTooltip => 'Menu';
@@ -804,8 +780,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get seeAll => 'Lihat semua';
 
   @override
-  String get loginHeadline =>
-      'Rencanakan kebun. Catat di lapangan. Lacak setiap batch.';
+  String get loginHeadline => 'Rencanakan kebun. Catat di lapangan. Lacak setiap batch.';
 
   @override
   String get navMap => 'Peta';
@@ -886,8 +861,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get enumIrrigationAfterCutoff => 'Irigasi Setelah Batas Henti';
 
   @override
-  String get enumIrrigationDeviatesFromPlan =>
-      'Irigasi Menyimpang dari Rencana';
+  String get enumIrrigationDeviatesFromPlan => 'Irigasi Menyimpang dari Rencana';
 
   @override
   String get enumRecalcWindowExceeded => 'Batas Hitung Ulang Terlewati';
@@ -1085,8 +1059,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertsReportIssueAction => 'Laporkan Masalah';
 
   @override
-  String get alertsOfflineActionHint =>
-      'Sambungkan internet untuk mengakui atau menyelesaikan peringatan.';
+  String get alertsOfflineActionHint => 'Sambungkan internet untuk mengakui atau menyelesaikan peringatan.';
 
   @override
   String alertsLastSeen(String date) {
@@ -1094,12 +1067,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get irrigationActualBanner =>
-      'Pelaksanaan Aktual — mencatat air yang benar-benar diberikan ke zona ini.';
+  String get irrigationActualBanner => 'Pelaksanaan Aktual — mencatat air yang benar-benar diberikan ke zona ini.';
 
   @override
-  String get irrigationPlanBanner =>
-      'Jadwal Anjuran — target irigasi terencana, terpisah dari pelaksanaan aktual.';
+  String get irrigationPlanBanner => 'Jadwal Anjuran — target irigasi terencana, terpisah dari pelaksanaan aktual.';
 
   @override
   String get numericStatusRecorded => 'Tercatat';
@@ -1117,8 +1088,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get numericSourceManual => 'Manual';
 
   @override
-  String get stockAppendOnlyNotice =>
-      'Pemakaian diantrekan sebagai catatan tambah-saja. Saldo gudang diperbarui saat sinkron.';
+  String get stockAppendOnlyNotice => 'Pemakaian diantrekan sebagai catatan tambah-saja. Saldo gudang diperbarui saat sinkron.';
 
   @override
   String get workQuickConsume => 'Catat Pemakaian';
@@ -1141,8 +1111,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get reportAttachGpsHint =>
-      'Lokasi hanya diambil saat tombol ini ditekan.';
+  String get reportAttachGpsHint => 'Lokasi hanya diambil saat tombol ini ditekan.';
 
   @override
   String get tasksFilterAll => 'Semua';
@@ -1234,8 +1203,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get sensorRetry => 'Coba lagi';
 
   @override
-  String get sensorsNothingSaved =>
-      'Offline. Belum ada data tersimpan: buka sekali saat ada koneksi.';
+  String get sensorsNothingSaved => 'Offline. Belum ada data tersimpan: buka sekali saat ada koneksi.';
 
   @override
   String get sensorNone => 'Belum ada sensor';
@@ -1416,8 +1384,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get sensorChartOffline => 'Grafik memerlukan koneksi.';
 
   @override
-  String get sensorSignInAgain =>
-      'Sesi masuk sudah berakhir. Silakan masuk lagi.';
+  String get sensorSignInAgain => 'Sesi masuk sudah berakhir. Silakan masuk lagi.';
 
   @override
   String get weatherTitle => 'Prakiraan cuaca';
@@ -1452,12 +1419,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get themeDark => 'Gelap';
 
   @override
-  String get pinNotSet =>
-      'Belum ada PIN shift. Masuk dengan email, lalu buat di Profil.';
+  String get pinNotSet => 'Belum ada PIN shift. Masuk dengan email, lalu buat di Profil.';
 
   @override
-  String get pinLockedOut =>
-      'Terlalu banyak salah. PIN dihapus. Masuk dengan email.';
+  String get pinLockedOut => 'Terlalu banyak salah. PIN dihapus. Masuk dengan email.';
 
   @override
   String get pinUseEmail => 'Masuk dengan email saja';
@@ -1499,23 +1464,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertTitleHeatStress => 'Cekaman Panas';
 
   @override
-  String get alertTitleIrrigationAfterCutoff =>
-      'Irigasi setelah Penghentian Air';
+  String get alertTitleIrrigationAfterCutoff => 'Irigasi setelah Penghentian Air';
 
   @override
-  String get alertTitleIrrigationDeviatesFromPlan =>
-      'Irigasi Berbeda dari Rencana';
+  String get alertTitleIrrigationDeviatesFromPlan => 'Irigasi Berbeda dari Rencana';
 
   @override
-  String get alertTitleKeSingleKcFallback =>
-      'Memakai Koefisien Tanaman Tunggal';
+  String get alertTitleKeSingleKcFallback => 'Memakai Koefisien Tanaman Tunggal';
 
   @override
   String get alertTitleLowMoistureWarn => 'Kelembapan Tanah Rendah';
 
   @override
-  String get alertTitleMoistureDropAnomaly =>
-      'Penurunan Kelembapan Tidak Wajar';
+  String get alertTitleMoistureDropAnomaly => 'Penurunan Kelembapan Tidak Wajar';
 
   @override
   String get alertTitleOpeningStale => 'Cadangan Awal Basi';
@@ -1530,8 +1491,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertTitlePumpCapacityExceeded => 'Kapasitas Pompa Terlampaui';
 
   @override
-  String get alertTitleRecalcWindowExceeded =>
-      'Jendela Hitung Ulang Terlampaui';
+  String get alertTitleRecalcWindowExceeded => 'Jendela Hitung Ulang Terlampaui';
 
   @override
   String get alertTitleSalinityLeachingRequired => 'Perlu Pencucian Garam';
@@ -1546,8 +1506,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertTitleSensorDrift => 'Penyimpangan Sensor';
 
   @override
-  String get alertTitleSuspectClogOrLeak =>
-      'Kemungkinan Sumbatan atau Kebocoran';
+  String get alertTitleSuspectClogOrLeak => 'Kemungkinan Sumbatan atau Kebocoran';
 
   @override
   String get alertTitleTelemetryStale => 'Telemetri Basi';
@@ -1584,11 +1543,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String alertMsgCriticalDeficit(
-    String closingMm,
-    String wiltingPointMm,
-    String ks,
-  ) {
+  String alertMsgCriticalDeficit(String closingMm, String wiltingPointMm, String ks) {
     return 'Kekurangan air kritis: air tanah $closingMm mm, titik layu $wiltingPointMm mm, Ks $ks.';
   }
 
@@ -1648,39 +1603,22 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String alertMsgPowerCapExceeded(
-    String need,
-    String supply,
-    String window,
-    String max,
-  ) {
+  String alertMsgPowerCapExceeded(String need, String supply, String window, String max) {
     return 'Rencana irigasi butuh $need W dari sumber daya $supply pada $window; batasnya $max W.';
   }
 
   @override
-  String alertMsgPumpCapacityExceeded(
-    String need,
-    String pumps,
-    String window,
-    String max,
-  ) {
+  String alertMsgPumpCapacityExceeded(String need, String pumps, String window, String max) {
     return 'Rencana irigasi butuh $need L/menit dari $pumps pada $window; debit maksimum $max L/menit.';
   }
 
   @override
-  String alertMsgRecalcWindowExceeded(
-    String originDate,
-    String maxCascadeDays,
-    String staleFrom,
-  ) {
+  String alertMsgRecalcWindowExceeded(String originDate, String maxCascadeDays, String staleFrom) {
     return 'Data terlambat tanggal $originDate perlu hitung ulang melebihi jendela $maxCascadeDays hari; hasil sejak $staleFrom mungkin basi.';
   }
 
   @override
-  String alertMsgSalinityLeachingRequired(
-    String soilEcDsM,
-    String ecThresholdDsM,
-  ) {
+  String alertMsgSalinityLeachingRequired(String soilEcDsM, String ecThresholdDsM) {
     return 'Salinitas tanah $soilEcDsM dS/m melebihi ambang tanaman $ecThresholdDsM dS/m: perlu pencucian garam.';
   }
 
@@ -1710,16 +1648,12 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String alertMsgTelemetryStale(
-    String minutesSinceLastSeen,
-    String staleAfterMin,
-  ) {
+  String alertMsgTelemetryStale(String minutesSinceLastSeen, String staleAfterMin) {
     return 'Tidak ada telemetri selama $minutesSinceLastSeen menit (batas $staleAfterMin menit).';
   }
 
   @override
-  String get alertMsgTelemetryNever =>
-      'Perangkat belum pernah mengirim telemetri.';
+  String get alertMsgTelemetryNever => 'Perangkat belum pernah mengirim telemetri.';
 
   @override
   String alertMsgWaterloggingRisk(String surplusMm) {
@@ -1733,8 +1667,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertPhrase1 => 'irigasi aktual';
 
   @override
-  String get alertPhrase2 =>
-      'tanaman tidak punya parameter Kc ganda untuk fase ini';
+  String get alertPhrase2 => 'tanaman tidak punya parameter Kc ganda untuk fase ini';
 
   @override
   String get alertPhrase3 => 'deplesi permukaan awal tidak diketahui';
@@ -1798,8 +1731,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get fireDisclaimer =>
-      'Titik panas adalah sinyal panas satelit, bukan kebakaran yang sudah dipastikan. Tingkat risiko adalah batas bawaan kami, bukan standar resmi.';
+  String get fireDisclaimer => 'Titik panas adalah sinyal panas satelit, bukan kebakaran yang sudah dipastikan. Tingkat risiko adalah batas bawaan kami, bukan standar resmi.';
 
   @override
   String get firePatrol => 'Patroli';
