@@ -136,6 +136,11 @@ export interface RunResult {
   openAlerts: Alert[]
 }
 
+/** POST irrigation-plans/{planId}/cancel. */
+export interface IrrigationPlanCancelRequest {
+  reason?: string | null
+}
+
 export interface ReadingRequest {
   zoneId: string
   readingDate: string

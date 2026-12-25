@@ -76,6 +76,7 @@ class ContractTest {
         pairs.put("Alert", ApiDtos.AnomalyAlertDto.class);
         pairs.put("RunResult", ApiDtos.RunResultDto.class);
         pairs.put("ReadingRequest", ApiDtos.ReadingRequest.class);
+        pairs.put("IrrigationPlanCancelRequest", ApiDtos.IrrigationPlanCancelRequest.class);
         pairs.put("TraceEntry", TraceEntry.class);
         pairs.put("TraceStepV2", com.bumi.agropastura.engine.trace.TraceStep.class);
         pairs.put("Device", com.bumi.agropastura.dto.IotDtos.DeviceDto.class);

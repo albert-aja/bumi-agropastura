@@ -94,7 +94,7 @@
 - **Tables:**
   - `field_readings`: revisioned daily readings (`rainfall_mm`, `temp_max_c`, `et0_mm`, optional `soil_moisture_mm`), each carrying `source` (`manual | weather_api | simulated | iot_sensor`) and `quality` (`measured | imported | estimated | carried_forward | missing`). Partial unique index `ux_field_readings_current` guarantees one current revision per `(zone_id, reading_date)`. SQL check constraints enforce `(quality = 'missing') = (value IS NULL)`.
   - `storage_baselines`: opening soil-water baseline as of a specific date (`source`, `quality`).
-  - `irrigation_plans`: advisory planned depth per zone/date (`status`: `planned | cancelled | superseded`).
+  - `irrigation_plans`: advisory planned depth per zone/date (`status`: `planned | cancelled | superseded`; `042` adds `cancelled_by`, `cancelled_at`, `cancel_reason`).
   - `irrigation_events`: logged actual irrigation with `duration_min`, optional `volume_l` (metered `volume_l` takes precedence over $\text{flow rate (L/min)} \times \text{duration (min)} \times \text{allocation fraction}$), `is_voided`, `source`, `quality`.
 - **Endpoints (`ApiController.java`):**
   - `POST /api/v1/farms/{farmId}/readings` (`field_operator+`)
@@ -812,7 +812,7 @@ The daily water calculation of the scientific layer (F2). Dates from **2027-01-0
 - **Capacity check (farm, planned day):** adds up planned irrigation per time window (the full flow of every line in use) against pump flow and power supply limits: `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan lacks data).
 - **New records:** irrigation event start time, plan start time and duration, line nominal pressure, power supplies and their limits and loads.
 - **Schedule:** runs nightly and again after late or back-dated data.
-- **Limits:** advisory only; no endpoint to cancel a plan; no screen or read endpoint for results, alerts only; thresholds are placeholders.
+- **Limits:** advisory only; no screen or read endpoint for results, alerts only; thresholds are placeholders.
 
 ### 2.42 Web UI/UX Overhaul (`frontend/src/theme/`, `components/ui/`, `components/shell/`)
 Visual redesign of the whole web app. API contracts, auth headers, role rules and the advisory-only rule are unchanged. Where an older web section (§2.9, §2.13) describes layout, this section replaces it.
@@ -982,6 +982,17 @@ The app works without signal. Records are saved on the phone, shown at once, and
 - **Test isolation:** the three `AggregationTest` tests that must commit now work in the year 2001, before any other attachment, so they write only for their own farm. Clean-up also runs when a test fails, puts the aggregation watermark back as it was, and checks that no rows are left, including the default map layers and module settings that triggers add for each new farm and organization. These tests refuse to start while `aggregation_requests` holds rows, because a pass in 2001 would delete them.
 - **Tests:** `Phase1HardeningSchemaTest` (each rule), `IngestBatchTest` (statements per batch), `IngestTest.mixedBatch_countsAreExact`.
 
+### 2.51 Cancel an Irrigation Plan (`042_irrigation_plan_cancel.sql`, `InputService.cancelPlan`)
+- **Why:** a wrong plan stayed `planned` for good, so its pump or power alert stayed until the day had passed.
+- **Endpoint:** `POST /api/v1/farms/{farmId}/irrigation-plans/{planId}/cancel`, supervisor or higher, optional body `{"reason": "..."}` (up to 500 characters; blank is stored as empty). It returns the plan id.
+- **Rules:** only `planned -> cancelled`. A second cancel, or a superseded plan, gets `409`. A plan of another farm, or an unknown id, gets `404`. Of two requests at the same time one gets `200` and the other `409`.
+- **Kept:** the plan row is never deleted. `cancelled_by`, `cancelled_at` and `cancel_reason` say who, when and why.
+- **Recalculation:** the status change and the jobs are saved in one transaction. `hydraulics.capacity` is queued for the plan's day, and for the next day when the plan ran past midnight. The check skips passed days, so for a passed day it is queued for today, which closes the old alerts. `water_balance` is queued only when that zone already has a run for the plan date.
+- **Ignored after cancel:** the capacity check, the morning scheduler and the water balance read only `planned` rows. An irrigation event that names a cancelled plan gets `409`; no web or phone screen sends a plan id today.
+- **Replacing a plan:** there is no edit or supersede endpoint; cancel it and create a new one.
+- **Limits:** advisory only, nothing drives pumps or valves. The web has the client call `api.cancelIrrigationPlan` but no button, because no screen lists plans. The database policy from `001` still lets a supervisor update `irrigation_plans` directly through Supabase, which would skip the recalculation.
+- **Tests:** `IrrigationPlanCancelTest` (database and API, including two concurrent cancels), `PlanDaysTest`.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -990,7 +1001,7 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 
 ### 3.1 Built on the server, missing a screen
 - **No way to create the basics.** There is no API or screen for organizations, farms, members and their scopes, blocks, zones, crop batches, pumps, manifolds or irrigation lines. A new customer can only be set up with SQL. This is the biggest product gap.
-- **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; new alert codes have no English/Indonesian wording; no way to cancel an irrigation plan.
+- **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; new alert codes have no English/Indonesian wording; no screen lists irrigation plans, so cancelling one is API only (§2.51).
 - **Livestock:** no web screen for any `/livestock/*` feature (animals, matings, births, weighings, rations, feeding, grazing, performance).
 - **Field and core operations:** web cannot create or complete work orders, manage report templates, read field reports, manage quarantine, pens, groups or equipment.
 - **Fertilizer:** a reserved sale cannot be dispatched from the web.
@@ -1145,7 +1156,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Web and mobile for F2:** EN/ID labels for the new alert codes; forms for soil tests, line attributes, power supplies, irrigation start time, plan start time and duration; `Snapshot` and reading fields in `types/api.ts`.
 - [ ] **F2 agronomist review:** replace placeholder values in `032`-`034`.
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
-- [ ] **Cancel or edit an irrigation plan:** a wrong plan keeps its capacity alert until the day passes.
+- [ ] **Irrigation plan list with a cancel button (web and phone):** show the coming plans per zone with line, start time and depth, and cancel one with a reason (EN/ID). Needs a read endpoint for plans; the cancel call already exists.
 - [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
 - [ ] **F5 — Fauna Modules:** Implement `fauna.thi@1`, `fauna.ration@1`, `fauna.stocking@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry.
