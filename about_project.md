@@ -1206,6 +1206,66 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 - `POST /pens` takes `areaM2`; `PATCH /pens/{penId}` sets it (supervisor and up). `GET /pens/analytics` gives each pen's latest results with `runId` for the trace drawer.
 - Web and mobile show the four alert codes in English and Indonesian. The web herd screen does not show pen analytics yet.
 
+### 2.64 Manure Lots and Stock (`051_manure_and_biogas.sql`, `backend/.../manure/`)
+
+Task 1 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded as
+stock that can be traced. API and database only: no web or phone screen yet.
+
+**One collection is one lot.** A lot is one pen, one date and one form: `solid` in kg or `liquid` in L. The amount is
+marked `measured` or `estimated` by the person; the app never guesses kg per head. N, P and K percent are optional and
+stay empty when unknown. Every lot also gets a trace lot (`livestock_output`, origin `livestock`) coded
+`M-<pen code>-<yyyyMMdd>-<first 8 characters of the id>`.
+
+**Tables** (all four created now; the two biogas ones are used from Task 3):
+- `manure_lots`: the lot. `kind` is `manure` (from a pen) or `digestate` (from a digester). Only the release and void
+  columns may change, each set once; rows cannot be deleted.
+- `manure_movements`: append-only ledger (`collected`, `to_fertilizer`, `to_digester`, `discarded`, `voided`). Stock on
+  hand is the sum of a lot's movements and is never stored.
+- `biogas_digesters`: code, name, volume, retention days; only `retired_on` may be set, once.
+- `biogas_logs`: gas m3 and/or electricity kWh per digester and day; only the void columns may be set, once.
+- Row-level security gives `authenticated` users `select` only, for field operators of the farm. All writes go through
+  the Java API.
+
+**Endpoints** (`/api/v1/farms/{farmId}`, module `livestock`; writes need the `livestock` scope):
+
+| Endpoint | Role | Result |
+|---|---|---|
+| `POST /manure/lots` `{id, penId, collectedOn, form, quantity, basis, nPct?, pPct?, kPct?, note?}` | field operator | 201 `{id}` |
+| `GET /manure/lots?available=true\|false` | field operator | lots, newest collection first, with `onHand`, `held`, `voided` |
+| `POST /manure/lots/{id}/discard` `{id, quantity, movedOn, reason}` | supervisor | 200 `{onHand}` |
+| `POST /manure/lots/{id}/void` `{reason}` | supervisor | 200 |
+| `POST /manure/lots/{id}/release` `{reason}` | manager | 200 |
+
+`available=true` returns lots that are not voided and have something left; held lots are included with `held: true`.
+
+**Rules:**
+- "Today" is the farm's day (`farms.timezone`), so an early-morning record in Indonesia is accepted while the server
+  is still on yesterday in UTC. A collection date after today is refused (400).
+- Records carry a client UUID. Sending the same collection again returns the same lot (also when both arrive at the
+  same moment); the same id with other content is 409. The same holds for a discard: same id, lot, quantity and date
+  returns the amount left without taking more.
+- A lot can never go below zero; users of one lot are served one at a time by a row lock (409 when not enough is left).
+- A movement date must be between the collection date and today (400).
+- **Quarantine hold:** manure is held when it comes from a quarantine pen, or from a pen holding a herd with a
+  quarantine hold that covers the collection day. A hold entered later also holds the lot. A held lot cannot be drawn
+  for a batch or digester (409) but may be discarded. A manager releases it with a reason; releasing a lot that is not
+  held is 409.
+- **Void** fixes a mistake: only while nothing has been taken from the lot (else 409). It posts the whole quantity back
+  out as `voided`.
+- Trace lot status: `quarantined` while held at collection, `active` after release, `consumed` when nothing is left,
+  `voided` when voided.
+- `ManureLotService.draw` is the one way to take stock; the fertilizer recipe line (Task 2) and the digester feed
+  (Task 3) will use it.
+
+**Known limits:**
+- A late quarantine hold on a herd that has already moved out of the pen is not seen.
+- A hold entered late shows the lot as `held`, but its trace lot status stays `active`.
+- A movement id that was already used on another lot is refused (409).
+
+**Tests:** `manure/ManureApiTest` (16): stock and trace lot, repeated and simultaneous posts, farm day, quarantine at
+collection and late, release, discard limits and repeats, void, another farm, RLS and guard triggers. The
+simultaneous-post test commits one small lot to the test database, because an append-only ledger cannot be cleaned up.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1478,6 +1538,6 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **WhatsApp messages:** daily summary and critical alerts in Bahasa Indonesia.
 - [ ] **Vaccination and movement:** PMK and LSD schedules, due lists, movement permit documents.
 - [ ] **Qurban planner:** animals fit by age and weight, projected weight at Idul Adha, buyer reservations.
-- [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches.
+- [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches. Task 1 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md` (manure lots and stock, §2.64) is done; Tasks 2-5 remain.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.
