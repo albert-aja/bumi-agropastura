@@ -429,6 +429,12 @@ void main() {
     expect(chart.betweenBarsData, hasLength(1));
     expect(chart.lineBarsData[1].spots.first.y, 3);
     expect(chart.lineBarsData[2].spots.first.y, 6);
+    // tapping: one readable line, none for the invisible edges of the shading
+    final touched = [
+      for (var i = 0; i < 3; i++) LineBarSpot(chart.lineBarsData[i], i, FlSpot(0, i == 0 ? 4.166666 : 3)),
+    ];
+    final items = chart.lineTouchData.touchTooltipData.getTooltipItems(touched);
+    expect(items.map((item) => item?.text), ['4.17', null, null]);
   });
 
   testWidgets('a door chart counts minutes open', (tester) async {

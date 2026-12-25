@@ -195,6 +195,17 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
                     borderData: FlBorderData(show: false),
                     minX: 0,
                     maxX: last.toDouble(),
+                    // one rounded line for the measurement; the shading's edges have no colour to print in
+                    lineTouchData: LineTouchData(
+                      touchTooltipData: LineTouchTooltipData(
+                        getTooltipItems: (touched) => [
+                          for (final spot in touched)
+                            spot.barIndex == 0
+                                ? LineTooltipItem(sensorNumber(spot.y), const TextStyle(color: AppColors.card))
+                                : null,
+                        ],
+                      ),
+                    ),
                     betweenBarsData: [
                       if (banded)
                         BetweenBarsData(fromIndex: 1, toIndex: 2, color: AppColors.water.withValues(alpha: .15)),
@@ -215,7 +226,7 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
                       ),
                       if (banded)
                         for (final edge in [low, high])
-                          LineChartBarData(spots: edge, color: AppColors.water.withValues(alpha: 0), dotData: const FlDotData(show: false)),
+                          LineChartBarData(spots: edge, color: AppColors.transparent, dotData: const FlDotData(show: false)),
                     ],
                   ),
                 )
