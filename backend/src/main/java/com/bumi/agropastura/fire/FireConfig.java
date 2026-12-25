@@ -15,4 +15,11 @@ class FireConfig {
             @Value("${bumi.weather.open-meteo.api-key:}") String apiKey, Clock clock) {
         return new OpenMeteoRainClient(baseUrl, apiKey, clock);
     }
+
+    @Bean
+    FirmsClient firmsClient(
+            @Value("${bumi.fire.firms.base-url:https://firms.modaps.eosdis.nasa.gov}") String baseUrl,
+            @Value("${bumi.fire.firms.map-key:}") String mapKey) {
+        return new HttpFirmsClient(baseUrl, mapKey);
+    }
 }

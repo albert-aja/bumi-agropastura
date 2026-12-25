@@ -18,20 +18,28 @@ class FireSyncWorker {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final RainSyncService rain;
+    private final HotspotSyncService hotspots;
     private final boolean enabled;
 
     FireSyncWorker(FarmMapper farms, ModuleConfigService modules, RainSyncService rain,
+                   HotspotSyncService hotspots,
                    @Value("${bumi.fire.enabled:true}") boolean fire,
                    @Value("${bumi.jobs.enabled:true}") boolean jobs) {
         this.farms = farms;
         this.modules = modules;
         this.rain = rain;
+        this.hotspots = hotspots;
         this.enabled = fire && jobs;
     }
 
     @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT1H")
     void scheduledRain() {
         if (enabled) eachFarm(farm -> rain.sync(farm.getId()));
+    }
+
+    @Scheduled(initialDelayString = "PT3M", fixedDelayString = "${bumi.fire.hotspot-interval:PT3H}")
+    void scheduledHotspots() {
+        if (enabled) eachFarm(farm -> hotspots.sync(farm.getId()));
     }
 
     /** One farm's failure never stops the others. */
