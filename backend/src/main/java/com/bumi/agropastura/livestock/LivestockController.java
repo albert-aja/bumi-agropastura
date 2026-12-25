@@ -74,6 +74,12 @@ public class LivestockController {
         return livestock.animals(farmId, groupId);
     }
 
+    @GetMapping("/farms/{farmId}/livestock/blocks")
+    public List<BlockDto> blocks(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return livestock.blocks(farmId);
+    }
+
     // ------------------------------------------------------------------ head count
 
     @PostMapping("/farms/{farmId}/livestock/head-events")

@@ -1,6 +1,7 @@
 import 'package:bumi_mobile/core/network/api_models.dart';
 import 'package:bumi_mobile/core/widgets/buttons.dart';
 import 'package:bumi_mobile/core/widgets/status_chip.dart';
+import 'package:bumi_mobile/features/home/home_screen.dart';
 import 'package:bumi_mobile/features/work/work_list.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
@@ -102,6 +103,55 @@ void main() {
     await tester.pumpWidget(_wrap(const Scaffold(body: WorkOrderTile(late)), const FieldWorkState()));
     expect(find.widgetWithText(StatusChip, 'Not started'), findsOneWidget);
     expect(find.widgetWithText(StatusChip, 'High priority'), findsOneWidget);
+  });
+
+  testWidgets('equipment service reminder shows current and due meter', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        EquipmentServiceReminderTile(
+          unit: {
+            'id': 'u1',
+            'code': 'TR-1',
+            'name': 'Tractor',
+            'engineHours': 1300,
+            'serviceIntervalHours': 100,
+            'serviceBaselineHours': 1200,
+          },
+          onTap: () {},
+        ),
+        const FieldWorkState(),
+      ),
+    );
+
+    expect(find.text('TR-1 · Tractor'), findsOneWidget);
+    expect(find.text('Meter: 1,300 h · due at 1,300 h'), findsOneWidget);
+    expect(find.text('Service due'), findsOneWidget);
+  });
+
+  testWidgets('due equipment appears in My Work', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const HomeScreen(),
+        const FieldWorkState(
+          equipment: [
+            {
+              'id': 'u1',
+              'code': 'TR-1',
+              'name': 'Tractor',
+              'status': 'operational',
+              'engineHours': 1300,
+              'serviceIntervalHours': 100,
+              'serviceBaselineHours': 1200,
+            },
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('TR-1 · Tractor'), findsOneWidget);
+    expect(find.text('Service due'), findsOneWidget);
   });
 
   testWidgets('complete and save sit in the bottom bar', (tester) async {

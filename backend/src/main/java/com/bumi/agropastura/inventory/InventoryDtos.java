@@ -110,6 +110,16 @@ public final class InventoryDtos {
     public record LotDto(UUID lotId, String lotCode, LocalDate expiresOn, boolean expired, BigDecimal onHand) {
     }
 
+    public record MovementDto(UUID id, UUID itemId, String itemCode, String itemName, UUID lotId, String lotCode,
+                              UUID binId, String binCode, String warehouseName, String movementType,
+                              BigDecimal quantity, String uomCode, String referenceType, UUID referenceId,
+                              String reason, java.time.OffsetDateTime createdAt) {
+    }
+
+    public record BinStockDto(UUID itemId, String itemCode, String itemName, UUID binId, String binCode,
+                              String warehouseName, BigDecimal onHand, String uomCode) {
+    }
+
     public record AllocationDto(UUID lotId, UUID binId, BigDecimal quantity) {
     }
 

@@ -20,7 +20,16 @@ public final class EquipmentDtos {
 
     /** {@code status} is operational, under_repair or retired. {@code engineHours} is null for facilities. */
     public record EquipmentDto(UUID id, String code, String name, String category, String location,
-                               BigDecimal engineHours, String status) {
+                               BigDecimal engineHours, String status, BigDecimal serviceIntervalHours,
+                               Integer serviceIntervalDays, OffsetDateTime serviceBaselineAt,
+                               BigDecimal serviceBaselineHours) {
+    }
+
+    public record ServiceIntervalRequest(
+                                         @DecimalMin(value = "0", inclusive = false)
+                                         @Digits(integer = 9, fraction = 1) BigDecimal intervalHours,
+                                         @Min(1) Integer intervalDays,
+                                         @NotNull OffsetDateTime observedAt) {
     }
 
     public record LogRequest(@NotNull UUID id,

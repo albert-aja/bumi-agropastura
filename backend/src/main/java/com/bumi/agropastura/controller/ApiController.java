@@ -125,6 +125,12 @@ public class ApiController {
         return inputs.plans(farmId, upcoming);
     }
 
+    @GetMapping("/farms/{farmId}/irrigation-events")
+    public List<IrrigationEventDto> irrigationEvents(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return inputs.events(farmId);
+    }
+
     @GetMapping("/farms/{farmId}/snapshots/{id}")
     public SnapshotDto snapshot(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
@@ -192,9 +198,18 @@ public class ApiController {
                           @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                           @Valid @RequestBody IrrigationPlanRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR);
+        Role role = guard.require(user, farmId, Role.FIELD_OPERATOR);
+        var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
         return idempotency.execute(farmId, user, "POST /irrigation-plans", idempotencyKey, r, 201,
-                () -> new IdDto(inputs.savePlan(zone, r, user)), IdDto.class);
+                () -> new IdDto(inputs.savePlan(zone, r, user, !role.atLeast(Role.SUPERVISOR))), IdDto.class);
+    }
+
+    @PostMapping("/farms/{farmId}/irrigation-plans/{planId}/approve")
+    public IdDto approvePlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID planId) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.SUPERVISOR);
+        inputs.approvePlan(farmId, planId, user);
+        return new IdDto(planId);
     }
 
     /** planned -> cancelled, once: a second request gets 409. The plan row stays. */

@@ -208,6 +208,10 @@ public final class ApiDtos {
                                     BigDecimal plannedDepthMm, java.time.LocalTime startTime,
                                     BigDecimal durationMin, String status, String note) {}
 
+    public record IrrigationEventDto(UUID id, UUID zoneId, UUID irrigationLineId, UUID planId,
+                                     LocalDate eventDate, BigDecimal durationMin, BigDecimal volumeL,
+                                     String source, String quality, boolean voided) {}
+
     public record IdDto(UUID id) {}
 
     // ------------------------------------------------------------------ mobile / H1 bootstrap & audit

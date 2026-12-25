@@ -187,6 +187,43 @@ void main() {
     expect(ids, ['late', 'high', 'later']);
   });
 
+  test(
+    'equipment service reminders use meter or date cadence and ignore retired units',
+    () {
+      final now = DateTime.utc(2026, 4, 10, 12);
+      final due = dueEquipmentServices([
+        {
+          'id': 'hours-due',
+          'status': 'operational',
+          'serviceIntervalHours': 100,
+          'serviceBaselineHours': 1200,
+          'engineHours': 1300,
+        },
+        {
+          'id': 'days-due',
+          'status': 'operational',
+          'serviceIntervalDays': 30,
+          'serviceBaselineAt': '2026-03-11T12:00:00Z',
+        },
+        {
+          'id': 'hours-not-due',
+          'status': 'operational',
+          'serviceIntervalHours': 100,
+          'serviceBaselineHours': 1200,
+          'engineHours': 1299,
+        },
+        {
+          'id': 'retired',
+          'status': 'retired',
+          'serviceIntervalDays': 1,
+          'serviceBaselineAt': '2026-04-01T00:00:00Z',
+        },
+      ], now);
+
+      expect(due.map((e) => e['id']), ['hours-due', 'days-due']);
+    },
+  );
+
   test('an accepted action stays visible without a server refresh', () async {
     final db = await openDb();
     await db.cacheDocs('f', 'work_order', [

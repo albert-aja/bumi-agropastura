@@ -291,6 +291,50 @@
   "equipmentUnderRepair": "Under repair",
   "equipmentRetired": "Retired",
   "equipmentHours": "{hours} h",
+  "equipmentServiceSettings": "Service interval",
+  "equipmentServiceInterval": "Service cadence",
+  "equipmentServiceHoursOption": "Engine hours",
+  "equipmentServiceDaysOption": "Days",
+  "equipmentServiceNoInterval": "No reminder",
+  "equipmentServiceSave": "Save interval",
+  "equipmentServiceSaved": "Service interval saved; sync will send it when online.",
+  "equipmentServiceInvalidInterval": "Enter a number greater than zero.",
+  "equipmentServiceConfiguredHours": "Service every {hours} engine hours",
+  "@equipmentServiceConfiguredHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceConfiguredDays": "Service every {days} days",
+  "@equipmentServiceConfiguredDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceDueTitle": "Service due",
+  "equipmentServiceDueHours": "Meter: {current} h · due at {due} h",
+  "@equipmentServiceDueHours": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceDueDate": "Due since {date}",
+  "@equipmentServiceDueDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "opsFieldEquipmentId": "Equipment or facility",
   "opsFieldEngineHours": "Hour meter reading",
   "opsFieldFuelLitres": "Fuel added (L)",

@@ -2,12 +2,12 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
+import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
 } from '../types/api'
-import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
+import type { CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
-  InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
+  InvBin, InvBinStock, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse,
   Alert,
   AlertTransition,
   DeviceHealth,
@@ -156,6 +156,18 @@ export const api = {
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
   irrigationPlans: (farmId: string, upcoming = false) => request<IrrigationPlan[]>(
     `/farms/${farmId}/irrigation-plans?upcoming=${upcoming}`),
+  irrigationEvents: (farmId: string) => request<IrrigationEvent[]>(`/farms/${farmId}/irrigation-events`),
+  cropObservations: (farmId: string) => request<CropObservation[]>(`/farms/${farmId}/crop-observations`),
+  harvestReports: (farmId: string) => request<HarvestReport[]>(`/farms/${farmId}/harvest-reports`),
+  createCropObservation: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/crop-observations`, body),
+  createHarvestReport: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/harvest-reports`, body),
+  cropStageTimeline: (farmId: string) => request<CropStageTimeline[]>(`/farms/${farmId}/crop-stage-timeline`),
+  setCropStageDuration: (farmId: string, body: unknown) =>
+    request<void>(`/farms/${farmId}/crop-stage-durations`, { method: 'PUT', body: JSON.stringify(body) }),
+  createIrrigationPlan: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
+  approveIrrigationPlan: (farmId: string, planId: string) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/approve`),
   zoneAttributes: (farmId: string, zoneId: string) => request<ZoneAttribute[]>(`/farms/${farmId}/zones/${zoneId}/attributes`),
   powerSupplies: (farmId: string) => request<{ id: string; code: string; name: string }[]>(`/farms/${farmId}/power-supplies`),
   setup: (farmId: string, action: SetupAction, body: Body, key: string) => {
@@ -211,6 +223,8 @@ export const api = {
   invBins: (farmId: string) => request<InvBin[]>(`/farms/${farmId}/inventory/bins`),
   invLots: (farmId: string, itemId: string) => request<InvLot[]>(`/farms/${farmId}/inventory/items/${itemId}/lots`),
   invReservations: (farmId: string) => request<InvReservation[]>(`/farms/${farmId}/inventory/reservations`),
+  invMovements: (farmId: string, limit = 200) => request<InvMovement[]>(`/farms/${farmId}/inventory/movements?limit=${limit}`),
+  invBinStock: (farmId: string) => request<InvBinStock[]>(`/farms/${farmId}/inventory/bin-stock`),
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),
@@ -236,12 +250,32 @@ export const api = {
   createPen: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/pens`, body),
   animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
+  livestockAnimals: (farmId: string) => request<LivestockAnimal[]>(`/farms/${farmId}/livestock/animals`),
+  registerLivestockAnimal: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/animals`, body),
+  livestockBlocks: (farmId: string) => request<LivestockBlock[]>(`/farms/${farmId}/livestock/blocks`),
+  livestockMatings: (farmId: string) => request<LivestockMating[]>(`/farms/${farmId}/livestock/matings`),
+  recordLivestockMating: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/matings`, body),
+  recordLivestockWeighing: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/weighings`, body),
+  planLivestockRation: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/rations`, body),
+  recordLivestockFeeding: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/feedings`, body),
+  livestockGrazing: (farmId: string) => request<LivestockGrazing[]>(`/farms/${farmId}/livestock/grazing`),
+  enterLivestockGrazing: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/grazing`, body),
+  exitLivestockGrazing: (farmId: string, id: string, exitedOn: string) =>
+    post<LivestockGrazing>(`/farms/${farmId}/livestock/grazing/${id}/exit`, { exitedOn }),
   qurbanPlans: (farmId: string) => request<QurbanPlan[]>(`/farms/${farmId}/livestock/qurban/plans`),
   createQurbanPlan: (farmId: string, body: unknown) => post<QurbanPlan>(`/farms/${farmId}/livestock/qurban/plans`, body),
   reserveQurban: (farmId: string, body: unknown) => post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations`, body),
   cancelQurban: (farmId: string, id: string) =>
     post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations/${id}/cancel`, {}),
   groupEvents: (farmId: string, id: string) => request<LivestockEvent[]>(`/farms/${farmId}/animal-groups/${id}/events`),
+  recordGroupEvent: (farmId: string, id: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/animal-groups/${id}/events`, body),
   groupHolds: (farmId: string, id: string) => request<QuarantineHold[]>(`/farms/${farmId}/animal-groups/${id}/quarantine`),
   quarantine: (farmId: string, id: string, body: unknown) => post<void>(`/farms/${farmId}/animal-groups/${id}/quarantine`, body),
   releaseQuarantine: (farmId: string, id: string, body: unknown) =>
@@ -251,6 +285,10 @@ export const api = {
     request<HerdPerformance>(`/farms/${farmId}/livestock/groups/${id}/performance`),
   workOrders: (farmId: string) => request<WorkOrder[]>(`/farms/${farmId}/work-orders`),
   createWorkOrder: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/work-orders`, body),
+  beginWorkOrder: (farmId: string, id: string, at: string) =>
+    post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/begin`, { at }),
+  completeWorkOrder: (farmId: string, id: string, at: string, note?: string) =>
+    post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/complete`, { at, note }),
   cancelWorkOrder: (farmId: string, id: string) => post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/cancel`),
   members: (farmId: string) => request<Member[]>(`/farms/${farmId}/members`),
   fieldReports: (farmId: string) => request<FieldReport[]>(`/farms/${farmId}/field-reports`),
@@ -278,8 +316,8 @@ export const api = {
   track: (farmId: string, deviceId: string) =>
     request<Fix[]>(`/farms/${farmId}/positions/${deviceId}/track`, { signal: AbortSignal.timeout(30_000) }),
   deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
-  zoneSnapshots: (farmId: string, zoneId: string) =>
-    request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),
+  zoneSnapshots: (farmId: string, zoneId: string, limit = 30) =>
+    request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots?limit=${limit}`),
   alerts: (farmId: string, zoneId?: string, includeResolved = false) => {
     const q = new URLSearchParams({ includeResolved: String(includeResolved) })
     if (zoneId) q.set('zoneId', zoneId)

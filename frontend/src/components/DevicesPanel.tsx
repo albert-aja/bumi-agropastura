@@ -1,9 +1,10 @@
+import { useEffect, useMemo, useState } from 'react'
 import { fmtFixed, fmtNum } from '../lib/locale'
 import { t, type Locale } from '../i18n'
 import type { DeviceHealth } from '../types/api'
 import { CloudSun, Cpu, Droplets, Gauge, type LucideIcon } from 'lucide-react'
 import { formatEnumLabel } from '../lib/format'
-import { Badge, EmptyState, Notice, TableCard } from './ui'
+import { Badge, EmptyState, Notice, Pagination, TableCard } from './ui'
 
 export function relativeTime(lastSeenAt: string | null, now: Date, locale: Locale = 'en'): string {
   if (!lastSeenAt) return t(locale, 'devices.never')
@@ -76,12 +77,37 @@ function TypeCell({ code, locale }: { code: string; locale: Locale }) {
   return <span className="inline-flex items-center gap-2"><Icon size={15} aria-hidden />{formatEnumLabel(code, locale)}</span>
 }
 
-export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
+export default function DevicesPanel({ devices, error, now, locale = 'en', focusDeviceId }: {
   devices?: DeviceHealth[]
   error?: string
   now: Date
   locale?: Locale
+  focusDeviceId?: string
 }) {
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [status, setStatus] = useState('')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+  const filtered = useMemo(() => sortDevices(devices ?? []).filter((device) => {
+    const lastSeen = device.lastSeenAt?.slice(0, 10) ?? ''
+    return `${device.serial} ${device.typeCode} ${device.attachment?.targetName ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+      && (!status || (status === 'stale' ? device.stale : status === 'fresh' ? !device.stale : device.simulated))
+      && (!fromDate || (lastSeen !== '' && lastSeen >= fromDate))
+      && (!toDate || (lastSeen !== '' && lastSeen <= toDate))
+  }), [devices, fromDate, query, status, toDate])
+  const pages = Math.max(1, Math.ceil(filtered.length / 20))
+  const visible = filtered.slice((page - 1) * 20, page * 20)
+  useEffect(() => {
+    if (!focusDeviceId) return
+    const index = filtered.findIndex((device) => device.id === focusDeviceId)
+    if (index >= 0) setPage(Math.floor(index / 20) + 1)
+  }, [filtered, focusDeviceId])
+  useEffect(() => {
+    if (!focusDeviceId || !visible.some((device) => device.id === focusDeviceId)) return
+    document.getElementById(`device-${focusDeviceId}`)?.scrollIntoView({ block: 'center' })
+  }, [visible, focusDeviceId])
+  useEffect(() => { setPage(1) }, [query, status, fromDate, toDate])
   const failure = error
     ? <Notice tone="error">{t(locale, 'devices.loadFailed', { detail: error })}</Notice>
     : null
@@ -90,6 +116,20 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
   return (
     <>
     {failure}
+    {devices.length > 1 && <div className="filter-row mb-2">
+      <input type="search" aria-label={t(locale, 'ui.search')} value={query} onChange={(event) => setQuery(event.target.value)} />
+      <label>{t(locale, 'devices.filterStatus')}<select value={status} onChange={(event) => setStatus(event.target.value)}>
+        <option value="">{t(locale, 'devices.allStatuses')}</option>
+        <option value="fresh">{t(locale, 'devices.freshStatus')}</option>
+        <option value="stale">{t(locale, 'devices.staleStatus')}</option>
+        <option value="simulated">{t(locale, 'devices.simulatedStatus')}</option>
+      </select></label>
+      <label>{t(locale, 'devices.filterFrom')}<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
+      <label>{t(locale, 'devices.filterTo')}<input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} /></label>
+    </div>}
+    {filtered.length === 0 && devices.length > 0
+      ? <EmptyState icon={Cpu}>{t(locale, 'quickSearch.empty')}</EmptyState>
+      : <>
     <TableCard>
       <thead>
         <tr>
@@ -104,8 +144,8 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
         </tr>
       </thead>
       <tbody>
-        {sortDevices(devices).map((d) => (
-          <tr key={d.id}>
+        {visible.map((d) => (
+          <tr key={d.id} id={`device-${d.id}`} className={d.id === focusDeviceId ? 'search-focus-row' : undefined}>
             <td>{d.serial}</td>
             <td><TypeCell code={d.typeCode} locale={locale} /></td>
             <td>{d.attachment
@@ -129,6 +169,8 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
         ))}
       </tbody>
     </TableCard>
+    <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
+    </>}
     </>
   )
 }

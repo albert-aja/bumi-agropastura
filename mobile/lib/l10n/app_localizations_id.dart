@@ -739,6 +739,55 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get equipmentServiceSettings => 'Interval servis';
+
+  @override
+  String get equipmentServiceInterval => 'Jadwal servis';
+
+  @override
+  String get equipmentServiceHoursOption => 'Jam mesin';
+
+  @override
+  String get equipmentServiceDaysOption => 'Hari';
+
+  @override
+  String get equipmentServiceNoInterval => 'Tanpa pengingat';
+
+  @override
+  String get equipmentServiceSave => 'Simpan interval';
+
+  @override
+  String get equipmentServiceSaved =>
+      'Interval servis disimpan; akan disinkronkan saat online.';
+
+  @override
+  String get equipmentServiceInvalidInterval =>
+      'Masukkan angka lebih dari nol.';
+
+  @override
+  String equipmentServiceConfiguredHours(String hours) {
+    return 'Servis setiap $hours jam mesin';
+  }
+
+  @override
+  String equipmentServiceConfiguredDays(String days) {
+    return 'Servis setiap $days hari';
+  }
+
+  @override
+  String get equipmentServiceDueTitle => 'Servis jatuh tempo';
+
+  @override
+  String equipmentServiceDueHours(String current, String due) {
+    return 'Meter: $current jam · jatuh tempo pada $due jam';
+  }
+
+  @override
+  String equipmentServiceDueDate(String date) {
+    return 'Jatuh tempo sejak $date';
+  }
+
+  @override
   String get opsFieldEquipmentId => 'Alat atau fasilitas';
 
   @override
