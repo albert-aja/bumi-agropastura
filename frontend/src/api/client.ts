@@ -11,7 +11,7 @@ import type {
   Pump,
   Tank,
   SensorHistory,
-  SensorPlace,
+  Fix, Tracker, SensorPlace,
   DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
@@ -204,6 +204,9 @@ export const api = {
   sensors: (farmId: string) => request<SensorPlace[]>(`/farms/${farmId}/sensors`, { signal: AbortSignal.timeout(30_000) }),
   sensorHistory: (farmId: string, targetType: string, targetId: string, channel: string, range: string) =>
     request<SensorHistory>(`/farms/${farmId}/sensors/${targetType}/${targetId}/history?channel=${channel}&range=${range}`),
+  positions: (farmId: string) => request<Tracker[]>(`/farms/${farmId}/positions`, { signal: AbortSignal.timeout(30_000) }),
+  track: (farmId: string, deviceId: string) =>
+    request<Fix[]>(`/farms/${farmId}/positions/${deviceId}/track`, { signal: AbortSignal.timeout(30_000) }),
   deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
   zoneSnapshots: (farmId: string, zoneId: string) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),

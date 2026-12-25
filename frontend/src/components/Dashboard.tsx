@@ -1,5 +1,6 @@
 import { BellRing, Cpu, Droplets, Sprout } from 'lucide-react'
 import { t, type Locale } from '../i18n'
+import { alertText } from '../lib/alertText'
 import { formatEnumLabel } from '../lib/format'
 import { availableShare, waterTone } from '../lib/water'
 import type { DeviceHealth, ZoneSummary } from '../types/api'
@@ -58,7 +59,7 @@ export default function Dashboard({ zones, queue, devices, locale, onOpenZone }:
           {queue.slice(0, 6).map((i) => (
             <div key={i.alert.id} className={`queue-card ${i.alert.severity}`}>
               <strong>{formatEnumLabel(i.alert.code, locale)}</strong> <span className="zone-pill">{i.zoneCode}</span>
-              <p className="muted">{i.alert.message}</p>
+              <p className="muted">{alertText(i.alert, locale)}</p>
             </div>
           ))}
           <Button onClick={() => onOpenZone(queue[0]?.alert.zoneId ?? zones[0]?.id ?? '')}>{t(locale, 'dash.viewZones')}</Button>

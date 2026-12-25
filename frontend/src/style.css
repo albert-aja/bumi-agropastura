@@ -167,3 +167,11 @@ th { background: var(--c-line); }
 .key-notice { border: 2px solid var(--c-line); background: var(--c-line); padding: 10px; border-radius: 4px; margin-bottom: 10px; }
 .key-notice code { display: block; margin: 6px 0; overflow-wrap: anywhere; user-select: all; }
 .form-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; flex-basis: 100%; }
+
+/* Animals and tractors on the farm map */
+.tracker-marker { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--c-brand); background: var(--c-card); font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+.tracker-marker.stale { border-color: var(--c-muted); filter: grayscale(1); opacity: .75; }
+.tracker-marker.outside { border-color: var(--c-warn); border-width: 3px; background: var(--c-warn); }
+.tracker-card { position: absolute; left: 12px; bottom: 12px; z-index: 3; width: 240px; padding: 12px; border-radius: var(--radius-card); border: 1px solid var(--c-line); background: var(--c-card); color: var(--c-ink); box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+.tracker-close { background: transparent; border: 0; padding: 2px; color: var(--c-muted); }
+.map-trackers-toggle { display: flex; align-items: center; gap: 6px; padding: 4px 8px; }

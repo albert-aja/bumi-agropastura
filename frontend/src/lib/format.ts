@@ -4,6 +4,7 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
   TELEMETRY_STALE: ['Stale Telemetry', 'Telemetri Basi'],
   WATER_STRESS: ['Water Stress', 'Cekaman Air'],
   HEAT_STRESS: ['Heat Stress', 'Cekaman Panas'],
+  PADDOCK_EXIT: ['Left Paddock', 'Keluar Padang'],
   OPENING_STALE: ['Stale Opening Storage', 'Cadangan Awal Basi'],
   OK: ['Healthy', 'Sehat'], STRESS: ['Stress', 'Cekaman'], CRITICAL: ['Critical', 'Kritis'],
   WARNING: ['Warning', 'Peringatan'], INFO: ['Info', 'Info'], OPEN: ['Open', 'Terbuka'],

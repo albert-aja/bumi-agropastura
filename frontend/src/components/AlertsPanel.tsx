@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, getUserId } from '../api/client'
 import { t, type Locale } from '../i18n'
+import { alertText } from '../lib/alertText'
 import type { Alert, AlertTransition } from '../types/api'
 import AlertHistory from './AlertHistory'
 import { BellOff } from 'lucide-react'
@@ -68,7 +69,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
             {alerts.map((a) => (
               <tr key={a.id}>
                 <td><Badge tone={a.severity}>{formatEnumLabel(a.severity, locale)}</Badge></td>
-                <td><strong>{formatEnumLabel(a.code, locale)}</strong><div className="muted">{a.message}</div></td>
+                <td><strong>{formatEnumLabel(a.code, locale)}</strong><div className="muted">{alertText(a, locale)}</div></td>
                 <td><Badge tone={a.status}>{formatEnumLabel(a.status, locale)}</Badge></td>
                 <td>{a.firstSeenDate} → {a.lastSeenDate} ({a.occurrenceCount}×)</td>
                 <td>
@@ -83,7 +84,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
       )}
       {asking && (
         <Modal title={t(locale, `alerts.${asking.verb}`)} closeLabel={t(locale, 'ui.cancel')} onClose={() => setAsking(null)}>
-          <p className="muted mb-3"><strong>{formatEnumLabel(asking.alert.code, locale)}</strong> · {asking.alert.message}</p>
+          <p className="muted mb-3"><strong>{formatEnumLabel(asking.alert.code, locale)}</strong> · {alertText(asking.alert, locale)}</p>
           <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="mt-3 flex justify-end">
             <Button variant="primary" onClick={() => {
