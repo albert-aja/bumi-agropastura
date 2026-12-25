@@ -2,6 +2,8 @@ package com.bumi.agropastura.service;
 
 import com.bumi.agropastura.dto.MemberDtos.MemberDto;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -11,6 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Who works on a farm, and the name to show for them. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MemberService {
@@ -42,10 +45,15 @@ public class MemberService {
     public void remember(Jwt jwt) {
         String name = name(jwt);
         if (name == null) return;
-        jdbc.update("insert into user_profiles (user_id, display_name) values (?, ?) on conflict (user_id)"
-                + " do update set display_name = excluded.display_name, updated_at = now()"
-                + " where user_profiles.display_name <> excluded.display_name",
-                UUID.fromString(jwt.getSubject()), name);
+        try {
+            jdbc.update("insert into user_profiles (user_id, display_name) values (?, ?) on conflict (user_id)"
+                    + " do update set display_name = excluded.display_name, updated_at = now()"
+                    + " where user_profiles.display_name <> excluded.display_name",
+                    UUID.fromString(jwt.getSubject()), name);
+        } catch (DataAccessException e) {
+            // a name is a convenience: sign-in must not fail over it
+            log.warn("could not store the display name: {}", e.getMessage());
+        }
     }
 
     private static String name(Jwt jwt) {
