@@ -1418,4 +1418,24 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get sensorSignInAgain =>
       'Sesi masuk sudah berakhir. Silakan masuk lagi.';
+
+  @override
+  String get weatherTitle => 'Prakiraan cuaca';
+
+  @override
+  String get weatherBadge => 'Prakiraan · Open-Meteo';
+
+  @override
+  String get weatherNoLocation => 'Lokasi belum diatur';
+
+  @override
+  String get weatherShowWeek => 'Tampilkan 7 hari';
+
+  @override
+  String get weatherShowLess => 'Tampilkan 3 hari';
+
+  @override
+  String weatherLastSynced(String time) {
+    return 'Terakhir sinkron $time';
+  }
 }

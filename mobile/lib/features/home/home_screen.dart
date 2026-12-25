@@ -22,6 +22,7 @@ import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
 import '../work/work_models.dart';
+import 'weather_strip.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -276,6 +277,10 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (state.weather case final weather? when weather.farmId == farm.id) ...[
+                SectionHeader(l10n.weatherTitle),
+                WeatherStrip(cache: weather),
+              ],
               SectionHeader(
                 l10n.myWorkTitle,
                 actionLabel: l10n.seeAll,

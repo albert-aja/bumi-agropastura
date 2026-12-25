@@ -608,5 +608,12 @@
   "sensorNoRange": "No data for this period",
   "sensorMinutesOn": "minutes on",
   "sensorChartOffline": "Charts need a connection.",
-  "sensorSignInAgain": "Your sign-in has expired. Sign in again."
+  "sensorSignInAgain": "Your sign-in has expired. Sign in again.",
+  "weatherTitle": "Weather forecast",
+  "weatherBadge": "Forecast · Open-Meteo",
+  "weatherNoLocation": "Location not set",
+  "weatherShowWeek": "Show 7 days",
+  "weatherShowLess": "Show 3 days",
+  "weatherLastSynced": "Last synced {time}",
+  "@weatherLastSynced": {"placeholders": {"time": {"type": "String"}}}
 }

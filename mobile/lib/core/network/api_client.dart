@@ -182,6 +182,11 @@ class ApiClient implements MutationTransport, UploadTransport {
         .toList();
   }
 
+  Future<Map<String, Object?>> weatherForecast(String farmId) async {
+    final res = await _dio.get<Map<String, dynamic>>('/farms/$farmId/weather/forecast');
+    return Map<String, Object?>.from(res.data!);
+  }
+
   Future<List<AlertItem>> alerts(
     String farmId, {
     bool includeResolved = false,
