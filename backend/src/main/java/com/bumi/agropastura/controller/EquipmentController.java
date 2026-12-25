@@ -5,6 +5,7 @@ import com.bumi.agropastura.dto.EquipmentDtos.*;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.EquipmentService;
+import com.bumi.agropastura.service.IdempotencyService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class EquipmentController {
     private final FarmAccessGuard guard;
     private final ModuleConfigService modules;
     private final EquipmentService equipment;
+    private final IdempotencyService idempotency;
 
     private UUID require(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -53,6 +55,15 @@ public class EquipmentController {
     public void retire(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         require(auth, farmId, Role.SUPERVISOR);
         equipment.retire(farmId, id);
+    }
+
+    @PostMapping("/farms/{farmId}/equipment/{id}/service-interval")
+    public IdDto serviceInterval(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                 @RequestHeader("Idempotency-Key") String key,
+                                 @Valid @RequestBody ServiceIntervalRequest r) {
+        UUID user = require(auth, farmId, Role.SUPERVISOR);
+        return idempotency.executeAtomic(farmId, user, "POST /equipment/" + id + "/service-interval", key, r,
+                200, () -> new IdDto(equipment.setServiceInterval(farmId, id, r)), IdDto.class);
     }
 
     @GetMapping("/farms/{farmId}/equipment/{id}/logs")

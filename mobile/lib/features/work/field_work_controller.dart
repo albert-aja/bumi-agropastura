@@ -325,6 +325,44 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         extra: {'holdOnRefusal': r.holdOnRefusal}, recordId: id);
   }
 
+  Future<void> setEquipmentServiceInterval(
+    String equipmentId, {
+    num? intervalHours,
+    int? intervalDays,
+  }) async {
+    final farm = _sessionState.activeFarm!;
+    final db = await _db;
+    final units = await db.readDocs(farm.id, 'equipment');
+    final unit = units.where((e) => e['id'] == equipmentId).firstOrNull;
+    if (unit == null) throw StateError('equipment is not cached');
+    await _enqueue(
+      'equipment_service_interval',
+      equipmentId,
+      '/equipment/$equipmentId/service-interval',
+      {
+        'intervalHours': intervalHours,
+        'intervalDays': intervalDays,
+        'observedAt': _now(),
+      },
+      extra: {'holdOnRefusal': false},
+    );
+    await db.cacheDocs(farm.id, 'equipment', [
+      for (final e in units)
+        if (e['id'] == equipmentId)
+          {
+            ...e,
+            'serviceIntervalHours': intervalHours,
+            'serviceIntervalDays': intervalDays,
+            'serviceBaselineAt': DateTime.now().toUtc().toIso8601String(),
+            'serviceBaselineHours': e['engineHours'],
+          }
+        else
+          e,
+    ]);
+    await load();
+    unawaited(sync());
+  }
+
   /// Queues a stock usage. The local balance is never changed; the server ledger decides.
   Future<void> consume({
     required String itemId,

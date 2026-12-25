@@ -141,6 +141,19 @@ public class InputService {
                 .toList();
     }
 
+    public List<IrrigationEventDto> events(UUID farmId) {
+        return events.selectList(new LambdaQueryWrapper<IrrigationEvent>()
+                        .eq(IrrigationEvent::getFarmId, farmId)
+                        .eq(IrrigationEvent::getIsVoided, false)
+                        .orderByDesc(IrrigationEvent::getEventDate)
+                        .orderByDesc(IrrigationEvent::getCreatedAt))
+                .stream()
+                .map(e -> new IrrigationEventDto(e.getId(), e.getZoneId(), e.getIrrigationLineId(), e.getPlanId(),
+                        e.getEventDate(), e.getDurationMin(), e.getVolumeL(), e.getSource(), e.getQuality(),
+                        Boolean.TRUE.equals(e.getIsVoided())))
+                .toList();
+    }
+
     public static String lockKey(UUID zoneId, LocalDate date) {
         return "reading:" + zoneId + ":" + date;
     }
@@ -197,7 +210,7 @@ public class InputService {
     }
 
     @Transactional
-    public UUID savePlan(Zone zone, IrrigationPlanRequest r, UUID userId) {
+    public UUID savePlan(Zone zone, IrrigationPlanRequest r, UUID userId, boolean approvalRequired) {
         if (r.irrigationLineId() != null) {
             IrrigationLine line = lines.selectById(r.irrigationLineId());
             if (line == null || !line.getFarmId().equals(zone.getFarmId()))
@@ -215,13 +228,35 @@ public class InputService {
         p.setPlannedDepthMm(r.plannedDepthMm());
         p.setStartTime(r.startTime());
         p.setDurationMin(r.durationMin());
-        p.setStatus("planned");
+        p.setStatus(approvalRequired ? "pending_approval" : "planned");
         p.setNote(r.note());
         p.setCreatedBy(userId);
         plans.insert(p);
-        lateData(zone, r.planDate());
-        if (r.plannedDepthMm().signum() > 0) checkCapacity(zone.getFarmId(), r);
+        if (!approvalRequired) {
+            lateData(zone, r.planDate());
+            if (r.plannedDepthMm().signum() > 0) checkCapacity(zone.getFarmId(), r);
+        }
         return p.getId();
+    }
+
+    @Transactional
+    public void approvePlan(UUID farmId, UUID planId, UUID userId) {
+        int changed = plans.update(null, new LambdaUpdateWrapper<IrrigationPlan>()
+                .set(IrrigationPlan::getStatus, "planned")
+                .set(IrrigationPlan::getApprovedBy, userId)
+                .set(IrrigationPlan::getApprovedAt, clock.instant().atOffset(ZoneOffset.UTC))
+                .eq(IrrigationPlan::getId, planId)
+                .eq(IrrigationPlan::getFarmId, farmId)
+                .eq(IrrigationPlan::getStatus, "pending_approval"));
+        IrrigationPlan p = plans.selectById(planId);
+        if (p == null || !p.getFarmId().equals(farmId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "irrigation plan not found in this farm");
+        if (changed == 0) throw new ConflictException("irrigation plan is already " + p.getStatus());
+        Zone zone = zones.selectById(p.getZoneId());
+        if (zone != null) lateData(zone, p.getPlanDate());
+        LocalDate today = today(farmId);
+        enqueueCapacity(farmId, plannedDays(p.getPlanDate(), p.getStartTime(), p.getDurationMin()).stream()
+                .filter(d -> !d.isBefore(today)).toList());
     }
 
     /**
@@ -236,7 +271,7 @@ public class InputService {
                 .set(IrrigationPlan::getCancelledAt, clock.instant().atOffset(ZoneOffset.UTC))
                 .set(IrrigationPlan::getCancelReason, reason == null || reason.isBlank() ? null : reason.strip())
                 .eq(IrrigationPlan::getId, planId).eq(IrrigationPlan::getFarmId, farmId)
-                .eq(IrrigationPlan::getStatus, "planned"));
+                .in(IrrigationPlan::getStatus, "planned", "pending_approval"));
         IrrigationPlan p = plans.selectById(planId);
         if (p == null || !p.getFarmId().equals(farmId))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "irrigation plan not found in this farm");
