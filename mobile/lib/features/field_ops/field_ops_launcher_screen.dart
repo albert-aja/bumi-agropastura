@@ -140,7 +140,7 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
     child: Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: PhotoBanner(
         photo: photo,
@@ -158,7 +158,7 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
             title,
             style: Theme.of(
               context,
-            ).textTheme.titleMedium?.copyWith(color: AppColors.card),
+            ).textTheme.titleMedium?.copyWith(color: context.colors.onDark),
           ),
         ),
       ),

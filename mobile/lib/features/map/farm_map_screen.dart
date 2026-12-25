@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:convert';
+import '../../core/format.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -29,8 +30,8 @@ import 'trackers.dart';
 
 enum MapBasemap { satellite, street, topo, offline }
 
-String _buildMapStyle(MapBasemap basemap) {
-  final bgHex = AppColors.hex(AppColors.mapBackground);
+String _buildMapStyle(MapBasemap basemap, Color background) {
+  final bgHex = AppColors.hex(background);
   if (basemap == MapBasemap.offline) {
     return jsonEncode({
       'version': 8,
@@ -160,10 +161,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
       final type = '${props['subjectType'] ?? ''}';
       if (type == 'zone' && !_showZones) continue;
       if (type == 'block' && !_showBlocks) continue;
-      if (type != 'zone' &&
-          type != 'block' &&
-          type != 'farm' &&
-          !_showAssets) {
+      if (type != 'zone' && type != 'block' && type != 'farm' && !_showAssets) {
         continue;
       }
       final id = '${props['subjectId'] ?? props['id'] ?? f['id'] ?? ''}';
@@ -174,39 +172,39 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     return {'type': 'FeatureCollection', 'features': out};
   }
 
-  static final _fillColorExpr = [
+  static List<Object> _fillColorExpr(AppColors colors) => [
     'match',
     ['get', 'subjectType'],
     'farm',
-    AppColors.hex(AppColors.mapFarmStroke),
+    AppColors.hex(colors.mapFarmStroke),
     'block',
-    AppColors.hex(AppColors.mapBlockStroke),
+    AppColors.hex(colors.mapBlockStroke),
     [
       'match',
       ['get', 'alertStatus'],
       'critical',
-      AppColors.hex(AppColors.critical),
+      AppColors.hex(colors.critical),
       'warning',
-      AppColors.hex(AppColors.warning),
-      AppColors.hex(AppColors.mapZoneFill),
+      AppColors.hex(colors.warning),
+      AppColors.hex(colors.mapZoneFill),
     ],
   ];
 
-  static final _lineColorExpr = [
+  static List<Object> _lineColorExpr(AppColors colors) => [
     'match',
     ['get', 'subjectType'],
     'farm',
-    AppColors.hex(AppColors.card),
+    AppColors.hex(colors.onDark),
     'block',
-    AppColors.hex(AppColors.warning),
+    AppColors.hex(colors.warning),
     [
       'match',
       ['get', 'alertStatus'],
       'critical',
-      AppColors.hex(AppColors.critical),
+      AppColors.hex(colors.critical),
       'warning',
-      AppColors.hex(AppColors.warning),
-      AppColors.hex(AppColors.ok),
+      AppColors.hex(colors.warning),
+      AppColors.hex(colors.ok),
     ],
   ];
 
@@ -215,6 +213,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     if (map == null || !_styleLoaded) return;
     final alerts = ref.read(sessionControllerProvider).alerts;
     final enriched = _enrichFeatures(features, alerts);
+    final colors = context.colors;
     try {
       await map.setGeoJsonSource('farm', enriched);
     } catch (_) {
@@ -223,7 +222,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         'farm',
         'farm-fill',
         FillLayerProperties(
-          fillColor: _fillColorExpr,
+          fillColor: _fillColorExpr(colors),
           fillOpacity: [
             'match',
             ['get', 'subjectType'],
@@ -244,7 +243,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         'farm',
         'farm-line',
         LineLayerProperties(
-          lineColor: _lineColorExpr,
+          lineColor: _lineColorExpr(colors),
           lineWidth: [
             'match',
             ['get', 'subjectType'],
@@ -258,9 +257,9 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         'farm',
         'farm-point',
         CircleLayerProperties(
-          circleColor: AppColors.hex(AppColors.water),
+          circleColor: AppColors.hex(colors.water),
           circleRadius: 7,
-          circleStrokeColor: AppColors.hex(AppColors.card),
+          circleStrokeColor: AppColors.hex(colors.onDark),
           circleStrokeWidth: 2,
         ),
         filter: [
@@ -286,23 +285,24 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
       return;
     }
     _addingTrackers = true;
+    final colors = context.colors;
     await map.addImage('tracker-animal', await _emojiPng('\u{1F404}'));
     await map.addImage('tracker-tractor', await _emojiPng('\u{1F69C}'));
     await map.addGeoJsonSource('tracker-trail', trail);
     await map.addLineLayer(
       'tracker-trail',
       'tracker-trail-line',
-      LineLayerProperties(lineColor: AppColors.hex(AppColors.brand), lineWidth: 3),
+      LineLayerProperties(lineColor: AppColors.hex(colors.brand), lineWidth: 3),
     );
     await map.addGeoJsonSource('trackers', markers);
     final byState = [
       'match',
       ['get', 'state'],
       'outside',
-      AppColors.hex(AppColors.critical),
+      AppColors.hex(colors.critical),
       'stale',
-      AppColors.hex(AppColors.muted),
-      AppColors.hex(AppColors.card),
+      AppColors.hex(colors.muted),
+      AppColors.hex(colors.card),
     ];
     await map.addCircleLayer(
       'trackers',
@@ -310,7 +310,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
       CircleLayerProperties(
         circleColor: byState,
         circleRadius: 16,
-        circleStrokeColor: AppColors.hex(AppColors.brand),
+        circleStrokeColor: AppColors.hex(colors.brand),
         circleStrokeWidth: 2,
       ),
     );
@@ -412,10 +412,13 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
   Future<void> _locate() async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    final colors = context.colors;
     final fix = await ref.read(gpsReaderProvider)();
     if (!mounted) return;
     if (fix == null) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.reportLocationFailed)));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.reportLocationFailed)),
+      );
       return;
     }
     final here = LatLng(fix.latitude, fix.longitude);
@@ -423,9 +426,9 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     await _map?.addCircle(
       CircleOptions(
         geometry: here,
-        circleColor: AppColors.hex(AppColors.critical),
+        circleColor: AppColors.hex(colors.critical),
         circleRadius: 8,
-        circleStrokeColor: AppColors.hex(AppColors.card),
+        circleStrokeColor: AppColors.hex(colors.onDark),
         circleStrokeWidth: 2.5,
       ),
     );
@@ -537,7 +540,9 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
 
     if (!hasBounds) {
       return Scaffold(
-        appBar: widget.embedded ? null : AppBar(title: Text(l10n.actionFarmMap)),
+        appBar: widget.embedded
+            ? null
+            : AppBar(title: Text(l10n.actionFarmMap)),
         body: EmptyState(icon: Icons.map_outlined, message: l10n.mapEmpty),
       );
     }
@@ -568,7 +573,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         children: [
           MapLibreMap(
             key: ValueKey(_basemap),
-            styleString: _buildMapStyle(_basemap),
+            styleString: _buildMapStyle(_basemap, context.colors.mapBackground),
             initialCameraPosition: const CameraPosition(
               target: LatLng(0, 0),
               zoom: 2,
@@ -615,17 +620,17 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                             vertical: 10,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.card,
+                            color: context.colors.card,
                             borderRadius: BorderRadius.circular(AppRadius.pill),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: context.colors.border),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.landscape_outlined,
                                 size: 18,
-                                color: AppColors.brand,
+                                color: context.colors.brand,
                               ),
                               const SizedBox(width: 6),
                               Flexible(
@@ -633,9 +638,9 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                                   farm?.name ?? l10n.actionFarmMap,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.text,
+                                    color: context.colors.text,
                                   ),
                                 ),
                               ),
@@ -728,13 +733,13 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
             snap: true,
             snapSizes: const [0.14, 0.28, 0.48, 0.78],
             builder: (context, scrollController) => Container(
-              decoration: const BoxDecoration(
-                color: AppColors.page,
+              decoration: BoxDecoration(
+                color: context.colors.page,
                 borderRadius: BorderRadius.vertical(
                   top: Radius.circular(AppRadius.sheet),
                 ),
                 border: Border(
-                  top: BorderSide(color: AppColors.border, width: 1),
+                  top: BorderSide(color: context.colors.border, width: 1),
                 ),
               ),
               child: ListView(
@@ -751,7 +756,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.borderStrong,
+                        color: context.colors.borderStrong,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                     ),
@@ -776,8 +781,8 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                     const SizedBox(height: 10),
                     Text(
                       l10n.mapZonesCount(filtered.length),
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: context.colors.muted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -789,7 +794,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                         child: Text(
                           l10n.mapNoMatches,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: AppColors.muted),
+                          style: TextStyle(color: context.colors.muted),
                         ),
                       ),
                     for (final f in filtered)
@@ -826,7 +831,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     };
 
     return BumiCard(
-      accentColor: tone.color,
+      accentColor: tone.color(context),
       padding: const EdgeInsets.all(12),
       onTap: () => _selectFeature(feature),
       child: Row(
@@ -847,9 +852,9 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                     if (code != null && code.isNotEmpty) code,
                     formatEnumLabel(l10n, type),
                     if (area != null)
-                      l10n.mapArea((area / 10000).toStringAsFixed(2)),
+                      l10n.mapArea(formatNumber(l10n.localeName, area / 10000)),
                   ].join(' · '),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(color: context.colors.muted, fontSize: 12),
                 ),
               ],
             ),
@@ -900,7 +905,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
           ),
         ),
         BumiCard(
-          accentColor: tone.color,
+          accentColor: tone.color(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -923,7 +928,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                 const SizedBox(height: 2),
                 Text(
                   code,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: TextStyle(color: context.colors.muted, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 12),
@@ -933,7 +938,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                     child: _DetailMetric(
                       label: l10n.mapDetailArea,
                       value: area != null
-                          ? l10n.mapArea((area / 10000).toStringAsFixed(2))
+                          ? l10n.mapArea(formatNumber(l10n.localeName, area / 10000))
                           : '—',
                     ),
                   ),
@@ -1002,9 +1007,9 @@ class _FloatingCircleBtn extends StatelessWidget {
       message: tooltip,
       excludeFromSemantics: true,
       child: Material(
-        color: active ? AppColors.brand : AppColors.card,
-        shape: const CircleBorder(
-          side: BorderSide(color: AppColors.border, width: 1),
+        color: active ? context.colors.brand : context.colors.card,
+        shape: CircleBorder(
+          side: BorderSide(color: context.colors.border, width: 1),
         ),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -1014,7 +1019,7 @@ class _FloatingCircleBtn extends StatelessWidget {
             height: 48,
             child: Icon(
               icon,
-              color: active ? AppColors.card : AppColors.text,
+              color: active ? context.colors.onBrand : context.colors.text,
               size: 22,
             ),
           ),
@@ -1034,9 +1039,9 @@ class _DetailMetric extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: AppColors.subtle,
+      color: context.colors.subtle,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: context.colors.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1045,15 +1050,15 @@ class _DetailMetric extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: AppColors.muted, fontSize: 11),
+          style: TextStyle(color: context.colors.muted, fontSize: 11),
         ),
         const SizedBox(height: 2),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppColors.text,
+          style: TextStyle(
+            color: context.colors.text,
             fontSize: 14,
             fontWeight: FontWeight.w700,
           ),

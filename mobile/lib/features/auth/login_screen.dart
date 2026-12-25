@@ -28,6 +28,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerPinUnlock());
+  }
+
+  /// A crew member who closed the app without signal starts on the PIN screen.
+  Future<void> _offerPinUnlock() async {
+    if (!mounted || ref.read(startupPinOfferedProvider)) return;
+    ref.read(startupPinOfferedProvider.notifier).state = true;
+    var allowed = false;
+    try {
+      allowed = await ref
+          .read(offlineSessionManagerProvider)
+          .canUnlockOffline(DateTime.now());
+    } catch (_) {
+      // Unreadable secure storage leaves the normal sign-in.
+    }
+    if (allowed && mounted) context.go('/pin-unlock');
+  }
+
+  @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
@@ -72,12 +93,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = ref.watch(
-      sessionControllerProvider.select((s) => s.locale),
-    );
+    final locale = ref.watch(sessionControllerProvider.select((s) => s.locale));
 
     return Scaffold(
-      backgroundColor: AppColors.brand,
+      backgroundColor: context.colors.side,
       body: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
           child: PhotoBanner(
@@ -106,7 +125,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
-                                  color: AppColors.card,
+                                  color: context.colors.card,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Image.asset(
@@ -120,7 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 child: Text(
                                   l10n.appTitle,
                                   style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(color: AppColors.card),
+                                      ?.copyWith(color: context.colors.onDark),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -143,8 +162,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.page,
+                    decoration: BoxDecoration(
+                      color: context.colors.page,
                       borderRadius: BorderRadius.vertical(
                         top: Radius.circular(28),
                       ),

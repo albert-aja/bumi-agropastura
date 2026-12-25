@@ -1,3 +1,4 @@
+import { fmtFixed, fmtNum } from '../../lib/locale'
 import { t, type Locale } from '../../i18n'
 import { MousePointerClick, RefreshCw, Spline } from 'lucide-react'
 import { formatEnumLabel } from '../../lib/format'
@@ -107,7 +108,7 @@ export default function FeatureInspector({
 
           {showDiscrepancy && (
             <div className="warn">
-              <div>{t(locale, 'gis.inspector.discrepancy', { pct: discrepancy.toFixed(1) })}</div>
+              <div>{t(locale, 'gis.inspector.discrepancy', { pct: fmtFixed(discrepancy, locale, 1) })}</div>
               {canManage && (
                 <button
                   type="button"
@@ -137,7 +138,7 @@ export default function FeatureInspector({
                   ) : t(locale, 'common.none')}
                 </dd>
                 <dt>{t(locale, 'gis.inspector.closingMm')}</dt>
-                <dd>{zoneSummary.latestClosingMm !== null ? `${zoneSummary.latestClosingMm} mm` : t(locale, 'common.none')}</dd>
+                <dd>{zoneSummary.latestClosingMm !== null ? `${fmtNum(zoneSummary.latestClosingMm, locale)} mm` : t(locale, 'common.none')}</dd>
                 <dt>{t(locale, 'gis.inspector.openAlerts')}</dt>
                 <dd>{zoneSummary.openAlertCount}</dd>
               </dl>

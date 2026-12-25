@@ -27,6 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -46,7 +47,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Aggregation passes against a farm in Asia/Jakarta (UTC+7). Local day 2026-03-01 is [2026-02-28T17:00Z,
  * 2026-03-01T17:00Z). Soil probes sample every 900 s (4 per hour, 96 per day). Each test rolls back, including the
- * aggregation_state watermark.
+ * aggregation_state watermark, except the NOT_SUPPORTED ones, which must commit. Those work in the year 2001, before
+ * any other attachment, so their passes write features and jobs for their own farm only; {@link #cleanUp()} deletes
+ * that farm, puts the watermark back and checks that nothing else is left.
  */
 @SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
@@ -87,8 +90,19 @@ class AggregationTest {
     UUID zoneA = UUID.randomUUID();
     UUID zoneB = UUID.randomUUID();
 
+    /** Set only for tests that commit: the shared state before the test. */
+    Map<String, Object> watermarkBefore;
+    Map<String, Object> rowsBefore;
+
     @BeforeEach
     void fixtures() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            // a pass in 2001 would delete later requests as already covered, and commit that
+            assertEquals(0, jdbc.queryForObject("select count(*) from aggregation_requests", Integer.class),
+                    "pending aggregation_requests; rerun bash scripts/scratch-db.sh");
+            watermarkBefore = jdbc.queryForMap("select last_received_at, last_hour_end from aggregation_state where id = 1");
+            rowsBefore = rowCounts();
+        }
         // start from a clean watermark regardless of what the scratch DB holds (rolled back afterwards)
         jdbc.update("update aggregation_state set last_received_at = null, last_hour_end = null where id = 1");
         Organization org = new Organization(); org.setName("T"); orgs.insert(org);
@@ -97,8 +111,44 @@ class AggregationTest {
     }
 
     @AfterEach
-    void defaultSlice() {
+    void cleanUp() {
         aggregation.lateSliceForTest(AggregationService.LATE_SLICE);
+        if (watermarkBefore == null) return;
+        // the append-only triggers forbid deletes; the scratch DB superuser may switch them off for one transaction.
+        // That also switches off foreign keys: rows made by insert triggers (spatial_layers, org_module_configs) do not
+        // cascade and are deleted here
+        new TransactionTemplate(txm).executeWithoutResult(s -> {
+            jdbc.execute("set local session_replication_role = replica");
+            jdbc.update("delete from calc_config_versions where notes like 'AggregationTest:%'");
+            if (farm != null && farm.getId() != null) {
+                for (String table : List.of("calc_jobs", "telemetry_features", "telemetry_readings", "aggregation_requests",
+                        "device_attachments", "devices", "spatial_layers")) {
+                    jdbc.update("delete from " + table + " where farm_id = ?", farm.getId());
+                }
+                jdbc.update("delete from farms where id = ?", farm.getId());
+                jdbc.update("delete from org_module_configs where organization_id = ?", farm.getOrganizationId());
+                jdbc.update("delete from organizations where id = ?", farm.getOrganizationId());
+            }
+            jdbc.update("update aggregation_state set last_received_at = ?, last_hour_end = ? where id = 1",
+                    watermarkBefore.get("last_received_at"), watermarkBefore.get("last_hour_end"));
+        });
+        assertEquals(rowsBefore, rowCounts(), "rows left behind for later tests");
+    }
+
+    private Map<String, Object> rowCounts() {
+        return jdbc.queryForMap("""
+                select (select count(*) from telemetry_features) as features,
+                       (select count(*) from telemetry_features where is_current) as current_features,
+                       (select count(*) from telemetry_readings) as readings,
+                       (select count(*) from calc_jobs) as jobs,
+                       (select count(*) from aggregation_requests) as requests,
+                       (select count(*) from calc_config_versions) as configs,
+                       (select count(*) from device_attachments) as attachments,
+                       (select count(*) from devices) as devices,
+                       (select count(*) from spatial_layers) as spatial_layers,
+                       (select count(*) from org_module_configs) as org_module_configs,
+                       (select count(*) from farms) as farms,
+                       (select count(*) from organizations) as organizations""");
     }
 
     private UUID soilProbe(String serial) {
@@ -380,38 +430,24 @@ class AggregationTest {
 
     /**
      * The no-arg (scheduled) path runs outside any test transaction. A pass that fails half-way must leave nothing:
-     * hours of local 2026-02-28 are aggregated first, then the config effective 2026-03-01 (no min_completeness)
-     * makes the pass throw. Atomic => no feature rows and the watermark untouched. Fixtures here are committed, so
-     * cleanup bypasses the append-only triggers (scratch DB superuser, session_replication_role = replica).
+     * hours of local 2001-02-28 are aggregated first, then the config effective 2001-03-01 (no min_completeness)
+     * makes the pass throw. Atomic => no feature rows and the watermark untouched. Fixtures here are committed;
+     * {@link #cleanUp()} removes them.
      */
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void scheduledPath_failedPass_isAtomic() {
         UUID dev = soilProbe("AGG-ATOMIC");
-        attach(dev, zoneA, Instant.parse("2026-02-28T10:00:00Z"), null);   // 17:00 local on 2026-02-28
-        UUID cfg = jdbc.queryForObject("""
+        attach(dev, zoneA, Instant.parse("2001-02-28T10:00:00Z"), null);   // 17:00 local on 2001-02-28
+        jdbc.update("""
                 insert into calc_config_versions (module, version, config, notes, effective_from)
-                values ('telemetry_aggregation', 9001, '{}'::jsonb, 'AggregationTest: broken', '2026-03-01')
-                returning id""", UUID.class);
-        try {
-            assertThrows(RuntimeException.class, () -> aggregation.runOnce());
-            assertEquals(0, featureRows(zoneA));
-            Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
-            assertNull(state.get("last_hour_end"));
-            assertNull(state.get("last_received_at"));
-        } finally {
-            new TransactionTemplate(txm).executeWithoutResult(s -> {
-                jdbc.execute("set local session_replication_role = replica");
-                jdbc.update("delete from calc_jobs where subject_id = ?", zoneA);
-                jdbc.update("delete from telemetry_features where subject_id = ?", zoneA);
-                jdbc.update("delete from calc_config_versions where id = ?", cfg);
-                jdbc.update("delete from device_attachments where device_id = ?", dev);
-                jdbc.update("delete from devices where id = ?", dev);
-                jdbc.update("delete from farms where id = ?", farm.getId());
-                jdbc.update("delete from organizations where id = ?", farm.getOrganizationId());
-                jdbc.update("update aggregation_state set last_received_at = null, last_hour_end = null where id = 1");
-            });
-        }
+                values ('telemetry_aggregation', 9001, '{}'::jsonb, 'AggregationTest: broken', '2001-03-01')""");
+
+        assertThrows(RuntimeException.class, () -> aggregation.runOnce());
+        assertEquals(0, featureRows(zoneA));
+        Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
+        assertNull(state.get("last_hour_end"));
+        assertNull(state.get("last_received_at"));
     }
 
     @Test
@@ -500,6 +536,29 @@ class AggregationTest {
                 and is_current""", farm.getId(), line, periodType, ts(start));
         assertTrue(rows.size() <= 1);
         return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    /** Recent hours are summarised ahead of the watermark, so a move during a backlog must recompute them too. */
+    @Test
+    void move_duringBacklog_recomputesRecentHoursAlreadySummarised() throws Exception {
+        UUID lineA = line("LA"), lineB = line("LB");
+        UUID dev = soilProbe("AGG-MOVE-BACKLOG");
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'irrigation_line', ?, tstzrange(?, null))""", farm.getId(), dev, lineA,
+                ts(DAY_END.minus(Duration.ofDays(30))));
+        Instant moved = DAY_END.minusSeconds(3 * 3600);
+        series(dev, moved, DAY_END, i -> 100.0, RECEIVED);
+        aggregation.runOnce(NOW, Duration.ZERO);
+        assertEquals("measured", lineFeature(lineA, "hour", moved).get("quality"));
+
+        deviceService.attach(farm.getId(), dev,
+                new AttachRequest("irrigation_line", lineB, null, moved.atOffset(ZoneOffset.UTC)));
+        aggregation.runOnce(NOW, Duration.ofMinutes(5));
+
+        assertEquals("missing", lineFeature(lineA, "hour", moved).get("quality"),
+                "the old place must not keep the moved sensor's readings");
+        assertEquals("measured", lineFeature(lineB, "hour", moved).get("quality"));
     }
 
     /**
@@ -671,9 +730,36 @@ class AggregationTest {
                 - featuresBefore);
         assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? "
                 + "and revision > 1", Integer.class, zoneA));
+        // past the chunk, only the recent days (summarised first, see below) exist
+        Instant recent = CATCHUP_NOW.minus(AggregationService.MAX_CHUNK).minus(Duration.ofDays(1));
         assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? and "
-                + "period_end > ?", Integer.class, zoneA, ts(hourEnd)));
+                + "period_end > ? and period_end < ?", Integer.class, zoneA, ts(hourEnd), ts(recent)));
         assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
+    }
+
+    /** A long backlog (fresh farm, long outage) must not leave today's charts empty until it has caught up. */
+    @Test
+    void backlog_summarisesRecentDaysFirst() {
+        UUID dev = soilProbe("AGG-RECENT");
+        attach(dev, zoneA, DAY_END.minus(Duration.ofDays(30)), null);
+        Instant lastHour = DAY_END.minusSeconds(3600);
+        series(dev, lastHour, DAY_END, i -> 100.0, RECEIVED);
+
+        aggregation.runOnce(NOW, Duration.ZERO);
+
+        assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", lastHour).get("quality"));
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "day", DAY_START), "yesterday's day point too");
+        assertNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_END.minus(Duration.ofDays(10))),
+                "the middle of the backlog still waits its turn");
+        assertTrue(instantOf(state().get("last_hour_end")).isBefore(DAY_END.minus(Duration.ofDays(20))),
+                "the watermark only moves with the oldest-first chunks");
+
+        aggregation.runOnce(NOW, Duration.ofMinutes(5));
+
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_END.minus(Duration.ofDays(10))));
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from telemetry_features where subject_id = ? and revision > 1", Integer.class, zoneA),
+                "catching up over the recent days rewrites nothing");
     }
 
     static final Instant LATE_BASE = Instant.parse("2026-03-01T17:06:00Z");
@@ -802,97 +888,68 @@ class AggregationTest {
     }
 
     /**
-     * Late slice 1 commits; slice 2 hits a broken config (local 2026-02-25) and fails. The run does not throw: slice 1's
-     * features and watermark stay committed and the chunks still advance last_hour_end. Committed fixtures are cleaned
-     * up as in {@link #scheduledPath_failedPass_isAtomic()}.
+     * Late slice 1 commits; slice 2 hits a broken config (local 2001-02-25) and fails. The run does not throw: slice 1's
+     * features and watermark stay committed and the chunks still advance last_hour_end. {@link #cleanUp()} removes
+     * the committed fixtures.
      */
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void lateSliceFailure_keepsEarlierSlices_andChunksStillRun() {
         UUID dev = soilProbe("AGG-LATE-POISON");
-        attach(dev, zoneA, Instant.parse("2026-02-24T17:00:00Z"), null);   // local 2026-02-25 00:00
+        attach(dev, zoneA, Instant.parse("2001-02-24T17:00:00Z"), null);   // local 2001-02-25 00:00
         String good = jdbc.queryForObject("""
                 select config::text from calc_config_versions where module = 'telemetry_aggregation'
                 order by effective_from desc, version desc limit 1""", String.class);
-        UUID broken = jdbc.queryForObject("""
+        jdbc.update("""
                 insert into calc_config_versions (module, version, config, notes, effective_from)
-                values ('telemetry_aggregation', 9004, '{}'::jsonb, 'AggregationTest: broken late slice', '2026-02-25')
-                returning id""", UUID.class);
-        UUID fixed = jdbc.queryForObject("""
+                values ('telemetry_aggregation', 9004, '{}'::jsonb, 'AggregationTest: broken late slice', '2001-02-25')""");
+        jdbc.update("""
                 insert into calc_config_versions (module, version, config, notes, effective_from)
-                values ('telemetry_aggregation', 9005, ?::jsonb, 'AggregationTest: good again', '2026-02-26')
-                returning id""", UUID.class, good);
-        Instant okHour = Instant.parse("2026-02-26T03:00:00Z"), badHour = Instant.parse("2026-02-25T03:00:00Z");
-        Instant r1 = Instant.parse("2026-02-28T10:00:00Z");
+                values ('telemetry_aggregation', 9005, ?::jsonb, 'AggregationTest: good again', '2001-02-26')""", good);
+        Instant okHour = Instant.parse("2001-02-26T03:00:00Z"), badHour = Instant.parse("2001-02-25T03:00:00Z");
+        Instant r1 = Instant.parse("2001-02-28T10:00:00Z");
         reading(dev, "soil_moisture_mm", okHour, 100.0, r1);                         // slice 1
         reading(dev, "soil_moisture_mm", badHour, 100.0, r1.plusSeconds(60));       // slice 2: broken config
         jdbc.update("update aggregation_state set last_hour_end = ?, last_received_at = ? where id = 1",
-                ts(Instant.parse("2026-02-28T00:00:00Z")), ts(Instant.parse("2026-02-28T09:00:00Z")));
+                ts(Instant.parse("2001-02-28T00:00:00Z")), ts(Instant.parse("2001-02-28T09:00:00Z")));
         aggregation.lateSliceForTest(1);
-        try {
-            Instant now = Instant.parse("2026-02-28T12:00:00Z");
-            assertDoesNotThrow(() -> aggregation.runOnce(now));
 
-            Map<String, Object> st = state();
-            assertEquals(now, instantOf(st.get("last_hour_end")));   // chunks ran
-            assertEquals(r1.plus(AggregationService.OVERLAP), instantOf(st.get("last_received_at")));
-            assertEquals(1, feature(zoneA, "soil_moisture_mm", "hour", okHour).get("sample_count"));   // slice 1 kept
-            assertNull(feature(zoneA, "soil_moisture_mm", "hour", badHour));
-        } finally {
-            new TransactionTemplate(txm).executeWithoutResult(s -> {
-                jdbc.execute("set local session_replication_role = replica");
-                jdbc.update("delete from calc_jobs where subject_id = ?", zoneA);
-                jdbc.update("delete from telemetry_features where subject_id = ?", zoneA);
-                jdbc.update("delete from telemetry_readings where device_id = ?", dev);
-                jdbc.update("delete from calc_config_versions where id in (?, ?)", broken, fixed);
-                jdbc.update("delete from device_attachments where device_id = ?", dev);
-                jdbc.update("delete from devices where id = ?", dev);
-                jdbc.update("delete from farms where id = ?", farm.getId());
-                jdbc.update("delete from organizations where id = ?", farm.getOrganizationId());
-                jdbc.update("update aggregation_state set last_received_at = null, last_hour_end = null where id = 1");
-            });
-        }
+        Instant now = Instant.parse("2001-02-28T12:00:00Z");
+        assertDoesNotThrow(() -> aggregation.runOnce(now));
+
+        Map<String, Object> st = state();
+        assertEquals(now, instantOf(st.get("last_hour_end")));   // chunks ran
+        assertEquals(r1.plus(AggregationService.OVERLAP), instantOf(st.get("last_received_at")));
+        assertEquals(1, feature(zoneA, "soil_moisture_mm", "hour", okHour).get("sample_count"));   // slice 1 kept
+        assertNull(feature(zoneA, "soil_moisture_mm", "hour", badHour));
     }
 
     /**
      * Each chunk commits on its own: a failure in chunk 2 (a broken config effective on a local date inside it)
-     * leaves chunk 1's features and last_hour_end committed. Committed fixtures are cleaned up as in
-     * {@link #scheduledPath_failedPass_isAtomic()}.
+     * leaves chunk 1's features and last_hour_end committed. {@link #cleanUp()} removes the
+     * committed fixtures.
      */
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void catchUp_failureInChunk2_keepsChunk1Committed() {
+        Instant from = Instant.parse("2001-02-20T00:00:00Z"), now = Instant.parse("2001-03-01T00:00:00Z");
+        Instant received = Instant.parse("2001-03-01T17:05:00Z");
         UUID dev = soilProbe("AGG-CHUNK");
-        attach(dev, zoneA, CATCHUP_FROM, null);
-        series(dev, CATCHUP_FROM, CATCHUP_FROM.plusSeconds(3600), i -> 100.0, RECEIVED);
-        jdbc.update("update aggregation_state set last_hour_end = ? where id = 1", ts(CATCHUP_FROM));
-        UUID cfg = jdbc.queryForObject("""
+        attach(dev, zoneA, from, null);
+        series(dev, from, from.plusSeconds(3600), i -> 100.0, received);
+        jdbc.update("update aggregation_state set last_hour_end = ? where id = 1", ts(from));
+        jdbc.update("""
                 insert into calc_config_versions (module, version, config, notes, effective_from)
-                values ('telemetry_aggregation', 9002, '{}'::jsonb, 'AggregationTest: broken in chunk 2', '2026-02-24')
-                returning id""", UUID.class);
-        try {
-            assertThrows(RuntimeException.class, () -> aggregation.runOnce(CATCHUP_NOW));
-            Instant chunk1End = CATCHUP_FROM.plus(AggregationService.MAX_CHUNK);
-            Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
-            assertEquals(chunk1End, ((Timestamp) state.get("last_hour_end")).toInstant());
-            // committed by the late-data pass before the chunks (nothing to recompute, so it moved to M)
-            assertEquals(RECEIVED, ((Timestamp) state.get("last_received_at")).toInstant());
-            assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
-            assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End.minusSeconds(3600)));
-            assertNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End));
-        } finally {
-            new TransactionTemplate(txm).executeWithoutResult(s -> {
-                jdbc.execute("set local session_replication_role = replica");
-                jdbc.update("delete from calc_jobs where subject_id = ?", zoneA);
-                jdbc.update("delete from telemetry_features where subject_id = ?", zoneA);
-                jdbc.update("delete from telemetry_readings where device_id = ?", dev);
-                jdbc.update("delete from calc_config_versions where id = ?", cfg);
-                jdbc.update("delete from device_attachments where device_id = ?", dev);
-                jdbc.update("delete from devices where id = ?", dev);
-                jdbc.update("delete from farms where id = ?", farm.getId());
-                jdbc.update("delete from organizations where id = ?", farm.getOrganizationId());
-                jdbc.update("update aggregation_state set last_received_at = null, last_hour_end = null where id = 1");
-            });
-        }
+                values ('telemetry_aggregation', 9002, '{}'::jsonb, 'AggregationTest: broken in chunk 2', '2001-02-24')""");
+
+        assertThrows(RuntimeException.class, () -> aggregation.runOnce(now));
+        Instant chunk1End = from.plus(AggregationService.MAX_CHUNK);
+        Map<String, Object> state = jdbc.queryForMap("select * from aggregation_state where id = 1");
+        assertEquals(chunk1End, ((Timestamp) state.get("last_hour_end")).toInstant());
+        // committed by the late-data pass before the chunks (nothing to recompute, so it moved to M)
+        assertEquals(received, ((Timestamp) state.get("last_received_at")).toInstant());
+        assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", from).get("quality"));
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End.minusSeconds(3600)));
+        assertNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End));
     }
 }

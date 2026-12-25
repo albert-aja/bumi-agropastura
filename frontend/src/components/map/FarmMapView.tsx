@@ -1,3 +1,4 @@
+import { fmtFixed } from '../../lib/locale'
 import { palette } from '../../theme/colors'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
@@ -1115,7 +1116,7 @@ export default function FarmMapView({
             <>
               <span>{t(locale, 'gis.hud.coords', { lat: hud.lat.toFixed(5), lon: hud.lon.toFixed(5) })}</span>
               <span>·</span>
-              <span>{t(locale, 'gis.hud.zoom', { z: hud.zoom.toFixed(1) })}</span>
+              <span>{t(locale, 'gis.hud.zoom', { z: fmtFixed(hud.zoom, locale, 1) })}</span>
             </>
           ) : (
             <span>{t(locale, 'gis.hud.hint')}</span>

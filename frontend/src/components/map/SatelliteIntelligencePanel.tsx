@@ -1,3 +1,4 @@
+import { fmtFixed } from '../../lib/locale'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
@@ -153,7 +154,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
             <StatTile icon={CloudSun} tone="ok" label={t(locale, 'gis.sat.validCount')} value={summary ? summary.validZones : '—'} />
             <StatTile icon={Cloud} tone="warn" label={t(locale, 'gis.sat.partialCount')} value={summary ? summary.partialCloudZones : '—'} />
             <StatTile icon={CloudOff} label={t(locale, 'gis.sat.unavailCount')} value={summary ? summary.unavailableZones : '—'} />
-            <StatTile icon={Leaf} label="NDVI" value={summary?.meanNdvi != null ? summary.meanNdvi.toFixed(2) : '—'} />
+            <StatTile icon={Leaf} label="NDVI" value={summary?.meanNdvi != null ? fmtFixed(summary.meanNdvi, locale, 2) : '—'} />
           </div>
 
           {!summary || summary.zones.length === 0 ? (
@@ -181,10 +182,10 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                           {t(locale, `gis.sat.quality.${z.observationQuality}`)}
                         </span>
                       </td>
-                      <td>{z.ndviMean !== null ? z.ndviMean.toFixed(2) : '—'}</td>
-                      <td>{z.ndwiMean !== null ? z.ndwiMean.toFixed(2) : '—'}</td>
-                      <td>{z.eviMean !== null ? z.eviMean.toFixed(2) : '—'}</td>
-                      <td>{z.suggestedFCover !== null ? z.suggestedFCover.toFixed(2) : '—'}</td>
+                      <td>{z.ndviMean !== null ? fmtFixed(z.ndviMean, locale, 2) : '—'}</td>
+                      <td>{z.ndwiMean !== null ? fmtFixed(z.ndwiMean, locale, 2) : '—'}</td>
+                      <td>{z.eviMean !== null ? fmtFixed(z.eviMean, locale, 2) : '—'}</td>
+                      <td>{z.suggestedFCover !== null ? fmtFixed(z.suggestedFCover, locale, 2) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -246,18 +247,18 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                   {comparison.zones.map((d) => (
                     <tr key={d.zoneId}>
                       <td><strong>{d.code ?? d.zoneId.slice(0, 8)}</strong></td>
-                      <td>{d.ndviA !== null ? d.ndviA.toFixed(2) : '—'}</td>
-                      <td>{d.ndviB !== null ? d.ndviB.toFixed(2) : '—'}</td>
+                      <td>{d.ndviA !== null ? fmtFixed(d.ndviA, locale, 2) : '—'}</td>
+                      <td>{d.ndviB !== null ? fmtFixed(d.ndviB, locale, 2) : '—'}</td>
                       <td>
                         {d.comparable && d.ndviDelta !== null ? (
                           <span className={`badge ${d.ndviDelta >= 0 ? 'OK' : 'WARNING'}`}>
-                            {d.ndviDelta >= 0 ? '+' : ''}{d.ndviDelta.toFixed(2)}
+                            {d.ndviDelta >= 0 ? '+' : ''}{fmtFixed(d.ndviDelta, locale, 2)}
                           </span>
                         ) : (
                           <span className="muted" title={t(locale, 'gis.sat.notComparable')}>—</span>
                         )}
                       </td>
-                      <td>{d.ndwiDelta !== null ? `${d.ndwiDelta >= 0 ? '+' : ''}${d.ndwiDelta.toFixed(2)}` : '—'}</td>
+                      <td>{d.ndwiDelta !== null ? `${d.ndwiDelta >= 0 ? '+' : ''}${fmtFixed(d.ndwiDelta, locale, 2)}` : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

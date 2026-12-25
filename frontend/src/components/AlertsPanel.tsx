@@ -1,7 +1,8 @@
+import { alertText } from '../lib/alertText'
+import { fmtDate } from '../lib/locale'
 import { useCallback, useEffect, useState } from 'react'
 import { api, getUserId } from '../api/client'
 import { t, type Locale } from '../i18n'
-import { alertText } from '../lib/alertText'
 import type { Alert, AlertTransition } from '../types/api'
 import AlertHistory from './AlertHistory'
 import { BellOff } from 'lucide-react'
@@ -71,7 +72,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
                 <td><Badge tone={a.severity}>{formatEnumLabel(a.severity, locale)}</Badge></td>
                 <td><strong>{formatEnumLabel(a.code, locale)}</strong><div className="muted">{alertText(a, locale)}</div></td>
                 <td><Badge tone={a.status}>{formatEnumLabel(a.status, locale)}</Badge></td>
-                <td>{a.firstSeenDate} → {a.lastSeenDate} ({a.occurrenceCount}×)</td>
+                <td>{fmtDate(a.firstSeenDate, locale)} → {fmtDate(a.lastSeenDate, locale)} ({a.occurrenceCount}×)</td>
                 <td>
                   <Button onClick={() => setHistoryOf(a)}>{t(locale, 'alerts.history')}</Button>{' '}
                   {canAct && a.status === 'OPEN' && <Button onClick={() => ask('acknowledge', a)}>{t(locale, 'alerts.acknowledge')}</Button>}{' '}

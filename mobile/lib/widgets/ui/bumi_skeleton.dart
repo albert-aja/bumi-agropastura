@@ -41,7 +41,11 @@ class _BumiSkeletonState extends State<BumiSkeleton>
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        color: Color.lerp(AppColors.subtle, AppColors.border, _ctrl.value),
+        color: Color.lerp(
+          context.colors.subtle,
+          context.colors.border,
+          _ctrl.value,
+        ),
         borderRadius: BorderRadius.circular(widget.radius),
       ),
     ),

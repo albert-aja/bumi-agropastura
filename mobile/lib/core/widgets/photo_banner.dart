@@ -8,6 +8,12 @@ abstract final class Photos {
   static const harvest = 'assets/photos/harvest.jpg';
   static const fields = 'assets/photos/fields.jpg';
   static const cattle = 'assets/photos/cattle.jpg';
+  static const holstein = 'assets/photos/cattle-holstein-feeding.jpg';
+  static const jersey = 'assets/photos/cattle-jersey-feeding.jpg';
+  static const chickens = 'assets/photos/poultry-chickens.jpg';
+  static const soil = 'assets/photos/soil-in-hands.jpg';
+  static const vegetables = 'assets/photos/vegetable-beds.jpg';
+  static const seedlings = 'assets/photos/corn-seedlings.jpg';
 }
 
 /// A photo with a dark wash so white text on it stays readable. The photo takes
@@ -39,7 +45,7 @@ class PhotoBanner extends StatelessWidget {
       children: [
         Positioned.fill(
           child: ColoredBox(
-            color: AppColors.side,
+            color: context.colors.side,
             child: Image.asset(
               photo,
               fit: BoxFit.cover,
@@ -55,9 +61,9 @@ class PhotoBanner extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppColors.side.withValues(alpha: top),
-                  AppColors.side.withValues(alpha: (top + bottom) / 4),
-                  AppColors.side.withValues(alpha: bottom),
+                  context.colors.side.withValues(alpha: top),
+                  context.colors.side.withValues(alpha: (top + bottom) / 4),
+                  context.colors.side.withValues(alpha: bottom),
                 ],
               ),
             ),

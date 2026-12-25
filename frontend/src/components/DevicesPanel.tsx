@@ -1,3 +1,4 @@
+import { fmtFixed, fmtNum } from '../lib/locale'
 import { t, type Locale } from '../i18n'
 import type { DeviceHealth } from '../types/api'
 import { CloudSun, Cpu, Droplets, Gauge, type LucideIcon } from 'lucide-react'
@@ -55,7 +56,7 @@ function Sparkline({ series, now, locale }: { series: DeviceHealth['batterySerie
   if (series.length === 0) return <>—</>
   const pts = sparkline(series, now)
   const label = t(locale, 'devices.sparkLabel', {
-    from: series[0].volts.toFixed(2), to: series[series.length - 1].volts.toFixed(2),
+    from: fmtFixed(series[0].volts, locale, 2), to: fmtFixed(series[series.length - 1].volts, locale, 2),
   })
   return (
     <svg width="100" height="24" viewBox="0 0 100 24" role="img" aria-label={label}>
@@ -111,7 +112,7 @@ export default function DevicesPanel({ devices, error, now, locale = 'en' }: {
               ? d.attachment.meterRole ? `${d.attachment.targetName} (${d.attachment.meterRole.replace(/_/g, ' ')})` : d.attachment.targetName
               : '—'}</td>
             <td>{relativeTime(d.lastSeenAt, now, locale)}</td>
-            <td>{d.lastBatteryV != null && Number.isFinite(d.lastBatteryV) ? `${d.lastBatteryV} V` : '—'}</td>
+            <td>{d.lastBatteryV != null && Number.isFinite(d.lastBatteryV) ? `${fmtNum(d.lastBatteryV, locale)} V` : '—'}</td>
             <td>
               {daysLeft(d.batteryRunwayDays)}
               {!d.batteryCurrent && d.evaluatedAt && (

@@ -10,10 +10,12 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/list_row_card.dart';
 import '../../core/widgets/status_chip.dart';
+import '../../core/theme/theme_mode_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_lang_toggle.dart';
 import '../../widgets/ui/bumi_sync_banner.dart';
+import '../auth/offline_pin_tile.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../shell/mobile_shell.dart';
 import '../work/conflict_compare.dart';
@@ -133,10 +135,10 @@ class ProfileScreen extends ConsumerWidget {
         SectionHeader(l10n.profileSyncSection),
         BumiCard(
           accentColor: state.conflictCount > 0 || state.authRefreshRequired
-              ? AppColors.critical
+              ? context.colors.critical
               : state.queuedCount > 0
-              ? AppColors.warning
-              : AppColors.ok,
+              ? context.colors.warning
+              : context.colors.ok,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -158,10 +160,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 _lastSyncText(context, l10n, state.lastSyncedAt),
-                style: const TextStyle(
-                  color: AppColors.secondary,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: context.colors.secondary, fontSize: 13),
               ),
               const SizedBox(height: 12),
               Row(
@@ -208,7 +207,7 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           for (final r in conflicts)
             BumiCard(
-              accentColor: AppColors.critical,
+              accentColor: context.colors.critical,
               onTap: () => _compare(context, l10n, r, work),
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -224,7 +223,7 @@ class ProfileScreen extends ConsumerWidget {
                         const SizedBox(height: 2),
                         Text(
                           _reason(l10n, r),
-                          style: const TextStyle(color: AppColors.secondary),
+                          style: TextStyle(color: context.colors.secondary),
                         ),
                       ],
                     ),
@@ -247,7 +246,7 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           for (final r in pending)
             BumiCard(
-              accentColor: AppColors.warning,
+              accentColor: context.colors.warning,
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
@@ -269,8 +268,8 @@ class ProfileScreen extends ConsumerWidget {
                           r.lastError?.isNotEmpty == true
                               ? r.lastError!
                               : l10n.syncRetryHint,
-                          style: const TextStyle(
-                            color: AppColors.muted,
+                          style: TextStyle(
+                            color: context.colors.muted,
                             fontSize: 12,
                           ),
                         ),
@@ -290,8 +289,8 @@ class ProfileScreen extends ConsumerWidget {
           for (final a in photos)
             BumiCard(
               accentColor: a.status == 'rejected'
-                  ? AppColors.critical
-                  : AppColors.warning,
+                  ? context.colors.critical
+                  : context.colors.warning,
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
@@ -321,8 +320,8 @@ class ProfileScreen extends ConsumerWidget {
                         if (a.byteSize > 0)
                           Text(
                             l10n.fileSizeKb((a.byteSize / 1024).ceil()),
-                            style: const TextStyle(
-                              color: AppColors.muted,
+                            style: TextStyle(
+                              color: context.colors.muted,
                               fontSize: 12,
                             ),
                           ),
@@ -361,8 +360,8 @@ class ProfileScreen extends ConsumerWidget {
                         if (farm != null)
                           Text(
                             farm.code,
-                            style: const TextStyle(
-                              color: AppColors.muted,
+                            style: TextStyle(
+                              color: context.colors.muted,
                               fontSize: 12,
                             ),
                           ),
@@ -393,7 +392,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 10),
               Text(
                 '${l10n.profileUserId}: $shortUser',
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: context.colors.muted, fontSize: 12),
               ),
               if (state.farms.length > 1) ...[
                 const Padding(
@@ -402,10 +401,10 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 Text(
                   l10n.farmSwitcherTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.muted,
+                    color: context.colors.muted,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -424,8 +423,8 @@ class ProfileScreen extends ConsumerWidget {
                                 ? Icons.radio_button_checked
                                 : Icons.radio_button_off,
                             color: f.id == farm?.id
-                                ? AppColors.brand
-                                : AppColors.muted,
+                                ? context.colors.brand
+                                : context.colors.muted,
                             size: 20,
                           ),
                           const SizedBox(width: 10),
@@ -443,7 +442,7 @@ class ProfileScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
-              const Icon(Icons.language, color: AppColors.sage),
+              Icon(Icons.language, color: context.colors.sage),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -455,6 +454,44 @@ class ProfileScreen extends ConsumerWidget {
                 locale: state.locale,
                 onToggle: () =>
                     ref.read(sessionControllerProvider.notifier).toggleLocale(),
+              ),
+            ],
+          ),
+        ),
+        BumiCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.dark_mode_outlined, color: context.colors.sage),
+                  const SizedBox(width: 12),
+                  Text(
+                    l10n.themeLabel,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    label: Text(l10n.themeSystem),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    label: Text(l10n.themeLight),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    label: Text(l10n.themeDark),
+                  ),
+                ],
+                selected: {ref.watch(themeModeProvider)},
+                onSelectionChanged: (picked) =>
+                    ref.read(themeModeProvider.notifier).set(picked.first),
               ),
             ],
           ),
@@ -504,19 +541,7 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              FutureBuilder<bool>(
-                future: ref.read(offlineSessionManagerProvider).hasPin(),
-                builder: (_, snap) {
-                  final ready = snap.data ?? false;
-                  return StatusChip(
-                    label: ready
-                        ? l10n.profileOfflinePinReady
-                        : l10n.profileOfflinePinNotSet,
-                    tone: ready ? Tone.ok : Tone.neutral,
-                    icon: ready ? Icons.lock_outline : Icons.lock_open_outlined,
-                  );
-                },
-              ),
+              const OfflinePinTile(),
             ],
           ),
         ),
@@ -548,9 +573,9 @@ class _MetricBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
     decoration: BoxDecoration(
-      color: AppColors.subtle,
+      color: context.colors.subtle,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: context.colors.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -559,14 +584,14 @@ class _MetricBox extends StatelessWidget {
           value,
           style: Theme.of(
             context,
-          ).textTheme.titleLarge?.copyWith(color: tone.textColor),
+          ).textTheme.titleLarge?.copyWith(color: tone.textColor(context)),
         ),
         const SizedBox(height: 2),
         Text(
           label,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: AppColors.secondary, fontSize: 12),
+          style: TextStyle(color: context.colors.secondary, fontSize: 12),
         ),
       ],
     ),

@@ -1,3 +1,4 @@
+import { fmtNum } from '../lib/locale'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
@@ -62,7 +63,7 @@ export function readingText(r: SensorReading, locale: Locale): string {
     const [on, off] = r.channel === 'door_open' ? ['sensors.open', 'sensors.closed'] : ['sensors.on', 'sensors.off']
     return t(locale, r.value >= 0.5 ? on : off)
   }
-  const value = `${Math.round(r.value * 100) / 100} ${unitText(r.unit, locale)}`
+  const value = `${fmtNum(r.value, locale)} ${unitText(r.unit, locale)}`
   // an old total may be yesterday's: its age is shown beside it instead
   return r.kind === 'total' && !r.stale ? `${value} ${t(locale, 'sensors.today')}` : value
 }

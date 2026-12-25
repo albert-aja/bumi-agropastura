@@ -15,8 +15,11 @@ class IconBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(color: tone.tint, shape: BoxShape.circle),
-    child: Icon(icon, size: size * .52, color: tone.textColor),
+    decoration: BoxDecoration(
+      color: tone.tint(context),
+      shape: BoxShape.circle,
+    ),
+    child: Icon(icon, size: size * .52, color: tone.textColor(context)),
   );
 }
 
@@ -49,7 +52,7 @@ class ListRowCard extends StatelessWidget {
             children: [
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               if (subtitle != null)
-                Text(subtitle!, style: const TextStyle(color: AppColors.muted)),
+                Text(subtitle!, style: TextStyle(color: context.colors.muted)),
             ],
           ),
         ),

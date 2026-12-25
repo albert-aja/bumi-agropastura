@@ -38,6 +38,10 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
       setState(() => _error = l10n.pinInvalidLength);
       return;
     }
+    if (!await mgr.hasPin()) {
+      if (mounted) setState(() => _error = l10n.pinNotSet);
+      return;
+    }
     final allowed = await mgr.canUnlockOffline(DateTime.now());
     if (!allowed) {
       setState(() => _error = l10n.pinGraceExpired);
@@ -45,7 +49,11 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
     }
     final ok = await mgr.verifyPin(pin);
     if (!ok) {
-      setState(() => _error = l10n.pinWrong);
+      final stillSet = await mgr.hasPin();
+      _pinCtrl.clear();
+      if (mounted) {
+        setState(() => _error = stillSet ? l10n.pinWrong : l10n.pinLockedOut);
+      }
       return;
     }
     await ref.read(sessionControllerProvider.notifier).completeOfflineUnlock();
@@ -55,9 +63,7 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = ref.watch(
-      sessionControllerProvider.select((s) => s.locale),
-    );
+    final locale = ref.watch(sessionControllerProvider.select((s) => s.locale));
 
     return Scaffold(
       appBar: AppBar(
@@ -97,7 +103,7 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
                 Text(
                   l10n.pinUnlockSubtitle,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.secondary),
+                  style: TextStyle(color: context.colors.secondary),
                 ),
                 const SizedBox(height: 22),
                 TextField(
@@ -121,6 +127,11 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
                   label: l10n.pinUnlockButton,
                   onPressed: _unlock,
                   icon: Icons.lock_open_rounded,
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => context.go('/login'),
+                  child: Text(l10n.pinUseEmail),
                 ),
               ],
             ),

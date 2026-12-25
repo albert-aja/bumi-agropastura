@@ -21,41 +21,47 @@ abstract final class BumiTheme {
   static const tabularFigures = [FontFeature.tabularFigures()];
 
   /// Editorial serif headline reserved strictly for Login / Splash hero copy.
-  static TextStyle editorialHeadline(BuildContext context) => const TextStyle(
+  static TextStyle editorialHeadline(BuildContext context) => TextStyle(
     fontFamily: 'Georgia',
     fontFamilyFallback: ['Noto Serif', 'Times New Roman', 'serif'],
     fontSize: 30,
     fontWeight: FontWeight.w600,
     height: 1.15,
     letterSpacing: -0.4,
-    color: AppColors.card,
+    color: context.colors.onDark,
   );
 
-  static ThemeData light() {
-    const scheme = ColorScheme.light(
-      primary: AppColors.brand,
-      onPrimary: AppColors.card,
-      primaryContainer: AppColors.brandSoft,
-      onPrimaryContainer: AppColors.brand,
-      secondary: AppColors.sage,
-      onSecondary: AppColors.card,
-      secondaryContainer: AppColors.brandSoft,
-      onSecondaryContainer: AppColors.brand,
-      surface: AppColors.card,
-      onSurface: AppColors.text,
-      onSurfaceVariant: AppColors.secondary,
-      surfaceContainerHighest: AppColors.subtle,
-      outline: AppColors.borderStrong,
-      outlineVariant: AppColors.border,
-      error: AppColors.critical,
-      onError: AppColors.card,
-      errorContainer: AppColors.criticalTint,
-      onErrorContainer: AppColors.criticalDark,
+  static ThemeData light() => _build(AppColors.light, Brightness.light);
+
+  static ThemeData dark() => _build(AppColors.dark, Brightness.dark);
+
+  static ThemeData _build(AppColors c, Brightness brightness) {
+    final scheme = ColorScheme(
+      brightness: brightness,
+      primary: c.brand,
+      onPrimary: c.onBrand,
+      primaryContainer: c.brandSoft,
+      onPrimaryContainer: c.brand,
+      secondary: c.sage,
+      onSecondary: c.onBrand,
+      secondaryContainer: c.brandSoft,
+      onSecondaryContainer: c.brand,
+      surface: c.card,
+      onSurface: c.text,
+      onSurfaceVariant: c.secondary,
+      surfaceContainerHighest: c.subtle,
+      outline: c.borderStrong,
+      outlineVariant: c.border,
+      error: c.critical,
+      onError: c.onBrand,
+      errorContainer: c.criticalTint,
+      onErrorContainer: c.criticalDark,
     );
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      extensions: [c],
       fontFamily: 'Inter',
     );
 
@@ -67,8 +73,8 @@ abstract final class BumiTheme {
         );
 
     final baseText = base.textTheme.apply(
-      bodyColor: AppColors.text,
-      displayColor: AppColors.text,
+      bodyColor: c.text,
+      displayColor: c.text,
     );
 
     final text = baseText.copyWith(
@@ -83,10 +89,10 @@ abstract final class BumiTheme {
       titleSmall: tabular(baseText.titleSmall, weight: FontWeight.w600),
       bodyLarge: tabular(baseText.bodyLarge),
       bodyMedium: tabular(baseText.bodyMedium),
-      bodySmall: tabular(baseText.bodySmall, color: AppColors.secondary),
+      bodySmall: tabular(baseText.bodySmall, color: c.secondary),
       labelLarge: tabular(baseText.labelLarge, weight: FontWeight.w600),
       labelMedium: tabular(baseText.labelMedium, weight: FontWeight.w600),
-      labelSmall: tabular(baseText.labelSmall, color: AppColors.muted),
+      labelSmall: tabular(baseText.labelSmall, color: c.muted),
     );
 
     const buttonSize = Size(64, 52);
@@ -105,39 +111,37 @@ abstract final class BumiTheme {
 
     return base.copyWith(
       textTheme: text,
-      scaffoldBackgroundColor: AppColors.page,
+      scaffoldBackgroundColor: c.page,
       actionIconTheme: ActionIconThemeData(
-        backButtonIconBuilder: (_) => const SizedBox(
+        backButtonIconBuilder: (_) => SizedBox(
           width: 40,
           height: 40,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: AppColors.card,
+              color: c.card,
               shape: BoxShape.circle,
-              border: Border.fromBorderSide(
-                BorderSide(color: AppColors.border),
-              ),
+              border: Border.fromBorderSide(BorderSide(color: c.border)),
             ),
-            child: Icon(Icons.chevron_left, color: AppColors.text),
+            child: Icon(Icons.chevron_left, color: c.text),
           ),
         ),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.page,
-        foregroundColor: AppColors.text,
-        surfaceTintColor: AppColors.page,
+        backgroundColor: c.page,
+        foregroundColor: c.text,
+        surfaceTintColor: c.page,
         elevation: 0,
         scrolledUnderElevation: 0,
         titleTextStyle: text.titleMedium,
       ),
       cardTheme: CardThemeData(
-        color: AppColors.card,
-        surfaceTintColor: AppColors.card,
+        color: c.card,
+        surfaceTintColor: c.card,
         elevation: 0,
         margin: const EdgeInsets.only(bottom: AppSpace.gap),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.border, width: 1),
+          side: BorderSide(color: c.border, width: 1),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -153,13 +157,13 @@ abstract final class BumiTheme {
           ),
           textStyle: const WidgetStatePropertyAll(buttonText),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) return AppColors.border;
-            if (states.contains(WidgetState.pressed)) return AppColors.brandDark;
-            return AppColors.brand;
+            if (states.contains(WidgetState.disabled)) return c.border;
+            if (states.contains(WidgetState.pressed)) return c.brandDark;
+            return c.brand;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) return AppColors.muted;
-            return AppColors.card;
+            if (states.contains(WidgetState.disabled)) return c.muted;
+            return c.onBrand;
           }),
         ),
       ),
@@ -170,16 +174,16 @@ abstract final class BumiTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.button),
           ),
-          side: const BorderSide(color: AppColors.borderStrong),
-          backgroundColor: AppColors.card,
-          foregroundColor: AppColors.text,
+          side: BorderSide(color: c.borderStrong),
+          backgroundColor: c.card,
+          foregroundColor: c.text,
           textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: AppColors.brand,
+          foregroundColor: c.brand,
           textStyle: buttonText,
         ),
       ),
@@ -188,15 +192,14 @@ abstract final class BumiTheme {
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? AppColors.brand : null,
+          (states) => states.contains(WidgetState.selected) ? c.brand : null,
         ),
-        side: const BorderSide(color: AppColors.borderStrong, width: 1.5),
+        side: BorderSide(color: c.borderStrong, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: AppColors.card,
+        fillColor: c.card,
         constraints: const BoxConstraints(minHeight: 52),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
@@ -204,33 +207,33 @@ abstract final class BumiTheme {
         ),
         helperMaxLines: 3,
         errorMaxLines: 3,
-        labelStyle: const TextStyle(color: AppColors.secondary),
-        hintStyle: const TextStyle(color: AppColors.muted),
-        border: field(AppColors.borderStrong),
-        enabledBorder: field(AppColors.borderStrong),
-        focusedBorder: field(AppColors.brand, 2),
-        errorBorder: field(AppColors.critical),
-        focusedErrorBorder: field(AppColors.critical, 2),
+        labelStyle: TextStyle(color: c.secondary),
+        hintStyle: TextStyle(color: c.muted),
+        border: field(c.borderStrong),
+        enabledBorder: field(c.borderStrong),
+        focusedBorder: field(c.brand, 2),
+        errorBorder: field(c.critical),
+        focusedErrorBorder: field(c.critical, 2),
       ),
       chipTheme: base.chipTheme.copyWith(
         shape: const StadiumBorder(),
-        side: const BorderSide(color: AppColors.border),
-        backgroundColor: AppColors.card,
-        selectedColor: AppColors.brandSoft,
-        checkmarkColor: AppColors.brand,
-        labelStyle: text.labelMedium?.copyWith(color: AppColors.text),
+        side: BorderSide(color: c.border),
+        backgroundColor: c.card,
+        selectedColor: c.brandSoft,
+        checkmarkColor: c.brand,
+        labelStyle: text.labelMedium?.copyWith(color: c.text),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.card,
-        surfaceTintColor: AppColors.card,
+        backgroundColor: c.card,
+        surfaceTintColor: c.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: c.border),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.page,
-        surfaceTintColor: AppColors.page,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.page,
+        surfaceTintColor: c.page,
         showDragHandle: true,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
@@ -239,20 +242,17 @@ abstract final class BumiTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.brand,
-        contentTextStyle: const TextStyle(color: AppColors.card),
+        backgroundColor: c.brand,
+        contentTextStyle: TextStyle(color: c.onBrand),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.input),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
     );
   }
 }
 
-ThemeData buildAppTheme() => BumiTheme.light();
+ThemeData buildAppTheme([Brightness brightness = Brightness.light]) =>
+    brightness == Brightness.dark ? BumiTheme.dark() : BumiTheme.light();

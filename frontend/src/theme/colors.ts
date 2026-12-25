@@ -6,12 +6,29 @@ export const ui = {
   ink: '#111827', secondary: '#4b5563', muted: '#6b7280',
   brand: '#1b3b2b', brandDark: '#142d20', sage: '#4e6e58', brandSoft: '#edf3ef',
   side: '#1b3b2b', onSide: '#dbe7de',
+  onBrand: '#ffffff', onSide2: '#ffffff', logoPlate: '#ffffff',
   water: '#0284c7', waterSoft: '#e0f2fe',
   ok: '#15803d', okSoft: '#dcfce7', okDot: '#16a34a',
   warn: '#b45309', warnSoft: '#fef3c7', warnDot: '#d97706',
   bad: '#b91c1c', badSoft: '#fee2e2', badDot: '#dc2626',
   info: '#0369a1', infoSoft: '#e0f2fe',
 } as const
+
+/** Night-round colours: same keys as `ui`. */
+export const uiDark: Record<keyof typeof ui, string> = {
+  page: '#0e1411', card: '#161e19', subtle: '#1e2822', line: '#2b3730', lineStrong: '#3f4d45',
+  ink: '#e8efe9', secondary: '#bcc8c0', muted: '#9aa8a0',
+  brand: '#8ecfa5', brandDark: '#a9ddba', sage: '#5f8a6e', brandSoft: '#21372a',
+  side: '#0a100d', onSide: '#c4d3c9',
+  onBrand: '#08120c', onSide2: '#ffffff', logoPlate: '#e8efe9',
+  water: '#38bdf8', waterSoft: '#0c3247',
+  ok: '#6ee79a', okSoft: '#123524', okDot: '#22c55e',
+  warn: '#fbbf59', warnSoft: '#3b2a0c', warnDot: '#f59e0b',
+  bad: '#fca5a5', badSoft: '#43191b', badDot: '#dc2626',
+  info: '#7dd3fc', infoSoft: '#0c3247',
+}
+
+export type Scheme = 'light' | 'dark'
 
 /** Cartographic colours for map layers, choropleths and legends. */
 export const palette = {
@@ -69,6 +86,7 @@ export const palette = {
   blue700: '#1d4ed8',
 } as const
 
-export function applyColors(root: HTMLElement): void {
-  for (const [key, value] of Object.entries(ui)) root.style.setProperty(`--c-${key}`, value)
+export function applyColors(root: HTMLElement, scheme: Scheme = 'light'): void {
+  for (const [key, value] of Object.entries(scheme === 'dark' ? uiDark : ui)) root.style.setProperty(`--c-${key}`, value)
+  root.style.colorScheme = scheme
 }

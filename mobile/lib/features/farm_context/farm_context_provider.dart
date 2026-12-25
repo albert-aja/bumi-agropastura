@@ -10,6 +10,7 @@ import '../../core/config/app_config.dart';
 import '../../core/db/local_database.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/api_models.dart';
+import '../../core/network/weather_models.dart';
 
 final secureStoreProvider = Provider<SecureKeyValueStore>(
   (ref) => FlutterSecureKeyValueStore(),
@@ -21,6 +22,9 @@ final offlineSessionManagerProvider = Provider<OfflineSessionManager>(
     graceHours: AppConfig.offlineShiftGraceHours,
   ),
 );
+
+/// The app offers the PIN screen once per start; after that sign-in stays put.
+final startupPinOfferedProvider = StateProvider<bool>((ref) => false);
 
 final localDatabaseProvider = FutureProvider<LocalDatabase>(
   (ref) => LocalDatabase.open(),
@@ -42,6 +46,7 @@ class SessionState {
     this.lastSyncedAt,
     this.syncFailed = false,
     this.locale = const Locale('id'),
+    this.weather,
   });
 
   final bool isAuthenticated;
@@ -58,6 +63,8 @@ class SessionState {
   final DateTime? lastSyncedAt;
   final bool syncFailed;
   final Locale locale;
+  /// Last forecast loaded from the cache; check its farmId against [activeFarm].
+  final WeatherCache? weather;
 
   BootstrapFarm? get activeFarm {
     if (farms.isEmpty) return null;
@@ -82,6 +89,7 @@ class SessionState {
     DateTime? lastSyncedAt,
     bool? syncFailed,
     Locale? locale,
+    WeatherCache? weather,
   }) => SessionState(
     isAuthenticated: isAuthenticated ?? this.isAuthenticated,
     isOfflineUnlocked: isOfflineUnlocked ?? this.isOfflineUnlocked,
@@ -97,6 +105,7 @@ class SessionState {
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     syncFailed: syncFailed ?? this.syncFailed,
     locale: locale ?? this.locale,
+    weather: weather ?? this.weather,
   );
 }
 
@@ -264,6 +273,18 @@ class SessionController extends StateNotifier<SessionState> {
     await db.setCursor(farmId, 'alerts', now.toIso8601String());
     state = state.copyWith(lastSyncedAt: DateTime.now(), syncFailed: false);
     await _loadCachedFarmData(farmId);
+    await refreshWeather(farmId);
+  }
+
+  /// The forecast is a convenience: a failure keeps the cached one and never fails a sync.
+  Future<void> refreshWeather(String farmId) async {
+    try {
+      final db = await _ref.read(localDatabaseProvider.future);
+      await db.cacheForecast(farmId, await apiClient.weatherForecast(farmId), DateTime.now().toUtc());
+      state = state.copyWith(weather: await db.readForecast(farmId));
+    } catch (_) {
+      // keep what is cached
+    }
   }
 
   Future<void> _loadCachedFarmData(String farmId) async {
@@ -277,6 +298,7 @@ class SessionController extends StateNotifier<SessionState> {
     state = state.copyWith(
       zonesCount: zones.length,
       alerts: alerts,
+      weather: await db.readForecast(farmId),
       queuedCount: await db.unsyncedCount(),
       conflictCount: await db.conflictCount(),
     );

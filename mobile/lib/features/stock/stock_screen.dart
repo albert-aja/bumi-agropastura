@@ -13,7 +13,8 @@ import '../work/field_work_controller.dart';
 import 'stock_logic.dart';
 
 bool _canUse(WidgetRef ref) =>
-    ref.watch(sessionControllerProvider).activeFarm?.hasScope('inventory') ?? false;
+    ref.watch(sessionControllerProvider).activeFarm?.hasScope('inventory') ??
+    false;
 
 /// Offline warehouse stock, as last downloaded. Tap an item to record what was used.
 class StockScreen extends ConsumerStatefulWidget {
@@ -43,18 +44,28 @@ class _StockScreenState extends ConsumerState<StockScreen> {
         children: [
           TextField(
             decoration: InputDecoration(
-                labelText: l10n.stockSearch, prefixIcon: const Icon(Icons.search)),
+              labelText: l10n.stockSearch,
+              prefixIcon: const Icon(Icons.search),
+            ),
             onChanged: (v) => setState(() => _query = v),
           ),
           const SizedBox(height: 8),
-          if (items.isEmpty) EmptyState(icon: Icons.inventory_2_outlined, message: l10n.stockEmpty),
+          if (items.isEmpty)
+            EmptyState(
+              icon: Icons.inventory_2_outlined,
+              message: l10n.stockEmpty,
+            ),
           for (final s in items)
             _StockTile(
               item: s,
               queued: queuedQuantity(work.records, s['itemId']! as String),
               onTap: canUse
-                  ? () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => StockUseScreen(itemId: s['itemId']! as String)))
+                  ? () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            StockUseScreen(itemId: s['itemId']! as String),
+                      ),
+                    )
                   : null,
             ),
         ],
@@ -74,16 +85,16 @@ class _StockTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final uom = '${item['uomCode']}';
-    String qty(String key) => formatQuantity(item[key]);
+    String qty(String key) => formatQuantity(l10n.localeName, item[key]);
     final expired = (item['expired'] as num?) ?? 0;
 
     return BumiCard(
       onTap: onTap,
       accentColor: expired > 0
-          ? AppColors.critical
+          ? context.colors.critical
           : queued > 0
-          ? AppColors.warning
-          : AppColors.sage,
+          ? context.colors.warning
+          : context.colors.sage,
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
@@ -91,10 +102,13 @@ class _StockTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${item['name']}', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  '${item['name']}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 Text(
                   '${item['code']}\n${l10n.stockBalance(qty('available'), qty('onHand'), uom)}',
-                  style: const TextStyle(color: AppColors.muted),
+                  style: TextStyle(color: context.colors.muted),
                 ),
                 if (expired > 0 || queued > 0) ...[
                   const SizedBox(height: 8),
@@ -103,9 +117,15 @@ class _StockTile extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       if (expired > 0)
-                        StatusChip(label: l10n.stockExpired(qty('expired'), uom), tone: Tone.critical),
+                        StatusChip(
+                          label: l10n.stockExpired(qty('expired'), uom),
+                          tone: Tone.critical,
+                        ),
                       if (queued > 0)
-                        StatusChip(label: l10n.stockQueued(formatQuantity(queued), uom), tone: Tone.warning),
+                        StatusChip(
+                          label: l10n.stockQueued(formatQuantity(l10n.localeName, queued), uom),
+                          tone: Tone.warning,
+                        ),
                     ],
                   ),
                 ],
@@ -155,14 +175,23 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     await controller.consume(
-        itemId: _item!, quantity: amount, referenceType: _type!, referenceId: _target!);
+      itemId: _item!,
+      quantity: amount,
+      referenceType: _type!,
+      referenceId: _target!,
+    );
     messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
     await navigator.maybePop();
     controller.sync();
   }
 
-  Widget _pick(Key key, String label, Map<String, String> items, String? value,
-      ValueChanged<String?> onChanged) {
+  Widget _pick(
+    Key key,
+    String label,
+    Map<String, String> items,
+    String? value,
+    ValueChanged<String?> onChanged,
+  ) {
     final l10n = AppLocalizations.of(context)!;
     if (items.isEmpty) return Text('$label: ${l10n.opsNoChoices}');
     return DropdownButtonFormField<String>(
@@ -173,7 +202,10 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
         errorText: _showErrors && value == null ? l10n.opsInvalid : null,
       ),
       initialValue: items.containsKey(value) ? value : null,
-      items: [for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+      items: [
+        for (final e in items.entries)
+          DropdownMenuItem(value: e.key, child: Text(e.value)),
+      ],
       onChanged: onChanged,
     );
   }
@@ -189,11 +221,15 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
 
     final targets = switch (_type) {
       'work_order' => {
-          for (final o in work.orders)
-            if (o.status != 'completed' && o.status != 'cancelled') o.id: o.title,
-        },
-      'zone' => {for (final z in work.zones) z['id']! as String: '${z['name']}'},
-      'herd' => {for (final g in work.groups) g['id']! as String: '${g['name']}'},
+        for (final o in work.orders)
+          if (o.status != 'completed' && o.status != 'cancelled') o.id: o.title,
+      },
+      'zone' => {
+        for (final z in work.zones) z['id']! as String: '${z['name']}',
+      },
+      'herd' => {
+        for (final g in work.groups) g['id']! as String: '${g['name']}',
+      },
       _ => const <String, String>{},
     };
 
@@ -206,7 +242,7 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
               children: [
                 BumiCard(
                   tone: Tone.info,
-                  accentColor: AppColors.water,
+                  accentColor: context.colors.water,
                   child: Text(l10n.stockAppendOnlyNotice),
                 ),
                 BumiCard(
@@ -283,7 +319,10 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
       bottomNavigationBar: !_canUse(ref)
           ? null
           : BottomActionBar(
-              child: PrimaryButton(label: l10n.opsSave, onPressed: _busy ? null : _submit),
+              child: PrimaryButton(
+                label: l10n.opsSave,
+                onPressed: _busy ? null : _submit,
+              ),
             ),
     );
   }

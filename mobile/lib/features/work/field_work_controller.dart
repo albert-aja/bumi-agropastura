@@ -242,6 +242,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
           {...await api.mapFeatures(farm.id), 'id': 'features'},
         ]);
         _session.recordSyncResult(success: true);
+        await _session.refreshWeather(farm.id);
       }
     } catch (_) {
       _session.setOnline(false); // queued work stays; next trigger retries

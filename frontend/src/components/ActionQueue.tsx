@@ -1,7 +1,7 @@
+import { alertText } from '../lib/alertText'
 import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { t, type Locale } from '../i18n'
-import { alertText } from '../lib/alertText'
 import { formatEnumLabel } from '../lib/format'
 import type { Alert, Farm, QueueAlert, ZoneSummary } from '../types/api'
 import { Badge, Button, EmptyState, Modal } from './ui'
