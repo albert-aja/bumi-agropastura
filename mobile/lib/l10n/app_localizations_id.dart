@@ -1420,6 +1420,26 @@ class AppLocalizationsId extends AppLocalizations {
       'Sesi masuk sudah berakhir. Silakan masuk lagi.';
 
   @override
+  String get weatherTitle => 'Prakiraan cuaca';
+
+  @override
+  String get weatherBadge => 'Prakiraan · Open-Meteo';
+
+  @override
+  String get weatherNoLocation => 'Lokasi belum diatur';
+
+  @override
+  String get weatherShowWeek => 'Tampilkan 7 hari';
+
+  @override
+  String get weatherShowLess => 'Tampilkan 3 hari';
+
+  @override
+  String weatherLastSynced(String time) {
+    return 'Terakhir sinkron $time';
+  }
+
+  @override
   String get themeLabel => 'Tema';
 
   @override
@@ -1430,6 +1450,294 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get themeDark => 'Gelap';
+
+  @override
+  String get pinNotSet =>
+      'Belum ada PIN shift. Masuk dengan email, lalu buat di Profil.';
+
+  @override
+  String get pinLockedOut =>
+      'Terlalu banyak salah. PIN dihapus. Masuk dengan email.';
+
+  @override
+  String get pinUseEmail => 'Masuk dengan email saja';
+
+  @override
+  String get pinSet => 'Buat PIN';
+
+  @override
+  String get pinChange => 'Ganti PIN';
+
+  @override
+  String get alertTitleBatteryServiceDue => 'Baterai Perlu Diservis';
+
+  @override
+  String get alertTitleBelowWiltingPoint => 'Di Bawah Titik Layu';
+
+  @override
+  String get alertTitleCapacityUnchecked => 'Kapasitas Belum Diperiksa';
+
+  @override
+  String get alertTitleCloggedLine => 'Saluran Tersumbat';
+
+  @override
+  String get alertTitleCondensationRisk => 'Risiko Pengembunan';
+
+  @override
+  String get alertTitleCriticalDeficit => 'Kekurangan Air Kritis';
+
+  @override
+  String get alertTitleDataIncomplete => 'Data Tidak Lengkap';
+
+  @override
+  String get alertTitleEt0Hargreaves => 'ET0 Diperkirakan';
+
+  @override
+  String get alertTitleFertilizerExpiry => 'Pupuk Mendekati Kedaluwarsa';
+
+  @override
+  String get alertTitleHeatStress => 'Cekaman Panas';
+
+  @override
+  String get alertTitleIrrigationAfterCutoff =>
+      'Irigasi setelah Penghentian Air';
+
+  @override
+  String get alertTitleIrrigationDeviatesFromPlan =>
+      'Irigasi Berbeda dari Rencana';
+
+  @override
+  String get alertTitleKeSingleKcFallback =>
+      'Memakai Koefisien Tanaman Tunggal';
+
+  @override
+  String get alertTitleLowMoistureWarn => 'Kelembapan Tanah Rendah';
+
+  @override
+  String get alertTitleMoistureDropAnomaly =>
+      'Penurunan Kelembapan Tidak Wajar';
+
+  @override
+  String get alertTitleOpeningStale => 'Cadangan Awal Basi';
+
+  @override
+  String get alertTitlePipeBurstLeak => 'Pipa Pecah atau Bocor';
+
+  @override
+  String get alertTitlePowerCapExceeded => 'Batas Daya Terlampaui';
+
+  @override
+  String get alertTitlePumpCapacityExceeded => 'Kapasitas Pompa Terlampaui';
+
+  @override
+  String get alertTitleRecalcWindowExceeded =>
+      'Jendela Hitung Ulang Terlampaui';
+
+  @override
+  String get alertTitleSalinityLeachingRequired => 'Perlu Pencucian Garam';
+
+  @override
+  String get alertTitleSaturationRisk => 'Risiko Tanah Jenuh';
+
+  @override
+  String get alertTitleSensorBiasSuspect => 'Sensor Mungkin Bias';
+
+  @override
+  String get alertTitleSensorDrift => 'Penyimpangan Sensor';
+
+  @override
+  String get alertTitleSuspectClogOrLeak =>
+      'Kemungkinan Sumbatan atau Kebocoran';
+
+  @override
+  String get alertTitleTelemetryStale => 'Telemetri Basi';
+
+  @override
+  String get alertTitleWaterloggingRisk => 'Risiko Genangan';
+
+  @override
+  String get alertTitleWaterStress => 'Cekaman Air';
+
+  @override
+  String alertMsgBatteryServiceDue(String runwayDays) {
+    return 'Baterai mencapai tegangan minimum sekitar $runwayDays hari lagi; jadwalkan servis baterai.';
+  }
+
+  @override
+  String alertMsgBelowWiltingPoint(String closingMm, String wiltingPointMm) {
+    return 'Air tanah $closingMm mm di bawah titik layu $wiltingPointMm mm.';
+  }
+
+  @override
+  String alertMsgCapacityUnchecked(String reasons) {
+    return 'Rencana irigasi tidak dapat diperiksa sepenuhnya: $reasons.';
+  }
+
+  @override
+  String alertMsgLineFault(String lineCode, String flow, String pressure) {
+    return 'Saluran $lineCode: aliran $flow dari perkiraan (tekanan terhadap nominal: $pressure).';
+  }
+
+  @override
+  String alertMsgCondensationRisk(String riskHours, String marginC) {
+    return '$riskHours jam suhu udara berjarak $marginC °C dari titik embun: risiko pengembunan.';
+  }
+
+  @override
+  String alertMsgCriticalDeficit(
+    String closingMm,
+    String wiltingPointMm,
+    String ks,
+  ) {
+    return 'Kekurangan air kritis: air tanah $closingMm mm, titik layu $wiltingPointMm mm, Ks $ks.';
+  }
+
+  @override
+  String alertMsgDataIncomplete(String missing) {
+    return 'Perhitungan belum lengkap, data kurang: $missing.';
+  }
+
+  @override
+  String alertMsgEt0Hargreaves(String et0Mm) {
+    return 'ET0 tidak ada; diperkirakan dari suhu (Hargreaves): $et0Mm mm.';
+  }
+
+  @override
+  String alertMsgFertilizerSoon(String batchCode, String expiresOn) {
+    return 'Masa simpan batch pupuk $batchCode berakhir pada $expiresOn; stok masih ada.';
+  }
+
+  @override
+  String alertMsgFertilizerPast(String batchCode, String expiresOn) {
+    return 'Batch pupuk $batchCode sudah lewat masa simpan ($expiresOn); stok masih ada.';
+  }
+
+  @override
+  String alertMsgHeatStress(String tempMaxC, String thresholdC) {
+    return 'Suhu maksimum $tempMaxC °C melebihi ambang tanaman $thresholdC °C.';
+  }
+
+  @override
+  String alertMsgIrrigationAfterCutoff(String stage, String ignoredMm) {
+    return 'Irigasi dicatat pada fase \'$stage\' saat air dihentikan; $ignoredMm mm tidak dihitung.';
+  }
+
+  @override
+  String alertMsgIrrigationDeviatesFromPlan(String actualMm, String plannedMm) {
+    return 'Irigasi aktual $actualMm mm berbeda dari rencana $plannedMm mm.';
+  }
+
+  @override
+  String alertMsgKeSingleKcFallback(String reason) {
+    return 'Evaporasi tanah diambil dari koefisien tanaman tunggal: $reason.';
+  }
+
+  @override
+  String alertMsgLowMoisture(String closingMm, String thresholdMm) {
+    return 'Air tanah $closingMm mm di bawah ambang cekaman $thresholdMm mm.';
+  }
+
+  @override
+  String alertMsgMoistureDropAnomaly(String excessMm) {
+    return 'Kelembapan tanah turun $excessMm mm lebih banyak dari neraca air: periksa jalur bocor atau sensor rusak.';
+  }
+
+  @override
+  String alertMsgOpeningStale(String gapDays, String limitDays) {
+    return 'Cadangan awal berumur $gapDays hari, melebihi batas $limitDays hari.';
+  }
+
+  @override
+  String alertMsgPowerCapExceeded(
+    String need,
+    String supply,
+    String window,
+    String max,
+  ) {
+    return 'Rencana irigasi butuh $need W dari sumber daya $supply pada $window; batasnya $max W.';
+  }
+
+  @override
+  String alertMsgPumpCapacityExceeded(
+    String need,
+    String pumps,
+    String window,
+    String max,
+  ) {
+    return 'Rencana irigasi butuh $need L/menit dari $pumps pada $window; debit maksimum $max L/menit.';
+  }
+
+  @override
+  String alertMsgRecalcWindowExceeded(
+    String originDate,
+    String maxCascadeDays,
+    String staleFrom,
+  ) {
+    return 'Data terlambat tanggal $originDate perlu hitung ulang melebihi jendela $maxCascadeDays hari; hasil sejak $staleFrom mungkin basi.';
+  }
+
+  @override
+  String alertMsgSalinityLeachingRequired(
+    String soilEcDsM,
+    String ecThresholdDsM,
+  ) {
+    return 'Salinitas tanah $soilEcDsM dS/m melebihi ambang tanaman $ecThresholdDsM dS/m: perlu pencucian garam.';
+  }
+
+  @override
+  String alertMsgSaturationRisk(String surfaceExcessMm) {
+    return 'Tanah penuh: $surfaceExcessMm mm tidak dapat meresap, tergenang atau mengalir di permukaan.';
+  }
+
+  @override
+  String alertMsgSensorBiasSuspect(String biasMm, String pairedDays) {
+    return 'Sensor kelembapan tanah rata-rata meleset $biasMm mm dari neraca air selama $pairedDays hari: periksa kalibrasi atau posisi sensor.';
+  }
+
+  @override
+  String alertMsgSensorDrift(String measuredMm, String modelMm) {
+    return 'Sensor $measuredMm mm berbeda dari model $modelMm mm.';
+  }
+
+  @override
+  String alertMsgZoneClog(String flow) {
+    return 'Meter zona menunjukkan $flow dari volume perkiraan: diduga tersumbat.';
+  }
+
+  @override
+  String alertMsgZoneLeak(String flow) {
+    return 'Meter zona menunjukkan $flow dari volume perkiraan: diduga bocor.';
+  }
+
+  @override
+  String alertMsgTelemetryStale(
+    String minutesSinceLastSeen,
+    String staleAfterMin,
+  ) {
+    return 'Tidak ada telemetri selama $minutesSinceLastSeen menit (batas $staleAfterMin menit).';
+  }
+
+  @override
+  String get alertMsgTelemetryNever =>
+      'Perangkat belum pernah mengirim telemetri.';
+
+  @override
+  String alertMsgWaterloggingRisk(String surplusMm) {
+    return 'Tanah penuh: $surplusMm mm tidak dapat meresap dan mengalir keluar.';
+  }
+
+  @override
+  String get alertPhrase0 => 'cadangan awal';
+
+  @override
+  String get alertPhrase1 => 'irigasi aktual';
+
+  @override
+  String get alertPhrase2 =>
+      'tanaman tidak punya parameter Kc ganda untuk fase ini';
+
+  @override
+  String get alertPhrase3 => 'deplesi permukaan awal tidak diketahui';
 
   @override
   String sensorsUpdating(String time) {

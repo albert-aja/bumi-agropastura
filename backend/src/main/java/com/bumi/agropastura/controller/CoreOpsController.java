@@ -99,6 +99,18 @@ public class CoreOpsController {
         return new IdDto(livestock.createGroup(farmId, r));
     }
 
+    @GetMapping("/farms/{farmId}/animal-groups/{id}/events")
+    public List<LivestockEventDto> events(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return livestock.events(farmId, id);
+    }
+
+    @GetMapping("/farms/{farmId}/animal-groups/{id}/quarantine")
+    public List<QuarantineHoldDto> holds(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return livestock.holds(farmId, id);
+    }
+
     @PostMapping("/farms/{farmId}/animal-groups/{id}/events")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto event(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,

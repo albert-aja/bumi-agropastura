@@ -144,23 +144,27 @@ public class DeviceService {
     // ------------------------------------------------------------------ helpers
 
     /**
-     * A move starting before {@code aggregation_state.last_hour_end} changes the attribution of already aggregated
-     * hours: record [from, last_hour_end) for every subject the device was attached to in that range and for the new
+     * A move starting before the end of what is already summarised changes the attribution of already aggregated
+     * hours: record [from, that end) for every subject the device was attached to in that range and for the new
      * subject; the next aggregation pass recomputes them (AggregationService (d)). The share lock waits for a running
      * aggregation chunk, so its last_hour_end is the one this move is compared against.
      */
     private void requestReaggregation(UUID farmId, UUID deviceId, AttachRequest r, Timestamp from) {
         Timestamp lastHourEnd = jdbc.queryForObject(
                 "select last_hour_end from aggregation_state where id = 1 for share", Timestamp.class);
-        if (lastHourEnd == null || !from.before(lastHourEnd)) return;
+        // during a backlog the recent hours are summarised ahead of last_hour_end, so look at what really exists
+        Timestamp summarised = jdbc.queryForObject("""
+                select greatest(?::timestamptz, (select max(period_end) from telemetry_features
+                where farm_id = ? and period_type = 'hour'))""", Timestamp.class, lastHourEnd, farmId);
+        if (summarised == null || !from.before(summarised)) return;
         jdbc.update("""
                 insert into aggregation_requests (farm_id, subject_type, subject_id, from_ts, to_ts)
                 select distinct farm_id, target_type, target_id, ?::timestamptz, ?::timestamptz from device_attachments
                 where device_id = ? and valid_during && tstzrange(?, ?)""",
-                from, lastHourEnd, deviceId, from, lastHourEnd);
+                from, summarised, deviceId, from, summarised);
         jdbc.update("""
                 insert into aggregation_requests (farm_id, subject_type, subject_id, from_ts, to_ts)
-                values (?, ?, ?, ?, ?)""", farmId, r.targetType(), r.targetId(), from, lastHourEnd);
+                values (?, ?, ?, ?, ?)""", farmId, r.targetType(), r.targetId(), from, summarised);
     }
 
     private Device inFarm(UUID farmId, UUID deviceId) {

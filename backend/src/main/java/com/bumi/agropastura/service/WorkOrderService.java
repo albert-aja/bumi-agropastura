@@ -14,6 +14,8 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Objects;
+import java.util.stream.Stream;
 import java.util.*;
 
 /**
@@ -27,10 +29,16 @@ public class WorkOrderService {
 
     private static final long MAX_CLOCK_SKEW_SECONDS = 300;
 
+    private static final String SELECT = "select w.*, coalesce(z.name, e.name, g.name) as target_name"
+            + " from work_orders w left join zones z on z.id = w.zone_id"
+            + " left join equipment e on e.id = w.equipment_id left join animal_groups g on g.id = w.group_id";
+
     private final JdbcTemplate jdbc;
+    private final MemberService members;
+    private final AttachmentService attachments;
 
     public List<WorkOrderDto> list(UUID farmId, OffsetDateTime updatedSince) {
-        String where = "farm_id = ?" + (updatedSince == null ? "" : " and updated_at > ?");
+        String where = "w.farm_id = ?" + (updatedSince == null ? "" : " and w.updated_at > ?");
         Object[] args = updatedSince == null
                 ? new Object[]{farmId}
                 : new Object[]{farmId, Timestamp.from(updatedSince.toInstant())};
@@ -38,27 +46,39 @@ public class WorkOrderService {
         jdbc.query("select * from work_order_checklist_items where farm_id = ? order by position", rs -> {
             items.computeIfAbsent(rs.getObject("work_order_id", UUID.class), k -> new ArrayList<>()).add(item(rs));
         }, farmId);
-        return jdbc.query("select * from work_orders where " + where
-                        + " order by due_date nulls last, created_at, id",
-                (rs, i) -> order(rs, items.getOrDefault(rs.getObject("id", UUID.class), List.of())), args);
+        Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "work_order");
+        return jdbc.query(SELECT + " where " + where + " order by w.due_date nulls last, w.created_at, w.id",
+                (rs, i) -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    return order(rs, items.getOrDefault(id, List.of()), photos.getOrDefault(id, List.of()));
+                }, args);
     }
 
     public WorkOrderDto get(UUID farmId, UUID id) {
         List<ChecklistItemDto> items = jdbc.query(
                 "select * from work_order_checklist_items where work_order_id = ? and farm_id = ? order by position",
                 (rs, i) -> item(rs), id, farmId);
-        return jdbc.query("select * from work_orders where id = ? and farm_id = ?",
-                        (rs, i) -> order(rs, items), id, farmId)
+        List<AttachmentRefDto> photos = attachments.refs(farmId, "work_order").getOrDefault(id, List.of());
+        return jdbc.query(SELECT + " where w.id = ? and w.farm_id = ?",
+                        (rs, i) -> order(rs, items, photos), id, farmId)
                 .stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
     }
 
     @Transactional
     public UUID create(UUID farmId, WorkOrderRequest r, UUID user) {
+        if (Stream.of(r.zoneId(), r.equipmentId(), r.groupId()).filter(Objects::nonNull).count() > 1) {
+            throw new IllegalArgumentException("a work order has at most one target");
+        }
+        requireOnFarm("equipment", r.equipmentId(), farmId);
+        requireOnFarm("animal_groups", r.groupId(), farmId);
+        if (r.assignedTo() != null && !members.isMember(farmId, r.assignedTo())) {
+            throw new IllegalArgumentException("assignee is not a member of this farm");
+        }
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into work_orders (id, farm_id, zone_id, title, description, priority, assigned_to,"
-                        + " due_date, created_by) values (?,?,?,?,?,?,?,?,?)",
-                id, farmId, r.zoneId(), r.title().trim(), r.description(),
+        jdbc.update("insert into work_orders (id, farm_id, zone_id, equipment_id, group_id, title, description,"
+                        + " priority, assigned_to, due_date, created_by) values (?,?,?,?,?,?,?,?,?,?,?)",
+                id, farmId, r.zoneId(), r.equipmentId(), r.groupId(), r.title().trim(), r.description(),
                 r.priority() == null ? "normal" : r.priority(), r.assignedTo(), r.dueDate(), user);
         List<ChecklistItemRequest> checklist = r.checklist() == null ? List.of() : r.checklist();
         for (int i = 0; i < checklist.size(); i++) {
@@ -112,6 +132,28 @@ public class WorkOrderService {
         return get(farmId, id);
     }
 
+    /** Supervisor's one-way close of an order that will not be done. */
+    @Transactional
+    public WorkOrderDto cancel(UUID farmId, UUID id) {
+        String status = jdbc.queryForList("select status from work_orders where id = ? and farm_id = ? for update",
+                        String.class, id, farmId)
+                .stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+        if (!status.equals("assigned") && !status.equals("in_progress")) {
+            throw new ConflictException("work order is " + status);
+        }
+        jdbc.update("update work_orders set status = 'cancelled', updated_at = now() where id = ?", id);
+        return get(farmId, id);
+    }
+
+    /** {@code table} is a constant from this class, never input. */
+    private void requireOnFarm(String table, UUID id, UUID farmId) {
+        if (id != null && jdbc.queryForList("select 1 from " + table + " where id = ? and farm_id = ?", id, farmId)
+                .isEmpty()) {
+            throw new AccessDeniedException("access denied");
+        }
+    }
+
     private record Locked(String status, Timestamp startedAt) {
     }
 
@@ -147,11 +189,13 @@ public class WorkOrderService {
                 rs.getBoolean("required"), rs.getBoolean("done"), time(rs, "done_at"));
     }
 
-    private static WorkOrderDto order(ResultSet rs, List<ChecklistItemDto> items) throws SQLException {
+    private static WorkOrderDto order(ResultSet rs, List<ChecklistItemDto> items, List<AttachmentRefDto> photos)
+            throws SQLException {
         return new WorkOrderDto(rs.getObject("id", UUID.class), rs.getObject("zone_id", UUID.class),
-                rs.getString("title"), rs.getString("description"), rs.getString("status"),
+                rs.getObject("equipment_id", UUID.class), rs.getObject("group_id", UUID.class),
+                rs.getString("target_name"), rs.getString("title"), rs.getString("description"), rs.getString("status"),
                 rs.getString("priority"), rs.getObject("assigned_to", UUID.class),
-                rs.getObject("due_date", LocalDate.class), time(rs, "started_at"), time(rs, "completed_at"),
-                rs.getString("completion_note"), time(rs, "updated_at"), items);
+                rs.getObject("due_date", LocalDate.class), time(rs, "created_at"), time(rs, "started_at"), time(rs, "completed_at"),
+                rs.getString("completion_note"), time(rs, "updated_at"), items, photos);
     }
 }

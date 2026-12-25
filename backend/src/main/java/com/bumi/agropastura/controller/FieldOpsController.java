@@ -1,5 +1,10 @@
 package com.bumi.agropastura.controller;
 
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import java.util.concurrent.TimeUnit;
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.dto.FieldOpsDtos.*;
 import com.bumi.agropastura.security.FarmAccessGuard;
@@ -65,6 +70,12 @@ public class FieldOpsController {
                                  @Valid @RequestBody WorkOrderRequest r) {
         Caller c = caller(auth, farmId, Role.SUPERVISOR);
         requireZone(c, farmId, r.zoneId());
+        // naming a unit or a herd needs the same gate as listing them
+        if (r.equipmentId() != null) guard.requireScope(c.user(), farmId, Role.SUPERVISOR, "equipment");
+        if (r.groupId() != null) {
+            guard.requireScope(c.user(), farmId, Role.SUPERVISOR, "livestock");
+            modules.requireEnabled(c.organizationId(), "livestock");
+        }
         return new IdDto(workOrders.create(farmId, r, c.user()));
     }
 
@@ -73,6 +84,12 @@ public class FieldOpsController {
                               @Valid @RequestBody StartRequest r) {
         Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
         return workOrders.start(farmId, id, r.at(), c.user(), c.role());
+    }
+
+    @PostMapping("/farms/{farmId}/work-orders/{id}/cancel")
+    public WorkOrderDto cancel(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        caller(auth, farmId, Role.SUPERVISOR);
+        return workOrders.cancel(farmId, id);
     }
 
     @PostMapping("/farms/{farmId}/work-orders/{id}/complete")
@@ -91,8 +108,9 @@ public class FieldOpsController {
 
     // ---------------------------------------------------------------- field reports
     @GetMapping("/farms/{farmId}/report-templates")
-    public List<TemplateDto> templates(Authentication auth, @PathVariable UUID farmId) {
-        return reports.templates(caller(auth, farmId, Role.FIELD_OPERATOR).organizationId());
+    public List<TemplateDto> templates(Authentication auth, @PathVariable UUID farmId,
+                                       @RequestParam(defaultValue = "false") boolean all) {
+        return reports.templates(caller(auth, farmId, Role.FIELD_OPERATOR).organizationId(), all);
     }
 
     @PostMapping("/farms/{farmId}/report-templates")
@@ -136,5 +154,18 @@ public class FieldOpsController {
     @PostMapping("/farms/{farmId}/attachments/{id}/complete")
     public AttachmentDto completeUpload(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         return attachments.complete(farmId, id, caller(auth, farmId, Role.FIELD_OPERATOR).user());
+    }
+
+    @GetMapping("/farms/{farmId}/attachments/{id}/content")
+    public ResponseEntity<InputStreamResource> content(Authentication auth, @PathVariable UUID farmId,
+                                                       @PathVariable UUID id) {
+        caller(auth, farmId, Role.FIELD_OPERATOR);
+        AttachmentService.Content file = attachments.content(farmId, id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .contentLength(file.byteSize())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .cacheControl(CacheControl.maxAge(5, TimeUnit.MINUTES).cachePrivate())
+                .body(new InputStreamResource(file.body()));
     }
 }

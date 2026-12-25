@@ -85,7 +85,7 @@ class _StockTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final uom = '${item['uomCode']}';
-    String qty(String key) => formatQuantity(item[key]);
+    String qty(String key) => formatQuantity(l10n.localeName, item[key]);
     final expired = (item['expired'] as num?) ?? 0;
 
     return BumiCard(
@@ -123,7 +123,7 @@ class _StockTile extends StatelessWidget {
                         ),
                       if (queued > 0)
                         StatusChip(
-                          label: l10n.stockQueued(formatQuantity(queued), uom),
+                          label: l10n.stockQueued(formatQuantity(l10n.localeName, queued), uom),
                           tone: Tone.warning,
                         ),
                     ],
