@@ -668,7 +668,7 @@ Web forms for backend APIs that until now could only be called directly. No back
 
 **Shared behaviour**
 - A required number left empty is never sent as 0; Save stays disabled until the form is complete and in range.
-- Irrigation, baseline and block transfer writes send an idempotency key, so pressing Save again after a lost reply does not post twice. The other writes have no key on the server.
+- Irrigation, baseline and block transfer writes send an idempotency key, so saving the same, unedited entry again after a lost reply does not post twice. The other writes have no key on the server.
 - **Tests:** `SetupPanel.test.tsx`, `DeviceAdmin.test.tsx`, `FertilizerPanel.test.tsx` cover form rules and render each fertilizer form in both languages. None of these pages has been tried in a real browser against a running server.
 
 **Known limits, each needs a backend change**
@@ -771,7 +771,7 @@ Visual redesign of the whole web app. API contracts, auth headers, role rules an
 - **Errors:** a server error with no message now still shows a warning.
 
 ### 2.43 Safe Inventory Retries and Consumer Checks (`IdempotencyService.executeAtomic`, `InventoryService`)
-A network retry can no longer move stock twice, and stock can only be booked to something that exists on the farm.
+A retry that sends the same key cannot move stock twice, and stock can only be booked to something that exists on the farm.
 - **Key:** `POST /inventory/issues`, `receipts`, `transfers`, `adjustments` and `reservations` accept an optional `Idempotency-Key` header, 1 to 128 characters; a blank or longer key gets `400`. Without the header they work as before.
 - **Same key again:** same content returns the first answer and writes nothing; different content gets `409`. Keys are kept per farm and endpoint in `api_idempotency_keys` (`009`); no migration.
 - **One transaction:** the key is claimed first, then stock is written, then the answer is saved, all or nothing. Two retries at the same moment give one deduction: the second waits and gets the first answer. A refused request leaves no key, so it can be sent again with the same key.
