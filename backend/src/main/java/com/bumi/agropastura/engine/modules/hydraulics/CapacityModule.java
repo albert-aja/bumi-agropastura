@@ -41,8 +41,8 @@ public class CapacityModule extends TelemetryModule {
      */
     public record Plan(String label, UUID zoneId, Double startMin, Double durationMin, Line line) {}
 
-    /** @param shares share of the line flow per linked zone */
-    public record Line(String code, double flowLMin, Map<UUID, Double> shares, List<Pump> pumps) {}
+    /** @param zones the linked zones */
+    public record Line(String code, double flowLMin, Set<UUID> zones, List<Pump> pumps) {}
 
     /** Null = unknown. Power fields may be unknown while the flow is known, and the reverse. */
     public record Pump(String code, Double ratedFlowLMin, Double ratedPowerW, Supply supply) {}
@@ -112,18 +112,15 @@ public class CapacityModule extends TelemetryModule {
                 List.of(), segments.size(), "pieces", null);
     }
 
-    /** The whole line flow while one zone runs, else the sum of the running shares (same rule as hydraulics.line). */
+    /** The full line flow whenever a linked zone runs, however many run with it (same rule as hydraulics.line). */
     private Map<Line, Double> flows(List<Plan> on) {
         Map<Line, Set<UUID>> zones = new LinkedHashMap<>();
         on.forEach(p -> zones.computeIfAbsent(p.line(), k -> new LinkedHashSet<>()).add(p.zoneId()));
         Map<Line, Double> out = new LinkedHashMap<>();
         zones.forEach((line, z) -> {
-            double share = 1;
-            if (z.size() > 1) {
-                if (line.shares().keySet().containsAll(z)) share = z.stream().mapToDouble(line.shares()::get).sum();
-                else flowGaps.add("line " + line.code() + ": a planned zone is not linked to it, full flow assumed");
-            }
-            out.put(line, line.flowLMin() * share);
+            if (z.size() > 1 && Collections.disjoint(line.zones(), z))
+                flowGaps.add("line " + line.code() + ": none of the planned zones is linked to it, full flow assumed");
+            out.put(line, line.flowLMin());
         });
         return out;
     }

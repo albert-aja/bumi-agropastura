@@ -1410,4 +1410,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sensorSignInAgain => 'Your sign-in has expired. Sign in again.';
+
+  @override
+  String get themeLabel => 'Theme';
+
+  @override
+  String get themeSystem => 'Auto';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String sensorsUpdating(String time) {
+    return 'Saved $time. Updating…';
+  }
+
+  @override
+  String get sensorChartFailed => 'Could not load this chart.';
+
+  @override
+  String get sensorMinutesOpen => 'minutes open';
 }

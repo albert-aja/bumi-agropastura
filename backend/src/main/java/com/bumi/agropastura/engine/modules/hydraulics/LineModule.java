@@ -47,16 +47,15 @@ public class LineModule extends TelemetryModule {
     /**
      * One window in which the line ran.
      *
-     * @param runMin       minutes the line ran
-     * @param weightedMin  minutes times the running share of the line (1 while one zone runs)
+     * @param runMin       minutes the line ran, with its full flow however many zones ran
      * @param meanFlowLMin metered mean flow over {@code meteredMin}; null when unusable
      * @param pressureKpa  mean pressure while running; null when unknown
      * @param problem      why the window cannot be judged; null when it can
      */
-    public record Window(String label, double runMin, double weightedMin, Double meanFlowLMin, double meteredMin,
+    public record Window(String label, double runMin, Double meanFlowLMin, double meteredMin,
                          Double pressureKpa, String problem) {
         public boolean usable() {
-            return problem == null && meanFlowLMin != null && weightedMin > 0;
+            return problem == null && meanFlowLMin != null && runMin > 0;
         }
 
         public double actualL() {
@@ -94,7 +93,7 @@ public class LineModule extends TelemetryModule {
     }
 
     private static String diagnose(LineInput in, Window w) {
-        double q = w.actualL() / (in.lineFlowLMin() * w.weightedMin());
+        double q = w.actualL() / (in.lineFlowLMin() * w.runMin());
         boolean low = q < in.config().qLow(), high = q > in.config().qHigh();
         if (!low && !high) return null;
         Double p = pressureRatio(in, w);
@@ -149,10 +148,9 @@ public class LineModule extends TelemetryModule {
                 row.put("skipped", w.problem());
                 continue;
             }
-            double expected = in.lineFlowLMin() * w.weightedMin(), actual = w.actualL(), q = actual / expected;
-            c.step("expected_volume[" + w.label() + "]", "V_exp = line_flow * share_minutes (minutes * running share, 1 while one zone runs)",
-                    in("line_flow", tv(in.lineFlowLMin(), "L/min"), "share_minutes", tv(r(w.weightedMin()), "min"),
-                            "minutes", tv(r(w.runMin()), "min")), List.of(), r(expected), "L");
+            double expected = in.lineFlowLMin() * w.runMin(), actual = w.actualL(), q = actual / expected;
+            c.step("expected_volume[" + w.label() + "]", "V_exp = line_flow * minutes",
+                    in("line_flow", tv(in.lineFlowLMin(), "L/min"), "minutes", tv(r(w.runMin()), "min")), List.of(), r(expected), "L");
             c.step("actual_volume[" + w.label() + "]", "V_act = mean flow * metered minutes",
                     in("flow", new TraceValue(r(w.meanFlowLMin()), "L/min", "telemetry_readings", "measured"),
                             "metered_minutes", tv(r(w.meteredMin()), "min")), List.of(), r(actual), "L");

@@ -1418,4 +1418,27 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get sensorSignInAgain =>
       'Sesi masuk sudah berakhir. Silakan masuk lagi.';
+
+  @override
+  String get themeLabel => 'Tema';
+
+  @override
+  String get themeSystem => 'Otomatis';
+
+  @override
+  String get themeLight => 'Terang';
+
+  @override
+  String get themeDark => 'Gelap';
+
+  @override
+  String sensorsUpdating(String time) {
+    return 'Disimpan $time. Memperbarui…';
+  }
+
+  @override
+  String get sensorChartFailed => 'Grafik ini gagal dimuat.';
+
+  @override
+  String get sensorMinutesOpen => 'menit terbuka';
 }

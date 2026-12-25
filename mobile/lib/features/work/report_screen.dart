@@ -144,8 +144,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   padding: const EdgeInsets.only(bottom: 10, left: 4),
                   child: Text(
                     l10n.reportRequired,
-                    style: const TextStyle(
-                      color: AppColors.critical,
+                    style: TextStyle(
+                      color: context.colors.critical,
                       fontSize: 13,
                     ),
                   ),
@@ -181,8 +181,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
                         l10n.reportAttachGpsHint,
-                        style: const TextStyle(
-                          color: AppColors.muted,
+                        style: TextStyle(
+                          color: context.colors.muted,
                           fontSize: 12,
                         ),
                       ),
@@ -196,8 +196,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     const SizedBox(height: 10),
                     Text(
                       l10n.photoQueued(_photos.length),
-                      style: const TextStyle(
-                        color: AppColors.secondary,
+                      style: TextStyle(
+                        color: context.colors.secondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -218,13 +218,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                                 child: Container(
                                   width: 88,
                                   height: 88,
-                                  color: AppColors.subtle,
+                                  color: context.colors.subtle,
                                   child: Image.file(
                                     File(photo.path),
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => const Icon(
+                                    errorBuilder: (_, _, _) => Icon(
                                       Icons.image_outlined,
-                                      color: AppColors.muted,
+                                      color: context.colors.muted,
                                     ),
                                   ),
                                 ),
@@ -236,14 +236,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                                   tooltip: l10n.photoRemove,
                                   style: IconButton.styleFrom(
                                     minimumSize: const Size(36, 36),
-                                    backgroundColor: AppColors.card.withValues(
-                                      alpha: 0.9,
-                                    ),
+                                    backgroundColor: context.colors.card
+                                        .withValues(alpha: 0.9),
                                   ),
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.close,
                                     size: 16,
-                                    color: AppColors.critical,
+                                    color: context.colors.critical,
                                   ),
                                   onPressed: () =>
                                       setState(() => _photos.removeAt(idx)),

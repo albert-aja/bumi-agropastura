@@ -35,12 +35,12 @@ class WorkOrderTile extends ConsumerWidget {
       _ => Tone.neutral,
     };
     final accent = overdue
-        ? AppColors.critical
+        ? context.colors.critical
         : order.status == 'in_progress'
-        ? AppColors.warning
+        ? context.colors.warning
         : order.status == 'completed'
-        ? AppColors.ok
-        : AppColors.sage;
+        ? context.colors.ok
+        : context.colors.sage;
     final zoneName = order.zoneId == null
         ? null
         : ref
@@ -68,8 +68,8 @@ class WorkOrderTile extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     l10n.workDue(shortDate(context, order.dueDate!)),
-                    style: const TextStyle(
-                      color: AppColors.secondary,
+                    style: TextStyle(
+                      color: context.colors.secondary,
                       fontSize: 13,
                     ),
                   ),
@@ -111,8 +111,8 @@ class WorkOrderTile extends ConsumerWidget {
                 ? Icons.check_circle
                 : Icons.chevron_right,
             color: order.status == 'completed'
-                ? AppColors.ok
-                : AppColors.muted,
+                ? context.colors.ok
+                : context.colors.muted,
           ),
         ],
       ),

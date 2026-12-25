@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { t, type Locale } from '../i18n'
+import { newKey } from '../lib/idempotency'
 import { buildForm, buildLines, type Body, type FieldSpec, type LinesSpec } from '../lib/forms'
 import { Button, Notice } from './ui'
 
@@ -45,7 +46,7 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, lines, i
     e.preventDefault()
     if (!body || !ok) return
     const text = JSON.stringify(body)
-    if (sent.current.body !== text) sent.current = { body: text, key: crypto.randomUUID() }
+    if (sent.current.body !== text) sent.current = { body: text, key: newKey() }
     setBusy(true); setErr(''); setDone(false)
     try {
       await onSubmit(body, sent.current.key)

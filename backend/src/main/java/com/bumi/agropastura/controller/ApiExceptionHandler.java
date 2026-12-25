@@ -1,6 +1,7 @@
 package com.bumi.agropastura.controller;
 
 import com.bumi.agropastura.service.ConflictException;
+import com.bumi.agropastura.service.IdempotencyKeyReusedException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,14 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail integrity(DataIntegrityViolationException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, "data violates a database constraint");
+    }
+
+    /** Carries a code, so a client can tell "already recorded" from any other conflict. */
+    @ExceptionHandler(IdempotencyKeyReusedException.class)
+    ProblemDetail keyReused(IdempotencyKeyReusedException e) {
+        ProblemDetail body = conflict(e);
+        body.setProperty("code", "IDEMPOTENCY_KEY_REUSED");
+        return body;
     }
 
     /** Server state disagrees; the reason is meant for the user to read. */

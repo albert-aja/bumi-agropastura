@@ -6,6 +6,7 @@ import com.bumi.agropastura.inventory.InventoryDtos.*;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.IdempotencyService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,8 @@ import java.util.UUID;
 
 /**
  * Generic inventory (H2 / D6). Reads need field-operator access. Writes need the inventory scope,
- * and stock issues from the field use the field-operator role.
+ * and stock issues from the field use the field-operator role. The movement and reservation posts take an
+ * optional Idempotency-Key, so a network retry cannot move stock twice.
  */
 @RestController
 @RequestMapping("/api/v1")
@@ -31,6 +33,7 @@ public class InventoryController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final InventoryService inventory;
+    private final IdempotencyService idempotency;
 
     private record Caller(UUID user, UUID organizationId) {
     }
@@ -99,29 +102,41 @@ public class InventoryController {
 
     @PostMapping("/farms/{farmId}/inventory/receipts")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto receive(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody ReceiptRequest r) {
+    public IdDto receive(Authentication auth, @PathVariable UUID farmId,
+                         @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                         @Valid @RequestBody ReceiptRequest r) {
         Caller c = writer(auth, farmId, Role.SUPERVISOR);
-        return new IdDto(inventory.receive(farmId, c.organizationId(), c.user(), r));
+        return idempotency.executeAtomic(farmId, c.user(), "POST /inventory/receipts", key, r, 201,
+                () -> new IdDto(inventory.receive(farmId, c.organizationId(), c.user(), r)), IdDto.class);
     }
 
     @PostMapping("/farms/{farmId}/inventory/issues")
-    public IssueResultDto issue(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody IssueRequest r) {
+    public IssueResultDto issue(Authentication auth, @PathVariable UUID farmId,
+                                @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                @Valid @RequestBody IssueRequest r) {
         Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
-        return inventory.issue(farmId, c.organizationId(), c.user(), r);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /inventory/issues", key, r, 200,
+                () -> inventory.issue(farmId, c.organizationId(), c.user(), r), IssueResultDto.class);
     }
 
     @PostMapping("/farms/{farmId}/inventory/transfers")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto transfer(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody TransferRequest r) {
+    public IdDto transfer(Authentication auth, @PathVariable UUID farmId,
+                          @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                          @Valid @RequestBody TransferRequest r) {
         Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
-        return new IdDto(inventory.transfer(farmId, c.organizationId(), c.user(), r));
+        return idempotency.executeAtomic(farmId, c.user(), "POST /inventory/transfers", key, r, 201,
+                () -> new IdDto(inventory.transfer(farmId, c.organizationId(), c.user(), r)), IdDto.class);
     }
 
     @PostMapping("/farms/{farmId}/inventory/adjustments")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto adjust(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody AdjustmentRequest r) {
+    public IdDto adjust(Authentication auth, @PathVariable UUID farmId,
+                        @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                        @Valid @RequestBody AdjustmentRequest r) {
         Caller c = writer(auth, farmId, Role.SUPERVISOR);
-        return new IdDto(inventory.adjust(farmId, c.organizationId(), c.user(), r));
+        return idempotency.executeAtomic(farmId, c.user(), "POST /inventory/adjustments", key, r, 201,
+                () -> new IdDto(inventory.adjust(farmId, c.organizationId(), c.user(), r)), IdDto.class);
     }
 
     // ------------------------------------------------------------------ reservations
@@ -129,9 +144,11 @@ public class InventoryController {
     @PostMapping("/farms/{farmId}/inventory/reservations")
     @ResponseStatus(HttpStatus.CREATED)
     public ReservationDto reserve(Authentication auth, @PathVariable UUID farmId,
+                                  @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                   @Valid @RequestBody ReservationRequest r) {
         Caller c = writer(auth, farmId, Role.SUPERVISOR);
-        return inventory.reserve(farmId, c.organizationId(), c.user(), r);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /inventory/reservations", key, r, 201,
+                () -> inventory.reserve(farmId, c.organizationId(), c.user(), r), ReservationDto.class);
     }
 
     @PostMapping("/farms/{farmId}/inventory/reservations/{id}/release")

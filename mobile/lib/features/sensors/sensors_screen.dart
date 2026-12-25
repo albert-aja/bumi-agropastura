@@ -27,6 +27,12 @@ class SensorsScreen extends ConsumerStatefulWidget {
 class _SensorsScreenState extends ConsumerState<SensorsScreen> with WidgetsBindingObserver {
   SensorSnapshot? _snapshot;
   Object? _error;
+
+  /// The saved list is on screen while the first request is still out.
+  bool _updating = false;
+
+  /// Only the newest request may change the screen; a slow older one finishes unheard.
+  int _request = 0;
   Timer? _timer;
 
   @override
@@ -58,15 +64,34 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> with WidgetsBindi
   Future<void> _load() async {
     final farmId = ref.read(sessionControllerProvider).activeFarm?.id;
     if (farmId == null) return;
+    final request = ++_request;
+    bool overtaken() => !mounted || request != _request;
+    final source = ref.read(sensorsSourceProvider);
+    if (_snapshot == null) {
+      SensorSnapshot? kept;
+      try {
+        kept = await source.saved(farmId);
+      } catch (_) {
+        // nothing readable on this phone: the request below is still worth making
+      }
+      if (overtaken()) return;
+      if (kept != null) {
+        setState(() {
+          _snapshot = kept;
+          _updating = true;
+        });
+      }
+    }
     try {
-      final snapshot = await ref.read(sensorsSourceProvider).load(farmId);
-      if (!mounted) return;
+      final snapshot = await source.load(farmId);
+      if (overtaken()) return;
       setState(() {
         _snapshot = snapshot;
+        _updating = false;
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (!overtaken()) setState(() => _error = e);
     }
   }
 
@@ -101,11 +126,13 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> with WidgetsBindi
     final now = DateTime.now();
     final places = expirePlaces(snapshot.places, loadedAt, now);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final savedAt = DateFormat.MMMd(locale).add_Hm().format(loadedAt.toLocal());
     return [
+      if (_updating) ErrorBanner(tone: Tone.info, icon: Icons.sync, message: l10n.sensorsUpdating(savedAt)),
       if (snapshot.offline)
         ErrorBanner(
           tone: Tone.warning,
-          message: l10n.sensorsOfflineSaved(DateFormat.MMMd(locale).add_Hm().format(loadedAt.toLocal())),
+          message: l10n.sensorsOfflineSaved(savedAt),
         ),
       if (places.isEmpty) EmptyState(icon: Icons.sensors_off, message: l10n.sensorsEmpty),
       for (final group in placeGroups)
@@ -142,7 +169,7 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> with WidgetsBindi
         : place['missing'] == true || readings.every((r) => r['stale'] == true)
         ? l10n.sensorNoData
         : null;
-    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.muted);
+    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(color: context.colors.muted);
 
     final farmId = ref.read(sessionControllerProvider).activeFarm?.id;
     return BumiCard(

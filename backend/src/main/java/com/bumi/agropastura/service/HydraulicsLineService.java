@@ -8,6 +8,7 @@ import com.bumi.agropastura.engine.alert.AlertLifecycle.Transition;
 import com.bumi.agropastura.engine.modules.hydraulics.LineModule;
 import com.bumi.agropastura.entity.IrrigationEvent;
 import com.bumi.agropastura.entity.IrrigationLine;
+import com.bumi.agropastura.mapper.AnomalyAlertMapper;
 import com.bumi.agropastura.mapper.IrrigationEventMapper;
 import com.bumi.agropastura.mapper.IrrigationLineMapper;
 import com.bumi.agropastura.service.LineDayResolver.LineDay;
@@ -43,6 +44,7 @@ public class HydraulicsLineService implements ModuleRunner {
     private final LineDayResolver resolver;
     private final IrrigationLineMapper lines;
     private final IrrigationEventMapper events;
+    private final AnomalyAlertMapper alerts;
     private final AlertPlanApplier alertApplier;
     private final JdbcTemplate jdbc;
 
@@ -91,17 +93,38 @@ public class HydraulicsLineService implements ModuleRunner {
      * How the irrigations of one zone-day are split.
      *
      * @param litres    litres the line meters attribute to the zone in the windows hydraulics.line judges
-     * @param open      the irrigations, with the minutes, it does not judge: the zone meter checks these
+     * @param open      the irrigations it does not judge, with the minutes of full line flow the zone got: the zone meter
+     *                  checks these
      * @param faulty    lines with a diagnosed fault that day
      * @param openLines lines with at least one open irrigation
      * @param soleLine  the line, when hydraulics.line judged nothing on it that day, it serves only this zone and the zone
      *                  used no other line: then the zone meter measured the line's whole flow. Else null
+     * @param others    irrigations of other zones on the same lines: they decide the zone's running share
      */
-    record Coverage(double litres, List<ZoneRun> open, Set<UUID> faulty, Set<UUID> openLines, UUID soleLine) {}
+    record Coverage(double litres, List<ZoneRun> open, Set<UUID> faulty, Set<UUID> openLines, UUID soleLine,
+                    List<IrrigationEvent> others, Set<UUID> usedLines) {
+
+        /** Lines whose irrigation that day is decided: judged by hydraulics.line, or left to the zone meter without a fault. */
+        Set<UUID> coveredLines() {
+            Set<UUID> out = new HashSet<>(usedLines);
+            out.removeIf(l -> openLines.contains(l) && faulty.contains(l));
+            return out;
+        }
+    }
+
+    /** The lines a zone's {@code SUSPECT_CLOG_OR_LEAK} is about, in the alert's details. */
+    static final String LINE_IDS = "lineIds";
+
+    /** A suspicion ends only on a day that covers every line it is about. Alerts from before {@link #LINE_IDS} have none. */
+    static boolean covers(Set<UUID> lines, Object details) {
+        return !(details instanceof Map<?, ?> d) || !(d.get(LINE_IDS) instanceof Collection<?> ids)
+                || ids.stream().allMatch(id -> lines.contains(UUID.fromString(id.toString())));
+    }
 
     Coverage coverage(UUID zone, List<ZoneRun> runs, LocalDate date, ZoneId tz) {
         double litres = 0;
         List<ZoneRun> open = new ArrayList<>();
+        List<IrrigationEvent> others = new ArrayList<>();
         Set<UUID> faulty = new HashSet<>(), openLines = new HashSet<>();
         UUID soleLine = null;
         Set<UUID> used = new TreeSet<>(runs.stream().map(r -> r.event().getIrrigationLineId()).toList());
@@ -115,10 +138,11 @@ public class HydraulicsLineService implements ModuleRunner {
                 open.add(new ZoneRun(r.event(), minutes));
                 openLines.add(id);
             }
+            ld.events().stream().filter(e -> !zone.equals(e.getZoneId())).forEach(others::add);
             if (ld.fault() != null) faulty.add(id);
             if (used.size() == 1 && !ld.input().decidable() && servesOnly(id, zone, ld)) soleLine = id;
         }
-        return new Coverage(litres, open, faulty, openLines, soleLine);
+        return new Coverage(litres, open, faulty, openLines, soleLine, others, used);
     }
 
     private boolean servesOnly(UUID line, UUID zone, LineDay ld) {
@@ -130,8 +154,11 @@ public class HydraulicsLineService implements ModuleRunner {
     private void closeZoneAlerts(LineDay ld, Day day, UUID runId) {
         for (UUID zone : new TreeSet<>(ld.events().stream().map(IrrigationEvent::getZoneId).toList())) {
             List<Map<String, Object>> live = liveAlerts("water_balance", zone, Set.of(LineModule.SUSPECT), day.date());
-            if (!live.isEmpty() && coverage(zone, zoneRuns(zone, day.date(), day.tz()), day.date(), day.tz()).open().isEmpty())
-                close(day.farm().getId(), zone, day.date(), runId, live, HANDED_TO_LINE);
+            if (live.isEmpty()) continue;
+            Coverage c = coverage(zone, zoneRuns(zone, day.date(), day.tz()), day.date(), day.tz());
+            if (!c.open().isEmpty()) continue;
+            close(day.farm().getId(), zone, day.date(), runId, live.stream()
+                    .filter(a -> covers(c.coveredLines(), alerts.selectById((UUID) a.get("id")).getDetails())).toList(), HANDED_TO_LINE);
         }
     }
 

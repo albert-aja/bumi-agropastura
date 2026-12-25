@@ -187,6 +187,44 @@ class IngestTest {
                 where d.serial = 'SN-M' and quality = 'measured'""", Integer.class));
     }
 
+    /** Every kind of outcome in one batch: a resent reading counts as a duplicate, also when its twin is in the batch. */
+    @Test
+    void mixedBatch_countsAreExact() throws Exception {
+        String key = device("SN-MIX", "SOIL_PROBE", true, "active");
+        device("SN-MIX-OTHER", "SOIL_PROBE", true, "active");
+        mvc.perform(ingest("SN-MIX", key, body(reading("SN-MIX", "soil_moisture_mm", T0, "100", "mm", 0))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.accepted").value(1));
+
+        String t1 = "2026-03-01T00:15:00Z", t2 = "2026-03-01T00:30:00Z";
+        mvc.perform(ingest("SN-MIX", key, body(
+                        reading("SN-MIX", "soil_moisture_mm", t1, "110", "mm", 0),           // 0 stored
+                        reading("SN-MIX", "soil_moisture_mm", T0, "999", "mm", 0),           // 1 stored earlier: duplicate, and out of range
+                        reading("SN-MIX", "soil_moisture_mm", t1, "111", "mm", 0),           // 2 duplicate of 0
+                        reading("SN-MIX", "soil_moisture_mm", t1, "112", "mm", 1),           // 3 other seq: stored
+                        reading("SN-MIX", "soil_moisture_mm", t2, "900", "mm", 0),           // 4 stored missing
+                        reading("SN-MIX", "soil_moisture_mm", t2, "120", "mm", 0),           // 5 duplicate of 4, valid value or not
+                        reading("SN-MIX-OTHER", "soil_moisture_mm", t2, "120", "mm", 0),     // 6 not stored
+                        reading("SN-MIX", "rain_mm", t2, "1", "mm", 0),                      // 7 not stored
+                        reading("SN-MIX", "battery_v", t2, "null", "V", 0),                  // 8 stored missing
+                        reading("SN-MIX", "battery_v", "2026-03-01T07:30:00+07:00", "3.9", "V", 0))))   // 9 same instant as 8
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted").value(4))
+                .andExpect(jsonPath("$.duplicates").value(4))
+                .andExpect(jsonPath("$.rejected[*].index").value(org.hamcrest.Matchers.contains(1, 4, 6, 7, 8)))
+                .andExpect(jsonPath("$.rejected[*].reason").value(org.hamcrest.Matchers.contains(
+                        "out_of_range", "out_of_range", "device_mismatch", "unknown_channel", "null_value")));
+
+        assertEquals(5, rows("SN-MIX"));
+        assertEquals(0, rows("SN-MIX-OTHER"));
+        // the first of two twins wins, in batch order
+        assertEquals(List.of("soil_moisture_mm 0 100 100", "soil_moisture_mm 0 110 110", "soil_moisture_mm 1 112 112",
+                        "battery_v 0 - -", "soil_moisture_mm 0 - 900"),
+                jdbc.queryForList("""
+                        select r.channel || ' ' || r.seq || ' ' || coalesce(r.value::text, '-') || ' ' || coalesce(r.raw_value::text, '-')
+                        from telemetry_readings r join devices d on d.id = r.device_id
+                        where d.serial = 'SN-MIX' order by r.ts, r.channel, r.seq""", String.class));
+    }
+
     @Test
     void futureTimestamp_isStoredMissing() throws Exception {
         String key = device("SN-F", "SOIL_PROBE", true, "active");

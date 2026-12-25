@@ -120,7 +120,7 @@ class ApiClient implements MutationTransport, UploadTransport {
       final data = e.response?.data;
       final message = (data is Map ? data['detail'] as String? : null) ?? e.message;
       final status = e.response?.statusCode;
-      // Stock issues are not idempotent on the server: resend only when it surely did nothing.
+      // Kept from before the server de-duplicated stock issues: resend only when it surely did nothing.
       if (isStock &&
           e.type != DioExceptionType.connectionTimeout &&
           (status == null || status >= 500)) {

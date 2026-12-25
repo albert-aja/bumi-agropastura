@@ -46,7 +46,8 @@ public record WaterBalanceV2Input(
         List<Line> lines,                 // candidate lines for tomorrow's recommendation
         Double meteredVolumeL,            // zone meter volume
         Double lineCoveredVolumeL,        // part of it that line meters already account for (judged by hydraulics.line)
-        Double expectedVolumeL,           // sum of line flow * share * minutes of the irrigation not judged there
+        Double expectedVolumeL,           // sum of line flow * running share * minutes of the irrigation not judged there
+        Double faultyLineVolumeL,         // the same on lines with a diagnosed fault: how much really came is unknown
         boolean deferredToLine,           // hydraulics.line judges the day's irrigation: no zone check
         // calc config
         double irrigationEfficiency, double planDeviationFraction, int maxOpeningGapDays,
@@ -59,5 +60,5 @@ public record WaterBalanceV2Input(
         }
     }
 
-    public record Line(UUID id, String code, double flowLMin, double share) {}
+    public record Line(UUID id, String code, double flowLMin) {}
 }

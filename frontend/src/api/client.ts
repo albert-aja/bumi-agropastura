@@ -64,7 +64,7 @@ const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
 export const API_BASE = BASE
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: string) {
     super(message)
   }
 }
@@ -79,13 +79,15 @@ export async function getUserId(): Promise<string | null> {
   return data.session?.user.id ?? null
 }
 
-async function readErrorMessage(res: Response): Promise<string> {
+async function toApiError(res: Response): Promise<ApiError> {
   let msg = res.statusText
+  let code: string | undefined
   try {
     const body = await res.json()
     msg = body.detail || body.message || msg
+    code = body.code
   } catch { /* keep statusText */ }
-  return msg
+  return new ApiError(res.status, msg, code)
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -98,7 +100,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...(init.headers ?? {}),
     },
   })
-  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res))
+  if (!res.ok) throw await toApiError(res)
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
 }
@@ -115,7 +117,7 @@ async function postMultipart<T>(path: string, formData: FormData): Promise<T> {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     body: formData,
   })
-  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res))
+  if (!res.ok) throw await toApiError(res)
   return res.json() as Promise<T>
 }
 
@@ -125,7 +127,7 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
     method: 'GET',
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   })
-  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res))
+  if (!res.ok) throw await toApiError(res)
   const disp = res.headers.get('Content-Disposition') ?? ''
   const match = disp.match(/filename="([^"]+)"/)
   return { blob: await res.blob(), fileName: match?.[1] ?? null }
@@ -174,12 +176,12 @@ export const api = {
   invLots: (farmId: string, itemId: string) => request<InvLot[]>(`/farms/${farmId}/inventory/items/${itemId}/lots`),
   invReservations: (farmId: string) => request<InvReservation[]>(`/farms/${farmId}/inventory/reservations`),
   // one literal path per write, so ContractTest can match each against the backend
-  invPost: (farmId: string, action: Action, body: unknown) => ({
-    receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body),
-    issues: () => post<unknown>(`/farms/${farmId}/inventory/issues`, body),
-    reservations: () => post<unknown>(`/farms/${farmId}/inventory/reservations`, body),
-    transfers: () => post<unknown>(`/farms/${farmId}/inventory/transfers`, body),
-    adjustments: () => post<unknown>(`/farms/${farmId}/inventory/adjustments`, body),
+  invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
+    receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),
+    issues: () => post<unknown>(`/farms/${farmId}/inventory/issues`, body, { 'Idempotency-Key': key }),
+    reservations: () => post<unknown>(`/farms/${farmId}/inventory/reservations`, body, { 'Idempotency-Key': key }),
+    transfers: () => post<unknown>(`/farms/${farmId}/inventory/transfers`, body, { 'Idempotency-Key': key }),
+    adjustments: () => post<unknown>(`/farms/${farmId}/inventory/adjustments`, body, { 'Idempotency-Key': key }),
     items: () => post<unknown>(`/farms/${farmId}/inventory/items`, body),
     warehouses: () => post<unknown>(`/farms/${farmId}/inventory/warehouses`, body),
     bins: () => post<unknown>(`/farms/${farmId}/inventory/bins`, body),

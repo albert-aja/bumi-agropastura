@@ -537,7 +537,7 @@ public class WaterBalanceV2Module implements CalculationModule {
         c.step("recommendation", "I_rec = Deficit / (1 - LR)", inputs("Deficit", tv(r(deficit), "mm"),
                 "LR", tv(r(lr), "-")), List.of(), r(rec), "mm", "advisory only; no actuator is commanded");
         for (Line l : in.lines()) {
-            double flow = l.flowLMin() * l.share();
+            double flow = l.flowLMin(); // the zone runs alone: nobody knows yet what else will run tomorrow
             if (flow <= 0) continue;
             double minutes = rec * in.areaM2() / (flow * in.irrigationEfficiency());
             Map<String, Object> row = new LinkedHashMap<>();
@@ -545,10 +545,12 @@ public class WaterBalanceV2Module implements CalculationModule {
             row.put("lineCode", l.code());
             row.put("flowLMin", r(flow));
             row.put("durationMin", r(minutes));
+            row.put("assumes", "zone_runs_alone");
             recommendations.add(row);
-            c.step("duration[" + l.code() + "]", "minutes = I_rec * Area / (line_flow * share * eta)", inputs(
+            c.step("duration[" + l.code() + "]", "minutes = I_rec * Area / (line_flow * eta)", inputs(
                     "I_rec", tv(r(rec), "mm"), "Area", tv(in.areaM2(), "m²"), "line_flow", tv(l.flowLMin(), "L/min"),
-                    "share", tv(l.share(), "-"), "eta", tv(in.irrigationEfficiency(), "-")), List.of(), r(minutes), "min");
+                    "eta", tv(in.irrigationEfficiency(), "-")), List.of(), r(minutes), "min",
+                    "with the full line flow; it takes longer while other zones run on the line");
         }
     }
 
@@ -617,6 +619,11 @@ public class WaterBalanceV2Module implements CalculationModule {
             double byLine = in.lineCoveredVolumeL() == null ? 0 : in.lineCoveredVolumeL();
             // the whole day is compared: a small rest would only show the tolerance of the two meters
             double metered = in.meteredVolumeL(), expected = byLine + in.expectedVolumeL(), q = metered / expected;
+            if (in.faultyLineVolumeL() != null && in.faultyLineVolumeL() > 0 && q >= in.qLow()) {
+                // too little water even without the faulty line is a clog elsewhere; anything else proves nothing
+                c.skipV2("hydraulic_check", "another line of the zone has a fault: how much of the metered volume it gave is unknown");
+                return;
+            }
             c.put("q", q);
             List<String> raised = new ArrayList<>();
             if (q < in.qLow() || q > in.qHigh()) {
@@ -624,7 +631,7 @@ public class WaterBalanceV2Module implements CalculationModule {
                                 + "% of the expected volume: suspect a " + (q < in.qLow() ? "clog" : "leak") + ".",
                         Map.of("meteredL", r(metered), "expectedL", r(expected), "qRatio", r(q)));
             }
-            c.step("hydraulic_check", "Q_ratio = metered / (judged_by_line + line_flow * share * minutes)",
+            c.step("hydraulic_check", "Q_ratio = metered / (judged_by_line + line_flow * running_share * minutes)",
                     inputs("metered", tv(r(metered), "L"), "judged_by_line", tv(r(byLine), "L"),
                     "expected_rest", tv(r(in.expectedVolumeL()), "L"),
                     "q_low", tv(in.qLow(), "-"), "q_high", tv(in.qHigh(), "-")), raised, r(q), "-");

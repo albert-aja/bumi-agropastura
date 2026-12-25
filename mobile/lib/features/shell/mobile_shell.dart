@@ -39,7 +39,9 @@ Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
         FilledButton(
           style: safe
               ? null
-              : FilledButton.styleFrom(backgroundColor: AppColors.critical),
+              : FilledButton.styleFrom(
+                  backgroundColor: context.colors.critical,
+                ),
           onPressed: () => Navigator.of(ctx).pop(true),
           child: Text(safe ? l10n.logoutConfirm : l10n.logoutForceDiscard),
         ),
@@ -103,8 +105,8 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final onHome = currentIndex == 0 && activeFarm != null;
     final onMap = currentIndex == 1;
     final barColor = onHome
-        ? AppColors.side.withValues(alpha: 0)
-        : AppColors.side;
+        ? context.colors.side.withValues(alpha: 0)
+        : context.colors.side;
 
     return Scaffold(
       extendBodyBehindAppBar: onHome,
@@ -112,13 +114,13 @@ class _MobileShellState extends ConsumerState<MobileShell> {
           ? null
           : AppBar(
               backgroundColor: barColor,
-              foregroundColor: AppColors.card,
+              foregroundColor: context.colors.onDark,
               surfaceTintColor: barColor,
               titleSpacing: AppSpace.screen,
               title: activeFarm == null
                   ? Text(
                       l10n.appTitle,
-                      style: const TextStyle(color: AppColors.card),
+                      style: TextStyle(color: context.colors.onDark),
                     )
                   : DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -127,8 +129,8 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                         // Wider than the button, rows as tall as their names.
                         menuWidth: 300,
                         itemHeight: null,
-                        iconEnabledColor: AppColors.card,
-                        dropdownColor: AppColors.card,
+                        iconEnabledColor: context.colors.onDark,
+                        dropdownColor: context.colors.card,
                         selectedItemBuilder: (_) => [
                           for (final f in state.farms)
                             Align(
@@ -136,8 +138,8 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                               child: Text(
                                 f.name,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.card,
+                                style: TextStyle(
+                                  color: context.colors.onDark,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

@@ -31,7 +31,9 @@ public class InventoryService {
     static final Set<String> CATEGORIES = Set.of(
             "fertilizer", "feed", "seed", "crop_protection", "veterinary",
             "fuel", "spare_part", "packaging", "other");
-    static final Set<String> CONSUMERS = Set.of("work_order", "zone", "herd");
+    /** Consumer type to the table that holds it. A herd is an animal group. */
+    static final Map<String, String> CONSUMERS = Map.of(
+            "work_order", "work_orders", "zone", "zones", "herd", "animal_groups");
     static final String NIL = "00000000-0000-0000-0000-000000000000";
 
     private final JdbcTemplate jdbc;
@@ -122,9 +124,7 @@ public class InventoryService {
     public IssueResultDto issue(UUID farmId, UUID orgId, UUID user, IssueRequest r) {
         lockItem(orgId, r.itemId());
         LocalDate today = LocalDate.now();
-        if (!CONSUMERS.contains(r.referenceType())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown reference type");
-        }
+        requireConsumer(farmId, r.referenceType(), r.referenceId());
         if (r.reservationId() != null) {
             List<Map<String, Object>> rows = jdbc.queryForList(
                     "select quantity, fulfilled_quantity, status from inv_reservations"
@@ -209,9 +209,7 @@ public class InventoryService {
     @Transactional
     public ReservationDto reserve(UUID farmId, UUID orgId, UUID user, ReservationRequest r) {
         lockItem(orgId, r.itemId());
-        if (!CONSUMERS.contains(r.referenceType())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown reference type");
-        }
+        requireConsumer(farmId, r.referenceType(), r.referenceId());
         BigDecimal free = FefoAllocator.usable(stockLots(farmId, r.itemId()), LocalDate.now())
                 .subtract(activeReserved(farmId, r.itemId(), null));
         if (r.quantity().compareTo(free) > 0) {
@@ -310,6 +308,18 @@ public class InventoryService {
                 "select organization_id from inv_items where id = ? for update", UUID.class, itemId);
         if (org.isEmpty() || !org.get(0).equals(orgId)) {
             throw new AccessDeniedException("access denied");
+        }
+    }
+
+    /** The consumer must exist on this farm. Another farm's id gets the same answer as an unknown one. */
+    private void requireConsumer(UUID farmId, String type, UUID id) {
+        String table = CONSUMERS.get(type);
+        if (table == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown reference type");
+        }
+        if (jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?",
+                Integer.class, id, farmId) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, type + " not found on this farm");
         }
     }
 
