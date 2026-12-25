@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, QuarantineHold, Ration, ReportTemplate, WorkOrder } from '../types/api'
-import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -149,6 +149,8 @@ export const api = {
     attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
     location: () => post<unknown>(`/farms/${farmId}/location`, body),
   })[action](),
+  cancelIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanCancelRequest = {}) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/cancel`, body),
   registerDevice: (farmId: string, body: unknown) =>
     post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),
   rotateKey: (farmId: string, id: string) => post<{ apiKey: string }>(`/farms/${farmId}/devices/${id}/rotate-key`),
