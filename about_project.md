@@ -1026,6 +1026,19 @@ Everything the web and phone screens for field work, livestock and equipment nee
 **Limits:** no web or phone screens yet; a real S3 or Supabase Storage service has not been tried; upload staging is per server instance; with `BUMI_FLYWAY_ENABLED=true`, `036` added after `037` was applied would be rejected as out of order.
 **Design and plan:** `docs/superpowers/specs/2026-12-24-unify-ops-design.md`, `docs/superpowers/plans/2026-12-25-unify-ops-backend.md`.
 
+### 2.52 Fire Watch (`043_fire_watch.sql`, `backend/.../fire/`, web, mobile)
+Early warning for dry-season fire: nearby satellite hot spots, days without rain, and patrol rounds with proof.
+
+**Not yet verified:** on the user's instruction, tests stopped after the schema and dry-day rule (7 of 7 passed). Everything else only compiles / analyzes; it has not been run end to end, and `RainSyncTest` is written but never passed. The FIRMS column names were not checked against NASA's attribute table (the site refused automated reading); the parser reads by header name and records a failure if they differ.
+
+- **Dry days.** An hourly job stores each farm's daily rain from Open-Meteo (first run backfills 60 days). A measured field reading in any zone also counts and can only make a day wetter. A dry day has less than 1 mm. The count runs back from yesterday in the farm's time zone; a day with no data stops it and shows "at least N". Levels: normal below 7 days, watch from 7, high from 14 (our own defaults, not an official standard). Reaching high raises one farm-level `FIRE_DRY_SPELL` alert per dry spell; rain resolves it.
+- **Hot spots.** Every 3 hours the server asks NASA FIRMS (VIIRS S-NPP, NOAA-20, NOAA-21 near-real-time) for detections and keeps those within `bumi.fire.radius-km` (10) of the farm point, with distance and compass direction. New detections that are not low confidence raise one critical `FIRE_HOTSPOT` alert per farm per day. A hot spot is never called a confirmed fire. Set `BUMI_FIRMS_MAP_KEY` (free, https://firms.modaps.eosdis.nasa.gov/api/map_key/); without it the screens say the feed is not set up and the rest still works. A failed fetch keeps older results and says so.
+- **Patrols (phone).** Home shows a fire watch card when field operations is on. Fire watch screen: Start patrol, Add stop wherever the crew stands, Finish. Each stop takes GPS automatically (or is saved as "no location"), five yes/no questions that must all be answered (smoke or fire seen, dry fuel, fire break clear, water source usable, people burning nearby), a note and up to 3 photos. "Smoke or fire: yes" needs a photo or note and raises a critical alert once synced; there is no push message. Everything queues offline with phone-made ids, so resending is harmless; photos wait for their stop. An unfinished patrol survives a restart.
+- **Web.** New "Fire watch" menu (one farm at a time): dry days, risk level, hot spot count and last update, map and table of hot spots, patrol list, and a patrol's stops with map, answers, notes and photos. The web does not create patrols.
+- **API** (`/api/v1/farms/{farmId}/fire`, field operator and above, needs the field operations module): `GET summary`, `GET patrols`, `GET patrols/{id}`, `POST patrols`, `POST patrols/{id}/stops`, `POST patrols/{id}/finish`. Photos use the existing upload with subject `fire_stop`. Users can only read the new tables (RLS); the backend writes.
+- **Settings:** `BUMI_FIRE_ENABLED` (default true), `BUMI_FIRMS_MAP_KEY`, `BUMI_FIRMS_URL`. Open-Meteo's free tier is for non-commercial use.
+- **Merge order:** built on `feat/weather-bundle` and `feat/unify-ops`; merge those to `main` first. Re-check migration number 043 before merging.
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -1256,7 +1269,11 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **Fresh fruit bunch delivery:** weighbridge tickets with photo, mill grading deductions, price per trip.
 - [ ] **Harvest reconciliation:** field count against truck load against weighbridge, to spot losses and theft.
 - [ ] **Spraying and fertilizing compliance:** chemical, dose, protective equipment, re-entry and pre-harvest waiting days, exportable for ISPO/RSPO audits.
-- [ ] **Fire watch:** hotspot feed, dry-day counter and patrol checklist.
+- [ ] **Fire watch: verify before use:** run the backend, web and phone tests, try one real FIRMS key, walk one offline patrol on a real phone.
+- [ ] **Fire watch: push or WhatsApp on smoke and nearby hot spots**, so nobody has to open the app to know.
+- [ ] **Fire watch: settings per organization** for radius and dry-day levels.
+- [ ] **Fire watch: fixed patrol points** and a "not visited today" list.
+- [ ] **Fire watch: fire weather index** using temperature, humidity and wind, not only rain.
 - [ ] **Peat water table:** readings per block with threshold alerts.
 - [ ] **WhatsApp messages:** daily summary and critical alerts in Bahasa Indonesia.
 - [ ] **Vaccination and movement:** PMK and LSD schedules, due lists, movement permit documents.
