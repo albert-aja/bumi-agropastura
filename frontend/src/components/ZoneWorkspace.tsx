@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { t, type Locale } from '../i18n'
@@ -5,7 +6,7 @@ import { formatEnumLabel } from '../lib/format'
 import { availableShare, waterTone } from '../lib/water'
 import type { RunResult, Snapshot, ZoneSummary } from '../types/api'
 import TraceViewer from './TraceViewer'
-import { Badge, Card, DataTable, EmptyState, Notice, Progress, SectionHeader } from './ui'
+import { Badge, Card, DataTable, EmptyState, Notice, Pagination, Progress, SectionHeader } from './ui'
 
 export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; history: Snapshot[]; locale: Locale }) {
   const latest = history[0]
@@ -35,22 +36,46 @@ export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; histo
   )
 }
 
-export function Snapshots({ zone, history, selected, onSelect, lastRun, locale }: {
+export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, staleFrom = null }: {
   zone: ZoneSummary
   history: Snapshot[]
   selected: Snapshot | null
   onSelect: (s: Snapshot) => void
   lastRun: RunResult | null
   locale: Locale
+  staleFrom?: string | null
 }) {
-  // oldest first; an incomplete day keeps a null closing value, which leaves a gap in the line
-  const series = [...history].reverse().map((s) => ({ date: s.snapshotDate, closing: s.closingMm }))
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+  const [status, setStatus] = useState('')
+  const [page, setPage] = useState(1)
+  const filteredHistory = useMemo(() => history.filter((snapshot) =>
+    (!fromDate || snapshot.snapshotDate >= fromDate) && (!toDate || snapshot.snapshotDate <= toDate)
+      && (!status || snapshot.acceptanceStatus === status),
+  ), [history, fromDate, toDate, status])
+  const pages = Math.max(1, Math.ceil(filteredHistory.length / 15))
+  const visibleHistory = filteredHistory.slice((page - 1) * 15, page * 15)
+  useEffect(() => { setPage(1) }, [zone.id, fromDate, toDate, status])
+  useEffect(() => { setPage((current) => Math.min(current, pages)) }, [pages])
+  // Oldest first; incomplete days keep null closing values, leaving visible gaps in chart.
+  const series = [...filteredHistory].reverse().map((s) => ({ date: s.snapshotDate, closing: s.closingMm }))
   return (
     <>
       {lastRun?.status === 'failed' && <Notice tone="error">{t(locale, 'workspace.runFailed', { detail: lastRun.errorDetail ?? '' })}</Notice>}
       {lastRun?.replayed && <div className="muted">{t(locale, 'workspace.runReplayed')}</div>}
+      {staleFrom && <Notice tone="warn">{t(locale, 'workspace.staleFrom', { date: fmtDate(staleFrom, locale) })}</Notice>}
       {history.length === 0 ? <EmptyState>{t(locale, 'workspace.noSnapshots')}</EmptyState> : (
         <>
+          <div className="filter-row mb-3">
+            <label>{t(locale, 'workspace.fromDate')}<input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
+            <label>{t(locale, 'workspace.toDate')}<input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} /></label>
+            <label>{t(locale, 'workspace.colStatus')}<select value={status} onChange={(event) => setStatus(event.target.value)}>
+              <option value="">{t(locale, 'alerts.allStatuses')}</option>
+              <option value="accepted">{formatEnumLabel('accepted', locale)}</option>
+              <option value="incomplete">{formatEnumLabel('incomplete', locale)}</option>
+            </select></label>
+          </div>
+          {filteredHistory.length === 0 && <EmptyState>{t(locale, 'workspace.noSnapshots')}</EmptyState>}
           <Card className="mb-4">
             <SectionHeader title={t(locale, 'zone.trend')} />
             <ResponsiveContainer width="100%" height={220}>
@@ -71,10 +96,11 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale }
                 <tr><th>{t(locale, 'workspace.colDate')}</th><th>{t(locale, 'workspace.colStatus')}</th><th>{t(locale, 'workspace.colClosing')}</th></tr>
               </thead>
               <tbody>
-                {history.map((s) => (
+                {visibleHistory.map((s) => (
                   <tr key={s.id} className={s.id === selected?.id ? 'sel' : ''}>
                     <td><button type="button" className="link-btn" aria-pressed={s.id === selected?.id} onClick={() => onSelect(s)}>{fmtDate(s.snapshotDate, locale)}</button></td>
-                    <td><Badge tone={s.acceptanceStatus}>{formatEnumLabel(s.acceptanceStatus, locale)}</Badge></td>
+                    <td><Badge tone={s.acceptanceStatus}>{formatEnumLabel(s.acceptanceStatus, locale)}</Badge>
+                      {staleFrom && s.snapshotDate >= staleFrom && <span className="stale-day">{t(locale, 'workspace.staleDay')}</span>}</td>
                     <td>{fmtNum(s.closingMm, locale)}</td>
                   </tr>
                 ))}
@@ -82,6 +108,7 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale }
             </DataTable>
             {selected && <TraceViewer snapshot={selected} locale={locale} />}
           </div>
+          <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
         </>
       )}
     </>

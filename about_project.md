@@ -1185,6 +1185,17 @@ When interval is saved, baseline starts at the device-recorded setting time and 
 - **Actual irrigation (web and phone):** optionally send `startTime` on the selected `eventDate` to `POST /farms/{farmId}/irrigation-events`. The API resolves it using the farm time zone, not the device time zone, and still accepts `startedAt` instead. Unknown time stays blank, ambiguous or nonexistent local times are rejected, and recording on the phone still queues offline.
 - **Validation:** focused web and Flutter tests passed, and the web production build passed. Backend tests could not run because an unrelated equipment controller change does not compile.
 
+### 2.66 Web Operations Menus
+- **Navigation and Today:** Added dedicated sidebar views for Today, Alerts, Irrigation, Crops, Livestock, Work, Reports, and morning rounds while retaining existing Zones, Map, Sensors, Devices, Inventory, Fertilizer, Setup, Team, Palm, and Qurban views. Today combines missing zone readings, irrigation plans awaiting approval, incomplete runs, overdue work, open alerts, and upcoming crop stages; queue entries link directly to the relevant record or workflow.
+- **Alerts and irrigation:** Alerts now span all farm scopes and include farm-level and resolved history, with farm, status, severity, date filters, and named actors. Irrigation view filters planned, completed, and advised water by month and zone. Field operators can submit plans in `pending_approval`; only supervisor approval makes a plan active, and cancellation remains audited.
+- **Crops:** Added crop scouting and harvest entry, yield summaries, lifecycle stage timelines, and per-stage duration inputs. Forecasts follow only explicitly ordered crop lifecycle stages and configured durations; profiles without that order intentionally show no forecast.
+- **Livestock and work:** Livestock view now combines animal registry, breeding records, individual/group weighings, ration planning, feed issue through inventory, grazing entry/exit, and performance metrics; existing pen, group, and quarantine workflows remain in Work, and Qurban planning stays available. Work supports creating, assigning, starting, completing, and cancelling orders, plus equipment logs. Reports view publishes bilingual templates, reads submitted reports, and loads authenticated photo attachments.
+- **Morning round and navigation:** Morning round uses farm-local dates/time zone, submits zone readings, reports partial failures and incomplete calculations, and prints a one-zone daily sheet. Ctrl/Cmd+K searches zones, devices, inventory items, and map places; query/hash deep links preserve selected records from search, alerts, and QR targets.
+- **Analysis and inventory:** Added side-by-side moisture comparison for up to four zones and localized plain-language explanations for field terms. Inventory now displays movement history and stock by bin and exports CSV with formula-injection escaping. Zone, device, alert, and snapshot lists support filters/pagination; snapshot history highlights stale periods associated with `RECALC_WINDOW_EXCEEDED`.
+- **Responsive Today queue:** KPI cards and action groups use theme tokens, wrapping links, and single-column touch targets on narrow screens; queue labels remain readable without horizontal overflow.
+- **Data contracts and localization:** `048_web_menu_operations.sql` adds irrigation approval state and configured crop-stage durations. Livestock block lookup is farm-scoped and guarded by the livestock module; web forms use existing livestock APIs for animal, mating, weight, ration, feeding, grazing, and performance data. New UI labels exist in English and Bahasa Indonesia; farm-local date formatting avoids UTC-day drift.
+- **Validation:** Frontend production build and backend Java 21 compile passed. Earlier focused device, date, and localization checks passed (20/20); the earlier theme check flagged hard-coded colors in unchanged `FireMap.tsx`. Final validation was compile-only; runtime and migration checks are deferred.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1192,8 +1203,7 @@ Found by reading the code on `46528e2`. Nothing in this section was reproduced b
 ### 3.1 Built on the server, missing a screen
 - **No way to create the basics.** There is no API or screen for organizations, farms, members and their scopes, blocks, zones, crop batches, pumps, manifolds or irrigation lines. A new customer can only be set up with SQL. This is the biggest product gap.
 - **Water and salinity (F2):** soil tests, line attributes and power setup have web forms; phone forms and salinity, line and capacity results screens are still missing. Actual irrigation start can be logged on both clients (§2.65); plans can be scheduled, listed and cancelled (§2.62).
-- **Livestock:** the web includes the Qurban planner (§2.61), but animal registry, matings, births, weighings, rations, feeding, grazing and performance still lack dedicated screens.
-- **Field and core operations:** web cannot create or complete work orders, manage report templates, read field reports, manage quarantine, pens, groups or equipment.
+- **Livestock and field operations:** web now provides animal registry, mating, weighing, ration/feed, grazing, quarantine, pen/group, work-order, equipment-log, and report-template/read screens (§2.66). The setup wizard, team invitations/scope editing, and audit-log screen remain absent.
 - **Fertilizer:** a reserved sale cannot be dispatched from the web.
 - **Phone:** no water balance, recommendation or calculation trace; no work order create or assign; no device health.
 - **Map:** several client calls (hierarchy, assets, water sources, terrain history, satellite history and upload) are not used by any screen.
@@ -1286,22 +1296,7 @@ So a customer can start without SQL.
 
 ### New web menus
 Proposed sidebar: Today, Zones, Map, Irrigation, Crops, Livestock, Work, Sensors, Devices, Inventory, Fertilizer, Reports, Alerts, Setup, Team.
-- [ ] **Today:** one queue for open alerts, zones missing today's data, plans waiting for approval, incomplete runs, overdue work, upcoming crop stages.
-- [ ] **Alerts:** all farms, including farm-level and resolved ones, with filters, history and names of who acted.
-- [ ] **Irrigation:** calendar of planned, done and advised water per zone, with plan approval.
-- [ ] **Livestock:** herds, animals, breeding, weights, feed, grazing, quarantine.
-- [ ] **Crops:** observations, harvests, growth stage, yield per block.
-- [ ] **Work:** create and assign work orders, report templates, read reports and photos, equipment logs.
-- [ ] **Morning round:** one grid to enter every zone's readings and run them together.
-- [ ] **Deep links and quick search** (Ctrl+K) across zones, devices, items and places, so alerts and QR codes open the exact record.
-- [ ] **Zone comparison:** overlay moisture trends for up to four zones.
-- [ ] **Plain-language help** on terms such as field capacity, wilting point, ETc and NDVI.
-- [ ] **Printable daily sheet** per zone for crews without a phone.
-- [ ] **Web screens for field data:** manage work orders, report templates, pens, groups, quarantine and equipment; view reports and uploaded photos.
-- [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export.
-- [ ] **Search, filter & pagination:** Add filters (farm, status, severity, date range) and pagination across zones, snapshot history, alerts, and devices.
-- [ ] **Responsive mobile-first layout & theme polish:** Optimize layout for phone/tablet field use, improve visual hierarchy on `Today`/queue cards.
-- [ ] **Per-day staleness indicator:** Surface stale-period markers directly in snapshot history when `RECALC_WINDOW_EXCEEDED` is active (instead of alert `details.staleFrom` alone).
+Completed web-menu work moved to §2.66.
 
 ### Phone app
 - [ ] **Water card per zone:** last closing soil water and advised millimetres and minutes, with its date.

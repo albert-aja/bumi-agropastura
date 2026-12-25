@@ -66,6 +66,31 @@ public class CoreOpsController {
         return new IdDto(crops.harvest(farmId, r, user));
     }
 
+    @GetMapping("/farms/{farmId}/crop-observations")
+    public List<CropObservationDto> observations(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.observations(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/harvest-reports")
+    public List<HarvestReportDto> harvests(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.harvests(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/crop-stage-timeline")
+    public List<CropStageTimelineDto> cropStageTimeline(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.stageTimelines(farmId);
+    }
+
+    @PutMapping("/farms/{farmId}/crop-stage-durations")
+    public void updateCropStageDuration(Authentication auth, @PathVariable UUID farmId,
+                                        @Valid @RequestBody CropStageDurationRequest r) {
+        UUID user = require(auth, farmId, Role.MANAGER, "crop", "crop_plantation", "horticulture_hydroponics");
+        crops.setStageDuration(farmId, r.cropProfileVersionId(), r.stage(), r.durationDays(), user);
+    }
+
     @GetMapping("/farms/{farmId}/irrigation-lines")
     public List<IrrigationLineDto> irrigationLines(Authentication auth, @PathVariable UUID farmId) {
         crop(auth, farmId);
