@@ -59,10 +59,22 @@ public class AttachmentService {
     @Transactional
     public AttachmentDto init(UUID farmId, AttachmentInitRequest r, UUID user) {
         if (r.byteSize() > MAX_BYTES) throw new IllegalArgumentException("file is larger than 10 MB");
-        String table = r.subjectType().equals("work_order") ? "work_orders" : "field_reports";
+        String table = switch (r.subjectType()) {
+            case "work_order" -> "work_orders";
+            case "fire_stop" -> "fire_patrol_stops";
+            default -> "field_reports";
+        };
         Integer subject = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?",
                 Integer.class, r.subjectId(), farmId);
         if (subject == null || subject == 0) throw new AccessDeniedException("access denied");
+        if (r.subjectType().equals("fire_stop")) {
+            // lock the stop so two uploads cannot both take the last place
+            jdbc.query("select id from fire_patrol_stops where id = ? for update", rs -> { }, r.subjectId());
+            Integer others = jdbc.queryForObject("select count(*) from attachments where farm_id = ?"
+                            + " and subject_type = 'fire_stop' and subject_id = ? and client_id <> ?",
+                    Integer.class, farmId, r.subjectId(), r.clientId());
+            if (others != null && others >= 3) throw new ConflictException("a stop takes at most 3 photos");
+        }
         jdbc.update("insert into attachments (client_id, farm_id, subject_type, subject_id, file_name, content_type,"
                         + " byte_size, sha256, uploaded_by) values (?,?,?,?,?,?,?,?,?)"
                         + " on conflict (farm_id, client_id) do nothing",

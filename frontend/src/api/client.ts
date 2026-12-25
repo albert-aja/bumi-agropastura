@@ -1,7 +1,9 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
-import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, QuarantineHold, Ration, ReportTemplate, WorkOrder } from '../types/api'
+import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, QuarantineHold, Ration, ReportTemplate, WorkOrder,
+  FirePatrol, FirePatrolDetail, FireSummary,
+} from '../types/api'
 import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
@@ -138,6 +140,9 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
 type LabelRow = { id: string; code?: string; name?: string; title?: string; status?: string }
 
 export const api = {
+  fireSummary: (farmId: string) => request<FireSummary>(`/farms/${farmId}/fire/summary`),
+  firePatrols: (farmId: string) => request<FirePatrol[]>(`/farms/${farmId}/fire/patrols`),
+  firePatrol: (farmId: string, id: string) => request<FirePatrolDetail>(`/farms/${farmId}/fire/patrols/${id}`),
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),

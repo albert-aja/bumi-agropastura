@@ -47,6 +47,8 @@ $env:SUPABASE_JWT_SECRET = 'local-dev-secret-at-least-32-characters-long'
 $env:BUMI_JOBS_ENABLED = 'true'   # default; 'false' turns off the job worker, nightly scheduler and aggregation
 mvn spring-boot:run
 ```
+Fire watch: set `BUMI_FIRMS_MAP_KEY` (free NASA FIRMS key) for the satellite hot spot feed; `BUMI_FIRE_ENABLED='false'` turns its jobs off.
+
 With `BUMI_JOBS_ENABLED=true` three scheduled jobs run on their own threads (`spring.task.scheduling.pool.size: 3`):
 the calc-job worker (every 30 s), the nightly scheduler, and telemetry aggregation (every 5 min). Aggregation
 catches up in 72-hour chunks, each committed on its own, for at most `bumi.aggregation.time-budget` (60 s) per run;

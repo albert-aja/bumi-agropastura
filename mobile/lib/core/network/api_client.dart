@@ -100,6 +100,11 @@ class ApiClient implements MutationTransport, UploadTransport {
         .toList();
   }
 
+  Future<Map<String, Object?>> fireSummary(String farmId) async {
+    final res = await _dio.get<Object?>('/farms/$farmId/fire/summary');
+    return Map<String, Object?>.from(res.data! as Map);
+  }
+
   /// Sends a queued mutation; the record carries its own path and body.
   @override
   Future<MutationOutcome> send(SyncRecord record) async {

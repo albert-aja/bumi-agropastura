@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Boxes, Cpu, Droplets, FlaskConical, Activity, LayoutDashboard, LogOut, Map, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tag } from 'lucide-react'
+import { Boxes, Cpu, Droplets, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tag } from 'lucide-react'
 import logoMark from '../../assets/logo-mark.png'
 import { t, type Locale } from '../../i18n'
 import type { Farm, Role } from '../../types/api'
@@ -7,12 +7,12 @@ import { cn } from '../ui'
 import LangToggle from './LangToggle'
 import ThemeToggle from './ThemeToggle'
 
-export const VIEWS = ['Dashboard', 'Zones', 'Map', 'Sensors', 'Devices', 'Inventory', 'Labels', 'Setup', 'Fertilizer'] as const
+export const VIEWS = ['Dashboard', 'Zones', 'Map', 'Sensors', 'Devices', 'Inventory', 'Labels', 'Setup', 'Fertilizer', 'Fire'] as const
 export type View = (typeof VIEWS)[number]
 /** These work on one farm at a time, so they offer no "All farms". */
-export const SINGLE_FARM: View[] = ['Map', 'Inventory', 'Labels', 'Setup', 'Fertilizer']
+export const SINGLE_FARM: View[] = ['Map', 'Inventory', 'Labels', 'Setup', 'Fertilizer', 'Fire']
 
-const ICONS = { Dashboard: LayoutDashboard, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical }
+const ICONS = { Dashboard: LayoutDashboard, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame }
 
 export default function AppShell({ view, onView, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, children }: {
   view: View

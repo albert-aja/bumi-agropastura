@@ -1777,4 +1777,182 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapTrackersOffline => 'Positions need a connection';
+
+  @override
+  String get fireTitle => 'Fire watch';
+
+  @override
+  String get fireNotSynced => 'Sync once to see fire watch.';
+
+  @override
+  String get fireLevelNormal => 'Normal risk';
+
+  @override
+  String get fireLevelWatch => 'Watch';
+
+  @override
+  String get fireLevelHigh => 'High risk';
+
+  @override
+  String get fireLevelUnknown => 'Risk unknown';
+
+  @override
+  String get fireDryDaysUnknown => 'Days without rain: unknown';
+
+  @override
+  String fireDryDaysAtLeast(int n) {
+    return 'At least $n days without rain';
+  }
+
+  @override
+  String fireDryDays(int n) {
+    return '$n days without rain';
+  }
+
+  @override
+  String get fireNoKey => 'Hot spot feed is not set up yet.';
+
+  @override
+  String get fireNoLocation => 'This farm has no location.';
+
+  @override
+  String fireHotspotCount(int n) {
+    return '$n hot spots nearby in 7 days';
+  }
+
+  @override
+  String fireFetched(String time) {
+    return 'Hot spots updated $time';
+  }
+
+  @override
+  String get fireDisclaimer =>
+      'A hot spot is a satellite heat signal, not a confirmed fire. Risk levels are our own defaults, not an official standard.';
+
+  @override
+  String get firePatrol => 'Patrol';
+
+  @override
+  String get fireStop => 'Patrol stop';
+
+  @override
+  String get fireStartPatrol => 'Start patrol';
+
+  @override
+  String firePatrolStarted(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String fireStopCount(int n) {
+    return '$n stops recorded';
+  }
+
+  @override
+  String get fireAddStop => 'Add stop';
+
+  @override
+  String get fireFinishPatrol => 'Finish patrol';
+
+  @override
+  String get fireSaveStop => 'Save stop';
+
+  @override
+  String get fireAddPhoto => 'Add photo';
+
+  @override
+  String get fireNote => 'Note';
+
+  @override
+  String get fireYes => 'Yes';
+
+  @override
+  String get fireNo => 'No';
+
+  @override
+  String get fireLocating => 'Finding your location…';
+
+  @override
+  String get fireNoGps => 'No location; the stop is saved without it.';
+
+  @override
+  String get fireSmokeNeedsProof => 'Smoke or fire needs a photo or a note.';
+
+  @override
+  String get fireQSmoke => 'Smoke or fire seen?';
+
+  @override
+  String get fireQDryFuel => 'Dry fuel piled up?';
+
+  @override
+  String get fireQFirebreak => 'Is the fire break clear?';
+
+  @override
+  String get fireQWater => 'Is the water source usable?';
+
+  @override
+  String get fireQBurning => 'People burning nearby?';
+
+  @override
+  String get fireHotspotsTitle => 'Hot spots';
+
+  @override
+  String get fireDirN => 'north';
+
+  @override
+  String get fireDirNE => 'north-east';
+
+  @override
+  String get fireDirE => 'east';
+
+  @override
+  String get fireDirSE => 'south-east';
+
+  @override
+  String get fireDirS => 'south';
+
+  @override
+  String get fireDirSW => 'south-west';
+
+  @override
+  String get fireDirW => 'west';
+
+  @override
+  String get fireDirNW => 'north-west';
+
+  @override
+  String get fireNotChecked => 'Hot spots not checked yet';
+
+  @override
+  String get fireFailed => 'The last hot spot update failed.';
+
+  @override
+  String get fireSaving => 'Saving…';
+
+  @override
+  String get enumFireHotspot => 'Hot spot nearby';
+
+  @override
+  String get enumFireDrySpell => 'Long dry spell';
+
+  @override
+  String get enumFirePatrolSmoke => 'Smoke or fire on patrol';
+
+  @override
+  String alertMsgFireDrySpell(String days) {
+    return 'No rain for $days days: high fire risk.';
+  }
+
+  @override
+  String alertMsgFireHotspot(String nearestKm, String bearing) {
+    return 'Satellite hot spot $nearestKm km $bearing of the farm (not a confirmed fire).';
+  }
+
+  @override
+  String get alertMsgFirePatrolSmoke => 'Patrol reports smoke or fire.';
+
+  @override
+  String alertMsgFirePatrolSmokeNote(String note) {
+    return 'Patrol reports smoke or fire: $note';
+  }
 }

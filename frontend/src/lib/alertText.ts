@@ -30,6 +30,8 @@ export function alertText(alert: AlertLike, locale: Locale): string {
   if (key === 'FERTILIZER_EXPIRY') key = String(d.expiresOn) <= (alert.lastSeenDate ?? '') ? 'FERTILIZER_PAST' : 'FERTILIZER_SOON'
   if (key === 'TELEMETRY_STALE' && d.minutesSinceLastSeen == null) key = 'TELEMETRY_NEVER'
 
+  if (key === 'FIRE_PATROL_SMOKE' && d.note) key = 'FIRE_PATROL_SMOKE_NOTE'
+
   const template = t(locale, `alertMsg.${key}`)
   if (template === `alertMsg.${key}`) return alert.message
   let complete = true
@@ -41,6 +43,7 @@ export function alertText(alert: AlertLike, locale: Locale): string {
     const s = String(value)
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return fmtDate(s, locale)
     if (name === 'stage') return formatEnumLabel(s, locale)
+    if (name === 'bearing') return t(locale, `fire.dir.${s}`)
     return name === 'reason' ? phrase(s, locale) : s
   })
   if (!complete) return alert.message
