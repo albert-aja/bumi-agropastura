@@ -790,7 +790,7 @@ Visual redesign of the whole web app. API contracts, auth headers, role rules an
   - **Profile & Sync Queue (`profile_screen.dart`):** Dedicated Tab 4 with live `BumiSyncBanner`, last sync timestamp, Conflicts/Pending/Photos queue previews & compare dialog, `Sync Now`, Account/Role/Shift badge & farm switcher, `EN | ID` toggle, Offline Storage counts + PIN readiness check, and safe Logout button.
 - **Localization & Verification:** 100% EN/ID ARB key parity (`flutter gen-l10n`, `l10n_parity_test.dart`), `flutter analyze --no-pub` 0 issues, `flutter test` **92/92 passed** (including new `test/overhaul_ui_test.dart`).
 
-### 2.44 Sensor Screens (IoT simulator part 2: backend and web)
+### 2.44 Sensor Screens (IoT simulator part 2)
 The **Sensors** page shows what each place measures now and how it has been, so staff can spot a low tank or a warm cold room without reading a database.
 - **Places:** every tank and cold room (also those with no sensor yet), plus each pen, warehouse, pump, field and water line that has a sensor attached. Follows the farm filter; refreshes every 60 s, and keeps the last values with a notice if a refresh fails.
 - **Cards:** grouped by place type, worst first. Level is shown in words as well as colour. Rain, water volume and eggs show the total for today in the farm's time zone; door and pump show open/closed and on/off. A reading older than the sensor type's limit is greyed with its age and gets no level. With two sensors on one place, the fresh reading with the worst level is shown. A place is never "OK" while a watched value is silent (it shows "No recent data"), and values that could not be refreshed for 3 minutes lose their colour and show their age.
@@ -798,7 +798,8 @@ The **Sensors** page shows what each place measures now and how it has been, so 
 - **Charts:** 24 h and 7 days by the hour, 30 days by the day, from `telemetry_features`; a missing period is a gap, never zero.
 - **Setup:** managers add and edit tanks and cold rooms on the same page (no deleting; code and tank contents are fixed). The Devices screen can attach a sensor to a field, water line, tank, cold room, pen, warehouse or pump.
 - **API:** `GET /farms/{farmId}/sensors` and `.../sensors/{targetType}/{targetId}/history`, `GET/POST/PATCH .../tanks` and `.../cold-rooms`, read-only `GET .../pumps` (the only route allowed to name a pump; nothing commands one).
-- **Not yet:** the phone screens. Left from review: chart tooltip not rounded, a single point between gaps is hard to see, and the Devices screen can register only 3 of the 16 sensor types. Charts were not checked with live aggregated data or in a browser.
+- **Phone:** a Sensors button on Home opens the same cards, view only (places are set up on the web). Refreshes every 60 s, on pull and when the app comes back to the front. Offline it shows the last saved list with its save time; values older than 3 minutes lose their colour and totals stop saying "today". Losing farm access deletes the saved list. Tapping a card opens one chart per value (24 h, 7 days, 30 days): line for measurements, bars for totals and on/off minutes. Charts need a connection. English and Indonesian.
+- **Checked live** with the simulator: 17 places with fresh values, hourly chart points present. A day with too few readings stays a gap. Not checked: a real phone, and the web page in a browser.
 
 ## 3. Current Half-Built / Partially Wired Status
 
@@ -886,7 +887,8 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **MQTT Bridge:** Adapter translating MQTT gateway payloads directly into `POST /api/v1/ingest`.
 - [ ] **Faster ingest:** `IngestService` inserts one row per statement (about 100 readings/s on a local Docker database); insert each batch in one statement.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
-- [ ] **IoT simulator, part 2 (phone):** view-only Sensors screen and charts on the phone (plan tasks 7 and 8); web and backend are done (2.44).
+- [ ] **Sensor screen polish:** *(web)* round chart tooltips, show a lone point between gaps, let Devices register all 16 sensor types; *(phone)* better chart error words, show the saved list at once on weak signal, ignore an older refresh that finishes late, min/max band, "minutes open" for doors.
+- [ ] **Faster first summary after setup:** on a fresh demo farm the hourly summary job starts at the oldest device attachment (months back) and catches up slowly, so sensor charts stay empty for about an hour. Summarise recent hours first.
 - [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
 
