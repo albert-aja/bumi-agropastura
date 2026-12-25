@@ -2,17 +2,21 @@ import { BellRing, Cpu, Droplets, Sprout } from 'lucide-react'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
 import { availableShare, waterTone } from '../lib/water'
-import type { DeviceHealth, ZoneSummary } from '../types/api'
+import { atLeast } from '../lib/roles'
+import type { DeviceHealth, Farm, ZoneSummary } from '../types/api'
 import type { QueueItem } from './ActionQueue'
 import { Badge, Button, Card, DataTable, EmptyState, KpiCard, Progress, SectionHeader } from './ui'
+import WeatherForecastCard from './WeatherForecastCard'
 
-export default function Dashboard({ zones, queue, devices, locale, onOpenZone }: {
+export default function Dashboard({ farms, zones, queue, devices, locale, onOpenZone, onSetLocation }: {
+  farms: Farm[]
   zones: ZoneSummary[]
   queue: QueueItem[]
   /** null until every farm's device list has loaded */
   devices: DeviceHealth[] | null
   locale: Locale
   onOpenZone: (zoneId: string) => void
+  onSetLocation: (farmId: string) => void
 }) {
   const stressed = zones.filter((z) => z.latestWaterStatus === 'STRESS' || z.latestWaterStatus === 'CRITICAL')
   const measured = zones.some((z) => z.latestWaterStatus)
@@ -27,6 +31,10 @@ export default function Dashboard({ zones, queue, devices, locale, onOpenZone }:
         <KpiCard icon={Cpu} label={t(locale, 'dash.reporting')}
           value={devices ? `${devices.filter((d) => !d.stale).length} / ${devices.length}` : '—'} />
       </div>
+      {farms.map((f) => (
+        <WeatherForecastCard key={f.id} farmId={f.id} farmName={f.name} locale={locale}
+          canRefresh={atLeast(f.role, 'manager')} onSetLocation={() => onSetLocation(f.id)} />
+      ))}
       <div className="dash-grid">
         <div>
           <SectionHeader title={t(locale, 'dash.moisture')} description={t(locale, 'dash.moistureHelp')} />

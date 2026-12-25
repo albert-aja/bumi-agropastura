@@ -2738,6 +2738,42 @@ abstract class AppLocalizations {
   /// **'Your sign-in has expired. Sign in again.'**
   String get sensorSignInAgain;
 
+  /// No description provided for @weatherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather forecast'**
+  String get weatherTitle;
+
+  /// No description provided for @weatherBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Forecast · Open-Meteo'**
+  String get weatherBadge;
+
+  /// No description provided for @weatherNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location not set'**
+  String get weatherNoLocation;
+
+  /// No description provided for @weatherShowWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Show 7 days'**
+  String get weatherShowWeek;
+
+  /// No description provided for @weatherShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show 3 days'**
+  String get weatherShowLess;
+
+  /// No description provided for @weatherLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {time}'**
+  String weatherLastSynced(String time);
+
   /// No description provided for @themeLabel.
   ///
   /// In en, this message translates to:
