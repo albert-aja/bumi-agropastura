@@ -18,6 +18,7 @@ public class CropOpsService {
 
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
+    private final CropTreatmentService treatments;
 
     @Transactional
     public UUID observe(UUID farmId, ObservationRequest r, UUID user) {
@@ -35,14 +36,24 @@ public class CropOpsService {
     }
 
     @Transactional
-    public UUID harvest(UUID farmId, HarvestRequest r, UUID user) {
+    public UUID harvest(UUID farmId, HarvestRequest r, UUID user, boolean offlineSync) {
+        java.sql.Timestamp at = WorkOrderService.deviceTime(r.observedAt());
+        // a retry of a stored harvest must succeed, whatever was sprayed or recorded since
+        if (jdbc.queryForObject("select count(*) from harvest_reports where id = ?", Integer.class, r.id()) > 0) {
+            requireSameRecord("harvest_reports", r.id(), farmId, user);
+            return r.id();
+        }
+        var holds = treatments.gate(farmId, r.zoneId(), at, offlineSync);
         int inserted = jdbc.update("insert into harvest_reports (id, farm_id, zone_id, quantity, uom, grade, note,"
                         + " observed_at, recorded_by) values (?,?,?,?,?,?,?,?,?) on conflict (id) do nothing",
-                r.id(), farmId, r.zoneId(), r.quantity(), r.uom(), r.grade(), r.note(),
-                WorkOrderService.deviceTime(r.observedAt()), user);
-        if (inserted == 0) requireSameRecord("harvest_reports", r.id(), farmId, user);
-        else events.publish(farmId, DomainEventPublisher.HARVEST_RECORDED, "harvest_report", r.id(),
-                Map.of("zoneId", r.zoneId(), "quantity", r.quantity(), "uom", r.uom()));
+                r.id(), farmId, r.zoneId(), r.quantity(), r.uom(), r.grade(), r.note(), at, user);
+        if (inserted == 0) {
+            requireSameRecord("harvest_reports", r.id(), farmId, user);
+            return r.id();
+        }
+        treatments.hold(farmId, r.zoneId(), r.id(), holds);
+        events.publish(farmId, DomainEventPublisher.HARVEST_RECORDED, "harvest_report", r.id(),
+                Map.of("zoneId", r.zoneId(), "quantity", r.quantity(), "uom", r.uom(), "phiHold", !holds.isEmpty()));
         return r.id();
     }
 

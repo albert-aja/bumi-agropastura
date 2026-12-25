@@ -65,6 +65,10 @@ public class AlertPlanApplier {
                 cur.setLastRunId(runId);
                 alerts.updateById(cur);
             } else if (a instanceof Transition t) {
+                if ("RESOLVED".equals(t.to())
+                        && ComplianceAlerts.CODES.contains(alerts.selectById(t.alertId()).getCode())) {
+                    continue; // only a person closes these
+                }
                 AlertTransition row = new AlertTransition();
                 row.setAlertId(t.alertId());
                 row.setFromStatus(t.from());

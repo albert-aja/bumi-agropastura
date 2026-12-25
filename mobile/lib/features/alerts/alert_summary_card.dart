@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import 'alert_labels.dart';
 
 String severityLabel(AppLocalizations l10n, String severity) =>
     switch (severity) {
@@ -39,7 +40,7 @@ class AlertSummaryCard extends StatelessWidget {
         const SizedBox(height: 8),
         Text(alert.message, style: Theme.of(context).textTheme.titleMedium),
         Text(
-          alert.code,
+          alertCodeLabel(AppLocalizations.of(context)!, alert.code),
           style: const TextStyle(color: AppColors.muted, fontSize: 12),
         ),
       ],

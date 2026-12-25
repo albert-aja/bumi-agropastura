@@ -48,6 +48,7 @@ export interface ZoneSummary {
   latestClosingMm: number | null
   latestWaterStatus: WaterStatus | null
   openAlertCount: number
+  activePhiUntilDate: string | null
 }
 
 export interface TraceEntry {
@@ -117,6 +118,22 @@ export interface RunDetail {
   traceVersion: number
   traceSteps: (TraceEntry | TraceStepV2)[]
   inputRefs: InputRef[]
+}
+
+export interface Treatment {
+  id: string
+  zoneId: string
+  productName: string
+  appliedAt: string
+  appliedDate: string
+  phiDays: number
+  phiUntilDate: string
+  notes: string | null
+}
+
+export interface TreatmentList {
+  activePhiUntilDate: string | null
+  treatments: Treatment[]
 }
 
 export interface AlertTransition {

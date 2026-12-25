@@ -29,6 +29,7 @@ public class HerdEventService {
 
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
+    private final WithdrawalAuditService audit;
 
     @Value("${bumi.livestock.aquaculture-enabled:false}")
     private boolean aquacultureEnabled;
@@ -113,6 +114,8 @@ public class HerdEventService {
                 toPen == null ? null : pen, toPen, r.withdrawalDays(), r.note(), at, user, r.animalId());
         events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", r.id(),
                 Map.of("groupId", groupId, "type", r.type()));
+        if (r.withdrawalDays() != null && r.withdrawalDays() > 0) audit.onTreatment(farmId, r.id());
+        else if (r.type().equals("output")) audit.onLedgerEvent(farmId, at);
         if (r.animalId() != null) {
             jdbc.update("update lvs_animals set status = ? where id = ?",
                     r.type().equals("mortality") ? "dead" : "sold", r.animalId());

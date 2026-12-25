@@ -4,6 +4,7 @@ import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public final class CoreOpsDtos {
@@ -66,5 +67,20 @@ public final class CoreOpsDtos {
     }
 
     public record ReleaseRequest(@NotNull OffsetDateTime at) {
+    }
+
+    public record TreatmentRequest(@NotBlank @Size(max = 200) String productName, UUID inventoryItemId,
+                                   @NotNull OffsetDateTime appliedAt,
+                                   @NotNull @jakarta.validation.constraints.Min(0)
+                                   @jakarta.validation.constraints.Max(3650) Integer phiDays,
+                                   @Size(max = 2000) String notes) {
+    }
+
+    public record TreatmentDto(UUID id, UUID zoneId, String productName, OffsetDateTime appliedAt,
+                               java.time.LocalDate appliedDate, int phiDays, java.time.LocalDate phiUntilDate,
+                               String notes) {
+    }
+
+    public record TreatmentListDto(java.time.LocalDate activePhiUntilDate, List<TreatmentDto> treatments) {
     }
 }

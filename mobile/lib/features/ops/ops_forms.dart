@@ -1,6 +1,7 @@
 /// Field lists for every Phase 3 action, and how each becomes a queued request.
 library;
 
+import '../../core/db/local_database.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 
 enum OpsAction {
@@ -9,6 +10,7 @@ enum OpsAction {
   irrigationPlan,
   scouting,
   harvest,
+  cropTreatment,
   feed,
   weight,
   health,
@@ -106,6 +108,12 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('grade', FieldKind.text),
     _note,
   ],
+  OpsAction.cropTreatment: const [
+    _zone,
+    OpsField('productName', FieldKind.text, required: true),
+    OpsField('phiDays', FieldKind.whole, required: true),
+    OpsField('notes', FieldKind.text),
+  ],
   OpsAction.feed: const [
     _group,
     OpsField('item', FieldKind.text, required: true),
@@ -185,8 +193,9 @@ bool _numberOk(OpsField f, Object? v) {
   if (!isAnswered(v)) return true;
   if (f.kind == FieldKind.whole) {
     final n = num.tryParse('$v');
-    // a withdrawal of 0 days is valid; a head count of 0 is not
-    return n != null && n == n.roundToDouble() && n >= (f.key == 'withdrawalDays' ? 0 : 1);
+    // 0 days of withdrawal or waiting is valid; a head count of 0 is not
+    final min = f.key == 'withdrawalDays' || f.key == 'phiDays' ? 0 : 1;
+    return n != null && n == n.roundToDouble() && n >= min && (f.key != 'phiDays' || n <= 3650);
   }
   if (f.kind == FieldKind.number) return num.tryParse('$v') != null;
   return true;
@@ -313,6 +322,9 @@ OpsRequest buildRequest(
       });
     case OpsAction.irrigationPlan:
       return request('irrigation_plan', '/irrigation-plans', {...given, 'planDate': date});
+    case OpsAction.cropTreatment:
+      given.remove('zoneId');
+      return request('crop_treatment', '/zones/$zoneId/treatments', {...given, 'appliedAt': observedAt});
     case OpsAction.scouting:
       return request('crop_observation', '/crop-observations',
           {...given, 'id': id, 'observedAt': observedAt});
@@ -320,4 +332,27 @@ OpsRequest buildRequest(
       return request('harvest_report', '/harvest-reports',
           {...given, 'id': id, 'observedAt': observedAt});
   }
+}
+
+/// Last day of a zone's pre-harvest interval, or null when harvest is allowed: the date the server last
+/// sent, or a treatment still waiting to be sent from this device.
+String? phiHoldUntil({
+  required List<Map<String, Object?>> zones,
+  required List<SyncRecord> records,
+  required String zoneId,
+  required DateTime now,
+}) {
+  String day(DateTime d) => d.toIso8601String().substring(0, 10);
+  final until = <String>[
+    for (final z in zones)
+      if (z['id'] == zoneId && z['activePhiUntilDate'] != null) z['activePhiUntilDate']! as String,
+  ];
+  for (final r in records) {
+    if (r.recordType != 'crop_treatment' || r.syncStatus == 'synced' || r.payload['group'] != zoneId) continue;
+    final body = r.payload['body']! as Map;
+    final applied = DateTime.parse(body['appliedAt']! as String).toLocal();
+    until.add(day(DateTime.utc(applied.year, applied.month, applied.day + (body['phiDays']! as int))));
+  }
+  until.sort();
+  return until.isEmpty || until.last.compareTo(day(now)) < 0 ? null : until.last;
 }

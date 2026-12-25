@@ -48,6 +48,7 @@ public class LivestockService {
     private final InventoryService inventory;
     private final IdempotencyService idempotency;
     private final HerdEventService herds;
+    private final com.bumi.agropastura.service.WithdrawalAuditService audit;
 
     private record Group(UUID id, String species) {
     }
@@ -117,6 +118,9 @@ public class LivestockService {
             UUID id = insertEvent(farmId, group.id(), LEDGER_TYPE.getOrDefault(r.eventType(), r.eventType()),
                     r.heads(), r.animalId(), null, r.reason(), r.eventDate(), user);
             herds.checkBalance(group.id());
+            if ("sale".equals(r.eventType()) || "cull".equals(r.eventType())) {
+                audit.onLedgerEvent(farmId, at(farmId, r.eventDate()));
+            }
             return new IdDto(id);
         });
     }
@@ -154,6 +158,7 @@ public class LivestockService {
                     r.eventDate(), user);
             herds.checkBalance(r.fromGroupId());
             herds.checkBalance(r.toGroupId());
+            audit.onLedgerEvent(farmId, at(farmId, r.eventDate()));
             return new IdDto(movement);
         });
     }

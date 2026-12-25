@@ -12,6 +12,7 @@ import '../../core/widgets/states.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
+import 'alert_labels.dart';
 
 class AlertsScreen extends ConsumerWidget {
   const AlertsScreen({super.key});
@@ -183,7 +184,7 @@ class AlertsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    alert.code,
+                    alertCodeLabel(AppLocalizations.of(context)!, alert.code),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 4),

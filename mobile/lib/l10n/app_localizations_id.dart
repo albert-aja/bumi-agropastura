@@ -806,4 +806,31 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get loginHeadline =>
       'Tanaman, ternak, dan bukti lapangan — dalam satu tempat.';
+
+  @override
+  String get actionCropTreatment => 'Perlakuan Tanaman (Semprot)';
+
+  @override
+  String get opsFieldProductName => 'Nama produk';
+
+  @override
+  String get opsFieldPhiDays => 'Hari tunggu sebelum panen (PHI)';
+
+  @override
+  String get alertPhiHoldActive => 'Masa tunggu panen berlaku';
+
+  @override
+  String get alertPhiConflictOnHarvest => 'Panen dalam masa tunggu';
+
+  @override
+  String get alertRetroactivePhi => 'Semprot dicatat setelah panen';
+
+  @override
+  String get alertRetroactiveWithdrawal =>
+      'Hasil ternak keluar saat masa henti obat';
+
+  @override
+  String opsPhiHold(String date) {
+    return 'Masa tunggu panen sampai $date. Panen ini akan ditahan untuk diperiksa.';
+  }
 }

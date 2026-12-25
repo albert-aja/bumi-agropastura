@@ -140,6 +140,10 @@ export const api = {
     baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
     attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
     location: () => post<unknown>(`/farms/${farmId}/location`, body),
+    treatment: () => {
+      const { zoneId, ...treatment } = body as { zoneId: string }
+      return post<unknown>(`/farms/${farmId}/zones/${zoneId}/treatments`, treatment, { 'Idempotency-Key': key })
+    },
   })[action](),
   registerDevice: (farmId: string, body: unknown) =>
     post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),

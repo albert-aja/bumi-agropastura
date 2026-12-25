@@ -30,7 +30,7 @@ const layers: SpatialLayer[] = [
 const zoneSummary: ZoneSummary = {
   id: 'z1', farmId: 'f1', farmName: 'Alpha', code: 'Z-CORN-01', name: 'Corn Plot',
   areaM2: 1000, soilCode: 'LOAM', fieldCapacityMm: 100, wiltingPointMm: 50, cropCode: 'CORN', stage: 'vegetative',
-  latestSnapshotId: 's1', latestRunId: 'r1', latestSnapshotDate: '2026-03-01', latestClosingMm: 88, latestWaterStatus: 'OK', openAlertCount: 1,
+  latestSnapshotId: 's1', latestRunId: 'r1', activePhiUntilDate: null, latestSnapshotDate: '2026-03-01', latestClosingMm: 88, latestWaterStatus: 'OK', openAlertCount: 1,
 }
 
 const featureHistory: FeatureVersion[] = [

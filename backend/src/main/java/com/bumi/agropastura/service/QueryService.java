@@ -33,6 +33,7 @@ public class QueryService {
     private final CalculationRunMapper runs;
     private final CalculationResultMapper results;
     private final RunInputRefMapper refs;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public List<ZoneSummaryDto> zoneSummaries(List<Farm> farms) {
         if (farms.isEmpty()) return List.of();
@@ -57,8 +58,16 @@ public class QueryService {
                     z.getAreaM2(), sp.getCode(), sv.getFieldCapacityMm(), sv.getWiltingPointMm(),
                     cropCode, b == null ? null : b.getStage(),
                     s == null ? null : s.getId(), s == null ? null : s.getRunId(), s == null ? null : s.getSnapshotDate(),
-                    s == null ? null : s.getClosingMm(), s == null ? null : s.getWaterStatus(), open);
+                    s == null ? null : s.getClosingMm(), s == null ? null : s.getWaterStatus(), open, activePhi(z.getId()));
         }).toList();
+    }
+
+    /** Last day of the running pre-harvest interval, on the farm's calendar; null when harvest is allowed. */
+    private java.time.LocalDate activePhi(UUID zoneId) {
+        return jdbc.queryForObject("select max(t.phi_until_date) from crop_treatments t"
+                        + " join farms f on f.id = t.farm_id where t.zone_id = ?"
+                        + " and (now() at time zone f.timezone)::date between t.applied_date and t.phi_until_date",
+                java.time.LocalDate.class, zoneId);
     }
 
     /** History for one zone, newest first; incomplete snapshots included so gaps are visible. */

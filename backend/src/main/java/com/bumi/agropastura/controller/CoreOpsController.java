@@ -26,6 +26,7 @@ public class CoreOpsController {
     private final FarmAccessGuard guard;
     private final ModuleConfigService modules;
     private final CropOpsService crops;
+    private final com.bumi.agropastura.service.CropTreatmentService treatments;
     private final HerdEventService livestock;
 
     private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
@@ -60,10 +61,28 @@ public class CoreOpsController {
 
     @PostMapping("/farms/{farmId}/harvest-reports")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto harvest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody HarvestRequest r) {
+    public IdDto harvest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody HarvestRequest r,
+                         @RequestHeader(value = "X-Client-Platform", required = false) String clientPlatform) {
         UUID user = crop(auth, farmId);
         guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
-        return new IdDto(crops.harvest(farmId, r, user));
+        return new IdDto(crops.harvest(farmId, r, user, "mobile".equalsIgnoreCase(clientPlatform)));
+    }
+
+    @PostMapping("/farms/{farmId}/zones/{zoneId}/treatments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TreatmentDto treat(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId,
+                              @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                              @Valid @RequestBody TreatmentRequest r) {
+        UUID user = crop(auth, farmId);
+        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
+        return treatments.record(farmId, zoneId, r, user, key);
+    }
+
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/treatments")
+    public TreatmentListDto treatments(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
+        UUID user = crop(auth, farmId);
+        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
+        return treatments.list(farmId, zoneId);
     }
 
     @GetMapping("/farms/{farmId}/irrigation-lines")

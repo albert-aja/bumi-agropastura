@@ -17,6 +17,7 @@ export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; histo
         <div className="mt-1 flex flex-wrap gap-2">
           <span className="zone-pill">{zone.cropCode ? formatEnumLabel(zone.cropCode, locale) : t(locale, 'zones.noActiveBatch')}{zone.stage ? ` · ${formatEnumLabel(zone.stage, locale)}` : ''}</span>
           <span className="zone-pill">{formatEnumLabel(zone.soilCode, locale)}</span>
+          {zone.activePhiUntilDate && <Badge tone="WARNING">{t(locale, 'phi.badge', { date: zone.activePhiUntilDate })}</Badge>}
           <span className="zone-pill">{zone.areaM2} m²</span>
         </div>
       </div>

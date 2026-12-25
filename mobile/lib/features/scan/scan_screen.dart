@@ -60,6 +60,7 @@ import 'scan_target.dart';
             OpsAction.irrigation,
             OpsAction.scouting,
             OpsAction.harvest,
+            OpsAction.cropTreatment,
           ])
             (a, route(a, 'zoneId')),
         ],

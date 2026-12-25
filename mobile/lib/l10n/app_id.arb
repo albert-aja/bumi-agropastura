@@ -331,5 +331,13 @@
   "stockUnconfirmed": "Tidak ada jawaban dari server. Periksa saldo stok sebelum memasukkan ulang, lalu buang catatan ini.",
   "menuTooltip": "Menu",
   "seeAll": "Lihat semua",
-  "loginHeadline": "Tanaman, ternak, dan bukti lapangan — dalam satu tempat."
+  "loginHeadline": "Tanaman, ternak, dan bukti lapangan — dalam satu tempat.",
+  "actionCropTreatment": "Perlakuan Tanaman (Semprot)",
+  "opsFieldProductName": "Nama produk",
+  "opsFieldPhiDays": "Hari tunggu sebelum panen (PHI)",
+  "alertPhiHoldActive": "Masa tunggu panen berlaku",
+  "alertPhiConflictOnHarvest": "Panen dalam masa tunggu",
+  "alertRetroactivePhi": "Semprot dicatat setelah panen",
+  "alertRetroactiveWithdrawal": "Hasil ternak keluar saat masa henti obat",
+  "opsPhiHold": "Masa tunggu panen sampai {date}. Panen ini akan ditahan untuk diperiksa."
 }

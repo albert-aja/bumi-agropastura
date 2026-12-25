@@ -364,5 +364,14 @@
   "stockUnconfirmed": "No answer from the server. Check the stock balance before entering this again, then discard it.",
   "menuTooltip": "Menu",
   "seeAll": "See all",
-  "loginHeadline": "Crops, herds, and field proof — in one place."
+  "loginHeadline": "Crops, herds, and field proof — in one place.",
+  "actionCropTreatment": "Crop Treatment (Spray)",
+  "opsFieldProductName": "Product name",
+  "opsFieldPhiDays": "Days before harvest is allowed (PHI)",
+  "alertPhiHoldActive": "Pre-harvest interval running",
+  "alertPhiConflictOnHarvest": "Harvest inside pre-harvest interval",
+  "alertRetroactivePhi": "Spray recorded after harvest",
+  "alertRetroactiveWithdrawal": "Produce left during withdrawal",
+  "opsPhiHold": "Pre-harvest interval until {date}. This harvest will be held for review.",
+  "@opsPhiHold": {"placeholders": {"date": {"type": "String"}}}
 }

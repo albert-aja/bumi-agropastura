@@ -1585,6 +1585,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Crops, herds, and field proof — in one place.'**
   String get loginHeadline;
+
+  /// No description provided for @actionCropTreatment.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Treatment (Spray)'**
+  String get actionCropTreatment;
+
+  /// No description provided for @opsFieldProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get opsFieldProductName;
+
+  /// No description provided for @opsFieldPhiDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days before harvest is allowed (PHI)'**
+  String get opsFieldPhiDays;
+
+  /// No description provided for @alertPhiHoldActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-harvest interval running'**
+  String get alertPhiHoldActive;
+
+  /// No description provided for @alertPhiConflictOnHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest inside pre-harvest interval'**
+  String get alertPhiConflictOnHarvest;
+
+  /// No description provided for @alertRetroactivePhi.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray recorded after harvest'**
+  String get alertRetroactivePhi;
+
+  /// No description provided for @alertRetroactiveWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce left during withdrawal'**
+  String get alertRetroactiveWithdrawal;
+
+  /// No description provided for @opsPhiHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-harvest interval until {date}. This harvest will be held for review.'**
+  String opsPhiHold(String date);
 }
 
 class _AppLocalizationsDelegate

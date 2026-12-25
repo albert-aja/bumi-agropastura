@@ -53,7 +53,7 @@ public final class ApiDtos {
                                  String soilCode, BigDecimal fieldCapacityMm, BigDecimal wiltingPointMm,
                                  String cropCode, String stage,
                                  UUID latestSnapshotId, UUID latestRunId, LocalDate latestSnapshotDate, BigDecimal latestClosingMm,
-                                 String latestWaterStatus, long openAlertCount) {}
+                                 String latestWaterStatus, long openAlertCount, LocalDate activePhiUntilDate) {}
 
     public record AnomalyAlertDto(UUID id, UUID zoneId, String code, String severity, String status, String message,
                                   Map<String, Object> details, LocalDate firstSeenDate, LocalDate lastSeenDate,

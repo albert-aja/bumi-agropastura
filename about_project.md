@@ -813,6 +813,32 @@ Advisory only: nothing here controls a pump or valve. Nothing stored is deleted 
 - `GET /api/v1/farms/{farmId}/calculations/runs/{runId}` (`field_operator` and up; another farm's run answers `403`): module, version, subject, date, status, outputs, flags, completeness, trace version, trace steps and input refs, for water balance snapshots and for every other module's results.
 - Web: `TraceDrawer` opens over the current screen from the water value in Dashboard and Zones, and from the water status in the Digital Twin and Flora tables. Zone summaries carry `latestRunId`; twin and flora zones carry `runId`.
 
+### 2.45 Compliance Locks: Pre-Harvest Interval and Late-Recorded Withdrawal (`040_compliance_locks.sql`)
+
+Advisory and record gates only. No treatment, harvest or livestock event is ever changed or deleted. All day checks use the farm's calendar (`farms.timezone`), both ends included.
+
+**Crop treatments**
+- `POST /api/v1/farms/{farmId}/zones/{zoneId}/treatments` (`field_operator`+, `crop` scope, `Idempotency-Key`): product, time applied, `phiDays` (required, 0 to 3650), optional inventory item and notes. The server stores the farm-local `applied_date` and `phi_until_date`. `GET` returns the treatments and `activePhiUntilDate`. Zone summaries carry the same date.
+- `crop_treatments` and `compliance_conflicts` are append-only, readable by farm members, written only by the backend. `harvest_reports` stays immutable; a harvest inside an interval is linked in `compliance_conflicts`.
+
+**Harvest gate**
+- A harvest inside an interval sent without `X-Client-Platform: mobile` answers `409` with code `PHI_HOLD_ACTIVE`, `phiUntilDate` and `treatmentId`.
+- From mobile (offline sync) it is stored (`201`), linked, and raises `CRITICAL` `PHI_CONFLICT_ON_HARVEST`. A retry of a stored harvest always succeeds.
+- A treatment that arrives after the harvest raises `CRITICAL` `RETROACTIVE_PHI_CONFLICT`. Harvest and treatment of one zone are serialised.
+
+**Late-recorded livestock withdrawal (`WithdrawalAuditService`)**
+- When an event with withdrawal days is recorded, the herd's `output`, `sale`, `cull` and `transfer_out` events inside the period are found, following moved heads into receiving herds, including through further moves. Later produce, sales, culls and moves are checked against earlier treatments too, so records on a receiving herd are caught in any order.
+- One `CRITICAL` `RETROACTIVE_WITHDRAWAL_CONFLICT` per treatment, with `eventIds` and `downstreamGroupIds`. A resolved alert opens again only if a new event turns up.
+
+**Closing compliance alerts**
+- Only a supervisor or above, with a non-blank reason. Calculation runs skip them and a database trigger refuses a system close.
+
+**Mobile**
+- New "Crop Treatment (Spray)" field action, queued offline and sent in zone order before later harvests. The harvest form warns while an interval runs, from the cached zone date or a treatment still queued, and still saves.
+
+**Web**
+- Hold badge on the zone list and zone header, a "Crop treatment" form in Field Setup, and words for the new alert codes (EN/ID). Resolving a compliance alert needs a note.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
@@ -831,6 +857,12 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Real farm photo on sign-in:** replace the drawn scenery with a photo we have rights to.
 - [ ] **Check Esri imagery terms** before production use of the satellite basemap, or switch to a licensed source.
 - [ ] **Finish Indonesian words** for rarer backend codes and for messages the server writes in English (alert text, trace notes).
+
+### Compliance Follow-Ups (after §2.45)
+- [ ] **Harvest hold on downstream stock:** quarantine the trace lot of a held harvest so it cannot be packed or sold.
+- [ ] **PHI and withdrawal from a product list:** fill `phiDays` and withdrawal days from the inventory item instead of typing them.
+- [ ] **Compliance conflict view:** one screen listing held harvests and affected herd events with export for auditors.
+- [ ] **Web herd screen:** show withdrawal conflicts on the herd card (Phase 4D).
 
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export.
