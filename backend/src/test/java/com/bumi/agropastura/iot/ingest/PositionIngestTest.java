@@ -44,6 +44,7 @@ class PositionIngestTest {
         r.add("spring.datasource.password", () -> System.getenv("BUMI_IT_DB_PASSWORD"));
     }
 
+    @org.springframework.boot.test.mock.mockito.MockBean com.bumi.agropastura.iot.PaddockAlarmService alarm;
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired OrganizationMapper orgs;
@@ -117,6 +118,17 @@ class PositionIngestTest {
                 .andExpect(jsonPath("$.accepted").value(0)).andExpect(jsonPath("$.rejected.length()").value(reasons.length));
         for (int i = 0; i < reasons.length; i++) result.andExpect(jsonPath("$.rejected[" + i + "].reason").value(reasons[i]));
         assertEquals(0, rows());
+    }
+
+    @Test
+    void aFailingAlarmDoesNotLoseTheFixes() throws Exception {
+        String key = device("COL-6", "ANIMAL_COLLAR", true, "active");
+        org.mockito.Mockito.doThrow(new IllegalStateException("boom")).when(alarm)
+                .evaluate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        mvc.perform(send("COL-6", key, body(fix("COL-6", T0, "-6.2", "106.8", "4"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.accepted").value(1));
+        org.mockito.Mockito.verify(alarm).evaluate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        assertEquals(1, rows());
     }
 
     @Test

@@ -1,7 +1,9 @@
 package com.bumi.agropastura.iot.ingest;
 
 import com.bumi.agropastura.entity.Device;
+import com.bumi.agropastura.iot.PaddockAlarmService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -17,6 +19,7 @@ import java.util.List;
  */
 @RestController
 @RequiredArgsConstructor
+@Slf4j
 public class IngestController {
 
     public record IngestRequest(List<IngestReading> readings) {}
@@ -26,6 +29,7 @@ public class IngestController {
     private final IngestService ingest;
     private final PositionIngestService positions;
     private final Clock clock;
+    private final PaddockAlarmService paddockAlarm;
 
     @PostMapping(IngestWebConfig.PATH)
     public IngestResult ingest(@RequestAttribute(IngestAuthInterceptor.DEVICE) Device device,
@@ -36,7 +40,15 @@ public class IngestController {
     @PostMapping(IngestWebConfig.POSITIONS_PATH)
     public IngestResult positions(@RequestAttribute(IngestAuthInterceptor.DEVICE) Device device,
                                   @RequestBody(required = false) PositionRequest body) {
-        return positions.ingest(device, body == null ? null : body.positions(), clock.instant());
+        IngestResult result = positions.ingest(device, body == null ? null : body.positions(), clock.instant());
+        if (result.accepted() > 0) {
+            try {
+                paddockAlarm.evaluate(device, clock.instant());   // after the fixes are committed
+            } catch (RuntimeException e) {
+                log.warn("paddock alarm failed for device {}", device.getSerial(), e);
+            }
+        }
+        return result;
     }
 
     @ExceptionHandler(DeviceAuthException.class)
