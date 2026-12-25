@@ -7,6 +7,7 @@ String opsTitle(AppLocalizations l10n, OpsAction action) => switch (action) {
   OpsAction.irrigationPlan => l10n.actionIrrigationPlan,
   OpsAction.scouting => l10n.actionScouting,
   OpsAction.harvest => l10n.actionHarvest,
+  OpsAction.palmHarvest => l10n.actionPalmHarvest,
   OpsAction.feed => l10n.actionFeedLog,
   OpsAction.weight => l10n.actionWeight,
   OpsAction.health => l10n.actionHealth,
@@ -22,6 +23,7 @@ String opsTitle(AppLocalizations l10n, OpsAction action) => switch (action) {
 String opsFieldLabel(AppLocalizations l10n, OpsAction action, String key) => switch (key) {
   'quantity' when action == OpsAction.weight => l10n.opsFieldWeightKg,
   'zoneId' => l10n.opsFieldZoneId,
+  'blockId' => l10n.opsFieldBlockId,
   'lineId' => l10n.opsFieldLineId,
   'groupId' => l10n.opsFieldGroupId,
   'animalId' => l10n.opsFieldAnimalId,
@@ -54,6 +56,12 @@ String opsFieldLabel(AppLocalizations l10n, OpsAction action, String key) => swi
   'fuelLitres' => l10n.opsFieldFuelLitres,
   'description' => l10n.opsFieldDescription,
   'backInService' => l10n.opsFieldBackInService,
+  'bunchCount' => l10n.opsFieldBunchCount,
+  'totalWeightKg' => l10n.opsFieldTotalWeightKg,
+  'unharvestedBunches' => l10n.opsFieldUnharvestedBunches,
+  'uncollectedBunches' => l10n.opsFieldUncollectedBunches,
+  'looseFruitLossKg' => l10n.opsFieldLooseFruitLossKg,
+  'harvesterName' => l10n.opsFieldHarvesterName,
   _ => key,
 };
 

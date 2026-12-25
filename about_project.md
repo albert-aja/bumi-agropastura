@@ -1127,6 +1127,38 @@ Planners can set an Idul Adha target date and species, then compare active regis
 - **Buyer reservation.** Supervisors and above with the livestock scope can reserve eligible animals in current plans and cancel reservations. `lvs_qurban_reservations` stores the buyer name and optional contact; contacts are not exposed through direct user DB reads. One active hold per animal per plan is enforced by a partial unique index. Cancellation frees the spot without deleting history.
 - **Web UI and API.** Select a farm and open Livestock to create or view a plan, see weighing dates, compare projected weights and manage buyer holds in English or Bahasa Indonesia. The livestock module must be enabled. Under `/api/v1/farms/{farmId}/livestock/qurban`, `GET/POST /plans` lists or creates plans, `POST /reservations` holds a candidate and `POST /reservations/{id}/cancel` releases the hold.
 
+### 2.62 Oil Palm Harvest (Panen) (`047_oil_palm_harvest.sql`, `backend/.../palm/`, web, mobile)
+- **Database (`supabase/migrations/047_oil_palm_harvest.sql`):**
+  - Added nullable `planting_year` (`1950..2100`) and `target_rotation_days` (`1..60`) on `blocks` (mapped in `Block.java`).
+  - Added append-only `palm_harvest_entries` (`forbid_mutation()` trigger, RLS read-only `field_operator+`, composite `(block_id, farm_id)` and `(zone_id, farm_id)` FKs, indexes on `(farm_id, harvest_date desc)` and `(farm_id, block_id, harvest_date desc)`).
+  - Client-generated `id` enables safe offline idempotent retries. Optional `total_weight_kg`, `unharvested_bunches`, `uncollected_bunches`, `loose_fruit_loss_kg`, `harvester_name`, and `note` stay `NULL` when unrecorded — never coerced to `0`. Observed `0` bunches or `0` losses are valid.
+- **Pure Math & Zero-vs-Missing Integrity (`PalmHarvestMath.java`):**
+  - **ABW / BJR (`kg/bunch`):** divides summed `total_weight_kg` strictly by bunches from **weighed entries only**, so unweighed entries never dilute average bunch weight.
+  - **Yield (`t/ha`):** `totalWeightKg * 10 / areaM2` (`null` when weight or positive area is missing). For planting-year cohorts and farm totals, yield aggregates strictly across blocks that have **both** weighed kg and positive area.
+  - **Harvest rotation:** deduplicates distinct harvest dates in the selected period to compute `avgRotationDays` and `latestRotationDays`; computes `daysSinceLastHarvest` from all-time latest harvest `<= to` and flags `rotationOverdue` when `daysSinceLastHarvest > targetRotationDays`.
+  - **Losses & Loss %:** `totalBunchLosses = unharvested + uncollected` (`null` if both unrecorded); `lossRatePct = totalBunchLosses * 100 / (harvestedBunches + totalBunchLosses)`.
+  - **Planting-year cohorts:** ascending `byPlantingYear` aggregation with unassigned (`null`) blocks grouped last.
+- **Backend API (`PalmHarvestController.java`, `PalmHarvestService.java`, `PalmHarvestDtos.java`):**
+  - Gated by `crop_plantation` tenant module; writes also require `crop` scope.
+  - `GET /api/v1/farms/{farmId}/palm-harvest/blocks` (`field_operator+`)
+  - `POST /api/v1/farms/{farmId}/palm-harvest/blocks/{blockId}/profile` (`supervisor+`, updates `plantingYear`, `targetRotationDays`, optional `areaM2`)
+  - `GET /api/v1/farms/{farmId}/palm-harvest/entries` (`field_operator+`, optional `blockId`, `from`, `to`, `limit`)
+  - `POST /api/v1/farms/{farmId}/palm-harvest/entries` (`field_operator+`, atomic `Idempotency-Key` support via `IdempotencyService.executeAtomic`)
+  - `GET /api/v1/farms/{farmId}/palm-harvest/summary` (`field_operator+`, defaults to last 90 days in farm timezone)
+  - DTOs registered in `ContractTest.java`.
+- **Web UI (`frontend/src/components/PalmHarvestPanel.tsx`, `frontend/src/lib/palmHarvest.ts`):**
+  - Added **Palm harvest / Panen sawit** navigation view (`AppShell.tsx`, `App.tsx`, `Sprout` icon, single-farm scope).
+  - Date-range filter + 5 KPI cards (Total bunches, Weighed FFB t, ABW/BJR kg, Yield t/ha, Bunch losses + loss rate %; missing values display `—`).
+  - 3 tabs: **By block** (yield, ABW, losses, rotation avg/latest, overdue badge, inline `supervisor+` block profile editor), **By planting year** (cohort table + Recharts yield bar chart), and **Harvest log** (idempotent panen entry form keeping blank optionals `null` + recent entries table).
+  - Full 65/65 EN/ID localization parity (`en.ts`, `id.ts`).
+- **Mobile UI (`OpsAction.palmHarvest`):**
+  - Offline caching of farm blocks (`palm_block` via `api_client.dart` + `field_work_controller.dart`), append-only sync policy (`sync_engine.dart`).
+  - New **Oil Palm Harvest / Panen Kelapa Sawit** tile inside `FieldOpsLauncherScreen` (`crop_plantation` + `crop` scope) opening `OpsScreen` with `TriStateNumberField` for optional weight & loose-fruit losses and `0`-valid integer fields for bunch counts & unharvested/uncollected losses. Mapped in `SyncSheet` and `ProfileScreen`, full EN/ID ARB parity.
+- **Verification:**
+  - `PalmHarvestMathTest` (direct `javac`/`java` JUnit runner, 5/5 passed). Note: full `mvn test` currently blocked on `feat/new-web-menus` by 8 pre-existing compile errors in unrelated uncommitted `InputService.java` and `CropOpsService.java`.
+  - Frontend: `PalmHarvestPanel.test.tsx` (3/3 passed), `tsc -b && vite build` passed, `palm.*`/`nav.palm` EN/ID keys 65/65 match. (Pre-existing branch failures: `theme.test.ts` on `FireMap.tsx`, `i18n.test.ts` 4 non-palm key diffs.)
+  - Mobile: `flutter gen-l10n` & `flutter analyze --no-pub` 0 issues; EN/ID ARB parity 621/621 match (`palm_harvest_test.dart` added; `flutter test --no-pub` currently blocked on this host by Dart 3.12 vs `pubspec.yaml` `^3.14.0`).
+
 ---
 
 ## 3. Current Half-Built / Partially Wired Status
@@ -1347,7 +1379,8 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 
 ### New ideas (not yet scheduled)
 Suggestions to widen the scope. Check any outside data source or regulation before building.
-- [ ] **Oil palm harvest (panen):** bunch count, average bunch weight, losses, harvest rotation days, yield per block and year of planting.
+- [ ] **Palm stand density & yield per palm:** add `palm_count` on `blocks` so panen summaries can compute kg/palm and bunches/palm alongside t/ha.
+- [ ] **Automated rotation-overdue alert:** emit a farm/block advisory alert when `daysSinceLastHarvest > targetRotationDays` (reuses §2.62 rotation calculation).
 - [ ] **Fresh fruit bunch delivery:** weighbridge tickets with photo, mill grading deductions, price per trip.
 - [ ] **Harvest reconciliation:** field count against truck load against weighbridge, to spot losses and theft.
 - [ ] **Spraying and fertilizing compliance:** chemical, dose, protective equipment, re-entry and pre-harvest waiting days, exportable for ISPO/RSPO audits.

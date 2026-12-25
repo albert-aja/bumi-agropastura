@@ -3626,6 +3626,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Patrol reports smoke or fire: {note}'**
   String alertMsgFirePatrolSmokeNote(String note);
+
+  /// No description provided for @actionPalmHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil Palm Harvest'**
+  String get actionPalmHarvest;
+
+  /// No description provided for @opsFieldBlockId.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get opsFieldBlockId;
+
+  /// No description provided for @opsFieldBunchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunch count'**
+  String get opsFieldBunchCount;
+
+  /// No description provided for @opsFieldTotalWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Total weight (kg)'**
+  String get opsFieldTotalWeightKg;
+
+  /// No description provided for @opsFieldUnharvestedBunches.
+  ///
+  /// In en, this message translates to:
+  /// **'Unharvested bunches'**
+  String get opsFieldUnharvestedBunches;
+
+  /// No description provided for @opsFieldUncollectedBunches.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncollected bunches'**
+  String get opsFieldUncollectedBunches;
+
+  /// No description provided for @opsFieldLooseFruitLossKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Loose fruit loss (kg)'**
+  String get opsFieldLooseFruitLossKg;
+
+  /// No description provided for @opsFieldHarvesterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvester name'**
+  String get opsFieldHarvesterName;
+
+  /// No description provided for @opsPalmHarvestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.'**
+  String get opsPalmHarvestHint;
 }
 
 class _AppLocalizationsDelegate

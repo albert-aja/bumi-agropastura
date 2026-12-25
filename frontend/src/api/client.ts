@@ -38,6 +38,11 @@ import type {
   ImportSummary,
   MeasureRequest,
   MeasureResult,
+  PalmBlock,
+  PalmBlockProfileRequest,
+  PalmHarvestEntry,
+  PalmHarvestRequest,
+  PalmHarvestSummary,
   ReadingRequest,
   RunResult,
   SatelliteComparison,
@@ -433,5 +438,31 @@ export const api = {
     const q = new URLSearchParams()
     if (asOf) q.set('asOf', asOf)
     return request<DigitalTwinBenchmark>(`/farms/${farmId}/gis/digital-twin/benchmark?${q}`)
+  },
+
+  // Oil palm harvest (panen)
+  palmBlocks: (farmId: string) => request<PalmBlock[]>(`/farms/${farmId}/palm-harvest/blocks`),
+  updatePalmBlockProfile: (farmId: string, blockId: string, body: PalmBlockProfileRequest) =>
+    post<PalmBlock>(`/farms/${farmId}/palm-harvest/blocks/${blockId}/profile`, body),
+  palmHarvestEntries: (farmId: string, from?: string, to?: string, blockId?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    if (blockId) q.set('blockId', blockId)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<PalmHarvestEntry[]>(`/farms/${farmId}/palm-harvest/entries${suffix}`)
+  },
+  createPalmHarvestEntry: (farmId: string, body: PalmHarvestRequest, idempotencyKey?: string) =>
+    post<{ id: string }>(
+      `/farms/${farmId}/palm-harvest/entries`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  palmHarvestSummary: (farmId: string, from?: string, to?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<PalmHarvestSummary>(`/farms/${farmId}/palm-harvest/summary${suffix}`)
   },
 }

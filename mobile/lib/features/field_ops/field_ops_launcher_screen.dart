@@ -80,6 +80,12 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
               l10n.actionHarvest,
               '/ops/harvest',
             ),
+            if (farm.isModuleEnabled('crop_plantation'))
+              open(
+                Icons.eco,
+                l10n.actionPalmHarvest,
+                '/ops/palmHarvest',
+              ),
           ]),
         ],
         if (showLivestock) ...[

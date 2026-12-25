@@ -1279,3 +1279,114 @@ export interface FireStop {
   answers: Record<string, boolean>; note: string | null; photos: { id: string; fileName: string }[]
 }
 export interface FirePatrolDetail { patrol: FirePatrol; stops: FireStop[] }
+
+// ------------------------------------------------------------------ Oil Palm Harvest (Panen)
+
+export interface PalmBlock {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  areaM2: number | null
+  areaHa: number | null
+  plantingYear: number | null
+  targetRotationDays: number | null
+}
+
+export interface PalmHarvestEntry {
+  id: string
+  blockId: string
+  blockCode: string
+  blockName: string
+  zoneId: string | null
+  harvestDate: string
+  bunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  unharvestedBunches: number | null
+  uncollectedBunches: number | null
+  looseFruitLossKg: number | null
+  harvesterName: string | null
+  note: string | null
+  observedAt: string
+  recordedBy: string
+}
+
+export interface PalmBlockSummary {
+  blockId: string
+  blockCode: string
+  blockName: string
+  plantingYear: number | null
+  targetRotationDays: number | null
+  areaM2: number | null
+  areaHa: number | null
+  entryCount: number
+  bunchCount: number
+  weighedBunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  yieldTonPerHa: number | null
+  unharvestedBunches: number | null
+  uncollectedBunches: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+  lastHarvestDate: string | null
+  latestRotationDays: number | null
+  avgRotationDays: number | null
+  daysSinceLastHarvest: number | null
+  rotationOverdue: boolean
+}
+
+export interface PalmPlantingYearSummary {
+  plantingYear: number | null
+  blockCount: number
+  areaHa: number | null
+  bunchCount: number
+  weighedBunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  yieldTonPerHa: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+}
+
+export interface PalmHarvestSummary {
+  from: string
+  to: string
+  asOf: string
+  entryCount: number
+  totalBunches: number
+  weighedBunches: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  totalAreaHa: number | null
+  yieldTonPerHa: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+  blocks: PalmBlockSummary[]
+  byPlantingYear: PalmPlantingYearSummary[]
+}
+
+export interface PalmHarvestRequest {
+  id: string
+  blockId: string
+  zoneId?: string | null
+  harvestDate: string
+  bunchCount: number
+  totalWeightKg?: number | null
+  unharvestedBunches?: number | null
+  uncollectedBunches?: number | null
+  looseFruitLossKg?: number | null
+  harvesterName?: string | null
+  note?: string | null
+  observedAt: string
+}
+
+export interface PalmBlockProfileRequest {
+  plantingYear?: number | null
+  targetRotationDays?: number | null
+  areaM2?: number | null
+}

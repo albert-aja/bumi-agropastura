@@ -794,5 +794,14 @@
   "@alertMsgFireHotspot": {"placeholders": {"nearestKm": {"type": "String"}, "bearing": {"type": "String"}}},
   "alertMsgFirePatrolSmoke": "Patrol reports smoke or fire.",
   "alertMsgFirePatrolSmokeNote": "Patrol reports smoke or fire: {note}",
-  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}}
+  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}},
+  "actionPalmHarvest": "Oil Palm Harvest",
+  "opsFieldBlockId": "Block",
+  "opsFieldBunchCount": "Bunch count",
+  "opsFieldTotalWeightKg": "Total weight (kg)",
+  "opsFieldUnharvestedBunches": "Unharvested bunches",
+  "opsFieldUncollectedBunches": "Uncollected bunches",
+  "opsFieldLooseFruitLossKg": "Loose fruit loss (kg)",
+  "opsFieldHarvesterName": "Harvester name",
+  "opsPalmHarvestHint": "Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0."
 }

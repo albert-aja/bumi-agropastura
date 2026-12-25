@@ -1972,4 +1972,31 @@ class AppLocalizationsId extends AppLocalizations {
   String alertMsgFirePatrolSmokeNote(String note) {
     return 'Patroli melaporkan asap atau api: $note';
   }
+
+  @override
+  String get actionPalmHarvest => 'Panen Kelapa Sawit';
+
+  @override
+  String get opsFieldBlockId => 'Blok';
+
+  @override
+  String get opsFieldBunchCount => 'Jumlah tandan';
+
+  @override
+  String get opsFieldTotalWeightKg => 'Total berat (kg)';
+
+  @override
+  String get opsFieldUnharvestedBunches => 'Tandan tidak terpanen';
+
+  @override
+  String get opsFieldUncollectedBunches => 'Tandan tertinggal';
+
+  @override
+  String get opsFieldLooseFruitLossKg => 'Susut brondolan (kg)';
+
+  @override
+  String get opsFieldHarvesterName => 'Nama pemanen';
+
+  @override
+  String get opsPalmHarvestHint => 'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
 }

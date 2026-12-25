@@ -21,5 +21,7 @@ public class Block extends BaseEntity {
     private String code;
     private String name;
     private BigDecimal areaM2;
+    private Integer plantingYear;
+    private Integer targetRotationDays;
     private OffsetDateTime createdAt;
 }

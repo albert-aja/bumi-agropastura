@@ -671,5 +671,14 @@
   "@alertMsgFireHotspot": {"placeholders": {"nearestKm": {"type": "String"}, "bearing": {"type": "String"}}},
   "alertMsgFirePatrolSmoke": "Patroli melaporkan asap atau api.",
   "alertMsgFirePatrolSmokeNote": "Patroli melaporkan asap atau api: {note}",
-  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}}
+  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}},
+  "actionPalmHarvest": "Panen Kelapa Sawit",
+  "opsFieldBlockId": "Blok",
+  "opsFieldBunchCount": "Jumlah tandan",
+  "opsFieldTotalWeightKg": "Total berat (kg)",
+  "opsFieldUnharvestedBunches": "Tandan tidak terpanen",
+  "opsFieldUncollectedBunches": "Tandan tertinggal",
+  "opsFieldLooseFruitLossKg": "Susut brondolan (kg)",
+  "opsFieldHarvesterName": "Nama pemanen",
+  "opsPalmHarvestHint": "Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0."
 }

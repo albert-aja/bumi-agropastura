@@ -9,6 +9,7 @@ enum OpsAction {
   irrigationPlan,
   scouting,
   harvest,
+  palmHarvest,
   feed,
   weight,
   health,
@@ -35,7 +36,7 @@ List<OpsAction> equipmentActions(String? category) => [
 ];
 
 /// zone, line, group and pen are picked from cached lists. `measure` is a tri-state number.
-enum FieldKind { zone, line, group, animal, pen, equipment, date, choice, number, whole, measure, text }
+enum FieldKind { zone, block, line, group, animal, pen, equipment, date, choice, number, whole, measure, text }
 
 class OpsField {
   const OpsField(this.key, this.kind, {this.required = false, this.options = const [], this.when});
@@ -104,6 +105,17 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('quantity', FieldKind.number, required: true),
     OpsField('uom', FieldKind.choice, required: true, options: ['kg', 't', 'bunch', 'crate', 'piece']),
     OpsField('grade', FieldKind.text),
+    _note,
+  ],
+  OpsAction.palmHarvest: const [
+    OpsField('blockId', FieldKind.block, required: true),
+    _date,
+    OpsField('bunchCount', FieldKind.whole, required: true),
+    OpsField('totalWeightKg', FieldKind.measure),
+    OpsField('unharvestedBunches', FieldKind.whole),
+    OpsField('uncollectedBunches', FieldKind.whole),
+    OpsField('looseFruitLossKg', FieldKind.measure),
+    OpsField('harvesterName', FieldKind.text),
     _note,
   ],
   OpsAction.feed: const [
@@ -185,8 +197,14 @@ bool _numberOk(OpsField f, Object? v) {
   if (!isAnswered(v)) return true;
   if (f.kind == FieldKind.whole) {
     final n = num.tryParse('$v');
-    // a withdrawal of 0 days is valid; a head count of 0 is not
-    return n != null && n == n.roundToDouble() && n >= (f.key == 'withdrawalDays' ? 0 : 1);
+    // 0 is valid for withdrawal days, bunch counts and observed losses; head count must be >= 1
+    final allowZero = const {
+      'withdrawalDays',
+      'bunchCount',
+      'unharvestedBunches',
+      'uncollectedBunches',
+    }.contains(f.key);
+    return n != null && n == n.roundToDouble() && n >= (allowZero ? 0 : 1);
   }
   if (f.kind == FieldKind.number) return num.tryParse('$v') != null;
   return true;
@@ -275,6 +293,26 @@ OpsRequest buildRequest(
           _ => given['type'],
         },
         'backInService': back == 'yes',
+        'observedAt': observedAt,
+      },
+    );
+  }
+
+  if (action == OpsAction.palmHarvest) {
+    final blockId = given['blockId']! as String;
+    final weight = given.remove('totalWeightKg') as TriStateReadingValue?;
+    final loose = given.remove('looseFruitLossKg') as TriStateReadingValue?;
+    return OpsRequest(
+      recordType: 'palm_harvest',
+      group: blockId,
+      path: '/palm-harvest/entries',
+      body: {
+        ...given,
+        'id': id,
+        'blockId': blockId,
+        'harvestDate': date,
+        if (weight != null && !weight.isMissing) 'totalWeightKg': weight.value,
+        if (loose != null && !loose.isMissing) 'looseFruitLossKg': loose.value,
         'observedAt': observedAt,
       },
     );

@@ -1958,4 +1958,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String alertMsgFirePatrolSmokeNote(String note) {
     return 'Patrol reports smoke or fire: $note';
   }
+
+  @override
+  String get actionPalmHarvest => 'Oil Palm Harvest';
+
+  @override
+  String get opsFieldBlockId => 'Block';
+
+  @override
+  String get opsFieldBunchCount => 'Bunch count';
+
+  @override
+  String get opsFieldTotalWeightKg => 'Total weight (kg)';
+
+  @override
+  String get opsFieldUnharvestedBunches => 'Unharvested bunches';
+
+  @override
+  String get opsFieldUncollectedBunches => 'Uncollected bunches';
+
+  @override
+  String get opsFieldLooseFruitLossKg => 'Loose fruit loss (kg)';
+
+  @override
+  String get opsFieldHarvesterName => 'Harvester name';
+
+  @override
+  String get opsPalmHarvestHint => 'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
 }

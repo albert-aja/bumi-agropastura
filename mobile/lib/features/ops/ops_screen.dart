@@ -120,6 +120,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               accentColor: context.colors.water,
               child: Text(l10n.opsReadingReplaces),
             ),
+          if (widget.action == OpsAction.palmHarvest)
+            BumiCard(
+              tone: Tone.brand,
+              accentColor: context.colors.sage,
+              child: Text(l10n.opsPalmHarvestHint),
+            ),
           if (widget.action == OpsAction.irrigation)
             BumiCard(
               tone: Tone.info,
@@ -215,6 +221,11 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           for (final z in work.zones)
             z['id']! as String: '${z['code']} · ${z['name']}',
         }, onPicked: (_) => _values.remove('lineId'));
+      case FieldKind.block:
+        return pick({
+          for (final b in work.blocks)
+            b['id']! as String: '${b['code']} · ${b['name']}',
+        });
       case FieldKind.line:
         return KeyedSubtree(
           key: ValueKey('line:${_values['zoneId']}'),
