@@ -53,6 +53,14 @@ bumi:
     max-cascade-days: 60
     # A job 'running' longer than this is assumed orphaned (worker died) and is reclaimed.
     lease: PT15M
+  fire:
+    enabled: ${BUMI_FIRE_ENABLED:true}
+    radius-km: 10
+    hotspot-interval: PT3H
+    firms:
+      # free key from https://firms.modaps.eosdis.nasa.gov/api/map_key/ ; without it the hot spot feed is off
+      map-key: ${BUMI_FIRMS_MAP_KEY:}
+      base-url: ${BUMI_FIRMS_URL:https://firms.modaps.eosdis.nasa.gov}
   weather:
     enabled: ${BUMI_WEATHER_ENABLED:true}
     forecast-interval: PT6H

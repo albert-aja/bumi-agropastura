@@ -1,0 +1,47 @@
+package com.bumi.agropastura.fire;
+
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.service.ModuleConfigService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.util.function.Consumer;
+
+/** Keeps every farm's fire watch data fresh. */
+@Slf4j
+@Component
+class FireSyncWorker {
+
+    private final FarmMapper farms;
+    private final ModuleConfigService modules;
+    private final RainSyncService rain;
+    private final boolean enabled;
+
+    FireSyncWorker(FarmMapper farms, ModuleConfigService modules, RainSyncService rain,
+                   @Value("${bumi.fire.enabled:true}") boolean fire,
+                   @Value("${bumi.jobs.enabled:true}") boolean jobs) {
+        this.farms = farms;
+        this.modules = modules;
+        this.rain = rain;
+        this.enabled = fire && jobs;
+    }
+
+    @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT1H")
+    void scheduledRain() {
+        if (enabled) eachFarm(farm -> rain.sync(farm.getId()));
+    }
+
+    /** One farm's failure never stops the others. */
+    private void eachFarm(Consumer<Farm> action) {
+        for (Farm farm : farms.selectList(null)) {
+            try {
+                if (modules.isEnabled(farm.getOrganizationId(), "field_ops")) action.accept(farm);
+            } catch (RuntimeException e) {
+                log.error("fire sync of farm {} failed", farm.getId(), e);
+            }
+        }
+    }
+}
