@@ -116,6 +116,13 @@ Note: on Windows `mvn.cmd` turns every non-zero exit code into 1, so through Mav
 `warning: ... duplicates` line printed before exit is the signal.
 Inspect the result with `docker exec bumi-pg psql -U postgres -c "select ..."` (prefix `MSYS_NO_PATHCONV=1` in Git Bash).
 
+## MQTT bridge
+For gateways that publish to `bumi/<serial>/readings` on an MQTT broker you run. Put `serial=key` lines in
+`backend/mqtt-keys.properties`, then:
+```powershell
+cd backend;  mvn -q compile exec:java "-Dexec.mainClass=com.bumi.agropastura.mqtt.MqttBridgeMain" "-Dexec.args=--keys=mqtt-keys.properties --broker=tcp://localhost:1883"
+```
+
 ## Tests
 ```powershell
 cd backend;  mvn test      # no DB: golden GT-01..06, incomplete data, alert lifecycle, guard, JWT, contract audit

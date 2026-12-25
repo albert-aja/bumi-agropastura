@@ -10,14 +10,18 @@ import com.bumi.agropastura.platform.LineRecalcService;
 import com.bumi.agropastura.platform.jobs.JobQueue;
 import com.bumi.agropastura.platform.jobs.JobRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -133,6 +137,7 @@ public class InputService {
             IrrigationPlan p = plans.selectById(r.planId());
             if (p == null || !p.getZoneId().equals(zone.getId()))
                 throw new IllegalArgumentException("plan does not belong to this zone");
+            if ("cancelled".equals(p.getStatus())) throw new ConflictException("plan is cancelled");
         }
         ZoneId tz = ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone());
         if (r.startedAt() != null && !r.eventDate().equals(r.startedAt().atZoneSameInstant(tz).toLocalDate()))
@@ -188,15 +193,61 @@ public class InputService {
         return p.getId();
     }
 
+    /**
+     * planned -> cancelled. The conditional update makes concurrent requests safe: the second one waits for the row and then
+     * matches nothing. The status change and the recalculation jobs commit together.
+     */
+    @Transactional
+    public void cancelPlan(UUID farmId, UUID planId, String reason, UUID userId) {
+        int changed = plans.update(null, new LambdaUpdateWrapper<IrrigationPlan>()
+                .set(IrrigationPlan::getStatus, "cancelled")
+                .set(IrrigationPlan::getCancelledBy, userId)
+                .set(IrrigationPlan::getCancelledAt, clock.instant().atOffset(ZoneOffset.UTC))
+                .set(IrrigationPlan::getCancelReason, reason == null || reason.isBlank() ? null : reason.strip())
+                .eq(IrrigationPlan::getId, planId).eq(IrrigationPlan::getFarmId, farmId)
+                .eq(IrrigationPlan::getStatus, "planned"));
+        IrrigationPlan p = plans.selectById(planId);
+        if (p == null || !p.getFarmId().equals(farmId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "irrigation plan not found in this farm");
+        if (changed == 0) throw new ConflictException("irrigation plan is already " + p.getStatus());
+
+        LocalDate today = today(farmId);
+        enqueueCapacity(farmId, cancelRecalcDays(plannedDays(p.getPlanDate(), p.getStartTime(), p.getDurationMin()), today));
+        boolean hasWaterRun = runs.selectCount(new LambdaQueryWrapper<CalculationRun>()
+                .eq(CalculationRun::getZoneId, p.getZoneId()).eq(CalculationRun::getModule, "water_balance")
+                .eq(CalculationRun::getCalcDate, p.getPlanDate())) > 0;
+        if (hasWaterRun)
+            jobQueue.enqueue(new JobRequest(farmId, "water_balance", "zone", p.getZoneId(), p.getPlanDate(), p.getPlanDate(),
+                    "late_data"));
+    }
+
     /** The farm's planned day changed, and the next one when the plan runs past midnight. A past day is not checked. */
     private void checkCapacity(UUID farmId, IrrigationPlanRequest r) {
-        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(farmId).getTimezone())));
-        boolean overnight = r.startTime() != null
-                && r.startTime().toSecondOfDay() / 60.0 + r.durationMin().doubleValue() > 1440;
-        for (LocalDate d = r.planDate(); !d.isAfter(overnight ? r.planDate().plusDays(1) : r.planDate()); d = d.plusDays(1)) {
-            if (!d.isBefore(today))
-                jobQueue.enqueue(new JobRequest(farmId, "hydraulics.capacity", "farm", farmId, d, d, "late_data"));
-        }
+        LocalDate today = today(farmId);
+        enqueueCapacity(farmId, plannedDays(r.planDate(), r.startTime(), r.durationMin()).stream()
+                .filter(d -> !d.isBefore(today)).toList());
+    }
+
+    private void enqueueCapacity(UUID farmId, List<LocalDate> days) {
+        for (LocalDate d : days) jobQueue.enqueue(new JobRequest(farmId, "hydraulics.capacity", "farm", farmId, d, d, "late_data"));
+    }
+
+    private LocalDate today(UUID farmId) {
+        return LocalDate.now(clock.withZone(ZoneId.of(farms.selectById(farmId).getTimezone())));
+    }
+
+    /** The farm-local days the plan occupies: its own, and the next when it runs past midnight. */
+    static List<LocalDate> plannedDays(LocalDate planDate, LocalTime start, BigDecimal durationMin) {
+        boolean overnight = start != null && start.toSecondOfDay() / 60.0 + durationMin.doubleValue() > 1440;
+        return overnight ? List.of(planDate, planDate.plusDays(1)) : List.of(planDate);
+    }
+
+    /**
+     * hydraulics.capacity skips a passed day, so a cancel recalculates today in its place: that run closes the alerts of
+     * passed days.
+     */
+    static List<LocalDate> cancelRecalcDays(List<LocalDate> days, LocalDate today) {
+        return days.stream().map(d -> d.isBefore(today) ? today : d).distinct().toList();
     }
 
     @Transactional

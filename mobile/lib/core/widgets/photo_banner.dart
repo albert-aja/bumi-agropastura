@@ -7,7 +7,6 @@ abstract final class Photos {
   static const paddy = 'assets/photos/paddy.jpg';
   static const harvest = 'assets/photos/harvest.jpg';
   static const fields = 'assets/photos/fields.jpg';
-  static const cattle = 'assets/photos/cattle.jpg';
   static const holstein = 'assets/photos/cattle-holstein-feeding.jpg';
   static const jersey = 'assets/photos/cattle-jersey-feeding.jpg';
   static const chickens = 'assets/photos/poultry-chickens.jpg';
