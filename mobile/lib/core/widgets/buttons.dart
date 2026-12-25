@@ -4,7 +4,12 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onPressed, this.icon});
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
 
   final String label;
   final VoidCallback? onPressed;
@@ -14,7 +19,10 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     child: icon == null
-        ? FilledButton(onPressed: onPressed, child: Text(label, textAlign: TextAlign.center))
+        ? FilledButton(
+            onPressed: onPressed,
+            child: Text(label, textAlign: TextAlign.center),
+          )
         : FilledButton.icon(
             onPressed: onPressed,
             icon: Icon(icon),
@@ -24,7 +32,13 @@ class PrimaryButton extends StatelessWidget {
 }
 
 class SecondaryButton extends StatelessWidget {
-  const SecondaryButton({super.key, required this.label, required this.onPressed, this.icon, this.danger = false});
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.danger = false,
+  });
 
   final String label;
   final VoidCallback? onPressed;
@@ -33,11 +47,18 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = danger ? OutlinedButton.styleFrom(foregroundColor: AppColors.critical) : null;
+    final style = danger
+        ? OutlinedButton.styleFrom(foregroundColor: context.colors.critical)
+        : null;
     final text = Text(label, textAlign: TextAlign.center);
     return icon == null
         ? OutlinedButton(style: style, onPressed: onPressed, child: text)
-        : OutlinedButton.icon(style: style, onPressed: onPressed, icon: Icon(icon), label: text);
+        : OutlinedButton.icon(
+            style: style,
+            onPressed: onPressed,
+            icon: Icon(icon),
+            label: text,
+          );
   }
 }
 
@@ -53,7 +74,12 @@ class BottomActionBar extends StatelessWidget {
     child: SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpace.screen, 8, AppSpace.screen, 14),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.screen,
+          8,
+          AppSpace.screen,
+          14,
+        ),
         child: child,
       ),
     ),

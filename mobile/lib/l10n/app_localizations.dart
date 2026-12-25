@@ -2737,6 +2737,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your sign-in has expired. Sign in again.'**
   String get sensorSignInAgain;
+
+  /// No description provided for @themeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeLabel;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @sensorsUpdating.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {time}. Updating…'**
+  String sensorsUpdating(String time);
+
+  /// No description provided for @sensorChartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this chart.'**
+  String get sensorChartFailed;
+
+  /// No description provided for @sensorMinutesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes open'**
+  String get sensorMinutesOpen;
 }
 
 class _AppLocalizationsDelegate

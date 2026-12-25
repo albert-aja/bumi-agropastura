@@ -20,11 +20,15 @@ import java.util.*;
 /**
  * Validates and stores raw readings. Per reading, in order: device mismatch and unknown channel are rejected and not
  * stored; null value, unit mismatch, out of range and future timestamp are stored as quality missing (value null,
- * raw_value kept, reject_reason set); everything else is measured. Inserts are idempotent on (device, channel, ts, seq).
+ * raw_value kept, reject_reason set); everything else is measured. Rows go in with multi-row inserts, idempotent on
+ * (device, channel, ts, seq): of two readings with the same key the first in the batch is stored.
  */
 @Service
 @RequiredArgsConstructor
 public class IngestService {
+
+    /** Rows per insert statement: 500 x 11 parameters stays far below Postgres' 65535. */
+    static final int INSERT_CHUNK = 500;
 
     private final TelemetryReadingMapper readings;
     private final DeviceTypeVersionMapper typeVersions;
@@ -42,7 +46,7 @@ public class IngestService {
         Instant latestAllowed = now.plusSeconds(futureSkewMin * 60);
         String source = Boolean.TRUE.equals(d.getIsSimulated()) ? "simulated" : "iot_sensor";
 
-        int accepted = 0, duplicates = 0;
+        List<TelemetryReading> rows = new ArrayList<>(rs.size());
         List<IngestResult.Rejection> rejected = new ArrayList<>();
         for (int i = 0; i < rs.size(); i++) {
             IngestReading r = rs.get(i);
@@ -72,11 +76,14 @@ public class IngestService {
             t.setSource(source);
             t.setQuality(reason == null ? "measured" : "missing");
             t.setRejectReason(reason);
-            if (readings.insertIgnoringDuplicate(t) == 1) accepted++;
-            else duplicates++;
+            rows.add(t);
             if (reason != null) rejected.add(new IngestResult.Rejection(i, reason));
         }
-        return new IngestResult(accepted, duplicates, rejected);
+        int accepted = 0;
+        for (int from = 0; from < rows.size(); from += INSERT_CHUNK) {
+            accepted += readings.insertIgnoringDuplicates(rows.subList(from, Math.min(from + INSERT_CHUNK, rows.size())));
+        }
+        return new IngestResult(accepted, rows.size() - accepted, rejected);
     }
 
     /** Null when the reading is a valid measurement, else the reason it is stored as missing. */

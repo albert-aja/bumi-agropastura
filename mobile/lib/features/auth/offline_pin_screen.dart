@@ -55,9 +55,7 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = ref.watch(
-      sessionControllerProvider.select((s) => s.locale),
-    );
+    final locale = ref.watch(sessionControllerProvider.select((s) => s.locale));
 
     return Scaffold(
       appBar: AppBar(
@@ -97,7 +95,7 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
                 Text(
                   l10n.pinUnlockSubtitle,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.secondary),
+                  style: TextStyle(color: context.colors.secondary),
                 ),
                 const SizedBox(height: 22),
                 TextField(

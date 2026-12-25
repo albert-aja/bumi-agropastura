@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/features/home/home_screen.dart';
 import 'package:bumi_mobile/features/sensors/sensor_detail_screen.dart';
@@ -52,10 +54,21 @@ class _FakeSensors implements SensorsSource {
   final Map<String, Object?> Function(String range)? histories;
   final asked = <String>[];
   var loads = 0;
+  SensorSnapshot? kept;
+
+  /// When set, each load waits for the test to answer it.
+  List<Completer<SensorSnapshot>>? held;
+
   @override
-  Future<SensorSnapshot> load(String farmId) async {
+  Future<SensorSnapshot?> saved(String farmId) async => kept;
+
+  @override
+  Future<SensorSnapshot> load(String farmId) {
     loads++;
-    return snapshot;
+    final wait = held;
+    if (wait == null) return Future.value(snapshot);
+    wait.add(Completer<SensorSnapshot>());
+    return wait.last.future;
   }
   @override
   Future<Map<String, Object?>> history(
@@ -136,6 +149,30 @@ void main() {
         repo(() async => throw refused).load('f'),
         throwsA(isA<DioException>()),
       );
+    });
+  });
+
+  group('saved list', () {
+    late LocalDatabase db;
+    setUp(() async {
+      db = await LocalDatabase.open(factory: databaseFactoryFfi, pathOverride: inMemoryDatabasePath);
+    });
+    tearDown(() => db.close());
+
+    test('is readable without asking the server', () async {
+      var calls = 0;
+      final repo = SensorsRepository(
+        cards: (_) async {
+          calls++;
+          return [_place()];
+        },
+        series: (_, _, _, _, _) async => {},
+        database: () async => db,
+      );
+      expect(await repo.saved('f'), isNull);
+      await repo.load('f');
+      expect((await repo.saved('f'))!.places.single['name'], 'Milk room');
+      expect(calls, 1);
     });
   });
 
@@ -331,6 +368,88 @@ void main() {
     await tester.tap(find.text('Milk room'));
     await tester.pumpAndSettle();
     expect(find.textContaining('need a connection'), findsOneWidget);
+  });
+
+  testWidgets('shows the saved list while the server is slow', (tester) async {
+    final source = _FakeSensors(_snapshot([_place()]))
+      ..kept = _snapshot([_place({'name': 'Saved room'})])
+      ..held = [];
+    await tester.pumpWidget(_app(source.snapshot, source: source));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Saved room'), findsOneWidget);
+    expect(find.textContaining('Updating'), findsOneWidget);
+    source.held!.single.complete(source.snapshot);
+    await tester.pumpAndSettle();
+    expect(find.text('Milk room'), findsOneWidget);
+    expect(find.textContaining('Updating'), findsNothing);
+  });
+
+  testWidgets('an older refresh that finishes late is ignored', (tester) async {
+    final source = _FakeSensors(_snapshot([_place()]))..held = [];
+    await tester.pumpWidget(_app(source.snapshot, source: source));
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    source.held![1].complete(_snapshot([_place({'name': 'Newer'})]));
+    source.held![0].complete(_snapshot([_place({'name': 'Older'})], offline: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Newer'), findsOneWidget);
+    expect(find.text('Older'), findsNothing);
+  });
+
+  testWidgets('a server error is not called a missing connection', (tester) async {
+    phoneScreen(tester);
+    final refused = DioException(
+      requestOptions: RequestOptions(),
+      response: Response(requestOptions: RequestOptions(), statusCode: 500),
+    );
+    final source = _FakeSensors(_snapshot([_place()]), (_) => throw refused);
+    await tester.pumpWidget(_app(source.snapshot, source: source));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Milk room'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load this chart.'), findsOneWidget);
+  });
+
+  testWidgets('a measurement chart shades the lowest to highest', (tester) async {
+    phoneScreen(tester);
+    final data = history([4, 5]);
+    for (final p in data['points']! as List) {
+      (p as Map)['min'] = 3;
+      p['max'] = 6;
+    }
+    final source = _FakeSensors(_snapshot([_place()]), (_) => data);
+    await tester.pumpWidget(_app(source.snapshot, source: source));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Milk room'));
+    await tester.pumpAndSettle();
+    final chart = tester.widget<LineChart>(find.byType(LineChart)).data;
+    expect(chart.betweenBarsData, hasLength(1));
+    expect(chart.lineBarsData[1].spots.first.y, 3);
+    expect(chart.lineBarsData[2].spots.first.y, 6);
+    // tapping: one readable line, none for the invisible edges of the shading
+    final touched = [
+      for (var i = 0; i < 3; i++) LineBarSpot(chart.lineBarsData[i], i, FlSpot(0, i == 0 ? 4.166666 : 3)),
+    ];
+    final items = chart.lineTouchData.touchTooltipData.getTooltipItems(touched);
+    expect(items.map((item) => item?.text), ['4.17', null, null]);
+  });
+
+  testWidgets('a door chart counts minutes open', (tester) async {
+    phoneScreen(tester);
+    final data = {...history([null]), 'channel': 'door_open', 'kind': 'flag'};
+    (data['points']! as List).cast<Map>().single['minutesOn'] = 4;
+    final source = _FakeSensors(
+      _snapshot([_place({'readings': [_reading({'channel': 'door_open', 'unit': '', 'value': 0, 'kind': 'flag'})]})]),
+      (_) => data,
+    );
+    await tester.pumpWidget(_app(source.snapshot, source: source));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Milk room'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(minutes open)'), findsOneWidget);
   });
 
   testWidgets('the home screen opens sensors', (tester) async {

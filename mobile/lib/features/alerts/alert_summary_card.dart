@@ -34,7 +34,7 @@ class AlertSummaryCard extends StatelessWidget {
     final humanized = describeEnum(l10n, alert.code);
 
     return BumiCard(
-      accentColor: tone.color,
+      accentColor: tone.color(context),
       onTap: onTap,
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -42,21 +42,24 @@ class AlertSummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              StatusChip(label: severityLabel(l10n, alert.severity), tone: tone),
+              StatusChip(
+                label: severityLabel(l10n, alert.severity),
+                tone: tone,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   humanized.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.muted,
+                  style: TextStyle(
+                    color: context.colors.muted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+              Icon(Icons.chevron_right, size: 18, color: context.colors.muted),
             ],
           ),
           const SizedBox(height: 8),

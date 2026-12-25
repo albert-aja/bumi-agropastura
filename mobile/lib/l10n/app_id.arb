@@ -523,5 +523,12 @@
   "sensorNoRange": "Tidak ada data untuk periode ini",
   "sensorMinutesOn": "menit aktif",
   "sensorChartOffline": "Grafik memerlukan koneksi.",
-  "sensorSignInAgain": "Sesi masuk sudah berakhir. Silakan masuk lagi."
+  "sensorSignInAgain": "Sesi masuk sudah berakhir. Silakan masuk lagi.",
+  "themeLabel": "Tema",
+  "themeSystem": "Otomatis",
+  "themeLight": "Terang",
+  "themeDark": "Gelap",
+  "sensorsUpdating": "Disimpan {time}. Memperbarui…",
+  "sensorChartFailed": "Grafik ini gagal dimuat.",
+  "sensorMinutesOpen": "menit terbuka"
 }
