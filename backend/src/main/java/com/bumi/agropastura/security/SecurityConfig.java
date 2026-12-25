@@ -29,7 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * Every /api request needs a valid Supabase JWT (signature, expiry, aud=authenticated), except POST /api/v1/ingest,
+ * Every /api request needs a valid Supabase JWT (signature, expiry, aud=authenticated), except POST /api/v1/ingest and /api/v1/ingest/positions,
  * which authenticates devices by key (iot.ingest.DeviceAuthService).
  * Per-farm authorization is NOT done here: controllers call FarmAccessGuard, so access never depends on frontend menus.
  */
@@ -44,7 +44,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
                         // device ingest: authenticated by DeviceAuthService from X-Device-* headers, not by a user JWT
-                        .requestMatchers(HttpMethod.POST, "/api/v1/ingest").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ingest", "/api/v1/ingest/positions").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .addFilterAfter(new TenantContextFilter(), BearerTokenAuthenticationFilter.class);

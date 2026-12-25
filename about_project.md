@@ -1105,6 +1105,20 @@ Early warning for dry-season fire: nearby satellite hot spots, days without rain
 
 ---
 
+### 2.59 Moving Things: Animal Collars and Tractor Tracker (IoT simulator part 3)
+The farm map now shows where the cows and the tractor are, and warns when a cow leaves its paddock. Positions come from simulated devices that send like real ones; there are no real devices yet.
+
+- **Devices:** two new types, `ANIMAL_COLLAR` (fix every 60 s) and `TRACTOR_TRACKER` (every 30 s). Both also report battery once an hour. A collar is attached to one animal, a tracker to one tractor or vehicle in the equipment list. Trackers do not appear on the Sensors screens.
+- **New door for positions:** `POST /api/v1/ingest/positions` with the same device key header and size limit as readings. Each fix has serial, time, latitude, longitude and accuracy. A fix is refused (with a reason) when the serial does not match the key, the device is not a tracker, time or position is missing or out of range, or the time is in the future. Sending the same fix twice is counted as a duplicate, not stored twice.
+- **Storage:** table `device_positions` (migration `041_iot_positions.sql`), append-only: rows cannot be changed or deleted, one row per device and time.
+- **Reading:** `GET /api/v1/farms/{farmId}/positions` gives each tracker's name, latest fix, battery, a "stale" mark (no fix for 15 minutes) and an "outside" mark. `GET .../positions/{deviceId}/track` gives today's path.
+- **Paddock alarm:** alert `PADDOCK_EXIT`. A cow must be seen inside the paddock before the alarm can arm; three fixes in a row outside raise it, three fixes back inside resolve it, and all three must be from the last 15 minutes. A fix with accuracy worse than 100 m is ignored. A person can resolve it by hand. It is checked when fixes arrive and by a sweep every 5 minutes. A failure in the alarm never loses the positions.
+- **Web map:** cow and tractor markers (grey when stale, warning colour when outside). Tap one for name, last seen, battery, paddock warning and today's trail. A checkbox hides them. Updates every 15 s while the page is visible. The alert sentence is in English or Indonesian.
+- **Phone map:** the same markers, card and trail, with an "Animals & tractors" switch in the layers sheet. Online only: offline it says "Positions need a connection" instead of showing old places as current.
+- **Simulator:** cows graze inside a 100 m square and move little at night; the tractor drives from the shed and works the field 07-11 and 13-16. `full_farm.yaml` has five collars (`SIM-COL-01` to `05`) and one tracker (`SIM-TRK-TR01`). `--mode=live --escape=SIM-COL-01` walks that cow out of the paddock 5 minutes after start for 20 minutes, to show the alarm. A random collar fault is either offline or escape.
+- **Local demo data:** `supabase/seed/012_gps_iot_devices_seed.sql` (a pasture paddock, five cows, the six devices). Loaded by the scratch database only with `BUMI_SIM_FARM=1`. Its device keys are public dev keys: never load it in production.
+- **Not checked yet:** the last test runs were skipped on request. Backend and simulator code compiles and the demo data loads, but the full backend suite has not passed since the simulator was written, nothing was run after merging `main` (web build and phone analyze are clean), and there was no end-to-end run, browser check or phone check.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1277,7 +1291,11 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Irrigation Planner & Capacity Check:** Plan state machine (`suggested -> approved | rejected | superseded | cancelled`), auto-suggested plans on stress, start time/duration windows, and pump/power overlap checks (`CAPACITY_UNCHECKED` when unscheduled).
 - [ ] **Reports v1 & CSV Audit Exports:** Daily water report, water use per zone, data gaps report, and calculation run audit CSV export.
 - [ ] **IoT simulator polish:** keep tank, soil and battery levels across restarts; soil settings per zone; circular average for wind direction; no egg noise at night; quieter aggregation warnings for pen and cold room channels.
-- [ ] **IoT simulator, part 3 (moving things):** Animal collar and tractor GPS.
+- [ ] **Check moving things end to end:** run the full backend, web and phone tests, then the backend with the simulator and `--escape=SIM-COL-01`; expect no rejected fixes, six trackers on the web and phone maps, and one paddock alert that raises and resolves.
+- [ ] **Push notification for alerts:** tell the herder on the phone when a cow leaves its paddock.
+- [ ] **Old position clean-up:** six trackers add about 10,000 rows a day; keep full detail for some weeks, then thin it.
+- [ ] **Tracker setup screen:** attach a collar to an animal or a tracker to a tractor from the Devices screen (today only the API and the seed do it).
+- [ ] **Web history for farm-level alerts:** a list of past paddock exits, not only the open ones.
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
 - [ ] **Claim-first keys everywhere:** move readings, irrigation events, plans, baselines, livestock and fertilizer writes to the same one-transaction key handling as inventory (§2.43).
 - [ ] **Send refusal reasons to clients:** errors raised with `ResponseStatusException` lose their text (e.g. "not enough unreserved stock"), so web and mobile show only the status.

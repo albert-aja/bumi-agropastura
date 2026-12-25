@@ -121,6 +121,25 @@ export interface Alert {
   resolvedAt: string | null
 }
 
+export interface Fix {
+  ts: string
+  lat: number
+  lon: number
+  accuracyM: number | null
+}
+
+/** An animal collar or tractor tracker; latest is null until it has sent a fix. */
+export interface Tracker {
+  deviceId: string
+  kind: 'animal' | 'tractor'
+  subjectId: string
+  label: string
+  latest: Fix | null
+  batteryV: number | null
+  stale: boolean
+  outside: boolean
+}
+
 /** An alert in the cross-farm action queue. The client sets farmId on load: the API lists alerts per farm. */
 export interface QueueAlert extends Alert {
   farmId?: string

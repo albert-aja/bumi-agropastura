@@ -18,6 +18,7 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
   KE_SINGLE_KC_FALLBACK: ["Single Crop Coefficient Used", "Memakai Koefisien Tanaman Tunggal"],
   LOW_MOISTURE_WARN: ["Low Soil Moisture", "Kelembapan Tanah Rendah"],
   MOISTURE_DROP_ANOMALY: ["Unusual Moisture Drop", "Penurunan Kelembapan Tidak Wajar"],
+  PADDOCK_EXIT: ['Left Paddock', 'Keluar Padang'],
   OPENING_STALE: ["Stale Opening Storage", "Cadangan Awal Basi"],
   PIPE_BURST_LEAK: ["Burst Pipe or Leak", "Pipa Pecah atau Bocor"],
   POWER_CAP_EXCEEDED: ["Power Limit Exceeded", "Batas Daya Terlampaui"],

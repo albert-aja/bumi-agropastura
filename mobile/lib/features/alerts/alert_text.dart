@@ -21,6 +21,7 @@ String? alertTitle(AppLocalizations l, String code) => switch (code) {
   'LOW_MOISTURE_WARN' => l.alertTitleLowMoistureWarn,
   'MOISTURE_DROP_ANOMALY' => l.alertTitleMoistureDropAnomaly,
   'OPENING_STALE' => l.alertTitleOpeningStale,
+  'PADDOCK_EXIT' => l.alertTitlePaddockExit,
   'PIPE_BURST_LEAK' => l.alertTitlePipeBurstLeak,
   'POWER_CAP_EXCEEDED' => l.alertTitlePowerCapExceeded,
   'PUMP_CAPACITY_EXCEEDED' => l.alertTitlePumpCapacityExceeded,
@@ -159,6 +160,10 @@ String alertText(AppLocalizations l, AlertItem alert) {
       'LOW_MOISTURE' => l.alertMsgLowMoisture(v('closingMm'), v('thresholdMm')),
       'MOISTURE_DROP_ANOMALY' => l.alertMsgMoistureDropAnomaly(v('excessMm')),
       'OPENING_STALE' => l.alertMsgOpeningStale(v('gapDays'), v('limitDays')),
+      'PADDOCK_EXIT' => l.alertMsgPaddockExit(
+        v('animalTag'),
+        v('paddockName'),
+      ),
       'POWER_CAP_EXCEEDED' => l.alertMsgPowerCapExceeded(
         v('need'),
         v('supply'),

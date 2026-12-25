@@ -44,4 +44,10 @@ devices:
   - {serial: SIM-WM-P2, key: bk_dev_sim_wm_p2, type: WATER_METER}
   - {serial: SIM-PC-P2, key: bk_dev_sim_pc_p2, type: PEN_CLIMATE}
   - {serial: SIM-EGG-P2, key: bk_dev_sim_egg_p2, type: EGG_COUNTER}
+  - {serial: SIM-COL-01, key: bk_dev_sim_col_01, type: ANIMAL_COLLAR, params: {lat: -6.913443, lon: 107.607491, half_m: 50, herd_seed: 7}}
+  - {serial: SIM-COL-02, key: bk_dev_sim_col_02, type: ANIMAL_COLLAR, params: {lat: -6.913443, lon: 107.607491, half_m: 50, herd_seed: 7}}
+  - {serial: SIM-COL-03, key: bk_dev_sim_col_03, type: ANIMAL_COLLAR, params: {lat: -6.913443, lon: 107.607491, half_m: 50, herd_seed: 7}}
+  - {serial: SIM-COL-04, key: bk_dev_sim_col_04, type: ANIMAL_COLLAR, params: {lat: -6.913443, lon: 107.607491, half_m: 50, herd_seed: 7}}
+  - {serial: SIM-COL-05, key: bk_dev_sim_col_05, type: ANIMAL_COLLAR, params: {lat: -6.913443, lon: 107.607491, half_m: 50, herd_seed: 7}}
+  - {serial: SIM-TRK-TR01, key: bk_dev_sim_trk_tr01, type: TRACTOR_TRACKER, params: {shed_lat: -6.913362, shed_lon: 107.605772, field_lat: -6.913675, field_lon: 107.606497, width_m: 60, height_m: 40}}
 events: []
