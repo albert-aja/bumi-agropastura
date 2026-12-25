@@ -2,7 +2,7 @@ import 'package:bumi_mobile/core/widgets/buttons.dart';
 import 'package:bumi_mobile/core/widgets/headings.dart';
 import 'package:bumi_mobile/core/widgets/kpi_card.dart';
 import 'package:bumi_mobile/core/widgets/status_chip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/ui_harness.dart';

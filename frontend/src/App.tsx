@@ -18,6 +18,7 @@ import { EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoad
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 import DeviceAdmin from './components/DeviceAdmin'
 import FertilizerPanel from './components/FertilizerPanel'
+import LivestockPanel from './components/LivestockPanel'
 import SetupPanel from './components/SetupPanel'
 import { LookAhead } from './components/WeatherForecastCard'
 import LabelsPanel from './components/LabelsPanel'
@@ -191,6 +192,8 @@ function Workspace({ email }: { email: string }) {
         <InventoryPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
       ) : view === 'Fertilizer' ? (
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />
+      ) : view === 'Livestock' ? (
+        active ? <LivestockPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (
         active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} />
       ) : view === 'Setup' ? (

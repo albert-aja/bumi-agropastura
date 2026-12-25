@@ -184,4 +184,35 @@ public class LivestockController {
         reader(auth, farmId);
         return livestock.grazing(farmId);
     }
+
+    // ------------------------------------------------------------------ qurban planner
+
+    @PostMapping("/farms/{farmId}/livestock/qurban/plans")
+    @ResponseStatus(HttpStatus.CREATED)
+    public QurbanPlanDto createQurbanPlan(Authentication auth, @PathVariable UUID farmId,
+                                          @Valid @RequestBody QurbanPlanRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return livestock.createQurbanPlan(farmId, c.user(), r);
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/qurban/plans")
+    public List<QurbanPlanDto> qurbanPlans(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return livestock.qurbanPlans(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/qurban/reservations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public QurbanReservationDto reserveQurbanAnimal(Authentication auth, @PathVariable UUID farmId,
+                                                     @Valid @RequestBody QurbanReservationRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return livestock.reserveQurbanAnimal(farmId, c.user(), r);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/qurban/reservations/{id}/cancel")
+    public QurbanReservationDto cancelQurbanReservation(Authentication auth, @PathVariable UUID farmId,
+                                                         @PathVariable UUID id) {
+        writer(auth, farmId, Role.SUPERVISOR);
+        return livestock.cancelQurbanReservation(farmId, id);
+    }
 }

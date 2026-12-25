@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
@@ -24,6 +23,7 @@ import 'features/tasks/tasks_screen.dart';
 import 'features/work/report_screen.dart';
 import 'features/work/work_order_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/bumi_localizations.dart';
 
 final _routerProvider = Provider<GoRouter>((ref) {
   final isAuth = ref.watch(
@@ -112,12 +112,7 @@ class BumiMobileApp extends ConsumerWidget {
       onGenerateTitle: (ctx) => AppLocalizations.of(ctx)!.appTitle,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: bumiLocalizationsDelegates,
       theme: buildAppTheme(),
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),

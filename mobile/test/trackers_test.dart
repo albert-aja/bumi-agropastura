@@ -4,7 +4,8 @@ import 'package:bumi_mobile/features/alerts/alert_text.dart';
 import 'package:bumi_mobile/features/map/tracker_panel.dart';
 import 'package:bumi_mobile/features/map/trackers.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:bumi_mobile/l10n/bumi_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,7 +46,7 @@ Widget _app(
   child: MaterialApp(
     theme: buildAppTheme(),
     locale: locale,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: bumiLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: TrackerPanel(
@@ -124,7 +125,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('id'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: bumiLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(builder: (context) {
           id = AppLocalizations.of(context)!;
