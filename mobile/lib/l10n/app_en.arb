@@ -372,6 +372,10 @@
   "alertPhiConflictOnHarvest": "Harvest inside pre-harvest interval",
   "alertRetroactivePhi": "Spray recorded after harvest",
   "alertRetroactiveWithdrawal": "Produce left during withdrawal",
+  "alertFaunaHeatMild": "Mild heat stress risk",
+  "alertFaunaHeatCritical": "Critical heat stress risk",
+  "alertOvercrowding": "Pen getting crowded",
+  "alertBatchSplitDue": "Batch split due",
   "opsPhiHold": "Pre-harvest interval until {date}. This harvest will be held for review.",
   "@opsPhiHold": {"placeholders": {"date": {"type": "String"}}}
 }

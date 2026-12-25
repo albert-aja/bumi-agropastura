@@ -981,3 +981,16 @@ export interface InvItem { id: string; code: string; name: string; category: str
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
 export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
+
+export interface Pen { id: string; code: string; name: string; quarantine: boolean; areaM2: number | null }
+export interface FaunaThiSummary {
+  runId: string; date: string; status: string
+  maxThi: number | null; meanThi: number | null; hoursMild: number | null; hoursCritical: number | null
+}
+export interface FaunaStockingSummary {
+  runId: string; date: string; status: string; totalHeads: number | null; utilizationRatio: number | null
+}
+export interface PenAnalytics {
+  penId: string; code: string; name: string; areaM2: number | null
+  thi: FaunaThiSummary | null; stocking: FaunaStockingSummary | null
+}

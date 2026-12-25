@@ -46,7 +46,8 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
   harvest_ready: ['Harvest Ready', 'Siap Panen'],
 }
 
-const ALERT_LABELS = ['PHI_HOLD_ACTIVE', ...COMPLIANCE_CODES]
+const ALERT_LABELS = ['PHI_HOLD_ACTIVE', ...COMPLIANCE_CODES,
+  'FAUNA_HEAT_MILD', 'FAUNA_HEAT_CRITICAL', 'OVERCROWDING_WARN', 'BATCH_SPLIT_DUE']
 
 export function formatEnumLabel(code: string | null | undefined, locale: 'en' | 'id' = 'en'): string {
   if (!code) return '—'

@@ -28,6 +28,7 @@ public class CoreOpsController {
     private final CropOpsService crops;
     private final com.bumi.agropastura.service.CropTreatmentService treatments;
     private final HerdEventService livestock;
+    private final com.bumi.agropastura.service.FaunaAnalyticsService fauna;
 
     private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -103,6 +104,19 @@ public class CoreOpsController {
     public IdDto createPen(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody PenRequest r) {
         stock(auth, farmId, Role.SUPERVISOR);
         return new IdDto(livestock.createPen(farmId, r));
+    }
+
+    @PatchMapping("/farms/{farmId}/pens/{penId}")
+    public void setPenArea(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID penId,
+                           @Valid @RequestBody PenAreaRequest r) {
+        stock(auth, farmId, Role.SUPERVISOR);
+        livestock.setPenArea(farmId, penId, r.areaM2());
+    }
+
+    @GetMapping("/farms/{farmId}/pens/analytics")
+    public List<PenAnalyticsDto> penAnalytics(Authentication auth, @PathVariable UUID farmId) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return fauna.analytics(farmId);
     }
 
     @GetMapping("/farms/{farmId}/animal-groups")

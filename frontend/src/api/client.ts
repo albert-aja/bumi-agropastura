@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
-import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute, Pen, PenAnalytics } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -132,6 +132,8 @@ type LabelRow = { id: string; code?: string; name?: string; title?: string; stat
 export const api = {
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  pens: (farmId: string) => request<Pen[]>(`/farms/${farmId}/pens`),
+  penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
   zoneAttributes: (farmId: string, zoneId: string) => request<ZoneAttribute[]>(`/farms/${farmId}/zones/${zoneId}/attributes`),
   setup: (farmId: string, action: SetupAction, body: unknown, key: string) => ({

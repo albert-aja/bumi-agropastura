@@ -3,6 +3,7 @@ package com.bumi.agropastura.dto;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -34,10 +35,25 @@ public final class CoreOpsDtos {
     }
 
     public record PenRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
-                             boolean quarantine) {
+                             boolean quarantine, @Positive BigDecimal areaM2) {
     }
 
-    public record PenDto(UUID id, String code, String name, boolean quarantine) {
+    public record PenDto(UUID id, String code, String name, boolean quarantine, BigDecimal areaM2) {
+    }
+
+    public record PenAreaRequest(@NotNull @Positive BigDecimal areaM2) {
+    }
+
+    public record FaunaThiSummary(UUID runId, LocalDate date, String status, Double maxThi, Double meanThi,
+                                  Integer hoursMild, Integer hoursCritical) {
+    }
+
+    public record FaunaStockingSummary(UUID runId, LocalDate date, String status, Integer totalHeads,
+                                       Double utilizationRatio) {
+    }
+
+    public record PenAnalyticsDto(UUID penId, String code, String name, BigDecimal areaM2, FaunaThiSummary thi,
+                                  FaunaStockingSummary stocking) {
     }
 
     public record GroupRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,

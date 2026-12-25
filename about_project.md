@@ -839,6 +839,36 @@ Advisory and record gates only. No treatment, harvest or livestock event is ever
 **Web**
 - Hold badge on the zone list and zone header, a "Crop treatment" form in Field Setup, and words for the new alert codes (EN/ID). Resolving a compliance alert needs a note.
 
+### 2.46 Pen Heat Stress and Stocking Density (`042_fauna_thi_stocking.sql`, `fauna.thi@1`, `fauna.stocking@1`)
+
+Two advisory checks per livestock pen. They never control fans or misters and are not a veterinary diagnosis. **Every threshold is a placeholder pending veterinary and husbandry review.**
+
+**Data**
+- Pens can be calculation subjects (`herd_pen`). `livestock_pens.area_m2` is optional. An unknown area stays empty and makes the stocking check incomplete.
+
+**Heat stress (`fauna.thi@1`)**
+- Per closed hour, from the pen climate sensor: $THI = (1.8T+32) - (0.55-0.0055\,RH)(1.8T-26)$. At 30 °C and 70 % RH it is 81.38.
+- The most heat-sensitive species in the pen sets the mild and critical lines (cattle 72/80, buffalo 74/82, goat 75/83, sheep 74/82, pig 74/82, poultry 72/78).
+- One valid hour can raise an alert. A finished day clears a heat alert only with at least 12 valid hours. A running day never clears one.
+- `fish`, `other`, or no valid hour: the run is incomplete and decides nothing. An emptied pen clears its heat alerts.
+
+**Stocking (`fauna.stocking@1`)**
+- Each group uses a share of the floor: head against head/m², or (poultry) head x average weight against kg/m². The shares of all groups add up.
+- From 0.90 it warns (`OVERCROWDING_WARN`), from 1.05 it also asks to split (`BATCH_SPLIT_DUE`).
+- Defaults: cattle 0.25 head/m², buffalo 0.20, goat and sheep 0.67, pig 1.0, poultry 30 kg/m².
+- A group's weight is its latest group weighing. Single-animal weighings are not used.
+
+**History**
+- A past day uses the pen, head count and weight of that day, not of today. A group registered later is left out unless it has events by then.
+
+**When it runs**
+- Heat: every 15 minutes for today, and once after 01:00 for yesterday. Late sensor data re-runs it.
+- Stocking: once after 01:00 for yesterday; at once after a new group, a new measured pen or an area change; and after any herd event, for every day from the event date (up to 60 days, then `RECALC_WINDOW_EXCEEDED`).
+
+**API**
+- `POST /pens` takes `areaM2`; `PATCH /pens/{penId}` sets it (supervisor and up). `GET /pens/analytics` gives each pen's latest results with `runId` for the trace drawer.
+- Web and mobile show the four alert codes in English and Indonesian. There is no herd screen on the web yet.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 As of the F3 merge, these areas are intentionally scaffolded or only partially connected:
@@ -863,6 +893,12 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **PHI and withdrawal from a product list:** fill `phiDays` and withdrawal days from the inventory item instead of typing them.
 - [ ] **Compliance conflict view:** one screen listing held harvests and affected herd events with export for auditors.
 - [ ] **Web herd screen:** show withdrawal conflicts on the herd card (Phase 4D).
+
+### Fauna Follow-Ups (after §2.46)
+- [ ] **Vet review of thresholds:** confirm THI lines and densities per species and farm system (poultry and pig need their own heat index).
+- [ ] **Pen area on screen:** set `area_m2` from the web herd screen (Phase 4D); today it is API only.
+- [ ] **Stale sensor alert:** a heat alert stays open when the pen's sensor is removed; let the health check close or flag it.
+- [ ] **Heat forecast:** warn the day before from the weather forecast.
 
 ### High Priority — UI Gaps & F0/F1/H1 Hardening
 - [ ] **Inventory page follow-ups:** movement history, stock per bin, CSV export.
@@ -911,7 +947,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
 - [ ] **Cancel or edit an irrigation plan:** a wrong plan keeps its capacity alert until the day passes.
 - [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
-- [ ] **F5 — Fauna Modules:** Implement `fauna.thi@1`, `fauna.ration@1`, `fauna.stocking@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
+- [ ] **F5 — Fauna Modules:** `fauna.thi@1` and `fauna.stocking@1` are done (§2.46). Implement `fauna.ration@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry, and enable `cold_room` device attachments.
 - [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
 
@@ -948,7 +984,7 @@ As of the F3 merge, these areas are intentionally scaffolded or only partially c
 - [ ] **H2 — D4 Production & Harvest Intelligence:** Crop harvest & livestock output events (milk, eggs, liveweight, wool) minting immutable `production_lots` with grading/quality/rejects and plan-vs-actual variance.
 - [ ] **H2 — Integrated Crop ↔ Livestock Transfers UI/API:** Operational workflows over `internal_transfers` (crop residue→feed, manure/slurry→soil amendment, by-products→feed, shared land/water/labor/machinery allocation).
 - [ ] **H2 — D9 Agricultural Business Management:** Season/annual budgets, operational expense capture, cost-allocation engine (per ha, per head, per unit output), internal transfer costing, budget-vs-actual, and farm/domain gross-margin P&L (**external ERP bridge instead of built-in statutory GL**).
-- [ ] **H3 — D7/D10 Agricultural Intelligence:** Open-Meteo weather import, livestock THI heat-stress, yield/output & forage forecasting, anomaly/risk indicators, role-based dashboards (AI as supporting analytics only, no mandatory chatbot).
+- [ ] **H3 — D7/D10 Agricultural Intelligence:** Open-Meteo weather import, yield/output & forage forecasting, anomaly/risk indicators, role-based dashboards (AI as supporting analytics only, no mandatory chatbot).
 - [ ] **H4 — Optional Post-Production & Value Chain (disabled by default):** Bulk storage/silo/cold-room telemetry & inventory (`cold_room`/`tank` attachments enabled), grading/packing, upstream bulk commodity processing (milling, drying, extraction, filtration, irradiation) with mass-balance invariant, bulk B2B lots (`sack`/`drum`/`tanker`/`ibc_tote`) + COA + full forward/backward recall trace & **PT Surya Boga Nusantara bulk handoff** (consumer FMCG formulation/retail packaging stays outside Bumi).
 - [ ] **H5 — Optional B2B Commerce & External ERP Bridge (disabled by default):** Bulk-goods catalog, customers/suppliers, contracts, quotes, sales orders, procurement POs, weighbridge/dispatch, toggleable commercial AR/AP/invoicing, and idempotent `erp_export_batches` to external accounting/ERP (no public consumer e-commerce or payment gateways).
 - [ ] **H6 — Advanced Enterprise Intelligence:** Cross-farm/multi-season benchmarking, scenario simulation / expanded digital twin, predictive machinery maintenance, and water/nutrient-circularity sustainability reporting.

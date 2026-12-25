@@ -830,6 +830,18 @@ class AppLocalizationsId extends AppLocalizations {
       'Hasil ternak keluar saat masa henti obat';
 
   @override
+  String get alertFaunaHeatMild => 'Risiko cekaman panas ringan';
+
+  @override
+  String get alertFaunaHeatCritical => 'Risiko cekaman panas kritis';
+
+  @override
+  String get alertOvercrowding => 'Kandang mulai terlalu padat';
+
+  @override
+  String get alertBatchSplitDue => 'Kelompok ternak perlu dipecah';
+
+  @override
   String opsPhiHold(String date) {
     return 'Masa tunggu panen sampai $date. Panen ini akan ditahan untuk diperiksa.';
   }

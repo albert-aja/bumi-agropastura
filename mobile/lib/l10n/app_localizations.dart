@@ -1628,6 +1628,30 @@ abstract class AppLocalizations {
   /// **'Produce left during withdrawal'**
   String get alertRetroactiveWithdrawal;
 
+  /// No description provided for @alertFaunaHeatMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Mild heat stress risk'**
+  String get alertFaunaHeatMild;
+
+  /// No description provided for @alertFaunaHeatCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical heat stress risk'**
+  String get alertFaunaHeatCritical;
+
+  /// No description provided for @alertOvercrowding.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen getting crowded'**
+  String get alertOvercrowding;
+
+  /// No description provided for @alertBatchSplitDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch split due'**
+  String get alertBatchSplitDue;
+
   /// No description provided for @opsPhiHold.
   ///
   /// In en, this message translates to:

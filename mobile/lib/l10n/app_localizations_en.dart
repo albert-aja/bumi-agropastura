@@ -822,6 +822,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertRetroactiveWithdrawal => 'Produce left during withdrawal';
 
   @override
+  String get alertFaunaHeatMild => 'Mild heat stress risk';
+
+  @override
+  String get alertFaunaHeatCritical => 'Critical heat stress risk';
+
+  @override
+  String get alertOvercrowding => 'Pen getting crowded';
+
+  @override
+  String get alertBatchSplitDue => 'Batch split due';
+
+  @override
   String opsPhiHold(String date) {
     return 'Pre-harvest interval until $date. This harvest will be held for review.';
   }

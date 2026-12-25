@@ -30,6 +30,8 @@ public class HerdEventService {
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
     private final WithdrawalAuditService audit;
+    private final FaunaRecalcService fauna;
+    private final java.time.Clock clock;
 
     @Value("${bumi.livestock.aquaculture-enabled:false}")
     private boolean aquacultureEnabled;
@@ -37,25 +39,37 @@ public class HerdEventService {
     public List<PenDto> pens(UUID farmId) {
         return jdbc.query("select * from livestock_pens where farm_id = ? order by code",
                 (rs, i) -> new PenDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
-                        rs.getBoolean("is_quarantine")),
+                        rs.getBoolean("is_quarantine"), rs.getBigDecimal("area_m2")),
                 farmId);
     }
 
+    @Transactional
     public UUID createPen(UUID farmId, PenRequest r) {
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into livestock_pens (id, farm_id, code, name, is_quarantine) values (?,?,?,?,?)",
-                id, farmId, r.code(), r.name(), r.quarantine());
+        jdbc.update("insert into livestock_pens (id, farm_id, code, name, is_quarantine, area_m2) values (?,?,?,?,?,?)",
+                id, farmId, r.code(), r.name(), r.quarantine(), r.areaM2());
+        if (r.areaM2() != null) fauna.penChanged(farmId, id, true);
         return id;
     }
 
+    @Transactional
+    public void setPenArea(UUID farmId, UUID penId, java.math.BigDecimal areaM2) {
+        requirePen(farmId, penId);
+        jdbc.update("update livestock_pens set area_m2 = ? where id = ?", areaM2, penId);
+        fauna.penChanged(farmId, penId, true);
+    }
+
+    @Transactional
     public UUID createGroup(UUID farmId, GroupRequest r) {
         if (r.species().equals("fish") && !aquacultureEnabled) {
             throw new AccessDeniedException("aquaculture is not enabled");
         }
         requirePen(farmId, r.penId());
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head)"
-                + " values (?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.species(), r.penId(), r.initialHead());
+        jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head, created_at)"
+                + " values (?,?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.species(), r.penId(), r.initialHead(),
+                Timestamp.from(clock.instant())); // the day it joined, on the same clock the pen runs use
+        fauna.penChanged(farmId, r.penId(), false);
         return id;
     }
 
