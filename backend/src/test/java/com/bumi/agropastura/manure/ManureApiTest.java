@@ -522,13 +522,15 @@ class ManureApiTest {
 
     @Test
     void withoutLivestockScope_writesDenied() throws Exception {
+        // a real lot, so discard and void are refused for the scope and not for an unknown lot
+        String lot = UUID.randomUUID().toString();
+        collect(lot, P1, today(), 5).andExpect(status().isCreated());
         jdbc.update("update farm_memberships set scopes = array['inventory'] where farm_id = ?::uuid"
                 + " and user_id in (?::uuid, ?::uuid)", FARM, OPERATOR, SUPERVISOR);
-        String id = UUID.randomUUID().toString();
 
-        collect(id, P1, today(), 5).andExpect(status().isForbidden());
-        discard(id, 1).andExpect(status().isForbidden());
-        action(SUPERVISOR, id, "void", "x").andExpect(status().isForbidden());
+        collect(UUID.randomUUID().toString(), P1, today(), 5).andExpect(status().isForbidden());
+        discard(lot, 1).andExpect(status().isForbidden());
+        action(SUPERVISOR, lot, "void", "x").andExpect(status().isForbidden());
         read(BASE).andExpect(status().isOk());
     }
 

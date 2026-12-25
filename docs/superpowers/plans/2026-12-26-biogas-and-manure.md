@@ -59,7 +59,7 @@ Gas meters over IoT, energy price and savings, methane or carbon credits, low-ga
 
 - `feat/new-web-menus` had many uncommitted files on 2026-12-26, including `en.ts`, `id.ts`, `api.ts`, `client.ts`, `about_project.md` and the phone language files. Land that first, then branch `feat/biogas-manure` in a new worktree.
 - **Order with other plans:** the fertilizer follow-ups plan also edits `FertilizerBatchService` and `FertilizerController`; the vaccination plan also edits the Livestock page. Start Task 2 after the first and Task 4 after the second, or expect merge conflicts.
-- **Migration number:** `051`. `050` is taken on disk by the ration work (`050_fauna_ration.sql`). The fertilizer follow-ups plan (`050`-`052`) and the vaccination plan (`050`) must shift. Recheck across all worktrees before merging.
+- **Migration number:** `051`. Agreed on 2026-12-26: `050` vaccination, `052` harvest reconciliation, `053` ration. The fertilizer follow-ups plan still names `050`-`052` and should start at `054`. Recheck across all worktrees before merging.
 - DB tests skip silently without a database. `scripts/scratch-db.sh` **deletes and recreates** its container, so use your own (Git Bash), and rerun it after changing the migration:
 
 ```bash
