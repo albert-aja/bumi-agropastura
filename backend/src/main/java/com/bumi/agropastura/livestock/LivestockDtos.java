@@ -35,6 +35,9 @@ public final class LivestockDtos {
                             UUID damId, UUID sireId, String status) {
     }
 
+    public record BlockDto(UUID id, String code, String name) {
+    }
+
     /**
      * Head change: purchase, sale, death, cull or adjustment. {@code heads} is positive except
      * for an adjustment, where it is signed. With {@code animalId} the animal leaves the registry.

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Boxes, Cpu, Droplets, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Tag, Beef } from 'lucide-react'
+import { Boxes, Cpu, Droplets, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search } from 'lucide-react'
 import logoMark from '../../assets/logo-mark.png'
 import { t, type Locale } from '../../i18n'
 import type { Farm, Role } from '../../types/api'
@@ -7,16 +7,17 @@ import { cn } from '../ui'
 import LangToggle from './LangToggle'
 import ThemeToggle from './ThemeToggle'
 
-export const VIEWS = ['Dashboard', 'Zones', 'Map', 'Sensors', 'Devices', 'Inventory', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire'] as const
+export const VIEWS = ['Dashboard', 'Alerts', 'Irrigation', 'Crops', 'Work', 'Reports', 'Morning', 'Compare', 'Help', 'Zones', 'Map', 'Sensors', 'Devices', 'Inventory', 'Palm', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire'] as const
 export type View = (typeof VIEWS)[number]
 /** These work on one farm at a time, so they offer no "All farms". */
-export const SINGLE_FARM: View[] = ['Map', 'Inventory', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire']
+export const SINGLE_FARM: View[] = ['Irrigation', 'Crops', 'Work', 'Reports', 'Morning', 'Compare', 'Map', 'Inventory', 'Palm', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire']
 
-const ICONS = { Dashboard: LayoutDashboard, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Livestock: Beef, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame }
+const ICONS = { Dashboard: LayoutDashboard, Alerts: BellRing, Irrigation: Droplets, Crops: Sprout, Work: ClipboardList, Reports: ClipboardCheck, Morning: CalendarDays, Compare: GitCompareArrows, Help: BookOpen, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Palm: Sprout, Livestock: Beef, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame }
 
-export default function AppShell({ view, onView, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, children }: {
+export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, children }: {
   view: View
   onView: (v: View) => void
+  onSearch: () => void
   farms: Farm[]
   /** '' = all farms */
   farmId: string
@@ -73,7 +74,9 @@ export default function AppShell({ view, onView, farms, farmId, onFarm, locale, 
             {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
           </button>
           <h1>{label(view)}</h1>
-          {farms.length > 1 && (
+          <button type="button" className="icon-btn quick-search-trigger" onClick={onSearch} aria-label={t(locale, 'quickSearch.heading')}
+            title={t(locale, 'quickSearch.hint')}><Search size={18} aria-hidden /></button>
+          {farms.length > 1 && view !== 'Alerts' && (
             <select aria-label={t(locale, 'gis.farm')} value={farmId} onChange={(e) => onFarm(e.target.value)}>
               {!SINGLE_FARM.includes(view) && <option value="">{t(locale, 'ui.allFarms')}</option>}
               {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}

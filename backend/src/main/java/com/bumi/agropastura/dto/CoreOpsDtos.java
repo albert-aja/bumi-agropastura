@@ -5,7 +5,9 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class CoreOpsDtos {
@@ -32,6 +34,28 @@ public final class CoreOpsDtos {
     }
 
     public record IrrigationLineDto(String id, UUID zoneId, UUID lineId, String code, String name) {
+    }
+
+    public record CropObservationDto(UUID id, UUID zoneId, BigDecimal ecMsCm, BigDecimal ph, BigDecimal doMgL,
+                                     BigDecimal waterTempC, String problem, String severity, String note,
+                                     OffsetDateTime observedAt) {
+    }
+
+    public record HarvestReportDto(UUID id, UUID zoneId, BigDecimal quantity, String uom, String grade, String note,
+                                   OffsetDateTime observedAt) {
+    }
+
+    public record CropStageForecastDto(String stage, LocalDate expectedOn) {
+    }
+
+    public record CropStageTimelineDto(UUID zoneId, String zoneCode, String zoneName, UUID cropProfileVersionId,
+                                       String cropCode, String currentStage, LocalDate batchStartDate,
+                                       LocalDate stageUpdatedOn, List<String> lifecycle,
+                                       Map<String, Integer> durationsDays, List<CropStageForecastDto> upcoming) {
+    }
+
+    public record CropStageDurationRequest(@NotNull UUID cropProfileVersionId, @NotBlank String stage,
+                                           @NotNull @Min(1) @Max(730) Integer durationDays) {
     }
 
     public record PenRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,

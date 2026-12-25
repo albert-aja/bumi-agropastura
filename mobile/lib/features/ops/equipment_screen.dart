@@ -11,6 +11,7 @@ import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import 'ops_forms.dart';
 import 'ops_labels.dart';
@@ -32,9 +33,142 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
     _ => l10n.equipmentOperational,
   };
 
+  String? _serviceIntervalLabel(
+    AppLocalizations l10n,
+    Map<String, Object?> unit,
+  ) {
+    final hours = num.tryParse('${unit['serviceIntervalHours'] ?? ''}');
+    if (hours != null) {
+      return l10n.equipmentServiceConfiguredHours(
+        formatNumber(l10n.localeName, hours),
+      );
+    }
+    final days = int.tryParse('${unit['serviceIntervalDays'] ?? ''}');
+    return days == null ? null : l10n.equipmentServiceConfiguredDays('$days');
+  }
+
+  Future<void> _editServiceInterval(Map<String, Object?> unit) async {
+    final l10n = AppLocalizations.of(context)!;
+    final hours = num.tryParse('${unit['serviceIntervalHours'] ?? ''}');
+    final days = int.tryParse('${unit['serviceIntervalDays'] ?? ''}');
+    final controller = TextEditingController(
+      text: hours?.toString() ?? days?.toString() ?? '',
+    );
+    final formKey = GlobalKey<FormState>();
+    var cadence = hours != null
+        ? 'hours'
+        : days != null
+        ? 'days'
+        : 'none';
+    final canUseHours = unit['category'] != 'facility';
+    final result = await showDialog<(String, String?)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(l10n.equipmentServiceSettings),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: cadence,
+                  decoration: InputDecoration(
+                    labelText: l10n.equipmentServiceInterval,
+                  ),
+                  items: [
+                    if (canUseHours)
+                      DropdownMenuItem(
+                        value: 'hours',
+                        child: Text(l10n.equipmentServiceHoursOption),
+                      ),
+                    DropdownMenuItem(
+                      value: 'days',
+                      child: Text(l10n.equipmentServiceDaysOption),
+                    ),
+                    DropdownMenuItem(
+                      value: 'none',
+                      child: Text(l10n.equipmentServiceNoInterval),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => cadence = value);
+                  },
+                ),
+                if (cadence != 'none') ...[
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: controller,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: cadence == 'hours',
+                    ),
+                    decoration: InputDecoration(
+                      labelText: cadence == 'hours'
+                          ? l10n.equipmentServiceHoursOption
+                          : l10n.equipmentServiceDaysOption,
+                    ),
+                    validator: (value) {
+                      final number = num.tryParse(value?.trim() ?? '');
+                      if (number == null || !number.isFinite || number <= 0) {
+                        return l10n.equipmentServiceInvalidInterval;
+                      }
+                      if (cadence == 'days' &&
+                          number != number.roundToDouble()) {
+                        return l10n.equipmentServiceInvalidInterval;
+                      }
+                      if (cadence == 'hours' &&
+                          number * 10 != (number * 10).roundToDouble()) {
+                        return l10n.equipmentServiceInvalidInterval;
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (cadence != 'none' && !formKey.currentState!.validate()) {
+                  return;
+                }
+                Navigator.of(dialogContext).pop((cadence, controller.text));
+              },
+              child: Text(l10n.equipmentServiceSave),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (result == null || !mounted) return;
+    await ref
+        .read(fieldWorkProvider.notifier)
+        .setEquipmentServiceInterval(
+          unit['id']! as String,
+          intervalHours: result.$1 == 'hours' ? num.parse(result.$2!) : null,
+          intervalDays: result.$1 == 'days' ? int.parse(result.$2!) : null,
+        );
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.equipmentServiceSaved)));
+  }
+
   void _actions(Map<String, Object?> unit) {
     final l10n = AppLocalizations.of(context)!;
     final router = GoRouter.of(context);
+    final role = ref.read(sessionControllerProvider).activeFarm?.role;
+    final canConfigureService = const {
+      'supervisor',
+      'manager',
+      'owner',
+    }.contains(role);
     showBumiSheet<void>(
       context,
       builder: (sheet) => BumiBottomSheet(
@@ -58,6 +192,28 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
                     Expanded(
                       child: Text(
                         opsTitle(l10n, action),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: context.colors.muted),
+                  ],
+                ),
+              ),
+            if (canConfigureService)
+              BumiCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  _editServiceInterval(unit);
+                },
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.equipmentServiceSettings,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
@@ -134,11 +290,20 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
                             '${e['code']} · ${e['name']}',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
+                          if (_serviceIntervalLabel(l10n, e)
+                              case final intervalLabel?)
+                            Text(
+                              intervalLabel,
+                              style: TextStyle(color: context.colors.secondary),
+                            ),
                           Text(
                             [
                               if (e['engineHours'] != null)
                                 l10n.equipmentHours(
-                                  formatNumber(l10n.localeName, num.tryParse('${e['engineHours']}') ?? 0),
+                                  formatNumber(
+                                    l10n.localeName,
+                                    num.tryParse('${e['engineHours']}') ?? 0,
+                                  ),
                                 ),
                               if (e['location'] != null) '${e['location']}',
                             ].join(' · '),

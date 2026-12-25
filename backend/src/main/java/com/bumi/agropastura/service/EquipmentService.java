@@ -29,10 +29,17 @@ public class EquipmentService {
                         + "   where r.equipment_id = e.id and r.back_in_service"
                         + "   and r.observed_at >= b.observed_at)) as down"
                         + " from equipment e where e.farm_id = ? order by e.code",
-                (rs, i) -> new EquipmentDto(rs.getObject("id", UUID.class), rs.getString("code"),
-                        rs.getString("name"), rs.getString("category"), rs.getString("location"),
-                        rs.getString("category").equals("facility") ? null : rs.getBigDecimal("hours"),
-                        rs.getBoolean("retired") ? "retired" : rs.getBoolean("down") ? "under_repair" : "operational"),
+                (rs, i) -> {
+                    Timestamp baselineAt = rs.getTimestamp("service_baseline_at");
+                    return new EquipmentDto(rs.getObject("id", UUID.class), rs.getString("code"),
+                            rs.getString("name"), rs.getString("category"), rs.getString("location"),
+                            rs.getString("category").equals("facility") ? null : rs.getBigDecimal("hours"),
+                            rs.getBoolean("retired") ? "retired"
+                                    : rs.getBoolean("down") ? "under_repair" : "operational",
+                            rs.getBigDecimal("service_interval_hours"), (Integer) rs.getObject("service_interval_days"),
+                            baselineAt == null ? null : baselineAt.toInstant().atOffset(ZoneOffset.UTC),
+                            rs.getBigDecimal("service_baseline_hours"));
+                },
                 farmId);
     }
 
@@ -58,14 +65,46 @@ public class EquipmentService {
         jdbc.update("update equipment set retired = true where id = ?", equipmentId);
     }
 
-    private record Unit(String category, BigDecimal initialHours) {
+    @Transactional
+    public UUID setServiceInterval(UUID farmId, UUID equipmentId, ServiceIntervalRequest r) {
+        if (r.intervalHours() != null && r.intervalDays() != null) {
+            throw new IllegalArgumentException("only one service interval may be set");
+        }
+        Unit unit = jdbc.query("select category, initial_hours, retired from equipment"
+                                + " where id = ? and farm_id = ? for update",
+                        (rs, i) -> new Unit(rs.getString("category"), rs.getBigDecimal("initial_hours"),
+                                rs.getBoolean("retired")), equipmentId, farmId)
+                .stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+        if (unit.retired()) throw new ConflictException("retired equipment cannot have a service interval");
+        if (r.intervalHours() != null && unit.category().equals("facility")) {
+            throw new IllegalArgumentException("a facility has no hour meter");
+        }
+        Timestamp baselineAt = WorkOrderService.deviceTime(r.observedAt());
+        BigDecimal currentHours = jdbc.queryForObject(
+                "select greatest(?, max(engine_hours)) from equipment_logs"
+                        + " where equipment_id = ? and observed_at <= ?",
+                BigDecimal.class, unit.initialHours(), equipmentId, baselineAt);
+        jdbc.update("update equipment set service_interval_hours = ?, service_interval_days = ?,"
+                        + " service_baseline_at = case when ? or ? then ? else null end,"
+                        + " service_baseline_hours = case when ? or ? then ? else null end"
+                        + " where id = ? and farm_id = ?",
+                r.intervalHours(), r.intervalDays(), r.intervalHours() != null, r.intervalDays() != null,
+                baselineAt, r.intervalHours() != null, r.intervalDays() != null,
+                currentHours, equipmentId, farmId);
+        return equipmentId;
+    }
+
+    private record Unit(String category, BigDecimal initialHours, boolean retired) {
     }
 
     @Transactional
     public UUID log(UUID farmId, UUID equipmentId, LogRequest r, UUID user) {
         // the row lock serializes readings of one unit
-        Unit unit = jdbc.query("select category, initial_hours from equipment where id = ? and farm_id = ? for update",
-                        (rs, i) -> new Unit(rs.getString(1), rs.getBigDecimal(2)), equipmentId, farmId)
+        Unit unit = jdbc.query("select category, initial_hours, retired from equipment"
+                                + " where id = ? and farm_id = ? for update",
+                        (rs, i) -> new Unit(rs.getString(1), rs.getBigDecimal(2), rs.getBoolean(3)),
+                        equipmentId, farmId)
                 .stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
         List<Boolean> existing = jdbc.queryForList(
@@ -83,6 +122,17 @@ public class EquipmentService {
                         + " description, back_in_service, observed_at, recorded_by) values (?,?,?,?,?,?,?,?,?,?)",
                 r.id(), farmId, equipmentId, r.type(), r.engineHours(), r.fuelLitres(), r.description(),
                 r.type().equals("repair") && r.backInService(), at, user);
+        if (r.type().equals("maintenance")) {
+            BigDecimal baselineHours = r.engineHours() != null ? r.engineHours()
+                    : jdbc.queryForObject("select greatest(?, max(engine_hours)) from equipment_logs"
+                            + " where equipment_id = ? and observed_at <= ?",
+                    BigDecimal.class, unit.initialHours(), equipmentId, at);
+            jdbc.update("update equipment set service_baseline_at = ?, service_baseline_hours = ?"
+                            + " where id = ? and farm_id = ?"
+                            + " and (service_interval_hours is not null or service_interval_days is not null)"
+                            + " and (service_baseline_at is null or service_baseline_at <= ?)",
+                    at, baselineHours, equipmentId, farmId, at);
+        }
         return r.id();
     }
 

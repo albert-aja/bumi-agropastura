@@ -1,5 +1,6 @@
 package com.bumi.agropastura;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,12 +13,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Mobile Phase 4: equipment logs, hour meter and repair status. */
 @SpringBootTest(properties = {
@@ -59,6 +63,12 @@ class EquipmentApiTest {
 
     ResultActions list() throws Exception {
         return mvc.perform(get(ALPHA + "/equipment").with(jwt().jwt(j -> j.subject(OPERATOR))));
+    }
+
+    ResultActions setServiceInterval(String user, String url, String body) throws Exception {
+        return mvc.perform(post(url).with(jwt().jwt(j -> j.subject(user)))
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     @Test
@@ -108,5 +118,50 @@ class EquipmentApiTest {
         send(SUPERVISOR, ALPHA + TRACTOR + "/retire", "").andExpect(status().isOk());
         list().andExpect(jsonPath("$[0].status").value("retired"));
         send(SUPERVISOR, ALPHA + TRACTOR + "/retire", "").andExpect(status().isConflict());
+    }
+
+    @Test
+    void serviceInterval_isSupervisorOnlyAndIdempotent_andMaintenanceResetsBaseline() throws Exception {
+        String key = UUID.randomUUID().toString();
+        String url = ALPHA + TRACTOR + "/service-interval";
+        String observedAt = OffsetDateTime.now(ZoneOffset.UTC).toString();
+        String body = "{\"intervalHours\":100,\"observedAt\":\"" + observedAt + "\"}";
+        setServiceInterval(OPERATOR, url, body)
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post(url).with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+        String beforeRetry = list().andReturn().getResponse().getContentAsString();
+        mvc.perform(post(url).with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+        String afterRetry = list().andReturn().getResponse().getContentAsString();
+        assertEquals((Object) JsonPath.read(beforeRetry, "$[0].serviceBaselineAt"),
+                (Object) JsonPath.read(afterRetry, "$[0].serviceBaselineAt"));
+        list().andExpect(jsonPath("$[0].serviceIntervalHours").value(100));
+
+        String maintainedAt = OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(1).toString();
+        send(OPERATOR, ALPHA + TRACTOR + "/logs",
+                "{\"id\":\"%s\",\"type\":\"maintenance\",\"engineHours\":1235,"
+                        .formatted(UUID.randomUUID())
+                        + "\"description\":\"Scheduled service\",\"observedAt\":\"" + maintainedAt + "\"}")
+                .andExpect(status().isCreated());
+        list().andExpect(jsonPath("$[0].serviceBaselineHours").value(1235));
+    }
+
+    @Test
+    void serviceInterval_rejectsMultipleCadencesFacilityHoursAndCrossFarmWrites() throws Exception {
+        String observedAt = OffsetDateTime.now(ZoneOffset.UTC).toString();
+        setServiceInterval(SUPERVISOR, ALPHA + TRACTOR + "/service-interval",
+                "{\"intervalHours\":100,\"intervalDays\":30,\"observedAt\":\"" + observedAt + "\"}")
+                .andExpect(status().isBadRequest());
+        setServiceInterval(SUPERVISOR, BRAVO + TRACTOR + "/service-interval",
+                "{\"intervalDays\":30,\"observedAt\":\"" + observedAt + "\"}").andExpect(status().isForbidden());
+        setServiceInterval(SUPERVISOR, ALPHA + STORE + "/service-interval",
+                "{\"intervalHours\":100,\"observedAt\":\"" + observedAt + "\"}")
+                .andExpect(status().isBadRequest());
     }
 }

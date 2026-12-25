@@ -25,7 +25,9 @@ import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** POST .../irrigation-plans/{planId}/cancel against the dev seed. Today is 3 January 2027. */
@@ -47,7 +49,7 @@ class IrrigationPlanCancelTest extends FieldModulesTestBase {
 
     private UUID plan(UUID zone, UUID line, LocalDate d, String start, String minutes) {
         return inputs.savePlan(zones.selectById(zone), new IrrigationPlanRequest(zone, line, d, bd("5"), null,
-                start == null ? null : LocalTime.parse(start), bd(minutes)), SUPERVISOR);
+                start == null ? null : LocalTime.parse(start), bd(minutes)), SUPERVISOR, false);
     }
 
     private ResultActions cancel(UUID user, UUID farm, UUID planId, String body) throws Exception {
@@ -84,6 +86,31 @@ class IrrigationPlanCancelTest extends FieldModulesTestBase {
         assertEquals(List.of(D4), pending(M, FARM));
         drain();
         assertFalse(live(OVER));
+    }
+
+    @Test
+    void upcomingShowsOnlyThisFarmsPlannedRowsFromItsLocalToday() throws Exception {
+        UUID past = plan(CORN01, LINE_A, D3.minusDays(1), null, null);
+        UUID today = plan(CORN01, LINE_A, D3, "09:15", "30");
+        UUID cancelled = plan(CORN02, LINE_C, D4, null, null);
+        cancel(SUPERVISOR, FARM, cancelled, null).andExpect(status().isOk());
+        UUID foreign = UUID.randomUUID();
+        assertEquals(1, jdbc.update("""
+                insert into irrigation_plans (id, farm_id, zone_id, plan_date, planned_depth_mm)
+                select ?, farm_id, id, ?::date, 5 from zones where farm_id = ? order by code limit 1""",
+                foreign, D4.toString(), BRAVO));
+
+        String url = "/api/v1/farms/" + FARM + "/irrigation-plans";
+        var operator = jwt().jwt(j -> j.subject(OPERATOR.toString()).audience(List.of("authenticated")));
+        mvc.perform(get(url).param("upcoming", "true").with(operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '%s')].startTime", today).isNotEmpty())
+                .andExpect(jsonPath("$[?(@.id == '%s')]", past).isEmpty())
+                .andExpect(jsonPath("$[?(@.id == '%s')]", cancelled).isEmpty())
+                .andExpect(jsonPath("$[?(@.id == '%s')]", foreign).isEmpty());
+        mvc.perform(get(url).with(operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '%s')]", cancelled).isNotEmpty());
     }
 
     @Test

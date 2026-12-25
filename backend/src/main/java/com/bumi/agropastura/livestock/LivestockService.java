@@ -90,6 +90,12 @@ public class LivestockService {
                 : jdbc.query(sql + " and group_id = ? order by tag", mapper, farmId, groupId);
     }
 
+    public List<BlockDto> blocks(UUID farmId) {
+        return jdbc.query("select id, code, name from blocks where farm_id = ? order by code",
+                (rs, n) -> new BlockDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name")),
+                farmId);
+    }
+
     // ------------------------------------------------------------------ head ledger
 
     @Transactional

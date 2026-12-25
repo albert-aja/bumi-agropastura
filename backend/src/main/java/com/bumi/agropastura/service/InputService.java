@@ -20,6 +20,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -124,6 +125,35 @@ public class InputService {
                 .eq(FieldReading::getIsCurrent, true));
     }
 
+    public List<IrrigationPlanDto> plans(UUID farmId, boolean upcoming) {
+        var query = new LambdaQueryWrapper<IrrigationPlan>().eq(IrrigationPlan::getFarmId, farmId);
+        if (upcoming) {
+            query.eq(IrrigationPlan::getStatus, "planned")
+                    .ge(IrrigationPlan::getPlanDate, today(farmId))
+                    .orderByAsc(IrrigationPlan::getPlanDate, IrrigationPlan::getStartTime);
+        } else {
+            query.orderByDesc(IrrigationPlan::getPlanDate);
+        }
+        return plans.selectList(query.orderByDesc(IrrigationPlan::getCreatedAt))
+                .stream()
+                .map(p -> new IrrigationPlanDto(p.getId(), p.getZoneId(), p.getIrrigationLineId(), p.getPlanDate(),
+                        p.getPlannedDepthMm(), p.getStartTime(), p.getDurationMin(), p.getStatus(), p.getNote()))
+                .toList();
+    }
+
+    public List<IrrigationEventDto> events(UUID farmId) {
+        return events.selectList(new LambdaQueryWrapper<IrrigationEvent>()
+                        .eq(IrrigationEvent::getFarmId, farmId)
+                        .eq(IrrigationEvent::getIsVoided, false)
+                        .orderByDesc(IrrigationEvent::getEventDate)
+                        .orderByDesc(IrrigationEvent::getCreatedAt))
+                .stream()
+                .map(e -> new IrrigationEventDto(e.getId(), e.getZoneId(), e.getIrrigationLineId(), e.getPlanId(),
+                        e.getEventDate(), e.getDurationMin(), e.getVolumeL(), e.getSource(), e.getQuality(),
+                        Boolean.TRUE.equals(e.getIsVoided())))
+                .toList();
+    }
+
     public static String lockKey(UUID zoneId, LocalDate date) {
         return "reading:" + zoneId + ":" + date;
     }
@@ -140,15 +170,14 @@ public class InputService {
             if ("cancelled".equals(p.getStatus())) throw new ConflictException("plan is cancelled");
         }
         ZoneId tz = ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone());
-        if (r.startedAt() != null && !r.eventDate().equals(r.startedAt().atZoneSameInstant(tz).toLocalDate()))
-            throw new IllegalArgumentException("startedAt must fall on eventDate in the farm's time zone");
+        OffsetDateTime startedAt = eventStart(r, tz);
         IrrigationEvent e = new IrrigationEvent();
         e.setFarmId(zone.getFarmId());
         e.setZoneId(zone.getId());
         e.setIrrigationLineId(r.irrigationLineId());
         e.setPlanId(r.planId());
         e.setEventDate(r.eventDate());
-        e.setStartedAt(r.startedAt());
+        e.setStartedAt(startedAt);
         e.setDurationMin(r.durationMin());
         e.setVolumeL(r.volumeL());
         e.setSource(r.source());
@@ -157,7 +186,7 @@ public class InputService {
         e.setRecordedBy(userId);
         events.insert(e);
         lateData(zone, r.eventDate());
-        Instant end = r.startedAt() == null ? null : LineDayResolver.end(e);
+        Instant end = startedAt == null ? null : LineDayResolver.end(e);
         if (end != null && end.isAfter(r.eventDate().plusDays(1).atStartOfDay(tz).toInstant()))
             lateData(zone, r.eventDate().plusDays(1)); // the zone meter of the next day saw the part after midnight
         if (r.durationMin().signum() > 0) sharingZones(zone, line, tz, r.eventDate(), end);
@@ -165,8 +194,23 @@ public class InputService {
         return e.getId();
     }
 
+    static OffsetDateTime eventStart(IrrigationEventRequest r, ZoneId tz) {
+        if (r.startTime() != null) {
+            if (r.startedAt() != null)
+                throw new IllegalArgumentException("provide startTime or startedAt, not both");
+            var local = r.eventDate().atTime(r.startTime());
+            var offsets = tz.getRules().getValidOffsets(local);
+            if (offsets.size() != 1)
+                throw new IllegalArgumentException("startTime does not identify one instant in the farm's time zone");
+            return local.atOffset(offsets.getFirst());
+        }
+        if (r.startedAt() != null && !r.eventDate().equals(r.startedAt().atZoneSameInstant(tz).toLocalDate()))
+            throw new IllegalArgumentException("startedAt must fall on eventDate in the farm's time zone");
+        return r.startedAt();
+    }
+
     @Transactional
-    public UUID savePlan(Zone zone, IrrigationPlanRequest r, UUID userId) {
+    public UUID savePlan(Zone zone, IrrigationPlanRequest r, UUID userId, boolean approvalRequired) {
         if (r.irrigationLineId() != null) {
             IrrigationLine line = lines.selectById(r.irrigationLineId());
             if (line == null || !line.getFarmId().equals(zone.getFarmId()))
@@ -184,13 +228,35 @@ public class InputService {
         p.setPlannedDepthMm(r.plannedDepthMm());
         p.setStartTime(r.startTime());
         p.setDurationMin(r.durationMin());
-        p.setStatus("planned");
+        p.setStatus(approvalRequired ? "pending_approval" : "planned");
         p.setNote(r.note());
         p.setCreatedBy(userId);
         plans.insert(p);
-        lateData(zone, r.planDate());
-        if (r.plannedDepthMm().signum() > 0) checkCapacity(zone.getFarmId(), r);
+        if (!approvalRequired) {
+            lateData(zone, r.planDate());
+            if (r.plannedDepthMm().signum() > 0) checkCapacity(zone.getFarmId(), r);
+        }
         return p.getId();
+    }
+
+    @Transactional
+    public void approvePlan(UUID farmId, UUID planId, UUID userId) {
+        int changed = plans.update(null, new LambdaUpdateWrapper<IrrigationPlan>()
+                .set(IrrigationPlan::getStatus, "planned")
+                .set(IrrigationPlan::getApprovedBy, userId)
+                .set(IrrigationPlan::getApprovedAt, clock.instant().atOffset(ZoneOffset.UTC))
+                .eq(IrrigationPlan::getId, planId)
+                .eq(IrrigationPlan::getFarmId, farmId)
+                .eq(IrrigationPlan::getStatus, "pending_approval"));
+        IrrigationPlan p = plans.selectById(planId);
+        if (p == null || !p.getFarmId().equals(farmId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "irrigation plan not found in this farm");
+        if (changed == 0) throw new ConflictException("irrigation plan is already " + p.getStatus());
+        Zone zone = zones.selectById(p.getZoneId());
+        if (zone != null) lateData(zone, p.getPlanDate());
+        LocalDate today = today(farmId);
+        enqueueCapacity(farmId, plannedDays(p.getPlanDate(), p.getStartTime(), p.getDurationMin()).stream()
+                .filter(d -> !d.isBefore(today)).toList());
     }
 
     /**
@@ -205,7 +271,7 @@ public class InputService {
                 .set(IrrigationPlan::getCancelledAt, clock.instant().atOffset(ZoneOffset.UTC))
                 .set(IrrigationPlan::getCancelReason, reason == null || reason.isBlank() ? null : reason.strip())
                 .eq(IrrigationPlan::getId, planId).eq(IrrigationPlan::getFarmId, farmId)
-                .eq(IrrigationPlan::getStatus, "planned"));
+                .in(IrrigationPlan::getStatus, "planned", "pending_approval"));
         IrrigationPlan p = plans.selectById(planId);
         if (p == null || !p.getFarmId().equals(farmId))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "irrigation plan not found in this farm");

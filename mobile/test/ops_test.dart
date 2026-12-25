@@ -95,8 +95,69 @@ void main() {
 
     expect(actual.path, '/irrigation-events');
     expect(actual.body['irrigationLineId'], 'l');
+    expect(actual.body.containsKey('startTime'), isFalse);
     expect(plan.path, '/irrigation-plans');
     expect(plan.body['planDate'], '2026-04-02');
+  });
+
+  test('an actual start stays farm-local in the queued payload', () {
+    final actual = buildRequest(OpsAction.irrigation, {
+      'zoneId': 'z',
+      'lineId': 'l',
+      'date': '2027-01-03',
+      'startTime': '00:15',
+      'durationMin': '30',
+    }, id: 'i', now: _now);
+    expect(actual.body['eventDate'], '2027-01-03');
+    expect(actual.body['startTime'], '00:15');
+    expect(actual.body['durationMin'], 30);
+    expect(actual.body.containsKey('startedAt'), isFalse);
+  });
+
+  test('scheduled irrigation requires a line and duration and preserves local time', () {
+    const action = OpsAction.irrigationPlan;
+    final values = <String, Object?>{
+      'zoneId': 'z',
+      'date': '2027-01-03',
+      'plannedDepthMm': '5',
+      'startTime': '08:15',
+    };
+    expect(invalidFields(action, values), ['lineId', 'durationMin']);
+    values.addAll({'lineId': 'l', 'durationMin': '1441'});
+    expect(invalidFields(action, values), ['durationMin']);
+    values['durationMin'] = '30.5';
+    expect(invalidFields(action, values), isEmpty);
+    expect(buildRequest(action, values, id: 'i', now: _now).body, {
+      'zoneId': 'z',
+      'planDate': '2027-01-03',
+      'plannedDepthMm': 5,
+      'irrigationLineId': 'l',
+      'startTime': '08:15',
+      'durationMin': 30.5,
+    });
+
+    values.remove('startTime');
+    expect(invalidFields(action, values), ['startTime']);
+  });
+
+  test('optional water v2 readings keep stored blanks and validate humidity', () {
+    const action = OpsAction.reading;
+    final values = <String, Object?>{
+      'zoneId': 'z',
+      'date': '2027-01-03',
+      'tempMinC': const TriStateReadingValue.recorded(18, quality: 'estimated'),
+      'rhMeanPct': const TriStateReadingValue.recorded(101),
+      'et0ForecastMm': const TriStateReadingValue.missing(),
+    };
+    expect(invalidFields(action, values), ['rhMeanPct']);
+    values['rhMeanPct'] = const TriStateReadingValue.recorded(0);
+    expect(invalidFields(action, values), isEmpty);
+    final body = buildRequest(action, values, id: 'i', now: _now).body;
+    expect(body['tempMinC'], 18);
+    expect(body['tempMinQuality'], 'estimated');
+    expect(body['rhMeanPct'], 0);
+    expect(body['rhMeanQuality'], 'measured');
+    expect(body.containsKey('et0ForecastQuality'), isFalse);
   });
 
   test('hidden answers are not sent and required ones depend on the type', () {

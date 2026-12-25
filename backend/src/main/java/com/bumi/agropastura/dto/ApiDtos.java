@@ -1,5 +1,6 @@
 package com.bumi.agropastura.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -123,7 +124,7 @@ public final class ApiDtos {
         }
     }
 
-    /** startedAt is optional; hydraulics.line needs it when several zones use the line on one day. */
+    /** An optional start can be supplied as an instant or as a local time on eventDate. */
     public record IrrigationEventRequest(
             @NotNull UUID zoneId,
             @NotNull UUID irrigationLineId,
@@ -133,7 +134,14 @@ public final class ApiDtos {
             @DecimalMin("0") BigDecimal volumeL,
             @NotNull @Pattern(regexp = SOURCE_RE) String source,
             @NotNull @Pattern(regexp = "measured|imported|estimated|carried_forward") String quality,
-            OffsetDateTime startedAt) {
+            OffsetDateTime startedAt,
+            @JsonInclude(JsonInclude.Include.NON_NULL) LocalTime startTime) {
+        public IrrigationEventRequest(UUID zoneId, UUID irrigationLineId, UUID planId, LocalDate eventDate,
+                                      BigDecimal durationMin, BigDecimal volumeL, String source, String quality,
+                                      OffsetDateTime startedAt) {
+            this(zoneId, irrigationLineId, planId, eventDate, durationMin, volumeL, source, quality, startedAt, null);
+        }
+
         public IrrigationEventRequest(UUID zoneId, UUID irrigationLineId, UUID planId, LocalDate eventDate,
                                       BigDecimal durationMin, BigDecimal volumeL, String source, String quality) {
             this(zoneId, irrigationLineId, planId, eventDate, durationMin, volumeL, source, quality, null);
@@ -195,6 +203,14 @@ public final class ApiDtos {
     public record AlertActionRequest(@Size(max = 500) String reason) {}
 
     public record IrrigationPlanCancelRequest(@Size(max = 500) String reason) {}
+
+    public record IrrigationPlanDto(UUID id, UUID zoneId, UUID irrigationLineId, LocalDate planDate,
+                                    BigDecimal plannedDepthMm, java.time.LocalTime startTime,
+                                    BigDecimal durationMin, String status, String note) {}
+
+    public record IrrigationEventDto(UUID id, UUID zoneId, UUID irrigationLineId, UUID planId,
+                                     LocalDate eventDate, BigDecimal durationMin, BigDecimal volumeL,
+                                     String source, String quality, boolean voided) {}
 
     public record IdDto(UUID id) {}
 

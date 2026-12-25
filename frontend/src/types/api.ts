@@ -96,6 +96,8 @@ export interface Snapshot {
   activeFlags: Json
   trace: (TraceEntry | TraceStepV2)[]
   inputs: Json
+  moduleVersion: number
+  surfaceDepletionCloseMm: number | null
 }
 
 export interface InputRef {
@@ -200,6 +202,73 @@ export interface IrrigationPlanCancelRequest {
   reason?: string | null
 }
 
+export interface IrrigationPlan {
+  id: string
+  zoneId: string
+  irrigationLineId: string | null
+  planDate: string
+  plannedDepthMm: number
+  startTime: string | null
+  durationMin: number | null
+  status: string
+  note: string | null
+}
+
+export interface CropStageForecast {
+  stage: string
+  expectedOn: string
+}
+
+export interface CropStageTimeline {
+  zoneId: string
+  zoneCode: string
+  zoneName: string
+  cropProfileVersionId: string
+  cropCode: string
+  currentStage: string
+  batchStartDate: string
+  stageUpdatedOn: string | null
+  lifecycle: string[]
+  durationsDays: Record<string, number>
+  upcoming: CropStageForecast[]
+}
+
+export interface IrrigationEvent {
+  id: string
+  zoneId: string
+  irrigationLineId: string
+  planId: string | null
+  eventDate: string
+  durationMin: number
+  volumeL: number | null
+  source: string
+  quality: string
+  voided: boolean
+}
+
+export interface CropObservation {
+  id: string
+  zoneId: string
+  ecMsCm: number | null
+  ph: number | null
+  doMgL: number | null
+  waterTempC: number | null
+  problem: string | null
+  severity: string | null
+  note: string | null
+  observedAt: string
+}
+
+export interface HarvestReport {
+  id: string
+  zoneId: string
+  quantity: number
+  uom: string
+  grade: string | null
+  note: string | null
+  observedAt: string
+}
+
 export interface WeatherForecastDayDto {
   date: string
   rainMm: number | null
@@ -237,6 +306,15 @@ export interface ReadingRequest {
   soilMoistureMm: number | null
   soilMoistureSource: Source | null
   soilMoistureQuality: Quality | null
+  tempMinC?: number | null
+  tempMinSource?: Source | null
+  tempMinQuality?: Quality | null
+  rhMeanPct?: number | null
+  rhMeanSource?: Source | null
+  rhMeanQuality?: Quality | null
+  et0ForecastMm?: number | null
+  et0ForecastSource?: Source | null
+  et0ForecastQuality?: Quality | null
 }
 
 export interface Attachment {
@@ -1089,6 +1167,15 @@ export interface InvItem { id: string; code: string; name: string; category: str
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
 export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
+export interface InvMovement {
+  id: string; itemId: string; itemCode: string; itemName: string; lotId: string; lotCode: string
+  binId: string; binCode: string; warehouseName: string; movementType: string; quantity: number
+  uomCode: string; referenceType: string | null; referenceId: string | null; reason: string | null; createdAt: string
+}
+export interface InvBinStock {
+  itemId: string; itemCode: string; itemName: string; binId: string; binCode: string
+  warehouseName: string; onHand: number; uomCode: string
+}
 
 export interface ChecklistItem {
   id: string
@@ -1219,6 +1306,41 @@ export interface AnimalGroup {
   withdrawalUntil: string | null
 }
 
+export interface LivestockAnimal {
+  id: string
+  groupId: string
+  tag: string
+  rfid: string | null
+  sex: 'female' | 'male' | 'unknown'
+  birthDate: string | null
+  damId: string | null
+  sireId: string | null
+  status: 'active' | 'sold' | 'dead' | 'culled'
+}
+
+export interface LivestockBlock {
+  id: string
+  code: string
+  name: string
+}
+
+export interface LivestockMating {
+  id: string
+  damId: string
+  sireId: string | null
+  bredOn: string
+  method: 'natural' | 'ai'
+  expectedDueOn: string | null
+}
+
+export interface LivestockGrazing {
+  id: string
+  groupId: string
+  blockId: string
+  enteredOn: string
+  exitedOn: string | null
+}
+
 export interface LivestockEvent {
   id: string
   type: 'feeding' | 'weighing' | 'health' | 'treatment' | 'vaccination' | 'birth' | 'mortality' | 'movement' | 'output'
@@ -1306,6 +1428,10 @@ export interface Equipment {
   location: string | null
   engineHours: number | null
   status: 'operational' | 'under_repair' | 'retired'
+  serviceIntervalHours: number | null
+  serviceIntervalDays: number | null
+  serviceBaselineAt: string | null
+  serviceBaselineHours: number | null
 }
 
 export interface EquipmentLog {
@@ -1357,3 +1483,114 @@ export interface FireStop {
   answers: Record<string, boolean>; note: string | null; photos: { id: string; fileName: string }[]
 }
 export interface FirePatrolDetail { patrol: FirePatrol; stops: FireStop[] }
+
+// ------------------------------------------------------------------ Oil Palm Harvest (Panen)
+
+export interface PalmBlock {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  areaM2: number | null
+  areaHa: number | null
+  plantingYear: number | null
+  targetRotationDays: number | null
+}
+
+export interface PalmHarvestEntry {
+  id: string
+  blockId: string
+  blockCode: string
+  blockName: string
+  zoneId: string | null
+  harvestDate: string
+  bunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  unharvestedBunches: number | null
+  uncollectedBunches: number | null
+  looseFruitLossKg: number | null
+  harvesterName: string | null
+  note: string | null
+  observedAt: string
+  recordedBy: string
+}
+
+export interface PalmBlockSummary {
+  blockId: string
+  blockCode: string
+  blockName: string
+  plantingYear: number | null
+  targetRotationDays: number | null
+  areaM2: number | null
+  areaHa: number | null
+  entryCount: number
+  bunchCount: number
+  weighedBunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  yieldTonPerHa: number | null
+  unharvestedBunches: number | null
+  uncollectedBunches: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+  lastHarvestDate: string | null
+  latestRotationDays: number | null
+  avgRotationDays: number | null
+  daysSinceLastHarvest: number | null
+  rotationOverdue: boolean
+}
+
+export interface PalmPlantingYearSummary {
+  plantingYear: number | null
+  blockCount: number
+  areaHa: number | null
+  bunchCount: number
+  weighedBunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  yieldTonPerHa: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+}
+
+export interface PalmHarvestSummary {
+  from: string
+  to: string
+  asOf: string
+  entryCount: number
+  totalBunches: number
+  weighedBunches: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  totalAreaHa: number | null
+  yieldTonPerHa: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+  blocks: PalmBlockSummary[]
+  byPlantingYear: PalmPlantingYearSummary[]
+}
+
+export interface PalmHarvestRequest {
+  id: string
+  blockId: string
+  zoneId?: string | null
+  harvestDate: string
+  bunchCount: number
+  totalWeightKg?: number | null
+  unharvestedBunches?: number | null
+  uncollectedBunches?: number | null
+  looseFruitLossKg?: number | null
+  harvesterName?: string | null
+  note?: string | null
+  observedAt: string
+}
+
+export interface PalmBlockProfileRequest {
+  plantingYear?: number | null
+  targetRotationDays?: number | null
+  areaM2?: number | null
+}

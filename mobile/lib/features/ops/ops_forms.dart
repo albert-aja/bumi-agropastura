@@ -10,6 +10,7 @@ enum OpsAction {
   irrigationPlan,
   scouting,
   harvest,
+  palmHarvest,
   cropTreatment,
   feed,
   weight,
@@ -37,7 +38,7 @@ List<OpsAction> equipmentActions(String? category) => [
 ];
 
 /// zone, line, group and pen are picked from cached lists. `measure` is a tri-state number.
-enum FieldKind { zone, line, group, animal, pen, equipment, date, choice, number, whole, measure, text }
+enum FieldKind { zone, block, line, group, animal, pen, equipment, date, time, choice, number, whole, measure, text }
 
 class OpsField {
   const OpsField(this.key, this.kind, {this.required = false, this.options = const [], this.when});
@@ -77,18 +78,25 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('tempMaxC', FieldKind.measure),
     OpsField('et0Mm', FieldKind.measure),
     OpsField('soilMoistureMm', FieldKind.measure),
+    OpsField('tempMinC', FieldKind.measure),
+    OpsField('rhMeanPct', FieldKind.measure),
+    OpsField('et0ForecastMm', FieldKind.measure),
   ],
   OpsAction.irrigation: const [
     _zone,
     OpsField('lineId', FieldKind.line, required: true),
     _date,
+    OpsField('startTime', FieldKind.time),
     OpsField('durationMin', FieldKind.number, required: true),
     OpsField('volumeL', FieldKind.number),
   ],
   OpsAction.irrigationPlan: const [
     _zone,
+    OpsField('lineId', FieldKind.line),
     _date,
     OpsField('plannedDepthMm', FieldKind.number, required: true),
+    OpsField('startTime', FieldKind.time),
+    OpsField('durationMin', FieldKind.number),
     _note,
   ],
   OpsAction.scouting: const [
@@ -106,6 +114,17 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('quantity', FieldKind.number, required: true),
     OpsField('uom', FieldKind.choice, required: true, options: ['kg', 't', 'bunch', 'crate', 'piece']),
     OpsField('grade', FieldKind.text),
+    _note,
+  ],
+  OpsAction.palmHarvest: const [
+    OpsField('blockId', FieldKind.block, required: true),
+    _date,
+    OpsField('bunchCount', FieldKind.whole, required: true),
+    OpsField('totalWeightKg', FieldKind.measure),
+    OpsField('unharvestedBunches', FieldKind.whole),
+    OpsField('uncollectedBunches', FieldKind.whole),
+    OpsField('looseFruitLossKg', FieldKind.measure),
+    OpsField('harvesterName', FieldKind.text),
     _note,
   ],
   OpsAction.cropTreatment: const [
@@ -187,17 +206,39 @@ List<String> invalidFields(OpsAction action, Map<String, Object?> values) => [
   for (final f in opsFields[action]!)
     if (isVisible(f, values))
       if ((f.required && !isAnswered(values[f.key])) || !_numberOk(f, values[f.key])) f.key,
+  if (action == OpsAction.irrigationPlan) ...[
+    if (isAnswered(values['startTime'])) ...[
+      if (!isAnswered(values['lineId'])) 'lineId',
+      if (!isAnswered(values['durationMin'])) 'durationMin',
+    ] else if (isAnswered(values['durationMin']))
+      'startTime',
+  ],
 ];
 
 bool _numberOk(OpsField f, Object? v) {
   if (!isAnswered(v)) return true;
+  if (v case TriStateReadingValue(value: final value?)) {
+    if (f.key == 'rhMeanPct') return value >= 0 && value <= 100;
+    if (f.key == 'et0ForecastMm') return value >= 0;
+  }
   if (f.kind == FieldKind.whole) {
     final n = num.tryParse('$v');
-    // 0 days of withdrawal or waiting is valid; a head count of 0 is not
-    final min = f.key == 'withdrawalDays' || f.key == 'phiDays' ? 0 : 1;
-    return n != null && n == n.roundToDouble() && n >= min && (f.key != 'phiDays' || n <= 3650);
+    // 0 is valid for withdrawal and waiting days, bunch counts and observed losses; head count must be >= 1
+    final allowZero = const {
+      'withdrawalDays',
+      'phiDays',
+      'bunchCount',
+      'unharvestedBunches',
+      'uncollectedBunches',
+    }.contains(f.key);
+    return n != null && n == n.roundToDouble() && n >= (allowZero ? 0 : 1) && (f.key != 'phiDays' || n <= 3650);
   }
-  if (f.kind == FieldKind.number) return num.tryParse('$v') != null;
+  if (f.kind == FieldKind.number) {
+    final n = num.tryParse('$v');
+    if (n == null || !n.isFinite) return false;
+    if (f.key == 'durationMin') return n >= (f.required ? 0 : 0.1) && n <= 1440;
+    if (f.key == 'plannedDepthMm') return n >= 0;
+  }
   return true;
 }
 
@@ -289,6 +330,26 @@ OpsRequest buildRequest(
     );
   }
 
+  if (action == OpsAction.palmHarvest) {
+    final blockId = given['blockId']! as String;
+    final weight = given.remove('totalWeightKg') as TriStateReadingValue?;
+    final loose = given.remove('looseFruitLossKg') as TriStateReadingValue?;
+    return OpsRequest(
+      recordType: 'palm_harvest',
+      group: blockId,
+      path: '/palm-harvest/entries',
+      body: {
+        ...given,
+        'id': id,
+        'blockId': blockId,
+        'harvestDate': date,
+        if (weight != null && !weight.isMissing) 'totalWeightKg': weight.value,
+        if (loose != null && !loose.isMissing) 'looseFruitLossKg': loose.value,
+        'observedAt': observedAt,
+      },
+    );
+  }
+
   final zoneId = given['zoneId']! as String;
   OpsRequest request(String recordType, String path, Map<String, Object?> body) =>
       OpsRequest(recordType: recordType, group: zoneId, path: path, body: body);
@@ -301,10 +362,12 @@ OpsRequest buildRequest(
         ('tempMaxC', 'tempMax'),
         ('et0Mm', 'et0'),
         ('soilMoistureMm', 'soilMoisture'),
+        ('tempMinC', 'tempMin'),
+        ('rhMeanPct', 'rhMean'),
+        ('et0ForecastMm', 'et0Forecast'),
       ]) {
         final v = given[key] as TriStateReadingValue?;
-        // soil moisture is optional as a whole; the other three state that they are missing
-        if (v == null && key == 'soilMoistureMm') continue;
+        if (v == null && !const {'rainfallMm', 'tempMaxC', 'et0Mm'}.contains(key)) continue;
         body[key] = v?.value;
         body['${prefix}Source'] = 'manual';
         body['${prefix}Quality'] = v?.quality ?? 'missing';
@@ -321,7 +384,12 @@ OpsRequest buildRequest(
         'quality': 'measured',
       });
     case OpsAction.irrigationPlan:
-      return request('irrigation_plan', '/irrigation-plans', {...given, 'planDate': date});
+      final lineId = given.remove('lineId');
+      return request('irrigation_plan', '/irrigation-plans', {
+        ...given,
+        'irrigationLineId': ?lineId,
+        'planDate': date,
+      });
     case OpsAction.cropTreatment:
       given.remove('zoneId');
       return request('crop_treatment', '/zones/$zoneId/treatments', {...given, 'appliedAt': observedAt});
