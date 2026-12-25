@@ -104,4 +104,31 @@ class AttachmentStorageTest {
             assertTrue(cause.getMessage().contains("bumi.attachments.s3.bucket"), cause.getMessage());
         });
     }
+
+    /** Supabase Storage and several other S3-compatible services refuse the SDK's optional checksum headers. */
+    @Test
+    void s3_uploadSendsNoOptionalChecksum() throws IOException {
+        java.util.Map<String, String> sent = new java.util.concurrent.ConcurrentHashMap<>();
+        com.sun.net.httpserver.HttpServer server =
+                com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.getRequestHeaders().forEach((k, v) -> sent.put(k.toLowerCase(), v.get(0)));
+            exchange.getRequestBody().readAllBytes();
+            exchange.getResponseHeaders().add("ETag", "\"x\"");
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        server.start();
+        Path staged = Files.write(dir.resolve("staged"), new byte[]{1, 2, 3});
+        try {
+            context.withPropertyValues(S3_SETTINGS).withPropertyValues("bumi.attachments.s3.bucket=photos",
+                            "bumi.attachments.s3.endpoint=http://127.0.0.1:" + server.getAddress().getPort())
+                    .run(c -> c.getBean(AttachmentStores.class).active().put("farm/id", staged, "image/jpeg"));
+        } finally {
+            server.stop(0);
+        }
+        assertEquals("image/jpeg", sent.get("content-type"));
+        assertTrue(sent.keySet().stream().noneMatch(h -> h.startsWith("x-amz-checksum")
+                || h.equals("x-amz-sdk-checksum-algorithm") || h.equals("x-amz-trailer")), sent.keySet().toString());
+    }
 }

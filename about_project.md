@@ -814,7 +814,7 @@ Everything the web and phone screens for field work, livestock and equipment nee
 - `POST /equipment/{id}/retire` (`supervisor+`): one way.
 
 **Behaviour changes:**
-- Work orders take `equipmentId` or `groupId` as a target and return `targetName`, `createdAt` and `attachments`. `assignedTo` must be a member of the farm.
+- Work orders take `equipmentId` or `groupId` as a target and return `targetName`, `createdAt` and `attachments`. `assignedTo` must be a member of the farm. An equipment target needs the `equipment` scope; a herd target needs the `livestock` scope and module.
 - Field reports return `createdAt` (server time) and `attachments`. A new photo on a work order moves its `updatedAt` so sync sees it.
 - Choice fields may carry `optionLabels` (`code -> {labelEn, labelId}`); `options` stay plain codes and answers stay codes, so older apps keep working. Seeded `PROBLEM` is now version 2 with both languages.
 - A new herd needs `initialHead`; new equipment needs `initialHours` unless it is a facility. A blank is refused, never stored as 0.

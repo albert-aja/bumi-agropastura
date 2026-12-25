@@ -5,6 +5,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -54,6 +56,9 @@ public class AttachmentStorageConfig {
                 .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(
                         env.getProperty(PREFIX + "access-key"), env.getProperty(PREFIX + "secret-key"))))
                 .forcePathStyle(true)
+                // Supabase Storage and others refuse the optional checksums; the upload is already SHA-256 checked
+                .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+                .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
                 .httpClientBuilder(UrlConnectionHttpClient.builder())
                 .build();
         return new S3AttachmentStorage(client, env.getProperty(PREFIX + "bucket"));

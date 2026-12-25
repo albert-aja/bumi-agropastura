@@ -308,4 +308,18 @@ class FieldOpsApiTest {
                 .andExpect(jsonPath("$[?(@.id=='" + report + "')].attachments[0].id").value(photo))
                 .andExpect(jsonPath("$[?(@.id=='" + report + "')].createdAt").isNotEmpty());
     }
+
+    @Test
+    void create_targetNeedsItsOwnScopeAndModule() throws Exception {
+        String url = ALPHA + "/work-orders";
+        String tractor = "{\"title\":\"T\",\"equipmentId\":\"" + TRACTOR_ID + "\"}";
+        String herd = "{\"title\":\"T\",\"groupId\":\"" + HERD_ID + "\"}";
+        jdbc.update("update farm_memberships set scopes = '{crop}' where user_id = ?::uuid", SUPERVISOR);
+        send(SUPERVISOR, url, tractor).andExpect(status().isForbidden());
+        send(SUPERVISOR, url, herd).andExpect(status().isForbidden());
+        send(SUPERVISOR, url, "{\"title\":\"T\"}").andExpect(status().isCreated());
+        jdbc.update("update org_module_configs set enabled = false where module_key = 'livestock'");
+        send(MANAGER, url, herd).andExpect(status().isForbidden());
+        send(MANAGER, url, tractor).andExpect(status().isCreated());
+    }
 }

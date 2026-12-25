@@ -70,6 +70,12 @@ public class FieldOpsController {
                                  @Valid @RequestBody WorkOrderRequest r) {
         Caller c = caller(auth, farmId, Role.SUPERVISOR);
         requireZone(c, farmId, r.zoneId());
+        // naming a unit or a herd needs the same gate as listing them
+        if (r.equipmentId() != null) guard.requireScope(c.user(), farmId, Role.SUPERVISOR, "equipment");
+        if (r.groupId() != null) {
+            guard.requireScope(c.user(), farmId, Role.SUPERVISOR, "livestock");
+            modules.requireEnabled(c.organizationId(), "livestock");
+        }
         return new IdDto(workOrders.create(farmId, r, c.user()));
     }
 
