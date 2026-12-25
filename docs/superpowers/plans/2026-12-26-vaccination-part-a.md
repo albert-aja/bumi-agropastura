@@ -139,6 +139,9 @@ public final class VaccineRules {
 | `catchUpSecondChangesNothing` | as above, plus second 1/26 on 2027-02-25 | same result |
 | `catchUpNeverHidesOverdue` | 26 heads, birth 1 on 2026-11-01, repeat 25/25 on 2026-08-01, first 1/26 on 2027-02-20 | `repeat`, due 2027-01-28, OVERDUE |
 | `wholeHerdRestart` | repeat 25/25 on 2025-08-01, first 25/25 on 2027-02-20 | `second`, due 2027-03-20 |
+| `startedLateRoundStaysOverdue` | 25 heads, repeat 25/25 on 2026-08-01, repeat 1/25 on 2027-02-20 | `repeat`, due 2027-01-28, OVERDUE, 1 of 25 |
+| `skippedDoseStaysOverdue` | 25 heads, first 25/25 on 2027-01-10, repeat 1/25 on 2027-02-20 | `repeat`, due 2027-02-07, OVERDUE, 1 of 25 |
+| `lateRoundOnceFinishedReopensSoftly` | 26 heads, birth 1 on 2026-11-20, repeat 25/25 on 2026-06-01, repeat 25/25 on 2027-01-10 | PARTLY_DONE, 25 of 26 |
 | `movedInHeadsReopen` | 30 heads, repeat 25/25 on 2027-01-10 | PARTLY_DONE, 25 of 30 |
 | `onlyNewborns` | 3 heads, birth 3 on 2027-02-01 | `first`, due 2027-05-02, UP_TO_DATE |
 | `noHeads` | 0 heads | UP_TO_DATE, due null |
@@ -161,7 +164,7 @@ for (Shot shot : byDate) {
 }
 ```
 
-  Then, in order: postponed; no heads; only newborns; no round; next date before today (OVERDUE with the next dose); covered < needed (PARTLY_DONE with the round's dose, due today); else by next date. Cap `covered` at `needed`. In `needing`, a newborn counts from birth + `firstAgeDays`; the result is never below 0.
+  Then, in order: postponed; no heads; only newborns; no round; next date before today (OVERDUE with the next dose); covered < needed (see below); else by next date. Covered < needed: a new round keeps the previous round's next date as `dueSince` (null for the first round) and is `finished` once its heads reached a shot's `needing`. If the round was never finished and `dueSince` is before today: OVERDUE, the round's dose, due `dueSince`. Otherwise PARTLY_DONE, the round's dose, due today. Cap `covered` at `needed`. In `needing`, a newborn counts from birth + `firstAgeDays`; the result is never below 0.
 - [ ] **Step 4: Run again.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(vaccine): pure due-date rules`
 

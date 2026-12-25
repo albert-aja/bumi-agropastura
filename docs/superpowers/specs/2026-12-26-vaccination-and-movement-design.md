@@ -106,6 +106,7 @@ The dose the crew picked is trusted. The app pre-fills it from history. A due do
 - A repeat shot given on or after the round's next date starts a new round, even if the old one was not done. Late first and second doses always join their own round.
 - An earlier dose given during a later round is a catch-up (a newborn or a head moved in). A first dose adds to the round's count; a second dose changes nothing. Only an earlier dose given to the whole herd at once restarts the course. Limit: the second dose of one untagged newborn is not followed up by itself. Tag the animal for that.
 - A done round sets the next date from the round's **first** shot. A round not done is "partly done", with "18 of 25 heads", and is due now. No round: unknown.
+- Starting a late round does not hide that it is late: until the round has once covered every head needing it, the row stays overdue from the old date, with "1 of 25 heads".
 - Heads born in the herd are left out until they reach first age, counted from the birth event. After that they make the row partly done, and their shot joins the last round.
 - Heads moved in from another herd carry no history, so they make the row partly done.
 
