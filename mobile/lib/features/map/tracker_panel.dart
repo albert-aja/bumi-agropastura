@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
 import 'trackers.dart';
 
@@ -35,6 +36,7 @@ class _TrackerPanelState extends ConsumerState<TrackerPanel>
 
   Timer? _timer;
   List<Tracker> _trackers = const [];
+  List<Fix> _trail = const [];
   bool _foreground = true;
   bool _onScreen = true;
 
@@ -59,6 +61,9 @@ class _TrackerPanelState extends ConsumerState<TrackerPanel>
   void didUpdateWidget(TrackerPanel old) {
     super.didUpdateWidget(old);
     if (old.farmId != widget.farmId) _trackers = const [];
+    if (old.farmId != widget.farmId || old.pickedId != widget.pickedId) {
+      _trail = const [];
+    }
     if (old.farmId != widget.farmId ||
         old.online != widget.online ||
         old.pickedId != widget.pickedId) {
@@ -100,14 +105,19 @@ class _TrackerPanelState extends ConsumerState<TrackerPanel>
     final source = ref.read(trackerSourceProvider);
     try {
       final trackers = await source.load(farmId);
-      final trail = picked == null
-          ? const <Fix>[]
-          : await source.track(farmId, picked);
+      List<Fix>? trail;
+      if (picked != null) {
+        // on its own: a refused trail (collar taken off) must not hold the markers
+        try {
+          trail = await source.track(farmId, picked);
+        } catch (_) {}
+      }
       if (!mounted || farmId != widget.farmId || picked != widget.pickedId) {
         return;
       }
       setState(() => _trackers = trackers);
-      widget.onData(trackers, trail);
+      if (trail != null) _trail = trail;
+      widget.onData(trackers, _trail);
     } catch (_) {
       // keep what is on screen; the next poll tries again
     }
@@ -160,7 +170,9 @@ class _TrackerPanelState extends ConsumerState<TrackerPanel>
         ),
         Text(t.kind == 'animal' ? l10n.mapTrackerAnimal : l10n.mapTrackerTractor),
         Text(seen),
-        if (t.batteryV != null) Text(l10n.mapTrackerBattery(t.batteryV!.toString())),
+        if (t.batteryV != null) Text(
+            l10n.mapTrackerBattery(formatNumber(l10n.localeName, t.batteryV!)),
+          ),
         if (t.outside)
           Text(
             l10n.mapTrackerOutside,
