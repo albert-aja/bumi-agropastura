@@ -1202,3 +1202,22 @@ export interface Bootstrap {
   serverTime: string
   farms: BootstrapFarm[]
 }
+
+export interface Hotspot {
+  id: string; source: string; acquiredAt: string; lat: number; lon: number
+  confidence: 'low' | 'nominal' | 'high'; frp: number | null; distanceKm: number; bearing: string
+}
+export interface FireSummary {
+  dryDays: number; atLeast: boolean; level: 'normal' | 'watch' | 'high' | 'unknown'; asOf: string
+  hasCoordinates: boolean; hotspotsConfigured: boolean; lat: number | null; lon: number | null
+  lastFetchedAt: string | null; lastStatus: string | null; hotspots: Hotspot[]
+}
+export interface FirePatrol {
+  id: string; startedBy: string; startedByName: string | null; startedAt: string; finishedAt: string | null
+  stopCount: number; smokeSeen: boolean
+}
+export interface FireStop {
+  id: string; at: string; lat: number | null; lon: number | null; accuracyM: number | null
+  answers: Record<string, boolean>; note: string | null; photos: { id: string; fileName: string }[]
+}
+export interface FirePatrolDetail { patrol: FirePatrol; stops: FireStop[] }
