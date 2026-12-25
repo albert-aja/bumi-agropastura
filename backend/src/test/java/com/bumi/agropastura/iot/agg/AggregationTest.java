@@ -538,6 +538,29 @@ class AggregationTest {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
+    /** Recent hours are summarised ahead of the watermark, so a move during a backlog must recompute them too. */
+    @Test
+    void move_duringBacklog_recomputesRecentHoursAlreadySummarised() throws Exception {
+        UUID lineA = line("LA"), lineB = line("LB");
+        UUID dev = soilProbe("AGG-MOVE-BACKLOG");
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'irrigation_line', ?, tstzrange(?, null))""", farm.getId(), dev, lineA,
+                ts(DAY_END.minus(Duration.ofDays(30))));
+        Instant moved = DAY_END.minusSeconds(3 * 3600);
+        series(dev, moved, DAY_END, i -> 100.0, RECEIVED);
+        aggregation.runOnce(NOW, Duration.ZERO);
+        assertEquals("measured", lineFeature(lineA, "hour", moved).get("quality"));
+
+        deviceService.attach(farm.getId(), dev,
+                new AttachRequest("irrigation_line", lineB, null, moved.atOffset(ZoneOffset.UTC)));
+        aggregation.runOnce(NOW, Duration.ofMinutes(5));
+
+        assertEquals("missing", lineFeature(lineA, "hour", moved).get("quality"),
+                "the old place must not keep the moved sensor's readings");
+        assertEquals("measured", lineFeature(lineB, "hour", moved).get("quality"));
+    }
+
     /**
      * Readings first, a pass, then the device is moved with a start in the already aggregated past: the move records
      * re-aggregation requests for the old and the new subject, and the next pass moves the readings' contribution.
@@ -707,9 +730,36 @@ class AggregationTest {
                 - featuresBefore);
         assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? "
                 + "and revision > 1", Integer.class, zoneA));
+        // past the chunk, only the recent days (summarised first, see below) exist
+        Instant recent = CATCHUP_NOW.minus(AggregationService.MAX_CHUNK).minus(Duration.ofDays(1));
         assertEquals(0, jdbc.queryForObject("select count(*) from telemetry_features where subject_id = ? and "
-                + "period_end > ?", Integer.class, zoneA, ts(hourEnd)));
+                + "period_end > ? and period_end < ?", Integer.class, zoneA, ts(hourEnd), ts(recent)));
         assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", CATCHUP_FROM).get("quality"));
+    }
+
+    /** A long backlog (fresh farm, long outage) must not leave today's charts empty until it has caught up. */
+    @Test
+    void backlog_summarisesRecentDaysFirst() {
+        UUID dev = soilProbe("AGG-RECENT");
+        attach(dev, zoneA, DAY_END.minus(Duration.ofDays(30)), null);
+        Instant lastHour = DAY_END.minusSeconds(3600);
+        series(dev, lastHour, DAY_END, i -> 100.0, RECEIVED);
+
+        aggregation.runOnce(NOW, Duration.ZERO);
+
+        assertEquals("measured", feature(zoneA, "soil_moisture_mm", "hour", lastHour).get("quality"));
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "day", DAY_START), "yesterday's day point too");
+        assertNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_END.minus(Duration.ofDays(10))),
+                "the middle of the backlog still waits its turn");
+        assertTrue(instantOf(state().get("last_hour_end")).isBefore(DAY_END.minus(Duration.ofDays(20))),
+                "the watermark only moves with the oldest-first chunks");
+
+        aggregation.runOnce(NOW, Duration.ofMinutes(5));
+
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_END.minus(Duration.ofDays(10))));
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from telemetry_features where subject_id = ? and revision > 1", Integer.class, zoneA),
+                "catching up over the recent days rewrites nothing");
     }
 
     static final Instant LATE_BASE = Instant.parse("2026-03-01T17:06:00Z");
