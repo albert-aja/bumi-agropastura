@@ -66,11 +66,11 @@ Rerun the script after any edit to the migration.
 | Table | Columns |
 |---|---|
 | `lvs_vaccine_schedules` | `id`, `farm_id`, `disease`, `active boolean`, `species text[]`, `first_age_days`, `first_age_dam_days`, `dose2_gap_days` null, `repeat_days`, `withdrawal_days` null, `vet_name`, `confirmed_on`, `valid_from`, `created_by`, `created_at` |
-| `lvs_vaccinations` | `id`, `event_id`, `farm_id`, `group_id`, `disease`, `dose`, `vaccine`, `batch_no` null, `vaccine_expires_on` null, `given_on date`, `given_by` null, `elsewhere boolean`, `untagged_heads int`, `untagged_needing int`, `created_by`, `created_at`, `voided_at`, `voided_by`, `void_reason` |
+| `lvs_vaccinations` | `id`, `event_id`, `farm_id`, `group_id`, `disease`, `dose`, `vaccine`, `batch_no` null, `vaccine_expires_on` null, `given_on date`, `given_by` null, `elsewhere boolean`, `untagged_heads int`, `untagged_total int`, `created_by`, `created_at`, `voided_at`, `voided_by`, `void_reason` |
 | `lvs_vaccination_animals` | `vaccination_id`, `animal_id`, `from_untagged boolean`; primary key on the first two |
 | `lvs_vaccine_postponements` | `id`, `farm_id`, `disease`, `group_id` null, `animal_id` null (exactly one set), `until_on`, `reason`, `created_by`, `created_at` |
 
-`untagged_needing` = untagged heads in the herd that needed the shot on that day, kept at write time. `from_untagged` = the head got its tag after the shot.
+`untagged_total` = all untagged heads in the herd on that day, kept at write time (>= `untagged_heads`). `from_untagged` = the head got its tag after the shot.
 
 Rules in SQL: ages and `withdrawal_days` >= 0; `dose2_gap_days` and `repeat_days` > 0; `untagged_heads` >= 0; unique `event_id` where `voided_at is null`; schedules, animals rows and postponements use `forbid_mutation()`; `lvs_vaccinations` has a guard like `guard_lvs_grazing` that allows only setting the three void columns, once. `group_id` and `animal_id` use the `(id, farm_id)` foreign keys. RLS select policy and grant as at the end of `022_livestock.sql`; `lvs_vaccination_animals` checks the farm through its parent row.
 
@@ -99,15 +99,14 @@ public final class VaccineRules {
     public enum Dam { VACCINATED, NOT_VACCINATED, UNKNOWN }
     public record Schedule(String disease, Set<String> species, int firstAgeDays, int firstAgeDamDays,
                            Integer dose2GapDays, int repeatDays, Integer withdrawalDays) {}
-    /** heads and needing are only used for untagged shots. */
-    public record Shot(String dose, LocalDate givenOn, int heads, int needing) {}
+    /** heads and herdHeads (all untagged heads in the herd that day) are only used for untagged shots. */
+    public record Shot(String dose, LocalDate givenOn, int heads, int herdHeads) {}
     public record Birth(LocalDate on, int heads) {}
     /** missing: null, "birthDate", "dam" or "history". covered and needed: untagged rows only. */
     public record Due(State state, String dose, LocalDate dueOn, Integer covered, Integer needed, String missing) {}
 
     public static Due animal(Schedule s, LocalDate birth, Dam dam, List<Shot> shots, LocalDate postponedUntil, LocalDate today);
     public static Due untagged(Schedule s, int heads, List<Birth> births, List<Shot> shots, LocalDate postponedUntil, LocalDate today);
-    public static int needing(Schedule s, int heads, List<Birth> births, LocalDate day);
 }
 ```
 
@@ -130,41 +129,63 @@ public final class VaccineRules {
 | `postponeEndsOnItsDay` | overdue, until 2027-03-01 | OVERDUE |
 | `untaggedNoRound` | 25 heads | UNKNOWN, missing `history` |
 | `untaggedFullRound` | 25 heads, first 25/25 on 2027-02-20 | `second`, due 2027-03-20, UP_TO_DATE |
-| `untaggedPartRound` | 25 heads, first 18/25 on 2027-02-20 | PARTLY_DONE, covered 18, needed 25, dose `first` |
-| `lateFirstJoins` | first 18/25 on 2027-01-10, first 7/25 on 2027-02-20 | round from 2027-01-10; `second` due 2027-02-07, OVERDUE |
-| `partRepeatPastNextDate` | repeat 18/25 on 2026-08-01 | `repeat`, due 2027-01-28, OVERDUE |
-| `newbornsWait` | 26 heads, birth 1 on 2027-02-01, first 25/25 on 2027-02-20 | covered 25, needed 25, not PARTLY_DONE |
-| `grownNewbornReopens` | 26 heads, birth 1 on 2026-11-01, repeat 25/25 on 2027-01-10 | PARTLY_DONE, 25 of 26 |
-| `catchUpFirstJoinsRepeatRound` | as above, plus first 1/26 on 2027-02-20 | 26 of 26, `repeat` due 2027-07-09 |
-| `catchUpSecondChangesNothing` | as above, plus second 1/26 on 2027-02-25 | same result |
-| `catchUpNeverHidesOverdue` | 26 heads, birth 1 on 2026-11-01, repeat 25/25 on 2026-08-01, first 1/26 on 2027-02-20 | `repeat`, due 2027-01-28, OVERDUE |
-| `wholeHerdRestart` | repeat 25/25 on 2025-08-01, first 25/25 on 2027-02-20 | `second`, due 2027-03-20 |
-| `startedLateRoundStaysOverdue` | 25 heads, repeat 25/25 on 2026-08-01, repeat 1/25 on 2027-02-20 | `repeat`, due 2027-01-28, OVERDUE, 1 of 25 |
-| `skippedDoseStaysOverdue` | 25 heads, first 25/25 on 2027-01-10, repeat 1/25 on 2027-02-20 | `repeat`, due 2027-02-07, OVERDUE, 1 of 25 |
-| `lateRoundOnceFinishedReopensSoftly` | 26 heads, birth 1 on 2026-11-20, repeat 25/25 on 2026-06-01, repeat 25/25 on 2027-01-10 | PARTLY_DONE, 25 of 26 |
-| `movedInHeadsReopen` | 30 heads, repeat 25/25 on 2027-01-10 | PARTLY_DONE, 25 of 30 |
+| `untaggedPart` | 25 heads, first 18/25 on 2027-02-20 | PARTLY_DONE, `first`, 18 of 25 |
+| `lateFirstDoses` | 25 heads, first 18/25 on 2027-01-10, first 7/25 on 2027-02-20 | OVERDUE, `second`, due 2027-02-07, 7 of 25 |
+| `newbornsWait` | 26 heads, birth 1 on 2027-02-01, first 25/26 on 2027-02-20 | UP_TO_DATE, `second` due 2027-03-20, 25 of 25 |
+| `grownNewborn` | 26 heads, birth 1 on 2026-11-01, repeat 25/26 on 2027-01-10 | OVERDUE, `first`, due 2027-01-30, 25 of 26 |
+| `calfNormalCourse` | 26 heads, birth 1 on 2026-11-01; first 25/26 on 2026-12-13, second 25/26 on 2027-01-10, first 1/26 on 2027-01-31, second 1/26 on 2027-02-28 | UP_TO_DATE, `repeat` due 2027-07-09, 26 of 26 |
+| `startedLateStaysOverdue` | 25 heads, repeat 25/25 on 2026-08-01, repeat 1/25 on 2027-02-20 | OVERDUE, due 2027-01-28, 1 of 25 |
+| `headsLeavingHideNothing` | 18 heads, repeat 25/25 on 2026-08-01, repeat 18/25 on 2027-02-20 | OVERDUE, due 2027-01-28, 11 of 18 |
+| `wholeHerdRestart` | 25 heads, repeat 25/25 on 2025-08-01, first 25/25 on 2027-02-20 | UP_TO_DATE, `second` due 2027-03-20 |
+| `movedInHeads` | 30 heads, repeat 25/25 on 2027-01-10 | PARTLY_DONE, 25 of 30 |
+| `newbornMotherUnknown` | LSD, 26 heads, birth 1 on 2027-02-28, repeat 25/25 on 2027-01-10 | UP_TO_DATE, `first` due 2027-08-27, 25 of 25 |
 | `onlyNewborns` | 3 heads, birth 3 on 2027-02-01 | `first`, due 2027-05-02, UP_TO_DATE |
 | `noHeads` | 0 heads | UP_TO_DATE, due null |
 
 - [ ] **Step 2: Run** `mvn -q test -Dtest=VaccineRulesTest`. Expected: FAIL, does not compile.
-- [ ] **Step 3: Implement.** The round rule is not fixed by the signatures, so use this:
+- [ ] **Step 3: Implement.** Untagged heads are kept in groups, not rounds. This working sketch fixes the rule (`s` = first age, first age dam, gap, repeat); write it as clear Java with small named methods:
 
-```java
-// stage: first = 0, second = 1, repeat = 2. next = start + gap (first, when a gap exists) else + repeatDays.
-for (Shot shot : byDate) {
-    boolean open = round != null && round.heads < shot.needing();
-    boolean past = round != null && !shot.givenOn().isBefore(round.next);
-    if (round != null && stage(shot) < stage(round) && shot.heads() < shot.needing()) {
-        if (stage(shot) == 0) round.heads += shot.heads();       // catch-up
-    } else if (open && stage(shot) == stage(round) && !(stage(shot) == 2 && past)) {
-        round.heads += shot.heads();
-    } else {
-        round = new Round(shot);
-    }
-}
+```python
+# group = [dose, due, heads]; dose None = history unknown
+def fit(g,total,births,s,after,day):
+    have=sum(x[2] for x in g)
+    if have>total:                                   # heads left: who is not known, so keep the late ones
+        cut=have-total
+        for x in sorted([x for x in g if x[1]],key=lambda x:x[1],reverse=True)+[x for x in g if not x[1]]:
+            n=min(cut,x[2]); x[2]-=n; cut-=n
+    else:
+        new=total-have
+        for d,n in sorted(births,reverse=True):
+            if after<d<=day and new>0:
+                k=min(n,new); g.append(['first',d+T(max(s[0],s[1])),k]); new-=k
+        if new: g.append([None,None,new])
+    g[:]=[x for x in g if x[2]>0]
+def give(g,dose,on,heads,s):
+    def rank(x):
+        if x[0]==dose and x[1]<=on+T(14): return (0,x[1])
+        if x[0] is None: return (1,D.min)
+        if x[0]==dose: return (2,x[1])
+        return (3,x[1])
+    nxt=['second',on+T(s[2])] if dose=='first' and s[2] else ['repeat',on+T(s[3])]
+    left=heads
+    for x in sorted(g,key=rank):
+        n=min(left,x[2]); x[2]-=n; left-=n
+    g[:]=[x for x in g if x[2]>0]+[nxt+[heads-left]]
+def row(s,h,births,shots):
+    g=[]; prev=D.min
+    for dose,on,heads,total in sorted(shots,key=lambda x:(x[1],['first','second','repeat'].index(x[0]))):
+        fit(g,total,births,s,prev,on); give(g,dose,on,heads,s); prev=on
+    fit(g,h,births,s,prev,TODAY)
+    young=sum(x[2] for x in g if x[0]=='first' and x[1]>TODAY)
+    late=sorted([x for x in g if x[1] and x[1]<TODAY],key=lambda x:x[1]); unk=sum(x[2] for x in g if not x[0])
+    need=h-young; cov=need-sum(x[2] for x in late)-unk
+    if h==0: return 'UP_TO_DATE'
+    if late: return 'OVERDUE',late[0][0],str(late[0][1]),cov,need
+    if unk: return ('UNKNOWN' if unk==need else 'PARTLY','first',cov,need)
+    x=min(g,key=lambda x:x[1]); return 'SOON' if x[1]<=TODAY+T(14) else 'OK',x[0],str(x[1]),cov,need
 ```
 
-  Then, in order: postponed; no heads; only newborns; no round; next date before today (OVERDUE with the next dose); covered < needed (see below); else by next date. Covered < needed: a new round keeps the previous round's next date as `dueSince` (null for the first round) and is `finished` once its heads reached a shot's `needing`. If the round was never finished and `dueSince` is before today: OVERDUE, the round's dose, due `dueSince`. Otherwise PARTLY_DONE, the round's dose, due today. Cap `covered` at `needed`. In `needing`, a newborn counts from birth + `firstAgeDays`; the result is never below 0.
+  Postponed is checked before the state, and keeps dose, date and counts. OVERDUE rows take dose and date of the oldest late group; if several share the date, the one with most heads.
 - [ ] **Step 4: Run again.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(vaccine): pure due-date rules`
 
@@ -209,8 +230,8 @@ Decisions:
 - An animal is accepted if it belongs to the farm, has no `mortality`, `sale`, `cull` or live-animal `output` event dated before `givenOn`, and either stands in `groupId` now or has a `transfer_out` from `groupId` on or after `givenOn`. Else 409 naming the tag.
 - If a waiting period applies and an active animal stands in another herd now, write a second `vaccination` event on that herd with `reference_id` = the first event. `unnamed` lists only events with no detail row at all and no `reference_id`. An old shot named wrongly is voided, then named again from the herd's history (`nameOld` accepts an event whose detail is voided). Lock herds in id order, as `LivestockService.move` does.
 - Untagged heads on a day = head count at the end of that day minus the tagged animals in the herd that day (animals active there now, undone by named transfers and removals dated after it).
-- `untagged_needing` comes from `VaccineRules.needing`; with no active schedule use the untagged head count.
-- `registerAnimal`: each `vaccinationIds` entry must be a live shot of that herd with untagged heads left; insert `from_untagged = true` rows. A round's untagged heads always count as `untagged_heads` minus its `from_untagged` rows.
+- `untagged_total` is that count. A `second` dose is refused (400) when the disease's active schedule has no second dose.
+- `registerAnimal`: each `vaccinationIds` entry must be a live shot of that herd with untagged heads left; insert `from_untagged = true` rows. History shows `untagged_heads` minus its `from_untagged` rows. The due rules get the full `untagged_heads` and `untagged_total` as recorded, since the tagged head leaves the untagged count later.
 - At least one animal or one untagged head is needed (400).
 
 - [ ] **Step 1: Write failing tests** in `VaccinationApiTest` (helpers copied from `LivestockApiTest`):
