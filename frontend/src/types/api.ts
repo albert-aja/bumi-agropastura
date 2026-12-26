@@ -2521,3 +2521,82 @@ export interface EarningsSummary {
   knownTotalPayIdr: number
   workers: WorkerEarnings[]
 }
+
+export interface GrowingMedium {
+  profileId: string
+  versionId: string
+  organizationId: string | null
+  code: string
+  name: string
+  mediumKind: string
+  version: number
+  targetEcMin: number | null
+  targetEcMax: number | null
+  targetPhMin: number | null
+  targetPhMax: number | null
+  targetTempMinC: number | null
+  targetTempMaxC: number | null
+  notes: string | null
+}
+
+export interface HortCycle {
+  id: string
+  farmId: string
+  zoneId: string
+  zoneCode: string
+  zoneName: string
+  cycleCode: string
+  cropName: string
+  variety: string | null
+  systemKind: string
+  growingMediumVersionId: string | null
+  mediumName: string | null
+  mediumLabel: string | null
+  sownOn: string
+  transplantedOn: string | null
+  expectedHarvestOn: string | null
+  harvestedOn: string | null
+  plantCount: number | null
+  targetEcMin: number | null
+  targetEcMax: number | null
+  targetPhMin: number | null
+  targetPhMax: number | null
+  status: string
+  yieldKg: number | null
+  notes: string | null
+  cycleDays: number | null
+  latestEcMsCm: number | null
+  latestPh: number | null
+  latestReadingAt: string | null
+  outOfRange: boolean
+}
+
+export interface NutrientReading {
+  id: string
+  farmId: string
+  zoneId: string
+  zoneCode: string
+  cycleId: string | null
+  cycleCode: string | null
+  observedAt: string
+  ecMsCm: number | null
+  ph: number | null
+  waterTempC: number | null
+  doMgL: number | null
+  reservoirAction: string
+  solutionVolumeL: number | null
+  note: string | null
+  correctsId: string | null
+  voided: boolean
+  ecOutOfRange: boolean
+  phOutOfRange: boolean
+}
+
+export interface HortSummary {
+  activeCycles: number
+  completedCycles: number
+  activePlants: number
+  readingsLast30d: number
+  outOfRangeLast30d: number
+  totalYieldKg: number
+}
