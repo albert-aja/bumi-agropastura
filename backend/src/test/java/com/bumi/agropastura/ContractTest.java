@@ -168,6 +168,9 @@ class ContractTest {
         pairs.put("InvItemCost", com.bumi.agropastura.inventory.InventoryDtos.ItemCostValuationDto.class);
         pairs.put("InvConsumerCost", com.bumi.agropastura.inventory.InventoryDtos.IssueCostByConsumerDto.class);
         pairs.put("InvCostSummary", com.bumi.agropastura.inventory.InventoryDtos.InventoryCostSummaryDto.class);
+        pairs.put("InternalTransfer", com.bumi.agropastura.transfers.TransferDtos.TransferDto.class);
+        pairs.put("TransferKindSummary", com.bumi.agropastura.transfers.TransferDtos.TransferKindSummaryDto.class);
+        pairs.put("TransferSummary", com.bumi.agropastura.transfers.TransferDtos.TransferSummaryDto.class);
         pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
         pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);

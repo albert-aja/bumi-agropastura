@@ -94,9 +94,18 @@ public class InventoryService {
 
     // ------------------------------------------------------------------ movements
 
+    /** Internal return types exposing the inserted ledger row id for atomic transfer linking. */
+    public record ReceiptLedgerResult(UUID lotId, UUID ledgerId) {}
+    public record IssueLedgerResult(IssueResultDto result, UUID firstLedgerId) {}
+
     /** Creates the lot on first receipt. The expiry of an existing lot cannot change. */
     @Transactional
     public UUID receive(UUID farmId, UUID orgId, UUID user, ReceiptRequest r) {
+        return receiveWithLedger(farmId, orgId, user, r).lotId();
+    }
+
+    @Transactional
+    public ReceiptLedgerResult receiveWithLedger(UUID farmId, UUID orgId, UUID user, ReceiptRequest r) {
         lockItem(orgId, r.itemId());
         if (!binInFarm(farmId, r.binId())) {
             throw new AccessDeniedException("access denied");
@@ -121,9 +130,9 @@ public class InventoryService {
         }
         BigDecimal unitCost = r.unitCostIdr() == null ? null : r.unitCostIdr().setScale(2, RoundingMode.HALF_UP);
         BigDecimal totalCost = unitCost == null ? null : r.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
-        insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), null, null, null,
+        UUID ledgerId = insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), null, null, null,
                 unitCost, totalCost, user);
-        return lotId;
+        return new ReceiptLedgerResult(lotId, ledgerId);
     }
 
     /** FEFO issue. With a reservation id, it draws from that hold first and fulfils it. */
@@ -134,6 +143,11 @@ public class InventoryService {
 
     @Transactional
     public IssueResultDto issue(UUID farmId, UUID orgId, UUID user, IssueRequest r, boolean includeCost) {
+        return issueWithLedger(farmId, orgId, user, r, includeCost).result();
+    }
+
+    @Transactional
+    public IssueLedgerResult issueWithLedger(UUID farmId, UUID orgId, UUID user, IssueRequest r, boolean includeCost) {
         lockItem(orgId, r.itemId());
         LocalDate today = LocalDate.now();
         requireConsumer(farmId, r.referenceType(), r.referenceId());
@@ -165,6 +179,7 @@ public class InventoryService {
         List<AllocationDto> out = new ArrayList<>();
         BigDecimal sumCost = BigDecimal.ZERO;
         boolean anyUnpriced = false;
+        UUID firstLedgerId = null;
         for (FefoAllocator.Allocation a : FefoAllocator.allocate(stock, r.quantity(), today)) {
             BigDecimal unitCost = lotUnitCost(farmId, a.lotId());
             BigDecimal lineCost = unitCost == null ? null : a.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
@@ -173,8 +188,9 @@ public class InventoryService {
             } else {
                 sumCost = sumCost.add(lineCost);
             }
-            insertLedger(farmId, r.itemId(), a.lotId(), a.binId(), "issue", a.quantity().negate(),
+            UUID ledId = insertLedger(farmId, r.itemId(), a.lotId(), a.binId(), "issue", a.quantity().negate(),
                     r.referenceType(), r.referenceId(), null, unitCost, lineCost, user);
+            if (firstLedgerId == null) firstLedgerId = ledId;
             out.add(new AllocationDto(a.lotId(), a.binId(), a.quantity(),
                     includeCost ? unitCost : null, includeCost ? lineCost : null));
         }
@@ -186,9 +202,10 @@ public class InventoryService {
                             + " updated_at = now() where id = ?",
                     r.quantity(), r.quantity(), r.reservationId());
         }
-        return new IssueResultDto(r.referenceId(), out,
+        IssueResultDto dto = new IssueResultDto(r.referenceId(), out,
                 includeCost && !anyUnpriced ? sumCost : null,
                 includeCost && anyUnpriced);
+        return new IssueLedgerResult(dto, firstLedgerId);
     }
 
     @Transactional
