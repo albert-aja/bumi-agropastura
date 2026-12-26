@@ -1801,6 +1801,54 @@ export interface EquipmentCostSummary {
   units: EquipmentUnitCost[]
 }
 
+export interface InternalTransfer {
+  id: string
+  transferDate: string
+  originDomain: string
+  originEntityId: string | null
+  destDomain: string
+  destEntityId: string | null
+  transferKind: string
+  itemLabel: string
+  quantity: number
+  uomCode: string
+  unitCost: number | null
+  totalCost: number | null
+  currency: string | null
+  traceLotId: string | null
+  traceLotCode: string | null
+  sourceTraceLotId: string | null
+  sourceTraceLotCode: string | null
+  manureLotId: string | null
+  stockAction: string | null
+  invItemId: string | null
+  invBinId: string | null
+  invLedgerId: string | null
+  notes: string | null
+  createdAt: string
+}
+
+export interface TransferKindSummary {
+  transferKind: string
+  transferCount: number
+  knownTotalCostIdr: number
+  unpricedCount: number
+  totalCostIdr: number | null
+  incomplete: boolean
+}
+
+export interface TransferSummary {
+  from: string
+  to: string
+  currency: string
+  transferCount: number
+  unpricedCount: number
+  incomplete: boolean
+  knownTotalCostIdr: number
+  totalCostIdr: number | null
+  byKind: TransferKindSummary[]
+}
+
 export interface BootstrapFarm {
   id: string
   organizationId: string
