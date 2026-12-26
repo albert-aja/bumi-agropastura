@@ -12,7 +12,7 @@
 
 ## Resume here
 
-**State on 2026-12-26:** implemented and verified on branch `feat/setup-wizard` (worktree `.claude/worktrees/setup-wizard`, branched from local `main` at `02625a3`). Not merged or pushed; awaiting review and merge approval. Do not start H2 until approved.
+**State on 2026-12-26:** implemented, verified, and merged into local `main` from branch `feat/setup-wizard` (migration `054_setup_codes.sql`). Not pushed. H2 has not started.
 
 **Approved decisions:**
 - Migration number: `054_setup_codes.sql` (keeps `053` reserved for planned January safety per `about_project.md` §3.4).
