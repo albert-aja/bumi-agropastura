@@ -221,7 +221,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance |
-| [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · 🟡 [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
+| [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · ✅ [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
 | [**📱 Phone App**](#area-m) | ✅ [2.47](#s-2-47) Phone App Guide, Screen by Screen · 🧪 [2.53](#s-2-53) Offline Sign-In with a Shift PIN · 🧪 [2.28](#s-2-28) Offline Map, QR Scan and Conflict Compare · ✅ [2.44](#s-2-44) Current Phone Design and Navigation · 🗄️ [2.39](#s-2-39) First Phone Redesign (partly replaced) |
 | [**🎨 Look, Language & Brand**](#area-n) | ✅ [2.49](#s-2-49) Dark Mode · ✅ [2.54](#s-2-54) Number and Date Formats · ✅ [2.56](#s-2-56) Farm Photos · ✅ [2.36](#s-2-36) Logo |
 | [**📚 Reference & Testing**](#area-o) | ✅ [2.48](#s-2-48) Jobs, Calculations, API and Tables · ✅ [2.10](#s-2-10) Testing, Demo Data and Local Tools |
@@ -2368,9 +2368,9 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 
 <a id="s-2-69"></a>
 
-#### 🟡 2.69 Operations Menus
+#### ✅ 2.69 Operations Menus
 
-The largest web extension: Today, Alerts, Irrigation, Crops, Livestock, Work, Reports, Morning round and Compare, plus quick search and filters. What is still rough is in the [UI gaps plan](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md).
+The largest web extension: Today, Alerts, Irrigation, Crops, Livestock, Work, Reports, Morning round and Compare, plus quick search, filters, paged lists, numeric CSV export, module-scoped water staleness markers, mobile drawer shell, and accessible queue cards.
 
 <details>
 <summary>Technical detail</summary>
@@ -2383,9 +2383,18 @@ The largest web extension: Today, Alerts, Irrigation, Crops, Livestock, Work, Re
 - **Livestock and work:** Livestock view now combines animal registry, breeding records, individual/group weighings, ration planning, feed issue through inventory, grazing entry/exit, and performance metrics; existing pen, group, and quarantine workflows remain in Work, and Qurban planning stays available. Work supports creating, assigning, starting, completing, and cancelling orders, plus equipment logs. Reports view publishes bilingual templates, reads submitted reports, and loads authenticated photo attachments.
 - **Morning round and navigation:** Morning round uses farm-local dates/time zone, submits zone readings, reports partial failures and incomplete calculations, and prints a one-zone daily sheet. Ctrl/Cmd+K searches zones, devices, inventory items, and map places; query/hash deep links preserve selected records from search, alerts, and QR targets.
 - **Analysis and inventory:** Added side-by-side moisture comparison for up to four zones and localized plain-language explanations for field terms. Inventory now displays movement history and stock by bin and exports CSV with formula-injection escaping. Zone, device, alert, and snapshot lists support filters/pagination; snapshot history highlights stale periods associated with `RECALC_WINDOW_EXCEEDED`.
+- **UI gaps hardening (`018_list_indexes.sql`, server paging, web polish):**
+  - **Database indexes:** Replaced placeholder `018_reserved.sql` with `018_list_indexes.sql`, adding `ix_alerts_farm_seen` on `anomaly_alerts (farm_id, last_seen_date desc, created_at desc, id desc)` and `ix_inv_ledger_farm_created` on `inv_ledger (farm_id, created_at desc, id desc)`.
+  - **Server filters and offset paging:** `GET /farms/{farmId}/alerts` adds optional `status`, `severity`, `from`, `to`, `limit` (1–200), and `offset` with `id desc` tie-breaking (`status` overrides `includeResolved`; unknown `status`/`severity` returns `400`). `GET /farms/{farmId}/zones/{zoneId}/snapshots` adds optional `offset` with `id desc` tie-breaking. `GET /farms/{farmId}/inventory/movements` adds optional `q` (literal `position(lower(?))` match on item code, item name, or lot code so `%` and `_` are plain text), `category`, `type`, farm-timezone `from`/`to` dates (`(l.created_at at time zone f.timezone)::date`), `limit` (1–500), and `offset`.
+  - **Complete alert access & compliance reasons:** Shared `lib/paging.ts` (`PAGE_LIMIT = 200`, `mergePage`, `fetchAll`) prevents duplicate rows when records shift between pages. `App.loadAll` fetches all open alerts per farm so Today and staleness markers never miss rows past 200. `AlertsPage` applies server-side filters, queries farms via `Promise.allSettled` with a partial-failure notice (`alerts.farmsFailed`), provides "Load more" (`ui.loadMore`), warns when text search only covers loaded rows (`alerts.searchLoadedOnly`), displays translated alert labels via `formatEnumLabel`, and shares `AlertActionDialog` with `AlertsPanel` and `ActionQueue` to enforce reasons for `PHI_CONFLICT_ON_HARVEST`, `RETROACTIVE_PHI_CONFLICT`, and `RETROACTIVE_WITHDRAWAL_CONFLICT`.
+  - **CSV & inventory movements:** Extracted `lib/csv.ts` (`toCsv`, `downloadCsv`) so numeric quantities stay unquoted (e.g. `-5` exports as `-5`, not `'-5`) while strings starting with formula characters (`=`, `+`, `-`, `@`, `\t`, `\r`) remain escaped. Split movements into a lazy `InventoryMovements` tab with 300 ms debounced search, type and date filters, localized `inv.movementType.*` labels, "Load more", and full filtered CSV export via `fetchAll` (showing `inv.exportCut` if capped). Bin Stock now filters by the shared search query and category (`filterBinStock`).
+  - **Zone, snapshot & device lists:** Added `lib/zoneFilter.ts` (`filterZones`, `pageOf`) with water-status (`OK`, `STRESS`, `CRITICAL`, `none`) and `alertsOnly` filters in `ZoneList`; plain data refreshes preserve the current page while filter changes reset to page 1 and selection changes jump to `pageOf`. Snapshots gain "Load older days" (`workspace.loadOlder`) with stale-response protection via `zoneIdRef`. `DevicesPanel` filters `lastSeenAt` in the farm's time zone (`seenBetween` via `farmLocalDate`).
+  - **Module-scoped water staleness:** `lib/staleness.ts` (`waterStaleFrom`, `isStale`) counts only unresolved `RECALC_WINDOW_EXCEEDED` alerts for the zone whose `details.moduleKey` is `water_balance` or absent, taking the earliest valid `YYYY-MM-DD` `staleFrom`. Stale periods render as a Recharts `ReferenceArea` shaded in `var(--c-warnSoft)`, a `WARNING` badge in `ZoneHeader` and `ZoneList`, and row tags in the snapshot table.
+  - **Phone & tablet layout:** `AppShell` renders a 280 px fixed left drawer at `<= 900 px` with backdrop, `Escape` close, focus movement/return, and `visibility: hidden` when closed; `.collapse-btn` hides on narrow screens while `.menu-btn`, quick search, and the status dot (with visually hidden text) stay visible. Moved `<= 640 px` rules from `style.css` into `@layer components` of `theme/theme.css` so they win over legacy specificity, added `100dvh` height and `@media (pointer: coarse)` 44 px / 16 px touch sizing, and auto-scrolls `.right` into view when opening a zone on narrow viewports.
+  - **Queue cards & real CSS colour check:** Added `QueueCard` (text severity badge, zone pill/button suppressed for farm-level alerts, translated title, message, last-seen date) and `queueCounts` on `Dashboard` with a `dash.viewAllAlerts` button when more than 6 items are open. Replaced literal `#222` and `rgb(...)` values in `style.css` with theme variables (`printInk`/`printBg` in `theme/colors.ts` keep printed daily sheets dark on white in dark mode), and updated `theme.test.ts` to read `style.css` and `theme/theme.css` via `readFileSync`.
 - **Responsive Today queue:** KPI cards and action groups use theme tokens, wrapping links, and single-column touch targets on narrow screens; queue labels remain readable without horizontal overflow.
 - **Data contracts and localization:** `048_web_menu_operations.sql` adds irrigation approval state and configured crop-stage durations. Livestock block lookup is farm-scoped and guarded by the livestock module; web forms use existing livestock APIs for animal, mating, weight, ration, feeding, grazing, and performance data. New UI labels exist in English and Bahasa Indonesia; farm-local date formatting avoids UTC-day drift.
-- **Validation:** Frontend production build and backend Java 21 compile passed. Earlier focused device, date, and localization checks passed (20/20); the earlier theme check flagged hard-coded colors in unchanged `FireMap.tsx`. Final validation was compile-only; runtime and migration checks are deferred.
+- **Validation:** Verified on branch `feat/ui-gaps-hardening` against scratch DB `bumi-pg-ui` (port `55434`, all migrations including `018_list_indexes.sql` applied cleanly): frontend `npx vitest run` passed (**203/203**), `npx tsc -b` passed with 0 errors, and `npm run build` succeeded. Targeted backend checks passed for `H1HardeningTest` (Flyway discovery with `018_list_indexes.sql`), `InventoryApiTest` (**18/18**, 0 skipped), and all 5 new `ApiFlowTest` paging/filter tests (0 skipped). Full backend suite (`mvn test -Dtest=!SimulatorE2ETest`): **1124 run, 33 failures, 10 errors, 0 skipped** — zero failures in UI-gaps changes; all failures/errors were pre-existing or unrelated (`ApiFlowTest.http_roleBoundaries`, `ContractTest`, `OpenApiTest`, `EquipmentApiTest` D11, `ComplianceLocksTest`/`CoreOpsApiTest`/`LivestockApiTest` 422s, `NutrientApiTest`, `FireSchemaTest`, `FaunaAnalyticsServiceTest`/`FaunaRationServiceTest` `ck_calc_jobs_subject_type`, `HarvestRunTest`). Live browser checks at `375×812`, `768×1024`, and `1280×800` were not run because `chrome_devtools` MCP is unavailable in this session and no local Supabase `.env` credentials exist for signed-in views.
 
 </details>
 
@@ -2818,7 +2827,7 @@ All background jobs, calculation modules, API routes and tables in one place.
 | `052_harvest_reconciliation.sql` | `mills`, `bunch_weights`, `harvest_settings`, `truck_loads`, `truck_load_lines`, `mill_tickets`, `harvest_write_offs` |
 | `050_vaccination.sql` | `lvs_vaccine_schedules`, `lvs_vaccinations`, `lvs_vaccination_animals`, `lvs_vaccine_postponements` |
 
-`038`, `042`, `044` and `049` change existing tables only. `013` to `018` and `024` to `029` are empty placeholders. There is no `043` on `main`.
+`038`, `042`, `044` and `049` change existing tables only; `018` adds list indexes only. `013` to `017` and `024` to `029` are empty placeholders. There is no `043` on `main`.
 
 </details>
 
@@ -2918,7 +2927,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | D6 | 🟠 | Switching zones quickly can show the previous zone's history or alerts | `App.tsx:205`, `AlertsPanel.tsx:43` |
 | D7 | 🟠 | Report photos are queued before the report, so a badly timed sync can lose them *(inferred)* | `field_work_controller.dart:558` |
 | D8 | 🟡 | Fertilizer expiry uses the server's date, not the farm's | `FertilizerExpiryAlerts` |
-| D9 | 🟠 | The Alerts page can send a resolve without the reason that compliance alerts need, and shows raw codes | `OperationsPages.tsx` |
 | D10 | 🟠 | In the day's fire alert, a later and farther hot spot replaces the nearest distance | fire watch |
 | D12 | 🟠 | The zone list fails for a farm with a zone without soil (hydroponics): the server always looks up a soil template *(found by reading, not tried)* | `QueryService.java:43` |
 
@@ -2929,7 +2937,7 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | R1 | 🔴 | A misspelled farm time zone stops sensor summaries for **every** farm and breaks four schedulers. The database accepts any text | `AggregationService`, schedulers |
 | R2 | 🟠 | A database error or crash in a terrain or satellite run undoes its attempt count, so it can block the queue forever *(inferred)* | `TerrainWorker`, `SatelliteWorker` |
 | R3 | 🟠 | Sensor readings and positions are kept forever and cannot be deleted by design | `003`, `041` |
-| R4 | 🟠 | Alerts return at most 200 rows, harvests 500, reports 100, with no way to reach older rows. Plans, events, work orders and animals have no limit at all | list routes |
+| R4 | 🟠 | Alerts, zone snapshots, and stock movements now support offset paging. Harvests (500) and reports (100) still have no way to reach older rows; plans, events, work orders, and animals have no limit at all | list routes |
 | R5 | 🟡 | The refusal reason is lost for 23 kinds of error, so users see only a status such as `Conflict` | `ApiExceptionHandler` |
 | R6 | 🟡 | Sign-in runs several queries per farm; work order lists load photo references for the whole farm; Today sends two requests per zone | several |
 | R7 | 🟡 | A second index on sensor arrival time costs every write and helps nothing | `003`, `038` |
@@ -2939,7 +2947,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue |
 |---|---|---|
-| W1 | 🟠 | On a screen of 900 px or less, search and the connection status disappear and 20 menu items sit in one sideways row |
 | W2 | 🟠 | One farm failing blanks "All farms"; any top-level error reads as "Offline"; no Retry button |
 | W3 | 🟠 | Every page is shown to every role and company, also when nothing in it is allowed |
 | W4 | 🟠 | Dialogs do not keep keyboard focus inside. The page language is always announced as English |
@@ -2987,7 +2994,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
    | Number | Owner |
    |---|---|
-   | `013` to `018`, `024` to `029` | empty placeholders. Never put real changes in them |
+   | `013` to `017`, `024` to `029` | empty placeholders. Never put real changes in them |
+   | `018` | UI gaps (list indexes) |
    | `043` | `feat/flora-npk`. Lower than what is applied already, so it needs out-of-order migrations |
    | `050` / `051` / `052` / `053` | vaccination / manure / harvest reconciliation / ration |
    | `054` to `057` | fire watch follow-ups (planned) |
@@ -2995,14 +3003,13 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | `061` | fruit bunch delivery |
    | `062` | movement trips and papers (vaccination part B) |
    | `063` | setup codes (setup wizard, planned) |
-   | `064` | UI gaps (planned) |
    | `065` | January safety (planned) |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
 3. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
 4. **Suggested merge order:** manure, harvest reconciliation, then NPK on top of the fertilizer ledger.
 
-**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [UI gaps](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md), [setup wizard](docs/superpowers/plans/2026-12-26-start-without-sql-a.md) (waiting for review).
+**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md), [setup wizard](docs/superpowers/plans/2026-12-26-start-without-sql-a.md) (waiting for review).
 
 **Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`.
 
@@ -3124,7 +3131,6 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] **Harvest reconciliation** `L` (`feat/harvest-reconciliation`): field count against truck load against weighbridge, to spot losses and theft. Done: records, calculations and API ([§2.75](#s-2-75)). Left: review and write-off, hide alerts from field operators (**needed before deploy**), ticket photos, web page, phone forms ([plan](docs/superpowers/plans/2026-12-25-harvest-reconciliation.md), "Handover").
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).
-- [ ] **UI gaps** `L` ([plan](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md)): reach every row in long lists (R4), correct CSV numbers, trustworthy stale markers per day, phone layout with a menu drawer (W1), reasons and labels on the Alerts page (D9).
 
 **Fire watch** ([plan](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), waiting for review, in build order)
 - [ ] **1. Verify before use** (tasks 1 to 3): write the missing tests, try a real FIRMS key, walk one offline patrol on a real phone, fix the nearest-distance fault (D10). *Needs a person: FIRMS key, Android phone.*
@@ -3183,6 +3189,7 @@ Built in four slices: **A** setup wizard and getting-started list, **B** team pa
 - [ ] **Condensation and sensor bias charts** `M`, linked from the alert.
 - [ ] **Compliance page** `M`: held harvests and affected herd events in one list, with export; conflicts also on the herd card.
 - [ ] **Split `FarmMapView.tsx`** `M` (W6).
+- [ ] **Stacked cards for wide tables on phones** `M`: turn wide tables into stacked cards below 640 px instead of horizontal scrolling.
 - [ ] **Own farm photos** `S`: replace the placeholders, starting with napier grass, palm fruit bunches, the pump house and the cold room.
 - [ ] 💡 **Calendar page** `M`: work, irrigation, harvest rounds, vaccinations, service and births on one month view.
 - [ ] 💡 **Create from quick search** `S`: Ctrl+K also starts a work order, reading or stock issue.
@@ -3242,6 +3249,8 @@ Built in four slices: **A** setup wizard and getting-started list, **B** team pa
 ### 🗄️ 4.8 Server and data
 
 - [ ] **Pages for long lists** `M` (R4) and **fewer queries** `M` (R6).
+- [ ] **Total row counts for paged list endpoints** `S`: return totals alongside alerts, snapshots, and movements so users know exact remaining counts without altering mobile array compatibility.
+- [ ] **Server-side alert text search** `S`: search translated/stored alert messages and zone names on the server so search covers unloaded pages.
 - [ ] **Send refusal reasons to clients** `S` (R5), with a code so both languages can show it.
 - [ ] **Drop the extra index** `S` (R7): `idx_telemetry_readings_received`.
 - [ ] **One water network model** `L` ([§3.5](#s-3-5)), and editing of nodes and edges from the web.
