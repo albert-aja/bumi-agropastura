@@ -162,6 +162,7 @@ How to start everything is in [README.md](README.md).
 |---|---|---|
 | `SUPABASE_DB_URL`, `_USER`, `_PASSWORD` | local Postgres | database connection |
 | `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` | none | login token check; the server refuses to start without one |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | empty | backend auth proxy (`/api/v1/auth/*`) so the phone app never connects to Supabase |
 | `BUMI_ALLOWED_ORIGINS` | `http://localhost:5173` | web addresses allowed to call the API |
 | `BUMI_DB_RLS_ROLE` | empty | runs requests under a restricted database role as a second wall |
 | `BUMI_JOBS_ENABLED` | `true` | calculation and alert jobs |
@@ -183,12 +184,12 @@ Nothing below ships with the repo. Get each value from your own accounts.
 |---|---|---|
 | Server | `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD` | Supabase project, Settings, Database: JDBC address, user, password |
 | Server | `SUPABASE_JWKS_URI` **or** `SUPABASE_JWT_SECRET` | JWKS: `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`; or the JWT secret from Settings, API. The server will not start without one |
+| Server | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `https://<ref>.supabase.co` and anon key; used by `/api/v1/auth/*` so the phone app never talks to Supabase directly |
 | Server (production) | `BUMI_ALLOWED_ORIGINS` | the web app's address; default is `http://localhost:5173` |
 | Web (`frontend/.env`, copy `.env.example`) | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
 | Web | `VITE_SUPABASE_ANON_KEY` | the anon (public) key, Settings, API |
 | Web | `VITE_API_BASE_URL` | server address, e.g. `https://api.example.com/api/v1`; default is localhost |
-| Mobile (`--dart-define`) | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | same values as web |
-| Mobile (`--dart-define`) | `API_BASE_URL` | server address; default `http://10.0.2.2:8080/api/v1` only works in the Android emulator |
+| Mobile (`--dart-define`) | `API_BASE_URL` | server address; default `http://10.0.2.2:8080/api/v1` only works in the Android emulator (no Supabase keys on mobile) |
 
 **Supabase steps**
 - Apply `supabase/migrations` in number order, or set `BUMI_FLYWAY_ENABLED=true`.
@@ -207,7 +208,7 @@ Nothing below ships with the repo. Get each value from your own accounts.
 | Second wall in the database | `BUMI_DB_RLS_ROLE` | a restricted database role |
 | Offline shifts (mobile) | `OFFLINE_SHIFT_GRACE_HOURS` | hours; default 12 |
 
-**Keep secret:** the DB password, JWT secret, service account JSON and S3 keys stay on the server. Only the Supabase URL and anon key go into web or mobile.
+**Keep secret:** the DB password, JWT secret, service account JSON and S3 keys stay on the server. Only the web app holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; the phone app only holds `API_BASE_URL` and signs in through the server (`/api/v1/auth/*`).
 
 ### 1.9 Words used in this file
 
@@ -3133,7 +3134,8 @@ Three gaps, three fixes:
 - **Phones that already hold a plain database:** on the next start the file is detected as readable, every table is copied into a new encrypted file (`sqlcipher_export`, schema version kept), and the new file replaces the old. Queued records survive. If the key is ever lost or the file cannot be opened, the file is deleted and made again empty: nothing in it could be read anyway, and the next sync downloads farm data again (records still waiting to be sent would be lost).
 - **The key survives sign-out.** Sign-out empties the database but keeps the file, so the key must stay. `OfflineSessionManager.wipeSession` now clears everything in secure storage **except** `bumi.db_key`.
 - **No cloud backup.** Android: `allowBackup="false"`, `fullBackupContent="false"` and `res/xml/data_extraction_rules.xml` that excludes everything from cloud backup and device-to-device transfer (Android 12+). The database, session and PIN never leave the phone.
-- **Sign-out ends the Supabase session.** After push messages are switched off, `confirmSignOutAndWipe` calls Supabase `signOut()` (server-side revoke plus local removal). With no signal it falls back to removing the local copy only. Before this, the refresh token stayed on the phone after "sign out".
+- **Sign-out ends the session.** After push messages are switched off, `confirmSignOutAndWipe` calls `POST /api/v1/auth/logout` on the server (which forwards to Supabase Auth) and clears local tokens. With no signal the local copy is still removed. Before this, the refresh token stayed on the phone after "sign out".
+- **Backend-only auth (no Supabase in mobile):** `supabase_flutter` and `SUPABASE_URL`/`SUPABASE_ANON_KEY` were removed from the mobile app. Mobile signs in, refreshes expired JWTs, and signs out solely through `POST /api/v1/auth/login`, `/auth/refresh`, and `/auth/logout` (`AuthController` on the backend proxies to Supabase Auth). Refresh tokens are stored in OS secure storage (`bumi.refresh_token`) and wiped on sign-out.
 - **Tests and desktop** still open a plain file through an explicit `DatabaseFactory`, so all existing tests work unchanged. Test added: sign-out wipe keeps only the database key.
 - **Not checked:** nothing was run on a real phone, so the in-place encryption of an existing plain database, the key-lost recovery and the Supabase sign-out are untried. **iOS:** the database is not yet excluded from iCloud/iTunes backup (needs a native flag on the file) and there is no `Podfile` in the repo yet, so the iOS build of SQLCipher is unchecked. If R8/minify is switched on for release later, add `-keep class net.sqlcipher.** { *; }`.
 

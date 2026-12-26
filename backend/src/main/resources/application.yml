@@ -55,6 +55,9 @@ bumi:
     allowed-origins: ${BUMI_ALLOWED_ORIGINS:http://localhost:5173}
     # Optional restricted DB role (e.g. authenticated) for SET LOCAL ROLE defense-in-depth RLS enforcement.
     db-rls-role: ${BUMI_DB_RLS_ROLE:}
+    # Used by /api/v1/auth/* so mobile never connects directly to Supabase.
+    supabase-url: ${SUPABASE_URL:}
+    supabase-anon-key: ${SUPABASE_ANON_KEY:}
   jobs:
     # Scheduled calc-job worker (every 30 s). Off in tests (src/test/resources/application.properties).
     enabled: ${BUMI_JOBS_ENABLED:true}

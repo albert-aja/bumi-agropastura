@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/auth/offline_session_manager.dart';
 import '../../core/config/app_config.dart';
@@ -157,22 +156,45 @@ class SessionController extends StateNotifier<SessionState> {
 
   final Ref _ref;
   String? _accessToken;
+  DateTime? _tokenExpiresAt;
 
   ApiClient get apiClient => ApiClient(
     tokenProvider: () async => _accessToken,
   );
 
+  /// Signs in through the backend auth proxy so mobile never contacts Supabase.
+  Future<void> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    final res = await apiClient.login(email: email, password: password);
+    await completeOnlineSignIn(
+      accessToken: res.accessToken,
+      userId: res.userId,
+      refreshToken: res.refreshToken,
+      expiresIn: res.expiresIn,
+    );
+  }
+
   /// True only when a JWT for the signed-in user is ready to send.
-  /// After an offline PIN unlock this restores it from the stored Supabase session.
+  /// After an offline PIN unlock this exchanges the stored refresh token
+  /// through the backend `/auth/refresh` endpoint.
   Future<bool> ensureFreshToken() async {
-    if (!AppConfig.hasSupabaseConfig) return _accessToken != null;
+    final now = DateTime.now();
+    if (_accessToken != null &&
+        _tokenExpiresAt != null &&
+        _tokenExpiresAt!.isAfter(now.add(const Duration(seconds: 30)))) {
+      return true;
+    }
     try {
-      final auth = Supabase.instance.client.auth;
-      var session = auth.currentSession;
-      if (session == null || session.user.id != state.userId) return false;
-      if (session.isExpired) session = (await auth.refreshSession()).session;
-      if (session == null) return false;
-      _accessToken = session.accessToken;
+      final mgr = _ref.read(offlineSessionManagerProvider);
+      final refreshToken = await mgr.readRefreshToken();
+      if (refreshToken == null) return _accessToken != null;
+      final res = await apiClient.refreshAuth(refreshToken);
+      if (state.userId != null && res.userId != state.userId) return false;
+      _accessToken = res.accessToken;
+      _tokenExpiresAt = now.add(Duration(seconds: res.expiresIn));
+      await mgr.saveRefreshToken(res.refreshToken);
       state = state.copyWith(authRefreshRequired: false);
       return true;
     } catch (_) {
@@ -218,10 +240,14 @@ class SessionController extends StateNotifier<SessionState> {
   Future<void> completeOnlineSignIn({
     required String accessToken,
     required String userId,
+    String? refreshToken,
+    int expiresIn = 3600,
   }) async {
     _accessToken = accessToken;
+    _tokenExpiresAt = DateTime.now().add(Duration(seconds: expiresIn));
     final mgr = _ref.read(offlineSessionManagerProvider);
     await mgr.recordOnlineAuth(userId: userId, now: DateTime.now());
+    if (refreshToken != null) await mgr.saveRefreshToken(refreshToken);
 
     final boot = await apiClient.bootstrap();
     final db = await _ref.read(localDatabaseProvider.future);
@@ -389,25 +415,23 @@ class SessionController extends StateNotifier<SessionState> {
     return db.unsyncedCount();
   }
 
-  /// Drops the stored Supabase session so the next person starts clean and a
-  /// copied refresh token stops working. Best effort: with no signal the call
-  /// to the server fails, and the local copy is still removed.
-  Future<void> _endSupabaseSession() async {
-    if (!AppConfig.hasSupabaseConfig) return;
+  /// Drops the backend/Supabase session so a copied refresh token stops
+  /// working. Best effort: with no signal the server call fails, and the
+  /// local tokens are still wiped by [OfflineSessionManager.wipeSession].
+  Future<void> _endBackendSession() async {
+    final token = _accessToken;
+    if (token == null || token.isEmpty) return;
     try {
-      await Supabase.instance.client.auth.signOut();
-    } catch (_) {
-      try {
-        await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
-      } catch (_) {}
-    }
+      await apiClient.logout(token);
+    } catch (_) {}
   }
 
   Future<void> confirmSignOutAndWipe() async {
     // Before the token goes, so the server can still drop this phone.
     await _ref.read(pushControllerProvider.notifier).signOut();
+    await _endBackendSession();
     _accessToken = null;
-    await _endSupabaseSession();
+    _tokenExpiresAt = null;
     final db = await _ref.read(localDatabaseProvider.future);
     for (final a in await db.pendingAttachments()) {
       final file = File(a.filePath);

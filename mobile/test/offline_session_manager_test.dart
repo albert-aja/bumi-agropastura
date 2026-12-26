@@ -99,6 +99,7 @@ void main() {
     final mgr = OfflineSessionManager(store: store, pinIterations: 1000);
     await mgr.recordOnlineAuth(userId: 'u-1', now: DateTime.utc(2026, 4, 1, 6));
     await mgr.setPin('1234');
+    await mgr.saveRefreshToken('ref-secret');
     await store.write(OfflineSessionManager.dbKeyName, 'abc123');
 
     await mgr.wipeSession();
@@ -106,6 +107,7 @@ void main() {
     expect(store._data.keys, [OfflineSessionManager.dbKeyName]);
     expect(store._data[OfflineSessionManager.dbKeyName], 'abc123');
     expect(await mgr.hasPin(), isFalse);
+    expect(await mgr.readRefreshToken(), isNull);
   });
 
   test('logout guard blocks silent discard when unsynced records exist and wipes cleanly', () async {

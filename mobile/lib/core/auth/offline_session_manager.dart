@@ -56,6 +56,7 @@ class OfflineSessionManager {
   static const _kPinSalt = 'bumi.pin_salt';
   static const _kPinFails = 'bumi.pin_fails';
   static const _kBiometric = 'bumi.biometric_unlock';
+  static const _kRefreshToken = 'bumi.refresh_token';
 
   /// Key of the encrypted phone database. Kept after sign-out.
   static const dbKeyName = 'bumi.db_key';
@@ -72,6 +73,15 @@ class OfflineSessionManager {
     if (previous != null && previous != userId) await clearPin();
     await _store.write(_kUserId, userId);
     await _store.write(_kLastOnlineAuth, now.toUtc().toIso8601String());
+  }
+
+  Future<void> saveRefreshToken(String token) async {
+    if (token.isNotEmpty) await _store.write(_kRefreshToken, token);
+  }
+
+  Future<String?> readRefreshToken() async {
+    final t = await _store.read(_kRefreshToken);
+    return t == null || t.isEmpty ? null : t;
   }
 
   Future<String?> cachedUserId() => _store.read(_kUserId);

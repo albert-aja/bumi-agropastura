@@ -320,6 +320,9 @@ class ContractTest {
                                 || path.equals("/me/notification-prefs")
                                 || path.equals("/setup-codes/redeem")
                                 || path.equals("/organizations/{organizationId}/farms")
+                                || path.equals("/auth/login")
+                                || path.equals("/auth/refresh")
+                                || path.equals("/auth/logout")
                                 || path.startsWith("/farms/{farmId}/"),
                         "not farm-scoped: " + cls.getSimpleName() + " " + path);
                 // the one exception is a read-only list, so a sensor can be attached to a pump; nothing can command one
