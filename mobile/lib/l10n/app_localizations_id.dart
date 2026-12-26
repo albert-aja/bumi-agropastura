@@ -2429,4 +2429,31 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get opsVaccinationNoHold =>
       'Masa henti obat kosong, jadi kelompok ini tidak akan ditahan dari penjualan daging.';
+
+  @override
+  String get pushFireMessages => 'Pesan kebakaran';
+
+  @override
+  String get pushFireMessagesHint =>
+      'Laporan asap dan titik panas di dekat kebun Anda';
+
+  @override
+  String get pushUnavailable =>
+      'Pesan ke ponsel belum disiapkan di versi aplikasi ini.';
+
+  @override
+  String get pushDenied =>
+      'Pesan diblokir. Izinkan notifikasi untuk aplikasi ini di pengaturan ponsel.';
+
+  @override
+  String get pushAllow => 'Izinkan';
+
+  @override
+  String get pushSaveFailed => 'Gagal menyimpan. Periksa koneksi.';
+
+  @override
+  String get pushOpen => 'Buka';
+
+  @override
+  String get pushFireBanner => 'Pesan baru pantauan kebakaran';
 }

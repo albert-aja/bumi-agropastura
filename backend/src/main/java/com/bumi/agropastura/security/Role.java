@@ -19,6 +19,10 @@ public enum Role {
         return db;
     }
 
+    public int rank() {
+        return rank;
+    }
+
     public boolean atLeast(Role min) {
         return rank >= min.rank;
     }

@@ -36,6 +36,7 @@ public class RainSyncService {
     private final FarmMapper farms;
     private final AnomalyAlertMapper alerts;
     private final AlertPlanApplier applier;
+    private final FireSettingsService settings;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
@@ -48,8 +49,18 @@ public class RainSyncService {
         alert(farm);
     }
 
+    /** Settings changed: raise or resolve the dry-spell alert against the new levels without fetching. */
+    @Transactional
+    public void reevaluateAlert(UUID farmId) {
+        Farm farm = farms.selectById(farmId);
+        if (farm == null) return;
+        jdbc.query("select pg_advisory_xact_lock(hashtext(?))", rs -> { }, CODE + farmId);
+        alert(farm);
+    }
+
     public DryDays dryDays(UUID farmId) {
         Farm farm = farms.selectById(farmId);
+        FireSettingsService.FireSettings levels = settings.forFarm(farmId);
         Map<LocalDate, Double> rain = new HashMap<>();
         // a measured reading only ever makes a day wetter than the weather model says
         jdbc.query("select rain_date, rain_mm from fire_rain_days where farm_id = ?"
@@ -58,7 +69,7 @@ public class RainSyncService {
                 rs -> {
                     rain.merge(rs.getObject(1, LocalDate.class), rs.getDouble(2), Math::max);
                 }, farmId, farmId);
-        return DryDayCounter.count(today(farm), rain);
+        return DryDayCounter.count(today(farm), rain, levels.watchDays(), levels.highDays());
     }
 
     private LocalDate today(Farm farm) {

@@ -2,6 +2,7 @@ package com.bumi.agropastura.fire;
 
 import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.alert.AlertLifecycle;
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.fire.FireDtos.*;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.AlertPlanApplier;
@@ -14,8 +15,10 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +36,8 @@ public class PatrolService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final AlertPlanApplier applier;
+    private final DomainEventPublisher events;
+    private final Clock clock;
 
     private record Patrol(UUID farmId, UUID startedBy, OffsetDateTime finishedAt) {
     }
@@ -73,7 +78,7 @@ public class PatrolService {
             if (same == null || same == 0) throw new AccessDeniedException("access denied");
             return;
         }
-        if (smoke) raiseSmoke(farmId, r, note);
+        if (smoke) raiseSmoke(farmId, r, user, note);
     }
 
     @Transactional
@@ -82,7 +87,7 @@ public class PatrolService {
         jdbc.update("update fire_patrols set finished_at = ? where id = ? and finished_at is null", r.at(), patrolId);
     }
 
-    private void raiseSmoke(UUID farmId, StopRequest r, String note) {
+    private void raiseSmoke(UUID farmId, StopRequest r, UUID user, String note) {
         String zone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
         AlertDraft draft = new AlertDraft(SMOKE_CODE, AlertDraft.CRITICAL,
                 "Patrol reports smoke or fire" + (note == null ? "" : ": " + note),
@@ -90,6 +95,13 @@ public class PatrolService {
         applier.apply(farmId, null, r.at().atZoneSameInstant(ZoneId.of(zone)).toLocalDate(), null,
                 AlertLifecycle.plan(List.of(), List.of(draft), true),
                 code -> farmId + ":" + SMOKE_CODE + ":" + r.id());
+        // a stop synced a day late is history, not news: the alert stays, the message does not go out
+        if (r.at().isBefore(OffsetDateTime.now(clock).minusHours(24))) return;
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("seenAt", r.at().toString());
+        payload.put("reportedBy", user.toString());
+        if (note != null) payload.put("note", note);
+        events.publish(farmId, DomainEventPublisher.FIRE_SMOKE_REPORTED, "fire_patrol_stop", r.id(), payload);
     }
 
     private Patrol owned(UUID farmId, UUID patrolId, UUID user, Role role) {

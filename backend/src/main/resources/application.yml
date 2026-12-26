@@ -63,12 +63,18 @@ bumi:
     lease: PT15M
   fire:
     enabled: ${BUMI_FIRE_ENABLED:true}
-    radius-km: 10
+    # radius and dry-day levels are per organization (fire_settings, web Fire watch page)
     hotspot-interval: PT3H
     firms:
       # free key from https://firms.modaps.eosdis.nasa.gov/api/map_key/ ; without it the hot spot feed is off
       map-key: ${BUMI_FIRMS_MAP_KEY:}
       base-url: ${BUMI_FIRMS_URL:https://firms.modaps.eosdis.nasa.gov}
+  push:
+    # Firebase Cloud Messaging HTTP v1; both blank = push off (messages stay queued until they expire after 24 h)
+    fcm:
+      project-id: ${BUMI_FCM_PROJECT:}
+      # service account JSON file; keep it on the server only, never in the repository
+      credentials-file: ${BUMI_FCM_CREDENTIALS:}
   attachments:
     # where chunks are staged, and where photos stay when storage is local
     dir: ${BUMI_ATTACHMENTS_DIR:data/attachments}

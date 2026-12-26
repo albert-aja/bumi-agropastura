@@ -4,12 +4,13 @@ import '../config/app_config.dart';
 import '../db/local_database.dart';
 import '../sync/attachment_uploader.dart';
 import '../sync/sync_engine.dart';
+import '../push/push_service.dart';
 import 'api_models.dart';
 
 /// Thin REST client wrapping `/api/v1`.
 /// Always sends `X-Client-Platform: mobile` and Bearer JWT when available.
 /// Never duplicates authoritative backend calculations or RBAC checks.
-class ApiClient implements MutationTransport, UploadTransport {
+class ApiClient implements MutationTransport, UploadTransport, PushApi {
   ApiClient({
     required this._tokenProvider,
     Dio? dio,
@@ -128,6 +129,31 @@ class ApiClient implements MutationTransport, UploadTransport {
   Future<Map<String, Object?>> fireSummary(String farmId) async {
     final res = await _dio.get<Object?>('/farms/$farmId/fire/summary');
     return Map<String, Object?>.from(res.data! as Map);
+  }
+
+  @override
+  Future<void> registerPushToken(String token, String platform, String locale) async {
+    await _dio.put<Object?>(
+      '/me/push-token',
+      data: {'token': token, 'platform': platform, 'locale': locale},
+    );
+  }
+
+  @override
+  Future<void> deletePushToken(String token) async {
+    await _dio.delete<Object?>('/me/push-token', data: {'token': token});
+  }
+
+  @override
+  Future<bool> fireMessagesOn() async {
+    final res = await _dio.get<Object?>('/me/notification-prefs');
+    return (res.data! as Map)['fire'] as bool? ?? true;
+  }
+
+  @override
+  Future<bool> setFireMessages(bool on) async {
+    final res = await _dio.put<Object?>('/me/notification-prefs', data: {'fire': on});
+    return (res.data! as Map)['fire'] as bool? ?? on;
   }
 
   /// Sends a queued mutation; the record carries its own path and body.

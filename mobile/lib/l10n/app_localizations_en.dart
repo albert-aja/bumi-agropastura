@@ -2412,4 +2412,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get opsVaccinationNoHold =>
       'Withdrawal days are blank, so no meat hold will be set for this herd.';
+
+  @override
+  String get pushFireMessages => 'Fire messages';
+
+  @override
+  String get pushFireMessagesHint =>
+      'Smoke reports and nearby hot spots for your farms';
+
+  @override
+  String get pushUnavailable =>
+      'Phone messages are not set up in this app build.';
+
+  @override
+  String get pushDenied =>
+      'Messages are blocked. Allow notifications for this app in the phone settings.';
+
+  @override
+  String get pushAllow => 'Allow';
+
+  @override
+  String get pushSaveFailed => 'Could not save. Check the connection.';
+
+  @override
+  String get pushOpen => 'Open';
+
+  @override
+  String get pushFireBanner => 'New fire watch message';
 }

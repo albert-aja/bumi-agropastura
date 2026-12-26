@@ -34,7 +34,16 @@ public final class FireDtos {
 
     public record FireSummaryDto(int dryDays, boolean atLeast, String level, LocalDate asOf,
                                  boolean hasCoordinates, boolean hotspotsConfigured, Double lat, Double lon,
-                                 OffsetDateTime lastFetchedAt, String lastStatus, List<HotspotDto> hotspots) {
+                                 OffsetDateTime lastFetchedAt, String lastStatus, List<HotspotDto> hotspots,
+                                 double radiusKm, int watchDays, int highDays) {
+    }
+
+    public record FireSettingsDto(double radiusKm, int watchDays, int highDays, boolean isDefault, boolean canEdit,
+                                  OffsetDateTime updatedAt) {
+    }
+
+    /** Ranges are checked in the service so every bad value gets the same 400. */
+    public record UpdateFireSettingsRequest(double radiusKm, int watchDays, int highDays) {
     }
 
     public record PatrolDto(UUID id, UUID startedBy, String startedByName, OffsetDateTime startedAt,

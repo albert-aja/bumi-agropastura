@@ -3,7 +3,7 @@ import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
 import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
-  FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
+  FirePatrol, FirePatrolDetail, FireSettings, FireSummary, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
@@ -198,6 +198,9 @@ export function buildMovementParams(query: MovementQuery = {}, offset = 0, limit
 
 export const api = {
   fireSummary: (farmId: string) => request<FireSummary>(`/farms/${farmId}/fire/summary`),
+  fireSettings: (farmId: string) => request<FireSettings>(`/farms/${farmId}/fire/settings`),
+  saveFireSettings: (farmId: string, body: Pick<FireSettings, 'radiusKm' | 'watchDays' | 'highDays'>) =>
+    request<FireSettings>(`/farms/${farmId}/fire/settings`, { method: 'PUT', body: JSON.stringify(body) }),
   firePatrols: (farmId: string) => request<FirePatrol[]>(`/farms/${farmId}/fire/patrols`),
   firePatrol: (farmId: string, id: string) => request<FirePatrolDetail>(`/farms/${farmId}/fire/patrols/${id}`),
   farms: () => request<Farm[]>('/farms'),

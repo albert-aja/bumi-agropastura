@@ -8,11 +8,13 @@ import 'features/alerts/alerts_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/offline_pin_screen.dart';
 import 'features/farm_context/farm_context_provider.dart';
+import 'features/fire/fire_screen.dart';
 import 'features/field_ops/field_ops_launcher_screen.dart';
 import 'features/harvest/mill_ticket_screen.dart';
 import 'features/harvest/truck_load_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/map/farm_map_screen.dart';
+import 'features/notifications/push_widgets.dart';
 import 'features/ops/equipment_screen.dart';
 import 'features/ops/irrigation_plans_screen.dart';
 import 'features/ops/ops_forms.dart';
@@ -24,10 +26,13 @@ import 'features/sensors/sensors_screen.dart';
 import 'features/shell/mobile_shell.dart';
 import 'features/stock/stock_screen.dart';
 import 'features/tasks/tasks_screen.dart';
+import 'features/work/field_work_controller.dart';
 import 'features/work/report_screen.dart';
 import 'features/work/work_order_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/bumi_localizations.dart';
+
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 final _routerProvider = Provider<GoRouter>((ref) {
   final isAuth = ref.watch(
@@ -92,6 +97,7 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/harvest/ticket', builder: (_, _) => const MillTicketScreen()),
       GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
+      GoRoute(path: '/fire', builder: (_, _) => const FireScreen()),
       ShellRoute(
         builder: (_, _, child) => MobileShell(child: child),
         routes: [
@@ -111,6 +117,15 @@ final _routerProvider = Provider<GoRouter>((ref) {
 class BumiMobileApp extends ConsumerWidget {
   const BumiMobileApp({super.key});
 
+  static void _openFire(WidgetRef ref, String? farmId) {
+    final session = ref.read(sessionControllerProvider);
+    if (!session.isAuthenticated) return;
+    if (farmId != null && farmId != session.activeFarmId && session.farms.any((f) => f.id == farmId)) {
+      ref.read(sessionControllerProvider.notifier).selectFarm(farmId);
+    }
+    ref.read(_routerProvider).push('/fire');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(_routerProvider);
@@ -125,6 +140,13 @@ class BumiMobileApp extends ConsumerWidget {
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: router,
+      scaffoldMessengerKey: _messengerKey,
+      builder: (_, child) => PushListener(
+        messengerKey: _messengerKey,
+        onOpenFire: (farmId) => _openFire(ref, farmId),
+        onSync: () => ref.read(fieldWorkProvider.notifier).sync(),
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

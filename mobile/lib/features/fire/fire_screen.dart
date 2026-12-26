@@ -5,6 +5,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/photo_banner.dart';
 import '../../l10n/app_localizations.dart';
+import '../notifications/push_widgets.dart';
 import '../work/field_work_controller.dart';
 import 'fire_card.dart';
 import 'stop_form.dart';
@@ -41,6 +42,7 @@ class FireScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const AskPushOnce(),
           const PhotoStrip(Photos.landFire),
           FireCard(summary: state.fire),
           const SizedBox(height: 8),

@@ -18,7 +18,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Phone safety](2026-12-26-phone-safety.md) | 0 of 8 | all; before tasks 4 and 5 of the security plan | none | owner's review; a phone for task 8 |
 | [Security before a customer](2026-12-26-security-before-customer.md) | 0 of 8 | all | `055` | owner's review; January safety first; a phone for task 5 |
 | [Start without SQL, slice A](2026-12-26-start-without-sql-a.md) | 0 of 8 | all | `054` | owner's review |
-| [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | started on branches `feat/fire-watch-follow-ups` and `feat/fire-watch-and-nfc`, paused; not in `main` | see the branches; the plan file still says "not started" | `049` to `052` | key, phone and Firebase project for tasks 3 and 7 |
+| [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | tasks 1, 2, 4, 5, 6 and 7 (code) in `main`; 8 to 11 left | 6 of 11 (see "Resume here") | `049` to `052` (`049`, `050` used) | key, phone and Firebase project for tasks 3 and 7 |
 | [Movement trips, part B](2026-12-26-movement-trips-part-b.md) | 0 of 9 | all | `056` | a real run of vaccination part A (advised) |
 | [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | 0 of 20 slices; scope checks of "Gate 0" done (`048`) | all; each slice needs its own plan | none yet | the setup wizard |
 
@@ -42,7 +42,7 @@ Code is in `main`; leftovers are in §4.
 ### Wave 0: close what is open
 
 1. Biogas and manure is merged, but `main` was not tested after that merge. Run the full server and web tests on `main` first, then review task 4 and build task 5.
-2. Fire watch follow-ups are half built on two branches. Finish and merge them, or say they wait; the longer they sit, the harder the merge.
+2. Fire watch follow-ups: tasks 1, 2 and 4 to 7 (code) are merged; task 3 waits for a person. Tasks 8 to 11 are left; `feat/fire-watch-and-nfc` (`cb219b0`) holds drafts for 8 and 10 and is otherwise superseded.
 
 ### Wave 1: before 1 January 2027 (§4.1)
 
@@ -77,7 +77,7 @@ Code is in `main`; leftovers are in §4.
 ### Wave 4: features with a plan
 
 1. Movement trips and papers (part B)
-2. Fire watch tasks 4 to 11, from where the branches stopped
+2. Fire watch tasks 8 to 11, from the plan's "Resume here"
 
 ### Wave 5: polish and calculations (no plan)
 

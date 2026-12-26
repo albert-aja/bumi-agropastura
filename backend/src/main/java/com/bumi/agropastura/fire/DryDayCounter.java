@@ -18,6 +18,10 @@ public final class DryDayCounter {
     }
 
     public static DryDays count(LocalDate today, Map<LocalDate, Double> rainMm) {
+        return count(today, rainMm, WATCH_DAYS, HIGH_DAYS);
+    }
+
+    public static DryDays count(LocalDate today, Map<LocalDate, Double> rainMm, int watchDays, int highDays) {
         int days = 0;
         LocalDate day = today.minusDays(1);
         Double rain = rainMm.get(day);
@@ -27,7 +31,7 @@ public final class DryDayCounter {
             rain = rainMm.get(day);
         }
         boolean atLeast = rain == null;
-        String level = days >= HIGH_DAYS ? "high" : days >= WATCH_DAYS ? "watch"
+        String level = days >= highDays ? "high" : days >= watchDays ? "watch"
                 : atLeast && days == 0 ? "unknown" : "normal";
         return new DryDays(days, atLeast, level);
     }

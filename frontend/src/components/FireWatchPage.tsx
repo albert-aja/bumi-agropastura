@@ -4,27 +4,55 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { FirePatrol, FirePatrolDetail, FireSummary } from '../types/api'
 import FireMap, { type FirePoint } from './FireMap'
+import FireSettingsCard from './FireSettingsCard'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SkeletonLoader, TableCard } from './ui'
 
 const TONE = { normal: 'ok', watch: 'warn', high: 'bad', unknown: undefined } as const
+
+/** Only the call made last may land, whatever order the answers arrive in. */
+export function latestOnly() {
+  let last = 0
+  return <T,>(work: Promise<T>, done: (value: T) => void, failed: (e: unknown) => void) => {
+    const mine = ++last
+    work.then((v) => { if (mine === last) done(v) }, (e) => { if (mine === last) failed(e) })
+  }
+}
+
+/** The dry-day and hot spot figures with the notices that explain missing data. */
+export function FireSummaryView({ summary, locale, when }: { summary: FireSummary; locale: Locale; when: (iso: string) => string }) {
+  const tr = (key: string, params?: Record<string, string | number>) => t(locale, `fire.${key}`, params)
+  return (
+    <>
+      <div className="kpi-grid">
+        <KpiCard icon={CalendarOff} label={tr('dryDays')}
+          value={summary.level === 'unknown' ? '–' : summary.atLeast ? tr('atLeast', { n: summary.dryDays }) : summary.dryDays}
+          hint={tr('upTo', { date: summary.asOf })} />
+        <KpiCard icon={Gauge} label={tr('level')} tone={TONE[summary.level]} value={tr(`level.${summary.level}`)} />
+        <KpiCard icon={Flame} label={tr('hotspots')} value={summary.hotspotsConfigured && summary.hasCoordinates && summary.lastFetchedAt ? summary.hotspots.length : '–'}
+          hint={summary.lastFetchedAt ? tr('fetched', { time: when(summary.lastFetchedAt) }) : tr('never')} />
+      </div>
+      <p className="muted">{tr('disclaimer', { km: summary.radiusKm ?? 10, watch: summary.watchDays ?? 7, high: summary.highDays ?? 14 })}</p>
+      {!summary.hasCoordinates && <Notice tone="warn">{tr('noCoords')}</Notice>}
+      {!summary.hotspotsConfigured && <Notice tone="warn">{tr('noKey')}</Notice>}
+      {summary.lastStatus === 'failed' && <Notice tone="warn">{tr('failed')}</Notice>}
+    </>
+  )
+}
 
 export default function FireWatchPage({ farmId, locale }: { farmId: string; locale: Locale }) {
   const [summary, setSummary] = useState<FireSummary>()
   const [patrols, setPatrols] = useState<FirePatrol[]>([])
   const [detail, setDetail] = useState<FirePatrolDetail>()
   const [error, setError] = useState('')
-  const wanted = useRef('')
+  const [reload, setReload] = useState(0)
+  const latest = useRef(latestOnly()).current
   const tr = (key: string, params?: Record<string, string | number>) => t(locale, `fire.${key}`, params)
   const when = (iso: string) => new Date(iso).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e))
 
-  /** Only the patrol clicked last may show, whatever order the answers arrive in. */
   const open = (id: string) => {
-    wanted.current = id
     setError('')
-    api.firePatrol(farmId, id)
-      .then((d) => { if (wanted.current === id) setDetail(d) })
-      .catch((e) => { if (wanted.current === id) fail(e) })
+    latest(api.firePatrol(farmId, id), setDetail, fail)
   }
 
   useEffect(() => {
@@ -33,7 +61,7 @@ export default function FireWatchPage({ farmId, locale }: { farmId: string; loca
       .then(([s, p]) => { if (!cancelled) { setSummary(s); setPatrols(p) } })
       .catch((e) => { if (!cancelled) fail(e) })
     return () => { cancelled = true }
-  }, [farmId])
+  }, [farmId, reload])
 
   const hotspotPoints = useMemo<FirePoint[]>(() => {
     if (!summary || summary.lat == null || summary.lon == null) return []
@@ -53,18 +81,8 @@ export default function FireWatchPage({ farmId, locale }: { farmId: string; loca
       {error && <Notice tone="error">{error}</Notice>}
       {!summary ? !error && <SkeletonLoader label={t(locale, 'ui.loading')} /> : (
         <>
-          <div className="kpi-grid">
-            <KpiCard icon={CalendarOff} label={tr('dryDays')}
-              value={summary.level === 'unknown' ? '–' : summary.atLeast ? tr('atLeast', { n: summary.dryDays }) : summary.dryDays}
-              hint={tr('upTo', { date: summary.asOf })} />
-            <KpiCard icon={Gauge} label={tr('level')} tone={TONE[summary.level]} value={tr(`level.${summary.level}`)} />
-            <KpiCard icon={Flame} label={tr('hotspots')} value={summary.hotspotsConfigured && summary.hasCoordinates && summary.lastFetchedAt ? summary.hotspots.length : '–'}
-              hint={summary.lastFetchedAt ? tr('fetched', { time: when(summary.lastFetchedAt) }) : tr('never')} />
-          </div>
-          <p className="muted">{tr('disclaimer')}</p>
-          {!summary.hasCoordinates && <Notice tone="warn">{tr('noCoords')}</Notice>}
-          {!summary.hotspotsConfigured && <Notice tone="warn">{tr('noKey')}</Notice>}
-          {summary.lastStatus === 'failed' && <Notice tone="warn">{tr('failed')}</Notice>}
+          <FireSummaryView summary={summary} locale={locale} when={when} />
+          <FireSettingsCard farmId={farmId} locale={locale} when={when} onSaved={() => setReload((n) => n + 1)} />
 
           <SectionHeader title={tr('hotspots')} />
           {hotspotPoints.length > 0 && <FireMap points={hotspotPoints} label={tr('hotspots')} />}
