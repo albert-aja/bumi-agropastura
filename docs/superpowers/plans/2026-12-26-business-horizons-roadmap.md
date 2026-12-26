@@ -76,9 +76,7 @@ Status on 26 December 2026: all three items complete and merged into local `main
 | 2 | **Crews and attendance** (D5) | crews, contractors, daily attendance, piece-rate output, earnings export as CSV — **done on `merge/h2-slices-1-2` (`058`)** | Gate 0 |
 | 3 | **Stock and machine cost** (D5, D9) | unit cost on stock receipts, cost carried to issues, fuel and repair cost per machine — **done on `feat/h2-stock-machine-cost` (`059`, awaiting merge; not tried in browser)** | Gate 0 |
 | 4 | **Transfers** | residue to feed, manure to soil, by-product to feed; stock moves and lot link are written together — **built on `feat/h2-transfers` (`060`, tests & OpenAPI regen skipped per user request)** | 1, 3 |
-| 5 | **Scouting and health records** (D8) | pest scouting, vet visits, treatment links to stock lots, audit evidence export — **integrated on `merge/h2-h3-slices-5-10` (`061`, DB tests & OpenAPI pending Docker)** | 1 |
-| 6 | **Plantation and nursery** (D2a) | plant age groups per block, palm count, nursery batches, replanting plan — **integrated on `merge/h2-h3-slices-5-10` (`062`, DB tests & OpenAPI pending Docker)** | Gate 0 |
-| 7 | **Garden and hydroponics** (D2b) | short crop cycles, growing medium, nutrient readings | 6 |
+| 7 | **Garden and hydroponics** (D2b) | short crop cycles, growing medium, nutrient readings — **integrated on `merge/h2-h3-slices-5-10` (`063`, DB tests & OpenAPI pending Docker)** | 6 |
 | 8 | **Budgets and margin** (D9) | expenses, simple income entry, cost shared per hectare, head or kg, budget against actual, margin per batch, herd and farm | 1, 2, 3, 4 |
 
 Slices 1, 2, 3 and 6 do not depend on each other. They still share migrations, translations and `about_project.md`, so merge one at a time.
