@@ -9,8 +9,9 @@ import HerdIntelligence from './HerdIntelligence'
 import LivestockOperations from './LivestockOperations'
 import VaccinationPanel from './livestock/VaccinationPanel'
 import ManurePanel from './ManurePanel'
+import VetVisitsSection from './VetVisitsSection'
 
-type LivestockTab = 'herds' | 'pens' | 'vaccination' | 'operations' | 'qurban' | 'manure'
+type LivestockTab = 'herds' | 'pens' | 'vaccination' | 'operations' | 'qurban' | 'manure' | 'vetVisits'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -102,6 +103,7 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
         { id: 'operations', label: t(locale, 'livestock.operations') },
         { id: 'qurban', label: t(locale, 'qurban.heading') },
         { id: 'manure', label: t(locale, 'manure.heading') },
+        { id: 'vetVisits', label: t(locale, 'livestock.vetVisits') },
       ]} />
     </div>
     {/* hidden, not removed: an open shot form and its retry id must survive a look at another tab */}
@@ -109,6 +111,7 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
     {tab === 'vaccination' ? null
       : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} />
       : tab === 'manure' ? <ManurePanel key={farm.id} farm={farm} locale={locale} />
+      : tab === 'vetVisits' ? <section className="page"><VetVisitsSection key={farm.id} farm={farm} locale={locale} /></section>
       : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
       <h2>{t(locale, 'qurban.heading')}</h2>
       <p className="muted">{t(locale, 'qurban.help')}</p>
