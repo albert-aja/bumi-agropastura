@@ -563,7 +563,7 @@ Developers can read every API route without reading the Java code.
 
 #### 🧪 2.78 Setup Wizard & Getting-Started Checklist
 
-A new customer with a one-time setup code can create a company, farm, blocks, zones, active crop batches, and irrigation water lines from the web app without running SQL. Today shows a getting-started checklist until the farm has a location, starting soil water value, active device, and first reading. *(On branch `feat/setup-wizard`, awaiting merge approval; not tried in a browser.)*
+A new customer with a one-time setup code can create a company, farm, blocks, zones, active crop batches, and irrigation water lines from the web app without running SQL. Today shows a getting-started checklist until the farm has a location, starting soil water value, active device, and first reading. *(Merged into `main` with `054_setup_codes.sql`; not tried in a browser.)*
 
 <details>
 <summary>Technical detail</summary>
@@ -3332,7 +3332,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `040` | none, merged |
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
-| `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | 🧪 complete on branch, awaiting merge approval (not tried in a browser) | `054` | branched from `main` (`02625a3`) |
+| `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | ✅ merged into `main` (not tried in a browser) | `054` | merged |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3344,7 +3344,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `049`, `050` | fire watch follow-ups, in `main` (settings, notifications) |
 | `051`, `052` | fire watch follow-ups, in `main` (patrol points, fire weather) |
 | `053` | January safety (planned) |
-| `054` | setup codes, setup wizard (`feat/setup-wizard`, awaiting merge) |
+| `054` | setup codes, setup wizard, in `main` |
 | `055` | security: database role for the API (planned) |
 | `056` | movement trips and papers, vaccination part B (planned) |
 
@@ -3361,7 +3361,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `058` to `061` | `043` to `046` (minus 15) |
 | `066`, `067` | `047`, `048` (minus 19) |
 
-**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md). Setup wizard slice A is implemented on `feat/setup-wizard` ([plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md)).
+**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md). Setup wizard slice A is merged into `main` ([plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md)).
 
 **Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`, `feat/biogas-manure`, `feat/fertilizer-follow-ups`, `feat/harvest-reconciliation`, `feat/flora-npk`, `feat/nfc-and-pen-qr`.
 
@@ -3507,7 +3507,7 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 ### 🧭 4.4 Start without SQL: setup and administration
 
-Built in four slices: **A** setup wizard and getting-started list (done on `feat/setup-wizard`, [§2.78](#s-2-78)), **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
+Built in four slices: **A** setup wizard and getting-started list (done in `main`, [§2.78](#s-2-78)), **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
 
 - [ ] **Team page** `L`: invite by email or phone number, set role, farms and scopes, switch modules, block a lost phone.
 - [ ] **Audit log page** `M`: who changed what and when, with filters and CSV.
