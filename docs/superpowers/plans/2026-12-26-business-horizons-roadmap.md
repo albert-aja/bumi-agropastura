@@ -6,7 +6,7 @@ Status: approved on 26 December 2026, with the proposed answers at the end. Gate
 
 - Current checkout is `main`, synced with `origin/main`; migrations `028`, `029` and `031` are present. Merge prerequisite is satisfied.
 - Scope enforcement is **done**. Policy: `water`, `sensors`, `map` and `field_ops` added (migration `048`); `all` is unrestricted; existing explicit scope lists gain no new permissions.
-- Verified against a scratch Postgres: every refusal-then-grant scope test passes. Four failures in the touched test classes and three in `ContractTest` fail for reasons outside this work (the `ApiFlowTest` role-boundary case also fails on the original `0b3def6`).
+- Verified against a scratch Postgres with every migration: the full server suite passes (1219 run, 0 failed, 49 skipped), including every refusal-then-grant scope test. The older red tests were repaired on 26 December 2026.
 - Next: setup wizard (Gate 0, last item). Slice A has a separate plan at [start without SQL](2026-12-26-start-without-sql-a.md). H2 slices wait for it.
 
 This is a build order, not a task-by-task plan. Each slice below is one branch and gets its own short design and plan when its turn comes.

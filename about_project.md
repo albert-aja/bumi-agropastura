@@ -3019,7 +3019,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | ID | | Issue | Where |
 |---|---|---|---|
 | D1 | 🔴 | Queued phone records do not store who made them. After a restart and another person's sign-in, they are sent as that person. A sync still running during a change of person does the same | `local_database.dart`, `sync_engine.dart` |
-| D11 | 🔴 | Saving an equipment service reminder always fails on a real database: the date is sent without a type and PostgreSQL refuses it. **Reproduced** by `EquipmentApiTest` | `EquipmentService.java:88` |
 | D2 | 🟠 | Two retries at the same moment can write a reading, irrigation event, plan or baseline twice, because the key is saved after the work | `ApiController` |
 | D3 | 🟠 | In web forms other than Inventory, editing an entry after a lost reply makes a new key, so it can be saved twice | `ApiForm.tsx:52` |
 | D4 | 🟠 | A partly filled daily reading on the phone still blanks some earlier manual values of that day | `ops_forms.dart:369` |
@@ -3184,7 +3183,6 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] **Close the approval bypass** `S` (S1): remove the direct insert and update rights on `irrigation_plans`.
 - [ ] **Stop self-made scopes** `S` (S2): only the server or an organization owner may write `farm_memberships`.
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
-- [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
 - [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `032_flora_npk_balance.sql`. *Needs a person: agronomist.*
 - [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
@@ -3198,7 +3196,6 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 
 Items S4 to S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (`055`, waiting for review).
 
-- [ ] **Repair red tests found during the scope check** `S`: `ApiFlowTest.http_roleBoundaries_operatorCannotRunPlanOrAck` (an operator gets 201 on `/storage-baselines`; fails on the original `0b3def6` too), `ContractTest` (the `LogDto` vs `EquipmentLog` fields, `crop-stage-durations` route, and the fire `/patrols` path check that ignores the class-level mapping), `EquipmentApiTest.serviceInterval…` (`service_baseline_at` typed as text), `NutrientApiTest` (`policyStartsOnTheFarmsCalendar` deletes append-only rows; `activeBlockHoldsAreListed…`), `OpenApiTest` (saved `docs/api/openapi.json` is stale), `HotspotSyncTest`, `JobQueueTest`, `OpenMeteoParserTest`.
 - [ ] 💡 **Team page to set scopes** `S`: no screen edits `farm_memberships.scopes` yet, so all ten tokens (including the new `water`, `sensors`, `map`, `field_ops`) are set by SQL only.
 - [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
 - [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.
