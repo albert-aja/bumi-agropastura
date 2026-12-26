@@ -216,6 +216,12 @@
   "actionMovement": "Move Group",
   "opsSave": "Save",
   "opsSaved": "Saved. It will sync.",
+  "opsSavedWithLot": "Saved (lot {code}). It will sync.",
+  "@opsSavedWithLot": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
   "opsInvalid": "Fill this in with a valid value.",
   "opsNoChoices": "nothing cached yet. Connect once.",
   "opsHeld": "On quarantine or withdrawal hold. Milk, eggs, animals and moves out may be refused.",

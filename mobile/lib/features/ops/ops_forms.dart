@@ -494,6 +494,30 @@ OpsRequest buildRequest(
   }
 }
 
+/// Deterministic lot code matching backend `ProductionLotService.lotCode`.
+/// Returns null for non-harvest actions.
+String? deterministicLotCode(OpsAction action, Map<String, Object?> body) {
+  final id = body['id'] as String?;
+  if (id == null || id.length < 8) return null;
+  final shortId = id.substring(0, 8).toUpperCase();
+  if (action == OpsAction.palmHarvest) {
+    final day = (body['harvestDate'] as String?)?.replaceAll('-', '');
+    if (day == null || day.length != 8) return null;
+    return 'PALM-$day-$shortId';
+  }
+  if (action == OpsAction.harvest) {
+    final raw = body['observedAt'] as String?;
+    if (raw == null) return null;
+    final dt = DateTime.tryParse(raw);
+    if (dt == null) return null;
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return 'HARV-$y$m$d-$shortId';
+  }
+  return null;
+}
+
 /// Zones cached for one block (empty when unknown).
 List<Map<String, Object?>> zonesOfBlock(List<Map<String, Object?>> blocks, String? blockId) {
   if (blockId == null) return const [];

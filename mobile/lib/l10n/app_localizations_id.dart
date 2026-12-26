@@ -505,6 +505,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsSaved => 'Tersimpan. Akan disinkronkan.';
 
   @override
+  String opsSavedWithLot(String code) {
+    return 'Tersimpan (lot $code). Akan disinkronkan.';
+  }
+
+  @override
   String get opsInvalid => 'Isi dengan nilai yang benar.';
 
   @override
