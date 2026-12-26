@@ -2675,7 +2675,6 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
 | Branch | Adds | State | Migration | Conflicts with `main` |
 |---|---|---|---|---|
-| `feat/vaccination` | part A of vaccination ([§2.72](#s-2-72)): schedules, due list, shots, alerts, web and phone screens | 🧪 complete, waiting to merge; nothing was tested | `050` | none on `c052d74` |
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient | 🟢 active; manure stock committed, tests being edited | `051` | this file, 1 document |
 | `feat/fertilizer-follow-ups` | quality limits and nitrogen loss per company, block nutrient ledger, season nutrient plan | 🟢 active; limits committed, ledger uncommitted | `013`, `014` ⚠️ | this file, 1 document |
 | `feat/harvest-reconciliation` | trucks, mills, tickets; compares field count, truck load and weighbridge | 🟡 calculations committed, API uncommitted; far behind `main` | `052` | none found |
@@ -2707,11 +2706,11 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
 4. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
-5. **Suggested merge order:** vaccination, manure, harvest reconciliation, fertilizer follow-ups, then NPK on top of the fertilizer ledger.
+5. **Suggested merge order:** manure, harvest reconciliation, fertilizer follow-ups, then NPK on top of the fertilizer ledger.
 
 **Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [UI gaps](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md).
 
-**Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`.
+**Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`.
 
 <a id="s-3-5"></a>
 
