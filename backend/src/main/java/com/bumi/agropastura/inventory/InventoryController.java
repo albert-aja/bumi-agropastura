@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Generic inventory (H2 / D6). Reads need field-operator access. Writes need the inventory scope,
+ * Generic inventory (H2 / D6). Reads and writes need the inventory scope,
  * and stock issues from the field use the field-operator role. The movement and reservation posts take an
  * optional Idempotency-Key, so a network retry cannot move stock twice.
  */
@@ -40,7 +40,7 @@ public class InventoryController {
 
     private Caller reader(Authentication auth, UUID farmId) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(user, farmId, Role.FIELD_OPERATOR, INVENTORY);
         return caller(user, farmId);
     }
 

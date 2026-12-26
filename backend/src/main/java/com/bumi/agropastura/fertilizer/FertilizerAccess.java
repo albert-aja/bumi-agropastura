@@ -30,7 +30,7 @@ class FertilizerAccess {
 
     Caller reader(Authentication auth, UUID farmId) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(user, farmId, Role.FIELD_OPERATOR, INVENTORY);
         return caller(user, farmId);
     }
 

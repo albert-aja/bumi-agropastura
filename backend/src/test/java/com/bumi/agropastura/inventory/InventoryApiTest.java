@@ -120,6 +120,17 @@ class InventoryApiTest {
         return JsonPath.read(r.andReturn().getResponse().getContentAsString(), "$.id");
     }
 
+    @Test
+    void inventoryReadsRequireInventoryScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        read(OPERATOR, BASE + "/stock").andExpect(status().isForbidden());
+
+        jdbc.update("update farm_memberships set scopes = array['inventory'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        read(OPERATOR, BASE + "/stock").andExpect(status().isOk());
+    }
+
     String newWarehouse() throws Exception {
         return idOf(send(SUPERVISOR, BASE + "/warehouses",
                 "{\"code\":\"WH-" + suffix() + "\",\"name\":\"Store\"}"));

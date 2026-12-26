@@ -148,6 +148,16 @@ public class FarmAccessGuard {
         return role;
     }
 
+    /** Requires the role and at least one matching domain scope (or "all"). */
+    public Role requireAnyScope(UUID userId, UUID farmId, Role min, String... requiredScopes) {
+        Role role = require(userId, farmId, min);
+        Set<String> scopes = effectiveScopes(userId, farmId);
+        if (!scopes.contains("all") && Arrays.stream(requiredScopes).noneMatch(scopes::contains)) {
+            throw new AccessDeniedException("access denied");
+        }
+        return role;
+    }
+
     /** Farm comes from the URL: check role on it, then make sure the zone really belongs to that farm. */
     public Zone requireZoneInFarm(UUID userId, UUID farmId, UUID zoneId, Role min) {
         require(userId, farmId, min);

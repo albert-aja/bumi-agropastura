@@ -86,6 +86,19 @@ class PlaceApiTest {
     private static final String TANK = "{\"code\":\"T1\",\"name\":\"Main\",\"contents\":\"water\",\"capacityL\":5000}";
 
     @Test
+    void placesRequireTheirDomainScopes() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['water'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        assertEquals(403, send(get(url(farm, "/tanks")), operator, null));
+        assertEquals(200, send(get(url(farm, "/pumps")), operator, null));
+
+        jdbc.update("update farm_memberships set scopes = array['sensors'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        assertEquals(200, send(get(url(farm, "/tanks")), operator, null));
+        assertEquals(403, send(get(url(farm, "/pumps")), operator, null));
+    }
+
+    @Test
     void managerCreatesAndEdits() throws Exception {
         mvc.perform(post(url(farm, "/tanks")).contentType(MediaType.APPLICATION_JSON).content(TANK)
                         .with(jwt().jwt(j -> j.subject(manager.toString()))))

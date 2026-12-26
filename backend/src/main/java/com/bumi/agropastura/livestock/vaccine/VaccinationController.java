@@ -33,7 +33,7 @@ public class VaccinationController {
     private final VaccineScheduleService schedules;
 
     private void reader(Authentication auth, UUID farmId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, LIVESTOCK);
         requireModule(farmId);
     }
 

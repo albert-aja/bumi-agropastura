@@ -31,7 +31,7 @@ import java.util.UUID;
 
 /**
  * Farm-scoped Geospatial Intelligence REST API: /api/v1/farms/{farmId}/gis/...
- * Every handler enforces FarmAccessGuard first; MVT tiles return Cache-Control: private.
+ * Every handler requires the map scope and enforces FarmAccessGuard; MVT tiles return Cache-Control: private.
  * Advisory only: zero pump/valve/actuator control routes.
  */
 @RestController
@@ -49,6 +49,11 @@ public class GisController {
     private final GisTerrainService terrain;
     private final GisSatelliteService satellite;
     private final GisDigitalTwinService digitalTwin;
+
+    @ModelAttribute
+    public void requireMapScope(Authentication auth, @PathVariable UUID farmId) {
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "map");
+    }
 
     @GetMapping("/farms/{farmId}/gis/summary")
     public GisSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {

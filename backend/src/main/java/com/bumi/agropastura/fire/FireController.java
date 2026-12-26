@@ -29,7 +29,7 @@ public class FireController {
 
     private Caller caller(Authentication auth, UUID farmId) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "field_ops");
         UUID org = guard.accessibleFarms(user).stream()
                 .filter(f -> f.getId().equals(farmId)).findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"))

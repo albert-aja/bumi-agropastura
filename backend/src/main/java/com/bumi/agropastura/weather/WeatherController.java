@@ -33,7 +33,7 @@ public class WeatherController {
     }
 
     private Farm farm(Authentication auth, UUID farmId, Role min) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, min);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, min, "water");
         return farms.selectById(farmId);
     }
 }

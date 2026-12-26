@@ -77,6 +77,17 @@ class NutrientApiTest {
         return mvc.perform(get(url).with(jwt().jwt(j -> j.subject(user))));
     }
 
+    @Test
+    void nutrientReadsRequireInventoryScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        read(OPERATOR, BASE + "/nutrient-plans").andExpect(status().isForbidden());
+
+        jdbc.update("update farm_memberships set scopes = array['inventory'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        read(OPERATOR, BASE + "/nutrient-plans").andExpect(status().isOk());
+    }
+
     String idOf(ResultActions result) throws Exception {
         return JsonPath.read(result.andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString(), "$.id");
