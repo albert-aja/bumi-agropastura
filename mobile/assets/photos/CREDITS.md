@@ -13,3 +13,15 @@ The files below are 900 px copies of `assets/images/`, from unsplash.com
 (Unsplash License); see `assets/images/CREDITS.md` for photographers and ids:
 cattle-holstein-feeding.jpg, cattle-jersey-feeding.jpg, poultry-chickens.jpg,
 soil-in-hands.jpg, vegetable-beds.jpg, corn-seedlings.jpg.
+
+Added 26 December 2026: 900 px copies of `assets/images/` (unsplash.com, Unsplash License).
+
+| File | Photographer | Unsplash id |
+|---|---|---|
+| oil-palm-loose-fruit.jpg | Kawê Rodrigues | u-D1E1QHoIQ |
+| irrigation-sprinkler.jpg | Being Organic in EU | ZYiOik4jels |
+| irrigation-drip-line.jpg | Nebular | eeN3zSBlaaA |
+| oil-palm-tractor.jpg | Kawê Rodrigues | lSm8a-qXGK4 |
+| land-fire.jpg | Emma Renly | Zzgh5vZpSjk |
+| warehouse-sacks.jpg | Julian Andres Carmona Serrato | c9AuglIqhes |
+| field-sensor.jpg | Benjamin Sadjak | lQOGsCInJAI |

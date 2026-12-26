@@ -35,8 +35,8 @@ Collect 3 to 5 real tickets, from every mill used. Stop and update the Decisions
 ## Global Constraints
 
 - Everything in HP "Global Constraints" still applies, except the migration number.
-- **Start only after `merge/open-branches` is on `main`.** `origin/main` has no `047_oil_palm_harvest` yet, and local `main` also lacks `040` and `042_fauna_thi_stocking`. Pull first.
-- Migration numbers: `052_harvest_reconciliation.sql` and `053_fruit_delivery.sql`. `042` belongs to fauna, `043` is reserved, and two branches claim `050`. Check again with `git ls-tree` on every open branch before starting, and take the next free pair if needed.
+- `merge/open-branches` is on `main` (checked 2026-12-26). Harvest reconciliation is still unfinished: Tasks 1 to 3 finish it.
+- Migration numbers: `052_harvest_reconciliation.sql` and `061_fruit_delivery.sql`, as listed in the number register in `about_project.md` §3.4. `053` belongs to the ration module. A database that already has a higher number needs Flyway out-of-order migrations.
 - Records are never updated or deleted. A correction is a new full record with `correctsId`.
 - UI text only in `en.ts`, `id.ts`, `app_en.arb`, `app_id.arb`, same keys in both.
 - API base `/api/v1/farms/{farmId}`. Dates are farm-local.
@@ -56,19 +56,19 @@ Collect 3 to 5 real tickets, from every mill used. Stop and update the Decisions
 ### Task 1: Bring the harvest branch up to date
 
 **Files:**
-- Rename: `supabase/migrations/042_harvest_reconciliation.sql` → `052_harvest_reconciliation.sql`
-- Modify: that file; the HP and spec text where they name `042`
+- Already done in commit `60476b1`: the migration is `supabase/migrations/052_harvest_reconciliation.sql`
+- Modify: that file
 - Test: `test/harvest/HarvestSchemaTest.java`
 
 - [ ] **Step 1:** In `C:/D/Project/bumi-harvest`, first run `mvn test -Dtest=HarvestSetupApiTest` (HP Task 4 is written there but not committed). If it passes, commit it as HP Task 4 says; if not, finish HP Task 4 first.
-- [ ] **Step 2:** Merge `main` into `feat/harvest-reconciliation`. Rename the migration.
+- [ ] **Step 2:** Merge `main` into `feat/harvest-reconciliation` (it was 88 commits behind on 2026-12-26).
 - [ ] **Step 3: Write failing tests** in `HarvestSchemaTest`:
   - `keepsOlderSubjectTypes`: after all migrations, the `attachments` check accepts `work_order`, `field_report`, `fire_stop` and `mill_ticket`; the checks on `calculation_runs`, `calculation_results` and `calc_jobs` accept every value from `042_fauna_thi_stocking.sql` plus `truck_load`. Read the definitions with `pg_get_constraintdef`.
   - `cutCannotExceedNet`: net 5000, deduction 5001 is refused; deduction 5000 is accepted.
 - [ ] **Step 4:** Run `-Dtest=HarvestSchemaTest`. Expected: both new tests FAIL.
 - [ ] **Step 5: Fix the migration.** Each widened check is the list in force on `main` plus the new value. Do the same for `run_input_refs_ref_type_check`. Add `check (deduction_kg <= gross_kg - tare_kg)` to `mill_tickets`. Before recreating the seven `_sel` policies, compare each with its newest definition on `main`, and change only the role.
 - [ ] **Step 6:** Run `-Dtest=HarvestSchemaTest,FireSchemaTest,H1FoundationSchemaTest,SeedSmokeTest,GisSchemaTest,HarvestTripGoldenTest,HarvestBlockGoldenTest`. Expected: PASS.
-- [ ] **Step 7:** `git commit -m "fix(harvest): renumber migration and keep fire and fauna subject types"`
+- [ ] **Step 7:** `git commit -m "fix(harvest): keep fire and fauna subject types"`
 
 ---
 
@@ -133,7 +133,7 @@ select e.*, coalesce(e.zone_id, (select min(z.id::text)::uuid from zones z
 ### Task 4: Grading rows on the ticket
 
 **Files:**
-- Create: `supabase/migrations/053_fruit_delivery.sql`
+- Create: `supabase/migrations/061_fruit_delivery.sql`
 - Modify: `backend/.../harvest/{HarvestDtos,HarvestRecordService,HarvestQueryService}.java`
 - Test: `test/harvest/TicketGradingTest.java`
 
@@ -167,7 +167,7 @@ record GradingLine(@NotBlank @Pattern(regexp = "unripe|rotten|long_stalk|dirt|wa
 
 **Files:**
 - Create: `backend/.../harvest/{DeliveryMath,DeliveryService,DeliveryController}.java`
-- Modify: `053_fruit_delivery.sql`, `HarvestDtos.java`
+- Modify: `061_fruit_delivery.sql`, `HarvestDtos.java`
 - Test: `test/harvest/DeliveryMathTest.java`, `test/harvest/DeliveryApiTest.java`
 
 **Interfaces — Produces:**
@@ -272,6 +272,6 @@ export const gradingDifference = (deduction: string, rows: { kg: string }[]) => 
 **Files:** Modify `about_project.md`
 
 - [ ] **Step 1:** Fresh scratch database, then full `mvn test`, `npm test && npm run build`, `flutter test`. Expected: 0 failures. Record the counts.
-- [ ] **Step 2:** Add a section to `about_project.md`: data, formulas, statuses, who sees what, screens, tests and limits. Add `053` to the migration table. Remove "Fresh fruit bunch delivery" from the todo list.
+- [ ] **Step 2:** Add a section to `about_project.md`: data, formulas, statuses, who sees what, screens, tests and limits. Add `061` to the migration table. Remove "Fresh fruit bunch delivery" from the todo list.
 - [ ] **Step 3:** Add to the todo list: two tickets for one trip; freight and tax on a trip; compare mills by cut % and price; match mill payments received against expected amounts; export deliveries to CSV.
 - [ ] **Step 4:** `git commit -m "docs: fresh fruit bunch delivery"`

@@ -107,17 +107,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
-          if (_photo(widget.action) case final photo?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.gap),
-              child: PhotoBanner(
-                photo: photo,
-                radius: BorderRadius.circular(12),
-                top: .1,
-                bottom: .35,
-                child: const SizedBox(height: 96, width: double.infinity),
-              ),
-            ),
+          if (_photo(widget.action) case final photo?) PhotoStrip(photo),
           if (widget.action == OpsAction.reading)
             BumiCard(
               tone: Tone.info,
@@ -374,11 +364,14 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   }
 }
 
-/// The farm photo above a form; equipment forms have none.
+/// The farm photo above a form. Maintenance and fault forms also serve
+/// facilities, so they have none.
 String? _photo(OpsAction action) => switch (action) {
-  OpsAction.reading ||
-  OpsAction.irrigation ||
-  OpsAction.irrigationPlan => Photos.soil,
+  OpsAction.reading => Photos.soil,
+  OpsAction.irrigation => Photos.sprinkler,
+  OpsAction.irrigationPlan => Photos.dripLine,
+  OpsAction.palmHarvest => Photos.palmFruit,
+  OpsAction.engineHours || OpsAction.fuel => Photos.tractor,
   OpsAction.scouting => Photos.seedlings,
   OpsAction.harvest => Photos.vegetables,
   OpsAction.feed || OpsAction.movement => Photos.holstein,

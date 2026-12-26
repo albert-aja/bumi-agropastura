@@ -1,4 +1,10 @@
 import seedlings from './assets/corn-seedlings.jpg'
+import compost from './assets/compost-hands.jpg'
+import sensorMast from './assets/field-sensor.jpg'
+import goats from './assets/goats-pen.jpg'
+import landFire from './assets/land-fire.jpg'
+import palmRoad from './assets/oil-palm-road.jpg'
+import sacks from './assets/warehouse-sacks.jpg'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
@@ -56,6 +62,12 @@ function routeFromHash() {
 const viewFromHash = (): View => routeFromHash().view
 
 const DEVICE_RELOAD_MS = 5 * 60 * 1000
+
+// Decorative strip above a page. Zones has its own in the side column.
+const PAGE_PHOTOS: Record<string, string> = {
+  Palm: palmRoad, Livestock: goats, Fire: landFire,
+  Inventory: sacks, Fertilizer: compost, Sensors: sensorMast,
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -253,6 +265,9 @@ function Workspace({ email }: { email: string }) {
       locale={locale} onLocale={changeLocale} email={email} role={(active ?? farms[0])?.role}
       onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}>
       {err && <div className="px-6 pt-3"><Notice tone="error">{err}</Notice></div>}
+      {loaded && PAGE_PHOTOS[view] && (
+        <div className="px-6 pt-4"><img className="page-photo" src={PAGE_PHOTOS[view]} alt="" /></div>
+      )}
       {!loaded ? (
         <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
       ) : err && farms.length === 0 ? null : view === 'Dashboard' ? (
