@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSummary, EquipmentLog, FieldReport, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
+import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSummary, EquipmentLog, FieldReport, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, NutrientReading, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -771,4 +771,30 @@ export const api = {
     post<{ id: string }>(`/farms/${farmId}/crews/piece-entries`, body, { 'Idempotency-Key': key }),
   crewEarnings: (farmId: string, from: string, to: string) =>
     request<EarningsSummary>(`/farms/${farmId}/crews/earnings?from=${from}&to=${to}`),
+
+  // H2 Slice 7: Garden & Hydroponics
+  hortMedia: (farmId: string) => request<GrowingMedium[]>(`/farms/${farmId}/horticulture/media`),
+  createHortMedium: (farmId: string, body: unknown, key: string) =>
+    post<GrowingMedium>(`/farms/${farmId}/horticulture/media`, body, { 'Idempotency-Key': key }),
+  hortCycles: (farmId: string, zoneId?: string, status?: string) => {
+    const q = new URLSearchParams()
+    if (zoneId) q.set('zoneId', zoneId)
+    if (status) q.set('status', status)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<HortCycle[]>(`/farms/${farmId}/horticulture/cycles${suffix}`)
+  },
+  createHortCycle: (farmId: string, body: unknown, key: string) =>
+    post<HortCycle>(`/farms/${farmId}/horticulture/cycles`, body, { 'Idempotency-Key': key }),
+  updateHortCycle: (farmId: string, cycleId: string, body: unknown) =>
+    request<HortCycle>(`/farms/${farmId}/horticulture/cycles/${cycleId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  hortReadings: (farmId: string, zoneId?: string, cycleId?: string) => {
+    const q = new URLSearchParams()
+    if (zoneId) q.set('zoneId', zoneId)
+    if (cycleId) q.set('cycleId', cycleId)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<NutrientReading[]>(`/farms/${farmId}/horticulture/readings${suffix}`)
+  },
+  createHortReading: (farmId: string, body: unknown, key: string) =>
+    post<NutrientReading>(`/farms/${farmId}/horticulture/readings`, body, { 'Idempotency-Key': key }),
+  hortSummary: (farmId: string) => request<HortSummary>(`/farms/${farmId}/horticulture/summary`),
 }
