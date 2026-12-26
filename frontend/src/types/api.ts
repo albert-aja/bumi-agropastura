@@ -2192,3 +2192,70 @@ export interface WaterLineRequest {
   flowRateLMin: number
   zones: ZoneShare[]
 }
+
+// ------------------------------------------------------------------ H2 Slice 1: Production Lots (D4)
+
+export type LotStatus = 'active' | 'quarantined' | 'consumed' | 'dispatched' | 'voided'
+export type LotKind = 'crop_harvest' | 'livestock_output' | 'bulk_processed' | 'input_batch' | 'internal_transfer'
+
+export interface HarvestWriteResult {
+  id: string
+  lotId: string | null
+  lotCode: string | null
+  lotStatus: string | null
+}
+
+export interface ProductionLot {
+  id: string
+  lotCode: string
+  lotKind: LotKind | string
+  originDomain: string
+  originEntityId: string | null
+  productCode: string | null
+  quantity: number
+  uomCode: string
+  rejectedQuantity: number
+  weightKg: number | null
+  grade: string | null
+  status: LotStatus | string
+  quarantineReason: string | null
+  quarantineReleasedAt: string | null
+  quarantineReleaseReason: string | null
+  harvestedOn: string | null
+  sourceBlockId: string | null
+  sourceBlockCode: string | null
+  sourceZoneId: string | null
+  sourceZoneCode: string | null
+  sourceBatchId: string | null
+  sourceGroupId: string | null
+  sourceGroupCode: string | null
+  correctsLotId: string | null
+  voidedAt: string | null
+  createdAt: string
+}
+
+export interface LotEdge {
+  id: string
+  parentLotId: string | null
+  parentLotCode: string | null
+  childLotId: string
+  childLotCode: string
+  relationType: string
+  sourceDomain: string
+  sourceEventId: string | null
+  quantity: number | null
+  uomCode: string | null
+  createdAt: string
+}
+
+export interface LotDetail {
+  lot: ProductionLot
+  upstream: LotEdge[]
+  downstream: LotEdge[]
+}
+
+export interface LotBackfillResult {
+  created: number
+  skipped: number
+  quarantined: number
+}
