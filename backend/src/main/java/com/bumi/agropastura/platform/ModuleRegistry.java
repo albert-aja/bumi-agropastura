@@ -112,6 +112,12 @@ public class ModuleRegistry {
             return new ModuleDescriptor("flora.salinity", 1, "zone", List.of(), Set.of());
         }
 
+        /** Per zone, nightly and on soil tests, ledger inputs and drainage changes: elemental N, P and K balance. */
+        @Bean
+        ModuleDescriptor floraNpkV1() {
+            return new ModuleDescriptor("flora.npk", 1, "zone", List.of("water_balance"), Set.of());
+        }
+
         /** Per truck load: mill weight against bunches loaded; re-run by loads, tickets, bunch weights and reports. */
         @Bean
         ModuleDescriptor harvestTripV1() {

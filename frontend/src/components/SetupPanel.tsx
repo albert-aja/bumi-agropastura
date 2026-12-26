@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { atLeast } from '../lib/roles'
-import { locationReady, planReady, SETUP, type SetupAction } from '../lib/setup'
-import type { Farm, IrrigationLine, ZoneAttribute, ZoneSummary } from '../types/api'
+import { locationReady, planReady, soilTestReady, SETUP, type SetupAction } from '../lib/setup'
+import type { Farm, IrrigationLine, SoilTest, ZoneAttribute, ZoneSummary } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
 import IrrigationPlans from './IrrigationPlans'
@@ -21,6 +21,7 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
   const [zoneId, setZoneId] = useState('')
   const [lines, setLines] = useState<IrrigationLine[]>([])
   const [history, setHistory] = useState<ZoneAttribute[]>([])
+  const [soilHistory, setSoilHistory] = useState<SoilTest[]>([])
   const [saved, setSaved] = useState(0)
   const [err, setErr] = useState('')
   const [powerChoices, setPowerChoices] = useState<Choices>({})
@@ -43,6 +44,15 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
     setHistory([])
     if (id && zoneId && active === 'attributes') {
       api.zoneAttributes(id, zoneId).then((h) => { if (current) setHistory(h) }).catch(() => {})
+    }
+    return () => { current = false }
+  }, [id, zoneId, active, saved])
+
+  useEffect(() => {
+    let current = true
+    setSoilHistory([])
+    if (id && zoneId && active === 'soilTest') {
+      api.soilTests(id, zoneId).then((rows) => { if (current) setSoilHistory(rows) }).catch(() => {})
     }
     return () => { current = false }
   }, [id, zoneId, active, saved])
@@ -101,7 +111,7 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
             locale={locale}
             choices={choices}
             initial={zoneId ? { zoneId } : {}}
-            ready={active === 'location' ? locationReady : active === 'plan' ? (body) =>
+            ready={active === 'location' ? locationReady : active === 'soilTest' ? soilTestReady : active === 'plan' ? (body) =>
               planReady(body) && (!body.irrigationLineId || choices.irrigationLineId.some(([line]) => line === body.irrigationLineId))
               : undefined}
             onValues={(v) => setZoneId(v.zoneId ?? '')}
@@ -115,6 +125,30 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
           {active === 'plan' && (
             <IrrigationPlans key={id} farmId={id} locale={locale} revision={saved} zoneId={zoneId}
               zones={choices.zoneId} lines={lines} onCancelled={onSaved} />
+          )}
+          {soilHistory.length > 0 && active === 'soilTest' && (
+            <>
+              <h3>{t(locale, 'setup.soilHistory')}</h3>
+              <TableCard className="bench-table">
+                <thead>
+                  <tr>{['sampleDate', 'ecEDsM', 'availableN', 'availableP', 'availableK', 'organicN', 'quality'].map((k) =>
+                    <th key={k}>{t(locale, `setup.field.${k}`)}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {soilHistory.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.sampleDate}</td>
+                      <td>{s.ecEDsM ?? '—'}</td>
+                      <td>{s.availableNKgHa ?? '—'}</td>
+                      <td>{s.availablePKgHa ?? '—'}</td>
+                      <td>{s.availableKKgHa ?? '—'}</td>
+                      <td>{s.organicNKgHa ?? '—'}</td>
+                      <td>{s.quality}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </TableCard>
+            </>
           )}
           {history.length > 0 && (
             <>

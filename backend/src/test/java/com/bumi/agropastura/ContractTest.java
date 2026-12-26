@@ -71,6 +71,9 @@ class ContractTest {
         Map<String, Class<?>> pairs = new LinkedHashMap<>();
         pairs.put("Farm", ApiDtos.FarmDto.class);
         pairs.put("BlockHold", com.bumi.agropastura.fertilizer.FertilizerDtos.BlockHoldDto.class);
+        pairs.put("NutrientCredit", com.bumi.agropastura.fertilizer.FertilizerDtos.NutrientCreditDto.class);
+        pairs.put("SoilTest", ApiDtos.SoilTestDto.class);
+        pairs.put("ZoneNutrientBalance", com.bumi.agropastura.dto.NutrientDtos.NutrientBalanceDto.class);
         pairs.put("Npk", com.bumi.agropastura.fertilizer.FertilizerDtos.Npk.class);
         pairs.put("BlockBalance", com.bumi.agropastura.fertilizer.FertilizerDtos.BlockBalanceDto.class);
         pairs.put("NutrientEntry", com.bumi.agropastura.fertilizer.FertilizerDtos.NutrientEntryDto.class);

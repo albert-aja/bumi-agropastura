@@ -1157,9 +1157,55 @@ export interface FertBatch {
   pkUnit: string | null
 }
 export interface NutrientCredit {
-  blockId: string; batchId: string; creditDate: string
-  estimatedNKg: number | null; estimatedPKg: number | null; estimatedKKg: number | null; basis: string
+  id: string
+  blockId: string
+  batchId: string
+  creditDate: string
+  estimatedNKg: number | null
+  estimatedPKg: number | null
+  estimatedKKg: number | null
+  basis: string
   pkUnit: string | null
+}
+export interface SoilTest {
+  id: string
+  zoneId: string
+  sampleDate: string
+  ecEDsM: number | null
+  availableNKgHa: number | null
+  availablePKgHa: number | null
+  availableKKgHa: number | null
+  organicNKgHa: number | null
+  sampleDepthCm: number | null
+  bulkDensityGCm3: number | null
+  inputUnit: string | null
+  pkBasis: string | null
+  source: string
+  quality: string
+  notes: string | null
+}
+export interface ZoneNutrientBalance {
+  zoneId: string
+  date: string | null
+  runId: string | null
+  nCloseKgHa: number | null
+  pCloseKgHa: number | null
+  kCloseKgHa: number | null
+  nOrgCloseKgHa: number | null
+  actualUptakeNKgHa: number | null
+  actualUptakePKgHa: number | null
+  actualUptakeKKgHa: number | null
+  shortfallNKgHa: number | null
+  shortfallPKgHa: number | null
+  shortfallKKgHa: number | null
+  nLeachedKgHa: number | null
+  creditNKgHa: number | null
+  creditPKgHa: number | null
+  creditKKgHa: number | null
+  appliedNKgHa: number | null
+  appliedPKgHa: number | null
+  appliedKKgHa: number | null
+  activeFlags: string[]
 }
 export interface Npk {
   n: number

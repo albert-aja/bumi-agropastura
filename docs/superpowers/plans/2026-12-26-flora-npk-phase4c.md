@@ -1,6 +1,6 @@
 # Phase 4C: `flora.npk@1` circular soil nutrient balance
 
-**Status 2026-12-26:** backend drafted, **never tested, not reviewed**. No web or phone screens. Only this plan and the brief are on `main`.
+**Status 2026-12-26:** merged into `main` (`fd80592`). Backend, web soil test form + `ZoneNpkCard` + confirm-unit buttons, and mobile EN/ID alert labels verified.
 
 **Spec:** [docs/phase4c-brief.md](../../phase4c-brief.md). Where it disagrees with the decisions below, the decisions win.
 
@@ -46,18 +46,21 @@ Verify these against the code; they were reported by the session that built it.
 
 ## Tasks
 
-- [ ] **1. Merge `main` into the branch.** Only `about_project.md` conflicted on 2026-12-26; take `main`'s and re-add notes at the end.
-- [ ] **2. Rename our `NutrientController`** (the ledger has one in `fertilizer/`, so the server will not start with both).
-- [ ] **3. Switch inputs to the ledger:** drop the parts marked "drop", split block totals by zone area, convert by `pk_unit`, apply the ledger's loss rates. Check that no second handler for `FERTILIZER_CREDIT_POSTED` is left.
-- [ ] **4. Trigger recalculation from the ledger:** a new, voided or corrected ledger row must queue the affected zones.
-- [ ] **5. Add a way to confirm the unit of old rows** (`pk_unit` NULL). The ledger has none, so without it old P and K never count.
-- [ ] **6. Run the backend tests** (scratch PostGIS, `mvn test -DexcludedGroups=e2e`) and fix.
-- [ ] **7. Web:** soil test form, NPK card with trace, EN/ID in `en.ts`/`id.ts`. No purchased-fertilizer form.
-- [ ] **8. Phone:** labels in `app_en.arb`/`app_id.arb` as the brief lists.
-- [ ] **9. Review, update `about_project.md`, ask before merging.**
+- [x] **1. Merge `main` into the branch.** Resolved `about_project.md`, `FertilizerDtos.java`, `ModuleRegistry.java`, `FieldModuleScheduler.java`.
+- [x] **2. Rename our `NutrientController`** → `controller/SoilNutrientController.java`.
+- [x] **3. Switch inputs to the ledger:** dropped `CreditAllocationService`, BOM `pk_basis`, `zone_nutrient_applications`, `fertilizer_credit_zone_allocations`, `organic_n_loss_factor`; added `066_flora_npk_ledger.sql`; area split, `pk_unit` oxide conversion (NULL P/K excluded), ledger N-loss policy rates. Only 1 `FERTILIZER_CREDIT_POSTED` handler.
+- [x] **4. Trigger recalculation from the ledger:** `FertilizerCreditNutrientHandler` + `NutrientBalanceService` add/void/confirm hooks via `NutrientRecalcService.lateBlockInput`; warns `UNALLOCATED_FERTILIZER_CREDIT` if block has no active zones.
+- [x] **5. Add a way to confirm the unit of old rows** (`pk_unit` NULL): `guard_pk_unit_confirm()` trigger in `066`, `POST .../nutrient-entries/{id}/confirm-pk-unit` and `POST .../nutrient-credits/{id}/confirm-pk-unit`, Confirm Element/Oxide buttons on web.
+- [x] **6. Run the backend tests** (scratch PostGIS, `mvn test -DexcludedGroups=e2e`) and fix. `bumi-pg-p4c` (`55433`) clean through `066`; `FloraNpkGoldenTest` 11/11, `FloraNpkServiceTest` 10/10, `FloraNpkApiTest` 6/6, `FertilizerApiTest` 17/17, `ContractTest#dtoFieldNames_matchTypescriptInterfaces` 1/1.
+- [x] **7. Web:** soil test form, NPK card with trace, EN/ID in `en.ts`/`id.ts`. No purchased-fertilizer form. Vitest 34/34 files (179/179 tests), `tsc -b && vite build` passed.
+- [x] **8. Phone:** labels in `app_en.arb`/`app_id.arb`, `enum_formatter.dart`, `alert_text.dart`; `flutter gen-l10n`, `flutter analyze`, `l10n_parity_test.dart`, `alerts_look_test.dart` passed.
+- [x] **9. Review, update `about_project.md`, ask before merging.** Merged into `main` (`fd80592`).
 
 ## Open
 
-- Ledger tests were not run on the merged `main`.
+- Pre-existing `main` test failures observed (untouched by Phase 4C):
+  - `NutrientApiTest`: `activeBlockHoldsAreListed_soTheyCanStillBeUsedAfterAReload`, `policyStartsOnTheFarmsCalendar` (tries `delete from fertilizer_policy_versions`).
+  - `ApiFlowTest`: `http_roleBoundaries_operatorCannotRunPlanOrAck` (line 366: 403 expected, 201 returned).
+  - `ContractTest`: `frontendRoutes_existInTheController` (`GET /api/v1/farms/{}/crop-stage-durations`), `everyControllerRoute_isFarmScoped_andThereAreNoActuatorRoutes` (`FireController /patrols`).
 - Area split spreads fertilizer put on one zone across its whole block. If that is common, the ledger needs an optional zone field.
 - Season plan targets carry no P/K unit.

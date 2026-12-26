@@ -83,6 +83,20 @@ public class NutrientController {
         return balances.voidEntry(farmId, id, key, c.user());
     }
 
+    @PostMapping("/farms/{farmId}/fertilizer/nutrient-entries/{id}/confirm-pk-unit")
+    public IdDto confirmEntryPkUnit(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                    @Valid @RequestBody ConfirmPkUnitRequest r) {
+        access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
+        return balances.confirmEntryPkUnit(farmId, id, r.pkUnit());
+    }
+
+    @PostMapping("/farms/{farmId}/fertilizer/nutrient-credits/{id}/confirm-pk-unit")
+    public IdDto confirmCreditPkUnit(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                     @Valid @RequestBody ConfirmPkUnitRequest r) {
+        access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
+        return balances.confirmCreditPkUnit(farmId, id, r.pkUnit());
+    }
+
     @GetMapping("/farms/{farmId}/fertilizer/nutrient-plans")
     public List<PlanCoverageDto> plans(Authentication auth, @PathVariable UUID farmId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {

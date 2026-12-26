@@ -42,6 +42,11 @@ public class FertilizerPolicyService {
                 p.nLossPctSolid(), p.nLossPctLiquid());
     }
 
+    /** Nitrogen loss as a fraction in [0, 0.9] for the policy in force on {@code on}. */
+    public double nLossFraction(UUID organizationId, LocalDate on, String form) {
+        return inForce(organizationId, on).nLossPct(form).doubleValue() / 100.0;
+    }
+
     public PolicyOverview overview(UUID organizationId, LocalDate today, boolean canEdit) {
         PolicyDto current = rowInForce(organizationId, today);
         if (current == null) {

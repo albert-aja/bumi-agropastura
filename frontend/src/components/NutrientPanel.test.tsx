@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { NUTRIENT, policyInitial } from '../lib/nutrients'
-import type { BlockBalance, FertPolicy, PlanCoverage } from '../types/api'
+import type { BlockBalance, FertPolicy, NutrientEntry, PlanCoverage } from '../types/api'
 
 vi.mock('../api/client', () => ({ api: {} }))
 const { default: ApiForm } = await import('./ApiForm')
-const { default: NutrientPanel, BalanceTable, PlanTable, PolicyNotice } = await import('./NutrientPanel')
+const { default: NutrientPanel, BalanceTable, EntryTable, PlanTable, PolicyNotice } = await import('./NutrientPanel')
 
 const zero = { n: 0, p: 0, k: 0 }
 const name = (id: string) => (id === 'b' ? 'B1 · North' : id)
@@ -65,5 +65,24 @@ describe('nutrient screens', () => {
   it('starts a new policy from the current values, effective today', () => {
     expect(policyInitial(policy, '2026-12-26')).toMatchObject({ effectiveFrom: '2026-12-26', minDaysSolid: '21', nLossPctSolid: '30' })
     expect(policyInitial(policy, '2026-12-26')).not.toHaveProperty('reviewerName')
+  })
+  it('offers confirm Element/Oxide buttons only for unconfirmed live entries when writable', () => {
+    const base: NutrientEntry = {
+      id: 'e1', blockId: 'b', kind: 'purchased_input', entryDate: '2026-12-26',
+      nKg: 10, pKg: 5, kKg: 5, note: 'old bag', voided: false, pkUnit: null,
+    }
+    const en = renderToString(<EntryTable rows={[base]} blockName={name} locale="en" canWrite
+      onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(en).toContain('Confirm Element')
+    expect(en).toContain('Confirm Oxide')
+    const confirmed = renderToString(<EntryTable rows={[{ ...base, pkUnit: 'oxide' }]} blockName={name}
+      locale="en" canWrite onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(confirmed).not.toContain('Confirm Element')
+    const voided = renderToString(<EntryTable rows={[{ ...base, voided: true }]} blockName={name}
+      locale="en" canWrite onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(voided).not.toContain('Confirm Element')
+    const readOnly = renderToString(<EntryTable rows={[base]} blockName={name} locale="en" canWrite={false}
+      onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(readOnly).not.toContain('Confirm Element')
   })
 })

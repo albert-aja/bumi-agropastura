@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildForm } from '../lib/forms'
-import { locationReady, planReady, SETUP } from '../lib/setup'
+import { locationReady, planReady, soilTestReady, SETUP } from '../lib/setup'
 
 describe('setup forms', () => {
   const event = { zoneId: 'z', irrigationLineId: 'l', eventDate: '2026-04-01', durationMin: '0', source: 'manual', quality: 'measured' }
@@ -21,6 +21,13 @@ describe('setup forms', () => {
     const test = { zoneId: 'z', sampleDate: '2027-01-03', source: 'manual', quality: 'measured' }
     expect(buildForm(SETUP.soilTest.fields, { ...test, ecEDsM: '0' })).toEqual({ ...test, ecEDsM: 0 })
     expect(buildForm(SETUP.soilTest.fields, { ...test, ecEDsM: '1000' })).toBeNull()
+    expect(soilTestReady({ ...test, ecEDsM: 0 })).toBe(true)
+    expect(soilTestReady(test)).toBe(false)
+    expect(soilTestReady({ ...test, availableN: 50 })).toBe(true)
+    expect(soilTestReady({ ...test, availableP: 10 })).toBe(false)
+    expect(soilTestReady({ ...test, availableP: 10, pkBasis: 'oxide' })).toBe(true)
+    expect(soilTestReady({ ...test, availableN: 10, inputUnit: 'mg_kg' })).toBe(false)
+    expect(soilTestReady({ ...test, availableN: 10, inputUnit: 'mg_kg', sampleDepthCm: 20, bulkDensityGCm3: 1.3 })).toBe(true)
   })
   it('keeps omitted line measurements out but retains zero water EC', () => {
     const line = { irrigationLineId: 'l', effectiveFrom: '2027-01-03', method: 'drip' }

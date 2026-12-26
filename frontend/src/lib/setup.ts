@@ -76,7 +76,15 @@ export const SETUP: Record<SetupAction, { role: Role; fields: FieldSpec[] }> = {
     fields: [
       zoneId,
       { key: 'sampleDate', kind: 'date' },
-      { key: 'ecEDsM', kind: 'number', min: 0, max: 999 },
+      { key: 'ecEDsM', kind: 'number', min: 0, max: 999, optional: true },
+      { key: 'availableN', kind: 'number', min: 0, max: 100000, optional: true },
+      { key: 'availableP', kind: 'number', min: 0, max: 100000, optional: true },
+      { key: 'availableK', kind: 'number', min: 0, max: 100000, optional: true },
+      { key: 'organicN', kind: 'number', min: 0, max: 100000, optional: true },
+      { key: 'inputUnit', kind: 'select', options: ['kg_ha', 'mg_kg'], optional: true },
+      { key: 'pkBasis', kind: 'select', options: ['elemental', 'oxide'], optional: true },
+      { key: 'sampleDepthCm', kind: 'number', min: 0.1, max: 500, optional: true },
+      { key: 'bulkDensityGCm3', kind: 'number', min: 0.1, max: 3, optional: true },
       { key: 'source', kind: 'select', options: SOURCES },
       { key: 'quality', kind: 'select', options: ['measured', 'imported', 'estimated'] },
       { key: 'notes', kind: 'text', optional: true },
@@ -128,3 +136,12 @@ export const locationReady = (b: Record<string, unknown>) =>
 
 export const planReady = (b: Record<string, unknown>) =>
   'startTime' in b ? 'durationMin' in b && 'irrigationLineId' in b : !('durationMin' in b)
+
+/** Soil test needs EC_e or at least one of N/P/K; P/K need pkBasis; mg_kg needs depth & bulk density. */
+export const soilTestReady = (b: Record<string, unknown>) => {
+  const hasMeasurement = 'ecEDsM' in b || 'availableN' in b || 'availableP' in b || 'availableK' in b
+  if (!hasMeasurement) return false
+  if (('availableP' in b || 'availableK' in b) && !('pkBasis' in b)) return false
+  if (b.inputUnit === 'mg_kg' && (!('sampleDepthCm' in b) || !('bulkDensityGCm3' in b))) return false
+  return true
+}

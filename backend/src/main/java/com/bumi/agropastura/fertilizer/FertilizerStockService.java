@@ -106,7 +106,7 @@ public class FertilizerStockService {
                         .eq(NutrientCredit::getFarmId, farmId)
                         .eq(blockId != null, NutrientCredit::getBlockId, blockId)
                         .orderByDesc(NutrientCredit::getCreditDate))
-                .stream().map(c -> new NutrientCreditDto(c.getBlockId(), c.getBatchId(), c.getCreditDate(),
+                .stream().map(c -> new NutrientCreditDto(c.getId(), c.getBlockId(), c.getBatchId(), c.getCreditDate(),
                         c.getNKg(), c.getPKg(), c.getKKg(), c.getBasis(),
                         c.getPkUnit()))
                 .toList();

@@ -992,7 +992,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enumFertilizerExpiry => 'Fertilizer Near Expiry';
 
   @override
+  String get enumFertilizerLeachLoss => 'Fertilizer Leaching Loss';
+
+  @override
+  String get enumNutrientDeficit => 'Soil Nutrient Deficit';
+
+  @override
   String get enumNutrientPlanShort => 'Fertilizer Plan Short';
+
+  @override
+  String get enumUnallocatedFertilizerCredit => 'Unallocated Fertilizer Credit';
 
   @override
   String get enumWaterLow => 'Low Water';
@@ -1594,7 +1603,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTitleFertilizerExpiry => 'Fertilizer near Expiry';
 
   @override
+  String get alertTitleFertilizerLeachLoss => 'Fertilizer Leaching Loss';
+
+  @override
+  String get alertTitleNutrientDeficit => 'Soil Nutrient Deficit';
+
+  @override
   String get alertTitleNutrientPlanShort => 'Fertilizer Plan Short';
+
+  @override
+  String get alertTitleUnallocatedFertilizerCredit =>
+      'Unallocated Fertilizer Credit';
 
   @override
   String get alertTitleHeatStress => 'Heat Stress';
@@ -1718,6 +1737,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String alertMsgFertilizerPast(String batchCode, String expiresOn) {
     return 'Fertilizer batch $batchCode is past its shelf life ($expiresOn); stock is still on hand.';
+  }
+
+  @override
+  String alertMsgFertilizerLeachLoss(
+    String nLeachedKgHa,
+    String leachWarnKgHa,
+    String drainageMm,
+  ) {
+    return 'About $nLeachedKgHa kg/ha of nitrogen leached below the root zone (limit $leachWarnKgHa kg/ha, drainage $drainageMm mm).';
+  }
+
+  @override
+  String alertMsgNutrientDeficit(
+    String nutrients,
+    String nCloseKgHa,
+    String pCloseKgHa,
+    String kCloseKgHa,
+  ) {
+    return 'Soil nutrient deficit on $nutrients (closing N/P/K: $nCloseKgHa/$pCloseKgHa/$kCloseKgHa kg/ha).';
+  }
+
+  @override
+  String alertMsgUnallocatedFertilizerCredit(
+    String nKg,
+    String pKg,
+    String kKg,
+  ) {
+    return 'A nutrient input (N $nKg / P $pKg / K $kKg kg) went to a block with no active zones and is not counted in any soil balance.';
   }
 
   @override
