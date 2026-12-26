@@ -3077,3 +3077,134 @@ export interface ForecastRiskSummary {
   warningFlagCount: number
   flags: UnusualValueFlag[]
 }
+
+export interface StorageUnit {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  unitKind: string
+  capacityKg: number | null
+  coldRoomId: string | null
+  tankId: string | null
+  tempMinC: number | null
+  tempMaxC: number | null
+  rhMaxPct: number | null
+  onHandKg: number
+  activeLotCount: number
+  latestTempC: number | null
+  latestRhPct: number | null
+  latestSensorAt: string | null
+  sensorOutOfRange: boolean
+  active: boolean
+}
+
+export interface StorageSensorPoint {
+  periodStart: string
+  channel: string
+  meanValue: number | null
+  minValue: number | null
+  maxValue: number | null
+}
+
+export interface GradingRun {
+  id: string
+  farmId: string
+  runCode: string
+  sourceLotId: string
+  sourceLotCode: string
+  storageUnitId: string | null
+  gradedOn: string
+  inputKg: number
+  outputKg: number
+  rejectedKg: number
+  outputCount: number
+  notes: string | null
+}
+
+export interface ProcessingRun {
+  id: string
+  farmId: string
+  runCode: string
+  processType: string
+  processedOn: string
+  totalInputKg: number
+  totalOutputKg: number
+  lossKg: number
+  yieldPct: number
+  processingCostIdr: number | null
+  currency: string
+  inputCount: number
+  outputCount: number
+  notes: string | null
+}
+
+export interface CoaRecord {
+  id: string
+  farmId: string
+  coaNumber: string
+  traceLotId: string
+  lotCode: string
+  labName: string
+  testedOn: string
+  status: string
+  moisturePct: number | null
+  impuritiesPct: number | null
+  ffaPct: number | null
+  aflatoxinPpb: number | null
+  notes: string | null
+  correctsId: string | null
+  voided: boolean
+}
+
+export interface RecallLotNode {
+  lotId: string
+  lotCode: string
+  lotKind: string
+  status: string
+  direction: string
+  depth: number
+  quantity: number
+  uomCode: string
+  harvestedOn: string | null
+}
+
+export interface RecallTrace {
+  rootLotId: string
+  rootLotCode: string
+  upstream: RecallLotNode[]
+  downstream: RecallLotNode[]
+  affectedStorageCodes: string[]
+  affectedHandoffCodes: string[]
+  coaCount: number
+}
+
+export interface BulkHandoff {
+  id: string
+  farmId: string
+  handoffCode: string
+  recipientName: string
+  dispatchedOn: string
+  vehiclePlate: string | null
+  sealNumber: string | null
+  deliveryDocRef: string | null
+  totalWeightKg: number
+  coaId: string | null
+  coaNumber: string | null
+  totalValueIdr: number | null
+  currency: string
+  status: string
+  lotCount: number
+  notes: string | null
+}
+
+export interface PostProdSummary {
+  storageUnits: number
+  totalStoredKg: number
+  sensorAlertUnits: number
+  gradingRuns: number
+  processingRuns: number
+  coaPassCount: number
+  coaFailCount: number
+  handoffsDispatched: number
+}
