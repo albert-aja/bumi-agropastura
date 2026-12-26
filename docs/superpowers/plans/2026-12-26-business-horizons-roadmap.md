@@ -77,7 +77,7 @@ Status on 26 December 2026: all three items complete and merged into local `main
 | 5 | **Scouting and health records** (D8) | pest scouting, vet visits, treatment links to stock lots, audit evidence export | 1 |
 | 6 | **Plantation and nursery** (D2a) | plant age groups per block, palm count, nursery batches, replanting plan | Gate 0 |
 | 7 | **Garden and hydroponics** (D2b) | short crop cycles, growing medium, nutrient readings | 6 |
-| 8 | **Budgets and margin** (D9) | expenses, simple income entry, cost shared per hectare, head or kg, budget against actual, margin per batch, herd and farm | 1, 2, 3, 4 |
+| 8 | **Budgets and margin** (D9) | expenses, simple income entry, cost shared per hectare, head or kg, budget against actual, margin per batch, herd and farm — **built on `feat/h2-budgets-margin` (`064`, `ContractTest` 4/4, web 262/262 + build pass; DB tests & OpenAPI pending Docker)** | 1, 2, 3, 4 |
 
 Slices 1, 2, 3 and 6 do not depend on each other. They still share migrations, translations and `about_project.md`, so merge one at a time.
 
