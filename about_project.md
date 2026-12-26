@@ -2878,7 +2878,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 - [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `050` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
 - [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
-- [ ] **Movement trips and papers (part B)** `L` ([design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
+- [ ] **Movement trips and papers (part B)** `L` ([plan with status](docs/superpowers/plans/2026-12-26-movement-trips-part-b.md), [design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
 - [ ] **Biogas and manure** `L` (`feat/biogas-manure`).

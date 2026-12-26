@@ -10,6 +10,53 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md`, sections 4, 6, 7, 8. Part B (trips, papers, sale block) gets its own plan after this one lands, because it builds on the names made here.
 
+## Status: built, in `main`, never run
+
+**All 9 tasks were built on 2026-12-26 and merged into `main` (`d4b6620`).** The check boxes below were not ticked one by one, because every test step was dropped at the user's word ("skip tests", said three times). Where the text below differs from this section, this section is right. The feature is explained in `about_project.md` §2.72.
+
+| Task | Commits |
+|---|---|
+| 1 Tables | `0a4e97d`, `94e8adb` |
+| 2 Due rules | `5a1ef9d`, `e914533`, `94e8adb` |
+| 3 Record shots | `d8d53f1`, `13ec2aa` |
+| 4 Schedules and due list | `4be794d`, `0678f99` |
+| 5 Alerts | `1ea4697`, `0678f99` |
+| 6 and 7 Web | `6f990fe`, `5ebf0c8`, `aa56ee5` |
+| 8 Phone | `b5ec7bf`, `c6c6b06`, `71490ca`, `88284cd` |
+| 9 Docs, final review | `ce76a6a`, `0b94199`, `09e1514` (merge of `main`), `6d224ce` |
+
+**Checked:** server compile, web type check and build, phone analyze (1 old notice), a review by reading per task, one final review.
+
+**Never done**
+- No test was run on the finished code. `VaccinationSchemaTest` has never been seen passing; `VaccineRules` has no tests.
+- No query of this feature has run on a database, except that an early form of migration `050` was applied once to a scratch database.
+- No web or phone screen was opened.
+- `docs/api/openapi.json` lacks the 9 new routes, so `OpenApiTest` will fail.
+- The scheduler pool (15 threads) does not count the new hourly job.
+
+**Next step:** run migration `050` on a fresh test database and walk through: turn on PMK, register an animal, record its shot, see it leave the due list and the alert close. A database that already has `053` needs `050` added out of order.
+
+**Decisions made while building (each can be changed)**
+
+| Decision | Cost if wrong |
+|---|---|
+| Untagged heads are kept in groups with a next dose and date, not in "rounds". Heads that leave are taken from the group with the latest date | too loud, never hidden |
+| A mother without a recorded shot is "unknown": the later first age is used | a calf of a truly unvaccinated mother gets its date too late. **Ask a vet** |
+| Turning a schedule off cancels later versions; turning it on replaces later "off" days | a planned stop must be set again |
+| A start date older than the version in force is refused | none known |
+| Shots given elsewhere are held against today's head count | small |
+| The phone gets waiting days from the schedule, through the due list | one more field in the reply |
+| The phone stamps an earlier shot day at 21:00 phone time | the meat hold can end up to 3 hours early |
+| Other vaccines stay in the general herd form, without due dates | none known |
+| The Livestock page opens on Herds; Vaccination is the third tab | the design had Vaccination first |
+
+**Known gaps, left for later**
+- Phone: a refused shot can only be discarded and entered again; a late entry cannot name an animal that has left (`AnimalDto` has no leaving date); the shot day follows the phone's time zone; the old list is not marked when its refresh fails after a send.
+- Web: a voided shot cannot be named again; buttons also show for users without the `livestock` scope (the server refuses them); an open shot form is lost when leaving the page.
+- Alerts: if someone acknowledges an alert during the hourly check, that farm's check can fail until the next hour; with the module off, open alerts stay open.
+- Due list: tagging a calf born untagged after the herd's last shots can leave a "partly done" row until postponed or the next full round.
+- The PMK numbers come from search summaries and need a vet.
+
 ## Global Constraints
 
 - Phase 4 is on `origin/main` since 2026-12-26 (`8a46c5a`); local `main` is behind it. Start only when the work on `feat/new-web-menus` is committed and merged there too. Build in a new worktree from `origin/main`.
