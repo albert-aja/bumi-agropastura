@@ -3159,6 +3159,12 @@ abstract class AppLocalizations {
   /// **'Stale Telemetry'**
   String get alertTitleTelemetryStale;
 
+  /// No description provided for @alertTitleVaccinationDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination due'**
+  String get alertTitleVaccinationDue;
+
   /// No description provided for @alertTitleWaterloggingRisk.
   ///
   /// In en, this message translates to:
@@ -3362,6 +3368,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device has never sent telemetry.'**
   String get alertMsgTelemetryNever;
+
+  /// No description provided for @alertMsgVaccinationDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{disease} vaccination in {groupName}: {overdue} overdue, {dueSoon} due within 14 days, {partlyDone} partly done.'**
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  );
 
   /// No description provided for @alertMsgWaterloggingRisk.
   ///
@@ -3944,6 +3962,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.'**
   String get opsPalmHarvestHint;
+
+  /// No description provided for @opsFieldDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Disease'**
+  String get opsFieldDisease;
+
+  /// No description provided for @opsFieldDose.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose'**
+  String get opsFieldDose;
+
+  /// No description provided for @opsFieldBatchNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch number'**
+  String get opsFieldBatchNo;
+
+  /// No description provided for @opsFieldVaccineExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccine expiry date'**
+  String get opsFieldVaccineExpiresOn;
+
+  /// No description provided for @opsFieldAnimalIds.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged animals'**
+  String get opsFieldAnimalIds;
+
+  /// No description provided for @opsFieldUntaggedHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of untagged animals'**
+  String get opsFieldUntaggedHeads;
+
+  /// No description provided for @opsOptPmk.
+  ///
+  /// In en, this message translates to:
+  /// **'PMK (foot and mouth disease)'**
+  String get opsOptPmk;
+
+  /// No description provided for @opsOptLsd.
+  ///
+  /// In en, this message translates to:
+  /// **'LSD (lumpy skin disease)'**
+  String get opsOptLsd;
+
+  /// No description provided for @opsOptOtherDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Other disease'**
+  String get opsOptOtherDisease;
+
+  /// No description provided for @opsOptDoseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First'**
+  String get opsOptDoseFirst;
+
+  /// No description provided for @opsOptDoseSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Second'**
+  String get opsOptDoseSecond;
+
+  /// No description provided for @opsOptDoseRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get opsOptDoseRepeat;
+
+  /// No description provided for @opsVaccinationNeedsHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one tagged animal, or enter how many untagged animals got the shot.'**
+  String get opsVaccinationNeedsHeads;
+
+  /// No description provided for @opsVaccinationHoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.'**
+  String get opsVaccinationHoldHint;
+
+  /// No description provided for @opsVaccineExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This vaccine was past its expiry date on the day it was given. The shot can still be recorded.'**
+  String get opsVaccineExpired;
+
+  /// No description provided for @opsClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get opsClearDate;
+
+  /// No description provided for @vaccinationAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Due list as of {date}'**
+  String vaccinationAsOf(String date);
+
+  /// No description provided for @vaccinationNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No due list downloaded yet. Connect once to get it.'**
+  String get vaccinationNotDownloaded;
+
+  /// No description provided for @vaccinationNoSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'No vaccine schedule is turned on, so no due dates are worked out. A manager can turn one on in the web app.'**
+  String get vaccinationNoSchedule;
+
+  /// No description provided for @vaccinationNoAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'The schedules that are turned on cover no animals on this farm.'**
+  String get vaccinationNoAnimals;
+
+  /// No description provided for @vaccinationUntagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Untagged animals'**
+  String get vaccinationUntagged;
+
+  /// No description provided for @vaccinationDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get vaccinationDueOn;
+
+  /// No description provided for @vaccinationHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'{covered} of {needed} animals on schedule'**
+  String vaccinationHeads(String covered, String needed);
+
+  /// No description provided for @vaccinationQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded, not sent'**
+  String get vaccinationQueued;
+
+  /// No description provided for @vaccinationOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get vaccinationOverdue;
+
+  /// No description provided for @vaccinationDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get vaccinationDueSoon;
+
+  /// No description provided for @vaccinationPartlyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly done'**
+  String get vaccinationPartlyDone;
+
+  /// No description provided for @vaccinationUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get vaccinationUnknown;
+
+  /// No description provided for @vaccinationPostponed.
+  ///
+  /// In en, this message translates to:
+  /// **'Postponed'**
+  String get vaccinationPostponed;
+
+  /// No description provided for @vaccinationPostponedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Postponed until {date}'**
+  String vaccinationPostponedUntil(String date);
+
+  /// No description provided for @vaccinationUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get vaccinationUpToDate;
+
+  /// No description provided for @vaccinationNoBirthDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth date missing'**
+  String get vaccinationNoBirthDate;
+
+  /// No description provided for @vaccinationNoDam.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother unknown, so the later first-dose age was used'**
+  String get vaccinationNoDam;
+
+  /// No description provided for @vaccinationNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Shot history unknown'**
+  String get vaccinationNoHistory;
+
+  /// No description provided for @vaccinationSomeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shot history unknown for some animals'**
+  String get vaccinationSomeUnknown;
+
+  /// No description provided for @vaccinationFactsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Some facts are missing'**
+  String get vaccinationFactsMissing;
+
+  /// No description provided for @opsFieldGivenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Given on'**
+  String get opsFieldGivenOn;
+
+  /// No description provided for @opsFieldGivenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Given by'**
+  String get opsFieldGivenBy;
+
+  /// No description provided for @opsVaccinationNoHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days are blank, so no meat hold will be set for this herd.'**
+  String get opsVaccinationNoHold;
 }
 
 class _AppLocalizationsDelegate

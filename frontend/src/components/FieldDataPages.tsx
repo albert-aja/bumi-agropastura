@@ -269,6 +269,8 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
               : selectedHerd.quarantined ? <Button onClick={() => void action(() => api.releaseQuarantine(farm.id, selectedHerd.id, { at: now() }))}>{t(locale, 'livestock.release')}</Button>
                 : undefined
           } />
+          <p className="muted mb-3">{t(locale, 'vaccine.herdFormHint')}{' '}
+            <a href={`#/livestock?farm=${encodeURIComponent(farm.id)}`}>{t(locale, 'vaccine.openTab')}</a></p>
           {canManage && <form className="filter-row mb-3" onSubmit={(e) => {
             e.preventDefault()
             void action(async () => {

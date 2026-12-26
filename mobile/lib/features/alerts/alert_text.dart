@@ -32,6 +32,7 @@ String? alertTitle(AppLocalizations l, String code) => switch (code) {
   'SENSOR_DRIFT' => l.alertTitleSensorDrift,
   'SUSPECT_CLOG_OR_LEAK' => l.alertTitleSuspectClogOrLeak,
   'TELEMETRY_STALE' => l.alertTitleTelemetryStale,
+  'VACCINATION_DUE' => l.alertTitleVaccinationDue,
   'WATERLOGGING_RISK' => l.alertTitleWaterloggingRisk,
   'WATER_STRESS' => l.alertTitleWaterStress,
   _ => null,
@@ -198,6 +199,13 @@ String alertText(AppLocalizations l, AlertItem alert) {
         v('staleAfterMin'),
       ),
       'TELEMETRY_NEVER' => l.alertMsgTelemetryNever,
+      'VACCINATION_DUE' => l.alertMsgVaccinationDue(
+        v('disease'),
+        v('groupName'),
+        v('overdue'),
+        v('dueSoon'),
+        v('partlyDone'),
+      ),
       'WATERLOGGING_RISK' => l.alertMsgWaterloggingRisk(v('surplusMm')),
       _ => null,
     };

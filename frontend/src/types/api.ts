@@ -1331,6 +1331,114 @@ export interface LivestockAnimal {
   status: 'active' | 'sold' | 'dead' | 'culled'
 }
 
+export type VaccineDisease = 'PMK' | 'LSD'
+export type VaccineDose = 'first' | 'second' | 'repeat'
+
+/** draft: starting values only, never saved. Turned off: saved values with active false and draft false. */
+export interface VaccineSchedule {
+  disease: VaccineDisease
+  active: boolean
+  species: string[]
+  firstAgeDays: number
+  firstAgeDamDays: number
+  dose2GapDays: number | null
+  repeatDays: number
+  withdrawalDays: number | null
+  vetName: string | null
+  confirmedOn: string | null
+  validFrom: string | null
+  draft: boolean
+  id: string | null
+  /** The earliest saved version that has not started yet. */
+  upcomingFrom: string | null
+}
+
+/** Turning off needs no values: the server keeps those of the version in force. */
+export type VaccineScheduleRequest = (Omit<VaccineSchedule, 'draft' | 'id' | 'upcomingFrom' | 'active'> & { active: true })
+  | { disease: VaccineDisease; active: false }
+
+export type VaccinationDueState = 'OVERDUE' | 'DUE_SOON' | 'PARTLY_DONE' | 'UNKNOWN' | 'POSTPONED' | 'UP_TO_DATE'
+
+/** One tagged animal, or the untagged heads of a herd when animalId is null. */
+export interface VaccinationDueRow {
+  disease: VaccineDisease
+  groupId: string
+  groupName: string
+  animalId: string | null
+  tag: string | null
+  dose: VaccineDose | null
+  dueOn: string | null
+  state: VaccinationDueState
+  covered: number | null
+  needed: number | null
+  missing: 'birthDate' | 'dam' | 'history' | null
+  postponedUntil: string | null
+}
+
+/** No activeDiseases means no schedule is turned on, not that every animal is up to date. */
+export interface VaccinationDue {
+  asOf: string
+  activeDiseases: VaccineDisease[]
+  rows: VaccinationDueRow[]
+  /** Meat waiting days per disease, from the schedules in force. */
+  withdrawalDays: Record<string, number>
+  /** Diseases whose schedule in force has no second dose. */
+  singleDose: VaccineDisease[]
+}
+
+export interface Vaccination {
+  id: string
+  eventId: string
+  groupId: string
+  disease: VaccineDisease
+  dose: VaccineDose
+  vaccine: string
+  batchNo: string | null
+  givenOn: string
+  elsewhere: boolean
+  untaggedHeads: number
+  animalIds: string[]
+  vaccineExpired: boolean
+  voidedAt: string | null
+  voidReason: string | null
+}
+
+export interface UnnamedShot {
+  eventId: string
+  groupId: string
+  item: string | null
+  givenOn: string
+  note: string | null
+}
+
+export interface VaccinationRequest {
+  id: string
+  groupId: string
+  disease: VaccineDisease
+  dose: VaccineDose
+  vaccine: string
+  batchNo: string | null
+  vaccineExpiresOn: string | null
+  givenAt: string
+  givenBy: string | null
+  withdrawalDays: number | null
+  elsewhere: boolean
+  animalIds: string[]
+  untaggedHeads: number
+  note: string | null
+}
+
+export type NameShotRequest = Pick<VaccinationRequest, 'disease' | 'dose' | 'animalIds' | 'untaggedHeads'>
+
+/** Exactly one of groupId (its untagged heads) and animalId. */
+export interface PostponeVaccinationRequest {
+  disease: VaccineDisease
+  groupId: string | null
+  animalId: string | null
+  untilOn: string
+  reason: string
+}
+
 export interface LivestockBlock {
   id: string
   code: string

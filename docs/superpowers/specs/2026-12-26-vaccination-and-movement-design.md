@@ -94,20 +94,19 @@ Form fields: herd, disease, dose (first, second, repeat), vaccine brand, batch n
 Dates are the farm's calendar days. Only non-voided shots count.
 
 **Tagged animal, per disease:**
-1. No shot, birth date known: due at birth date + first age. Use the vaccinated-mother age if the recorded mother had a shot of that disease before the birth. If the mother is not recorded, use the later of the two ages and show "mother unknown".
+1. No shot, birth date known: due at birth date + first age. Use the vaccinated-mother age if the recorded mother had a shot of that disease before the birth. If the mother is not recorded, or has no recorded shot of that disease before the birth, use the later of the two ages and show "mother unknown": a missing record does not prove that she was not vaccinated.
 2. No shot, no birth date: **unknown**.
 3. Last shot is dose 1 and the schedule has a dose 2: due at that date + gap.
 4. Otherwise: due at last shot + repeat.
 
 The dose the crew picked is trusted. The app pre-fills it from history. A due dose 2 stays due, however late; the app does not restart the course, but shows how late it is.
 
-**Untagged heads:** one row per herd and disease. Shots are counted in rounds (my call):
-- A shot joins the last round while that round has not covered all untagged heads needing it on the day of the shot. Then the round is done, and the next shot starts a new one.
-- A repeat shot given on or after the round's next date starts a new round, even if the old one was not done. Late first and second doses always join their own round.
-- An earlier dose given during a later round is a catch-up (a newborn or a head moved in). A first dose adds to the round's count; a second dose changes nothing. Only an earlier dose given to the whole herd at once restarts the course. Limit: the second dose of one untagged newborn is not followed up by itself. Tag the animal for that.
-- A done round sets the next date from the round's **first** shot. A round not done is "partly done", with "18 of 25 heads", and is due now. No round: unknown.
-- Heads born in the herd are left out until they reach first age, counted from the birth event. After that they make the row partly done, and their shot joins the last round.
-- Heads moved in from another herd carry no history, so they make the row partly done.
+**Untagged heads:** one row per herd and disease. The app splits the untagged heads into groups; each group has a next dose and a next date, or "history unknown" (my call):
+- A shot moves that many heads into a new group with the next dose and date. It takes heads whose turn it is first (that dose, due within 14 days of the shot), then heads with unknown history, then others, earliest date first.
+- Before each shot, and today, the groups are matched to the real untagged head count. New heads are births, due at birth date + the later of the two first ages (the mother is not known), or else unknown. When heads leave, the app does not know which ones, so it takes them from the group with the latest date. A late group never shrinks by a guess.
+- The row shows the most urgent group. Overdue if any group is late, with the oldest late date. Otherwise partly done if some heads are unknown and others are not, unknown if all are. Otherwise the earliest next date.
+- "18 of 25 heads" = heads neither late nor unknown, out of all untagged heads except newborns still too young.
+- Limits: if some heads leave and as many others come in on days with no shot between, the app cannot see it. Tagging or selling the late heads themselves can leave the row late until the next full-herd shot. Both can be cleared by a supervisor with a postpone.
 
 **Giving a tag to an untagged head:** neither app has a form to register a tagged animal today, so part A adds a small one on the web. If the herd has untagged rounds, the form it asks which of them this head was in. Those shots then count for the animal. No answer: the animal shows as unknown, not overdue. The app never copies the herd's round by itself (my call).
 

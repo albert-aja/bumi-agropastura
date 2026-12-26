@@ -86,6 +86,7 @@ class FieldWorkState {
     this.equipment = const [],
     this.stock = const [],
     this.mapFeatures,
+    this.vaccinationDue,
     this.fire,
     this.activePatrol,
   });
@@ -151,6 +152,9 @@ class FieldWorkState {
   final List<SyncRecord> records;
   final List<PendingAttachment> attachments;
 
+  /// Last downloaded vaccination due list, with the time it was fetched in `syncedAt`.
+  final Map<String, Object?>? vaccinationDue;
+
   /// Last synced fire watch summary.
   final FireSummary? fire;
 
@@ -201,6 +205,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final equipment = await db.readDocs(farm.id, 'equipment');
     final map = await db.readDocs(farm.id, 'map');
     final stock = await db.readDocs(farm.id, 'stock');
+    final vaccinationDue = await db.readDocs(farm.id, 'vaccination_due');
     final fire = await db.readDocs(farm.id, 'fire_summary');
     final patrol = await db.readDocs(farm.id, 'fire_patrol');
     if (!mounted) return;
@@ -218,6 +223,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       equipment: equipment,
       stock: stock,
       mapFeatures: map.firstOrNull,
+      vaccinationDue: vaccinationDue.firstOrNull,
       fire: fire.isEmpty ? null : FireSummary.fromJson(fire.first),
       activePatrol: patrol.firstOrNull,
     );
@@ -293,6 +299,17 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             await api.animalGroups(farm.id),
           );
           await db.cacheDocs(farm.id, 'animal', await api.animals(farm.id));
+          try {
+            await db.cacheDocs(farm.id, 'vaccination_due', [
+              {
+                ...await api.vaccinationDue(farm.id),
+                'id': 'due',
+                'syncedAt': _now(),
+              },
+            ]);
+          } catch (_) {
+            // an older server has no due list: that must not fail the sync
+          }
         }
         if (farm.hasScope('equipment') && farm.isModuleEnabled('field_ops')) {
           await db.cacheDocs(

@@ -197,7 +197,7 @@ How to start everything is in [README.md](README.md).
 
 ## 2. Features
 
-Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.72**.
+Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.73**.
 
 | Mark | Meaning |
 |---|---|
@@ -218,7 +218,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment |
-| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency |
+| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · 🟡 [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
@@ -1586,7 +1586,7 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **API (`/api/v1/farms/{farmId}/livestock`):** `animals`, `head-events`, `movements`, `matings`, `births`, `weighings`, `rations`, `feedings`, `grazing` (and `grazing/{id}/exit`), `groups/{groupId}/ration`, `groups/{groupId}/performance`. Reads need `field_operator`; writes need the `livestock` scope and module; feeding also needs `inventory`. Registry, rations, matings and purchase/sale/cull/adjustment need `supervisor`.
 - **Tests:** `LivestockMathTest` (pure) and `LivestockApiTest` (DB-backed), including shared head count between both APIs and the quarantine and withdrawal locks.
 - **Changed from the first D3 design:** species are those of [§2.26](#s-2-26) (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that ran the old `013` migration must be rebuilt.
-- **Not done:** phone screens for registry, breeding, rations and grazing, herd purpose (meat, dairy, ...), vet records (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
+- **Not done:** phone screens for registry, breeding, rations and grazing, herd purpose (meat, dairy, ...), vet records other than vaccination ([§2.72](#s-2-72)) (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
 
 </details>
 
@@ -1649,6 +1649,58 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 **API**
 - `POST /pens` takes `areaM2`; `PATCH /pens/{penId}` sets it (supervisor and up). `GET /pens/analytics` gives each pen's latest results with `runId` for the trace drawer.
 - Web and mobile show the four alert codes in English and Indonesian. The web herd screen does not show pen analytics yet.
+
+</details>
+
+<a id="s-2-72"></a>
+
+#### 🧪 2.72 Vaccination: Schedules, Due List and Shots
+
+Which animal needs which PMK or LSD shot, and when. The crew records shots per ear tag or per head count, on the web or offline on the phone, and an alert opens when a shot is due. **Never run yet:** the code compiles, but no test was run, no database query was executed and no screen was opened.
+
+<details>
+<summary>Technical detail</summary>
+
+*`050_vaccination.sql`, `backend/.../livestock/vaccine/`. Design: [vaccination and movement](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), part A. Part B (trips and papers) is not built, see [§4.3](#s-4-3).*
+
+**Schedules**
+- One schedule per farm and disease. Saved versions never change; the newest one that has started applies. Turning a schedule off also cancels versions saved for a later date. Turning it on again replaces planned "off" days after the new start date; later versions that are on stay. A start date older than the version in force is refused with `409`.
+- The app offers two **drafts**. A draft gives no due dates and no alerts. A manager checks the numbers with a vet, enters the vet's name and the date, and turns it on.
+
+  | | PMK draft | LSD draft |
+  |---|---|---|
+  | Species | cattle, buffalo, goat, sheep, pig | cattle, buffalo |
+  | First shot, mother not vaccinated | 90 days old | any age |
+  | First shot, mother vaccinated | 90 days old | 180 days old |
+  | Second shot after | 28 days | none |
+  | Repeat after | 180 days | 365 days |
+  | Meat waiting days | empty | 21 |
+
+- ⚠️ **The PMK numbers come from search summaries, not from the full papers.** The LSD numbers come from the Ausvet sheet (2023), which names cattle only; buffalo is our own choice. A vet must confirm both.
+
+**Recording a shot**
+- One shot is one `vaccination` row in the herd ledger, plus a detail row (disease, dose, batch, expiry, who gave it) and one row per named animal. The client makes the id, so a retry never saves twice.
+- Name tagged animals, give a count of untagged heads, or both. Refused: a future date, a species the disease does not cover, more untagged heads than the herd had that day, or an animal that was not on the farm that day.
+- An animal that moved, was sold or died **after** the shot day is still accepted. If it stands in another herd now, that herd gets the meat waiting period too.
+- Waiting days are filled in from the schedule and can be changed. The whole herd is held, as for any treatment. An expired vaccine is saved with a warning.
+- "Given elsewhere" is for shots from before the animal came here. They count for due dates and hold no herd.
+- **Other diseases** are recorded in the general herd form on the web, or with "Other disease" on the phone, for any species. They are plain herd events with the vaccine name and a note, and get no due dates.
+- Shots without a disease show as "disease unknown", only for herds that PMK or LSD covers. A supervisor can name them once; a shot for another disease needs no naming. A supervisor can void a mistake with a reason. The ledger row and its waiting period stay, to be safe.
+
+**Due dates** (farm calendar days, shots that are not voided)
+- **Tagged animal:** first shot by age, second shot after the gap, then repeats. No birth date and no shot: "unknown", never a guess. If the mother is not recorded, or has no shot on record before the birth, the later first age is used and the row says "mother unknown".
+- **Untagged heads:** one row per herd and disease. The app keeps groups of heads with their next dose and date. When heads leave, they are taken from the group with the latest date, so a late group never shrinks by a guess.
+- **States:** overdue, due soon (14 days), partly done, unknown, postponed, up to date. A supervisor can postpone a row to a date with a reason; it comes back by itself.
+- **Limits:** the second dose of an untagged newborn is not followed. If heads leave and as many others arrive between two shots, the app cannot see it. Tagging a calf that was born untagged after the herd's last shots can leave a "partly done" row until it is postponed or the next full round is given.
+
+**Alert `VACCINATION_DUE`**
+- Checked every hour, one per herd and disease. Critical when something is overdue, a warning when something is due within 14 days or partly done. It closes when nothing is due or the schedule is turned off. Unknown and postponed rows stay silent. If the livestock module is turned off, an open alert stays open.
+
+**Screens**
+- **Web**, Livestock page, tab "Vaccination": counters, filters, tick rows and "Record shots", schedules, old shots to name, and history per herd with void. The form to register an animal asks which herd shots it got; nothing is ticked beforehand. The general herd event form keeps "vaccination" for other diseases, with a hint that PMK and LSD shots belong in this tab.
+- **Phone:** choose "vaccination" in the health form, also offline. "Vaccination due" shows the server's list from the last sync, with its time. Animals in a shot not sent yet are marked "recorded, not sent". The phone works out no dates itself. The dose is suggested from that list, and waiting days come from the schedule; both can be changed. "Second" is not offered when the schedule has one dose only. For a herd that PMK and LSD do not cover, only "Other disease" is offered. A shot of an earlier day is stamped 21:00, so the meat hold does not end too early. A refused shot can only be discarded and entered again. Two limits: the shot day follows the phone's time zone, not the farm's, and a late entry cannot name an animal that has been sold or died since.
+
+**Who may do what:** everyone on the farm reads; an operator with the `livestock` scope records shots; a supervisor names, voids and postpones; a manager saves schedules. The livestock module must be on. The routes are in [§2.48](#s-2-48).
 
 </details>
 
@@ -2401,6 +2453,7 @@ All background jobs, calculation modules, API routes and tables in one place.
 | Weather import | 15 min | after 00:30 farm time, imports yesterday |
 | Rain sync | 1 h | daily rain for the dry-day count |
 | Fertilizer expiry | 1 h | opens and closes expiry alerts |
+| Vaccination due | 1 h | opens and closes `VACCINATION_DUE` alerts ([§2.72](#s-2-72)) |
 | Hot spot sync | 3 h | NASA FIRMS detections near each farm |
 | Weather forecast | 6 h | 7-day forecast |
 
@@ -2424,6 +2477,7 @@ All background jobs, calculation modules, API routes and tables in one place.
 - **ApiController** (31): `GET /api/v1/me/bootstrap`, `GET /api/v1/farms`, `GET …/zones`, `GET …/zones/{zoneId}/snapshots`, `GET …/zones/{zoneId}/readings/{date}`, `GET …/irrigation-plans`, `GET …/irrigation-events`, `GET …/snapshots/{id}`, `GET …/calculations/runs/{runId}`, `GET …/alerts`, `GET …/alerts/{id}/transitions`, `POST …/readings`, `POST …/irrigation-events`, `POST …/irrigation-plans`, `POST …/irrigation-plans/{planId}/approve`, `POST …/irrigation-plans/{planId}/cancel`, `POST …/storage-baselines`, `POST …/runs`, `POST …/alerts/{id}/acknowledge`, `POST …/alerts/{id}/resolve`, `POST …/zone-attributes`, `GET …/zones/{zoneId}/attributes`, `POST …/irrigation-line-attributes`, `GET …/irrigation-lines/{lineId}/attributes`, `POST …/soil-tests`, `GET …/zones/{zoneId}/soil-tests`, `GET …/power-supplies`, `POST …/power-supplies`, `POST …/power-supplies/{supplyId}/limits`, `POST …/power-supplies/{supplyId}/loads`, `POST …/location`
 - **CoreOpsController** (20): `POST …/crop-observations`, `POST …/harvest-reports`, `POST …/zones/{zoneId}/treatments`, `GET …/zones/{zoneId}/treatments`, `GET …/crop-observations`, `GET …/harvest-reports`, `GET …/crop-stage-timeline`, `PUT …/crop-stage-durations`, `GET …/irrigation-lines`, `GET …/pens`, `POST …/pens`, `PATCH …/pens/{penId}`, `GET …/pens/analytics`, `GET …/animal-groups`, `POST …/animal-groups`, `GET …/animal-groups/{id}/events`, `GET …/animal-groups/{id}/quarantine`, `POST …/animal-groups/{id}/events`, `POST …/animal-groups/{id}/quarantine`, `POST …/animal-groups/{id}/quarantine/release`
 - **LivestockController** (20): `POST …/livestock/animals`, `GET …/livestock/animals`, `GET …/livestock/blocks`, `POST …/livestock/head-events`, `POST …/livestock/movements`, `POST …/livestock/matings`, `GET …/livestock/matings`, `POST …/livestock/births`, `POST …/livestock/weighings`, `POST …/livestock/rations`, `GET …/livestock/groups/{groupId}/ration`, `POST …/livestock/feedings`, `GET …/livestock/groups/{groupId}/performance`, `POST …/livestock/grazing`, `POST …/livestock/grazing/{id}/exit`, `GET …/livestock/grazing`, `POST …/livestock/qurban/plans`, `GET …/livestock/qurban/plans`, `POST …/livestock/qurban/reservations`, `POST …/livestock/qurban/reservations/{id}/cancel`
+- **VaccinationController** (9): `POST …/livestock/vaccinations`, `GET …/livestock/vaccinations`, `GET …/livestock/vaccinations/unnamed`, `POST …/livestock/vaccinations/unnamed/{eventId}`, `POST …/livestock/vaccinations/{id}/void`, `POST …/livestock/vaccinations/postpone`, `GET …/livestock/vaccinations/due`, `GET …/livestock/vaccine-schedules`, `POST …/livestock/vaccine-schedules`
 - **InventoryController** (17): `POST …/inventory/warehouses`, `GET …/inventory/warehouses`, `POST …/inventory/bins`, `GET …/inventory/bins`, `POST …/inventory/items`, `GET …/inventory/items`, `POST …/inventory/receipts`, `POST …/inventory/issues`, `POST …/inventory/transfers`, `POST …/inventory/adjustments`, `POST …/inventory/reservations`, `POST …/inventory/reservations/{id}/release`, `GET …/inventory/reservations`, `GET …/inventory/stock`, `GET …/inventory/movements`, `GET …/inventory/bin-stock`, `GET …/inventory/items/{itemId}/lots`
 - **FieldOpsController** (14): `GET …/work-orders`, `POST …/work-orders`, `POST …/work-orders/{id}/begin`, `POST …/work-orders/{id}/cancel`, `POST …/work-orders/{id}/complete`, `POST …/work-orders/{id}/checklist/{itemId}`, `GET …/report-templates`, `POST …/report-templates`, `GET …/field-reports`, `POST …/field-reports`, `POST …/attachments/init`, `PUT …/attachments/{id}/chunks`, `POST …/attachments/{id}/complete`, `GET …/attachments/{id}/content`
 - **FertilizerController** (14): `POST …/fertilizer/batches`, `GET …/fertilizer/batches`, `GET …/fertilizer/batches/{id}`, `POST …/fertilizer/batches/{id}/qa-logs`, `POST …/fertilizer/batches/{id}/disposition`, `POST …/fertilizer/internal-transfers`, `GET …/fertilizer/nutrient-credits`, `POST …/fertilizer/skus`, `POST …/fertilizer/packing-runs`, `POST …/fertilizer/reservations`, `POST …/fertilizer/reservations/{id}/release`, `POST …/fertilizer/reservations/{id}/dispatch`, `GET …/fertilizer/dispatches`, `GET …/fertilizer/commercial/availability`
@@ -2438,7 +2492,7 @@ All background jobs, calculation modules, API routes and tables in one place.
 - **WeatherController** (2): `GET …/weather/forecast`, `POST …/weather/sync`
 - **MemberController** (1): `GET …/members`
 
-**Tables: 123**, by the migration that creates them:
+**Tables: 127**, by the migration that creates them:
 
 | Migration | Tables |
 |---|---|
@@ -2470,6 +2524,7 @@ All background jobs, calculation modules, API routes and tables in one place.
 | `046_qurban_planner.sql` | `lvs_qurban_plans`, `lvs_qurban_reservations` |
 | `047_oil_palm_harvest.sql` | `palm_harvest_entries` |
 | `048_web_menu_operations.sql` | `farm_crop_stage_durations` |
+| `050_vaccination.sql` | `lvs_vaccine_schedules`, `lvs_vaccinations`, `lvs_vaccination_animals`, `lvs_vaccine_postponements` |
 
 `038`, `042`, `044` and `049` change existing tables only. `013` to `018` and `024` to `029` are empty placeholders. There is no `043` on `main`.
 
@@ -2620,7 +2675,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
 | Branch | Adds | State | Migration | Conflicts with `main` |
 |---|---|---|---|---|
-| `feat/vaccination` | PMK and LSD schedules, shots per animal or head count, postponement, due rules. Part B (movement papers) comes later | 🟢 active; server part committed, no screens yet | `050` | this file, 2 documents, `client.ts` |
+| `feat/vaccination` | part A of vaccination ([§2.72](#s-2-72)): schedules, due list, shots, alerts, web and phone screens | 🧪 complete, waiting to merge; nothing was tested | `050` | none on `c052d74` |
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient | 🟢 active; manure stock committed, tests being edited | `051` | this file, 1 document |
 | `feat/fertilizer-follow-ups` | quality limits and nitrogen loss per company, block nutrient ledger, season nutrient plan | 🟢 active; limits committed, ledger uncommitted | `013`, `014` ⚠️ | this file, 1 document |
 | `feat/harvest-reconciliation` | trucks, mills, tickets; compares field count, truck load and weighbridge | 🟡 calculations committed, API uncommitted; far behind `main` | `052` | none found |
@@ -2648,6 +2703,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | `054` to `057` | fire watch follow-ups (planned) |
    | `058` to `060` | suggested for fertilizer follow-ups |
    | `061` | fruit bunch delivery |
+   | `062` | movement trips and papers (vaccination part B) |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
 4. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
@@ -2679,7 +2735,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | Database | all migrations and demo data load into an empty database without errors |
 | Server tests | 904 run on a real PostgreSQL, **899 passed, 5 failed**, none skipped. The slow simulator end-to-end test was left out |
 | Web tests and type check | all 160 passed |
-| Phone tests | **not run**: this computer has Flutter 3.44, the app needs 3.47 or newer |
+| Phone tests | **not run**: the Flutter on the search path is 3.44, the app needs 3.47 or newer. A second copy, 3.50.1, sits in the user's home folder and works |
 
 **The five failures**
 
@@ -2764,7 +2820,11 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🏗️ 4.3 Finish what is in progress
 
-- [ ] **Vaccination and movement** `L` (`feat/vaccination`): schedules, due list, shots on the phone; then movement papers and a printed animal list.
+- [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `050` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
+- [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
+- [ ] **Movement trips and papers (part B)** `L` ([design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
+- [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
+- [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
 - [ ] **Biogas and manure** `L` (`feat/biogas-manure`).
 - [ ] **Harvest reconciliation** `L` (`feat/harvest-reconciliation`): field count against truck load against weighbridge, to spot losses and theft.
 - [ ] **Fertilizer follow-ups** `L` (`feat/fertilizer-follow-ups`): soil balance per block with nitrogen loss, limits per company, planned kg N/P/K per block and season with a warning when holds fall short.

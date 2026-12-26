@@ -110,6 +110,11 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
               '/ops/health',
             ),
             open(
+              Icons.vaccines_outlined,
+              l10n.alertTitleVaccinationDue,
+              '/vaccination-due',
+            ),
+            open(
               Icons.local_drink_outlined,
               l10n.actionLivestockOutput,
               '/ops/output',

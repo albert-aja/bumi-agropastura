@@ -2,6 +2,7 @@
 
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1655,6 +1656,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertTitleTelemetryStale => 'Telemetri Basi';
 
   @override
+  String get alertTitleVaccinationDue => 'Vaksinasi jatuh tempo';
+
+  @override
   String get alertTitleWaterloggingRisk => 'Risiko Genangan';
 
   @override
@@ -1822,6 +1826,17 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get alertMsgTelemetryNever =>
       'Perangkat belum pernah mengirim telemetri.';
+
+  @override
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  ) {
+    return 'Vaksinasi $disease di $groupName: $overdue terlambat, $dueSoon jatuh tempo dalam 14 hari, $partlyDone belum selesai.';
+  }
 
   @override
   String alertMsgWaterloggingRisk(String surplusMm) {
@@ -2147,4 +2162,136 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get opsPalmHarvestHint =>
       'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
+
+  @override
+  String get opsFieldDisease => 'Penyakit';
+
+  @override
+  String get opsFieldDose => 'Dosis';
+
+  @override
+  String get opsFieldBatchNo => 'Nomor batch';
+
+  @override
+  String get opsFieldVaccineExpiresOn => 'Tanggal kedaluwarsa vaksin';
+
+  @override
+  String get opsFieldAnimalIds => 'Hewan bertanda';
+
+  @override
+  String get opsFieldUntaggedHeads => 'Jumlah ekor tanpa tanda';
+
+  @override
+  String get opsOptPmk => 'PMK (penyakit mulut dan kuku)';
+
+  @override
+  String get opsOptLsd => 'LSD (penyakit kulit berbenjol)';
+
+  @override
+  String get opsOptOtherDisease => 'Penyakit lain';
+
+  @override
+  String get opsOptDoseFirst => 'Pertama';
+
+  @override
+  String get opsOptDoseSecond => 'Kedua';
+
+  @override
+  String get opsOptDoseRepeat => 'Ulangan';
+
+  @override
+  String get opsVaccinationNeedsHeads =>
+      'Pilih minimal satu hewan bertanda, atau isi jumlah ekor tanpa tanda yang divaksin.';
+
+  @override
+  String get opsVaccinationHoldHint =>
+      'Masa henti obat berlaku untuk seluruh kelompok, bukan hanya hewan yang divaksin. Jika dikosongkan, tidak ada masa henti.';
+
+  @override
+  String get opsVaccineExpired =>
+      'Vaksin ini sudah kedaluwarsa pada tanggal disuntikkan. Vaksinasinya tetap bisa dicatat.';
+
+  @override
+  String get opsClearDate => 'Hapus tanggal';
+
+  @override
+  String vaccinationAsOf(String date) {
+    return 'Daftar jatuh tempo per $date';
+  }
+
+  @override
+  String get vaccinationNotDownloaded =>
+      'Daftar jatuh tempo belum diunduh. Sambungkan sekali untuk mengambilnya.';
+
+  @override
+  String get vaccinationNoSchedule =>
+      'Belum ada jadwal vaksin yang aktif, jadi tanggal jatuh tempo tidak dihitung. Manajer bisa mengaktifkannya di aplikasi web.';
+
+  @override
+  String get vaccinationNoAnimals =>
+      'Tidak ada ternak di kebun ini yang dicakup jadwal yang aktif.';
+
+  @override
+  String get vaccinationUntagged => 'Hewan tanpa tanda';
+
+  @override
+  String get vaccinationDueOn => 'Jatuh tempo';
+
+  @override
+  String vaccinationHeads(String covered, String needed) {
+    return '$covered dari $needed ekor sesuai jadwal';
+  }
+
+  @override
+  String get vaccinationQueued => 'Sudah dicatat, belum terkirim';
+
+  @override
+  String get vaccinationOverdue => 'Terlambat';
+
+  @override
+  String get vaccinationDueSoon => 'Segera jatuh tempo';
+
+  @override
+  String get vaccinationPartlyDone => 'Sebagian selesai';
+
+  @override
+  String get vaccinationUnknown => 'Belum diketahui';
+
+  @override
+  String get vaccinationPostponed => 'Ditunda';
+
+  @override
+  String vaccinationPostponedUntil(String date) {
+    return 'Ditunda sampai $date';
+  }
+
+  @override
+  String get vaccinationUpToDate => 'Sesuai jadwal';
+
+  @override
+  String get vaccinationNoBirthDate => 'Tanggal lahir belum diisi';
+
+  @override
+  String get vaccinationNoDam =>
+      'Induk tidak diketahui, jadi dipakai umur dosis pertama yang lebih tua';
+
+  @override
+  String get vaccinationNoHistory => 'Riwayat vaksinasi tidak diketahui';
+
+  @override
+  String get vaccinationSomeUnknown =>
+      'Riwayat vaksinasi sebagian ternak tidak diketahui';
+
+  @override
+  String get vaccinationFactsMissing => 'Ada data yang belum lengkap';
+
+  @override
+  String get opsFieldGivenOn => 'Tanggal disuntik';
+
+  @override
+  String get opsFieldGivenBy => 'Disuntik oleh';
+
+  @override
+  String get opsVaccinationNoHold =>
+      'Masa henti obat kosong, jadi kelompok ini tidak akan ditahan dari penjualan daging.';
 }
