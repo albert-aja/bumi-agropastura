@@ -1592,6 +1592,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get pinChange => 'Ganti PIN';
 
   @override
+  String get biometricPrompt => 'Buka shift lapangan Anda';
+
+  @override
+  String get biometricUnlockButton => 'Pakai sidik jari atau wajah';
+
+  @override
+  String get biometricToggleTitle => 'Buka dengan sidik jari atau wajah';
+
+  @override
+  String get biometricToggleSubtitle =>
+      'Buka shift offline tanpa mengetik PIN. PIN tetap bisa dipakai.';
+
+  @override
   String get alertTitleBatteryServiceDue => 'Baterai Perlu Diservis';
 
   @override

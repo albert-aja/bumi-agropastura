@@ -170,6 +170,44 @@ How to start everything is in [README.md](README.md).
 | `BUMI_WEATHER_ENABLED`, `BUMI_OPEN_METEO_URL`, `BUMI_OPEN_METEO_API_KEY` | on, free service | weather. The free plan is for non-commercial use |
 | `BUMI_FIRE_ENABLED`, `BUMI_FIRMS_MAP_KEY` | on, no key | fire watch; hot spots stay off without a key |
 | `BUMI_ATTACHMENTS_STORAGE`, `BUMI_ATTACHMENTS_DIR`, `BUMI_S3_*` | `local` | where photos are kept |
+| `BUMI_FCM_PROJECT`, `BUMI_FCM_CREDENTIALS` | empty | push messages through Firebase; off if either is blank |
+| `BUMI_FIRMS_URL` | NASA FIRMS address | hot spot service address |
+
+#### 1.8.1 What you must supply yourself
+
+Nothing below ships with the repo. Get each value from your own accounts.
+
+**Required**
+
+| Where | Name | Value / where to get it |
+|---|---|---|
+| Server | `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD` | Supabase project, Settings, Database: JDBC address, user, password |
+| Server | `SUPABASE_JWKS_URI` **or** `SUPABASE_JWT_SECRET` | JWKS: `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`; or the JWT secret from Settings, API. The server will not start without one |
+| Server (production) | `BUMI_ALLOWED_ORIGINS` | the web app's address; default is `http://localhost:5173` |
+| Web (`frontend/.env`, copy `.env.example`) | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
+| Web | `VITE_SUPABASE_ANON_KEY` | the anon (public) key, Settings, API |
+| Web | `VITE_API_BASE_URL` | server address, e.g. `https://api.example.com/api/v1`; default is localhost |
+| Mobile (`--dart-define`) | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | same values as web |
+| Mobile (`--dart-define`) | `API_BASE_URL` | server address; default `http://10.0.2.2:8080/api/v1` only works in the Android emulator |
+
+**Supabase steps**
+- Apply `supabase/migrations` in number order, or set `BUMI_FLYWAY_ENABLED=true`.
+- Create sign-in accounts by hand in Supabase Auth (invites are not built yet).
+- Never load `supabase/seed/*` in production.
+
+**Optional (the feature stays off or limited without them)**
+
+| Feature | Name | Value / where to get it |
+|---|---|---|
+| Push messages | `BUMI_FCM_PROJECT`, `BUMI_FCM_CREDENTIALS` | Firebase project id; path to the service account JSON (server only) |
+| Push on phone | `google-services.json` (Android, `mobile/android/app/src/main/`), `GoogleService-Info.plist` (iOS) | your own Firebase app files. The repo only has copies under `debug` and `profile`; replace them |
+| Fire hot spots | `BUMI_FIRMS_MAP_KEY` | free map key from NASA FIRMS |
+| Weather, commercial plan | `BUMI_OPEN_METEO_API_KEY`, `BUMI_OPEN_METEO_URL` | both needed; free plan is non-commercial only |
+| Photos in S3 | `BUMI_ATTACHMENTS_STORAGE=s3`, `BUMI_S3_ENDPOINT`, `BUMI_S3_REGION`, `BUMI_S3_BUCKET`, `BUMI_S3_ACCESS_KEY`, `BUMI_S3_SECRET_KEY` | your bucket; default is local disk in `BUMI_ATTACHMENTS_DIR` |
+| Second wall in the database | `BUMI_DB_RLS_ROLE` | a restricted database role |
+| Offline shifts (mobile) | `OFFLINE_SHIFT_GRACE_HOURS` | hours; default 12 |
+
+**Keep secret:** the DB password, JWT secret, service account JSON and S3 keys stay on the server. Only the Supabase URL and anon key go into web or mobile.
 
 ### 1.9 Words used in this file
 
@@ -2863,6 +2901,15 @@ A crew member can close the app in a place with no signal and open it again.
 - **Limits:** after the 12 hours the phone needs signal and an email sign-in. A 4-digit PIN protects against a casual finder, not against someone who can read the phone's storage.
 - **Checked:** tests for the PIN rules, the start-up screen and the setup dialog; phone analyzer and all tests. **Not checked** on a real device in airplane mode.
 
+**Fingerprint or face unlock (added to this feature)**
+
+- **What it does:** a shortcut for the PIN. On the PIN screen a **Use fingerprint or face** button appears, and the system prompt opens by itself when the screen opens. A good scan opens the app the same way a right PIN does. Cancel the prompt and the PIN field is still there.
+- **Turn on:** Profile, offline storage, switch **Fingerprint or face unlock**. The switch shows only when a PIN exists **and** the phone has a sensor with at least one enrolled fingerprint or face. Turning it on asks for one good scan first.
+- **Rules that stay the same:** the PIN is still required and still works. The 12 hour window (`OFFLINE_SHIFT_GRACE_HOURS`) is checked before the prompt, and after it the phone needs signal and an email sign-in. Another user signing in, signing out, or five wrong PINs removes the PIN **and** the switch, so setting a new PIN later starts with biometric off. Changing the PIN keeps the switch. Unlocking never skips server sign-in.
+- **Fingerprint or face only:** the prompt does not accept the phone's own screen PIN or pattern, so someone who knows that code cannot open the shift.
+- **How it is built:** `local_auth`; `BiometricService` ([biometric_service.dart](mobile/lib/core/auth/biometric_service.dart)) wraps the plugin and answers false on any plugin error. The on/off flag lives in secure storage (`bumi.biometric_unlock`) next to the PIN hash. Android: `MainActivity` now extends `FlutterFragmentActivity` and the manifest asks `USE_BIOMETRIC`. iOS: `NSFaceIDUsageDescription` in `Info.plist`. Texts are in both language files.
+- **Checked:** a test for the flag (needs a PIN, survives a PIN change, removed with the PIN after five wrong tries); phone analyzer and tests. **Not checked** on a real phone or with Face ID; the system prompt itself is not covered by tests.
+
 </details>
 
 <a id="s-2-28"></a>
@@ -3445,7 +3492,6 @@ Items S4 to S10 and the fingerprint unlock have one plan: [Security before a cus
 - [ ] **Rate limits** `M` (S6): ingest and uploads first.
 - [ ] **Safe uploads** `M` (S7): check that the content is an image, limit per user, clean up half uploads.
 - [ ] **Protect phone data** `M` (S8, S9): encrypt the local database, switch off backup, end the Supabase session at sign-out, use a slow PIN hash.
-- [ ] **Biometric unlock** `S`: fingerprint or face instead of the PIN.
 - [ ] **Guard the demo seeds** `S` (S10): refuse to load them outside a development database.
 - [ ] 💡 **Two-step sign-in for owners and managers** `M`.
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.

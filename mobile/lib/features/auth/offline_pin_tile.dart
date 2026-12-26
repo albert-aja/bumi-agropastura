@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/biometric_service.dart';
 import '../../core/auth/offline_session_manager.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
@@ -16,6 +17,39 @@ class OfflinePinTile extends ConsumerStatefulWidget {
 
 class _OfflinePinTileState extends ConsumerState<OfflinePinTile> {
   late Future<bool> _hasPin = _load();
+  bool _bioAvailable = false;
+  bool _bioOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometric();
+  }
+
+  Future<void> _loadBiometric() async {
+    final on = await ref.read(offlineSessionManagerProvider).biometricEnabled();
+    final avail = await ref.read(biometricServiceProvider).isAvailable();
+    if (mounted) {
+      setState(() {
+        _bioOn = on;
+        _bioAvailable = avail;
+      });
+    }
+  }
+
+  /// Turning on needs one successful scan, so a wrong finger cannot enrol it.
+  Future<void> _toggleBiometric(bool want) async {
+    final l10n = AppLocalizations.of(context)!;
+    final mgr = ref.read(offlineSessionManagerProvider);
+    if (want) {
+      final ok = await ref
+          .read(biometricServiceProvider)
+          .authenticate(l10n.biometricPrompt);
+      if (!ok) return;
+    }
+    await mgr.setBiometricEnabled(want);
+    if (mounted) setState(() => _bioOn = want);
+  }
 
   Future<bool> _load() => ref.read(offlineSessionManagerProvider).hasPin();
 
@@ -28,6 +62,7 @@ class _OfflinePinTileState extends ConsumerState<OfflinePinTile> {
       setState(() {
         _hasPin = _load();
       });
+      await _loadBiometric();
     }
   }
 
@@ -38,25 +73,39 @@ class _OfflinePinTileState extends ConsumerState<OfflinePinTile> {
       future: _hasPin,
       builder: (_, snap) {
         final has = snap.data == true;
-        return Row(
+        return Column(
           children: [
-            Icon(
-              has ? Icons.lock_outline : Icons.lock_open_outlined,
-              color: has ? context.colors.ok : context.colors.muted,
-              size: 20,
+            Row(
+              children: [
+                Icon(
+                  has ? Icons.lock_outline : Icons.lock_open_outlined,
+                  color: has ? context.colors.ok : context.colors.muted,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    has
+                        ? l10n.profileOfflinePinReady
+                        : l10n.profileOfflinePinNotSet,
+                  ),
+                ),
+                TextButton(
+                  onPressed: _set,
+                  child: Text(has ? l10n.pinChange : l10n.pinSet),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                has
-                    ? l10n.profileOfflinePinReady
-                    : l10n.profileOfflinePinNotSet,
+            if (has && _bioAvailable)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                secondary: const Icon(Icons.fingerprint),
+                title: Text(l10n.biometricToggleTitle),
+                subtitle: Text(l10n.biometricToggleSubtitle),
+                value: _bioOn,
+                onChanged: _toggleBiometric,
               ),
-            ),
-            TextButton(
-              onPressed: _set,
-              child: Text(has ? l10n.pinChange : l10n.pinSet),
-            ),
           ],
         );
       },

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth/biometric_service.dart';
 import '../../core/auth/offline_session_manager.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -23,6 +24,39 @@ class OfflinePinScreen extends ConsumerStatefulWidget {
 class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
   final _pinCtrl = TextEditingController();
   String? _error;
+  bool _biometricReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initBiometric());
+  }
+
+  /// Shows the fingerprint button and asks once on open, when turned on.
+  Future<void> _initBiometric() async {
+    final mgr = ref.read(offlineSessionManagerProvider);
+    final ready =
+        await mgr.biometricEnabled() &&
+        await ref.read(biometricServiceProvider).isAvailable();
+    if (!mounted || !ready) return;
+    setState(() => _biometricReady = true);
+    await _unlockWithBiometric();
+  }
+
+  Future<void> _unlockWithBiometric() async {
+    final l10n = AppLocalizations.of(context)!;
+    final mgr = ref.read(offlineSessionManagerProvider);
+    if (!await mgr.canUnlockOffline(DateTime.now())) {
+      if (mounted) setState(() => _error = l10n.pinGraceExpired);
+      return;
+    }
+    final ok = await ref
+        .read(biometricServiceProvider)
+        .authenticate(l10n.biometricPrompt);
+    if (!ok) return; // cancelled: the PIN field is still there
+    await ref.read(sessionControllerProvider.notifier).completeOfflineUnlock();
+    if (mounted) context.go('/home');
+  }
 
   @override
   void dispose() {
@@ -128,6 +162,14 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
                   onPressed: _unlock,
                   icon: Icons.lock_open_rounded,
                 ),
+                if (_biometricReady) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _unlockWithBiometric,
+                    icon: const Icon(Icons.fingerprint),
+                    label: Text(l10n.biometricUnlockButton),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => context.go('/login'),
