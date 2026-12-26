@@ -6,7 +6,13 @@ plugins {
 
 // Firebase push needs google-services.json from the Firebase console.
 // Without it the app still builds and push stays off.
-if (file("google-services.json").exists()) {
+val hasGoogleServices = listOf(
+    "google-services.json",
+    "src/debug/google-services.json",
+    "src/profile/google-services.json",
+    "src/release/google-services.json",
+).any { file(it).exists() }
+if (hasGoogleServices) {
     apply(plugin = "com.google.gms.google-services")
 }
 
@@ -21,8 +27,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.bumi.agropastura.bumi_mobile"
+        // Build types append .dev (debug/profile) or .prd (release) to match Firebase client configs.
+        applicationId = "bumi.agropastura"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -32,7 +38,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".dev"
+        }
+        maybeCreate("profile").apply {
+            applicationIdSuffix = ".dev"
+        }
         release {
+            applicationIdSuffix = ".prd"
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
