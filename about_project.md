@@ -414,7 +414,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
-| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers |
+| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers · 🧪 [2.86](#s-2-86) Budgets and Margin |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · ✅ [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
 | [**📱 Phone App**](#area-m) | ✅ [2.47](#s-2-47) Phone App Guide, Screen by Screen · 🧪 [2.53](#s-2-53) Offline Sign-In with a Shift PIN · 🧪 [2.28](#s-2-28) Offline Map, QR Scan and Conflict Compare · ✅ [2.44](#s-2-44) Current Phone Design and Navigation · 🗄️ [2.39](#s-2-39) First Phone Redesign (partly replaced) |
 | [**🎨 Look, Language & Brand**](#area-n) | ✅ [2.49](#s-2-49) Dark Mode · ✅ [2.54](#s-2-54) Number and Date Formats · ✅ [2.56](#s-2-56) Farm Photos · ✅ [2.36](#s-2-36) Logo |
@@ -2898,6 +2898,34 @@ Internal farm loops linking crop, horticulture/hydroponics, livestock, post-prod
 
 </details>
 
+<a id="s-2-86"></a>
+
+#### 🧪 2.86 Budgets and Margin
+
+Manager/owner-only cost and margin management across the farm: append-only manual expenses and income entries, period budgets vs actual variance, organization-level overhead allocation policy (`area_ha` / `head_days` / `output_kg`, `direct_cost` / `equal`), and batch/herd/farm margin rollups combining expenses, stock issues, crew labour, direct equipment logs, and internal transfers. **Money/cost management and CSV export only — no banking, payment disbursement, or general ledger.** Missing costs stay `null` with `incomplete: true` and explicit `missingReasons`, never coerced to `0`. *(On branch `feat/h2-budgets-margin`, awaiting DB tests and merge approval; not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 8 Budgets and Margin (`064_budgets_margin.sql`, `backend/.../finance/`, web **Finance** page `FinancePanel.tsx`)*
+
+- **Database (`supabase/migrations/064_budgets_margin.sql`):**
+  - `finance_allocation_policies`: organization-level `crop_basis`, `livestock_basis`, `overhead_split`, `currency`.
+  - Append-only `farm_expenses` and `farm_income` (`forbid_mutation()` trigger, `corrects_id` void/correction lineage) with views `current_farm_expenses` and `current_farm_income` (`security_invoker = true`).
+  - `farm_budgets`: period, category (`all` or expense category), target (`farm|block|zone|batch|herd`), planned amount, status (`draft|active|archived`).
+  - Manager-only RLS policies on all 4 tables; direct writes revoked from `authenticated`.
+- **Backend (`backend/src/main/java/com/bumi/agropastura/finance/`):**
+  - Routes under `/api/v1/farms/{farmId}/finance` require `Role.MANAGER` + any operational scope + module `ag_business`: `GET/PUT /allocation-policy`, `GET/POST /expenses`, `GET/POST /income`, `GET/POST /budgets`, `PATCH /budgets/{budgetId}`, `GET /budgets/variance`, `GET /margin`.
+  - Margin rollup pulls `current_farm_expenses`, `inv_ledger` (`movement_type = 'issue'`), `CrewService.earnings`, `equipment_logs` (`inv_ledger_id is null` to prevent double counting), `current_internal_transfers`, and `current_farm_income`. Allocates farm overhead across crop batches and herds using `head_days` (`livestock_head_delta` + `livestock_day`), `area_ha`, or `output_kg`.
+  - Registers `AllocationPolicy`, `FarmExpense`, `FarmIncome`, `FarmBudget`, `BudgetVariance`, `UnitMargin`, and `FinanceMarginSummary` in `ContractTest`; adds `FinanceApiTest`.
+- **Web UI (`frontend/src/components/FinancePanel.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Adds manager-only **Finance** nav page hidden when role < `manager` or `ag_business` is disabled, with tabs (`Margin`, `Expenses`, `Income`, `Budgets`, `Cost policy`), money-management disclaimer, incomplete-cost warning banners & badges, formula-safe CSV export (`downloadCsv`), pure `FinanceView` SSR tests (`FinancePanel.test.tsx`), and full EN/ID localization (`nav.finance`, `fin.*`).
+- **Verified offline (26 December 2026):** backend 465 main + 161 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` **262 passed, 0 failed**, `npm run build` pass (16.71s).
+- **Pending verification:** migration `064`, `FinanceApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-budgets-margin-design.md`, `docs/superpowers/plans/2026-12-26-h2-budgets-margin.md`.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -2934,6 +2962,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Sensors** (`sensors`) | live cards per place, charts for 24 hours, 7 and 30 days | tanks and cold rooms: manager |
 | **Devices** (`devices`) | online, stale and simulated counts, battery and days left | register, attach, change key, retire: manager |
 | **Inventory** (`inventory`) | stock, lots, bins, movements (with costs), holds, circular transfers, cost valuation and issued cost by consumer | issue, move: everyone (costs hidden); receive (optional unit cost), hold, correct, transfers: supervisor (view everyone, summary/CSV export manager); cost summary and CSV export: manager |
+| **Finance** (`finance`) | budgets vs actual, manual expenses & income, overhead allocation policy, batch/herd/farm margin rollup, CSV export (no banking/payments) | manager and owner only |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
 | **Lots** (`lots`) | production lots from oil palm, crop harvests, and livestock outputs; filters, trace links, quarantine holds | view: everyone; release & backfill: manager |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas | weigh, feed, graze: everyone; the rest: supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
@@ -3605,6 +3634,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ merged into `main` (not tried in a browser) | `058` | merged |
 | `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | ✅ merged into `main` (not tried in a browser) | `059` | merged |
 | `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | ✅ merged into `main` (`openapi.json` regenerated in `f88b12c`; tests skipped per user request; not tried in a browser) | `060` | merged |
+| `feat/h2-budgets-margin` | H2 slice 8: expenses, income, budgets vs actual, allocation policy, batch/herd/farm margin rollup, CSV export ([§2.86](#s-2-86)) | 🧪 built on branch (`ContractTest` 4/4, web 262/262 + build pass; DB tests & OpenAPI pending Docker) | `064` | branched from `main` (`f3830d5`) |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3623,6 +3653,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `058` | crews and attendance, in `main` |
 | `059` | stock and machine cost, in `main` |
 | `060` | circular internal transfers, in `main` (tests skipped) |
+| `061` | scouting and health records (branch `feat/h2-scouting-health`, pending merge) |
+| `062` | plantation and nursery (branch `feat/h2-plantation-nursery`, pending merge) |
+| `063` | garden and hydroponics (branch `feat/h2-garden-hydroponics`, pending merge) |
+| `064` | budgets and margin (branch `feat/h2-budgets-margin`, pending merge) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3919,7 +3953,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **H2.5 Scouting and health records** `L`: pests, vet visits, audit evidence. Advice only, never a diagnosis.
 - [ ] **H2.6 Plantation and nursery** `L`: age groups, palm count, nursery, replanting.
 - [ ] **H2.7 Garden and hydroponics** `L`: short cycles, growing medium, nutrient readings.
-- [ ] **H2.8 Budgets and margin** `L`: expenses, shared cost, budget against actual, margin per batch, herd and farm.
 - [ ] **H3 Insight** `L`: views per role; yield, milk, egg and forage forecast with a range.
 - [ ] **H4 After harvest** `L` (off by default): bulk storage, grading, processing, quality papers, recall, bulk handoff to PT Surya Boga Nusantara.
 - [ ] **H5 Selling** `L` (off by default): customers, suppliers, contracts, orders, weighbridge, invoices, export to accounting.
