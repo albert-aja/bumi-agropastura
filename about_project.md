@@ -3601,10 +3601,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
 | `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | ✅ merged into `main` (not tried in a browser) | `054` | merged |
-| `feat/h2-production-lots` | H2 Slice 1: production lots in `trace_lots`, PHI quarantine/release, correction lineage, backfill, web Lots page, phone lot code ([§2.79](#s-2-79)) | ✅ integrated on `merge/h2-slices-1-2` (not tried in browser or phone) | `057` | merged into `merge/h2-slices-1-2` |
-| `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ integrated on `merge/h2-slices-1-2` (not tried in a browser) | `058` | merged into `merge/h2-slices-1-2` |
-| `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | 🧪 verified on branch, pushed, awaiting merge (not tried in a browser) | `059` | stacked on `merge/h2-slices-1-2` |
-| `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | 🧪 committed & pushed (tests & OpenAPI regen skipped per user request; not tried in a browser) | `060` | stacked on `feat/h2-stock-machine-cost` |
+| `feat/h2-production-lots` | H2 Slice 1: production lots in `trace_lots`, PHI quarantine/release, correction lineage, backfill, web Lots page, phone lot code ([§2.79](#s-2-79)) | ✅ merged into `main` (not tried in browser or phone) | `057` | merged |
+| `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ merged into `main` (not tried in a browser) | `058` | merged |
+| `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | ✅ merged into `main` (not tried in a browser) | `059` | merged |
+| `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | ✅ merged into `main` (`openapi.json` regenerated in `f88b12c`; tests skipped per user request; not tried in a browser) | `060` | merged |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3619,10 +3619,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `054` | setup codes, setup wizard, in `main` |
 | `055` | security: database role for the API (planned) |
 | `056` | movement trips and papers, vaccination part B (planned) |
-| `057` | production lots (integrated on `merge/h2-slices-1-2`) |
-| `058` | crews and attendance (integrated on `merge/h2-slices-1-2`) |
-| `059` | stock and machine cost (`feat/h2-stock-machine-cost`, unmerged) |
-| `060` | circular internal transfers (`feat/h2-transfers`, unmerged; tests skipped) |
+| `057` | production lots, in `main` |
+| `058` | crews and attendance, in `main` |
+| `059` | stock and machine cost, in `main` |
+| `060` | circular internal transfers, in `main` (tests skipped) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3914,7 +3914,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1 (production lots, [§2.79](#s-2-79)) and H2.2 (crews and attendance, [§2.80](#s-2-80)) are integrated and verified on `merge/h2-slices-1-2`. H2.3 (stock and machine cost, [§2.81](#s-2-81)) is built and verified on `feat/h2-stock-machine-cost`. H2.4 (circular internal transfers, [§2.82](#s-2-82)) is built on `feat/h2-transfers` (tests & OpenAPI regen skipped per user request).
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1 (production lots, [§2.79](#s-2-79)), H2.2 (crews and attendance, [§2.80](#s-2-80)), H2.3 (stock and machine cost, [§2.81](#s-2-81)), and H2.4 (circular internal transfers, [§2.82](#s-2-82); `openapi.json` regenerated in `f88b12c`, tests skipped per user request) are merged into local `main`.
 
 - [ ] **H2.5 Scouting and health records** `L`: pests, vet visits, audit evidence. Advice only, never a diagnosis.
 - [ ] **H2.6 Plantation and nursery** `L`: age groups, palm count, nursery, replanting.
