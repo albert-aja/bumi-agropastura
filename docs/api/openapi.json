@@ -13,6 +13,90 @@
     "userToken" : [ ]
   } ],
   "paths" : {
+    "/api/v1/me/push-token" : {
+      "put" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "registerToken",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushTokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "deleteToken",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeletePushTokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/notification-prefs" : {
+      "get" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "getPrefs",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPrefsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "setPrefs",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NotificationPrefsDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPrefsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/harvest-settings" : {
       "get" : {
         "tags" : [ "harvest-controller" ],
@@ -68,6 +152,113 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/fire/settings" : {
+      "get" : {
+        "tags" : [ "fire-controller" ],
+        "operationId" : "settings_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FireSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "fire-controller" ],
+        "operationId" : "saveSettings",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateFireSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FireSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/fire/points/{id}" : {
+      "put" : {
+        "tags" : [ "fire-controller" ],
+        "operationId" : "updatePoint",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatrolPointRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatrolPointDto"
                 }
               }
             }
@@ -4581,6 +4772,99 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/fire/points" : {
+      "get" : {
+        "tags" : [ "fire-controller" ],
+        "operationId" : "points",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PatrolPointDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "fire-controller" ],
+        "operationId" : "createPoint",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatrolPointRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatrolPointDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/fire/points/{id}/retire" : {
+      "post" : {
+        "tags" : [ "fire-controller" ],
+        "operationId" : "retirePoint",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fire/patrols" : {
       "get" : {
         "tags" : [ "fire-controller" ],
@@ -7371,6 +7655,36 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/unconfirmed-modules" : {
+      "get" : {
+        "tags" : [ "api-controller" ],
+        "operationId" : "unconfirmedModules",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/truck-loads/{rootId}/history" : {
       "get" : {
         "tags" : [ "harvest-controller" ],
@@ -9027,6 +9341,44 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/fire/points/visits" : {
+      "get" : {
+        "tags" : [ "fire-controller" ],
+        "operationId" : "pointVisits",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PatrolPointVisitDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fire/patrols/{id}" : {
       "get" : {
         "tags" : [ "fire-controller" ],
@@ -9588,6 +9940,33 @@
   },
   "components" : {
     "schemas" : {
+      "PushTokenRequest" : {
+        "required" : [ "locale", "platform", "token" ],
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "maxLength" : 512,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "platform" : {
+            "pattern" : "android|ios",
+            "type" : "string"
+          },
+          "locale" : {
+            "pattern" : "en|id",
+            "type" : "string"
+          }
+        }
+      },
+      "NotificationPrefsDto" : {
+        "type" : "object",
+        "properties" : {
+          "fire" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "SettingsRequest" : {
         "required" : [ "startDate" ],
         "type" : "object",
@@ -9604,6 +9983,123 @@
           "startDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "UpdateFireSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "radiusKm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "watchDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "highDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "FireSettingsDto" : {
+        "type" : "object",
+        "properties" : {
+          "radiusKm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "watchDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "highDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "canEdit" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PatrolPointRequest" : {
+        "required" : [ "lat", "lon", "name" ],
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lat" : {
+            "maximum" : 90,
+            "exclusiveMaximum" : false,
+            "minimum" : -90,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "format" : "double"
+          },
+          "lon" : {
+            "maximum" : 180,
+            "exclusiveMaximum" : false,
+            "minimum" : -180,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "format" : "double"
+          },
+          "radiusM" : {
+            "maximum" : 500,
+            "minimum" : 10,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PatrolPointDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "radiusM" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "retiredAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -13652,6 +14148,10 @@
             "minimum" : 0,
             "type" : "integer",
             "format" : "int32"
+          },
+          "pointId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -18063,6 +18563,92 @@
             "items" : {
               "$ref" : "#/components/schemas/HotspotDto"
             }
+          },
+          "radiusKm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "watchDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "highDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fireWeather" : {
+            "$ref" : "#/components/schemas/FireWeatherDto"
+          }
+        }
+      },
+      "FireWeatherDto" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fwi" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "ffmc" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "dmc" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "dc" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "isi" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "bui" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "tempC" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rhPct" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "windKmh" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rain24Mm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "settling" : {
+            "type" : "boolean"
+          },
+          "history" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FireWeatherPointDto"
+            }
+          }
+        }
+      },
+      "FireWeatherPointDto" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fwi" : {
+            "type" : "number",
+            "format" : "double"
           }
         }
       },
@@ -18101,6 +18687,41 @@
           },
           "bearing" : {
             "type" : "string"
+          }
+        }
+      },
+      "PatrolPointVisitDto" : {
+        "type" : "object",
+        "properties" : {
+          "pointId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "radiusM" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "proven" : {
+            "type" : "boolean"
+          },
+          "lastVisitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -18186,6 +18807,20 @@
             "items" : {
               "$ref" : "#/components/schemas/AttachmentRefDto"
             }
+          },
+          "pointId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pointName" : {
+            "type" : "string"
+          },
+          "pointDistanceM" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "pointProven" : {
+            "type" : "boolean"
           }
         }
       },
@@ -18906,6 +19541,9 @@
             "items" : {
               "$ref" : "#/components/schemas/InputRefDto"
             }
+          },
+          "unconfirmedValues" : {
+            "type" : "boolean"
           }
         }
       },
@@ -19202,6 +19840,17 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "DeletePushTokenRequest" : {
+        "required" : [ "token" ],
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "maxLength" : 512,
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       }
