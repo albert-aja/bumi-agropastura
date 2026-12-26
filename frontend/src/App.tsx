@@ -35,6 +35,7 @@ import { viewsFor } from './lib/harvest'
 import HarvestPanel from './components/HarvestPanel'
 import LotsPanel from './components/LotsPanel'
 import PalmHarvestPanel from './components/PalmHarvestPanel'
+import PostProductionPanel from './components/PostProductionPanel'
 import SetupPanel from './components/SetupPanel'
 import CodeStep from './components/setup/CodeStep'
 import SetupWizard from './components/setup/SetupWizard'
@@ -344,8 +345,10 @@ function Workspace({ email }: { email: string }) {
     ? shownFarms.flatMap((f) => devices[f.id]?.devices ?? []) : null
 
   const activeRole = (active ?? farms[0])?.role
+  const postProdEnabled = modulesByFarm[(active ?? farms[0])?.id ?? '']?.post_production === true
   const hiddenViews: View[] = [
     ...(modulesByFarm[(active ?? farms[0])?.id ?? '']?.livestock === false ? ['Livestock' as View] : []),
+    ...(!postProdEnabled ? ['PostProd' as View] : []),
     ...(!atLeast(activeRole, 'manager') || modulesByFarm[(active ?? farms[0])?.id ?? '']?.ag_business === false ? ['Finance' as View] : []),
     ...(!viewsFor(['Harvest'], activeRole).includes('Harvest') ? ['Harvest' as View] : []),
   ]
@@ -356,7 +359,10 @@ function Workspace({ email }: { email: string }) {
     if (view === 'Finance' && loaded && !atLeast(activeRole, 'manager')) {
       setView('Dashboard')
     }
-  }, [view, loaded, activeRole])
+    if (view === 'PostProd' && loaded && bootstrapLoaded && !postProdEnabled) {
+      setView('Dashboard')
+    }
+  }, [view, loaded, bootstrapLoaded, activeRole, postProdEnabled])
 
   const ownerOrg = organizations.find((o) => o.role === 'owner')
   const gate = loaded && bootstrapLoaded && farmsOk && bootstrapOk
@@ -463,6 +469,10 @@ function Workspace({ email }: { email: string }) {
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Lots' ? (
         active ? <LotsPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'PostProd' ? (
+        active && postProdEnabled
+          ? <PostProductionPanel key={active.id} farm={active} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Livestock' ? (
         active ? <LivestockPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (

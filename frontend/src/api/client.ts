@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, NutrientReading, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, SupervisorDashboard, WorkOrder,
+import type { AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, NutrientReading, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Ration, RecallTrace, ReportTemplate, StorageSensorPoint, StorageUnit, SupervisorDashboard, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -887,4 +887,33 @@ export const api = {
   // H3 Slice 10: Forecasts & Risk
   forecastSummary: (farmId: string, lookbackDays = 180, horizonDays = 30) =>
     request<ForecastRiskSummary>(`/farms/${farmId}/forecasts/summary?lookbackDays=${lookbackDays}&horizonDays=${horizonDays}`),
+
+  // H4 Slices 11-13: Post-production (gated by post_production module)
+  ppSummary: (farmId: string) => request<PostProdSummary>(`/farms/${farmId}/post-production/summary`),
+  ppStorageUnits: (farmId: string) => request<StorageUnit[]>(`/farms/${farmId}/post-production/storage-units`),
+  createPpStorageUnit: (farmId: string, body: unknown, key: string) =>
+    post<StorageUnit>(`/farms/${farmId}/post-production/storage-units`, body, { 'Idempotency-Key': key }),
+  recordPpStorageMovement: (farmId: string, unitId: string, body: unknown, key: string) =>
+    post<StorageUnit>(`/farms/${farmId}/post-production/storage-units/${unitId}/movements`, body, { 'Idempotency-Key': key }),
+  ppStorageSensors: (farmId: string, unitId: string, days = 7) =>
+    request<StorageSensorPoint[]>(`/farms/${farmId}/post-production/storage-units/${unitId}/sensors?days=${days}`),
+  ppGradingRuns: (farmId: string) => request<GradingRun[]>(`/farms/${farmId}/post-production/grading-runs`),
+  createPpGradingRun: (farmId: string, body: unknown, key: string) =>
+    post<GradingRun>(`/farms/${farmId}/post-production/grading-runs`, body, { 'Idempotency-Key': key }),
+  ppProcessingRuns: (farmId: string) => request<ProcessingRun[]>(`/farms/${farmId}/post-production/processing-runs`),
+  createPpProcessingRun: (farmId: string, body: unknown, key: string) =>
+    post<ProcessingRun>(`/farms/${farmId}/post-production/processing-runs`, body, { 'Idempotency-Key': key }),
+  ppCoas: (farmId: string, lotId?: string) => {
+    const suffix = lotId ? `?lotId=${lotId}` : ''
+    return request<CoaRecord[]>(`/farms/${farmId}/post-production/coas${suffix}`)
+  },
+  recordPpCoa: (farmId: string, body: unknown, key: string) =>
+    post<CoaRecord>(`/farms/${farmId}/post-production/coas`, body, { 'Idempotency-Key': key }),
+  ppRecallTrace: (farmId: string, lotId: string) =>
+    request<RecallTrace>(`/farms/${farmId}/post-production/recall/${lotId}`),
+  quarantinePpRecall: (farmId: string, lotId: string, reason: string, key: string) =>
+    post<RecallTrace>(`/farms/${farmId}/post-production/recall/${lotId}/quarantine`, { reason }, { 'Idempotency-Key': key }),
+  ppHandoffs: (farmId: string) => request<BulkHandoff[]>(`/farms/${farmId}/post-production/handoffs`),
+  createPpHandoff: (farmId: string, body: unknown, key: string) =>
+    post<BulkHandoff>(`/farms/${farmId}/post-production/handoffs`, body, { 'Idempotency-Key': key }),
 }
