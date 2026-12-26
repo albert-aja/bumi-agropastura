@@ -32,6 +32,7 @@ import FertilizerPanel from './components/FertilizerPanel'
 import LivestockPanel from './components/LivestockPanel'
 import { viewsFor } from './lib/harvest'
 import HarvestPanel from './components/HarvestPanel'
+import LotsPanel from './components/LotsPanel'
 import PalmHarvestPanel from './components/PalmHarvestPanel'
 import SetupPanel from './components/SetupPanel'
 import CodeStep from './components/setup/CodeStep'
@@ -451,6 +452,8 @@ function Workspace({ email }: { email: string }) {
         active && atLeast(active.role, 'supervisor')
           ? <HarvestPanel key={active.id} farm={active} zones={shownZones} scopes={scopesByFarm[active.id] ?? []} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Lots' ? (
+        active ? <LotsPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Livestock' ? (
         active ? <LivestockPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (

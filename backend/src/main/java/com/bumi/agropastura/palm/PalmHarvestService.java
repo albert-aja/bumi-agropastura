@@ -1,6 +1,8 @@
 package com.bumi.agropastura.palm;
 
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
+import com.bumi.agropastura.lots.LotDtos.HarvestWriteDto;
+import com.bumi.agropastura.lots.ProductionLotService;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.harvest.HarvestJobs;
 import com.bumi.agropastura.harvest.HarvestRecordService;
@@ -41,6 +43,7 @@ public class PalmHarvestService {
     private final FarmMapper farms;
     private final HarvestRecordService records;
     private final HarvestJobs harvestJobs;
+    private final ProductionLotService lots;
 
     public List<PalmBlockDto> blocks(UUID farmId) {
         Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
@@ -95,6 +98,11 @@ public class PalmHarvestService {
     }
 
     public IdDto record(UUID farmId, PalmHarvestRequest r, UUID user, String idempotencyKey) {
+        HarvestWriteDto dto = recordWithLot(farmId, r, user, idempotencyKey);
+        return new IdDto(dto.id());
+    }
+
+    public HarvestWriteDto recordWithLot(UUID farmId, PalmHarvestRequest r, UUID user, String idempotencyKey) {
         requireBlockInFarm(farmId, r.blockId());
         if (r.zoneId() != null) {
             requireZoneInBlock(farmId, r.blockId(), r.zoneId());
@@ -106,21 +114,25 @@ public class PalmHarvestService {
                 idempotencyKey,
                 r,
                 201,
-                () -> new IdDto(insertEntry(farmId, r, user)),
-                IdDto.class);
+                () -> insertEntry(farmId, r, user),
+                HarvestWriteDto.class);
     }
 
-    private UUID insertEntry(UUID farmId, PalmHarvestRequest r, UUID user) {
+    private HarvestWriteDto insertEntry(UUID farmId, PalmHarvestRequest r, UUID user) {
         records.lock(farmId);
-        if (records.isResend("palm_harvest_entries", r.id(), farmId, user)) return r.id();
+        if (records.isResend("palm_harvest_entries", r.id(), farmId, user)) {
+            return lots.existingForOrigin(farmId, ProductionLotService.ORIGIN_PALM, r.id());
+        }
         boolean voided = records.requireCorrectable("palm_harvest_entries", r.correctsId(), r.voided(), farmId);
         String harvester = blank(r.harvesterName()) ? null : r.harvesterName().trim();
+        String grade = blank(r.grade()) ? null : r.grade().trim();
         jdbc.update(
                 "insert into palm_harvest_entries ("
                         + "id, farm_id, block_id, zone_id, harvest_date, bunch_count, total_weight_kg,"
                         + " unharvested_bunches, uncollected_bunches, loose_fruit_loss_kg,"
-                        + " harvester_name, note, observed_at, recorded_by, corrects_id, voided"
-                        + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " harvester_name, note, observed_at, recorded_by, corrects_id, voided,"
+                        + " grade, rejected_quantity"
+                        + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(),
                 farmId,
                 r.blockId(),
@@ -136,7 +148,13 @@ public class PalmHarvestService {
                 deviceTime(r.observedAt()),
                 user,
                 r.correctsId(),
-                voided);
+                voided,
+                grade,
+                r.rejectedQuantity());
+        HarvestWriteDto lotDto = lots.onPalmHarvest(
+                farmId, r.id(), r.blockId(), r.zoneId(), r.harvestDate(),
+                r.bunchCount(), r.totalWeightKg(), grade, r.rejectedQuantity(),
+                r.correctsId(), voided, user);
         harvestJobs.palmHarvest(farmId, r.blockId(), r.zoneId(), r.harvestDate());
         if (r.correctsId() != null) {
             jdbc.query("select block_id, zone_id, harvest_date from palm_harvest_entries where id = ?", rs -> {
@@ -147,7 +165,7 @@ public class PalmHarvestService {
                         rs.getObject("harvest_date", LocalDate.class));
             }, r.correctsId());
         }
-        return r.id();
+        return lotDto;
     }
 
     public List<PalmHarvestEntryDto> entries(UUID farmId, UUID blockId, LocalDate from, LocalDate to, int limit) {
