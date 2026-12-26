@@ -131,6 +131,9 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return Map<String, Object?>.from(res.data! as Map);
   }
 
+  Future<List<Map<String, Object?>>> firePointVisits(String farmId) =>
+      _list('/farms/$farmId/fire/points/visits');
+
   @override
   Future<void> registerPushToken(String token, String platform, String locale) async {
     await _dio.put<Object?>(

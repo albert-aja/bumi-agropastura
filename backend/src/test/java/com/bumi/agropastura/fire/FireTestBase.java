@@ -89,12 +89,26 @@ abstract class FireTestBase {
         }
     }
 
+    static class FakeFireWeather implements FireWeatherClient {
+        final Map<LocalDate, FireWeatherIndex.Weather> days = new HashMap<>();
+        final List<Integer> asked = new ArrayList<>();
+        volatile boolean failing = false;
+
+        @Override
+        public Map<LocalDate, FireWeatherIndex.Weather> noon(double lat, double lon, ZoneId zone, int pastDays) {
+            asked.add(pastDays);
+            if (failing) throw new IllegalStateException("fire weather: HTTP 500");
+            return Map.copyOf(days);
+        }
+    }
+
     @TestConfiguration
     static class Fakes {
         @Bean @Primary MutableClock testClock() { return new MutableClock(); }
         @Bean @Primary FakeRain fakeRain() { return new FakeRain(); }
         @Bean @Primary FakeFirms fakeFirms() { return new FakeFirms(); }
         @Bean @Primary FakePush fakePush() { return new FakePush(); }
+        @Bean @Primary FakeFireWeather fakeFireWeather() { return new FakeFireWeather(); }
     }
 
     static final String SNPP = "VIIRS_SNPP_NRT", NOAA20 = "VIIRS_NOAA20_NRT", NOAA21 = "VIIRS_NOAA21_NRT";
@@ -123,6 +137,7 @@ abstract class FireTestBase {
     @Autowired FakeRain rain;
     @Autowired FakeFirms firms;
     @Autowired FakePush push;
+    @Autowired FakeFireWeather fireWeather;
 
     Organization org;
     Farm farm, bare, foreign;
@@ -140,6 +155,9 @@ abstract class FireTestBase {
         push.answers.clear();
         push.throwing.clear();
         push.during = () -> { };
+        fireWeather.days.clear();
+        fireWeather.asked.clear();
+        fireWeather.failing = false;
         org = org("FW");
         farm = farm(org, "FW1", true);
         bare = farm(org, "FW2", false);

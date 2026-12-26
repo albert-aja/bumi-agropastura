@@ -2456,4 +2456,45 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pushFireBanner => 'Pesan baru pantauan kebakaran';
+
+  @override
+  String firePointsNotVisited(int n) {
+    return 'Belum dikunjungi hari ini ($n)';
+  }
+
+  @override
+  String firePointsVisited(int n) {
+    return 'Sudah dikunjungi hari ini ($n)';
+  }
+
+  @override
+  String get firePointProven => 'Lokasi terverifikasi';
+
+  @override
+  String get firePointNotProven => 'Lokasi belum terverifikasi';
+
+  @override
+  String firePointDistanceM(int m) {
+    return '$m m lagi';
+  }
+
+  @override
+  String get firePointPicker => 'Titik patroli';
+
+  @override
+  String get firePointNone => 'Bukan titik tetap';
+
+  @override
+  String get fireFwiUnknown => 'Indeks cuaca api: –';
+
+  @override
+  String fireFwiLine(String value, String date) {
+    return 'FWI $value ($date)';
+  }
+
+  @override
+  String get fireFwiSettling => 'masih stabilisasi';
+
+  @override
+  String get fireFwiOld => 'data lama';
 }

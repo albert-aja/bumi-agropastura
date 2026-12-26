@@ -10,21 +10,21 @@
 
 **Spec:** No separate spec. Source: the five "Fire watch" items in `about_project.md` (§4.3), §2.59, and `docs/superpowers/specs/2026-12-25-fire-watch-design.md`. The decisions below fill the gaps.
 
-## Resume here (stopped 2026-12-26, after Task 7)
+## Resume here (stopped 2026-12-26, after Task 11 Step 1)
 
-**State: Tasks 1, 2, 4, 5, 6 and the code of Task 7 are done and merged to `main` (branch `feat/fire-watch-follow-ups`). Decisions below were approved by the owner. Tasks 8 to 11 are not started in the repository.**
+**State: Tasks 1, 2, 4, 5, 6, 7 (code), 8, 9, 10 and 11 Step 1 are done on `main`. Only human-verified items remain (Task 3, Task 7 Steps 1 and 4, Task 11 Steps 2 and 3).**
 
-Done (commits on the branch):
+Done (commits on `main` / branch):
 - `538bb94` Tasks 1 + 2: missing backend, web and phone tests; D10 fixed (hot spot alert uses nearest/count of all spots in range).
 - `349dca4` Task 4: per-organization fire settings (`049_fire_settings.sql`, `FireSettingsService`, web card).
 - `f61fdee` Task 5: smoke and hot spot events, recipients, message rows (`050_notifications.sql`, `notify/`).
 - `c9a4d08` Task 6: Firebase HTTP v1 sender + `DeliveryWorker` (`BUMI_FCM_PROJECT`, `BUMI_FCM_CREDENTIALS`).
-- Task 7 code: phone push (`mobile/lib/core/push/push_service.dart`, `features/notifications/push_widgets.dart`, profile tile, `/fire` route, 11 tests in `mobile/test/push_test.dart`). Debug APK builds without `google-services.json` (needs `--android-skip-build-dependency-validation` because the repo pins Gradle 9.1.0 and Flutter 3.50 wants 9.3.1; not caused by this plan).
+- `f0848d6` Task 7 code: phone push (`mobile/lib/core/push/push_service.dart`, `features/notifications/push_widgets.dart`, profile tile, `/fire` route, 11 tests in `mobile/test/push_test.dart`).
+- Tasks 8 + 9: fixed patrol points and daily visits (`051_fire_patrol_points.sql`, `PatrolPointService`, `PatrolPointTest`, `PatrolPointsCard.tsx`, `point_list.dart`, `stop_form.dart` point picker, offline merge and farm-midnight rollover).
+- Tasks 10 + 11 Step 1: Canadian FWI fire weather index (`052_fire_weather.sql`, `FireWeatherIndex`, `OpenMeteoFireWeatherClient`, `FireWeatherSyncService`, `FireWeatherIndexTest`, `FireWeatherSyncTest`, web KPI tile + `FireWeatherCard` 14-day Recharts line, phone `FireCard` FWI line; no danger class until BMKG limits confirmed).
 
-- **Next action:** Task 8. A first draft exists outside the repository (session files `task8-wip/`: `056_fire_patrol_points.sql`, to be renamed `051`, `PatrolPointService.java`, `FireDtos.java` with `StopRequest.pointId`, point DTOs and `StopDto` point fields). The older WIP commit `cb219b0` on `feat/fire-watch-and-nfc` also has `056`, `057` (rename to `051`, `052`), `PatrolPointService`, the `PatrolService` point code, `FireWeatherIndex`, `FireWeatherSyncService`, `OpenMeteoFireWeatherClient` and `FireWeatherIndexTest`; copy from there (`git show cb219b0:<path>`) for Tasks 8 and 10, then write the tests the plan lists. Everything else on that WIP branch is superseded by this branch.
-- **Still to do by an agent:** Task 8, Task 9, Task 10, Task 11 Step 1.
 - **Waiting on a person:** FIRMS key and an Android phone (Task 3), Firebase project + `google-services.json` + real phone-to-phone check (Task 7 Steps 1 and 4), confirmed Indonesian class limits and BMKG comparison (Task 11 Steps 2 and 3).
-- **Known failures not from this plan:** backend 13 (ApiFlowTest 2, ContractTest 3, EquipmentApiTest 1, FertilizerApiTest 1, NutrientApiTest 4, FieldOpsApiTest 1, GisApiTest 1); phone `crop_treatment_test` "harvest form warns for a held zone and still saves".
+- **Known failures not from this plan:** backend `ContractTest.everyControllerRoute_isFarmScoped_andThereAreNoActuatorRoutes` reports `NotificationController /me/notification-prefs` (user-scoped `/me/` route added in Task 5, not farm-scoped); other pre-existing failures listed in `about_project.md` §3.6.
 
 Known from reading the code, not from running it:
 - `HotspotSyncService.alert()` builds the message from the new detections only, which causes fault D10. Task 1 proves it with a test, then fixes it.
@@ -195,16 +195,16 @@ Done by a person, with the agent reading the results. Record date, device and ou
 - Proven when `point_distance_m <= radius_m + min(accuracy_m, 50)`.
 - API: `GET /fire/points`; `POST /fire/points`, `PUT /fire/points/{id}`, `POST /fire/points/{id}/retire` (supervisor and above); `GET /fire/points/visits?date=` returns `{pointId, name, lat, lon, radiusM, visitedAt?, proven, lastVisitedAt?}`, unvisited first. `date` defaults to today at the farm.
 
-- [ ] **Step 1:** Tests: point with no stop is not visited; stop 30 m away is proven; 400 m away counts as visited, not proven; no GPS counts as visited, not proven; two stops, one proven, gives proven; 23:50 farm time synced the next day counts for the earlier day; a point created on the 10th is absent from the 9th; a retired point is absent from the day after; a stop naming a point retired while the phone was offline is accepted; another farm's point is 403; a stop without `pointId` still works.
-- [ ] **Step 2:** Implement. Points are retired, never deleted, so old rounds keep their names.
+- [x] **Step 1:** Tests: point with no stop is not visited; stop 30 m away is proven; 400 m away counts as visited, not proven; no GPS counts as visited, not proven; two stops, one proven, gives proven; 23:50 farm time synced the next day counts for the earlier day; a point created on the 10th is absent from the 9th; a retired point is absent from the day after; a stop naming a point retired while the phone was offline is accepted; another farm's point is 403; a stop without `pointId` still works.
+- [x] **Step 2:** Implement. Points are retired, never deleted, so old rounds keep their names.
 
 ### Task 9: Points on web and phone
 
 **Files:** Create `frontend/src/components/PatrolPointsCard.tsx` with test, `mobile/lib/features/fire/point_list.dart`; modify `FireMap.tsx` (point kind, click to place), `theme/colors.ts`, `FireWatchPage.tsx`, `field_work_controller.dart`, `fire_screen.dart`, `stop_form.dart`, `fire_models.dart`, `api_client.dart`, i18n and arb files, `mobile/test/fire_test.dart`.
 
-- [ ] **Step 1:** Web: "Not visited today" list with a count and date picker, then the visited ones, with a "place not proven" badge; add, edit and retire by clicking the map or typing coordinates. A line says phones that have not synced are not counted yet. An empty farm says how to add points.
-- [ ] **Step 2:** Phone: points and visits are cached as the document `fire_points`. The list merges cached visits with stops still waiting on the phone, so a visited point leaves the list at once while offline. Nearest first when GPS is available.
-- [ ] **Step 3:** Stop form: a point picker preselects the nearest point whose radius contains the fix, "no point" stays possible, and the crew can change it. Test: offline stop with a point removes it from the list; the cached day rolls over at the farm's midnight; an older server without the endpoint leaves the screen as it is today.
+- [x] **Step 1:** Web: "Not visited today" list with a count and date picker, then the visited ones, with a "place not proven" badge; add, edit and retire by clicking the map or typing coordinates. A line says phones that have not synced are not counted yet. An empty farm says how to add points.
+- [x] **Step 2:** Phone: points and visits are cached as the document `fire_points`. The list merges cached visits with stops still waiting on the phone, so a visited point leaves the list at once while offline. Nearest first when GPS is available.
+- [x] **Step 3:** Stop form: a point picker preselects the nearest point whose radius contains the fix, "no point" stays possible, and the crew can change it. Test: offline stop with a point removes it from the list; the cached day rolls over at the farm's midnight; an older server without the endpoint leaves the screen as it is today.
 
 ---
 
@@ -219,11 +219,11 @@ Done by a person, with the agent reading the results. Record date, device and ou
 - Table `fire_weather_days`: `farm_id`, `weather_date`, the four inputs, `ffmc`, `dmc`, `dc`, `isi`, `bui`, `fwi`, `chain_start date`, `fetched_at`, primary key `(farm_id, weather_date)`.
 - `Map<LocalDate, Weather> FireWeatherClient.noon(double lat, double lon, ZoneId zone, int pastDays)`.
 
-- [ ] **Step 1:** Take the equations from Van Wagner and Pickett (1985) / Van Wagner (1987), and the day-length factors for latitudes near the equator from the open source `cffdrs` package. Write source and page in the class comment. The Canadian day-length table alone is wrong for Indonesia.
-- [ ] **Step 2:** `FireWeatherIndexTest`: use the published test table. Its first row, from memory and to be checked against the report: April, 17 °C, 42 %, 25 km/h, 0 mm, from `START`, gives FFMC 87.7, DMC 8.5, DC 19.0, ISI 10.9, BUI 8.5, FWI 10.1 (±0.1). Also: 100 % humidity, 0 wind and 200 mm of rain give finite, non-negative values.
-- [ ] **Step 3:** Client: hourly `temperature_2m`, `relative_humidity_2m`, `wind_speed_10m` (km/h), `precipitation` from the same Open-Meteo endpoint. Noon is 12:00 farm time; rain is the 24 hourly values ending at noon. A day with any missing value is left out. Today is kept only after 13:00 farm time, so a forecast is never stored as observed.
-- [ ] **Step 4:** `FireWeatherSyncTest`: first run asks for 92 days; later runs ask for at least 3 and recompute forward from the first changed day; a missing day restarts the chain from `START` with a new `chain_start`; a restart is marked settling for 52 days (the drought code's time lag); no coordinates writes nothing; a failure here does not stop the rain sync.
-- [ ] **Step 5:** Implement with the network call outside the transaction, hourly, after the rain sync.
+- [x] **Step 1:** Take the equations from Van Wagner and Pickett (1985) / Van Wagner (1987), and the day-length factors for latitudes near the equator from the open source `cffdrs` package. Write source and page in the class comment. The Canadian day-length table alone is wrong for Indonesia.
+- [x] **Step 2:** `FireWeatherIndexTest`: use the published test table. Its first row, from memory and to be checked against the report: April, 17 °C, 42 %, 25 km/h, 0 mm, from `START`, gives FFMC 87.7, DMC 8.5, DC 19.0, ISI 10.9, BUI 8.5, FWI 10.1 (±0.1). Also: 100 % humidity, 0 wind and 200 mm of rain give finite, non-negative values.
+- [x] **Step 3:** Client: hourly `temperature_2m`, `relative_humidity_2m`, `wind_speed_10m` (km/h), `precipitation` from the same Open-Meteo endpoint. Noon is 12:00 farm time; rain is the 24 hourly values ending at noon. A day with any missing value is left out. Today is kept only after 13:00 farm time, so a forecast is never stored as observed.
+- [x] **Step 4:** `FireWeatherSyncTest`: first run asks for 92 days; later runs ask for at least 3 and recompute forward from the first changed day; a missing day restarts the chain from `START` with a new `chain_start`; a restart is marked settling for 52 days (the drought code's time lag); no coordinates writes nothing; a failure here does not stop the rain sync.
+- [x] **Step 5:** Implement with the network call outside the transaction, hourly, after the rain sync.
 
 ### Task 11: Show it
 
@@ -231,7 +231,7 @@ Done by a person, with the agent reading the results. Record date, device and ou
 
 **Interfaces:** `FireSummaryDto` gains nullable `fireWeather {date, fwi, ffmc, dc, isi, tempC, rhPct, windKmh, rain24Mm, settling, history: [{date, fwi}] (last 14 days)}`.
 
-- [ ] **Step 1:** Web: index tile with its date, a 14-day line (read the `dataviz` skill first), and a plain explanation of what drives it (hot, dry air, wind). "Still settling" when set. Phone: one line on the fire card. No value shows "–", never 0. A value older than 2 days is shown as old.
+- [x] **Step 1:** Web: index tile with its date, a 14-day line (read the `dataviz` skill first), and a plain explanation of what drives it (hot, dry air, wind). "Still settling" when set. Phone: one line on the fire card. No value shows "–", never 0. A value older than 2 days is shown as old.
 - [ ] **Step 2 (person):** An agronomist or BMKG source confirms the class limits. Only then add `low / moderate / high / extreme`, with the source named in §2.59. Until then the screens show the number without a class.
 - [ ] **Step 3:** Compare one farm's values with BMKG's public fire weather map (https://www.bmkg.go.id/cuaca/karhutla/fwi) for the same day and write down the difference.
 

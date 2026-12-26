@@ -53,7 +53,30 @@ class FireApiTest extends FireTestBase {
                 .andExpect(jsonPath("$.hotspots", hasSize(1)))
                 .andExpect(jsonPath("$.hotspots[0].distanceKm").value(closeTo(4.0, 0.05)))
                 .andExpect(jsonPath("$.hotspots[0].bearing").value("N"))
+                .andExpect(jsonPath("$.fireWeather").value(nullValue()))
                 .andExpect(content().string(not(containsString("MAPKEY-SECRET-123"))));
+    }
+
+    @Test
+    void summaryIncludesFireWeatherHistoryInChronologicalOrder() throws Exception {
+        UUID op = user("field_operator");
+        jdbc.update("""
+                insert into fire_weather_days
+                    (farm_id, weather_date, temp_c, rh_pct, wind_kmh, rain_24_mm,
+                     ffmc, dmc, dc, isi, bui, fwi, chain_start)
+                values (?, '2026-09-08', 30.0, 60.0, 10.0, 0.0, 86.0, 8.0, 18.0, 6.0, 8.0, 9.1, '2026-09-01'),
+                       (?, '2026-09-09', 31.5, 52.0, 14.0, 0.0, 88.2, 10.5, 22.1, 8.3, 10.5, 11.4, '2026-09-01')""",
+                farm.getId(), farm.getId());
+        get(farm.getId(), "/summary", op).andExpect(status().isOk())
+                .andExpect(jsonPath("$.fireWeather.date").value("2026-09-09"))
+                .andExpect(jsonPath("$.fireWeather.fwi").value(closeTo(11.4, 0.01)))
+                .andExpect(jsonPath("$.fireWeather.ffmc").value(closeTo(88.2, 0.01)))
+                .andExpect(jsonPath("$.fireWeather.dc").value(closeTo(22.1, 0.01)))
+                .andExpect(jsonPath("$.fireWeather.isi").value(closeTo(8.3, 0.01)))
+                .andExpect(jsonPath("$.fireWeather.settling").value(true))
+                .andExpect(jsonPath("$.fireWeather.history", hasSize(2)))
+                .andExpect(jsonPath("$.fireWeather.history[0].date").value("2026-09-08"))
+                .andExpect(jsonPath("$.fireWeather.history[1].date").value("2026-09-09"));
     }
 
     @Test

@@ -18,6 +18,8 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -63,10 +65,42 @@ public class FireQueryService {
                         rs.getDouble("longitude"), rs.getString("confidence"), number(rs.getBigDecimal("frp")),
                         rs.getDouble("distance_km"), rs.getString("bearing")), farmId, since, s.radiusKm());
         boolean coords = farm.getLatitude() != null && farm.getLongitude() != null;
+        FireWeatherDto weather = latestFireWeather(farmId);
         return new FireSummaryDto(dry.days(), dry.atLeast(), dry.level(),
                 LocalDate.now(clock.withZone(ZoneId.of(farm.getTimezone()))).minusDays(1), coords,
                 firms.configured(), number(farm.getLatitude()), number(farm.getLongitude()),
-                status.lastFetchedAt(), status.lastStatus(), hotspots, s.radiusKm(), s.watchDays(), s.highDays());
+                status.lastFetchedAt(), status.lastStatus(), hotspots, s.radiusKm(), s.watchDays(), s.highDays(),
+                weather);
+    }
+
+    private FireWeatherDto latestFireWeather(UUID farmId) {
+        record Row(LocalDate date, double tempC, double rhPct, double windKmh, double rain24Mm,
+                   double ffmc, double dmc, double dc, double isi, double bui, double fwi, LocalDate chainStart) {
+        }
+        List<Row> rows = jdbc.query("""
+                select weather_date, temp_c, rh_pct, wind_kmh, rain_24_mm,
+                       ffmc, dmc, dc, isi, bui, fwi, chain_start
+                from fire_weather_days
+                where farm_id = ?
+                order by weather_date desc
+                limit 14""",
+                (rs, i) -> new Row(
+                        rs.getObject("weather_date", LocalDate.class),
+                        rs.getDouble("temp_c"), rs.getDouble("rh_pct"), rs.getDouble("wind_kmh"),
+                        rs.getDouble("rain_24_mm"), rs.getDouble("ffmc"), rs.getDouble("dmc"),
+                        rs.getDouble("dc"), rs.getDouble("isi"), rs.getDouble("bui"),
+                        rs.getDouble("fwi"), rs.getObject("chain_start", LocalDate.class)),
+                farmId);
+        if (rows.isEmpty()) return null;
+        Row latest = rows.get(0);
+        List<FireWeatherPointDto> history = new ArrayList<>(rows.size());
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            history.add(new FireWeatherPointDto(rows.get(i).date(), rows.get(i).fwi()));
+        }
+        boolean settling = FireWeatherSyncService.isSettling(latest.chainStart(), latest.date());
+        return new FireWeatherDto(latest.date(), latest.fwi(), latest.ffmc(), latest.dmc(), latest.dc(),
+                latest.isi(), latest.bui(), latest.tempC(), latest.rhPct(), latest.windKmh(), latest.rain24Mm(),
+                settling, history);
     }
 
     public List<PatrolDto> patrols(UUID farmId, int limit) {
@@ -78,14 +112,22 @@ public class FireQueryService {
         PatrolDto patrol = jdbc.query(PATROLS + " and p.id = ?", patrol(), farmId, id).stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
         Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "fire_stop");
-        List<StopDto> stops = jdbc.query("select id, at, latitude, longitude, accuracy_m, answers, note"
-                        + " from fire_patrol_stops where patrol_id = ? order by at, id",
+        List<StopDto> stops = jdbc.query("select s.id, s.at, s.latitude, s.longitude, s.accuracy_m, s.answers, s.note,"
+                        + " s.point_id, pt.name as point_name, pt.radius_m as point_radius_m, s.point_distance_m"
+                        + " from fire_patrol_stops s left join fire_patrol_points pt on pt.id = s.point_id"
+                        + " where s.patrol_id = ? order by s.at, s.id",
                 (rs, i) -> {
                     UUID stop = rs.getObject("id", UUID.class);
+                    Double accuracyM = number(rs.getBigDecimal("accuracy_m"));
+                    UUID pointId = rs.getObject("point_id", UUID.class);
+                    Double pointDistanceM = number(rs.getBigDecimal("point_distance_m"));
+                    Boolean pointProven = pointId == null ? null
+                            : PatrolPointService.isProven(pointDistanceM, rs.getInt("point_radius_m"), accuracyM);
                     return new StopDto(stop, rs.getObject("at", OffsetDateTime.class),
                             number(rs.getBigDecimal("latitude")), number(rs.getBigDecimal("longitude")),
-                            number(rs.getBigDecimal("accuracy_m")), read(rs.getString("answers")),
-                            rs.getString("note"), photos.getOrDefault(stop, List.of()));
+                            accuracyM, read(rs.getString("answers")),
+                            rs.getString("note"), photos.getOrDefault(stop, List.of()),
+                            pointId, rs.getString("point_name"), pointDistanceM, pointProven);
                 }, id);
         return new PatrolDetailDto(patrol, stops);
     }

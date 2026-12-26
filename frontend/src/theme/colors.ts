@@ -90,6 +90,8 @@ export const palette = {
   fireHotspot: '#d9480f',
   fireStop: '#1c7ed6',
   fireSmoke: '#c92a2a',
+  firePointUnvisited: '#d97706',
+  firePointVisited: '#15803d',
 } as const
 
 export function applyColors(root: HTMLElement, scheme: Scheme = 'light'): void {

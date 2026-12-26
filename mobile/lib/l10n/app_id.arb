@@ -839,5 +839,20 @@
   "pushAllow": "Izinkan",
   "pushSaveFailed": "Gagal menyimpan. Periksa koneksi.",
   "pushOpen": "Buka",
-  "pushFireBanner": "Pesan baru pantauan kebakaran"
+  "pushFireBanner": "Pesan baru pantauan kebakaran",
+  "firePointsNotVisited": "Belum dikunjungi hari ini ({n})",
+  "@firePointsNotVisited": {"placeholders": {"n": {"type": "int"}}},
+  "firePointsVisited": "Sudah dikunjungi hari ini ({n})",
+  "@firePointsVisited": {"placeholders": {"n": {"type": "int"}}},
+  "firePointProven": "Lokasi terverifikasi",
+  "firePointNotProven": "Lokasi belum terverifikasi",
+  "firePointDistanceM": "{m} m lagi",
+  "@firePointDistanceM": {"placeholders": {"m": {"type": "int"}}},
+  "firePointPicker": "Titik patroli",
+  "firePointNone": "Bukan titik tetap",
+  "fireFwiUnknown": "Indeks cuaca api: –",
+  "fireFwiLine": "FWI {value} ({date})",
+  "@fireFwiLine": {"placeholders": {"value": {"type": "String"}, "date": {"type": "String"}}},
+  "fireFwiSettling": "masih stabilisasi",
+  "fireFwiOld": "data lama"
 }

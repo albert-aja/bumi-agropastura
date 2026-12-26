@@ -95,4 +95,37 @@ class FireSchemaTest {
                         .with(jwt().jwt(j -> j.subject(userId.toString()))))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void patrolPointsAreReadOnlyForUsersAndHiddenFromOutsiders() {
+        UUID farmId = farm();
+        jdbc.update("insert into fire_patrol_points (farm_id, name, latitude, longitude, created_by)"
+                + " values (?, 'Gate A', 1.5, 102.1, ?)", farmId, UUID.randomUUID());
+        jdbc.queryForObject("select set_config('request.jwt.claim.sub', ?, true)", String.class,
+                UUID.randomUUID().toString());
+        jdbc.execute("set local role authenticated");
+        assertEquals(0, jdbc.queryForObject("select count(*) from fire_patrol_points", Integer.class));
+        assertThrows(DataAccessException.class, () -> jdbc.update(
+                "insert into fire_patrol_points (farm_id, name, latitude, longitude, created_by)"
+                        + " values (?, 'Gate B', 1.5, 102.1, ?)", farmId, UUID.randomUUID()));
+    }
+
+    @Test
+    void fireWeatherDaysAreReadOnlyForUsersAndHiddenFromOutsiders() {
+        UUID farmId = farm();
+        jdbc.update("""
+                insert into fire_weather_days
+                    (farm_id, weather_date, temp_c, rh_pct, wind_kmh, rain_24_mm,
+                     ffmc, dmc, dc, isi, bui, fwi, chain_start)
+                values (?, '2026-09-09', 30, 60, 10, 0, 85, 6, 15, 5, 6, 7, '2026-09-09')""", farmId);
+        jdbc.queryForObject("select set_config('request.jwt.claim.sub', ?, true)", String.class,
+                UUID.randomUUID().toString());
+        jdbc.execute("set local role authenticated");
+        assertEquals(0, jdbc.queryForObject("select count(*) from fire_weather_days", Integer.class));
+        assertThrows(DataAccessException.class, () -> jdbc.update("""
+                insert into fire_weather_days
+                    (farm_id, weather_date, temp_c, rh_pct, wind_kmh, rain_24_mm,
+                     ffmc, dmc, dc, isi, bui, fwi, chain_start)
+                values (?, '2026-09-10', 30, 60, 10, 0, 85, 6, 15, 5, 6, 7, '2026-09-09')""", farmId));
+    }
 }

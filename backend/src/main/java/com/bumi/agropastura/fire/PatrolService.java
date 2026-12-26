@@ -42,6 +42,9 @@ public class PatrolService {
     private record Patrol(UUID farmId, UUID startedBy, OffsetDateTime finishedAt) {
     }
 
+    private record PointCoords(double lat, double lon) {
+    }
+
     @Transactional
     public void start(UUID farmId, StartPatrolRequest r, UUID user) {
         jdbc.update("insert into fire_patrols (id, farm_id, started_by, started_at) values (?,?,?,?)"
@@ -58,7 +61,7 @@ public class PatrolService {
         if (p.finishedAt() != null && r.at().isAfter(p.finishedAt())) {
             throw new ConflictException("the patrol is already finished");
         }
-        if (!QUESTIONS.containsAll(r.answers().keySet()) || r.answers().containsValue(null)) {
+        if (!QUESTIONS.containsAll(r.answers().keySet()) || r.answers().values().stream().anyMatch(java.util.Objects::isNull)) {
             throw new IllegalArgumentException("unknown or empty answer");
         }
         if ((r.lat() == null) != (r.lon() == null)) {
@@ -69,9 +72,24 @@ public class PatrolService {
         if (smoke && note == null && r.photoCount() == 0) {
             throw new IllegalArgumentException("smoke or fire needs a photo or a note");
         }
+        Double pointDistanceM = null;
+        if (r.pointId() != null) {
+            // Allow retired points so offline stops synced later still attach cleanly, but reject foreign farms.
+            PointCoords pt = jdbc.query(
+                    "select latitude, longitude from fire_patrol_points where id = ? and farm_id = ?",
+                    (rs, i) -> new PointCoords(rs.getDouble(1), rs.getDouble(2)),
+                    r.pointId(), farmId)
+                    .stream().findFirst()
+                    .orElseThrow(() -> new AccessDeniedException("access denied"));
+            if (r.lat() != null && r.lon() != null) {
+                pointDistanceM = Geo.distanceKm(r.lat(), r.lon(), pt.lat(), pt.lon()) * 1000.0;
+            }
+        }
         int added = jdbc.update("insert into fire_patrol_stops (id, patrol_id, farm_id, at, latitude, longitude,"
-                        + " accuracy_m, answers, note) values (?,?,?,?,?,?,?,?::jsonb,?) on conflict (id) do nothing",
-                r.id(), patrolId, farmId, r.at(), r.lat(), r.lon(), r.accuracyM(), write(r.answers()), note);
+                        + " accuracy_m, answers, note, point_id, point_distance_m)"
+                        + " values (?,?,?,?,?,?,?,?::jsonb,?,?,?) on conflict (id) do nothing",
+                r.id(), patrolId, farmId, r.at(), r.lat(), r.lon(), r.accuracyM(), write(r.answers()), note,
+                r.pointId(), pointDistanceM);
         if (added == 0) {
             Integer same = jdbc.queryForObject("select count(*) from fire_patrol_stops where id = ?"
                     + " and patrol_id = ?", Integer.class, r.id(), patrolId);

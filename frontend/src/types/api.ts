@@ -1715,16 +1715,35 @@ export interface Hotspot {
   id: string; source: string; acquiredAt: string; lat: number; lon: number
   confidence: 'low' | 'nominal' | 'high'; frp: number | null; distanceKm: number; bearing: string
 }
+export interface FireWeatherPoint { date: string; fwi: number }
+export interface FireWeather {
+  date: string; fwi: number; ffmc: number; dmc: number; dc: number; isi: number; bui: number
+  tempC: number; rhPct: number; windKmh: number; rain24Mm: number; settling: boolean
+  history: FireWeatherPoint[]
+}
 export interface FireSummary {
   dryDays: number; atLeast: boolean; level: 'normal' | 'watch' | 'high' | 'unknown'; asOf: string
   hasCoordinates: boolean; hotspotsConfigured: boolean; lat: number | null; lon: number | null
   lastFetchedAt: string | null; lastStatus: string | null; hotspots: Hotspot[]
   /** Organization fire settings in force; older servers omit them. */
   radiusKm?: number; watchDays?: number; highDays?: number
+  /** Canadian FWI fire weather index; omitted by older servers or before weather sync. */
+  fireWeather?: FireWeather | null
 }
 export interface FireSettings {
   radiusKm: number; watchDays: number; highDays: number
   isDefault: boolean; canEdit: boolean; updatedAt: string | null
+}
+export interface PatrolPoint {
+  id: string; name: string; lat: number; lon: number; radiusM: number
+  note: string | null; createdAt: string; retiredAt: string | null
+}
+export interface PatrolPointRequest {
+  name: string; lat: number; lon: number; radiusM: number; note: string | null
+}
+export interface PatrolPointVisit {
+  pointId: string; name: string; lat: number; lon: number; radiusM: number
+  visitedAt: string | null; proven: boolean; lastVisitedAt: string | null
 }
 export interface FirePatrol {
   id: string; startedBy: string; startedByName: string | null; startedAt: string; finishedAt: string | null
@@ -1733,6 +1752,7 @@ export interface FirePatrol {
 export interface FireStop {
   id: string; at: string; lat: number | null; lon: number | null; accuracyM: number | null
   answers: Record<string, boolean>; note: string | null; photos: { id: string; fileName: string }[]
+  pointId?: string | null; pointName?: string | null; pointDistanceM?: number | null; pointProven?: boolean | null
 }
 export interface FirePatrolDetail { patrol: FirePatrol; stops: FireStop[] }
 
