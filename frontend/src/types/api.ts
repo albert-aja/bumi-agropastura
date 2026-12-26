@@ -2193,3 +2193,107 @@ export interface WaterLineRequest {
   flowRateLMin: number
   zones: ZoneShare[]
 }
+
+// ------------------------------------------------------------------ H2 Slice 2: Crews & Attendance (D5)
+
+export interface Crew {
+  id: string
+  code: string
+  name: string
+  foremanName: string | null
+  active: boolean
+}
+
+export interface CrewWorker {
+  id: string
+  crewId: string | null
+  crewCode: string | null
+  code: string
+  name: string
+  workerKind: 'employee' | 'contractor' | string
+  contractorCompany: string | null
+  userId: string | null
+  payBasis: 'daily' | 'piece' | 'mixed' | string
+  dailyRateIdr: number | null
+  currency: string
+  active: boolean
+}
+
+export interface PieceRate {
+  id: string
+  crewId: string | null
+  crewCode: string | null
+  taskCode: string
+  uomCode: string
+  ratePerUnit: number
+  currency: string
+  effectiveFrom: string
+  note: string | null
+}
+
+export interface CrewAttendance {
+  id: string
+  workerId: string
+  workerCode: string
+  workerName: string
+  crewId: string | null
+  crewCode: string | null
+  workDate: string
+  status: 'present' | 'half_day' | 'absent' | 'leave' | string
+  hoursWorked: number | null
+  blockId: string | null
+  zoneId: string | null
+  note: string | null
+  correctsId: string | null
+  createdAt: string
+}
+
+export interface CrewPieceEntry {
+  id: string
+  workerId: string
+  workerCode: string
+  workerName: string
+  crewId: string | null
+  crewCode: string | null
+  workDate: string
+  taskCode: string
+  quantity: number
+  uomCode: string
+  blockId: string | null
+  zoneId: string | null
+  workOrderId: string | null
+  note: string | null
+  correctsId: string | null
+  createdAt: string
+}
+
+export interface WorkerEarnings {
+  workerId: string
+  workerCode: string
+  workerName: string
+  workerKind: string
+  contractorCompany: string | null
+  crewCode: string | null
+  payBasis: string
+  daysPresent: number
+  halfDays: number
+  daysAbsent: number
+  daysLeave: number
+  totalHours: number
+  dailyPayIdr: number | null
+  pieceEntryCount: number
+  piecePayIdr: number | null
+  totalPayIdr: number | null
+  incomplete: boolean
+  missingReasons: string[]
+}
+
+export interface EarningsSummary {
+  from: string
+  to: string
+  currency: string
+  workerCount: number
+  incompleteCount: number
+  knownTotalPayIdr: number
+  workers: WorkerEarnings[]
+}
