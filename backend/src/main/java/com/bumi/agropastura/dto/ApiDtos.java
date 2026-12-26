@@ -75,7 +75,8 @@ public final class ApiDtos {
     public record RunDetailDto(UUID runId, String moduleKey, int moduleVersion, String subjectType, UUID subjectId,
                                LocalDate calcDate, String status, Map<String, Object> outputs,
                                Map<String, Object> activeFlags, Map<String, Object> completeness, int traceVersion,
-                               List<Map<String, Object>> traceSteps, List<InputRefDto> inputRefs) {}
+                               List<Map<String, Object>> traceSteps, List<InputRefDto> inputRefs,
+                               boolean unconfirmedValues) {}
 
     /** Result of POST /runs. snapshot is null for a failed run. */
     public record RunResultDto(UUID runId, String status, boolean replayed, String errorDetail, UUID supersedesRunId,

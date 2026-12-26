@@ -7,6 +7,7 @@ import { isStale } from '../lib/staleness'
 import { availableShare, waterTone } from '../lib/water'
 import type { RunResult, Snapshot, ZoneSummary } from '../types/api'
 import { Traceable } from './TraceDrawer'
+import UnconfirmedNotice from './UnconfirmedNotice'
 import TraceViewer from './TraceViewer'
 import { Badge, Button, Card, DataTable, EmptyState, Notice, Pagination, Progress, SectionHeader } from './ui'
 
@@ -74,6 +75,7 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, 
   const lastVisible = series.length > 0 ? series[series.length - 1].date : null
   return (
     <>
+      <UnconfirmedNotice farmIds={[zone.farmId]} prefixes={['water_balance', 'flora.']} locale={locale} />
       {lastRun?.status === 'failed' && <Notice tone="error">{t(locale, 'workspace.runFailed', { detail: lastRun.errorDetail ?? '' })}</Notice>}
       {lastRun?.replayed && <div className="muted">{t(locale, 'workspace.runReplayed')}</div>}
       {staleFrom && <Notice tone="warn">{t(locale, 'workspace.staleFrom', { date: fmtDate(staleFrom, locale) })}</Notice>}

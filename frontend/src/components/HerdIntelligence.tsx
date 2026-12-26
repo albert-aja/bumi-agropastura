@@ -12,6 +12,7 @@ import type {
   QuarantineHold, Ration,
 } from '../types/api'
 import TraceDrawer from './TraceDrawer'
+import UnconfirmedNotice from './UnconfirmedNotice'
 import { Badge, Button, EmptyState, KpiCard, Notice, Progress, SlideOverDrawer, TableCard } from './ui'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -365,6 +366,7 @@ export default function HerdIntelligence({ farm, tab, locale }: { farm: Farm; ta
   const open = data.groups.find((g) => g.id === openId)
   return (
     <section className="page">
+      <UnconfirmedNotice farmIds={[farm.id]} prefixes={['fauna.']} locale={locale} />
       {err && <Notice tone="error">{err}</Notice>}
       {loading ? <p className="muted">{t(locale, 'common.loading')}</p> : tab === 'herds' ? (
         <>

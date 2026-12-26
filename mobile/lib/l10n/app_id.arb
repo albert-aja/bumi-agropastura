@@ -858,5 +858,6 @@
   "fireFwiLine": "FWI {value} ({date})",
   "@fireFwiLine": {"placeholders": {"value": {"type": "String"}, "date": {"type": "String"}}},
   "fireFwiSettling": "masih stabilisasi",
-  "fireFwiOld": "data lama"
+  "fireFwiOld": "data lama",
+  "alertsUnconfirmedNote": "Sebagian batas adalah nilai contoh. Periksa di lapangan sebelum bertindak."
 }

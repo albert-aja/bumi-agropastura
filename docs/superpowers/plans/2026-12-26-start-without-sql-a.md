@@ -116,7 +116,7 @@ Run: `mvn test -Dtest='SetupCodesTest,CompanyApiTest'` — Expected: compile err
 
 - [x] **Step 4: Implement**
 
-`redeem` is one transaction: lock the row with `select ... where code_hash = ? for update`. If `used_by` equals the caller, return the stored `organization_id`. If missing, used or expired, throw `SetupException("SETUP_CODE_INVALID", ...)`. Otherwise insert the organization and the `owner` membership, then fill `used_at`, `used_by` and `organization_id`. `generate` uses `SecureRandom`.
+`redeem` is one transaction: lock the row with `select ... where code_hash = ? for update`. If `used_by` equals the caller, return the stored `organization_id`. If missing, used or expired, throw `SetupException("SETUP_CODE_INVALID", ...)`. Otherwise insert the organization and the `owner` membership, call `select pin_water_balance_v1(?)` for the new organization (until `water_balance@2` is confirmed, add a test in `CompanyApiTest` verifying the `2027-01-01` v1 pin row), then fill `used_at`, `used_by` and `organization_id`. `generate` uses `SecureRandom`.
 
 - [x] **Step 5: Add `SetupCodeMain`**
 

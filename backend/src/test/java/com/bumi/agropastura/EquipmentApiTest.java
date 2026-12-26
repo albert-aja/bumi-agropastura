@@ -164,4 +164,21 @@ class EquipmentApiTest {
                 "{\"intervalHours\":100,\"observedAt\":\"" + observedAt + "\"}")
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void serviceInterval_canBeCleared() throws Exception {
+        String observedAt = OffsetDateTime.now(ZoneOffset.UTC).toString();
+        setServiceInterval(SUPERVISOR, ALPHA + TRACTOR + "/service-interval",
+                "{\"intervalDays\":30,\"observedAt\":\"" + observedAt + "\"}")
+                .andExpect(status().isOk());
+        list().andExpect(jsonPath("$[0].serviceIntervalDays").value(30));
+
+        String clearedAt = OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(1).toString();
+        setServiceInterval(SUPERVISOR, ALPHA + TRACTOR + "/service-interval",
+                "{\"intervalHours\":null,\"intervalDays\":null,\"observedAt\":\"" + clearedAt + "\"}")
+                .andExpect(status().isOk());
+        list().andExpect(jsonPath("$[0].serviceIntervalDays").doesNotExist())
+                .andExpect(jsonPath("$[0].serviceBaselineAt").doesNotExist())
+                .andExpect(jsonPath("$[0].serviceBaselineHours").doesNotExist());
+    }
 }

@@ -5,6 +5,7 @@ import { t, type Locale } from '../i18n'
 import type { Farm, SensorPlace, SensorReading } from '../types/api'
 import PlaceForm, { AddPlaceButtons, canManage, type PlaceKind } from './PlaceForm'
 import SensorDrawer from './SensorDrawer'
+import UnconfirmedNotice from './UnconfirmedNotice'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader } from './ui'
 
 export interface PlaceEntry { farmId: string; farmName?: string; place: SensorPlace }
@@ -167,6 +168,7 @@ export default function SensorsPage({ farms, locale }: { farms: Farm[]; locale: 
 
   return (
     <section className="page">
+      <UnconfirmedNotice farmIds={farms.map((f) => f.id)} prefixes={['telemetry.']} locale={locale} />
       <AddPlaceButtons farms={farms} locale={locale} onAdd={(kind) => setForm({ kind })} />
       {failed && (
         <Notice tone="error">

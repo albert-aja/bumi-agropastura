@@ -990,5 +990,6 @@
   "fireFwiLine": "FWI {value} ({date})",
   "@fireFwiLine": {"placeholders": {"value": {"type": "String"}, "date": {"type": "String"}}},
   "fireFwiSettling": "still settling",
-  "fireFwiOld": "old data"
+  "fireFwiOld": "old data",
+  "alertsUnconfirmedNote": "Some limits are example values. Check in the field before you act."
 }

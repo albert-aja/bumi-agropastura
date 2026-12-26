@@ -952,4 +952,40 @@ class AggregationTest {
         assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End.minusSeconds(3600)));
         assertNull(feature(zoneA, "soil_moisture_mm", "hour", chunk1End));
     }
+
+    @Test
+    void brokenTimezone_skipsThatFarmOnly() {
+        UUID goodDev = soilProbe("AGG-GOOD-TZ");
+        attach(goodDev, zoneA, DAY_START, null);
+        series(goodDev, DAY_START, DAY_END, i -> 100.0, RECEIVED);
+
+        jdbc.execute("alter table farms disable trigger trg_farms_timezone");
+        UUID badFarm = jdbc.queryForObject("""
+                insert into farms (organization_id, code, name, timezone)
+                values (?, 'BAD-TZ', 'Broken TZ', 'Asia/Jakata') returning id""",
+                UUID.class, farm.getOrganizationId());
+        UUID badZone = UUID.randomUUID();
+        UUID version = jdbc.queryForObject("""
+                select v.id from device_type_versions v join device_types t on t.id = v.device_type_id
+                where t.code = 'SOIL_PROBE' order by v.version desc limit 1""", UUID.class);
+        UUID badDev = jdbc.queryForObject("""
+                insert into devices (farm_id, device_type_version_id, serial, name, status, is_simulated, key_hash)
+                values (?, ?, 'AGG-BAD-TZ', 'AGG-BAD-TZ', 'active', true, ?) returning id""",
+                UUID.class, badFarm, version, DeviceKeys.hash(DeviceKeys.generate()));
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'zone', ?, tstzrange(?, null))""", badFarm, badDev, badZone, ts(DAY_START));
+        jdbc.update("""
+                insert into telemetry_readings (farm_id, device_id, channel, ts, value, raw_value, unit, source, quality, received_at)
+                values (?, ?, 'soil_moisture_mm', ?, 100.0, 100.0, 'mm', 'simulated', 'measured', ?)""",
+                badFarm, badDev, ts(DAY_START.plusSeconds(900)), ts(RECEIVED));
+
+        assertDoesNotThrow(() -> aggregation.runOnce(NOW));
+
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "hour", DAY_START));
+        assertNotNull(feature(zoneA, "soil_moisture_mm", "day", DAY_START));
+        Integer badCount = jdbc.queryForObject(
+                "select count(*) from telemetry_features where farm_id = ?", Integer.class, badFarm);
+        assertEquals(0, badCount);
+    }
 }

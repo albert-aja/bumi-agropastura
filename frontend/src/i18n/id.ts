@@ -2093,6 +2093,8 @@ export const id: Record<TranslationKey, string> = {
   'reports.templateNameEn': 'Nama templat (Inggris)',
   'reports.templateNameId': 'Nama templat (Bahasa Indonesia)',
   'reports.noteField': 'Catatan',
+  'unconfirmed.notice': 'Sebagian batas di sini adalah nilai contoh. Ahli belum memastikannya.',
+  'unconfirmed.trace': 'Hasil ini memakai nilai contoh yang belum dipastikan ahli.',
   'wizard.title': 'Siapkan kebun Anda',
   'wizard.openButton': 'Panduan penyiapan',
   'wizard.addFarmButton': 'Tambah kebun',

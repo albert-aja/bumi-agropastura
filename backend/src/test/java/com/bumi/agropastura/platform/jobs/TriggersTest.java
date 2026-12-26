@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +49,10 @@ class TriggersTest {
     @Autowired CalculationRunMapper runs;
     @Autowired InputService input;
     @Autowired CalcConfigVersionMapper cfgs;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired FieldModuleScheduler fieldModuleScheduler;
+    @Autowired FaunaScheduler faunaScheduler;
+    @Autowired TelemetryAnalyticsScheduler telemetryAnalyticsScheduler;
 
     NightlyScheduler at(String instant) {
         return new NightlyScheduler(farms, zones, batches, jobs, queue,
@@ -139,5 +144,27 @@ class TriggersTest {
         run(z, LocalDate.of(2026, 3, 1)); run(z, LocalDate.of(2026, 3, 2));
         input.saveReading(z, reading(z, LocalDate.of(2026, 3, 3)), null);
         assertEquals(0, pendingLate(z));
+    }
+
+    private void insertBrokenFarm() {
+        jdbc.execute("alter table farms disable trigger trg_farms_timezone");
+        jdbc.update("""
+                insert into farms (organization_id, code, name, timezone)
+                values ('a0000000-0000-0000-0000-000000000001', 'BAD-TZ', 'Broken TZ', 'Asia/Jakata')""");
+    }
+
+    @Test
+    void nightly_brokenFarmDoesNotStopOthers() {
+        insertBrokenFarm();
+        assertDoesNotThrow(() -> at("2026-03-05T18:30:00Z").tick());
+        assertEquals(3, alphaNightly(D).size());
+    }
+
+    @Test
+    void otherSchedulers_brokenFarmDoesNotStopOthers() {
+        insertBrokenFarm();
+        assertDoesNotThrow(() -> fieldModuleScheduler.tick());
+        assertDoesNotThrow(() -> faunaScheduler.tick());
+        assertDoesNotThrow(() -> telemetryAnalyticsScheduler.tick());
     }
 }

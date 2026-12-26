@@ -77,6 +77,10 @@ class CompanyApiTest {
         assertEquals(10, jdbc.queryForObject(
                 "select count(*) from org_module_configs where organization_id = ?",
                 Integer.class, orgId));
+        assertEquals(1, jdbc.queryForObject(
+                "select module_version from calc_config_versions"
+                        + " where module = 'water_balance' and organization_id = ? and effective_from = date '2027-01-01'",
+                Integer.class, orgId));
     }
 
     @Test

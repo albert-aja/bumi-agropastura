@@ -65,6 +65,8 @@ public class CompanyService {
         UUID orgId = jdbc.queryForObject(
                 "insert into organizations (name) values (?) returning id",
                 UUID.class, trimmedName);
+        // Stay on water_balance@1 until v2 values are confirmed by an agronomist.
+        jdbc.query("select pin_water_balance_v1(?)", rs -> {}, orgId);
         jdbc.update(
                 "insert into organization_memberships (organization_id, user_id, role) values (?, ?, 'owner')",
                 orgId, userId);

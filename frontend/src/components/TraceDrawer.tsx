@@ -18,6 +18,9 @@ export function TraceBody({ run, locale }: { run: RunDetail; locale: Locale }) {
         <strong>{formatEnumLabel(run.moduleKey.replace('.', ' '), locale)}</strong> · v{run.moduleVersion} · {run.calcDate}{' '}
         <Badge tone={run.status}>{formatEnumLabel(run.status, locale)}</Badge>
       </p>
+      {run.unconfirmedValues && (
+        <Notice tone="warn">{t(locale, 'unconfirmed.trace')}</Notice>
+      )}
       {missing.length > 0 && (
         <Notice tone="warn">
           {t(locale, 'trace.incompleteBannerPrefix')}
