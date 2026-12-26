@@ -22,6 +22,7 @@ public class DomainEventPublisher {
     public static final String LIVESTOCK_EVENT_RECORDED = "LIVESTOCK_EVENT_RECORDED";
     public static final String FIRE_SMOKE_REPORTED = "FIRE_SMOKE_REPORTED";
     public static final String FIRE_HOTSPOT_FOUND = "FIRE_HOTSPOT_FOUND";
+    public static final String INTERNAL_TRANSFER_RECORDED = "INTERNAL_TRANSFER_RECORDED";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
