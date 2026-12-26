@@ -2926,6 +2926,30 @@ Manager/owner-only cost and margin management across the farm: append-only manua
 
 </details>
 
+<a id="s-2-87"></a>
+
+#### 🧪 2.87 Role Dashboards (Owner, Manager, Supervisor)
+
+Read-only role-based overviews built from H2 records and `FaunaAnalyticsService`, embedded above **Today**: **Owner** (multi-farm rollup + incomplete-cost propagation), **Manager** (farm margin/budget KPIs, lots, labour, equipment, work orders, pen heat stress), and **Supervisor** (daily attendance, upcoming/overdue work orders, lots, equipment down, pen heat stress — **zero money/cost/rate/margin numbers**). Pen heat stress is advisory only (never controls barn equipment). **No new SQL migration.** *(On branch `feat/h3-role-dashboards` stacked on `feat/h2-budgets-margin`; not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H3 Slice 9 Role Dashboards (`backend/.../dashboard/`, web `RoleDashboardSection.tsx` in `Dashboard.tsx`)*
+
+- **Backend (`backend/src/main/java/com/bumi/agropastura/dashboard/`):**
+  - `GET /api/v1/farms/{farmId}/dashboards/supervisor?date=` (`Role.SUPERVISOR` + operational scope; no money/cost/rate/margin fields).
+  - `GET /api/v1/farms/{farmId}/dashboards/manager?from=&to=` (`Role.MANAGER` + operational scope; includes finance block when `ag_business` is enabled).
+  - `GET /api/v1/farms/{farmId}/dashboards/owner?from=&to=` (`Role.OWNER`; aggregates `accessibleFarmsInSameOrganization` and sets org `totalCostIdr`/`marginIdr` to `null` with `incomplete: true` if any farm has missing costs).
+  - Reuses `FinanceService`, `CrewService`, `FaunaAnalyticsService`, and `ModuleConfigService`. Registers all 7 DTOs in `ContractTest`; adds `RoleDashboardApiTest`.
+- **Web UI (`frontend/src/components/RoleDashboardSection.tsx`, `Dashboard.tsx`):**
+  - Pure `RoleDashboardView` for SSR testing (`RoleDashboardSection.test.tsx`), role-gated tabs, date/range filters, incomplete-cost warning banners, advisory **Pen Heat Stress** table, formula-safe CSV export (`downloadCsv`), and full EN/ID localization (`roledash.*`).
+- **Verified offline (26 December 2026):** backend 468 main + 162 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` 57/57 files (**265/265** tests), `npm run build` pass (18.41s).
+- **Pending verification:** `RoleDashboardApiTest` and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h3-role-dashboards-design.md`, `docs/superpowers/plans/2026-12-26-h3-role-dashboards.md`.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -2948,7 +2972,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | Page (address) | What you see | What you can do, and from which role |
 |---|---|---|
 | Sign in | logo, farm photo, language | email and password |
-| **Today** (`dashboard`) | getting-started checklist (until location, baseline, device, and reading exist), key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts | open the record behind each line; continue setup & refresh weather: manager |
+| **Today** (`dashboard`) | role dashboards (Owner org rollup, Manager margin/ops, Supervisor ops with zero money), advisory pen heat stress, getting-started checklist, key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts | open the record behind each line; role tabs follow access level; continue setup & refresh weather: manager |
 | **Alerts** (`alerts`) | all farms, also closed ones, with filters and history | acknowledge, resolve: supervisor |
 | **Irrigation** (`irrigation`) | planned, done and advised water per month and zone | propose a plan: everyone; approve: supervisor |
 | **Crops** (`crops`) | scouting, harvests, stage timeline, yields | record: everyone; stage length: manager |
@@ -3635,6 +3659,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | ✅ merged into `main` (not tried in a browser) | `059` | merged |
 | `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | ✅ merged into `main` (`openapi.json` regenerated in `f88b12c`; tests skipped per user request; not tried in a browser) | `060` | merged |
 | `feat/h2-budgets-margin` | H2 slice 8: expenses, income, budgets vs actual, allocation policy, batch/herd/farm margin rollup, CSV export ([§2.86](#s-2-86)) | 🧪 built on branch (`ContractTest` 4/4, web 262/262 + build pass; DB tests & OpenAPI pending Docker) | `064` | branched from `main` (`f3830d5`) |
+| `feat/h3-role-dashboards` | H3 slice 9: Owner, Manager, and Supervisor role dashboards with advisory pen heat stress ([§2.87](#s-2-87)) | 🧪 built on branch (`ContractTest` 4/4, web 265/265 + build pass; DB test & OpenAPI pending Docker) | none | stacked on `feat/h2-budgets-margin` (`65aaf66`) |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3953,7 +3978,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **H2.5 Scouting and health records** `L`: pests, vet visits, audit evidence. Advice only, never a diagnosis.
 - [ ] **H2.6 Plantation and nursery** `L`: age groups, palm count, nursery, replanting.
 - [ ] **H2.7 Garden and hydroponics** `L`: short cycles, growing medium, nutrient readings.
-- [ ] **H3 Insight** `L`: views per role; yield, milk, egg and forage forecast with a range.
+- [ ] **H3 Insight** `L`: **Slice 9 (role dashboards + pen heat stress) built on `feat/h3-role-dashboards`** ([§2.87](#s-2-87)); Slice 10 (yield, milk, egg and forage forecast with a range) remains.
 - [ ] **H4 After harvest** `L` (off by default): bulk storage, grading, processing, quality papers, recall, bulk handoff to PT Surya Boga Nusantara.
 - [ ] **H5 Selling** `L` (off by default): customers, suppliers, contracts, orders, weighbridge, invoices, export to accounting.
 - [ ] **H6 Whole company** `L`: season comparison, what-if planning, machine failure warning, sustainability report.
