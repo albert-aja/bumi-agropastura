@@ -17,9 +17,11 @@ import com.bumi.agropastura.gis.mapper.SpatialImportMapper;
 import com.bumi.agropastura.gis.mapper.SpatialQueryDao;
 import com.bumi.agropastura.mapper.BlockMapper;
 import com.bumi.agropastura.mapper.ZoneMapper;
+import com.bumi.agropastura.setup.FarmSetupService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +52,7 @@ public class GisImportExportService {
     private final ZoneMapper zones;
     private final SpatialQueryDao spatialDao;
     private final GisService gisService;
+    private final JdbcTemplate jdbc;
     private final ObjectMapper json;
 
     public List<ImportSummaryDto> listImports(UUID farmId) {
@@ -150,6 +153,11 @@ public class GisImportExportService {
             default -> "import_geojson";
         };
         String reason = blankToNull(req.changeReason()) == null ? "import " + imp.getFileName() : req.changeReason().trim();
+        UUID newZoneSoilId = "zone".equals(imp.getTargetType()) ? req.newZoneSoilProfileVersionId() : null;
+        if (newZoneSoilId != null) {
+            UUID orgId = jdbc.queryForObject("select organization_id from farms where id = ?", UUID.class, farmId);
+            FarmSetupService.requireSoilInOrg(jdbc, orgId, newZoneSoilId);
+        }
 
         for (Map<String, Object> staged : imp.getStagedFeatures()) {
             @SuppressWarnings("unchecked")
@@ -162,7 +170,9 @@ public class GisImportExportService {
             String cat = stringVal(props.get(categoryField));
             if (cat == null) cat = blankToNull(req.defaultCategory());
 
-            UUID subjectId = resolveOrCreateSubject(farmId, imp.getTargetType(), code, name, cat, req.linkExistingByCode(), req.updateExistingGeometry(), userId);
+            boolean[] createdNewZone = {false};
+            UUID subjectId = resolveOrCreateSubject(farmId, imp.getTargetType(), code, name, cat,
+                    req.linkExistingByCode(), req.updateExistingGeometry(), newZoneSoilId, createdNewZone, userId);
             if (subjectId == null) continue;
 
             gisService.saveFeatureVersion(
@@ -173,6 +183,9 @@ public class GisImportExportService {
                     userId,
                     imp.getId()
             );
+            if (createdNewZone[0]) {
+                gisService.syncZoneArea(farmId, subjectId);
+            }
         }
 
         Map<String, Object> mapping = new LinkedHashMap<>();
@@ -325,7 +338,8 @@ public class GisImportExportService {
 
     private UUID resolveOrCreateSubject(
             UUID farmId, String targetType, String code, String name, String category,
-            boolean linkExistingByCode, boolean updateExistingGeometry, UUID userId
+            boolean linkExistingByCode, boolean updateExistingGeometry, UUID newZoneSoilProfileVersionId,
+            boolean[] createdNewZone, UUID userId
     ) {
         if ("farm".equals(targetType)) {
             return farmId;
@@ -337,7 +351,14 @@ public class GisImportExportService {
             Zone z = zones.selectOne(new LambdaQueryWrapper<Zone>()
                     .eq(Zone::getFarmId, farmId).eq(Zone::getCode, code));
             if (z == null) {
-                throw new IllegalArgumentException("zone code not found in farm: " + code);
+                if (newZoneSoilProfileVersionId == null) {
+                    throw new IllegalArgumentException("zone code not found in farm: " + code);
+                }
+                createdNewZone[0] = true;
+                return jdbc.queryForObject(
+                        "insert into zones (farm_id, code, name, area_m2, soil_profile_version_id)"
+                                + " values (?, ?, ?, 1, ?) returning id",
+                        UUID.class, farmId, code, name == null ? code : name, newZoneSoilProfileVersionId);
             }
             if (!updateExistingGeometry && spatialDao.findCurrentVersion(farmId, "zone", z.getId()).isPresent()) {
                 return null;
