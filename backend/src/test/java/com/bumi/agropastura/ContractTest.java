@@ -73,6 +73,11 @@ class ContractTest {
         String ts = read(TS_TYPES);
         Map<String, Class<?>> pairs = new LinkedHashMap<>();
         pairs.put("Farm", ApiDtos.FarmDto.class);
+        pairs.put("AquaProfile", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto.class);
+        pairs.put("WaterUnit", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto.class);
+        pairs.put("AquaCohort", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto.class);
+        pairs.put("WaterReading", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto.class);
+        pairs.put("CohortEvent", com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto.class);
         pairs.put("BlockHold", com.bumi.agropastura.fertilizer.FertilizerDtos.BlockHoldDto.class);
         pairs.put("NutrientCredit", com.bumi.agropastura.fertilizer.FertilizerDtos.NutrientCreditDto.class);
         pairs.put("SoilTest", ApiDtos.SoilTestDto.class);

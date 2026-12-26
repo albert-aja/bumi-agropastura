@@ -3394,3 +3394,96 @@ export interface ExportBatch {
   exportedAt: string
   items: ExportBatchItem[]
 }
+
+export interface AquaProfile {
+  id: string
+  organizationId: string | null
+  code: string
+  name: string
+  commodityGroup: string
+  usesFeed: boolean
+  versionId: string
+  versionNo: number
+  effectiveFrom: string
+  tempMinC: number | null
+  tempMaxC: number | null
+  doMinMgL: number | null
+  phMin: number | null
+  phMax: number | null
+  salinityMinPsu: number | null
+  salinityMaxPsu: number | null
+  nh3MaxMgL: number | null
+  stockingUnit: string | null
+  maxStockingDensity: number | null
+  targetFcr: number | null
+  expectedMoistureLossPct: number | null
+}
+
+export interface WaterUnit {
+  id: string
+  code: string
+  name: string
+  unitType: string
+  waterType: string
+  volumeM3: number | null
+  areaM2: number | null
+  depthM: number | null
+  lineLengthM: number | null
+  active: boolean
+}
+
+export interface AquaCohort {
+  id: string
+  code: string
+  waterUnitId: string
+  waterUnitCode: string
+  unitType: string
+  profileCode: string
+  commodityGroup: string
+  usesFeed: boolean
+  status: string
+  cultureMode: string
+  subSlotKey: string
+  startDate: string
+  endDate: string | null
+  initialCount: number | null
+  initialBiomassKg: number | null
+  originLotId: string | null
+  withdrawalUntilDate: string | null
+  withdrawalActive: boolean
+  densityStatus: string
+  stockingDensity: number | null
+  maxStockingDensity: number | null
+  stockingUnit: string | null
+}
+
+export interface WaterReading {
+  id: string
+  waterUnitId: string
+  readingAt: string
+  tempC: number | null
+  doMgL: number | null
+  ph: number | null
+  salinityPsu: number | null
+  nh3MgL: number | null
+  source: string
+  quality: string
+  revision: number
+}
+
+export interface CohortEvent {
+  id: string
+  cohortId: string
+  eventAt: string
+  eventType: string
+  countQty: number | null
+  weightKg: number | null
+  avgWeightG: number | null
+  moisturePct: number | null
+  withdrawalDays: number | null
+  referenceId: string | null
+  notes: string | null
+  correctsEventId: string | null
+  recordedBy: string
+  superseded: boolean
+}

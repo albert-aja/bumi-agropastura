@@ -263,7 +263,7 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
               <label>{t(locale, 'livestock.groupCode')}<input required value={values.groupCode ?? ''} onChange={(e) => setValues((v) => ({ ...v, groupCode: e.target.value }))} /></label>
               <label>{t(locale, 'livestock.groupName')}<input required value={values.groupName ?? ''} onChange={(e) => setValues((v) => ({ ...v, groupName: e.target.value }))} /></label>
               <label>{t(locale, 'livestock.species')}<select value={values.species ?? 'cattle'} onChange={(e) => setValues((v) => ({ ...v, species: e.target.value }))}>
-                {['cattle', 'buffalo', 'goat', 'sheep', 'pig', 'poultry', 'fish', 'other'].map((species) => <option key={species} value={species}>{formatEnumLabel(species, locale)}</option>)}
+                {['cattle', 'buffalo', 'goat', 'sheep', 'pig', 'poultry', 'other'].map((species) => <option key={species} value={species}>{formatEnumLabel(species, locale)}</option>)}
               </select></label>
               <label>{t(locale, 'livestock.pen')}<select value={values.penId ?? pens[0].id} onChange={(e) => setValues((v) => ({ ...v, penId: e.target.value }))}>
                 {pens.map((pen) => <option key={pen.id} value={pen.id}>{pen.code} · {pen.name}</option>)}

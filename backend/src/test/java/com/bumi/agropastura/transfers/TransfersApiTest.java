@@ -77,8 +77,8 @@ class TransfersApiTest {
                 UUID.class, otherOrgId, "FO-" + UUID.randomUUID().toString().substring(0, 6));
 
         jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'manager', array['all'])", farmId, manager);
-        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'supervisor', array['inventory','crop','livestock','post_production','fertilizer'])", farmId, supervisor);
-        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'field_operator', array['inventory','crop','livestock','post_production','fertilizer'])", farmId, operator);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'supervisor', array['inventory','crop','livestock','post_production'])", farmId, supervisor);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'field_operator', array['inventory','crop','livestock','post_production'])", farmId, operator);
         jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'manager', array['all'])", otherFarmId, stranger);
 
         warehouseId = jdbc.queryForObject(

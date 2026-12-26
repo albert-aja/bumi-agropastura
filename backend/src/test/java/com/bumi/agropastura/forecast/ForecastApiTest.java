@@ -54,7 +54,7 @@ class ForecastApiTest {
         outsiderB = UUID.randomUUID();
 
         for (UUID u : new UUID[]{supervisorA, sensorsOnlyA, operatorA, outsiderB}) {
-            jdbc.update("insert into auth.users (id, email) values (?, ?)", u, u + "@test.local");
+            jdbc.update("insert into auth.users (id) values (?)", u);
         }
         jdbc.update("insert into organizations (id, name) values (?, 'Org A'), (?, 'Org B')", orgA, orgB);
         jdbc.update("insert into farms (id, organization_id, code, name) values (?, ?, 'FA', 'Farm A'), (?, ?, 'FB', 'Farm B')",
@@ -75,7 +75,7 @@ class ForecastApiTest {
         jdbc.update("""
                 insert into trace_lots (organization_id, farm_id, lot_code, lot_kind, origin_domain,
                     quantity, uom_code, rejected_quantity, weight_kg, harvested_on, status, created_by)
-                values (?, ?, 'LOT-BAD', 'harvest', 'crop', 60, 'kg', 40, 60, ?, 'active', ?)
+                values (?, ?, 'LOT-BAD', 'crop_harvest', 'crop', 60, 'kg', 40, 60, ?, 'active', ?)
                 """, orgA, farmA, today.minusDays(2), supervisorA);
 
         mvc.perform(get("/api/v1/farms/" + farmA + "/forecasts/summary")

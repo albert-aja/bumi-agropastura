@@ -1,0 +1,103 @@
+package com.bumi.agropastura.aquaculture;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+/** Requests and responses of the aquaculture API. A null number is "not measured", never zero. */
+public final class AquacultureDtos {
+
+    private AquacultureDtos() {}
+
+    public record AquaProfileDto(UUID id, UUID organizationId, String code, String name, String commodityGroup,
+                                 boolean usesFeed, UUID versionId, int versionNo, LocalDate effectiveFrom,
+                                 BigDecimal tempMinC, BigDecimal tempMaxC, BigDecimal doMinMgL, BigDecimal phMin,
+                                 BigDecimal phMax, BigDecimal salinityMinPsu, BigDecimal salinityMaxPsu,
+                                 BigDecimal nh3MaxMgL, String stockingUnit, BigDecimal maxStockingDensity,
+                                 BigDecimal targetFcr, BigDecimal expectedMoistureLossPct) {}
+
+    public record WaterUnitDto(UUID id, String code, String name, String unitType, String waterType,
+                               BigDecimal volumeM3, BigDecimal areaM2, BigDecimal depthM, BigDecimal lineLengthM,
+                               boolean active) {}
+
+    public record WaterUnitRequest(
+            @NotBlank @Size(max = 40) String code,
+            @NotBlank @Size(max = 120) String name,
+            @NotNull @Pattern(regexp = "earthen_pond|biofloc_tank|ras_tank|marine_cage|raft_rack|longline_plot")
+            String unitType,
+            @NotNull @Pattern(regexp = "freshwater|brackish|marine") String waterType,
+            @Positive BigDecimal volumeM3,
+            @Positive BigDecimal areaM2,
+            @Positive BigDecimal depthM,
+            @Positive BigDecimal lineLengthM) {}
+
+    /** densityStatus: ok, exceeded, or unknown (no limit, no dimension or no stocking figure). Never a block. */
+    public record AquaCohortDto(UUID id, String code, UUID waterUnitId, String waterUnitCode, String unitType,
+                                String profileCode, String commodityGroup, boolean usesFeed, String status,
+                                String cultureMode, String subSlotKey, LocalDate startDate, LocalDate endDate,
+                                Long initialCount, BigDecimal initialBiomassKg, UUID originLotId,
+                                LocalDate withdrawalUntilDate, boolean withdrawalActive, String densityStatus,
+                                BigDecimal stockingDensity, BigDecimal maxStockingDensity, String stockingUnit) {}
+
+    public record AquaCohortRequest(
+            @NotBlank @Size(max = 40) String code,
+            @NotNull UUID waterUnitId,
+            @NotNull UUID profileVersionId,
+            @Pattern(regexp = "planned|active") String status,
+            @Pattern(regexp = "monoculture|polyculture") String cultureMode,
+            @Size(max = 40) String subSlotKey,
+            @NotNull LocalDate startDate,
+            LocalDate endDate,
+            @Positive Long initialCount,
+            @Positive BigDecimal initialBiomassKg,
+            UUID originLotId) {}
+
+    public record CohortStatusRequest(
+            @NotNull @Pattern(regexp = "active|quarantined|harvested|cancelled") String status,
+            LocalDate endDate) {}
+
+    public record WaterReadingDto(UUID id, UUID waterUnitId, OffsetDateTime readingAt, BigDecimal tempC,
+                                  BigDecimal doMgL, BigDecimal ph, BigDecimal salinityPsu, BigDecimal nh3MgL,
+                                  String source, String quality, int revision) {}
+
+    /** quality is ignored as input when nothing was measured: the row is then 'missing'. */
+    public record WaterReadingRequest(
+            @NotNull OffsetDateTime readingAt,
+            @DecimalMin("-5") @DecimalMax("60") BigDecimal tempC,
+            @DecimalMin("0") @DecimalMax("50") BigDecimal doMgL,
+            @DecimalMin("0") @DecimalMax("14") BigDecimal ph,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal salinityPsu,
+            @DecimalMin("0") @DecimalMax("1000") BigDecimal nh3MgL,
+            @NotNull @Pattern(regexp = "manual|iot_sensor|lab|imported|simulated") String source,
+            @Pattern(regexp = "measured|imported|estimated|missing") String quality) {}
+
+    public record CohortEventDto(UUID id, UUID cohortId, OffsetDateTime eventAt, String eventType, Long countQty,
+                                 BigDecimal weightKg, BigDecimal avgWeightG, BigDecimal moisturePct,
+                                 Integer withdrawalDays, UUID referenceId, String notes, UUID correctsEventId,
+                                 UUID recordedBy, boolean superseded) {}
+
+    public record CohortEventRequest(
+            @NotNull OffsetDateTime eventAt,
+            @NotNull @Pattern(regexp = "stocking|sampling|mortality|feeding|treatment|cutting_harvest"
+                    + "|full_harvest|drying_yield")
+            String eventType,
+            @Positive Long countQty,
+            @PositiveOrZero BigDecimal weightKg,
+            @Positive BigDecimal avgWeightG,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal moisturePct,
+            @Min(0) @Max(3650) Integer withdrawalDays,
+            UUID referenceId,
+            @Size(max = 2000) String notes,
+            UUID correctsEventId) {}
+}
