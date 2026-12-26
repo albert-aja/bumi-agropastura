@@ -2951,6 +2951,13 @@ A crew member can close the app in a place with no signal and open it again.
 - **How it is built:** `local_auth`; `BiometricService` ([biometric_service.dart](mobile/lib/core/auth/biometric_service.dart)) wraps the plugin and answers false on any plugin error. The on/off flag lives in secure storage (`bumi.biometric_unlock`) next to the PIN hash. Android: `MainActivity` now extends `FlutterFragmentActivity` and the manifest asks `USE_BIOMETRIC`. iOS: `NSFaceIDUsageDescription` in `Info.plist`. Texts are in both language files.
 - **Checked:** a test for the flag (needs a PIN, survives a PIN change, removed with the PIN after five wrong tries); phone analyzer and tests. **Not checked** on a real phone or with Face ID; the system prompt itself is not covered by tests.
 
+**Remember language and farm (added to this feature)**
+
+- **Language:** the EN | ID choice is saved on the phone when it is tapped. The app opens in that language after a restart and on the sign-in and PIN screens, and **signing out does not reset it**. The server's default language (`defaultLocale`) only applies when nobody on this phone ever picked one.
+- **Farm:** the farm a person last opened is saved per person (`farm:<userId>`). The next sign-in or PIN unlock opens that farm. If the person lost access to it, or it is gone, the app opens the first farm in the list.
+- **Where it lives:** a new table `app_settings` (key, value) in the phone database, schema version 4 (existing phones add it on update). `clearAll` after sign-out deliberately leaves it alone, since these are preferences and not farm data. A save that fails is ignored and never breaks a screen.
+- **Checked:** tests that settings are saved, replaced and survive `clearAll`, and that a language pick is read back by a fresh app start; phone analyzer. **Not checked:** the farm memory has no test yet, and nothing was tried on a real phone.
+
 </details>
 
 <a id="s-2-28"></a>
@@ -3549,7 +3556,6 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 - [ ] **Release signing, app name and server address** `S` (M1).
 - [ ] **Keep phone data fresh** `M` (M2, M3): alerts for every farm on every sync, remove closed ones, retry on a timer and on opening the app, one failed download does not stop the others, show "data as of".
 - [ ] **Honest messages** `S` (M5, M6): confirm before discarding; say "server not reachable" when it is not.
-- [ ] **Remember language and farm** `S` (M7).
 - [ ] **Longer offline access** `S` (M4): decide on the window for remote estates.
 - [ ] **Test on a real Android and iPhone** `M`: camera, GPS, offline unlock, sync after signal returns.
 
