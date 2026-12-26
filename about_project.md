@@ -22,7 +22,7 @@ It collects what happens in the field (by hand, from a phone without signal, or 
 | 3 | **A farm manager can widen their own permission scopes** in the database | the scope limits do not hold against a manager | [§3.3 S2](#s-3-3) |
 | 4 | **Unsent phone records can be sent under another person's name** | wrong person in the audit trail | [§3.3 D1](#s-3-3) |
 | 5 | **Equipment service reminders cannot be saved** | the server refuses every save; found by running the tests | [§3.3 D11](#s-3-3) |
-| 6 | **Two branches build a nutrient balance in conflicting ways** | they disagree on nitrogen loss and on the P/K unit, and cannot both start in one server | [§3.4](#s-3-4) |
+| 6 | **Two branches build a nutrient balance in conflicting ways** | design decided (the fertilizer ledger owns the inputs), not yet built | [§3.4](#s-3-4) |
 
 ### 📊 The project in numbers
 
@@ -2603,7 +2603,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | P and K | converted to pure element when the credit is written | kept as in the recipe, never converted |
    | Purchased fertilizer is stored in | `zone_nutrient_applications` | `block_nutrient_entries` |
 
-   Merged as they are, the same P and K figures would mean two different things, users would type purchased fertilizer twice, and the server would not start: both add a Spring controller class named `NutrientController`. **Recommendation:** the ledger owns inputs, loss settings and one stored unit; `flora.npk@1` reads from it.
+   Merged as they are, the same P and K figures would mean two different things, users would type purchased fertilizer twice, and the server would not start: both add a Spring controller class named `NutrientController`. **Decided 2026-12-26:** the ledger owns inputs, loss settings and one stored unit; `flora.npk@1` reads from it. Also agreed: the ledger's loss rates apply, each entry gets a P/K unit label (element or oxide; unlabelled entries stay out of the balance), and block totals are split across zones by area. Not built yet; `feat/flora-npk` waits until the ledger is merged.
 2. **Reserved numbers.** `feat/fertilizer-follow-ups` uses `013` and `014`, but `main` already has `013_reserved.sql` and `014_reserved.sql`. Flyway refuses two files with one version. Give it new numbers.
 3. **Number register.** Take the next free number and add it here first.
 
@@ -2680,7 +2680,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
 - [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
 - [ ] **Commit the two paused branches** `S` ([§3.4](#s-3-4)).
-- [ ] **Choose one nutrient balance design** `S` ([§3.4](#s-3-4)) before either branch goes further.
+- [ ] **Move `flora.npk@1` onto the fertilizer ledger** `M` ([§3.4](#s-3-4)): read inputs from it, drop its own input tables, rename its `NutrientController`, use the ledger's loss rates and split block totals by zone area. Needs the ledger merged and its P/K unit label first.
 
 <a id="s-4-2"></a>
 
