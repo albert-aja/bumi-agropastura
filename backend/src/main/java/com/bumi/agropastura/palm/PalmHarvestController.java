@@ -1,6 +1,7 @@
 package com.bumi.agropastura.palm;
 
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
+import com.bumi.agropastura.lots.LotDtos.HarvestWriteDto;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.palm.PalmHarvestDtos.*;
@@ -71,14 +72,14 @@ public class PalmHarvestController {
 
     @PostMapping("/farms/{farmId}/palm-harvest/entries")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto record(
+    public HarvestWriteDto record(
             Authentication auth,
             @PathVariable UUID farmId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody PalmHarvestRequest request) {
         Role min = request.correctsId() == null ? Role.FIELD_OPERATOR : Role.SUPERVISOR;
         UUID user = requireCrop(auth, farmId, min);
-        return service.record(farmId, request, user, idempotencyKey);
+        return service.recordWithLot(farmId, request, user, idempotencyKey);
     }
 
     @GetMapping("/farms/{farmId}/palm-harvest/summary")

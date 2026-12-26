@@ -2,14 +2,14 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
+import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSummary, EquipmentLog, FieldReport, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
 import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary,
   Alert,
   AlertTransition,
   DeviceHealth,
@@ -48,8 +48,17 @@ import type {
   HarvestReportRow,
   HarvestSettings,
   BlockCreateRequest,
+  Crew,
+  CrewAttendance,
+  CrewPieceEntry,
+  CrewWorker,
   CropBatchRequest,
+  EarningsSummary,
   FarmCreateRequest,
+  LotBackfillResult,
+  LotDetail,
+  PieceRate,
+  ProductionLot,
   SetupOptions,
   SetupProgress,
   WaterLineRequest,
@@ -337,6 +346,20 @@ export const api = {
   invMovements: (farmId: string, query: MovementQuery = {}, offset = 0, limit = 200) =>
     request<InvMovement[]>(`/farms/${farmId}/inventory/movements?${buildMovementParams(query, offset, limit)}`),
   invBinStock: (farmId: string) => request<InvBinStock[]>(`/farms/${farmId}/inventory/bin-stock`),
+  invCostSummary: (farmId: string, from: string, to: string) =>
+    request<InvCostSummary>(`/farms/${farmId}/inventory/cost-summary?from=${from}&to=${to}`),
+  transfers: (farmId: string, params: { from?: string; to?: string; kind?: string } = {}) => {
+    const q = new URLSearchParams()
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.kind) q.set('kind', params.kind)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<InternalTransfer[]>(`/farms/${farmId}/transfers${suffix}`)
+  },
+  createTransfer: (farmId: string, body: unknown, key: string) =>
+    post<InternalTransfer>(`/farms/${farmId}/transfers`, body, { 'Idempotency-Key': key }),
+  transferSummary: (farmId: string, from: string, to: string) =>
+    request<TransferSummary>(`/farms/${farmId}/transfers/summary?from=${from}&to=${to}`),
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),
@@ -433,6 +456,8 @@ export const api = {
   equipmentLogs: (farmId: string, id: string) => request<EquipmentLog[]>(`/farms/${farmId}/equipment/${id}/logs`),
   addEquipmentLog: (farmId: string, id: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/equipment/${id}/logs`, body),
+  equipmentCostSummary: (farmId: string, from: string, to: string) =>
+    request<EquipmentCostSummary>(`/farms/${farmId}/equipment/cost-summary?from=${from}&to=${to}`),
   bootstrap: () => request<Bootstrap>('/me/bootstrap'),
   createTank: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/tanks`, body),
   createColdRoom: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/cold-rooms`, body),
@@ -695,4 +720,55 @@ export const api = {
   waterNetwork: (farmId: string) => request<WaterNetwork>(`/farms/${farmId}/water-network`),
   createWaterLine: (farmId: string, body: WaterLineRequest, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/water-lines`, body, { 'Idempotency-Key': key }),
+
+  // H2 Slice 1: Production Lots
+  lots: (farmId: string, params: { status?: string; lotKind?: string; from?: string; to?: string; limit?: number; offset?: number } = {}) => {
+    const q = new URLSearchParams()
+    if (params.status) q.set('status', params.status)
+    if (params.lotKind) q.set('lotKind', params.lotKind)
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.limit !== undefined) q.set('limit', String(params.limit))
+    if (params.offset !== undefined) q.set('offset', String(params.offset))
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<ProductionLot[]>(`/farms/${farmId}/lots${suffix}`)
+  },
+  lotDetail: (farmId: string, lotId: string) => request<LotDetail>(`/farms/${farmId}/lots/${lotId}`),
+  releaseLot: (farmId: string, lotId: string, reason: string, key: string) =>
+    post<ProductionLot>(`/farms/${farmId}/lots/${lotId}/release`, { reason }, { 'Idempotency-Key': key }),
+  backfillLots: (farmId: string, from: string, to: string, key: string) =>
+    post<LotBackfillResult>(`/farms/${farmId}/lots/backfill`, { from, to }, { 'Idempotency-Key': key }),
+
+  // H2 Slice 2: Crews & Attendance
+  crews: (farmId: string) => request<Crew[]>(`/farms/${farmId}/crews`),
+  createCrew: (farmId: string, body: { code: string; name: string; foremanName?: string }, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews`, body, { 'Idempotency-Key': key }),
+  crewWorkers: (farmId: string) => request<CrewWorker[]>(`/farms/${farmId}/crews/workers`),
+  createCrewWorker: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/workers`, body, { 'Idempotency-Key': key }),
+  updateCrewWorker: (farmId: string, workerId: string, body: unknown) =>
+    request<CrewWorker>(`/farms/${farmId}/crews/workers/${workerId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  crewPieceRates: (farmId: string) => request<PieceRate[]>(`/farms/${farmId}/crews/piece-rates`),
+  createCrewPieceRate: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/piece-rates`, body, { 'Idempotency-Key': key }),
+  crewAttendance: (farmId: string, from?: string, to?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<CrewAttendance[]>(`/farms/${farmId}/crews/attendance${suffix}`)
+  },
+  recordCrewAttendance: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/attendance`, body, { 'Idempotency-Key': key }),
+  crewPieceEntries: (farmId: string, from?: string, to?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<CrewPieceEntry[]>(`/farms/${farmId}/crews/piece-entries${suffix}`)
+  },
+  recordCrewPieceEntry: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/piece-entries`, body, { 'Idempotency-Key': key }),
+  crewEarnings: (farmId: string, from: string, to: string) =>
+    request<EarningsSummary>(`/farms/${farmId}/crews/earnings?from=${from}&to=${to}`),
 }

@@ -63,13 +63,14 @@ public class CoreOpsController {
 
     @PostMapping("/farms/{farmId}/harvest-reports")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto harvest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody HarvestRequest r,
-                         @RequestHeader(value = "X-Client-Platform", required = false) String clientPlatform) {
+    public com.bumi.agropastura.lots.LotDtos.HarvestWriteDto harvest(
+            Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody HarvestRequest r,
+            @RequestHeader(value = "X-Client-Platform", required = false) String clientPlatform) {
         // anyone in the field records; only a supervisor corrects or voids
         Role min = r.correctsId() == null ? Role.FIELD_OPERATOR : Role.SUPERVISOR;
         UUID user = require(auth, farmId, min, "crop", "crop_plantation", "horticulture_hydroponics");
         guard.requireZoneInFarm(user, farmId, r.zoneId(), min);
-        return new IdDto(crops.harvest(farmId, r, user, "mobile".equalsIgnoreCase(clientPlatform)));
+        return crops.harvestWithLot(farmId, r, user, "mobile".equalsIgnoreCase(clientPlatform));
     }
 
     @PostMapping("/farms/{farmId}/zones/{zoneId}/treatments")

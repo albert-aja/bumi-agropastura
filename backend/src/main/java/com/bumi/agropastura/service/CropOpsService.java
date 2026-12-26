@@ -5,6 +5,8 @@ import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import com.bumi.agropastura.harvest.HarvestJobs;
 import com.bumi.agropastura.harvest.HarvestRecordService;
+import com.bumi.agropastura.lots.LotDtos.HarvestWriteDto;
+import com.bumi.agropastura.lots.ProductionLotService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,7 @@ public class CropOpsService {
     private final HarvestJobs harvestJobs;
     private final DomainEventPublisher events;
     private final CropTreatmentService treatments;
+    private final ProductionLotService lots;
 
     @Transactional
     public UUID observe(UUID farmId, ObservationRequest r, UUID user) {
@@ -45,19 +48,33 @@ public class CropOpsService {
 
     @Transactional
     public UUID harvest(UUID farmId, HarvestRequest r, UUID user, boolean offlineSync) {
+        return harvestWithLot(farmId, r, user, offlineSync).id();
+    }
+
+    @Transactional
+    public HarvestWriteDto harvestWithLot(UUID farmId, HarvestRequest r, UUID user, boolean offlineSync) {
         Timestamp at = WorkOrderService.deviceTime(r.observedAt());
         records.lock(farmId);
         // a retry of a stored harvest must succeed, whatever was sprayed or recorded since
-        if (records.isResend("harvest_reports", r.id(), farmId, user)) return r.id();
+        if (records.isResend("harvest_reports", r.id(), farmId, user)) {
+            return lots.existingForOrigin(farmId, ProductionLotService.ORIGIN_HARVEST, r.id());
+        }
         boolean voided = records.requireCorrectable("harvest_reports", r.correctsId(), r.voided(), farmId);
         // cancelling a record is not a harvest, so a pre-harvest interval does not stop it
         List<CropTreatmentService.Hold> holds = voided
                 ? List.of() : treatments.gate(farmId, r.zoneId(), at, offlineSync);
         jdbc.update("insert into harvest_reports (id, farm_id, zone_id, quantity, uom, grade, note,"
-                        + " observed_at, recorded_by, corrects_id, voided) values (?,?,?,?,?,?,?,?,?,?,?)",
+                        + " observed_at, recorded_by, corrects_id, voided, rejected_quantity)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(), farmId, r.zoneId(), r.quantity(), r.uom(), r.grade(), r.note(), at, user,
-                r.correctsId(), voided);
+                r.correctsId(), voided, r.rejectedQuantity());
         treatments.hold(farmId, r.zoneId(), r.id(), holds);
+        java.time.ZoneId tz = java.time.ZoneId.of(
+                jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId));
+        LocalDate harvestDate = LocalDate.ofInstant(at.toInstant(), tz);
+        HarvestWriteDto lotDto = lots.onHarvestReport(
+                farmId, r.id(), r.zoneId(), harvestDate, r.quantity(), r.uom(),
+                r.grade(), r.rejectedQuantity(), !holds.isEmpty(), r.correctsId(), voided, user);
         harvestJobs.harvestReport(farmId, r.zoneId(), at.toInstant());
         if (r.correctsId() == null) {
             events.publish(farmId, DomainEventPublisher.HARVEST_RECORDED, "harvest_report", r.id(),
@@ -68,7 +85,7 @@ public class CropOpsService {
                         rs.getTimestamp("observed_at").toInstant());
             }, r.correctsId());
         }
-        return r.id();
+        return lotDto;
     }
 
     public List<CropObservationDto> observations(UUID farmId) {

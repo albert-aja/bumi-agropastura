@@ -8,12 +8,14 @@ import type {
 } from '../types/api'
 import { fmtDate } from '../lib/locale'
 import { formatEnumLabel } from '../lib/format'
+import CrewsPanel from './CrewsPanel'
 import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard } from './ui'
+import EquipmentCostSection from './EquipmentCostSection'
 
 const failure = (e: unknown) => e instanceof Error ? e.message : String(e)
 const now = () => new Date().toISOString()
 
-type WorkTab = 'orders' | 'equipment' | 'livestock'
+type WorkTab = 'orders' | 'crews' | 'equipment' | 'livestock'
 
 export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSummary[]; locale: Locale }) {
   const [tab, setTab] = useState<WorkTab>('orders')
@@ -100,11 +102,15 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
       <PageHeader title={t(locale, 'work.heading')} />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="segmented mb-4" role="group" aria-label={t(locale, 'work.heading')}>
-        {(['orders', 'equipment', 'livestock'] as const).map((value) => (
+        {(['orders', ...(canManage ? ['crews' as const] : []), 'equipment', 'livestock'] as const).map((value) => (
           <button key={value} type="button" className={tab === value ? 'on' : ''} aria-pressed={tab === value}
-            onClick={() => setTab(value)}>{t(locale, value === 'orders' ? 'work.orders' : value === 'equipment' ? 'work.equipment' : 'nav.livestock')}</button>
+            onClick={() => setTab(value)}>
+            {t(locale, value === 'orders' ? 'work.orders' : value === 'crews' ? 'work.crews' : value === 'equipment' ? 'work.equipment' : 'nav.livestock')}
+          </button>
         ))}
       </div>
+
+      {tab === 'crews' && canManage && <CrewsPanel farm={farm} zones={zones} locale={locale} />}
 
       {tab === 'orders' && <>
         {canManage && <Card>
@@ -185,6 +191,11 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
                   type: values.logType || 'maintenance', engineHours: values.engineHours ? Number(values.engineHours) : null,
                   fuelLitres: values.fuelLitres ? Number(values.fuelLitres) : null,
                   description: values.logDescription?.trim() || null, observedAt: now(), backInService: false,
+                  ...(canManage ? {
+                    costIdr: values.costIdr ? Number(values.costIdr) : null,
+                    unitFuelPriceIdr: (values.logType || 'maintenance') === 'fuel' && values.unitFuelPriceIdr ? Number(values.unitFuelPriceIdr) : null,
+                    vendorName: values.vendorName?.trim() || null,
+                  } : {}),
                 })
                 setValues({})
               })
@@ -195,14 +206,25 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
               <label>{t(locale, 'work.engineHours')}<input type="number" min="0" step="any" value={values.engineHours ?? ''} onChange={(e) => setValues((v) => ({ ...v, engineHours: e.target.value }))} /></label>
               <label>{t(locale, 'work.fuelLitres')}<input type="number" min="0" step="any" value={values.fuelLitres ?? ''} onChange={(e) => setValues((v) => ({ ...v, fuelLitres: e.target.value }))} /></label>
               <label>{t(locale, 'work.description')}<input value={values.logDescription ?? ''} onChange={(e) => setValues((v) => ({ ...v, logDescription: e.target.value }))} /></label>
+              {canManage && <>
+                {(values.logType || 'maintenance') === 'fuel' && (
+                  <label>{t(locale, 'work.unitFuelPriceIdr')}<input type="number" min="0" step="any" value={values.unitFuelPriceIdr ?? ''} onChange={(e) => setValues((v) => ({ ...v, unitFuelPriceIdr: e.target.value }))} /></label>
+                )}
+                <label>{t(locale, 'work.costIdr')}<input type="number" min="0" step="any" value={values.costIdr ?? ''} onChange={(e) => setValues((v) => ({ ...v, costIdr: e.target.value }))} /></label>
+                <label>{t(locale, 'work.vendorName')}<input maxLength={120} value={values.vendorName ?? ''} onChange={(e) => setValues((v) => ({ ...v, vendorName: e.target.value }))} /></label>
+              </>}
               <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
             </form>
           </Card>
-          <TableCard><thead><tr><th>{t(locale, 'ui.date')}</th><th>{t(locale, 'work.logType')}</th><th>{t(locale, 'work.engineHours')}</th><th>{t(locale, 'work.fuelLitres')}</th><th>{t(locale, 'work.description')}</th></tr></thead>
+          <TableCard><thead><tr><th>{t(locale, 'ui.date')}</th><th>{t(locale, 'work.logType')}</th><th>{t(locale, 'work.engineHours')}</th><th>{t(locale, 'work.fuelLitres')}</th><th>{t(locale, 'work.costIdr')}</th><th>{t(locale, 'work.vendorName')}</th><th>{t(locale, 'work.description')}</th></tr></thead>
             <tbody>{logs.map((log) => <tr key={log.id}><td>{new Date(log.observedAt).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB')}</td>
-              <td>{formatEnumLabel(log.type, locale)}</td><td>{log.engineHours ?? '—'}</td><td>{log.fuelLitres ?? '—'}</td><td>{log.description ?? '—'}</td></tr>)}</tbody>
+              <td>{formatEnumLabel(log.type, locale)}</td><td>{log.engineHours ?? '—'}</td><td>{log.fuelLitres ?? '—'}</td>
+              <td>{log.costIdr ?? '—'}</td><td>{log.vendorName ?? '—'}</td><td>{log.description ?? '—'}</td></tr>)}</tbody>
           </TableCard>
         </>}
+        {atLeast(farm.role, 'manager') && (
+          <EquipmentCostSection farmId={farm.id} locale={locale} revision={revision} />
+        )}
       </>}
 
       {tab === 'livestock' && <>

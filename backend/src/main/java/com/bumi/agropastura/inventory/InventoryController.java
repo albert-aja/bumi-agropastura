@@ -35,25 +35,25 @@ public class InventoryController {
     private final InventoryService inventory;
     private final IdempotencyService idempotency;
 
-    private record Caller(UUID user, UUID organizationId) {
+    private record Caller(UUID user, UUID organizationId, Role role) {
     }
 
     private Caller reader(Authentication auth, UUID farmId) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireScope(user, farmId, Role.FIELD_OPERATOR, INVENTORY);
-        return caller(user, farmId);
+        Role role = guard.requireScope(user, farmId, Role.FIELD_OPERATOR, INVENTORY);
+        return caller(user, farmId, role);
     }
 
     private Caller writer(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireScope(user, farmId, min, INVENTORY);
-        return caller(user, farmId);
+        Role role = guard.requireScope(user, farmId, min, INVENTORY);
+        return caller(user, farmId, role);
     }
 
-    private Caller caller(UUID user, UUID farmId) {
+    private Caller caller(UUID user, UUID farmId, Role role) {
         Farm farm = farms.selectById(farmId);
         modules.requireEnabled(farm.getOrganizationId(), INVENTORY);
-        return new Caller(user, farm.getOrganizationId());
+        return new Caller(user, farm.getOrganizationId(), role);
     }
 
     // ------------------------------------------------------------------ catalog
@@ -115,8 +115,9 @@ public class InventoryController {
                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                 @Valid @RequestBody IssueRequest r) {
         Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        boolean includeCost = c.role().atLeast(Role.SUPERVISOR);
         return idempotency.executeAtomic(farmId, c.user(), "POST /inventory/issues", key, r, 200,
-                () -> inventory.issue(farmId, c.organizationId(), c.user(), r), IssueResultDto.class);
+                () -> inventory.issue(farmId, c.organizationId(), c.user(), r, includeCost), IssueResultDto.class);
     }
 
     @PostMapping("/farms/{farmId}/inventory/transfers")
@@ -180,8 +181,9 @@ public class InventoryController {
                                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
                                        @RequestParam(defaultValue = "200") int limit,
                                        @RequestParam(defaultValue = "0") int offset) {
-        reader(auth, farmId);
-        return inventory.movements(farmId, new InventoryService.MovementFilter(q, category, type, from, to, limit, offset));
+        Caller c = reader(auth, farmId);
+        return inventory.movements(farmId, new InventoryService.MovementFilter(q, category, type, from, to, limit, offset),
+                c.role().atLeast(Role.SUPERVISOR));
     }
 
     @GetMapping("/farms/{farmId}/inventory/bin-stock")
@@ -192,7 +194,16 @@ public class InventoryController {
 
     @GetMapping("/farms/{farmId}/inventory/items/{itemId}/lots")
     public List<LotDto> lots(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID itemId) {
-        reader(auth, farmId);
-        return inventory.lots(farmId, itemId);
+        Caller c = reader(auth, farmId);
+        return inventory.lots(farmId, itemId, c.role().atLeast(Role.SUPERVISOR));
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/cost-summary")
+    public InventoryCostSummaryDto costSummary(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
+        Caller c = writer(auth, farmId, Role.MANAGER);
+        return inventory.costSummary(farmId, c.organizationId(), from, to);
     }
 }
