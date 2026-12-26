@@ -411,7 +411,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**📡 Sensors, Devices & Trackers**](#area-e) | ✅ [2.7](#s-2-7) Devices, Ingest and Sensor Summaries · ✅ [2.24](#s-2-24) Late Sensor Data · ✅ [2.8](#s-2-8) Device Simulator and CSV Replay · ✅ [2.25](#s-2-25) Sensor Trust: Health, Dew Point and Bias · ✅ [2.31](#s-2-31) Device Health Screen · ✅ [2.45](#s-2-45) Sensor Screens · 🧪 [2.58](#s-2-58) MQTT Bridge · 🧪 [2.60](#s-2-60) Animal Collars and Tractor Tracker |
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
-| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots |
+| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots · 🧪 [2.85](#s-2-85) Garden and Hydroponics |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers |
@@ -2898,6 +2898,33 @@ Internal farm loops linking crop, horticulture/hydroponics, livestock, post-prod
 
 </details>
 
+<a id="s-2-85"></a>
+
+#### 🧪 2.85 Garden and Hydroponics
+
+Short-cycle garden beds, greenhouse soil, and hydroponic systems (NFT, DWC, drip substrate, aeroponic) with reusable growing medium profiles, cycle tracking, yield logging, and append-only EC/pH/temperature/reservoir readings. Advisory only: out-of-range flags compare readings against each cycle's target bounds and never diagnose plant disease. *(On branch `feat/h2-garden-hydroponics`, awaiting DB tests and merge approval; not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 7 Garden and Hydroponics (`063_garden_hydroponics.sql`, `backend/.../horticulture/`, web **Garden & Hydro** tab in `CropsPage`)*
+
+- **Database (`supabase/migrations/063_garden_hydroponics.sql`):**
+  - Reuses `growing_medium_profiles` and `growing_medium_profile_versions` (`009`); idempotently seeds 4 global v1 templates (`nft_leafy`, `dwc_raft`, `coco_drip`, `rockwool_slab`).
+  - Creates `hort_cycles` (zone-scoped short cycles, system kind, medium version FK, dates, plant count, inherited or overridden EC/pH target ranges, status, `yield_kg`).
+  - Creates append-only `hort_nutrient_readings` (`forbid_mutation()` trigger, `corrects_id` void/correction lineage, `ux_hort_nutrient_readings_corrects`) and view `current_hort_nutrient_readings` (`security_invoker = true`).
+  - Enables RLS with read-only `field_operator` select policies; revokes direct writes from `authenticated`.
+- **Backend (`backend/src/main/java/com/bumi/agropastura/horticulture/`):**
+  - Routes under `/api/v1/farms/{farmId}/horticulture` require scope `crop` and module `horticulture_hydroponics`: `GET/POST /media` (`MANAGER` write, idempotent), `GET/POST /cycles` & `PATCH /cycles/{cycleId}` (`SUPERVISOR` write, idempotent create, inherits medium target bounds), `GET/POST /readings` (`FIELD_OPERATOR`, idempotent, advisory `ecOutOfRange`/`phOutOfRange`), `GET /summary`.
+  - Registers `GrowingMedium`, `HortCycle`, `NutrientReading`, and `HortSummary` in `ContractTest`; adds `HorticultureApiTest`.
+- **Web UI (`frontend/src/components/HorticultureSection.tsx`, `OperationsPages.tsx`):**
+  - Adds **Garden & Hydro** tab to **Crops** with sub-tabs (`Cycles`, `Nutrient readings`, `Growing media`), KPI summary, advisory notice, out-of-range badges, formula-safe CSV export (`downloadCsv`), cycle creation & completion with yield prompt, reading logging & append-only voiding, manager medium creation, pure `HorticultureView` SSR tests (`HorticultureSection.test.tsx`), and full EN/ID localization (`crop.garden`, `hort.*`).
+- **Verified offline (26 December 2026):** backend 465 main + 161 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` 56/56 files (**262/262** tests), `npm run build` pass (48.55s).
+- **Pending verification:** migration `063`, `HorticultureApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-garden-hydroponics-design.md`, `docs/superpowers/plans/2026-12-26-h2-garden-hydroponics.md`.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -2923,7 +2950,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Today** (`dashboard`) | getting-started checklist (until location, baseline, device, and reading exist), key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts | open the record behind each line; continue setup & refresh weather: manager |
 | **Alerts** (`alerts`) | all farms, also closed ones, with filters and history | acknowledge, resolve: supervisor |
 | **Irrigation** (`irrigation`) | planned, done and advised water per month and zone | propose a plan: everyone; approve: supervisor |
-| **Crops** (`crops`) | scouting, harvests, stage timeline, yields | record: everyone; stage length: manager |
+| **Crops** (`crops`) | scouting, harvests, stage timeline, yields, garden & hydroponic short cycles, growing media, nutrient readings | record & nutrient readings: everyone; stage length & growing media: manager; short cycles: supervisor |
 | **Work** (`work`) | work orders, equipment and logs (with cost/vendor), machine cost summary, pens, herds, quarantine, crews, contractors, attendance, piece-rate output, earnings | start, finish, log: everyone; create and cancel, equipment cost fields, crews/attendance/piece entries: supervisor; machine cost summary, pay rates, earnings summary, payroll CSV export: manager |
 | **Reports** (`reports`) | submitted field reports with photos, templates | publish a template: manager |
 | **Morning round** (`morning`) | one grid with all zones, printable day sheet | save readings: everyone; also calculate: supervisor |
@@ -3605,6 +3632,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ merged into `main` (not tried in a browser) | `058` | merged |
 | `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | ✅ merged into `main` (not tried in a browser) | `059` | merged |
 | `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | ✅ merged into `main` (`openapi.json` regenerated in `f88b12c`; tests skipped per user request; not tried in a browser) | `060` | merged |
+| `feat/h2-garden-hydroponics` | H2 slice 7: short crop cycles, growing media templates, append-only nutrient readings, advisory range flags, CSV export ([§2.85](#s-2-85)) | 🧪 built on branch (`ContractTest` 4/4, web 262/262 + build pass; DB tests & OpenAPI pending Docker) | `063` | branched from `main` (`f3830d5`) |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3623,6 +3651,9 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `058` | crews and attendance, in `main` |
 | `059` | stock and machine cost, in `main` |
 | `060` | circular internal transfers, in `main` (tests skipped) |
+| `061` | scouting and health records (branch `feat/h2-scouting-health`, pending merge) |
+| `062` | plantation and nursery (branch `feat/h2-plantation-nursery`, pending merge) |
+| `063` | garden and hydroponics (branch `feat/h2-garden-hydroponics`, pending merge) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3918,7 +3949,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 - [ ] **H2.5 Scouting and health records** `L`: pests, vet visits, audit evidence. Advice only, never a diagnosis.
 - [ ] **H2.6 Plantation and nursery** `L`: age groups, palm count, nursery, replanting.
-- [ ] **H2.7 Garden and hydroponics** `L`: short cycles, growing medium, nutrient readings.
 - [ ] **H2.8 Budgets and margin** `L`: expenses, shared cost, budget against actual, margin per batch, herd and farm.
 - [ ] **H3 Insight** `L`: views per role; yield, milk, egg and forage forecast with a range.
 - [ ] **H4 After harvest** `L` (off by default): bulk storage, grading, processing, quality papers, recall, bulk handoff to PT Surya Boga Nusantara.
