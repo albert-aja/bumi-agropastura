@@ -1,0 +1,102 @@
+package com.bumi.agropastura.setup;
+
+import com.bumi.agropastura.dto.ApiDtos.IdDto;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.IdempotencyService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+/** REST endpoints for first-time customer onboarding (Start Without SQL slice A). */
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+public class SetupController {
+
+    private final CompanyService companies;
+    private final FarmSetupService farmSetup;
+    private final WaterNetworkService waterNetwork;
+    private final FarmAccessGuard guard;
+    private final IdempotencyService idempotency;
+
+    @PostMapping("/setup-codes/redeem")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto redeem(Authentication auth, @Valid @RequestBody SetupDtos.RedeemRequest req) {
+        return new IdDto(companies.redeem(req.code(), req.companyName(), FarmAccessGuard.userId(auth)));
+    }
+
+    @PostMapping("/organizations/{organizationId}/farms")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createFarm(Authentication auth, @PathVariable UUID organizationId,
+                            @Valid @RequestBody SetupDtos.FarmCreateRequest req) {
+        return new IdDto(companies.createFarm(organizationId, req, FarmAccessGuard.userId(auth)));
+    }
+
+    @GetMapping("/farms/{farmId}/setup-progress")
+    public SetupDtos.SetupProgressDto progress(Authentication auth, @PathVariable UUID farmId) {
+        guard.requireAnyScope(FarmAccessGuard.userId(auth), farmId, Role.SUPERVISOR,
+                "crop", "water", "sensors", "map");
+        return farmSetup.progress(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/setup-options")
+    public SetupDtos.SetupOptionsDto options(Authentication auth, @PathVariable UUID farmId) {
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.MANAGER, "crop");
+        return farmSetup.options(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/blocks")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createBlock(Authentication auth, @PathVariable UUID farmId,
+                             @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                             @Valid @RequestBody SetupDtos.BlockCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.MANAGER, "crop");
+        return idempotency.executeAtomic(farmId, user, "POST /blocks", key, req, 201,
+                () -> new IdDto(farmSetup.createBlock(farmId, req)), IdDto.class);
+    }
+
+    @PostMapping("/farms/{farmId}/zones")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createZone(Authentication auth, @PathVariable UUID farmId,
+                            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                            @Valid @RequestBody SetupDtos.ZoneCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.MANAGER, "crop");
+        return idempotency.executeAtomic(farmId, user, "POST /zones", key, req, 201,
+                () -> new IdDto(farmSetup.createZone(farmId, req, user)), IdDto.class);
+    }
+
+    @PostMapping("/farms/{farmId}/crop-batches")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createCropBatch(Authentication auth, @PathVariable UUID farmId,
+                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                 @Valid @RequestBody SetupDtos.CropBatchRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.MANAGER, "crop");
+        return idempotency.executeAtomic(farmId, user, "POST /crop-batches", key, req, 201,
+                () -> new IdDto(farmSetup.createCropBatch(farmId, req, user)), IdDto.class);
+    }
+
+    @GetMapping("/farms/{farmId}/water-network")
+    public SetupDtos.WaterNetworkDto waterNetwork(Authentication auth, @PathVariable UUID farmId) {
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.MANAGER, "water");
+        return waterNetwork.network(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/water-lines")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createWaterLine(Authentication auth, @PathVariable UUID farmId,
+                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                 @Valid @RequestBody SetupDtos.WaterLineRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.MANAGER, "water");
+        return idempotency.executeAtomic(farmId, user, "POST /water-lines", key, req, 201,
+                () -> new IdDto(waterNetwork.createWaterLine(farmId, req)), IdDto.class);
+    }
+}

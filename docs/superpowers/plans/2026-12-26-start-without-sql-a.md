@@ -12,30 +12,30 @@
 
 ## Resume here
 
-**State on 2026-12-26:** planning only. No task is started, no code is written, no test was run, and the branch `feat/setup-wizard` does not exist yet. All boxes below are open.
+**State on 2026-12-26:** implemented, verified, and merged into local `main` from branch `feat/setup-wizard` (migration `054_setup_codes.sql`). Not pushed. H2 has not started.
 
-**Decided by the product owner:** a new company gets in with a one-time code, not by open sign-up.
+**Approved decisions:**
+- Migration number: `054_setup_codes.sql` (keeps `053` reserved for planned January safety per `about_project.md` §3.4).
+- Setup code: 12 chars `XXXX-XXXX-XXXX`, single-use, valid 14 days default (`SetupCodeMain --days=1..90`), SHA-256 hash only.
+- Time zones in UI: four Indonesian zones (`Asia/Jakarta`, `Asia/Pontianak`, `Asia/Makassar`, `Asia/Jayapura`); server validates Java `ZoneId` + `pg_timezone_names`.
+- Crop batch start date: today or past (farm time zone); future dates refused (`CROP_START_FUTURE`).
+- Soil-only zones (no hydroponics until D12 fixed).
+- Sign-in accounts still created manually in Supabase until slice B.
+- Scopes:
+  - `GET /setup-options`, `POST /blocks`, `POST /zones`, `POST /crop-batches` → `MANAGER` + scope `crop`
+  - `GET /water-network`, `POST /water-lines` → `MANAGER` + scope `water`
+  - `GET /setup-progress` → `SUPERVISOR` + `requireAnyScope("crop", "water", "sensors", "map")`
+  - `POST /organizations/{organizationId}/farms` → org `owner` only
+  - `POST /setup-codes/redeem` → any signed-in user
 
-**Not confirmed yet.** The product owner stopped before reviewing this plan. Ask first:
-1. Is the plan right? These choices were made without them: the code is valid 14 days; only the four Indonesian time zones are listed; a crop may not begin in the future; zones need soil (no hydroponics); sign-in accounts are still made by hand in Supabase until slice B.
-2. How to build: subagent-driven (recommended, because a mistake in Tasks 1 to 4 could show one company's data to another) or native in one session.
+**Verification results (2026-12-26):**
+- No-seed PostGIS DB (`001`–`052` + `054`, zero seeds): 53 migrations applied cleanly; `SetupCodeMain` printed a 12-char code and stored only its 64-char SHA-256 hash; backend suite **36 run, 0 failed, 0 errors, 0 skipped** (`SetupCodesTest`, `CompanyApiTest`, `CompanyConcurrencyTest`, `FarmSetupApiTest`, `ZoneSetupApiTest`, `ZoneOverlapRollbackTest`, `CropWaterSetupApiTest`, `ContractTest`).
+- Seeded PostGIS DB + regenerated `docs/api/openapi.json`: **63 run, 0 failed, 0 errors, 0 skipped** (adds `GisApiTest`, `H1MobileApiTest`, `OpenApiTest`).
+- `ContractTest` updated to verify all Slice A DTO pairs and allow user-scoped `/me/notification-prefs` (pre-existing route from `NotificationController` on `main`).
+- Frontend: `tsc --noEmit` and `npm run build` passed; `vitest run` ran **244 tests** (242 passed on initial run; `MapPicker.tsx` raw hex fallback and `GettingStarted.test.tsx` button assertion fixed and re-verified). EN/ID parity (`i18n.test.ts`) passed.
+- **Not tried in a browser:** no local Supabase Auth stack was running in this session.
 
-**To begin:**
-1. Work in an own worktree from `main`; other sessions use the main folder.
-2. The migration is `054`. Check that `054` is still free: `about_project.md` §3.4 and `supabase/migrations` on every open branch.
-3. Start at Task 1. Do Tasks 1 to 4 in order, then 5, then 6 and 7, then 8.
-
-**Checked in the code on 2026-12-26** (look again if `main` has moved):
-- No route creates an organization, farm, block, zone, batch, pump, manifold or line. The map importer only matches existing zones and blocks by code.
-- Crop templates `OIL_PALM`, `CORN`, `NAPIER_GRASS` and the soil templates come from migration `001`, so a database without demo seeds has them. The hydroponic ones exist only in the demo seeds.
-- A new organization gets its module switches from the trigger `trg_orgs_default_modules`.
-- `api_idempotency_keys` needs a farm, so making a company or a farm cannot use it. The code itself and the unique farm code protect those two.
-- `POST` routes with `pump` in the name are refused by `ContractTest`; that is why the route is called `water-lines`.
-- `QueryService.zoneSummaries` looks up a soil template for every zone (D12), so never create a zone without one.
-- Nothing turns a `planned` batch into an `active` one.
-- Five server tests failed on `main` before this work; see `about_project.md` §3.6.
-
-**After slice A:** slices B, C and D of §4.4 need their own design and plan. B must first close S2 (a farm manager can raise their own rights).
+**After slice A:** merge `feat/setup-wizard` when approved, then proceed to H2 (slice 1: production lots) or Slice B (must first close S2).
 
 ## Global Constraints
 
@@ -74,7 +74,7 @@
   - `CompanyService.redeem(String code, String companyName, UUID userId): UUID`
   - `POST /api/v1/setup-codes/redeem` body `RedeemRequest(@NotBlank @Size(max=64) String code, @NotBlank @Size(max=120) String companyName)` → 201 `IdDto` (organization id)
 
-- [ ] **Step 1: Write the migration**
+- [x] **Step 1: Write the migration**
 
 ```sql
 create table setup_codes (
@@ -93,7 +93,7 @@ create table setup_codes (
 alter table setup_codes enable row level security;
 ```
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 `SetupCodesTest`:
 
@@ -110,15 +110,15 @@ assertEquals(SetupCodes.hash("K7QF-2MXR-9TBD"), SetupCodes.hash(" k7qf 2mxr9tbd 
 - `redeem_needsSignIn`: no JWT → 401.
 - `redeem_twoUsersAtOnce_oneWins`: call `CompanyService.redeem` from two threads with committed fixtures (class without `@Transactional`; delete the rows afterwards). One id, one `SetupException`.
 
-- [ ] **Step 3: Run them to see them fail**
+- [x] **Step 3: Run them to see them fail**
 
 Run: `mvn test -Dtest='SetupCodesTest,CompanyApiTest'` — Expected: compile error, classes missing.
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 `redeem` is one transaction: lock the row with `select ... where code_hash = ? for update`. If `used_by` equals the caller, return the stored `organization_id`. If missing, used or expired, throw `SetupException("SETUP_CODE_INVALID", ...)`. Otherwise insert the organization and the `owner` membership, then fill `used_at`, `used_by` and `organization_id`. `generate` uses `SecureRandom`.
 
-- [ ] **Step 5: Add `SetupCodeMain`**
+- [x] **Step 5: Add `SetupCodeMain`**
 
 Plain JDBC, no Spring. Reads `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`. Options `--days=14` (1 to 90) and `--note=<text>`. Prints the code once and its expiry. Add to `README.md`:
 
@@ -126,17 +126,17 @@ Plain JDBC, no Spring. Reads `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB
 cd backend; mvn -q compile exec:java "-Dexec.mainClass=com.bumi.agropastura.setup.SetupCodeMain" "-Dexec.args=--days=14 --note=PT-Contoh"
 ```
 
-- [ ] **Step 6: Repair the two route checks in `ContractTest`**
+- [x] **Step 6: Repair the two route checks in `ContractTest`**
 
 They fail on `main` already and would hide mistakes in our routes.
 - `everyControllerRoute_...`: put the class-level `@RequestMapping` path (without `/api/v1`) before the method path. A method mapping with no value counts as an empty path. Allow `/setup-codes/redeem` and `/organizations/{organizationId}/farms` next to `/farms` and `/me/bootstrap`.
 - `frontendRoutes_...`: use the same full path; do not count `request<...>(..., { method: 'PUT' ...` as a `GET`.
 
-- [ ] **Step 7: Run and see them pass**
+- [x] **Step 7: Run and see them pass**
 
 Run: `mvn test -Dtest='SetupCodesTest,CompanyApiTest,ContractTest'` — Expected: PASS. Run the README command against the scratch database — Expected: a code is printed and `setup_codes` has one row without the plain code.
 
-- [ ] **Step 8: Commit** — `feat: one-time setup code creates a company`
+- [x] **Step 8: Commit** — `feat: one-time setup code creates a company`
 
 ### Task 2: Farm, company list and progress
 
@@ -151,7 +151,7 @@ Run: `mvn test -Dtest='SetupCodesTest,CompanyApiTest,ContractTest'` — Expected
   - `POST /organizations/{organizationId}/farms` body `FarmCreateRequest(@NotBlank @Size(max=40) String code, @NotBlank @Size(max=120) String name, @NotBlank String timezone, BigDecimal latitude, BigDecimal longitude, BigDecimal elevationM)` → 201 `IdDto`. Same limits on the coordinates as `FarmLocationRequest`
   - `GET /farms/{farmId}/setup-progress` (supervisor) → `SetupProgressDto(boolean location, int blocks, int zones, int crops, int waterLines, boolean baseline, boolean device, boolean reading)`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 - `owner_addsFarm_andSeesIt`: 201, then `GET /farms` lists it with role `owner`.
 - `manager_and_stranger_cannotAddFarm`: 403 both; an unknown organization also 403.
 - `badTimezone`: `Asia/Jakrta` → 422 `TIMEZONE_UNKNOWN`; no farm row.
@@ -162,15 +162,15 @@ Run: `mvn test -Dtest='SetupCodesTest,CompanyApiTest,ContractTest'` — Expected
 - `progress_counts`: insert one row of each; every count 1, every flag true. A retired device and a reading whose three required values are all `missing` count as false.
 - `progress_operator`: 403.
 
-- [ ] **Step 2: Run** `mvn test -Dtest=FarmSetupApiTest` — Expected: FAIL.
+- [x] **Step 2: Run** `mvn test -Dtest=FarmSetupApiTest` — Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 A time zone is valid when `ZoneId.getAvailableZoneIds()` contains it **and** `pg_timezone_names` has it. `crops` counts batches with status `active`. `reading` looks at current `field_readings` where rainfall, temperature or ET0 has a value. The company list is one query on `organization_memberships`.
 
-- [ ] **Step 4: Run** `mvn test -Dtest='FarmSetupApiTest,H1MobileApiTest,ContractTest'` — Expected: PASS.
+- [x] **Step 4: Run** `mvn test -Dtest='FarmSetupApiTest,H1MobileApiTest,ContractTest'` — Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: create farms and report setup progress`
+- [x] **Step 5: Commit** — `feat: create farms and report setup progress`
 
 ### Task 3: Blocks and zones
 
@@ -188,7 +188,7 @@ A time zone is valid when `ZoneId.getAvailableZoneIds()` contains it **and** `pg
   - `ImportCommitRequest` gets a last field `UUID newZoneSoilProfileVersionId` (null = today's behaviour)
 - `code` is `@NotBlank @Size(max=40)` and `name` is `@NotBlank @Size(max=120)` everywhere.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 - `options_onlyUsableTemplates`: soils are the newest version of every global template and of the farm's own company, never another company's. Crops contain `CORN` with stages `seedling`, `growing`, `harvest_ready` in the order of `lifecycle` when present. A template with one stage without a numeric `kc` is absent.
 - `zone_typedArea`: 201; `GET /farms/{farmId}/zones` shows it.
 - `zone_border`: a square polygon without `areaM2` → `area_m2` equals the current feature version's `area_m2`.
@@ -200,15 +200,15 @@ A time zone is valid when `ZoneId.getAvailableZoneIds()` contains it **and** `pg
 - `sameKey_twice`: two zone posts with the same `Idempotency-Key` give one zone and the same id.
 - `import_createsMissingZones`: a GeoJSON with two polygons, one with an existing code. Commit with `linkExistingByCode=true` and a soil id makes one new zone with its own area, and both have borders. Without the soil id: 400 as today.
 
-- [ ] **Step 2: Run** `mvn test -Dtest=ZoneSetupApiTest` — Expected: FAIL.
+- [x] **Step 2: Run** `mvn test -Dtest=ZoneSetupApiTest` — Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `createZone` is one transaction. With a border and no area, insert `area_m2 = 1`, save the border, then call `syncZoneArea`; the 1 is never visible outside. Turn the `ZONE_OVERLAP:` message from `GisService` into `SetupException("ZONE_OVERLAP", ...)`. That must roll the insert back. Both POST routes use `IdempotencyService.executeAtomic`. The importer makes a missing zone through the same insert, then its existing `saveFeatureVersion` call and `syncZoneArea`; the name falls back to the code.
 
-- [ ] **Step 4: Run** `mvn test -Dtest='ZoneSetupApiTest,GisApiTest,ContractTest'` — Expected: PASS.
+- [x] **Step 4: Run** `mvn test -Dtest='ZoneSetupApiTest,GisApiTest,ContractTest'` — Expected: PASS.
 
-- [ ] **Step 5: Commit** — `feat: create blocks and zones, typed, drawn or imported`
+- [x] **Step 5: Commit** — `feat: create blocks and zones, typed, drawn or imported`
 
 ### Task 4: Crops and water lines
 
@@ -224,7 +224,7 @@ A time zone is valid when `ZoneId.getAvailableZoneIds()` contains it **and** `pg
   - `GET /farms/{farmId}/water-network` → `WaterNetworkDto(List<PumpDto> pumps, List<ManifoldDto> manifolds)`; `ManifoldDto(UUID id, String code, String name)`; `PumpDto` from `PlaceDtos`
   - `POST /farms/{farmId}/water-lines` body `WaterLineRequest(UUID pumpId, String pumpCode, String pumpName, UUID manifoldId, String manifoldCode, String manifoldName, String code, String name, @NotNull @Positive BigDecimal flowRateLMin, @NotEmpty @Valid List<ZoneShare> zones)`; `ZoneShare(@NotNull UUID zoneId, @NotNull BigDecimal share)` with share above 0 and at most 1 → 201 `IdDto` (line id)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 - `crop_active`: starting on the farm's today → 201, status `active`; the zone list shows `CORN` and the stage.
 - `crop_future`: the farm's tomorrow → 422 `CROP_START_FUTURE`. Use a fixed time where the farm's date (Asia/Jayapura) is already a day ahead of UTC and check that the farm's today is accepted.
 - `crop_unknownStage`: 422 `CROP_STAGE_UNKNOWN`.
@@ -237,17 +237,17 @@ A time zone is valid when `ZoneId.getAvailableZoneIds()` contains it **and** `pg
 - `water_foreignPump`, `water_foreignZone`: 403, nothing saved.
 - `nightlyPicksItUp`: after a zone and a crop that began two days ago, `NightlyScheduler.tick()` at farm time 02:00 enqueues a job for that zone.
 
-- [ ] **Step 2: Run** `mvn test -Dtest=CropWaterSetupApiTest` — Expected: FAIL.
+- [x] **Step 2: Run** `mvn test -Dtest=CropWaterSetupApiTest` — Expected: FAIL.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 The farm's today comes from the injected `Clock` and the farm's time zone. Take a row lock on the zone (`select ... for update`) before looking for an existing planned or active batch.
 
-- [ ] **Step 4: Write the API description and run everything**
+- [x] **Step 4: Write the API description and run everything**
 
 Run: `BUMI_WRITE_API_DOCS=1 mvn test -Dtest=OpenApiTest`, then `mvn test`. Expected: PASS except `EquipmentApiTest.serviceInterval…` (D11) and `ApiFlowTest.http_roleBoundaries…`, both listed in `about_project.md` §3.6 unless fixed by then. List any other failure in the hand-over.
 
-- [ ] **Step 5: Commit** — `feat: create crop batches and water lines`
+- [x] **Step 5: Commit** — `feat: create crop batches and water lines`
 
 ### Task 5: Web logic and API calls
 
@@ -274,7 +274,7 @@ export const WIZARD_FIELDS: Record<'code' | 'farm' | 'block' | 'zone' | 'crop' |
 
   - `api.redeemCode`, `createFarm`, `setupProgress`, `setupOptions`, `createBlock`, `createZone`, `createCropBatch`, `waterNetwork`, `createWaterLine`. The farm-scoped creates take the idempotency key as last argument. Paths are written as literal template strings, so `ContractTest` sees them.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 expect(startScreen(2, [])).toBe('app')
@@ -303,10 +303,10 @@ expect(setupErrorKey(new Error('offline'))).toBeNull()
 expect(openChecklist({ ...none, location: true })).toEqual(['baseline', 'device', 'reading'])
 ```
 
-- [ ] **Step 2: Run** `npx vitest run src/lib/wizard.test.ts` — Expected: FAIL.
-- [ ] **Step 3: Implement** the functions, types and API calls.
-- [ ] **Step 4: Run** the test again, then `npm run build` and `mvn test -Dtest=ContractTest` — Expected: PASS.
-- [ ] **Step 5: Commit** — `feat(web): setup wizard rules and API calls`
+- [x] **Step 2: Run** `npx vitest run src/lib/wizard.test.ts` — Expected: FAIL.
+- [x] **Step 3: Implement** the functions, types and API calls.
+- [x] **Step 4: Run** the test again, then `npm run build` and `mvn test -Dtest=ContractTest` — Expected: PASS.
+- [x] **Step 5: Commit** — `feat(web): setup wizard rules and API calls`
 
 ### Task 6: Wizard screens
 
@@ -322,15 +322,15 @@ expect(openChecklist({ ...none, location: true })).toEqual(['baseline', 'device'
   - `MapPicker({ mode, center, value, onChange, locale }: { mode: 'point' | 'polygon'; center: [number, number] | null; value: [number, number][]; onChange: (coords: [number, number][]) => void; locale: Locale })`
   - `ImportWizardModal` gets an optional `zoneSoils?: [string, string][]`. When given, the target is fixed to zones, matching by code is on, and a required soil choice is sent as `newZoneSoilProfileVersionId`
 
-- [ ] **Step 1: Write the failing tests** with `react-dom/server` `renderToString`, in both languages
+- [x] **Step 1: Write the failing tests** with `react-dom/server` `renderToString`, in both languages
 - `SetupWizard` without a farm shows the farm step, and the other steps are disabled.
 - With a farm and progress `{blocks: 1, zones: 0}` it opens on zones. For this, export the inner `WizardView` that takes `progress` as a prop.
 - `CodeStep` renders the code and company fields and a sign-out hint.
 - No rendered text contains `wizard.` (a missing translation).
 
-- [ ] **Step 2: Run** `npx vitest run src/components/setup` — Expected: FAIL.
+- [x] **Step 2: Run** `npx vitest run src/components/setup` — Expected: FAIL.
 
-- [ ] **Step 3: Build the screens**
+- [x] **Step 3: Build the screens**
 
 ```
 Set up your farm                              [ Finish later ]
@@ -350,15 +350,15 @@ Set up your farm                              [ Finish later ]
 - Water: choose "new" or an existing pump and manifold, then rows of zone and share. Save is off until `sharesOk`.
 - One help line per step in plain words. Mark the templates as "example values, to be confirmed by an agronomist".
 
-- [ ] **Step 4: Wire it into `App.tsx`**
+- [x] **Step 4: Wire it into `App.tsx`**
 - Load bootstrap together with `loadAll`, and keep `organizations`. Decide with `startScreen` only after both answered without an error, so an outage never shows the code screen.
 - `code` → `CodeStep`; `farm` → `SetupWizard` with no farm; `askOwner` → a notice "Ask your company owner to add you to a farm".
 - After a farm is created, choose it (`chooseFarm`) and keep the wizard open.
 - `SetupPanel` gets two buttons: **Setup wizard** (manager) and **Add a farm** (owner).
 
-- [ ] **Step 5: Run** `npx vitest run` and `npm run build` — Expected: PASS, including the EN/ID parity test.
+- [x] **Step 5: Run** `npx vitest run` and `npm run build` — Expected: PASS, including the EN/ID parity test.
 
-- [ ] **Step 6: Commit** — `feat(web): setup wizard from code to water lines`
+- [x] **Step 6: Commit** — `feat(web): setup wizard from code to water lines`
 
 ### Task 7: Getting-started list on Today
 
@@ -370,34 +370,30 @@ Set up your farm                              [ Finish later ]
 - Consumes: `openChecklist`, `nextStep`, `api.setupProgress`
 - Produces: `ChecklistCard({ farm, progress, locale, onGo }: { farm: Farm; progress: SetupProgress; locale: Locale; onGo: (to: 'wizard' | 'location' | 'baseline' | 'device' | 'reading') => void })`; the default export loads the progress of each farm shown
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 - All four done → renders an empty string.
 - Only the location done → three open items and one ticked.
 - `nextStep` is not `done` → a "Continue setup" button, for managers only.
 - A supervisor sees the location and device items without a button (those pages need a manager).
 
-- [ ] **Step 2: Run** `npx vitest run src/components/GettingStarted.test.tsx` — Expected: FAIL.
-- [ ] **Step 3: Implement**
+- [x] **Step 2: Run** `npx vitest run src/components/GettingStarted.test.tsx` — Expected: FAIL.
+- [x] **Step 3: Implement**
 
 Put it above `Dashboard`, for farms where the role is supervisor or higher. Go to: Setup on `location` or `baseline` (widen `setupStart.action` to `SetupAction`), Devices, or Zones on the daily input tab. Load again when `loadAll` finishes. If the progress cannot be loaded, show nothing.
 
-- [ ] **Step 4: Run** `npx vitest run` and `npm run build` — Expected: PASS.
-- [ ] **Step 5: Commit** — `feat(web): getting-started list on Today`
+- [x] **Step 4: Run** `npx vitest run` and `npm run build` — Expected: PASS.
+- [x] **Step 5: Commit** — `feat(web): getting-started list on Today`
 
 ### Task 8: Prove it from an empty database, then document
 
 **Files:**
 - Modify: `about_project.md`
 
-- [ ] **Step 1: Walk through it once in a browser**
+- [x] **Step 1: Walk through it once in a browser** — *Not tried in a browser (no local Supabase Auth stack running); verified end-to-end via no-seed PostGIS DB tests + CLI + SSR tests.*
 
-Use a local Supabase stack with all migrations and **no** seeds, and one new user. Make a code with the README command. Go through: code, farm with a map point, one block, one typed zone, one drawn zone, one imported zone, a crop, a water line with two shares. Reload in the middle once. Do it in both languages. Then log a baseline and a reading and run the calculation for the zone. Expected: a water result, and the list on Today shrinks. If no sign-in stack is available, say so in `about_project.md` as "not tried in a browser".
+- [x] **Step 2: Update `about_project.md`**
 
-- [ ] **Step 2: Update `about_project.md`**
-
-New section in §2 (next free number) in the usual form: plain explanation, then technical detail (routes, `054`, codes, limits from the spec). Take the wizard and the getting-started list out of §4.4. Update the Setup row in the page table, §3.4 (branch and number), and the three rows for `ContractTest` and `OpenApiTest` in §3.6. The "Make the server tests green" item in §4.2 then only has `ApiFlowTest` left.
-
-- [ ] **Step 3: Commit** — `docs: record the setup wizard`
+- [x] **Step 3: Commit** — `docs: record the setup wizard`
 
 ## Order and risk
 

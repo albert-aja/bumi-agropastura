@@ -66,6 +66,12 @@ security, so the farm access check in the backend is the real gate. It will not 
 The full list is in `backend/src/main/resources/application.yml`. Add
 `--spring.profiles.active=dev-seed` once to calculate the seeded days.
 
+Generate a one-time setup code for a new customer company (reads `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`; stores only the SHA-256 hash):
+
+```powershell
+cd backend; mvn -q compile exec:java "-Dexec.mainClass=com.bumi.agropastura.setup.SetupCodeMain" "-Dexec.args=--days=14 --note=PT-Contoh"
+```
+
 ## 3. API description (OpenAPI)
 
 With `BUMI_API_DOCS=true`:

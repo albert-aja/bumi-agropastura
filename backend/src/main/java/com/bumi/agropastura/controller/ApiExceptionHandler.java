@@ -3,6 +3,7 @@ package com.bumi.agropastura.controller;
 import com.bumi.agropastura.service.UnregisteredModuleVersionException;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.IdempotencyKeyReusedException;
+import com.bumi.agropastura.setup.SetupException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -51,6 +52,13 @@ public class ApiExceptionHandler {
         body.setProperty("code", "PHI_HOLD_ACTIVE");
         body.setProperty("phiUntilDate", e.phiUntilDate().toString());
         body.setProperty("treatmentId", e.treatmentId().toString());
+        return body;
+    }
+
+    @ExceptionHandler(SetupException.class)
+    ProblemDetail setupRefused(SetupException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
+        body.setProperty("code", e.code());
         return body;
     }
 
