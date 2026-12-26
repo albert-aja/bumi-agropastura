@@ -33,7 +33,17 @@ public final class PalmHarvestDtos {
             @Size(max = 2000) String note,
             @NotNull OffsetDateTime observedAt,
             UUID correctsId,
-            Boolean voided) {
+            Boolean voided,
+            @Size(max = 40) String grade,
+            @DecimalMin("0") BigDecimal rejectedQuantity) {
+        public PalmHarvestRequest(UUID id, UUID blockId, UUID zoneId, LocalDate harvestDate, Integer bunchCount,
+                                  BigDecimal totalWeightKg, Integer unharvestedBunches, Integer uncollectedBunches,
+                                  BigDecimal looseFruitLossKg, String harvesterName, String note,
+                                  OffsetDateTime observedAt, UUID correctsId, Boolean voided) {
+            this(id, blockId, zoneId, harvestDate, bunchCount, totalWeightKg, unharvestedBunches,
+                    uncollectedBunches, looseFruitLossKg, harvesterName, note, observedAt, correctsId, voided,
+                    null, null);
+        }
     }
 
     public record PalmBlockZoneDto(UUID id, String code, String name) {}

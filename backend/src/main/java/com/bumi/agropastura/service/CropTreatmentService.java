@@ -27,6 +27,7 @@ public class CropTreatmentService {
     private final JdbcTemplate jdbc;
     private final AlertService alerts;
     private final IdempotencyService idempotency;
+    private final com.bumi.agropastura.lots.ProductionLotService lots;
 
     public record Hold(UUID treatmentId, LocalDate phiUntilDate) {
     }
@@ -67,6 +68,7 @@ public class CropTreatmentService {
             raise(farmId, zoneId, ComplianceAlerts.RETRO_PHI, id, until,
                     "Treatment recorded after harvest inside its pre-harvest interval (advisory)", tz);
         }
+        lots.quarantineLotsForRetroactiveTreatment(farmId, zoneId, applied, until);
         return new TreatmentDto(id, zoneId, r.productName().trim(), appliedAt.toInstant()
                 .atOffset(java.time.ZoneOffset.UTC), applied, r.phiDays(), until, r.notes());
     }

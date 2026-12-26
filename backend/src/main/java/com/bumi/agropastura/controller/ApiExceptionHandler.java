@@ -62,6 +62,14 @@ public class ApiExceptionHandler {
         return body;
     }
 
+    @ExceptionHandler(com.bumi.agropastura.lots.LotInUseException.class)
+    ProblemDetail lotInUse(com.bumi.agropastura.lots.LotInUseException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        body.setProperty("code", "LOT_IN_USE");
+        body.setProperty("lotId", e.lotId().toString());
+        return body;
+    }
+
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
