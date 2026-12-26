@@ -1055,6 +1055,119 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/transfers" : {
+      "get" : {
+        "tags" : [ "transfer-controller" ],
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "kind",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TransferDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "transfer-controller" ],
+        "operationId" : "create",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransferCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TransferDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/ticket-prices" : {
       "post" : {
         "tags" : [ "delivery-controller" ],
@@ -1874,7 +1987,7 @@
     "/api/v1/farms/{farmId}/manure/lots" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "list",
+        "operationId" : "list_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6160,7 +6273,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6188,7 +6301,7 @@
       },
       "post" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "create",
+        "operationId" : "create_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6386,7 +6499,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6422,7 +6535,7 @@
       },
       "post" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8551,6 +8664,49 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/transfers/summary" : {
+      "get" : {
+        "tags" : [ "transfer-controller" ],
+        "operationId" : "summary",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TransferSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/snapshots/{id}" : {
       "get" : {
         "tags" : [ "api-controller" ],
@@ -8857,7 +9013,7 @@
     "/api/v1/farms/{farmId}/palm-harvest/summary" : {
       "get" : {
         "tags" : [ "palm-harvest-controller" ],
-        "operationId" : "summary",
+        "operationId" : "summary_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8960,7 +9116,7 @@
     "/api/v1/farms/{farmId}/lots" : {
       "get" : {
         "tags" : [ "lot-controller" ],
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9716,7 +9872,7 @@
     "/api/v1/farms/{farmId}/gis/summary" : {
       "get" : {
         "tags" : [ "gis-controller" ],
-        "operationId" : "summary_1",
+        "operationId" : "summary_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -10365,7 +10521,7 @@
     "/api/v1/farms/{farmId}/fire/summary" : {
       "get" : {
         "tags" : [ "fire-controller" ],
-        "operationId" : "summary_2",
+        "operationId" : "summary_3",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -10817,7 +10973,7 @@
     "/api/v1/farms/{farmId}/biogas/digesters/{id}/summary" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "summary_3",
+        "operationId" : "summary_4",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -11974,6 +12130,184 @@
           },
           "voided" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "TransferCreateRequest" : {
+        "required" : [ "destDomain", "itemLabel", "originDomain", "quantity", "transferDate", "transferKind", "uomCode" ],
+        "type" : "object",
+        "properties" : {
+          "transferDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "originDomain" : {
+            "pattern" : "crop|horticulture_hydroponics|livestock|post_production|inventory",
+            "type" : "string"
+          },
+          "originEntityId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "destDomain" : {
+            "pattern" : "crop|horticulture_hydroponics|livestock|post_production|inventory",
+            "type" : "string"
+          },
+          "destEntityId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "transferKind" : {
+            "pattern" : "residue_to_feed|manure_to_soil|byproduct_to_feed|shared_resource|other",
+            "type" : "string"
+          },
+          "itemLabel" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "unitCost" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "totalCost" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "sourceTraceLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manureLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stockAction" : {
+            "pattern" : "receive|issue",
+            "type" : "string"
+          },
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invBinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "issueReferenceType" : {
+            "pattern" : "work_order|zone|herd|equipment",
+            "type" : "string"
+          },
+          "issueReferenceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "TransferDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "transferDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "originDomain" : {
+            "type" : "string"
+          },
+          "originEntityId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "destDomain" : {
+            "type" : "string"
+          },
+          "destEntityId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "transferKind" : {
+            "type" : "string"
+          },
+          "itemLabel" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "unitCost" : {
+            "type" : "number"
+          },
+          "totalCost" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "traceLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "traceLotCode" : {
+            "type" : "string"
+          },
+          "sourceTraceLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceTraceLotCode" : {
+            "type" : "string"
+          },
+          "manureLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stockAction" : {
+            "type" : "string"
+          },
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invBinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invLedgerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -16015,33 +16349,6 @@
           }
         }
       },
-      "TransferDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "unitCost" : {
-            "type" : "number"
-          },
-          "totalCost" : {
-            "type" : "number"
-          },
-          "estimatedNKg" : {
-            "type" : "number"
-          },
-          "estimatedPKg" : {
-            "type" : "number"
-          },
-          "estimatedKKg" : {
-            "type" : "number"
-          },
-          "basis" : {
-            "type" : "string"
-          }
-        }
-      },
       "BatchRequest" : {
         "required" : [ "batchCode", "form", "lines", "outputQuantity", "startedOn" ],
         "type" : "object",
@@ -17678,6 +17985,70 @@
               "additionalProperties" : {
                 "type" : "object"
               }
+            }
+          }
+        }
+      },
+      "TransferKindSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "transferKind" : {
+            "type" : "string"
+          },
+          "transferCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "knownTotalCostIdr" : {
+            "type" : "number"
+          },
+          "unpricedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalCostIdr" : {
+            "type" : "number"
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "TransferSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "transferCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unpricedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "knownTotalCostIdr" : {
+            "type" : "number"
+          },
+          "totalCostIdr" : {
+            "type" : "number"
+          },
+          "byKind" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TransferKindSummaryDto"
             }
           }
         }
