@@ -339,6 +339,8 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
         assertFalse(live(SUSPECT));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired com.bumi.agropastura.harvest.HarvestJobs harvest;
+
     @Test
     void scheduler_asksOncePerModule_notOncePerLine() {
         java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
@@ -347,7 +349,7 @@ class HydraulicsLineRunTest extends FieldModulesTestBase {
             @Override public <T> T queryForObject(String sql, Class<T> type, Object... args) { count(sql); return super.queryForObject(sql, type, args); }
             @Override public <T> List<T> queryForList(String sql, Class<T> type, Object... args) { count(sql); return super.queryForList(sql, type, args); }
         };
-        var counted = new com.bumi.agropastura.platform.jobs.FieldModuleScheduler(farms, queue, counting, clock, true);
+        var counted = new com.bumi.agropastura.platform.jobs.FieldModuleScheduler(farms, queue, counting, clock, harvest, true);
         counted.tick();
         int before = asked.getAndSet(0);
         meter("irrigation_line", LINE_B);

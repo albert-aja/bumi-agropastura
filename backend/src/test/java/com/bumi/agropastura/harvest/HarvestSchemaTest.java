@@ -103,8 +103,9 @@ class HarvestSchemaTest {
 
     @Test
     void operatorCannotReadHarvestResults() {
-        calculation("harvest.trip", "truck_load", UUID.randomUUID(), null, "HARVEST_WEIGHT_GAP", "truck_load");
-        calculation("water_balance", "zone", ZONE, ZONE, "WATER_STRESS", "field_reading");
+        String mine = "'" + calculation("harvest.trip", "truck_load", UUID.randomUUID(), null, "HARVEST_WEIGHT_GAP",
+                "truck_load") + "', '" + calculation("water_balance", "zone", ZONE, ZONE, "WATER_STRESS",
+                "field_reading") + "'";
         // Supabase grants these by default; the scratch database does not. Rolled back with the test.
         jdbc.execute("grant select on calculation_runs, calculation_results, run_input_refs, calc_jobs,"
                 + " anomaly_alerts, alert_transitions to authenticated");
@@ -121,11 +122,12 @@ class HarvestSchemaTest {
 
         actAs(OPERATOR);
         for (String q : queries) assertEquals(List.of("water_balance"), distinct(q), q);
-        // without the join, which would hide a leaked ref behind the run policy
-        assertEquals(1, count("run_input_refs"));
+        // without the join, which would hide a leaked ref behind the run policy; only this test's own refs
+        String refs = "run_input_refs where ref_id in (" + mine + ")";
+        assertEquals(1, count(refs));
         actAs(SUPERVISOR);
         for (String q : queries) assertEquals(List.of("harvest.trip", "water_balance"), distinct(q), q);
-        assertEquals(2, count("run_input_refs"));
+        assertEquals(2, count(refs));
     }
 
     @Test
@@ -236,8 +238,8 @@ class HarvestSchemaTest {
                 UUID.randomUUID(), FARM, subjectType, subjectId, "a".repeat(64), OPERATOR);
     }
 
-    /** One run with its result, input ref, job and alert; the transition's reason names the module. */
-    void calculation(String module, String subjectType, UUID subject, UUID zone, String code, String refType) {
+    /** One run with its result, input ref, job and alert; the transition's reason names the module. Returns the ref id. */
+    UUID calculation(String module, String subjectType, UUID subject, UUID zone, String code, String refType) {
         UUID run = jdbc.queryForObject("""
                 insert into calculation_runs (farm_id, zone_id, subject_type, subject_id, calc_date, module,
                                               calc_config_version_id, idempotency_key, status)
@@ -249,8 +251,8 @@ class HarvestSchemaTest {
                                                  period_end, acceptance_status)
                 values (?, ?, ?, ?, ?, '2026-03-01T00:00:00Z', '2026-03-02T00:00:00Z', 'accepted')""",
                 run, FARM, module, subjectType, subject);
-        jdbc.update("insert into run_input_refs (run_id, ref_type, ref_id) values (?, ?, ?)",
-                run, refType, UUID.randomUUID());
+        UUID ref = UUID.randomUUID();
+        jdbc.update("insert into run_input_refs (run_id, ref_type, ref_id) values (?, ?, ?)", run, refType, ref);
         jdbc.update("""
                 insert into calc_jobs (farm_id, module_key, subject_type, subject_id, period_date, origin_date,
                                        reason, run_id)
@@ -264,5 +266,6 @@ class HarvestSchemaTest {
                 alert, FARM, zone, subject + ":" + code, code, run, run);
         jdbc.update("insert into alert_transitions (alert_id, to_status, actor_type, run_id, reason)"
                 + " values (?, 'OPEN', 'system', ?, ?)", alert, run, module);
+        return ref;
     }
 }

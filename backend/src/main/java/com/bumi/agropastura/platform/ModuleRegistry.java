@@ -93,5 +93,17 @@ public class ModuleRegistry {
         ModuleDescriptor floraSalinityV1() {
             return new ModuleDescriptor("flora.salinity", 1, "zone", List.of(), Set.of());
         }
+
+        /** Per truck load: mill weight against bunches loaded; re-run by loads, tickets, bunch weights and reports. */
+        @Bean
+        ModuleDescriptor harvestTripV1() {
+            return new ModuleDescriptor("harvest.trip", 1, "truck_load", List.of(), Set.of());
+        }
+
+        /** Per zone: bunches harvested against bunches loaded; re-run by loads, reports and the daily scheduler. */
+        @Bean
+        ModuleDescriptor harvestBlockV1() {
+            return new ModuleDescriptor("harvest.block", 1, "zone", List.of(), Set.of());
+        }
     }
 }

@@ -67,9 +67,7 @@ public class HarvestSetupService {
     }
 
     public SettingsDto settings(UUID farmId) {
-        return new SettingsDto(jdbc.query("select start_date from harvest_settings where farm_id = ?"
-                        + " order by created_at desc limit 1",
-                rs -> rs.next() ? rs.getObject(1, LocalDate.class) : null, farmId));
+        return new SettingsDto(jobs.startDate(farmId));
     }
 
     @Transactional

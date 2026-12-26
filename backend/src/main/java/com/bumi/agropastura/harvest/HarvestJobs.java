@@ -13,7 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.UUID;
+import java.util.*;
 
 /** Which calculations a changed harvest record makes stale. All dates are farm-local. */
 @Service
@@ -60,31 +60,69 @@ public class HarvestJobs {
                 .forEach(root -> trip(farmId, root));
     }
 
-    /** Every trip and zone with records since the start date. Nothing when no start date is set. */
-    public void everything(UUID farmId) {
-        LocalDate start = jdbc.query("select start_date from harvest_settings where farm_id = ?"
-                        + " order by created_at desc limit 1",
+    /** Null when no start date was ever set: then nothing is calculated. */
+    public LocalDate startDate(UUID farmId) {
+        return jdbc.query("select start_date from harvest_settings where farm_id = ? order by created_at desc limit 1",
                 rs -> rs.next() ? rs.getObject(1, LocalDate.class) : null, farmId);
+    }
+
+    /**
+     * Every trip and zone with records since the start date, and every one with a live harvest alert: a later start
+     * date excludes records, and only a new run closes what they raised. Nothing when no start date is set.
+     */
+    public void everything(UUID farmId) {
+        LocalDate start = startDate(farmId);
         if (start == null) return;
 
-        jdbc.queryForList("select l.root_id from current_truck_loads l join farms f on f.id = l.farm_id"
+        Set<UUID> trips = new LinkedHashSet<>(jdbc.queryForList(
+                "select l.root_id from current_truck_loads l join farms f on f.id = l.farm_id"
                         + " where l.farm_id = ? and (l.loaded_at at time zone f.timezone)::date >= ?",
-                        UUID.class, farmId, start)
-                .forEach(root -> trip(farmId, root));
+                UUID.class, farmId, start));
+        trips.addAll(withLiveAlerts(farmId, TripModule.KEY));
+        trips.forEach(root -> trip(farmId, root));
 
-        jdbc.queryForList("""
+        Set<UUID> zones = new LinkedHashSet<>(zonesWithRecords(farmId, start));
+        zones.addAll(withLiveAlerts(farmId, BlockModule.KEY));
+        zones.forEach(zone -> block(farmId, zone));
+    }
+
+    /** Zones with a load, a harvest report in any unit, or a write-off since the start date. */
+    public List<UUID> zonesWithRecords(UUID farmId, LocalDate start) {
+        return jdbc.queryForList("""
                         select r.zone_id from (
                             select x.farm_id, x.zone_id, l.loaded_at as at
                               from current_truck_loads l join truck_load_lines x on x.load_id = l.id
                             union all
-                            select farm_id, zone_id, observed_at from current_harvest_reports where uom = 'bunch'
+                            select farm_id, zone_id, observed_at from current_harvest_reports
                             union all
                             select farm_id, zone_id, created_at from harvest_write_offs
                         ) r join farms f on f.id = r.farm_id
                         where r.farm_id = ? and (r.at at time zone f.timezone)::date >= ?
                         group by r.zone_id""",
-                        UUID.class, farmId, start)
-                .forEach(zone -> block(farmId, zone));
+                UUID.class, farmId, start);
+    }
+
+    /** Current loads since the start date that have no ticket, by the date their trip is calculated for. */
+    public Map<LocalDate, List<UUID>> tripsWithoutTicket(UUID farmId, LocalDate start) {
+        Map<LocalDate, List<UUID>> byDay = new TreeMap<>();
+        jdbc.query("""
+                select l.root_id, (o.loaded_at at time zone f.timezone)::date
+                  from current_truck_loads l join truck_loads o on o.id = l.root_id join farms f on f.id = l.farm_id
+                 where l.farm_id = ? and (l.loaded_at at time zone f.timezone)::date >= ?
+                   and not exists (select 1 from current_mill_tickets t where t.load_root_id = l.root_id)
+                 order by l.root_id""", rs -> {
+            byDay.computeIfAbsent(rs.getObject(2, LocalDate.class), d -> new ArrayList<>())
+                    .add(rs.getObject(1, UUID.class));
+        }, farmId, start);
+        return byDay;
+    }
+
+    /** Subjects of one harvest module with an open or acknowledged alert. */
+    public List<UUID> withLiveAlerts(UUID farmId, String module) {
+        return jdbc.queryForList("select distinct r.subject_id from anomaly_alerts a"
+                        + " join calculation_runs r on r.id = a.opened_by_run_id"
+                        + " where a.farm_id = ? and a.status in ('OPEN', 'ACKNOWLEDGED') and r.module = ?",
+                UUID.class, farmId, module);
     }
 
     LocalDate today(UUID farmId) {
