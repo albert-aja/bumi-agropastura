@@ -112,7 +112,48 @@ class SessionState {
 }
 
 class SessionController extends StateNotifier<SessionState> {
-  SessionController(this._ref) : super(const SessionState());
+  SessionController(this._ref) : super(const SessionState()) {
+    unawaited(_restoreLocale());
+  }
+
+  static const _kLocale = 'locale';
+  static String _farmKey(String userId) => 'farm:$userId';
+
+  /// The language the person picked last time, if any.
+  Future<Locale?> _savedLocale() async {
+    try {
+      final db = await _ref.read(localDatabaseProvider.future);
+      final code = await db.getSetting(_kLocale);
+      return code == 'id' || code == 'en' ? Locale(code!) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _restoreLocale() async {
+    final saved = await _savedLocale();
+    if (saved != null && mounted) state = state.copyWith(locale: saved);
+  }
+
+  Future<void> _saveSetting(String key, String value) async {
+    try {
+      final db = await _ref.read(localDatabaseProvider.future);
+      await db.setSetting(key, value);
+    } catch (_) {
+      // A preference that cannot be saved must never break the screen.
+    }
+  }
+
+  /// The farm this person had open last time, if they may still use it.
+  Future<String?> _rememberedFarm(String userId, List<BootstrapFarm> farms) async {
+    try {
+      final db = await _ref.read(localDatabaseProvider.future);
+      final id = await db.getSetting(_farmKey(userId));
+      return id != null && farms.any((f) => f.id == id) ? id : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   final Ref _ref;
   String? _accessToken;
@@ -152,6 +193,7 @@ class SessionController extends StateNotifier<SessionState> {
         ? const Locale('en')
         : const Locale('id');
     state = state.copyWith(locale: next);
+    unawaited(_saveSetting(_kLocale, next.languageCode));
   }
 
   void setOnline(bool online) {
@@ -168,6 +210,8 @@ class SessionController extends StateNotifier<SessionState> {
 
   void selectFarm(String farmId) {
     state = state.copyWith(activeFarmId: farmId);
+    final userId = state.userId;
+    if (userId != null) unawaited(_saveSetting(_farmKey(userId), farmId));
     _loadCachedFarmData(farmId);
   }
 
@@ -200,7 +244,11 @@ class SessionController extends StateNotifier<SessionState> {
           .toList(),
     );
 
-    final activeId = boot.farms.isEmpty ? null : boot.farms.first.id;
+    final activeId =
+        await _rememberedFarm(boot.userId, boot.farms) ??
+        (boot.farms.isEmpty ? null : boot.farms.first.id);
+    // The server language only decides the first time; a later pick wins.
+    final locale = await _savedLocale() ?? Locale(boot.defaultLocale);
     state = state.copyWith(
       isAuthenticated: true,
       isOfflineUnlocked: false,
@@ -209,7 +257,7 @@ class SessionController extends StateNotifier<SessionState> {
       userId: boot.userId,
       farms: boot.farms,
       activeFarmId: activeId,
-      locale: Locale(boot.defaultLocale),
+      locale: locale,
       queuedCount: await db.unsyncedCount(),
       conflictCount: await db.conflictCount(),
     );
@@ -244,7 +292,9 @@ class SessionController extends StateNotifier<SessionState> {
           ),
         )
         .toList();
-    final activeId = farms.isEmpty ? null : farms.first.id;
+    final activeId =
+        (userId == null ? null : await _rememberedFarm(userId, farms)) ??
+        (farms.isEmpty ? null : farms.first.id);
     state = state.copyWith(
       isAuthenticated: true,
       isOfflineUnlocked: true,
@@ -350,7 +400,8 @@ class SessionController extends StateNotifier<SessionState> {
     }
     await db.clearAll();
     await _ref.read(offlineSessionManagerProvider).wipeSession();
-    state = const SessionState();
+    // Language is a preference: it stays after sign-out.
+    state = SessionState(locale: state.locale);
   }
 }
 

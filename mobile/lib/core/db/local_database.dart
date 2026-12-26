@@ -151,7 +151,7 @@ class LocalDatabase {
   LocalDatabase._(this._db);
 
   final Database _db;
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   static Future<LocalDatabase> open({
     DatabaseFactory? factory,
@@ -167,6 +167,7 @@ class LocalDatabase {
         onUpgrade: (db, from, to) async {
           if (from < 2) await _upgradeToV2(db);
           if (from < 3) await _upgradeToV3(db);
+          if (from < 4) await _upgradeToV4(db);
         },
         onCreate: (db, version) async {
           await db.execute('''
@@ -247,6 +248,7 @@ class LocalDatabase {
           ''');
           await _upgradeToV2(db);
           await _upgradeToV3(db);
+          await _upgradeToV4(db);
         },
       ),
     );
@@ -268,6 +270,35 @@ class LocalDatabase {
     );
     await db.execute(
       "ALTER TABLE attachment_queue ADD COLUMN subject_type TEXT NOT NULL DEFAULT ''",
+    );
+  }
+
+  /// Small choices that outlive a sign-out (language, last farm per person).
+  static Future<void> _upgradeToV4(Database db) async {
+    await db.execute('''
+      CREATE TABLE app_settings (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  /// Not touched by [clearAll]: these are preferences, not farm data.
+  Future<String?> getSetting(String key) async {
+    final rows = await _db.query(
+      'app_settings',
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['value'] as String;
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    await _db.insert(
+      'app_settings',
+      {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
