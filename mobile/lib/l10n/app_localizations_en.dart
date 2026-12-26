@@ -1642,6 +1642,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTitleTelemetryStale => 'Stale Telemetry';
 
   @override
+  String get alertTitleVaccinationDue => 'Vaccination due';
+
+  @override
   String get alertTitleWaterloggingRisk => 'Waterlogging Risk';
 
   @override
@@ -1808,6 +1811,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertMsgTelemetryNever => 'Device has never sent telemetry.';
+
+  @override
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  ) {
+    return '$disease vaccination in $groupName: $overdue overdue, $dueSoon due within 14 days, $partlyDone partly done.';
+  }
 
   @override
   String alertMsgWaterloggingRisk(String surplusMm) {

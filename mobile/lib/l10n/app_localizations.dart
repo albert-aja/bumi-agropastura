@@ -3159,6 +3159,12 @@ abstract class AppLocalizations {
   /// **'Stale Telemetry'**
   String get alertTitleTelemetryStale;
 
+  /// No description provided for @alertTitleVaccinationDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination due'**
+  String get alertTitleVaccinationDue;
+
   /// No description provided for @alertTitleWaterloggingRisk.
   ///
   /// In en, this message translates to:
@@ -3362,6 +3368,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device has never sent telemetry.'**
   String get alertMsgTelemetryNever;
+
+  /// No description provided for @alertMsgVaccinationDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{disease} vaccination in {groupName}: {overdue} overdue, {dueSoon} due within 14 days, {partlyDone} partly done.'**
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  );
 
   /// No description provided for @alertMsgWaterloggingRisk.
   ///
