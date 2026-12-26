@@ -33,6 +33,7 @@ public class QueryService {
     private final CalculationRunMapper runs;
     private final CalculationResultMapper results;
     private final RunInputRefMapper refs;
+    private final UnconfirmedValuesService unconfirmedValues;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public List<ZoneSummaryDto> zoneSummaries(List<Farm> farms) {
@@ -132,6 +133,7 @@ public class QueryService {
         return new RunDetailDto(run.getId(), run.getModule(), run.getModuleVersion() == null ? 1 : run.getModuleVersion(),
                 run.getSubjectType(), run.getSubjectId(), run.getCalcDate(), run.getStatus(), outputs,
                 flags == null ? Map.of() : flags, completeness == null ? Map.of() : completeness,
-                !trace.isEmpty() && trace.get(0).containsKey("outputValue") ? 2 : 1, trace, inputs);
+                !trace.isEmpty() && trace.get(0).containsKey("outputValue") ? 2 : 1, trace, inputs,
+                unconfirmedValues.run(runId));
     }
 }
