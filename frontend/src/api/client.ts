@@ -48,10 +48,16 @@ import type {
   HarvestReportRow,
   HarvestSettings,
   BlockCreateRequest,
+  Crew,
+  CrewAttendance,
+  CrewPieceEntry,
+  CrewWorker,
   CropBatchRequest,
+  EarningsSummary,
   FarmCreateRequest,
   LotBackfillResult,
   LotDetail,
+  PieceRate,
   ProductionLot,
   SetupOptions,
   SetupProgress,
@@ -716,4 +722,37 @@ export const api = {
     post<ProductionLot>(`/farms/${farmId}/lots/${lotId}/release`, { reason }, { 'Idempotency-Key': key }),
   backfillLots: (farmId: string, from: string, to: string, key: string) =>
     post<LotBackfillResult>(`/farms/${farmId}/lots/backfill`, { from, to }, { 'Idempotency-Key': key }),
+
+  // H2 Slice 2: Crews & Attendance
+  crews: (farmId: string) => request<Crew[]>(`/farms/${farmId}/crews`),
+  createCrew: (farmId: string, body: { code: string; name: string; foremanName?: string }, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews`, body, { 'Idempotency-Key': key }),
+  crewWorkers: (farmId: string) => request<CrewWorker[]>(`/farms/${farmId}/crews/workers`),
+  createCrewWorker: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/workers`, body, { 'Idempotency-Key': key }),
+  updateCrewWorker: (farmId: string, workerId: string, body: unknown) =>
+    request<CrewWorker>(`/farms/${farmId}/crews/workers/${workerId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  crewPieceRates: (farmId: string) => request<PieceRate[]>(`/farms/${farmId}/crews/piece-rates`),
+  createCrewPieceRate: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/piece-rates`, body, { 'Idempotency-Key': key }),
+  crewAttendance: (farmId: string, from?: string, to?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<CrewAttendance[]>(`/farms/${farmId}/crews/attendance${suffix}`)
+  },
+  recordCrewAttendance: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/attendance`, body, { 'Idempotency-Key': key }),
+  crewPieceEntries: (farmId: string, from?: string, to?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<CrewPieceEntry[]>(`/farms/${farmId}/crews/piece-entries${suffix}`)
+  },
+  recordCrewPieceEntry: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/piece-entries`, body, { 'Idempotency-Key': key }),
+  crewEarnings: (farmId: string, from: string, to: string) =>
+    request<EarningsSummary>(`/farms/${farmId}/crews/earnings?from=${from}&to=${to}`),
 }

@@ -6673,6 +6673,430 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/crews" : {
+      "get" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "listCrews",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CrewDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "createCrew",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CrewCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/crews/workers" : {
+      "get" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "listWorkers",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkerDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "createWorker",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkerCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/crews/piece-rates" : {
+      "get" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "listPieceRates",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PieceRateDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "createPieceRate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PieceRateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/crews/piece-entries" : {
+      "get" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "listPieceEntries",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "crewId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "workerId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PieceEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "recordPieceEntry",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PieceEntryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/crews/attendance" : {
+      "get" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "listAttendance",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "crewId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "workerId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AttendanceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "recordAttendance",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AttendanceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/cold-rooms" : {
       "get" : {
         "tags" : [ "place-controller" ],
@@ -7672,6 +8096,51 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/crews/workers/{workerId}" : {
+      "patch" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "updateWorker",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "workerId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkerUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkerDto"
+                }
+              }
+            }
           }
         }
       }
@@ -10174,6 +10643,49 @@
                   "items" : {
                     "$ref" : "#/components/schemas/CropStageTimelineDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/crews/earnings" : {
+      "get" : {
+        "tags" : [ "crew-controller" ],
+        "operationId" : "earnings",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EarningsSummaryDto"
                 }
               }
             }
@@ -15869,6 +16381,217 @@
           }
         }
       },
+      "CrewCreateRequest" : {
+        "required" : [ "code", "name" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "foremanName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "WorkerCreateRequest" : {
+        "required" : [ "code", "name", "workerKind" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "workerKind" : {
+            "pattern" : "employee|contractor",
+            "type" : "string"
+          },
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "contractorCompany" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "payBasis" : {
+            "pattern" : "daily|piece|mixed",
+            "type" : "string"
+          },
+          "dailyRateIdr" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "PieceRateRequest" : {
+        "required" : [ "effectiveFrom", "ratePerUnit", "taskCode", "uomCode" ],
+        "type" : "object",
+        "properties" : {
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "taskCode" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "uomCode" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "ratePerUnit" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PieceEntryRequest" : {
+        "required" : [ "id", "quantity", "taskCode", "uomCode", "workDate", "workerId" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "taskCode" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "uomCode" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workOrderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "voided" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AttendanceRequest" : {
+        "required" : [ "id", "status", "workDate", "workerId" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "pattern" : "present|half_day|absent|leave",
+            "type" : "string"
+          },
+          "hoursWorked" : {
+            "maximum" : 24,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "voided" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "ColdRoomCreateRequest" : {
         "required" : [ "code", "name" ],
         "type" : "object",
@@ -16244,6 +16967,76 @@
         "properties" : {
           "areaM2" : {
             "type" : "number"
+          }
+        }
+      },
+      "WorkerUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "contractorCompany" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "payBasis" : {
+            "pattern" : "daily|piece|mixed",
+            "type" : "string"
+          },
+          "dailyRateIdr" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "active" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "WorkerDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "crewCode" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "workerKind" : {
+            "type" : "string"
+          },
+          "contractorCompany" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "payBasis" : {
+            "type" : "string"
+          },
+          "dailyRateIdr" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
           }
         }
       },
@@ -20552,6 +21345,280 @@
             "type" : "string"
           },
           "observedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CrewDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "foremanName" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PieceRateDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "crewCode" : {
+            "type" : "string"
+          },
+          "taskCode" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "ratePerUnit" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PieceEntryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerCode" : {
+            "type" : "string"
+          },
+          "workerName" : {
+            "type" : "string"
+          },
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "crewCode" : {
+            "type" : "string"
+          },
+          "workDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "taskCode" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workOrderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "EarningsSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "workerCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "incompleteCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "knownTotalPayIdr" : {
+            "type" : "number"
+          },
+          "workers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkerEarningsDto"
+            }
+          }
+        }
+      },
+      "WorkerEarningsDto" : {
+        "type" : "object",
+        "properties" : {
+          "workerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerCode" : {
+            "type" : "string"
+          },
+          "workerName" : {
+            "type" : "string"
+          },
+          "workerKind" : {
+            "type" : "string"
+          },
+          "contractorCompany" : {
+            "type" : "string"
+          },
+          "crewCode" : {
+            "type" : "string"
+          },
+          "payBasis" : {
+            "type" : "string"
+          },
+          "daysPresent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "halfDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "daysAbsent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "daysLeave" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalHours" : {
+            "type" : "number"
+          },
+          "dailyPayIdr" : {
+            "type" : "number"
+          },
+          "pieceEntryCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "piecePayIdr" : {
+            "type" : "number"
+          },
+          "totalPayIdr" : {
+            "type" : "number"
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missingReasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "AttendanceDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerCode" : {
+            "type" : "string"
+          },
+          "workerName" : {
+            "type" : "string"
+          },
+          "crewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "crewCode" : {
+            "type" : "string"
+          },
+          "workDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "hoursWorked" : {
+            "type" : "number"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
             "type" : "string",
             "format" : "date-time"
           }

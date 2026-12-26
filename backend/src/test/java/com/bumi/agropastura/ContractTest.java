@@ -174,6 +174,13 @@ class ContractTest {
         pairs.put("LotDetail", com.bumi.agropastura.lots.LotDtos.LotDetailDto.class);
         pairs.put("LotBackfillResult", com.bumi.agropastura.lots.LotDtos.LotBackfillResultDto.class);
         pairs.put("HarvestWriteResult", com.bumi.agropastura.lots.LotDtos.HarvestWriteDto.class);
+        pairs.put("Crew", com.bumi.agropastura.crews.CrewDtos.CrewDto.class);
+        pairs.put("CrewWorker", com.bumi.agropastura.crews.CrewDtos.WorkerDto.class);
+        pairs.put("PieceRate", com.bumi.agropastura.crews.CrewDtos.PieceRateDto.class);
+        pairs.put("CrewAttendance", com.bumi.agropastura.crews.CrewDtos.AttendanceDto.class);
+        pairs.put("CrewPieceEntry", com.bumi.agropastura.crews.CrewDtos.PieceEntryDto.class);
+        pairs.put("WorkerEarnings", com.bumi.agropastura.crews.CrewDtos.WorkerEarningsDto.class);
+        pairs.put("EarningsSummary", com.bumi.agropastura.crews.CrewDtos.EarningsSummaryDto.class);
         pairs.put("Ration", com.bumi.agropastura.livestock.LivestockDtos.RationDto.class);
         pairs.put("HerdPerformance", com.bumi.agropastura.livestock.LivestockDtos.PerformanceDto.class);
         pairs.put("PalmBlock", com.bumi.agropastura.palm.PalmHarvestDtos.PalmBlockDto.class);
