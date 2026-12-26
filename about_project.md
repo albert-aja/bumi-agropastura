@@ -3063,7 +3063,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 |---|---|---|---|---|
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `051` | none, merged |
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `052`, `061` | merged |
-| `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | 🟡 verified on `feat/flora-npk` (FF-ready onto `main` `02d1359`) | `043`, `066` | merged with `main` |
+| `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `043`, `066` | merged |
 
 **⚠️ Settle before merging**
 
@@ -3158,7 +3158,6 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
 - [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
 - [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
-- [ ] **Review & merge `feat/flora-npk`** `S` ([§2.77](#s-2-77)): FF-ready onto `main` `02d1359` once dirty files in `bumi-agropastura` are committed/stashed.
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `043_flora_npk_balance.sql`. *Needs a person: agronomist.*
 - [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
 - [ ] 💡 **P/K unit label on season nutrient plans** `S`: `block_nutrient_plans` targets currently carry no `pk_unit` and `NutrientBalanceService` sums mixed units without conversion.

@@ -1,6 +1,6 @@
 # Phase 4C: `flora.npk@1` circular soil nutrient balance
 
-**Status 2026-12-26:** backend drafted, **never tested, not reviewed**. No web or phone screens. Only this plan and the brief are on `main`.
+**Status 2026-12-26:** merged into `main` (`fd80592`). Backend, web soil test form + `ZoneNpkCard` + confirm-unit buttons, and mobile EN/ID alert labels verified.
 
 **Spec:** [docs/phase4c-brief.md](../../phase4c-brief.md). Where it disagrees with the decisions below, the decisions win.
 
@@ -54,7 +54,7 @@ Verify these against the code; they were reported by the session that built it.
 - [x] **6. Run the backend tests** (scratch PostGIS, `mvn test -DexcludedGroups=e2e`) and fix. `bumi-pg-p4c` (`55433`) clean through `066`; `FloraNpkGoldenTest` 11/11, `FloraNpkServiceTest` 10/10, `FloraNpkApiTest` 6/6, `FertilizerApiTest` 17/17, `ContractTest#dtoFieldNames_matchTypescriptInterfaces` 1/1.
 - [x] **7. Web:** soil test form, NPK card with trace, EN/ID in `en.ts`/`id.ts`. No purchased-fertilizer form. Vitest 34/34 files (179/179 tests), `tsc -b && vite build` passed.
 - [x] **8. Phone:** labels in `app_en.arb`/`app_id.arb`, `enum_formatter.dart`, `alert_text.dart`; `flutter gen-l10n`, `flutter analyze`, `l10n_parity_test.dart`, `alerts_look_test.dart` passed.
-- [ ] **9. Review, update `about_project.md`, ask before merging.** (Docs updated & committed on `feat/flora-npk`; awaiting user approval to merge into `main`.)
+- [x] **9. Review, update `about_project.md`, ask before merging.** Merged into `main` (`fd80592`).
 
 ## Open
 
