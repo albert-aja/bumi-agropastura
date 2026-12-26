@@ -3058,9 +3058,27 @@ Read-only role-based overviews built from H2 records and `FaunaAnalyticsService`
 
 </details>
 
+<a id="s-2-88"></a>
+
+#### 🧪 2.88 Forecasts and Risk
+
+Statistical range projections for **crop yield** (`kg`), **forage** (`kg`), **milk** (`L`), and **eggs** (`piece`) built from historical `trace_lots`, plus advisory unusual-value risk flags (`HIGH_REJECT_RATE`, `OUTPUT_OUTLIER_HIGH`/`LOW`, `MORTALITY_SPIKE`, `EXTREME_WATER_CHEMISTRY`). Insufficient history (`< 4` samples or `< 28` days span) stays `sufficientData: false` with `null` estimates — never coerced to `0`. Advisory only; never diagnoses disease. **No new SQL migration.** *(Integrated on `merge/h2-h3-slices-5-10`, merged into local `main`; not tried in a browser.)*
+
 <details>
 <summary>Technical detail</summary>
 
+*First recorded as: H3 Slice 10 Forecasts and Risk (`backend/.../forecast/`, web `ForecastRiskSection.tsx` in `Dashboard.tsx`)*
+
+- **Backend (`backend/src/main/java/com/bumi/agropastura/forecast/`):**
+  - `GET /api/v1/farms/{farmId}/forecasts/summary?lookbackDays=180&horizonDays=30` (`Role.SUPERVISOR` + operational scope; `lookbackDays` 30–730, `horizonDays` 7–180).
+  - Weekly bucket mean ± `1.28 * sampleStd` projected over `horizonDays / 7.0` (floored at `0`) plus half-window `trendPct`.
+  - Risk flags sorted `CRITICAL` first then newest `observedOn` (capped at 100): high reject rate (>15% warn, >30% crit), output outliers (`|z| >= 2.5` warn, `>= 3.5` crit), 7-day rolling mortality spike (>=3 head warn, >=5 crit), extreme pH (<4.5 or >8.5) / EC (>4.0 mS/cm).
+  - Registers `StreamForecast`, `UnusualValueFlag`, and `ForecastRiskSummary` in `ContractTest`; adds offline `ForecastMathTest` and DB `ForecastApiTest`.
+- **Web UI (`frontend/src/components/ForecastRiskSection.tsx`, `Dashboard.tsx`):**
+  - Embedded below `RoleDashboardSection` on **Today** for supervisors and above, with horizon selector (`14/30/60/90d`), advisory notice, range table, unusual-value flags table, formula-safe CSV export (`downloadCsv`), pure `ForecastRiskView` SSR tests (`ForecastRiskSection.test.tsx`), and full EN/ID localization (`forecast.*`).
+- **Verified offline (26 December 2026, full combined tree `merge/h2-h3-slices-5-10`):** backend 481 main + 168 test Java compiled, `ContractTest` **4/4**, `ForecastMathTest` **4/4**; frontend `tsc --noEmit` **0 errors**, `vitest` 61/61 files (**273/273** tests), `npm run build` pass (19.68s).
+- **Pending verification:** DB test `ForecastApiTest` and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h3-forecasts-risk-design.md`, `docs/superpowers/plans/2026-12-26-h3-forecasts-risk.md`.
 
 </details>
 
@@ -3778,7 +3796,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h2-plantation-nursery` | H2 slice 6: plantation stands, age groups, palm counts, nursery batches, replanting plans, CSV export ([§2.84](#s-2-84)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `062` | merged |
 | `feat/h2-garden-hydroponics` | H2 slice 7: short crop cycles, growing media templates, append-only nutrient readings, advisory range flags, CSV export ([§2.85](#s-2-85)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `063` | merged |
 | `feat/h2-budgets-margin` | H2 slice 8: expenses, income, budgets vs actual, allocation policy, batch/herd/farm margin rollup, CSV export ([§2.86](#s-2-86)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `064` | merged |
-| `feat/h3-role-dashboards` | H3 slice 9: Owner, Manager, and Supervisor role dashboards with advisory pen heat stress ([§2.87](#s-2-87)) | 🧪 integrated (DB test & OpenAPI pending Docker) | none | merged |
+| `feat/h3-role-dashboards` | H3 slice 9: Owner, Manager, and Supervisor role dashboards with advisory pen heat stress ([§2.87](#s-2-87)) | 🧪 merged into local `main` (DB test & OpenAPI pending Docker) | none | merged |
+| `merge/h2-h3-slices-5-10` | H3 slice 10: yield/forage/milk/egg range forecasts & unusual-value risk flags ([§2.88](#s-2-88)) + H2/H3 integration | 🧪 merged into local `main` (DB tests & OpenAPI pending Docker) | none | merged |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3797,11 +3816,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `058` | crews and attendance, in `main` |
 | `059` | stock and machine cost, in `main` |
 | `060` | circular internal transfers, in `main` (tests skipped) |
-| `feat/h2-scouting-health` | H2 slice 5: pest scouting, vet visits, stock-lot treatment links, audit evidence pack, CSV export ([§2.83](#s-2-83)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `061` | merged |
-| `feat/h2-plantation-nursery` | H2 slice 6: plantation stands, age groups, palm counts, nursery batches, replanting plans, CSV export ([§2.84](#s-2-84)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `062` | merged |
-| `feat/h2-garden-hydroponics` | H2 slice 7: short crop cycles, growing media templates, append-only nutrient readings, advisory range flags, CSV export ([§2.85](#s-2-85)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `063` | merged |
-| `feat/h2-budgets-margin` | H2 slice 8: expenses, income, budgets vs actual, allocation policy, batch/herd/farm margin rollup, CSV export ([§2.86](#s-2-86)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `064` | merged |
-| `feat/h3-role-dashboards` | H3 slice 9: Owner, Manager, and Supervisor role dashboards with advisory pen heat stress ([§2.87](#s-2-87)) | 🧪 integrated (DB test & OpenAPI pending Docker) | none | merged |
+| `061` | scouting and health records, in `main` (DB tests pending Docker) |
+| `062` | plantation and nursery, in `main` (DB tests pending Docker) |
+| `063` | garden and hydroponics, in `main` (DB tests pending Docker) |
+| `064` | budgets and margin, in `main` (DB tests pending Docker) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4093,7 +4111,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1–H2.4 ([§2.79](#s-2-79)–[§2.82](#s-2-82)) are merged into local `main`. H2.5 ([§2.83](#s-2-83)) & H2.6 ([§2.84](#s-2-84)) integrated on `merge/h2-h3-slices-5-10`.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **all of H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), and **all of H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)) are merged into local `main` (DB tests & `openapi.json` regen for Slices 4–10 pending Docker Desktop).
 
 - [ ] **H4 After harvest** `L` (off by default): bulk storage, grading, processing, quality papers, recall, bulk handoff to PT Surya Boga Nusantara.
 - [ ] **H5 Selling** `L` (off by default): customers, suppliers, contracts, orders, weighbridge, invoices, export to accounting.

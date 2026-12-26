@@ -90,7 +90,7 @@ Slices 1, 2, 3 and 6 do not depend on each other. They still share migrations, t
 | # | Slice | Delivers | Needs |
 |---|---|---|---|
 | 9 | **Role dashboards** | owner, manager and supervisor views built from H2 records (plus pen heat stress advisory) — **built on `feat/h3-role-dashboards` (no migration; `ContractTest` 4/4, web 265/265 + build pass; DB test & OpenAPI pending Docker)** | 8 |
-| 10 | **Forecasts and risk** | yield, milk, egg and forage forecast with a range; unusual-value flags | 1, and at least one full season of records |
+| 10 | **Forecasts and risk** | yield, milk, egg and forage forecast with a range; unusual-value flags — **merged into local `main` (no migration; `ContractTest` 4/4, `ForecastMathTest` 4/4, web 61/61 files / 273/273 tests + build pass; DB test & OpenAPI pending Docker)** | 1, and at least one full season of records |
 
 Pen heat stress is already on main, so only its dashboard part remains.
 
