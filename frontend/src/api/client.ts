@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSummary, EquipmentLog, FieldReport, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, NutrientReading, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
+import type { AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, NutrientReading, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, SupervisorDashboard, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -821,4 +821,50 @@ export const api = {
   createHortReading: (farmId: string, body: unknown, key: string) =>
     post<NutrientReading>(`/farms/${farmId}/horticulture/readings`, body, { 'Idempotency-Key': key }),
   hortSummary: (farmId: string) => request<HortSummary>(`/farms/${farmId}/horticulture/summary`),
+  // H2 Slice 8: Budgets & Margin
+  allocationPolicy: (farmId: string) => request<AllocationPolicy>(`/farms/${farmId}/finance/allocation-policy`),
+  updateAllocationPolicy: (farmId: string, body: { cropBasis: string; livestockBasis: string; overheadSplit: string }) =>
+    request<AllocationPolicy>(`/farms/${farmId}/finance/allocation-policy`, { method: 'PUT', body: JSON.stringify(body) }),
+  expenses: (farmId: string, from?: string, to?: string, category?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    if (category) q.set('category', category)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<FarmExpense[]>(`/farms/${farmId}/finance/expenses${suffix}`)
+  },
+  createExpense: (farmId: string, body: unknown, key: string) =>
+    post<FarmExpense>(`/farms/${farmId}/finance/expenses`, body, { 'Idempotency-Key': key }),
+  incomes: (farmId: string, from?: string, to?: string, sourceType?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    if (sourceType) q.set('sourceType', sourceType)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<FarmIncome[]>(`/farms/${farmId}/finance/income${suffix}`)
+  },
+  createIncome: (farmId: string, body: unknown, key: string) =>
+    post<FarmIncome>(`/farms/${farmId}/finance/income`, body, { 'Idempotency-Key': key }),
+  budgets: (farmId: string, status?: string) => {
+    const suffix = status ? `?status=${encodeURIComponent(status)}` : ''
+    return request<FarmBudget[]>(`/farms/${farmId}/finance/budgets${suffix}`)
+  },
+  createBudget: (farmId: string, body: unknown, key: string) =>
+    post<FarmBudget>(`/farms/${farmId}/finance/budgets`, body, { 'Idempotency-Key': key }),
+  updateBudget: (farmId: string, budgetId: string, body: unknown) =>
+    request<FarmBudget>(`/farms/${farmId}/finance/budgets/${budgetId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  budgetVariance: (farmId: string, from: string, to: string) =>
+    request<BudgetVariance[]>(`/farms/${farmId}/finance/budgets/variance?from=${from}&to=${to}`),
+  financeMargin: (farmId: string, from: string, to: string) =>
+    request<FinanceMarginSummary>(`/farms/${farmId}/finance/margin?from=${from}&to=${to}`),
+
+  // H3 Slice 9: Role dashboards
+  supervisorDashboard: (farmId: string, date?: string) => {
+    const suffix = date ? `?date=${date}` : ''
+    return request<SupervisorDashboard>(`/farms/${farmId}/dashboards/supervisor${suffix}`)
+  },
+  managerDashboard: (farmId: string, from: string, to: string) =>
+    request<ManagerDashboard>(`/farms/${farmId}/dashboards/manager?from=${from}&to=${to}`),
+  ownerDashboard: (farmId: string, from: string, to: string) =>
+    request<OwnerDashboard>(`/farms/${farmId}/dashboards/owner?from=${from}&to=${to}`),
 }

@@ -2781,4 +2781,256 @@ export interface HortSummary {
   readingsLast30d: number
   outOfRangeLast30d: number
   totalYieldKg: number
+export interface AllocationPolicy {
+  organizationId: string
+  cropBasis: string
+  livestockBasis: string
+  overheadSplit: string
+  currency: string
+}
+
+export interface FarmExpense {
+  id: string
+  farmId: string
+  expenseDate: string
+  category: string
+  targetType: string
+  blockId: string | null
+  zoneId: string | null
+  batchId: string | null
+  groupId: string | null
+  targetLabel: string
+  description: string
+  vendorName: string | null
+  amountIdr: number
+  currency: string
+  receiptRef: string | null
+  note: string | null
+  correctsId: string | null
+  voided: boolean
+}
+
+export interface FarmIncome {
+  id: string
+  farmId: string
+  incomeDate: string
+  sourceType: string
+  targetType: string
+  blockId: string | null
+  zoneId: string | null
+  batchId: string | null
+  groupId: string | null
+  traceLotId: string | null
+  targetLabel: string
+  buyerName: string | null
+  productLabel: string
+  quantity: number | null
+  uomCode: string | null
+  unitPriceIdr: number | null
+  amountIdr: number
+  currency: string
+  note: string | null
+  correctsId: string | null
+  voided: boolean
+}
+
+export interface FarmBudget {
+  id: string
+  farmId: string
+  budgetCode: string
+  name: string
+  periodStart: string
+  periodEnd: string
+  category: string
+  targetType: string
+  blockId: string | null
+  zoneId: string | null
+  batchId: string | null
+  groupId: string | null
+  targetLabel: string
+  plannedAmountIdr: number
+  currency: string
+  status: string
+  notes: string | null
+}
+
+export interface BudgetVariance {
+  budgetId: string
+  budgetCode: string
+  name: string
+  periodStart: string
+  periodEnd: string
+  category: string
+  targetType: string
+  targetLabel: string
+  plannedAmountIdr: number
+  knownActualAmountIdr: number
+  actualAmountIdr: number | null
+  varianceIdr: number | null
+  utilizationPct: number | null
+  overBudget: boolean
+  incomplete: boolean
+  missingReasons: string[]
+}
+
+export interface UnitMargin {
+  unitType: string
+  unitId: string
+  label: string
+  basisValue: number
+  basisUnit: string
+  outputKg: number
+  incomeIdr: number
+  directCostIdr: number
+  transferCostIdr: number
+  allocatedOverheadIdr: number
+  knownTotalCostIdr: number
+  totalCostIdr: number | null
+  marginIdr: number | null
+  marginPct: number | null
+  costPerUnitIdr: number | null
+  incomplete: boolean
+  missingReasons: string[]
+}
+
+export interface FinanceMarginSummary {
+  from: string
+  to: string
+  currency: string
+  policy: AllocationPolicy
+  totalIncomeIdr: number
+  expenseCostIdr: number
+  stockIssueCostIdr: number
+  labourCostIdr: number
+  equipmentCostIdr: number
+  knownTotalCostIdr: number
+  totalCostIdr: number | null
+  marginIdr: number | null
+  marginPct: number | null
+  incomplete: boolean
+  missingReasons: string[]
+  batches: UnitMargin[]
+  herds: UnitMargin[]
+}
+
+export interface PenHeatCard {
+  penId: string
+  penCode: string
+  penName: string
+  calcDate: string | null
+  thiStatus: string | null
+  maxThi: number | null
+  meanThi: number | null
+  hoursMild: number | null
+  hoursCritical: number | null
+  totalHeads: number | null
+  stockingUtilization: number | null
+  heatAlertActive: boolean
+}
+
+export interface WorkOrderBrief {
+  id: string
+  title: string
+  priority: string
+  status: string
+  dueDate: string | null
+  zoneCode: string | null
+}
+
+export interface SupervisorDashboard {
+  farmId: string
+  date: string
+  activeWorkers: number
+  presentToday: number
+  halfDayToday: number
+  absentToday: number
+  leaveToday: number
+  openWorkOrders: number
+  overdueWorkOrders: number
+  highPriorityWorkOrders: number
+  upcomingWorkOrders: WorkOrderBrief[]
+  lotsLast7d: number
+  quarantinedLots: number
+  downEquipmentCount: number
+  activeReservationsCount: number
+  openQuarantineHolds: number
+  criticalAlerts: number
+  warningAlerts: number
+  infoAlerts: number
+  penHeat: PenHeatCard[]
+}
+
+export interface ManagerFinanceBlock {
+  enabled: boolean
+  currency: string
+  totalIncomeIdr: number | null
+  knownTotalCostIdr: number | null
+  totalCostIdr: number | null
+  marginIdr: number | null
+  marginPct: number | null
+  incomplete: boolean
+  missingReasons: string[]
+  activeBudgets: number
+  overBudgetCount: number
+  incompleteBudgets: number
+}
+
+export interface ManagerDashboard {
+  farmId: string
+  from: string
+  to: string
+  finance: ManagerFinanceBlock
+  lotsInPeriod: number
+  lotsWeightKg: number
+  quarantinedLots: number
+  activeWorkers: number
+  attendanceEntries: number
+  incompleteWorkerRates: number
+  equipmentUnits: number
+  breakdownsInPeriod: number
+  unpricedEquipmentLogs: number
+  openWorkOrders: number
+  overdueWorkOrders: number
+  openQuarantineHolds: number
+  criticalAlerts: number
+  warningAlerts: number
+  penHeat: PenHeatCard[]
+}
+
+export interface OwnerFarmRow {
+  farmId: string
+  farmCode: string
+  farmName: string
+  lotsInPeriod: number
+  lotsWeightKg: number
+  quarantinedLots: number
+  totalIncomeIdr: number | null
+  knownTotalCostIdr: number | null
+  totalCostIdr: number | null
+  marginIdr: number | null
+  incomplete: boolean
+  missingReasons: string[]
+  overBudgetCount: number
+  criticalAlerts: number
+  heatStressPens: number
+}
+
+export interface OwnerDashboard {
+  organizationId: string
+  from: string
+  to: string
+  currency: string
+  farmCount: number
+  totalLotsInPeriod: number
+  totalWeightKg: number
+  totalQuarantinedLots: number
+  totalIncomeIdr: number | null
+  knownTotalCostIdr: number | null
+  totalCostIdr: number | null
+  marginIdr: number | null
+  incomplete: boolean
+  totalOverBudgetCount: number
+  totalCriticalAlerts: number
+  totalHeatStressPens: number
+  farms: OwnerFarmRow[]
 }

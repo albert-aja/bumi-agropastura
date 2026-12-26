@@ -415,7 +415,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots · 🧪 [2.83](#s-2-83) Scouting and Health Records · 🧪 [2.84](#s-2-84) Plantation and Nursery · 🧪 [2.85](#s-2-85) Garden and Hydroponics |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
-| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers |
+| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers · 🧪 [2.86](#s-2-86) Budgets and Margin |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · ✅ [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
 | [**📱 Phone App**](#area-m) | ✅ [2.47](#s-2-47) Phone App Guide, Screen by Screen · 🧪 [2.53](#s-2-53) Offline Sign-In with a Shift PIN · 🧪 [2.28](#s-2-28) Offline Map, QR Scan and Conflict Compare · ✅ [2.44](#s-2-44) Current Phone Design and Navigation · 🗄️ [2.39](#s-2-39) First Phone Redesign (partly replaced) |
 | [**🎨 Look, Language & Brand**](#area-n) | ✅ [2.49](#s-2-49) Dark Mode · ✅ [2.54](#s-2-54) Number and Date Formats · ✅ [2.56](#s-2-56) Farm Photos · ✅ [2.36](#s-2-36) Logo |
@@ -2904,11 +2904,80 @@ Internal farm loops linking crop, horticulture/hydroponics, livestock, post-prod
 #### 🧪 2.83 Scouting and Health Records
 
 Structured pest scouting, veterinarian visit logs, inventory stock-lot links on crop and livestock treatments, and a manager-only audit evidence pack with formula-safe CSV export. **Advisory only — never diagnoses pests, crop diseases, or animal health conditions.** Optional vet visit costs track farm costs only (no banking or payment disbursement); missing costs stay `null` / `incomplete: true`, never coerced to `0`.
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 5 Scouting and Health Records (`061_scouting_health.sql`, `backend/.../health/`, web **Scouting & Audit** tab in `CropsPage`, **Vet visits** tab in `LivestockPanel`)*
+
+**Database (`supabase/migrations/061_scouting_health.sql`):**
+- `pest_scouting_records` — append-only (`forbid_mutation()`) observations per block/zone (`category` in `pest|disease|weed|nutrient_sign|other`, `agent_name`, `severity` in `low|medium|high|critical`, optional `affected_pct`, `sample_count`, `observed_signs`, `advisory_action`, `corrects_id`, `voided`). Read current state via `current_pest_scouting_records` (`security_invoker = true`).
+- `vet_visits` — append-only (`forbid_mutation()`) visit logs (`group_id`, `animal_id` → `lvs_animals`, `vet_name`, `vet_license`, `reason`, `observed_signs`, `advisory_note`, `follow_up_date`, optional `visit_cost_idr`, `inv_lot_id`, `inv_ledger_id`, `withdrawal_days`, `corrects_id`, `voided`). Read current state via `current_vet_visits` (`security_invoker = true`).
+- Extends `crop_treatments` with nullable `inv_lot_id`, `inv_ledger_id`, `quantity_used`, `uom_code` and `livestock_events` with nullable `inv_lot_id`, `inv_ledger_id`.
+- RLS enabled on both new tables with read-only `field_operator` select policies; writes revoked from `authenticated`.
+
+**Backend (`backend/src/main/java/com/bumi/agropastura/health/`, `CropTreatmentService`, `HerdEventService`):**
+- `CropTreatmentService` & `HerdEventService` validate farm-scoped `invLotId` (matching `inventoryItemId` when both supplied) and `invLedgerId` (`movement_type = 'issue'`) and return stock-lot links on `TreatmentDto` / `LivestockEventDto` (preserving existing constructors for compatibility).
+- `/api/v1/farms/{farmId}/health`:
+  - `GET /scouting` (`field_operator+`, scope `crop|compliance`) and `POST /scouting` (`field_operator+` create, `supervisor+` correct/void, `Idempotency-Key` via `executeAtomic`).
+  - `GET /vet-visits` (`field_operator+`, scope `livestock|compliance`; `visitCostIdr` & `currency` masked to `null` for operators) and `POST /vet-visits` (`supervisor+`, `Idempotency-Key`).
+  - `GET /audit-pack?from=...&to=...` (`manager+`, scope `compliance|crop|livestock`) bundles scouting, stock-linked crop & livestock treatments, PHI conflicts, vet visits (`knownVetCostIdr`, `unpricedVetVisitCount`, `vetCostIncomplete`), herd quarantine holds + quarantined production lots, and explicit `advisoryDisclaimer`.
+- Registered in `ContractTest`: `Treatment`, `PestScoutingRecord`, `VetVisit`, `AuditTreatmentItem`, `AuditConflictItem`, `AuditQuarantineItem`, `AuditEvidencePack`.
+
+**Web UI (`HealthScoutingSection.tsx`, `VetVisitsSection.tsx`, `OperationsPages.tsx`, `LivestockPanel.tsx`):**
+- **Crops → Scouting & Audit** tab: advisory disclaimer banner, pest scouting form & table (supervisor+ void button), manager+ audit evidence pack KPIs, linked treatment table, incomplete vet-cost warning, and CSV export.
+- **Livestock → Vet visits** tab: advisory disclaimer banner, supervisor+ record form (optional withdrawal days & cost IDR), table with incomplete cost badges, void button, and CSV export.
+- All strings localized in `frontend/src/i18n/en.ts` and `id.ts` (`crop.scouting`, `livestock.vetVisits`, `health.*`).
+
+**Verification (26 December 2026, branch `feat/h2-scouting-health` from `main` `f3830d5`, not merged/pushed):**
+- Backend compile & contracts: 465 main + 161 test Java files compiled cleanly; `ContractTest` **4/4** passed.
+- Frontend: `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **261/261** passed (including `HealthRecords.test.tsx`, `i18n.test.ts`, `theme.test.ts`), `npm run build` passed (16.75s).
+- **Not run (Docker Desktop daemon stopped on host):** migration `061` execution on Postgres, `HealthAuditApiTest`, `TransfersApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`). Run those when Docker Desktop is up before merging.
+- Not tried in a browser (no local Supabase Auth stack). No mobile screens in this slice.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-scouting-health-design.md`, `docs/superpowers/plans/2026-12-26-h2-scouting-health.md`.
+
+</details>
+
 <a id="s-2-84"></a>
 
 #### 🧪 2.84 Plantation and Nursery
 
 Plantation stands grouped by planting age (`immature`, `young_mature`, `prime`, `old`, `replant_due`), append-only palm counts (`census`, `infill`, `mortality`, `cull`, `replant_clear`), nursery seedling batches with atomic transplant into stands, and replanting plans with nursery shortfall tracking. Planning and cost-tracking with CSV export only — no banking or payment disbursement. Missing costs stay `null` / `incomplete: true`, never coerced to `0`.
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 6 Plantation and Nursery (`062_plantation_nursery.sql`, `backend/.../plantation/`, web **Plantation & Nursery** tab in `PalmHarvestPanel.tsx`)*
+
+**Database (`supabase/migrations/062_plantation_nursery.sql`):**
+- `plantation_stands` — block-linked stands (`stand_code`, `planting_year`, `crop_variety`, `area_ha`, `initial_palm_count`, `status`).
+- `plantation_palm_counts` — append-only (`forbid_mutation()`) ledger (`census`, `infill`, `mortality`, `cull`, `replant_clear`).
+- `nursery_batches` — seedling batches (`stage` in `pre_nursery|main_nursery|ready|depleted|closed`, `sown_on`, `expected_ready_on`, `initial_seedlings`, optional `unit_cost_idr`).
+- `nursery_movements` — append-only (`forbid_mutation()`) ledger (`sown`, `transfer_main`, `cull`, `mortality`, `transplant_out`).
+- `replanting_plans` — planned year, target seedlings, optional `nursery_batch_id`, `status` (`planned|approved|in_progress|completed|cancelled`), optional `estimated_cost_idr`.
+- RLS enabled on all 5 tables with read-only `field_operator` select policies; writes revoked from `authenticated`.
+
+**Backend (`backend/src/main/java/com/bumi/agropastura/plantation/`):**
+- `/api/v1/farms/{farmId}/plantation` (`crop` scope + `crop_plantation` module):
+  - `GET /stands`, `POST /stands` (`supervisor+`), `POST /stands/{standId}/counts` (`supervisor+`, row-locked non-negative enforcement).
+  - `GET /nursery/batches`, `POST /nursery/batches` (`supervisor+`), `POST /nursery/batches/{batchId}/movements` (`supervisor+`; `transplant_out` with `destStandId` atomically inserts an `infill` count into the target stand and marks empty batches `depleted`).
+  - `GET /replanting-plans`, `POST /replanting-plans` (`manager+`), `PATCH /replanting-plans/{planId}` (`manager+`). Computes live `seedlingShortfall` against linked nursery batch.
+  - `GET /summary` (`field_operator+`; costs masked to `null` for operators) returns age-group buckets, live seedlings, replanting target, and `costIncomplete` flag.
+- Registered in `ContractTest`: `PlantationStand`, `NurseryBatch`, `ReplantingPlan`, `AgeGroupBucket`, `PlantationSummary`.
+
+**Web UI (`frontend/src/components/PlantationSection.tsx`, `PalmHarvestPanel.tsx`):**
+- Adds **Plantation & Nursery** tab inside **Palm harvest** with sub-tabs: **Stands & Age Groups**, **Nursery**, and **Replanting**.
+- KPI cards, incomplete replanting cost warning banner, role-gated create forms, formula-safe CSV exports (`downloadCsv`), and pure `PlantationView` for SSR testing (`PlantationSection.test.tsx`).
+- All strings localized in `frontend/src/i18n/en.ts` and `id.ts` (`palm.tabPlantation`, `plant.*`).
+
+**Verification (26 December 2026, branch `feat/h2-plantation-nursery` from `main` `f3830d5`, not merged/pushed):**
+- Backend compile & contracts: 465 main + 161 test Java files compiled cleanly; `ContractTest` **4/4** passed.
+- Frontend: `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **260/260** passed (including `PlantationSection.test.tsx`, `i18n.test.ts`, `theme.test.ts`), `npm run build` passed (15.78s).
+- **Not run (Docker Desktop daemon stopped on host):** migration `062` execution on Postgres, `PlantationApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`).
+- Not tried in a browser (no local Supabase Auth stack). No mobile screens in this slice.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-plantation-nursery-design.md`, `docs/superpowers/plans/2026-12-26-h2-plantation-nursery.md`.
+
+</details>
 
 <a id="s-2-85"></a>
 
@@ -2919,9 +2988,79 @@ Short-cycle garden beds, greenhouse soil, and hydroponic systems (NFT, DWC, drip
 <details>
 <summary>Technical detail</summary>
 
-| `061` | scouting and health records (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
-| `062` | plantation and nursery (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
-| `063` | garden and hydroponics (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
+*First recorded as: H2 Slice 7 Garden and Hydroponics (`063_garden_hydroponics.sql`, `backend/.../horticulture/`, web **Garden & Hydro** tab in `CropsPage`)*
+
+- **Database (`supabase/migrations/063_garden_hydroponics.sql`):**
+  - Reuses `growing_medium_profiles` and `growing_medium_profile_versions` (`009`); idempotently seeds 4 global v1 templates (`nft_leafy`, `dwc_raft`, `coco_drip`, `rockwool_slab`).
+  - Creates `hort_cycles` (zone-scoped short cycles, system kind, medium version FK, dates, plant count, inherited or overridden EC/pH target ranges, status, `yield_kg`).
+  - Creates append-only `hort_nutrient_readings` (`forbid_mutation()` trigger, `corrects_id` void/correction lineage, `ux_hort_nutrient_readings_corrects`) and view `current_hort_nutrient_readings` (`security_invoker = true`).
+  - Enables RLS with read-only `field_operator` select policies; revokes direct writes from `authenticated`.
+- **Backend (`backend/src/main/java/com/bumi/agropastura/horticulture/`):**
+  - Routes under `/api/v1/farms/{farmId}/horticulture` require scope `crop` and module `horticulture_hydroponics`: `GET/POST /media` (`MANAGER` write, idempotent), `GET/POST /cycles` & `PATCH /cycles/{cycleId}` (`SUPERVISOR` write, idempotent create, inherits medium target bounds), `GET/POST /readings` (`FIELD_OPERATOR`, idempotent, advisory `ecOutOfRange`/`phOutOfRange`), `GET /summary`.
+  - Registers `GrowingMedium`, `HortCycle`, `NutrientReading`, and `HortSummary` in `ContractTest`; adds `HorticultureApiTest`.
+- **Web UI (`frontend/src/components/HorticultureSection.tsx`, `OperationsPages.tsx`):**
+  - Adds **Garden & Hydro** tab to **Crops** with sub-tabs (`Cycles`, `Nutrient readings`, `Growing media`), KPI summary, advisory notice, out-of-range badges, formula-safe CSV export (`downloadCsv`), cycle creation & completion with yield prompt, reading logging & append-only voiding, manager medium creation, pure `HorticultureView` SSR tests (`HorticultureSection.test.tsx`), and full EN/ID localization (`crop.garden`, `hort.*`).
+- **Verified offline (26 December 2026):** backend 465 main + 161 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` 56/56 files (**262/262** tests), `npm run build` pass (48.55s).
+- **Pending verification:** migration `063`, `HorticultureApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-garden-hydroponics-design.md`, `docs/superpowers/plans/2026-12-26-h2-garden-hydroponics.md`.
+
+</details>
+
+<a id="s-2-86"></a>
+
+#### 🧪 2.86 Budgets and Margin
+
+Manager/owner-only cost and margin management across the farm: append-only manual expenses and income entries, period budgets vs actual variance, organization-level overhead allocation policy (`area_ha` / `head_days` / `output_kg`, `direct_cost` / `equal`), and batch/herd/farm margin rollups combining expenses, stock issues, crew labour, direct equipment logs, and internal transfers. **Money/cost management and CSV export only — no banking, payment disbursement, or general ledger.** Missing costs stay `null` with `incomplete: true` and explicit `missingReasons`, never coerced to `0`. *(On branch `feat/h2-budgets-margin`, awaiting DB tests and merge approval; not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 8 Budgets and Margin (`064_budgets_margin.sql`, `backend/.../finance/`, web **Finance** page `FinancePanel.tsx`)*
+
+- **Database (`supabase/migrations/064_budgets_margin.sql`):**
+  - `finance_allocation_policies`: organization-level `crop_basis`, `livestock_basis`, `overhead_split`, `currency`.
+  - Append-only `farm_expenses` and `farm_income` (`forbid_mutation()` trigger, `corrects_id` void/correction lineage) with views `current_farm_expenses` and `current_farm_income` (`security_invoker = true`).
+  - `farm_budgets`: period, category (`all` or expense category), target (`farm|block|zone|batch|herd`), planned amount, status (`draft|active|archived`).
+  - Manager-only RLS policies on all 4 tables; direct writes revoked from `authenticated`.
+- **Backend (`backend/src/main/java/com/bumi/agropastura/finance/`):**
+  - Routes under `/api/v1/farms/{farmId}/finance` require `Role.MANAGER` + any operational scope + module `ag_business`: `GET/PUT /allocation-policy`, `GET/POST /expenses`, `GET/POST /income`, `GET/POST /budgets`, `PATCH /budgets/{budgetId}`, `GET /budgets/variance`, `GET /margin`.
+  - Margin rollup pulls `current_farm_expenses`, `inv_ledger` (`movement_type = 'issue'`), `CrewService.earnings`, `equipment_logs` (`inv_ledger_id is null` to prevent double counting), `current_internal_transfers`, and `current_farm_income`. Allocates farm overhead across crop batches and herds using `head_days` (`livestock_head_delta` + `livestock_day`), `area_ha`, or `output_kg`.
+  - Registers `AllocationPolicy`, `FarmExpense`, `FarmIncome`, `FarmBudget`, `BudgetVariance`, `UnitMargin`, and `FinanceMarginSummary` in `ContractTest`; adds `FinanceApiTest`.
+- **Web UI (`frontend/src/components/FinancePanel.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Adds manager-only **Finance** nav page hidden when role < `manager` or `ag_business` is disabled, with tabs (`Margin`, `Expenses`, `Income`, `Budgets`, `Cost policy`), money-management disclaimer, incomplete-cost warning banners & badges, formula-safe CSV export (`downloadCsv`), pure `FinanceView` SSR tests (`FinancePanel.test.tsx`), and full EN/ID localization (`nav.finance`, `fin.*`).
+- **Verified offline (26 December 2026):** backend 465 main + 161 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` **262 passed, 0 failed**, `npm run build` pass (16.71s).
+- **Pending verification:** migration `064`, `FinanceApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-budgets-margin-design.md`, `docs/superpowers/plans/2026-12-26-h2-budgets-margin.md`.
+
+</details>
+
+<a id="s-2-87"></a>
+
+#### 🧪 2.87 Role Dashboards (Owner, Manager, Supervisor)
+
+Read-only role-based overviews built from H2 records and `FaunaAnalyticsService`, embedded above **Today**: **Owner** (multi-farm rollup + incomplete-cost propagation), **Manager** (farm margin/budget KPIs, lots, labour, equipment, work orders, pen heat stress), and **Supervisor** (daily attendance, upcoming/overdue work orders, lots, equipment down, pen heat stress — **zero money/cost/rate/margin numbers**). Pen heat stress is advisory only (never controls barn equipment). **No new SQL migration.** *(On branch `feat/h3-role-dashboards` stacked on `feat/h2-budgets-margin`; not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H3 Slice 9 Role Dashboards (`backend/.../dashboard/`, web `RoleDashboardSection.tsx` in `Dashboard.tsx`)*
+
+- **Backend (`backend/src/main/java/com/bumi/agropastura/dashboard/`):**
+  - `GET /api/v1/farms/{farmId}/dashboards/supervisor?date=` (`Role.SUPERVISOR` + operational scope; no money/cost/rate/margin fields).
+  - `GET /api/v1/farms/{farmId}/dashboards/manager?from=&to=` (`Role.MANAGER` + operational scope; includes finance block when `ag_business` is enabled).
+  - `GET /api/v1/farms/{farmId}/dashboards/owner?from=&to=` (`Role.OWNER`; aggregates `accessibleFarmsInSameOrganization` and sets org `totalCostIdr`/`marginIdr` to `null` with `incomplete: true` if any farm has missing costs).
+  - Reuses `FinanceService`, `CrewService`, `FaunaAnalyticsService`, and `ModuleConfigService`. Registers all 7 DTOs in `ContractTest`; adds `RoleDashboardApiTest`.
+- **Web UI (`frontend/src/components/RoleDashboardSection.tsx`, `Dashboard.tsx`):**
+  - Pure `RoleDashboardView` for SSR testing (`RoleDashboardSection.test.tsx`), role-gated tabs, date/range filters, incomplete-cost warning banners, advisory **Pen Heat Stress** table, formula-safe CSV export (`downloadCsv`), and full EN/ID localization (`roledash.*`).
+- **Verified offline (26 December 2026):** backend 468 main + 162 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` 57/57 files (**265/265** tests), `npm run build` pass (18.41s).
+- **Pending verification:** `RoleDashboardApiTest` and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h3-role-dashboards-design.md`, `docs/superpowers/plans/2026-12-26-h3-role-dashboards.md`.
+
+</details>
+
+<details>
+<summary>Technical detail</summary>
+
 
 </details>
 
@@ -2947,7 +3086,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | Page (address) | What you see | What you can do, and from which role |
 |---|---|---|
 | Sign in | logo, farm photo, language | email and password |
-| **Today** (`dashboard`) | getting-started checklist (until location, baseline, device, and reading exist), key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts | open the record behind each line; continue setup & refresh weather: manager |
+| **Today** (`dashboard`) | role dashboards (Owner org rollup, Manager margin/ops, Supervisor ops with zero money), advisory pen heat stress, getting-started checklist, key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts | open the record behind each line; role tabs follow access level; continue setup & refresh weather: manager |
 | **Alerts** (`alerts`) | all farms, also closed ones, with filters and history | acknowledge, resolve: supervisor |
 | **Irrigation** (`irrigation`) | planned, done and advised water per month and zone | propose a plan: everyone; approve: supervisor |
 | **Crops** (`crops`) | scouting, pest scouting & audit evidence pack, harvests, stage timeline, yields, garden & hydroponic short cycles, growing media, nutrient readings | record & nutrient readings: everyone; void scouting & short cycles: supervisor; stage length, growing media & audit evidence pack/CSV: manager |
@@ -2962,6 +3101,8 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Devices** (`devices`) | online, stale and simulated counts, battery and days left | register, attach, change key, retire: manager |
 | **Inventory** (`inventory`) | stock, lots, bins, movements (with costs), holds, circular transfers, cost valuation and issued cost by consumer | issue, move: everyone (costs hidden); receive (optional unit cost), hold, correct, transfers: supervisor (view everyone, summary/CSV export manager); cost summary and CSV export: manager |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year; plantation stands, age groups, palm counts, nursery batches, replanting plans | record a harvest: everyone; block details, stands, palm counts, nursery: supervisor; replanting plans: manager |
+| **Finance** (`finance`) | budgets vs actual, manual expenses & income, overhead allocation policy, batch/herd/farm margin rollup, CSV export (no banking/payments) | manager and owner only |
+| **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
 | **Lots** (`lots`) | production lots from oil palm, crop harvests, and livestock outputs; filters, trace links, quarantine holds | view: everyone; release & backfill: manager |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas, vet visits | weigh, feed, graze: everyone; the rest & vet visits (view costs/record/void/CSV): supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
@@ -3633,9 +3774,11 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ merged into `main` (not tried in a browser) | `058` | merged |
 | `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | ✅ merged into `main` (not tried in a browser) | `059` | merged |
 | `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | ✅ merged into `main` (`openapi.json` regenerated in `f88b12c`; tests skipped per user request; not tried in a browser) | `060` | merged |
-| `061` | scouting and health records (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
-| `062` | plantation and nursery (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
-| `063` | garden and hydroponics (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
+| `feat/h2-scouting-health` | H2 slice 5: pest scouting, vet visits, stock-lot treatment links, audit evidence pack, CSV export ([§2.83](#s-2-83)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `061` | merged |
+| `feat/h2-plantation-nursery` | H2 slice 6: plantation stands, age groups, palm counts, nursery batches, replanting plans, CSV export ([§2.84](#s-2-84)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `062` | merged |
+| `feat/h2-garden-hydroponics` | H2 slice 7: short crop cycles, growing media templates, append-only nutrient readings, advisory range flags, CSV export ([§2.85](#s-2-85)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `063` | merged |
+| `feat/h2-budgets-margin` | H2 slice 8: expenses, income, budgets vs actual, allocation policy, batch/herd/farm margin rollup, CSV export ([§2.86](#s-2-86)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `064` | merged |
+| `feat/h3-role-dashboards` | H3 slice 9: Owner, Manager, and Supervisor role dashboards with advisory pen heat stress ([§2.87](#s-2-87)) | 🧪 integrated (DB test & OpenAPI pending Docker) | none | merged |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3654,9 +3797,11 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `058` | crews and attendance, in `main` |
 | `059` | stock and machine cost, in `main` |
 | `060` | circular internal transfers, in `main` (tests skipped) |
-| `061` | scouting and health records (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
-| `062` | plantation and nursery (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
-| `063` | garden and hydroponics (integrated on `merge/h2-h3-slices-5-10`, DB pending Docker) |
+| `feat/h2-scouting-health` | H2 slice 5: pest scouting, vet visits, stock-lot treatment links, audit evidence pack, CSV export ([§2.83](#s-2-83)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `061` | merged |
+| `feat/h2-plantation-nursery` | H2 slice 6: plantation stands, age groups, palm counts, nursery batches, replanting plans, CSV export ([§2.84](#s-2-84)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `062` | merged |
+| `feat/h2-garden-hydroponics` | H2 slice 7: short crop cycles, growing media templates, append-only nutrient readings, advisory range flags, CSV export ([§2.85](#s-2-85)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `063` | merged |
+| `feat/h2-budgets-margin` | H2 slice 8: expenses, income, budgets vs actual, allocation policy, batch/herd/farm margin rollup, CSV export ([§2.86](#s-2-86)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `064` | merged |
+| `feat/h3-role-dashboards` | H3 slice 9: Owner, Manager, and Supervisor role dashboards with advisory pen heat stress ([§2.87](#s-2-87)) | 🧪 integrated (DB test & OpenAPI pending Docker) | none | merged |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3950,8 +4095,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 [Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1–H2.4 ([§2.79](#s-2-79)–[§2.82](#s-2-82)) are merged into local `main`. H2.5 ([§2.83](#s-2-83)) & H2.6 ([§2.84](#s-2-84)) integrated on `merge/h2-h3-slices-5-10`.
 
-- [ ] **H2.8 Budgets and margin** `L`: expenses, shared cost, budget against actual, margin per batch, herd and farm.
-- [ ] **H3 Insight** `L`: views per role; yield, milk, egg and forage forecast with a range.
 - [ ] **H4 After harvest** `L` (off by default): bulk storage, grading, processing, quality papers, recall, bulk handoff to PT Surya Boga Nusantara.
 - [ ] **H5 Selling** `L` (off by default): customers, suppliers, contracts, orders, weighbridge, invoices, export to accounting.
 - [ ] **H6 Whole company** `L`: season comparison, what-if planning, machine failure warning, sustainability report.
