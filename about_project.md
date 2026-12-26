@@ -2628,6 +2628,7 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | D8 | 🟡 | Fertilizer expiry uses the server's date, not the farm's | `FertilizerExpiryAlerts` |
 | D9 | 🟠 | The Alerts page can send a resolve without the reason that compliance alerts need, and shows raw codes | `OperationsPages.tsx` |
 | D10 | 🟠 | In the day's fire alert, a later and farther hot spot replaces the nearest distance | fire watch |
+| D12 | 🟠 | The zone list fails for a farm with a zone without soil (hydroponics): the server always looks up a soil template *(found by reading, not tried)* | `QueryService.java:43` |
 
 **Reliability and speed**
 
@@ -2703,12 +2704,13 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | `058` to `060` | suggested for fertilizer follow-ups |
    | `061` | fruit bunch delivery |
    | `062` | movement trips and papers (vaccination part B) |
+   | `063` | setup codes (setup wizard, planned) |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
 4. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
 5. **Suggested merge order:** manure, harvest reconciliation, fertilizer follow-ups, then NPK on top of the fertilizer ledger.
 
-**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [UI gaps](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md).
+**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [UI gaps](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md), [setup wizard](docs/superpowers/plans/2026-12-26-start-without-sql-a.md) (waiting for review).
 
 **Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`.
 
@@ -2843,9 +2845,11 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🧭 4.4 Start without SQL: setup and administration
 
-- [ ] **Setup wizard** `L`: company, farm (time zone, location), blocks, zones (drawn or imported), crop batches, pumps and lines.
+Built in four slices: **A** setup wizard and getting-started list, **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
+
+- [ ] **Setup wizard** `L` (slice A, [design](docs/superpowers/specs/2026-12-26-start-without-sql-design.md), [plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md), `063`): a one-time code makes the company and its owner; then farm (time zone, location), blocks, zones (typed, drawn or imported), crop batches, pumps and lines.
 - [ ] **Team page** `L`: invite by email or phone number, set role, farms and scopes, switch modules, block a lost phone.
-- [ ] **Getting-started checklist** `S` on Today until the first location, baseline, device and reading exist.
+- [ ] **Getting-started checklist** `S` (slice A) on Today until the first location, baseline, device and reading exist.
 - [ ] **Audit log page** `M`: who changed what and when, with filters and CSV.
 - [ ] **Module switches that work** `M`: hide pages that a role or company cannot use (W3), and give the four idle switches an effect.
 - [ ] **Calculation settings page** `M`: managers change thresholds with a start date instead of SQL, including how to correct a setting from its own start date.
@@ -2854,6 +2858,8 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Display name editing** `S`.
 - [ ] 💡 **Bulk import from Excel** `M` for animals, stock and equipment, with a preview before saving.
 - [ ] 💡 **Demo farm button** `S`: a safe practice farm for training.
+- [ ] 💡 **Edit and retire blocks, zones and lines** `M`: correct a typing mistake without SQL; the wizard only adds.
+- [ ] 💡 **Planned crops that begin by themselves** `S`: nothing turns a `planned` batch into an `active` one today, so the wizard refuses future dates.
 
 <a id="s-4-5"></a>
 
