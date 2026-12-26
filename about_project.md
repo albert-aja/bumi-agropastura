@@ -2958,6 +2958,14 @@ A crew member can close the app in a place with no signal and open it again.
 - **Where it lives:** a new table `app_settings` (key, value) in the phone database, schema version 4 (existing phones add it on update). `clearAll` after sign-out deliberately leaves it alone, since these are preferences and not farm data. A save that fails is ignored and never breaks a screen.
 - **Checked:** tests that settings are saved, replaced and survive `clearAll`, and that a language pick is read back by a fresh app start; phone analyzer. **Not checked:** the farm memory has no test yet, and nothing was tried on a real phone.
 
+**Slow PIN hash (security fix S9)**
+
+- **Problem:** the PIN was stored as one SHA-256 pass with a salt. A PIN has only 10,000 to 1,000,000 values, so someone who copied the stored hash could try them all in well under a second.
+- **Now:** PBKDF2-HMAC-SHA256 with 100,000 rounds (`OfflineSessionManager.defaultPinIterations`), a random 16 byte salt, stored as `pbkdf2-sha256$<rounds>$<hex>`. Each guess costs 100,000 HMAC calls, so trying all 6 digit PINs takes hours or days on a phone-class chip instead of a blink. The hash runs in a separate isolate so the screen does not freeze, and the hashes are compared in constant time.
+- **Phones that already have a PIN:** the old plain hash still verifies once, and is replaced by the new form on that unlock. Nobody has to set a new PIN.
+- **Limits:** a short PIN is still weak against someone who can read the secure storage; the five-wrong-tries removal only protects against tries made through the app. Rounds are kept in the stored text, so the number can be raised later without breaking old PINs (an old hash is not re-upgraded to a higher count). Timing on a real phone was not measured.
+- **Checked:** tests for the new stored form, a different hash for the same PIN with a new salt, and an old-style PIN that opens once and is upgraded; analyzer.
+
 </details>
 
 <a id="s-2-28"></a>
@@ -3360,7 +3368,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | S6 | 🟠 | No rate limit anywhere. Ingest at least checks the device key first and caps size | whole API |
 | S7 | 🟠 | Uploaded photos are checked for size and checksum, not for being a real image. No limit per user, no clean-up of half uploads | `AttachmentService` |
 | S8 | 🟠 | Phone data is not encrypted, Android backup is not switched off, and signing out does not end the Supabase session | phone |
-| S9 | 🟠 | The PIN is hashed with one SHA-256 pass, so a stolen hash of 4 to 6 digits is quick to guess | `offline_session_manager.dart` |
 | S10 | 🟠 | Demo seeds hold a known password and public device keys. Only a comment keeps them out of production | `supabase/seed` |
 
 **Data correctness**
@@ -3410,7 +3417,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | M4 | 🟠 | A phone without signal past the PIN window (12 hours) is locked out. The window counts from the last password sign-in; a successful sync does not extend it |
 | M5 | 🟠 | Discarding a refused record takes one tap, without a question |
 | M6 | 🟠 | Failed alert actions say nothing. Every sign-in failure says "invalid credentials", even without a server |
-| M7 | 🟡 | Language and chosen farm are forgotten after a restart |
 | M8 | 🟡 | A stock usage with a lost reply waits for a person, although the server can now handle a safe resend |
 
 <a id="s-3-4"></a>
@@ -3528,14 +3534,14 @@ The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, a
 
 **Security**
 
-Items S4 to S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (`055`, waiting for review).
+Items S4 to S8, S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (`055`, waiting for review).
 
 - [ ] 💡 **Team page to set scopes** `S`: no screen edits `farm_memberships.scopes` yet, so all ten tokens (including the new `water`, `sensors`, `map`, `field_ops`) are set by SQL only.
 - [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
 - [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.
 - [ ] **Rate limits** `M` (S6): ingest and uploads first.
 - [ ] **Safe uploads** `M` (S7): check that the content is an image, limit per user, clean up half uploads.
-- [ ] **Protect phone data** `M` (S8, S9): encrypt the local database, switch off backup, end the Supabase session at sign-out, use a slow PIN hash.
+- [ ] **Protect phone data** `M` (S8): encrypt the local database, switch off backup, end the Supabase session at sign-out.
 - [ ] **Guard the demo seeds** `S` (S10): refuse to load them outside a development database.
 - [ ] 💡 **Two-step sign-in for owners and managers** `M`.
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.

@@ -56,6 +56,8 @@ Future<void> _open(WidgetTester tester, MemoryStore store, String path) async {
 }
 
 void main() {
+  setUpAll(() => OfflineSessionManager.hashInline = true);
+  tearDownAll(() => OfflineSessionManager.hashInline = false);
   test('another user signing in removes the old PIN', () async {
     final store = await _signedIn(pin: '1234');
     final mgr = OfflineSessionManager(store: store);

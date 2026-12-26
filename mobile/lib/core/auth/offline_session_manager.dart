@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Abstraction over OS keystore (Android Keystore / iOS Keychain) for testability.
@@ -36,7 +38,14 @@ class OfflineSessionManager {
   OfflineSessionManager({
     required this._store,
     int graceHours = 12,
+    this.pinIterations = defaultPinIterations,
   }) : _graceHours = graceHours.clamp(1, 24);
+
+  /// Rounds of the slow PIN hash. Each guess costs this many HMAC calls.
+  static const defaultPinIterations = 100000;
+
+  /// How many rounds new hashes use (tests lower it).
+  final int pinIterations;
 
   final SecureKeyValueStore _store;
   final int _graceHours;
@@ -80,7 +89,7 @@ class OfflineSessionManager {
     final saltBytes = List<int>.generate(16, (_) => rnd.nextInt(256));
     final salt = base64UrlEncode(saltBytes);
     await _store.write(_kPinSalt, salt);
-    await _store.write(_kPinHash, _hashPin(pin.trim(), salt));
+    await _store.write(_kPinHash, await _hashPin(pin.trim(), salt, pinIterations));
     await _store.write(_kPinFails, '0');
   }
 
@@ -106,8 +115,15 @@ class OfflineSessionManager {
     final salt = await _store.read(_kPinSalt);
     final stored = await _store.read(_kPinHash);
     if (salt == null || stored == null || stored.isEmpty) return false;
-    if (_hashPin(pin.trim(), salt) == stored) {
+    if (await _matches(pin.trim(), salt, stored)) {
       await _store.write(_kPinFails, '0');
+      // A PIN saved with the old single SHA-256 is upgraded on its next use.
+      if (!stored.startsWith(_kPbkdf2)) {
+        await _store.write(
+          _kPinHash,
+          await _hashPin(pin.trim(), salt, pinIterations),
+        );
+      }
       return true;
     }
     final fails = (int.tryParse(await _store.read(_kPinFails) ?? '') ?? 0) + 1;
@@ -136,8 +152,55 @@ class OfflineSessionManager {
 
   Future<void> wipeSession() => _store.deleteAll();
 
-  static String _hashPin(String pin, String salt) {
-    final digest = sha256.convert(utf8.encode('$salt::$pin'));
-    return digest.toString();
+  static const _kPbkdf2 = 'pbkdf2-sha256\$';
+
+  /// Stored form: `pbkdf2-sha256$<rounds>$<hex>`. Older phones hold plain hex
+  /// from one SHA-256 pass; those still verify, then get upgraded.
+  static Future<bool> _matches(String pin, String salt, String stored) async {
+    if (stored.startsWith(_kPbkdf2)) {
+      final parts = stored.split('\$');
+      final rounds = parts.length == 3 ? int.tryParse(parts[1]) : null;
+      if (rounds == null || rounds < 1) return false;
+      return _sameText(await _hashPin(pin, salt, rounds), stored);
+    }
+    final legacy = sha256.convert(utf8.encode('$salt::$pin')).toString();
+    return _sameText(legacy, stored);
+  }
+
+  /// Compares without stopping at the first different character.
+  static bool _sameText(String a, String b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+    }
+    return diff == 0;
+  }
+
+  /// Widget tests run on fake time, where an isolate never finishes. They set
+  /// this to hash on the calling isolate instead.
+  @visibleForTesting
+  static bool hashInline = false;
+
+  /// PBKDF2-HMAC-SHA256, one 32 byte block, run off the main isolate so the
+  /// screen does not freeze.
+  static Future<String> _hashPin(String pin, String salt, int rounds) async {
+    final hex = hashInline
+        ? _pbkdf2Hex(pin, salt, rounds)
+        : await Isolate.run(() => _pbkdf2Hex(pin, salt, rounds));
+    return '$_kPbkdf2$rounds\$$hex';
+  }
+
+  static String _pbkdf2Hex(String pin, String salt, int rounds) {
+    final hmac = Hmac(sha256, utf8.encode(pin));
+    var u = hmac.convert([...utf8.encode(salt), 0, 0, 0, 1]).bytes;
+    final t = List<int>.of(u);
+    for (var i = 1; i < rounds; i++) {
+      u = hmac.convert(u).bytes;
+      for (var j = 0; j < t.length; j++) {
+        t[j] ^= u[j];
+      }
+    }
+    return t.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 }
