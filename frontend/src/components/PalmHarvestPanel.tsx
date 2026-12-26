@@ -130,6 +130,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
 
   // Record panen form (blank optional fields stay null, never 0)
   const [blockId, setBlockId] = useState('')
+  const [zoneId, setZoneId] = useState('')
   const [harvestDate, setHarvestDate] = useState(() => isoDaysAgo(0))
   const [bunchCount, setBunchCount] = useState('')
   const [totalWeightKg, setTotalWeightKg] = useState('')
@@ -197,14 +198,21 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
     }
   }
 
+  const selectedBlock = summary?.blocks.find((b) => b.blockId === blockId)
+  const blockZones = selectedBlock?.zones ?? []
+  const effectiveZoneId = blockZones.length === 1 ? blockZones[0].id : (blockZones.length > 1 ? zoneId : '')
+  const needsZone = blockZones.length > 1 && !zoneId
+
   const submitEntry = async (e: FormEvent) => {
     e.preventDefault()
+    if (needsZone) return
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(16).slice(2)}`
     const payload = buildPalmHarvestRequest({
       id,
       blockId,
+      zoneId: effectiveZoneId || null,
       harvestDate,
       bunchCount,
       totalWeightKg,
@@ -418,7 +426,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
                 <form className="grid gap-3 md:grid-cols-3" onSubmit={submitEntry}>
                   <label>
                     {t(locale, 'palm.colBlock')}
-                    <select value={blockId} onChange={(e) => setBlockId(e.target.value)} required>
+                    <select value={blockId} onChange={(e) => { setBlockId(e.target.value); setZoneId('') }} required>
                       {summary.blocks.map((b) => (
                         <option key={b.blockId} value={b.blockId}>
                           {b.blockCode} · {b.blockName}
@@ -426,6 +434,19 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
                       ))}
                     </select>
                   </label>
+                  {blockZones.length > 1 && (
+                    <label>
+                      {t(locale, 'palm.zone')}
+                      <select value={zoneId} onChange={(e) => setZoneId(e.target.value)} required>
+                        <option value="">{t(locale, 'palm.selectZone')}</option>
+                        {blockZones.map((z) => (
+                          <option key={z.id} value={z.id}>
+                            {z.code} · {z.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <label>
                     {t(locale, 'palm.harvestDate')}
                     <input type="date" value={harvestDate} onChange={(e) => setHarvestDate(e.target.value)} required />
@@ -459,7 +480,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
                     <input type="text" maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
                   </label>
                   <div>
-                    <Button variant="primary" type="submit" disabled={saving || !blockId}>
+                    <Button variant="primary" type="submit" disabled={saving || !blockId || needsZone}>
                       {t(locale, 'palm.saveEntry')}
                     </Button>
                   </div>

@@ -1,3 +1,4 @@
+import { REASONS, reasonText, type Reason } from '../lib/harvest'
 import { needsReason } from '../lib/compliance'
 import { alertText } from '../lib/alertText'
 import { useState } from 'react'
@@ -46,7 +47,15 @@ export default function ActionQueue({ items, canAct, onOpen, onAct, locale = 'en
 }) {
   const [asking, setAsking] = useState<{ verb: Verb; item: QueueItem } | null>(null)
   const [note, setNote] = useState('')
-  const ask = (verb: Verb, item: QueueItem) => { setNote(''); setAsking({ verb, item }) }
+  const [reasonCode, setReasonCode] = useState<Reason>('miscount')
+  const ask = (verb: Verb, item: QueueItem) => { setNote(''); setReasonCode('miscount'); setAsking({ verb, item }) }
+  const isHarvestResolve = asking?.verb === 'resolve' && asking.item.alert.code.startsWith('HARVEST_')
+  const overdueBunches = (() => {
+    const d = asking?.item.alert.details
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null
+    const v = (d as Record<string, unknown>).overdueBunches
+    return typeof v === 'number' ? v : null
+  })()
   return (
     <div className="queue-list">
       <h3 className="pane-title">{t(locale, 'queue.title')} ({items.length})</h3>
@@ -73,9 +82,25 @@ export default function ActionQueue({ items, canAct, onOpen, onAct, locale = 'en
         <Modal title={t(locale, `queue.${asking.verb}`)} closeLabel={t(locale, 'ui.cancel')} onClose={() => setAsking(null)}>
           <p className="mb-2"><strong>{asking.item.zoneCode}</strong> · {formatEnumLabel(asking.item.alert.code, locale)}</p>
           <p className="muted mb-3">{alertText(asking.item.alert, locale)}</p>
+          {isHarvestResolve && asking.item.alert.code === 'HARVEST_NOT_COLLECTED' && overdueBunches != null && (
+            <p className="mb-2"><strong>{t(locale, 'harvest.writeOffNotice', { bunches: overdueBunches })}</strong></p>
+          )}
+          {isHarvestResolve && (
+            <label className="mb-2 block">
+              {t(locale, 'harvest.reasonLabel')}
+              <select value={reasonCode} onChange={(e) => setReasonCode(e.target.value as Reason)}>
+                {REASONS.map((r) => <option key={r} value={r}>{t(locale, `harvest.reason.${r}`)}</option>)}
+              </select>
+            </label>
+          )}
           <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="mt-3 flex justify-end">
-            <Button variant="primary" disabled={needsReason(asking.item.alert.code, asking.verb) && !note.trim()} onClick={() => { onAct(asking.verb, asking.item, note.trim() || undefined); setAsking(null) }}>
+            <Button variant="primary" disabled={!isHarvestResolve && needsReason(asking.item.alert.code, asking.verb) && !note.trim()}
+              onClick={() => {
+                const payload = isHarvestResolve ? reasonText(reasonCode, note) : (note.trim() || undefined)
+                onAct(asking.verb, asking.item, payload)
+                setAsking(null)
+              }}>
               {t(locale, 'ui.confirm')}
             </Button>
           </div>

@@ -35,6 +35,11 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
   TELEMETRY_STALE: ["Stale Telemetry", "Telemetri Basi"],
   WATERLOGGING_RISK: ["Waterlogging Risk", "Risiko Genangan"],
   WATER_STRESS: ["Water Stress", "Cekaman Air"],
+  HARVEST_WEIGHT_GAP: ["Weight Gap", "Selisih Berat"],
+  HARVEST_TICKET_MISSING: ["Ticket Missing", "Tiket Timbang Belum Ada"],
+  HARVEST_NOT_INDEPENDENT: ["Same Recorder", "Pencatat Sama"],
+  HARVEST_NOT_COLLECTED: ["Uncollected Fruit", "Buah Belum Diangkut"],
+  HARVEST_OVERLOADED: ["Loaded Above Harvest", "Muat Melebihi Panen"],
   
   
   
