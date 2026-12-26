@@ -46,6 +46,7 @@ class OfflineSessionManager {
   static const _kPinHash = 'bumi.pin_hash';
   static const _kPinSalt = 'bumi.pin_salt';
   static const _kPinFails = 'bumi.pin_fails';
+  static const _kBiometric = 'bumi.biometric_unlock';
 
   /// Wrong tries in a row before the PIN is removed.
   static const maxPinAttempts = 5;
@@ -87,6 +88,18 @@ class OfflineSessionManager {
     await _store.write(_kPinHash, '');
     await _store.write(_kPinSalt, '');
     await _store.write(_kPinFails, '0');
+    await _store.write(_kBiometric, '');
+  }
+
+  /// Fingerprint or face as a shortcut for the PIN. Needs a PIN to exist.
+  Future<bool> biometricEnabled() async =>
+      await hasPin() && await _store.read(_kBiometric) == '1';
+
+  Future<void> setBiometricEnabled(bool on) async {
+    if (on && !await hasPin()) {
+      throw StateError('Set a PIN before turning on biometric unlock');
+    }
+    await _store.write(_kBiometric, on ? '1' : '');
   }
 
   Future<bool> verifyPin(String pin) async {

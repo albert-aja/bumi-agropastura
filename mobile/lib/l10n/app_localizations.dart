@@ -3036,6 +3036,30 @@ abstract class AppLocalizations {
   /// **'Change PIN'**
   String get pinChange;
 
+  /// No description provided for @biometricPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock your field shift'**
+  String get biometricPrompt;
+
+  /// No description provided for @biometricUnlockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Use fingerprint or face'**
+  String get biometricUnlockButton;
+
+  /// No description provided for @biometricToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint or face unlock'**
+  String get biometricToggleTitle;
+
+  /// No description provided for @biometricToggleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the offline shift without typing the PIN. The PIN still works.'**
+  String get biometricToggleSubtitle;
+
   /// No description provided for @alertTitleBatteryServiceDue.
   ///
   /// In en, this message translates to:

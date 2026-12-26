@@ -1583,6 +1583,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinChange => 'Change PIN';
 
   @override
+  String get biometricPrompt => 'Unlock your field shift';
+
+  @override
+  String get biometricUnlockButton => 'Use fingerprint or face';
+
+  @override
+  String get biometricToggleTitle => 'Fingerprint or face unlock';
+
+  @override
+  String get biometricToggleSubtitle =>
+      'Open the offline shift without typing the PIN. The PIN still works.';
+
+  @override
   String get alertTitleBatteryServiceDue => 'Battery Service Due';
 
   @override

@@ -66,6 +66,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock your offline shift with Face ID. / Buka shift offline dengan Face ID.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photo evidence and scan Bumi QR labels. / Ambil foto bukti dan pindai label QR Bumi.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
