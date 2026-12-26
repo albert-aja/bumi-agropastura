@@ -14,7 +14,7 @@ export const SINGLE_FARM: View[] = ['Irrigation', 'Crops', 'Work', 'Reports', 'M
 
 const ICONS = { Dashboard: LayoutDashboard, Alerts: BellRing, Irrigation: Droplets, Crops: Sprout, Work: ClipboardList, Reports: ClipboardCheck, Morning: CalendarDays, Compare: GitCompareArrows, Help: BookOpen, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Palm: Sprout, Livestock: Beef, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame }
 
-export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, children }: {
+export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, hidden = [], children }: {
   view: View
   onView: (v: View) => void
   onSearch: () => void
@@ -29,6 +29,8 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
   onSignOut: () => void
   alertCount: number
   connected: boolean
+  /** views whose module the farm's organization has switched off */
+  hidden?: View[]
   children: ReactNode
 }) {
   const [collapsed, setCollapsed] = useState(false)
@@ -44,7 +46,7 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
           </div>
         </div>
         <nav>
-          {VIEWS.map((v) => {
+          {VIEWS.filter((v) => !hidden.includes(v)).map((v) => {
             const Icon = ICONS[v]
             return (
               <button key={v} type="button" className={v === view ? 'on' : ''} aria-current={v === view ? 'page' : undefined}

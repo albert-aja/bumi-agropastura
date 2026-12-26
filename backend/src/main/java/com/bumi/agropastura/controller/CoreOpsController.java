@@ -29,6 +29,7 @@ public class CoreOpsController {
     private final com.bumi.agropastura.service.CropTreatmentService treatments;
     private final HerdEventService livestock;
     private final com.bumi.agropastura.service.FaunaAnalyticsService fauna;
+    private final com.bumi.agropastura.service.FaunaRationService rations;
 
     private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -148,6 +149,12 @@ public class CoreOpsController {
     public List<GroupDto> groups(Authentication auth, @PathVariable UUID farmId) {
         stock(auth, farmId, Role.FIELD_OPERATOR);
         return livestock.groups(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/animal-groups/analytics")
+    public List<GroupAnalyticsDto> groupAnalytics(Authentication auth, @PathVariable UUID farmId) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return rations.analytics(farmId);
     }
 
     @PostMapping("/farms/{farmId}/animal-groups")

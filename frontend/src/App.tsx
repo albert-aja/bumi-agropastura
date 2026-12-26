@@ -92,6 +92,7 @@ export default function App() {
 
 function Workspace({ email }: { email: string }) {
   const [farms, setFarms] = useState<Farm[]>([])
+  const [modulesByFarm, setModulesByFarm] = useState<Record<string, Record<string, boolean>>>({})
   const [zones, setZones] = useState<ZoneSummary[]>([])
   const [alerts, setAlerts] = useState<QueueAlert[]>([])
   const [zoneId, setZoneId] = useState<string | null>(() => routeFromHash().zoneId ?? null)
@@ -193,6 +194,11 @@ function Workspace({ email }: { email: string }) {
     } catch (e) { fail(e) } finally { setLoaded(true) }
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
+  useEffect(() => {
+    // unknown modules hide nothing: the server refuses a switched-off module anyway
+    api.bootstrap().then((b) => setModulesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.enabledModules]))))
+      .catch(() => setModulesByFarm({}))
+  }, [])
 
   useEffect(() => {
     if ((view !== 'Devices' && view !== 'Dashboard') || farms.length === 0) return
@@ -263,7 +269,8 @@ function Workspace({ email }: { email: string }) {
   return (
     <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} role={(active ?? farms[0])?.role}
-      onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}>
+      onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}
+      hidden={modulesByFarm[(active ?? farms[0])?.id ?? '']?.livestock === false ? ['Livestock'] : []}>
       {err && <div className="px-6 pt-3"><Notice tone="error">{err}</Notice></div>}
       {loaded && PAGE_PHOTOS[view] && (
         <div className="px-6 pt-4"><img className="page-photo" src={PAGE_PHOTOS[view]} alt="" /></div>
