@@ -1,4 +1,7 @@
 import 'package:bumi_mobile/core/network/api_models.dart';
+import 'package:bumi_mobile/features/alerts/alert_text.dart';
+import 'package:bumi_mobile/l10n/app_localizations_en.dart';
+import 'package:bumi_mobile/l10n/app_localizations_id.dart';
 import 'package:bumi_mobile/features/alerts/alerts_screen.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
@@ -52,6 +55,27 @@ Widget _wrap(SessionState state) => ProviderScope(
 );
 
 void main() {
+  test('a nutrient plan shortfall names only what is short, in both languages', () {
+    final alert = AlertItem.fromJson({
+      'id': 'n1',
+      'code': 'NUTRIENT_PLAN_SHORT',
+      'severity': 'WARNING',
+      'status': 'OPEN',
+      'message': 'server fallback',
+      'details': {'blockCode': 'B1', 'season': '2027 A', 'shortN': 12.5, 'shortP': 0, 'shortK': 0},
+    });
+    expect(
+      alertText(AppLocalizationsEn(), alert),
+      'Block B1, 2027 A: still short N 12.5 kg. Hold more fertilizer for this block.',
+    );
+    expect(
+      alertText(AppLocalizationsId(), alert),
+      'Blok B1, 2027 A: masih kurang N 12,5 kg. Sisihkan lebih banyak pupuk untuk blok ini.',
+    );
+    expect(alertTitle(AppLocalizationsEn(), 'NUTRIENT_PLAN_SHORT'), 'Fertilizer Plan Short');
+    expect(alertTitle(AppLocalizationsId(), 'NUTRIENT_PLAN_SHORT'), 'Rencana Pupuk Kurang');
+  });
+
   test('a farm-level alert has no zone and survives the cache round trip', () {
     final alert = AlertItem.fromJson({
       'id': 'a1',

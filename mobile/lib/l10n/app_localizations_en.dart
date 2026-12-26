@@ -892,6 +892,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enumFertilizerExpiry => 'Fertilizer Near Expiry';
 
   @override
+  String get enumNutrientPlanShort => 'Fertilizer Plan Short';
+
+  @override
   String get enumWaterLow => 'Low Water';
 
   @override
@@ -1491,6 +1494,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTitleFertilizerExpiry => 'Fertilizer near Expiry';
 
   @override
+  String get alertTitleNutrientPlanShort => 'Fertilizer Plan Short';
+
+  @override
   String get alertTitleHeatStress => 'Heat Stress';
 
   @override
@@ -1561,6 +1567,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String alertMsgCapacityUnchecked(String reasons) {
     return 'Planned irrigation could not be fully checked: $reasons.';
+  }
+
+  @override
+  String alertMsgNutrientPlanShort(
+    String blockCode,
+    String season,
+    String amounts,
+  ) {
+    return 'Block $blockCode, $season: still short $amounts. Hold more fertilizer for this block.';
   }
 
   @override
@@ -1984,5 +1999,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldHarvesterName => 'Harvester name';
 
   @override
-  String get opsPalmHarvestHint => 'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
+  String get opsPalmHarvestHint =>
+      'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
 }

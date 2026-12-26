@@ -922,6 +922,7 @@ The app works without signal. Records are saved on the phone, shown at once, and
 | Telemetry analytics | 15 min | device health, dew point, sensor bias |
 | Field modules | 15 min | pump capacity, irrigation line and salinity checks |
 | Fertilizer expiry | hourly | raises and clears expiry alerts |
+| Nutrient plan shortfall | daily 05:40 | warns when a season plan is not covered |
 | Terrain worker | 10 s | processes uploaded elevation files |
 | Satellite worker | 10 s | processes satellite scenes |
 
@@ -1182,6 +1183,11 @@ Migrations are `058` to `060`, as the number register suggests. Run them by hand
 - **Rules:** plans are made or cancelled, never edited. Active plans of one block may not overlap (`409`).
 - **API:** `GET .../fertilizer/nutrient-plans`, `POST .../nutrient-plans`, `POST .../nutrient-plans/{id}/cancel`.
 
+**Shortfall alert (`NutrientPlanAlerts`)**
+- **What it does:** raises `NUTRIENT_PLAN_SHORT` when a block's season plan is not covered, from 30 days before the season (`bumi.fertilizer.plan-warning-days`) until it ends. Always `WARNING`, farm-level, one live alert per plan.
+- **Clears:** when the plan is covered, cancelled or over. Runs daily at 05:40 (off with `bumi.jobs.enabled=false`).
+- **Wording:** web and phone, English and Bahasa Indonesia, naming only the nutrients that are short.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1384,7 +1390,6 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Purchased fertilizer from stock issues:** record which block an inventory issue went to, so it is not typed twice.
 - [ ] **Crop removal from harvest weight:** needs confirmed removal figures per crop.
 - [ ] **Agronomist review:** get the values in `docs/agronomist-review-fertilizer.md` confirmed and enter them as a reviewed policy.
-- [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.
 
 ### Business horizons (H2 to H6)
 *Bumi is an agriculture-first operations platform, not a general ledger. Parts of D2, D4, D5 and D8 already exist (§2.26, §2.27, §2.30); the items below describe what each is meant to become.*

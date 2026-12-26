@@ -899,6 +899,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get enumFertilizerExpiry => 'Pupuk Mendekati Kedaluwarsa';
 
   @override
+  String get enumNutrientPlanShort => 'Rencana Pupuk Kurang';
+
+  @override
   String get enumWaterLow => 'Air Rendah';
 
   @override
@@ -1499,6 +1502,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertTitleFertilizerExpiry => 'Pupuk Mendekati Kedaluwarsa';
 
   @override
+  String get alertTitleNutrientPlanShort => 'Rencana Pupuk Kurang';
+
+  @override
   String get alertTitleHeatStress => 'Cekaman Panas';
 
   @override
@@ -1574,6 +1580,15 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String alertMsgCapacityUnchecked(String reasons) {
     return 'Rencana irigasi tidak dapat diperiksa sepenuhnya: $reasons.';
+  }
+
+  @override
+  String alertMsgNutrientPlanShort(
+    String blockCode,
+    String season,
+    String amounts,
+  ) {
+    return 'Blok $blockCode, $season: masih kurang $amounts. Sisihkan lebih banyak pupuk untuk blok ini.';
   }
 
   @override
@@ -1998,5 +2013,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsFieldHarvesterName => 'Nama pemanen';
 
   @override
-  String get opsPalmHarvestHint => 'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
+  String get opsPalmHarvestHint =>
+      'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
 }

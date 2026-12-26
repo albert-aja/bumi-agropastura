@@ -426,4 +426,66 @@ class NutrientApiTest {
         send(SUPERVISOR, PLANS, body).andExpect(status().isForbidden());
         send(MANAGER, PLANS, body.replace(BLOCK, OTHER_FARM_BLOCK)).andExpect(status().isForbidden());
     }
+
+    // ------------------------------------------------------------------ shortfall alert
+    @Autowired NutrientPlanAlerts shortfalls;
+
+    private final LocalDate starts = LocalDate.now().plusDays(60);
+    private final LocalDate ends = LocalDate.now().plusDays(90);
+
+    private String laterPlan() throws Exception {
+        return idOf(send(MANAGER, PLANS, planBody(starts, ends, "2", "3", "1")));
+    }
+
+    private List<Map<String, Object>> alertsOf(String plan) {
+        return jdbc.queryForList("select severity, status, occurrence_count, zone_id, details::text as details"
+                + " from anomaly_alerts where code = 'NUTRIENT_PLAN_SHORT' and details->>'planId' = ?", plan);
+    }
+
+    private void assertResolved(String plan) {
+        assertThat(alertsOf(plan)).singleElement()
+                .satisfies(a -> assertThat(a.get("status")).isEqualTo("RESOLVED"));
+    }
+
+    @Test
+    void warnsFromThirtyDaysBeforeTheSeason_onceADay() throws Exception {
+        String plan = laterPlan();
+        shortfalls.sweep(starts.minusDays(31));
+        assertThat(alertsOf(plan)).isEmpty();
+
+        shortfalls.sweep(starts.minusDays(30));
+        shortfalls.sweep(starts.minusDays(30));
+        assertThat(alertsOf(plan)).singleElement().satisfies(a -> {
+            assertThat(a.get("severity")).isEqualTo("WARNING");
+            assertThat(a.get("occurrence_count")).isEqualTo(1);
+            assertThat(a.get("zone_id")).isNull();
+            assertThat((String) a.get("details")).contains("blockCode", "shortN", "2027 A");
+        });
+    }
+
+    @Test
+    void shortfallResolvesWhenEnoughIsHeld() throws Exception {
+        String plan = laterPlan();
+        shortfalls.sweep(starts);
+        hold(released("INTERNAL_READY"), 200, null);
+        shortfalls.sweep(starts);
+        assertResolved(plan);
+    }
+
+    @Test
+    void shortfallResolvesWhenThePlanIsCancelled() throws Exception {
+        String plan = laterPlan();
+        shortfalls.sweep(starts);
+        send(MANAGER, PLANS + "/" + plan + "/cancel", "{}").andExpect(status().isOk());
+        shortfalls.sweep(starts);
+        assertResolved(plan);
+    }
+
+    @Test
+    void shortfallResolvesAfterTheSeason() throws Exception {
+        String plan = laterPlan();
+        shortfalls.sweep(ends);
+        shortfalls.sweep(ends.plusDays(1));
+        assertResolved(plan);
+    }
 }
