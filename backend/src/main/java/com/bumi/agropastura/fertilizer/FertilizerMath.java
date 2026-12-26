@@ -25,6 +25,11 @@ final class FertilizerMath {
         return part.multiply(HUNDRED).divide(whole, 4, RoundingMode.HALF_UP);
     }
 
+    /** What is left after a percentage is lost. */
+    static BigDecimal afterLoss(BigDecimal kg, BigDecimal lossPct) {
+        return share(kg, HUNDRED.subtract(lossPct));
+    }
+
     static BigDecimal share(BigDecimal quantity, BigDecimal pct) {
         return quantity.multiply(pct).divide(HUNDRED, 4, RoundingMode.HALF_UP);
     }

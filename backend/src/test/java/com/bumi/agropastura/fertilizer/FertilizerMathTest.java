@@ -29,4 +29,10 @@ class FertilizerMathTest {
         // 20 kg N spread over 800 kg of output = 2.5 %
         assertThat(FertilizerMath.percent(n("20"), n("800"))).isEqualByComparingTo("2.5");
     }
+
+    @Test
+    void afterLoss_roundsHalfUp() {
+        assertThat(FertilizerMath.afterLoss(n("1.6875"), n("30"))).isEqualByComparingTo("1.1813");
+        assertThat(FertilizerMath.afterLoss(n("1.6875"), n("0"))).isEqualByComparingTo("1.6875");
+    }
 }

@@ -26,4 +26,6 @@ public class NutrientCredit extends BaseEntity {
     @TableField("k_kg")
     private BigDecimal kKg;
     private String basis;
+    /** What P and K are counted as: element, oxide, or null when not known. */
+    private String pkUnit;
 }

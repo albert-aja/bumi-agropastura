@@ -42,6 +42,8 @@ public class FertilizerBatchService {
     private final ReservationMapper reservations;
     private final JdbcTemplate jdbc;
     private final ManureLotService manureLots;
+    private final FertilizerPolicyService policies;
+    private final FertilizerAccess access;
 
     @Transactional
     public UUID create(UUID farmId, UUID organizationId, BatchRequest r, UUID user) {
@@ -66,6 +68,7 @@ public class FertilizerBatchService {
         b.setFarmId(farmId);
         b.setBatchCode(r.batchCode().trim());
         b.setForm(r.form());
+        b.setPkUnit(r.pkUnit());
         b.setUomCode(uom);
         b.setStartedOn(r.startedOn());
         b.setInputQuantity(input);
@@ -118,7 +121,7 @@ public class FertilizerBatchService {
                     r.startedOn(), null, user);
         }
         move(b, "produced", b.getOutputQuantity(), b.getId(), user);
-        record(b, null, "CURING", "batch created", null, user);
+        record(b, null, "CURING", "batch created", null, null, user);
         return b.getId();
     }
 
@@ -209,8 +212,12 @@ public class FertilizerBatchService {
 
         boolean release = r.to().equals("INTERNAL_READY") || r.to().equals("SELLABLE");
         QaLog log = latestLog(batchId);
+        UUID policyId = null;
         if (release) {
-            QaPolicy.blocker(b.getForm(), log, r.to().equals("SELLABLE"), LocalDate.now())
+            LocalDate today = access.today(farmId);
+            FertilizerPolicy policy = policies.inForce(b.getOrganizationId(), today);
+            policyId = policy.id();
+            QaPolicy.blocker(policy, b.getForm(), log, r.to().equals("SELLABLE"), today)
                     .ifPresent(why -> {
                         throw conflict(why);
                     });
@@ -219,7 +226,7 @@ public class FertilizerBatchService {
             if (!release) throw new IllegalArgumentException("measured quantity is only taken on release");
             applyCuringLoss(b, r.measuredQuantity(), user);
         }
-        setDisposition(b, r.to(), r.reason(), log == null ? null : log.getId(), user);
+        setDisposition(b, r.to(), r.reason(), log == null ? null : log.getId(), policyId, user);
         return dto(b);
     }
 
@@ -245,15 +252,16 @@ public class FertilizerBatchService {
         boolean packsLeft = skus.selectList(new LambdaQueryWrapper<Sku>()
                         .eq(Sku::getOrganizationId, b.getOrganizationId())).stream()
                 .anyMatch(s -> movements.packsOnHand(b.getId(), s.getId()) > 0);
-        if (!packsLeft) setDisposition(b, "DEPLETED", "stock used up", null, user);
+        if (!packsLeft) setDisposition(b, "DEPLETED", "stock used up", null, null, user);
     }
 
-    private void setDisposition(FertilizerBatch b, String to, String reason, UUID qaLogId, UUID user) {
+    private void setDisposition(FertilizerBatch b, String to, String reason, UUID qaLogId, UUID policyId,
+                                UUID user) {
         String from = b.getDisposition();
         batches.update(null, new LambdaUpdateWrapper<FertilizerBatch>()
                 .eq(FertilizerBatch::getId, b.getId()).set(FertilizerBatch::getDisposition, to));
         b.setDisposition(to);
-        record(b, from, to, reason, qaLogId, user);
+        record(b, from, to, reason, qaLogId, policyId, user);
         String lotStatus = switch (to) {
             case "INTERNAL_READY", "SELLABLE" -> "active";
             case "DEPLETED" -> "consumed";
@@ -262,7 +270,8 @@ public class FertilizerBatchService {
         jdbc.update("update trace_lots set status = ? where id = ?", lotStatus, b.getTraceLotId());
     }
 
-    private void record(FertilizerBatch b, String from, String to, String reason, UUID qaLogId, UUID user) {
+    private void record(FertilizerBatch b, String from, String to, String reason, UUID qaLogId, UUID policyId,
+                        UUID user) {
         LotTransition t = new LotTransition();
         t.setBatchId(b.getId());
         t.setFarmId(b.getFarmId());
@@ -270,6 +279,7 @@ public class FertilizerBatchService {
         t.setToDisposition(to);
         t.setReason(reason);
         t.setQaLogId(qaLogId);
+        t.setPolicyVersionId(policyId);
         t.setChangedBy(user);
         transitions.insert(t);
     }
@@ -334,7 +344,7 @@ public class FertilizerBatchService {
         return new BatchDto(b.getId(), b.getBatchCode(), b.getForm(), b.getUomCode(), b.getDisposition(),
                 onHand, internal, commercial, onHand.subtract(internal).subtract(commercial).max(BigDecimal.ZERO),
                 b.getUnitCost(), b.getYieldPct(), b.getEstNPct(), b.getEstPPct(), b.getEstKPct(),
-                log == null ? null : log.getExpiresOn());
+                log == null ? null : log.getExpiresOn(), b.getPkUnit());
     }
 
     private static BigDecimal estimate(List<Line> lines, BigDecimal output,

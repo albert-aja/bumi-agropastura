@@ -228,7 +228,7 @@ All need the livestock module and, for writes, the livestock scope.
 - All text in the localization files, English and Bahasa Indonesia.
 - Retries never record twice (client UUID or `Idempotency-Key`).
 - **Start after `merge/phase4` reaches main.** It changes `HerdEventService`, `LivestockService` and phone event handling. New writes must follow its hooks (events, withdrawal audit, pen recalculation).
-- Migrations: `050` for part A and `051` for part B if still free. Numbers up to `049` are used across branches; check again before starting.
+- Migrations: `050` is part A (in `main`); part B uses `062`. Check the number register in `about_project.md` §3.4 again before starting.
 - Uncommitted work on `feat/new-web-menus` must land first. Build in a new worktree.
 
 ## 8. Order and proof

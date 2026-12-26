@@ -1,0 +1,195 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api/client'
+import { t, type Locale } from '../i18n'
+import { fmtDate, fmtNum } from '../lib/locale'
+import { NUTRIENT, policyInitial, type NutrientAction } from '../lib/nutrients'
+import { atLeast } from '../lib/roles'
+import type { BlockBalance, FertPolicy, Farm, Npk, NutrientEntry, PlanCoverage } from '../types/api'
+import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
+import ApiForm from './ApiForm'
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+const npk = (v: Npk, locale: Locale) => [v.n, v.p, v.k].map((x) => fmtNum(x, locale)).join(' / ')
+
+const Head = ({ keys, locale }: { keys: string[]; locale: Locale }) => (
+  <thead><tr>{keys.map((k) => <th key={k}>{t(locale, `nutrient.col.${k}`)}</th>)}</tr></thead>
+)
+
+interface Rows<T> { rows: T[]; blockName: (id: string) => string; locale: Locale }
+
+export function BalanceTable({ rows, blockName, locale }: Rows<BlockBalance>) {
+  return (
+    <TableCard className="bench-table">
+      <Head locale={locale} keys={['block', 'baselineDate', 'homemade', 'nLost', 'purchased', 'removed', 'closing']} />
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.blockId}>
+            <td>{blockName(r.blockId)}</td>
+            <td>{fmtDate(r.baselineDate, locale)}</td>
+            <td>{npk(r.homemade, locale)}</td>
+            <td>{fmtNum(r.nitrogenLostKg, locale)}</td>
+            <td>{npk(r.purchased, locale)}</td>
+            <td>{npk(r.removed, locale)}</td>
+            <td>{r.closing ? npk(r.closing, locale) : t(locale, 'nutrient.noBaseline')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </TableCard>
+  )
+}
+
+export function PlanTable({ rows, blockName, locale, onCancel }: Rows<PlanCoverage> & { onCancel?: (id: string) => void }) {
+  return (
+    <TableCard className="bench-table">
+      <Head locale={locale} keys={['block', 'season', 'planned', 'supplied', 'held', 'needed', 'state']} />
+      <tbody>
+        {rows.map((p) => {
+          const active = p.status === 'active'
+          return (
+            <tr key={p.id}>
+              <td>{blockName(p.blockId)}</td>
+              <td>{p.season} · {fmtDate(p.startsOn, locale)} – {fmtDate(p.endsOn, locale)}</td>
+              <td>{npk(p.planned, locale)}</td>
+              <td>{active ? npk(p.supplied, locale) : '—'}</td>
+              <td>{active ? npk(p.held, locale) : '—'}</td>
+              <td>{active ? npk(p.shortfall, locale) : '—'}</td>
+              <td>
+                {t(locale, `nutrient.state.${active ? (p.covered ? 'covered' : 'short') : 'cancelled'}`)}
+                {active && onCancel && <> <Button onClick={() => onCancel(p.id)}>{t(locale, 'nutrient.cancelPlan')}</Button></>}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </TableCard>
+  )
+}
+
+export function PolicyNotice({ policy, locale }: { policy: FertPolicy; locale: Locale }) {
+  return policy.reviewed ? null : <Notice tone="warn">{t(locale, 'nutrient.unreviewed')}</Notice>
+}
+
+export default function NutrientPanel({ farm, blocks, locale, reload }: {
+  farm: Farm; blocks: [string, string][]; locale: Locale; reload: number
+}) {
+  const [balances, setBalances] = useState<BlockBalance[]>([])
+  const [plans, setPlans] = useState<PlanCoverage[]>([])
+  const [entries, setEntries] = useState<NutrientEntry[]>([])
+  const [policy, setPolicy] = useState<FertPolicy | null>(null)
+  const [action, setAction] = useState<NutrientAction>('entry')
+  const [block, setBlock] = useState('')
+  const [canEditPolicy, setCanEditPolicy] = useState(false)
+  const [saved, setSaved] = useState(0)
+  const [err, setErr] = useState('')
+  const id = farm.id
+  const actions = (Object.keys(NUTRIENT) as NutrientAction[]).filter((a) => atLeast(farm.role, NUTRIENT[a].role) && (a !== 'policy' || canEditPolicy))
+  const active = actions.includes(action) ? action : actions[0]
+  const blockName = (b: string) => blocks.find(([x]) => x === b)?.[1] ?? b
+  const today = new Date().toLocaleDateString('en-CA')
+
+  useEffect(() => { setBalances([]); setPlans([]); setEntries([]); setPolicy(null); setCanEditPolicy(false); setBlock('') }, [id])
+  useEffect(() => {
+    let current = true
+    setErr('')
+    const load = <T,>(from: Promise<T>, set: (v: T) => void) =>
+      from.then((v) => { if (current) set(v) }).catch((e) => { if (current) setErr(message(e)) })
+    load(api.nutrientBalances(id), setBalances)
+    load(api.nutrientPlans(id), setPlans)
+    load(api.nutrientEntries(id), setEntries)
+    load(api.fertPolicy(id), (o) => { setPolicy(o.current); setCanEditPolicy(o.canEdit) })
+    return () => { current = false }
+  }, [id, reload, saved])
+
+  const run = async (work: Promise<unknown>) => {
+    setErr('')
+    try {
+      await work
+      setSaved((n) => n + 1)
+    } catch (e) {
+      setErr(message(e))
+    }
+  }
+
+  const submit = async (body: Record<string, unknown>, key: string) => {
+    if (active === 'entry') await api.nutrientAddEntry(id, body, key)
+    if (active === 'plan') await api.nutrientCreatePlan(id, body)
+    if (active === 'policy') await api.fertSetPolicy(id, body)
+    setSaved((n) => n + 1)
+  }
+
+  const cancel = (plan: string) => {
+    if (window.confirm(t(locale, 'nutrient.confirmCancel'))) void run(api.nutrientCancelPlan(id, plan))
+  }
+  const voidEntry = (entry: string) => {
+    if (window.confirm(t(locale, 'nutrient.confirmVoid'))) void run(api.nutrientVoid(id, entry))
+  }
+
+  const shown = entries.filter((e) => !block || e.blockId === block)
+  const canWrite = atLeast(farm.role, 'supervisor')
+
+  return (
+    <>
+      {err && <Notice tone="error">{err}</Notice>}
+      {policy && <PolicyNotice policy={policy} locale={locale} />}
+
+      <h3>{t(locale, 'nutrient.balance')}</h3>
+      <p className="muted">{t(locale, 'nutrient.balanceNote')}</p>
+      {balances.length === 0 ? <EmptyState>{t(locale, 'nutrient.noBlocks')}</EmptyState>
+        : <BalanceTable rows={balances} blockName={blockName} locale={locale} />}
+
+      <h3>{t(locale, 'nutrient.plans')}</h3>
+      {plans.length === 0 ? <EmptyState>{t(locale, 'nutrient.noPlans')}</EmptyState>
+        : <PlanTable rows={plans} blockName={blockName} locale={locale}
+            onCancel={atLeast(farm.role, 'manager') ? cancel : undefined} />}
+
+      {active && (
+        <>
+          <SegmentedTabs label={t(locale, 'nutrient.balance')} value={active} onChange={(a) => setAction(a)}
+            tabs={actions.map((a) => ({ id: a, label: t(locale, `nutrient.action.${a}`) }))} />
+          <p className="muted my-3">{t(locale, `nutrient.help.${active}`)}</p>
+          <Card className="mb-4">
+            <ApiForm
+              key={`${id}:${active}:${active === 'policy' ? policy?.id ?? 'default' : ''}`}
+              prefix="nutrient.field"
+              fields={NUTRIENT[active].fields}
+              choices={{ blockId: blocks }}
+              initial={active === 'policy' && policy ? policyInitial(policy, today) : undefined}
+              locale={locale}
+              onSubmit={submit}
+            />
+          </Card>
+        </>
+      )}
+
+      {entries.length > 0 && (
+        <>
+          <h3>{t(locale, 'nutrient.entries')}</h3>
+          <label>{t(locale, 'nutrient.col.block')}
+            <select value={block} onChange={(e) => setBlock(e.target.value)}>
+              <option value="">{t(locale, 'common.none')}</option>
+              {blocks.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+            </select>
+          </label>
+          <TableCard className="bench-table">
+            <Head locale={locale} keys={['date', 'block', 'kind', 'npk', 'note', 'state']} />
+            <tbody>
+              {shown.map((e) => (
+                <tr key={e.id}>
+                  <td>{fmtDate(e.entryDate, locale)}</td>
+                  <td>{blockName(e.blockId)}</td>
+                  <td>{t(locale, `opt.kind.${e.kind}`)}</td>
+                  <td>{npk({ n: e.nKg, p: e.pKg, k: e.kKg }, locale)} · {t(locale, `opt.pkUnit.${e.pkUnit ?? 'unknown'}`)}</td>
+                  <td>{e.note ?? '—'}</td>
+                  <td>
+                    {e.voided ? t(locale, 'nutrient.voided')
+                      : canWrite && <Button onClick={() => voidEntry(e.id)}>{t(locale, 'nutrient.void')}</Button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </TableCard>
+        </>
+      )}
+    </>
+  )
+}

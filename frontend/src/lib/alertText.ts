@@ -28,6 +28,10 @@ export function alertText(alert: AlertLike, locale: Locale): string {
   }
   if (key === 'LOW_MOISTURE_WARN' || key === 'WATER_STRESS') key = 'LOW_MOISTURE'
   if (key === 'FERTILIZER_EXPIRY') key = String(d.expiresOn) <= (alert.lastSeenDate ?? '') ? 'FERTILIZER_PAST' : 'FERTILIZER_SOON'
+  if (key === 'NUTRIENT_PLAN_SHORT' && ['shortN', 'shortP', 'shortK'].every((k) => typeof d[k] === 'number')) {
+    d.amounts = (['N', 'P', 'K'] as const).filter((x) => (d[`short${x}`] as number) > 0)
+      .map((x) => `${x} ${fmtNum(d[`short${x}`] as number, locale)} kg`).join(', ')
+  }
   if (key === 'TELEMETRY_STALE' && d.minutesSinceLastSeen == null) key = 'TELEMETRY_NEVER'
 
   if (key === 'FIRE_PATROL_SMOKE' && d.note) key = 'FIRE_PATROL_SMOKE_NOTE'

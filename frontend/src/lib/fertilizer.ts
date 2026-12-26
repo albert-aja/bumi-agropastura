@@ -26,6 +26,7 @@ export const FERT: Record<FertAction, { role: Role; fields: FieldSpec[]; lines?:
       positive('outputQuantity'),
       cost('laborCost'),
       cost('freightCost'),
+      { key: 'pkUnit', kind: 'select', options: ['element', 'oxide'], optional: true },
     ],
     lines: {
       key: 'lines',

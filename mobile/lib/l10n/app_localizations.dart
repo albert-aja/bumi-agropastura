@@ -1923,6 +1923,12 @@ abstract class AppLocalizations {
   /// **'Fertilizer Near Expiry'**
   String get enumFertilizerExpiry;
 
+  /// No description provided for @enumNutrientPlanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer Plan Short'**
+  String get enumNutrientPlanShort;
+
   /// No description provided for @enumWaterLow.
   ///
   /// In en, this message translates to:
@@ -3057,6 +3063,12 @@ abstract class AppLocalizations {
   /// **'Fertilizer near Expiry'**
   String get alertTitleFertilizerExpiry;
 
+  /// No description provided for @alertTitleNutrientPlanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer Plan Short'**
+  String get alertTitleNutrientPlanShort;
+
   /// No description provided for @alertTitleHeatStress.
   ///
   /// In en, this message translates to:
@@ -3194,6 +3206,16 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Planned irrigation could not be fully checked: {reasons}.'**
   String alertMsgCapacityUnchecked(String reasons);
+
+  /// No description provided for @alertMsgNutrientPlanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {blockCode}, {season}: still short {amounts}. Hold more fertilizer for this block.'**
+  String alertMsgNutrientPlanShort(
+    String blockCode,
+    String season,
+    String amounts,
+  );
 
   /// No description provided for @alertMsgLineFault.
   ///

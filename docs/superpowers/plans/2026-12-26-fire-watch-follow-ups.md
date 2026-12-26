@@ -10,6 +10,26 @@
 
 **Spec:** No separate spec. Source: the five "Fire watch" items in `about_project.md` (§4.3), §2.59, and `docs/superpowers/specs/2026-12-25-fire-watch-design.md`. The decisions below fill the gaps.
 
+## Resume here (stopped 2026-12-26)
+
+**State: planning only. No task is started, no fire watch code or test was written for this plan, and no box below is ticked.**
+
+- **First action:** the owner reviews "Decisions" below. They have not been approved. An execution method has not been chosen either.
+- **Then:** Task 1, Step 1, in a new branch or worktree from `main`. Tasks 1 and 2 need no person, key or account.
+- **Execution advice:** one session, task by task (superpowers:executing-plans) for Tasks 1 to 4, since they touch the same few files; a review after each later part.
+- **Waiting on a person:** FIRMS key and an Android phone (Task 3), Firebase project (Task 7), confirmed Indonesian class limits (Task 11).
+
+Known from reading the code, not from running it:
+- `HotspotSyncService.alert()` builds the message from the new detections only, which causes fault D10. Task 1 proves it with a test, then fixes it.
+- `AlertPlanApplier.apply` returns nothing. To publish an event with an alert, use the stop id or the hot spot id, as Task 5 says, not the alert id.
+- `DomainEventPublisher.publish` must run inside a transaction and stores one event per type and aggregate id.
+- `DomainEventHandler`s run inside the dispatcher's batch transaction, so they must not call the network.
+- There are no user phone numbers and no push code or Firebase files in the repository.
+
+Reported by another session, not checked here: the existing fire tests passed in the full server run on `a45f69a`.
+
+Not confirmed from a source, so check while building: the FIRMS CSV column names (Task 3), the FWI test row and the equator day-length factors (Task 10), the Indonesian class limits (Task 11).
+
 ## Todo item to task
 
 | Todo item | Tasks | Order | Needs a person |
@@ -37,7 +57,7 @@ Each row ships on its own. Task 1 blocks everything: later tasks change code tha
 ## Global Constraints
 
 - All user text in `frontend/src/i18n/{en,id}.ts`, `mobile/lib/l10n/app_{en,id}.arb`, and for push text `backend/src/main/resources/notifications_{en,id}.properties`. Never literal text in components, Dart widgets or Java.
-- Migrations start at `054`: `main` ends at `049`, and `050` to `053` are used on open branches. `054` to `057` are reserved for this plan in §3.4. Re-check across branches before merging.
+- Migrations start at `054`: `050` (vaccination) and `053` (ration) are on `main`; `051` (biogas) and `052` (harvest reconciliation) are used on open branches. `054` to `057` are reserved for this plan in §3.4. Re-check across branches before merging.
 - RLS as in `045`: users select only what their farm role allows; only the backend writes. `push_tokens` and `notification_deliveries` are not readable by users.
 - Tests never call NASA, Open-Meteo or Firebase. Jobs and outbox stay off in test properties.
 - Secrets (FIRMS key, Firebase service account) never appear in git, logs, errors, responses or chat.

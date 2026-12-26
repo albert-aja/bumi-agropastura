@@ -11,6 +11,7 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
   DATA_INCOMPLETE: ["Incomplete Data", "Data Tidak Lengkap"],
   ET0_HARGREAVES: ["ET0 Estimated", "ET0 Diperkirakan"],
   FERTILIZER_EXPIRY: ["Fertilizer near Expiry", "Pupuk Mendekati Kedaluwarsa"],
+  NUTRIENT_PLAN_SHORT: ["Fertilizer Plan Short", "Rencana Pupuk Kurang"],
   FIRE_DRY_SPELL: ["Long Dry Spell", "Kemarau Panjang"],
   FIRE_HOTSPOT: ["Hot Spot Nearby", "Titik Panas di Dekat Kebun"],
   FIRE_PATROL_SMOKE: ["Smoke or Fire on Patrol", "Asap atau Api saat Patroli"],

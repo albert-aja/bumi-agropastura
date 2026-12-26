@@ -197,7 +197,7 @@ How to start everything is in [README.md](README.md).
 
 ## 2. Features
 
-Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.74**.
+Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.75**.
 
 | Mark | Meaning |
 |---|---|
@@ -220,7 +220,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
-| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts |
+| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · 🟡 [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
 | [**📱 Phone App**](#area-m) | ✅ [2.47](#s-2-47) Phone App Guide, Screen by Screen · 🧪 [2.53](#s-2-53) Offline Sign-In with a Shift PIN · 🧪 [2.28](#s-2-28) Offline Map, QR Scan and Conflict Compare · ✅ [2.44](#s-2-44) Current Phone Design and Navigation · 🗄️ [2.39](#s-2-39) First Phone Redesign (partly replaced) |
 | [**🎨 Look, Language & Brand**](#area-n) | ✅ [2.49](#s-2-49) Dark Mode · ✅ [2.54](#s-2-54) Number and Date Formats · ✅ [2.56](#s-2-56) Farm Photos · ✅ [2.36](#s-2-36) Logo |
@@ -2236,6 +2236,63 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 
 ---
 
+<a id="s-2-74"></a>
+
+#### 🟡 2.74 Block Nutrient Balance, Season Plans and Fertilizer Limits
+
+Each company sets its own release limits and nitrogen loss. Each block has a nitrogen, phosphorus and potassium balance and a season plan, with a warning when the fertilizer held for it falls short.
+
+<details>
+<summary>Technical detail</summary>
+
+*`058_fertilizer_policies.sql`, `059_block_nutrient_entries.sql`, `060_block_nutrient_plans.sql`, `backend/.../fertilizer/`. [Plan](docs/superpowers/plans/2026-12-26-fertilizer-follow-ups.md).*
+
+> **Status:** the last changes (review fixes and the P/K unit label) compile but were merged without running the tests.
+
+Migrations are `058` to `060`, as the number register suggests. Run them by hand on an existing database.
+
+**Policy per organization (`058_fertilizer_policies.sql`)**
+- **What it does:** each organization sets its own QA release limits (curing days, temperature, moisture, C:N) and the nitrogen lost from solid and liquid batches. Without a policy the built-in values apply: 21 / 14 days, 40 C, 50 %, 25, 30 % and 15 % loss. **These are starting values, not sourced figures.**
+- **Versions:** append-only, each with an effective date (past dates allowed) and optionally the reviewer's name and date. QA release uses the policy in force today, and the release transition stores which one.
+- **API:** `GET` / `POST /api/v1/farms/{farmId}/fertilizer/policy`. Anyone on the farm reads; only a manager adds a version.
+
+**Block nutrient balance (`059_block_nutrient_entries.sql`, `NutrientBalanceService`)**
+- **What it does:** keeps a kg N/P/K ledger per block: closing = soil baseline + homemade fertilizer (nitrogen after loss) + purchased fertilizer - crop removal. Only inputs are stored; the balance is computed on read.
+- **Baseline:** the newest soil baseline on or before the asked date. Movements of that day count. Without one the status is `NO_BASELINE` and there is no closing figure. A closing below zero is shown as it is: it points to a missing entry.
+- **Nitrogen loss:** taken from the policy in force on the day of each transfer, so a corrected, backdated policy also corrects old estimates. The stored credits are never changed. P and K keep the form used in the batch recipe (see the agronomist sheet).
+- **Entries:** soil baseline, purchased fertilizer and crop removal are typed in as kg. They are append-only; a wrong one is voided once. Retries with the same `Idempotency-Key` post once.
+- **API:** `GET .../fertilizer/nutrient-balances?asOf=`, `GET` / `POST .../fertilizer/nutrient-entries`, `POST .../nutrient-entries/{id}/void`. Entries need supervisor or higher.
+
+**Season plan and coverage (`060_block_nutrient_plans.sql`, `NutrientPlanService`)**
+- **What it does:** a manager plans kg N/P/K for a block between two dates. The app shows what already reached the block in those dates (homemade, nitrogen after loss, plus purchased), what is still held for it, and the shortfall.
+- **Which holds count:** active block holds, what is not yet shipped, on batches that are not used up and not past shelf life. Batches still curing or on QA hold count. A hold with a needed-by date counts for the season containing that date; without one it counts only for the block's earliest plan that is not over.
+- **Rules:** plans are made or cancelled, never edited. Active plans of one block may not overlap (`409`).
+- **API:** `GET .../fertilizer/nutrient-plans`, `POST .../nutrient-plans`, `POST .../nutrient-plans/{id}/cancel`.
+
+**Shortfall alert (`NutrientPlanAlerts`)**
+- **What it does:** raises `NUTRIENT_PLAN_SHORT` when a block's season plan is not covered, from 30 days before the season (`bumi.fertilizer.plan-warning-days`) until it ends. Always `WARNING`, farm-level, one live alert per plan.
+- **Clears:** when the plan is covered, cancelled or over. Runs daily at 05:40 (off with `bumi.jobs.enabled=false`).
+- **Wording:** web and phone, English and Bahasa Indonesia, naming only the nutrients that are short.
+
+**Web screens (`NutrientPanel.tsx`, on the Fertilizer page, English and Bahasa Indonesia)**
+- **Balance table:** per block, baseline date, homemade (estimated), nitrogen lost, purchased, removed and balance. Without a baseline it says so instead of showing zero.
+- **Season plans:** planned, given, held, still needed, and Covered / Short in words. A manager can cancel a plan.
+- **Forms:** entries (supervisor and up), plans and policy (manager). The policy form starts from the values in force. Typed entries are listed, filtered by block, and can be voided.
+- **Warning:** shown until the policy has a reviewer: the QA limits and nitrogen loss are starting values.
+- **Not checked:** not yet tried in a real browser against a running server (sign-in needs a Supabase project). No phone screens; the phone only shows the alert.
+
+**After review (compiled only, tests not run)**
+- Only an organization manager or owner can change the QA limits and nitrogen loss; a manager of a single farm cannot.
+- Block holds are listed from the server (`GET .../fertilizer/reservations`), so they can still be transferred against or released after a page reload.
+- Entry dates, reviewer date, the default "as of" date and the policy in force now follow the farm's time zone. Older fertilizer dates (batch start, transfer, dispatch) and the daily alert sweep still use the server's date.
+
+**P/K unit label (compiled only, tests not run)**
+- A batch recipe and a typed entry can say whether P and K are element or oxide (P2O5, K2O). The column is `pk_unit` (`element` / `oxide` / empty) on `fertilizer_batches`, `block_nutrient_entries` and `fertilizer_nutrient_credits`; a credit copies its batch's label.
+- Empty means unknown. Older rows are unknown and there is no screen to confirm them yet.
+- Values are stored as entered. The balance and season plan here still add them up without converting, so mixed units are summed as they are. `flora.npk` converts when it reads.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -2834,6 +2891,7 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | D8 | 🟡 | Fertilizer expiry uses the server's date, not the farm's | `FertilizerExpiryAlerts` |
 | D9 | 🟠 | The Alerts page can send a resolve without the reason that compliance alerts need, and shows raw codes | `OperationsPages.tsx` |
 | D10 | 🟠 | In the day's fire alert, a later and farther hot spot replaces the nearest distance | fire watch |
+| D12 | 🟠 | The zone list fails for a farm with a zone without soil (hydroponics): the server always looks up a soil template *(found by reading, not tried)* | `QueryService.java:43` |
 
 **Reliability and speed**
 
@@ -2881,8 +2939,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
 | Branch | Adds | State | Migration | Conflicts with `main` |
 |---|---|---|---|---|
-| `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient ([§2.73](#s-2-73)) | 🟢 active; server side done and merged with `main` of 26 December, web screen in progress, phone entry open | `051` | none after that merge |
-| `feat/fertilizer-follow-ups` | quality limits and nitrogen loss per company, block nutrient ledger, season nutrient plan | 🟢 active; limits committed, ledger uncommitted | `013`, `014` ⚠️ | this file, 1 document |
+| `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `051` | none, merged |
 | `feat/harvest-reconciliation` | trucks, mills, tickets; compares field count, truck load and weighbridge | 🟡 calculations committed, API uncommitted; far behind `main` | `052` | none found |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone | ⏸️ paused; **nothing committed**, never tested | `043` | not tested |
 
@@ -2897,8 +2954,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | Purchased fertilizer is stored in | `zone_nutrient_applications` | `block_nutrient_entries` |
 
    Merged as they are, the same P and K figures would mean two different things, users would type purchased fertilizer twice, and the server would not start: both add a Spring controller class named `NutrientController`. **Decided 2026-12-26:** the ledger owns inputs, loss settings and one stored unit; `flora.npk@1` reads from it. Also agreed: the ledger's loss rates apply, each entry gets a P/K unit label (element or oxide; unlabelled entries stay out of the balance), and block totals are split across zones by area. Not built yet; `feat/flora-npk` waits until the ledger is merged.
-2. **Reserved numbers.** `feat/fertilizer-follow-ups` uses `013` and `014`, but `main` already has `013_reserved.sql` and `014_reserved.sql`. Flyway refuses two files with one version. Give it new numbers.
-3. **Number register.** Take the next free number and add it here first.
+2. **Number register.** Take the next free number and add it here first.
 
    | Number | Owner |
    |---|---|
@@ -2906,15 +2962,16 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | `043` | `feat/flora-npk`. Lower than what is applied already, so it needs out-of-order migrations |
    | `050` / `051` / `052` / `053` | vaccination / manure / harvest reconciliation / ration |
    | `054` to `057` | fire watch follow-ups (planned) |
-   | `058` to `060` | suggested for fertilizer follow-ups |
+   | `058` to `060` | fertilizer follow-ups (in `main`) |
    | `061` | fruit bunch delivery |
    | `062` | movement trips and papers (vaccination part B) |
+   | `063` | setup codes (setup wizard, planned) |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
-4. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
-5. **Suggested merge order:** manure, harvest reconciliation, fertilizer follow-ups, then NPK on top of the fertilizer ledger.
+3. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
+4. **Suggested merge order:** manure, harvest reconciliation, then NPK on top of the fertilizer ledger.
 
-**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [UI gaps](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md).
+**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [UI gaps](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md), [setup wizard](docs/superpowers/plans/2026-12-26-start-without-sql-a.md) (waiting for review).
 
 **Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`.
 
@@ -2974,7 +3031,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
 - [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
 - [ ] **Commit the two paused branches** `S` ([§3.4](#s-3-4)).
-- [ ] **Move `flora.npk@1` onto the fertilizer ledger** `M` ([§3.4](#s-3-4)): read inputs from it, drop its own input tables, rename its `NutrientController`, use the ledger's loss rates and split block totals by zone area. Needs the ledger merged and its P/K unit label first.
+- [ ] **Move `flora.npk@1` onto the fertilizer ledger** `M` ([§3.4](#s-3-4)): read inputs from it, drop its own input tables, rename its `NutrientController`, use the ledger's loss rates and split block totals by zone area. The ledger and its `pk_unit` label are in `main`.
 
 <a id="s-4-2"></a>
 
@@ -3027,12 +3084,11 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 - [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `050` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
 - [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
-- [ ] **Movement trips and papers (part B)** `L` ([design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
+- [ ] **Movement trips and papers (part B)** `L` ([plan with status](docs/superpowers/plans/2026-12-26-movement-trips-part-b.md), [design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
-- [ ] **Biogas and manure** `L` (`feat/biogas-manure`, [§2.73](#s-2-73)): tasks 1-4 of the plan are done (server and web screen). Left: offline phone entry (task 5), web tests for the manure screen, a browser check, a full server test run including the new `ContractTest` pairs.
+- [ ] **Biogas and manure** `L` ([§2.73](#s-2-73)): on `main`. Left: finish the review of the web screen, run its tests and `ContractTest`, try it in a browser, offline phone entry (task 5), a full server test run. Start at "Resume here" in [the plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md).
 - [ ] **Harvest reconciliation** `L` (`feat/harvest-reconciliation`): field count against truck load against weighbridge, to spot losses and theft.
-- [ ] **Fertilizer follow-ups** `L` (`feat/fertilizer-follow-ups`): soil balance per block with nitrogen loss, limits per company, planned kg N/P/K per block and season with a warning when holds fall short.
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).
 - [ ] **UI gaps** `L` ([plan](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md)): reach every row in long lists (R4), correct CSV numbers, trustworthy stale markers per day, phone layout with a menu drawer (W1), reasons and labels on the Alerts page (D9).
@@ -3049,9 +3105,11 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🧭 4.4 Start without SQL: setup and administration
 
-- [ ] **Setup wizard** `L`: company, farm (time zone, location), blocks, zones (drawn or imported), crop batches, pumps and lines.
+Built in four slices: **A** setup wizard and getting-started list, **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
+
+- [ ] **Setup wizard** `L` (slice A, [design](docs/superpowers/specs/2026-12-26-start-without-sql-design.md), [plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md), `063`): a one-time code makes the company and its owner; then farm (time zone, location), blocks, zones (typed, drawn or imported), crop batches, pumps and lines.
 - [ ] **Team page** `L`: invite by email or phone number, set role, farms and scopes, switch modules, block a lost phone.
-- [ ] **Getting-started checklist** `S` on Today until the first location, baseline, device and reading exist.
+- [ ] **Getting-started checklist** `S` (slice A) on Today until the first location, baseline, device and reading exist.
 - [ ] **Audit log page** `M`: who changed what and when, with filters and CSV.
 - [ ] **Module switches that work** `M`: hide pages that a role or company cannot use (W3), and give the four idle switches an effect.
 - [ ] **Calculation settings page** `M`: managers change thresholds with a start date instead of SQL, including how to correct a setting from its own start date.
@@ -3060,6 +3118,8 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Display name editing** `S`.
 - [ ] 💡 **Bulk import from Excel** `M` for animals, stock and equipment, with a preview before saving.
 - [ ] 💡 **Demo farm button** `S`: a safe practice farm for training.
+- [ ] 💡 **Edit and retire blocks, zones and lines** `M`: correct a typing mistake without SQL; the wizard only adds.
+- [ ] 💡 **Planned crops that begin by themselves** `S`: nothing turns a `planned` batch into an `active` one today, so the wizard refuses future dates.
 
 <a id="s-4-5"></a>
 
@@ -3128,6 +3188,10 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🔬 4.7 Calculations
 
+- [ ] **Run the tests on the block nutrient work** `S` ([§2.74](#s-2-74)): nothing ran after the review fixes and the P/K label. Also try the web screens in a browser.
+- [ ] **Confirm the P/K unit of older entries and batches** `S`, and stop the balance adding element to oxide.
+- [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
+- [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `020`, `032` to `034` and `042`, and the fertilizer limits. Poultry and pigs need their own heat index.
 - [ ] **F4 crops** `L`: `flora.gdd@1` (heat units), `flora.vpd@1` (dry air), `flora.disease@1`, `flora.yield@1` (FAO-33), nutrient solution for hydroponics.
 - [ ] **F5 animals** `L`: `aqua.water_quality@1` (ammonia, behind a switch). Heat and crowding are done ([§2.68](#s-2-68)); ration is done ([§2.71](#s-2-71)).
