@@ -41,7 +41,8 @@ public class HarvestRunner implements ModuleRunner {
     public ModuleRunRecorder.Outcome run(String key, UUID farmId, UUID subjectId, LocalDate date, String idempotencyKey,
                                          UUID requestedBy) {
         return recorder.run(new ModuleRunRecorder.Request(key, farmId, subjectType(key), subjectId, date,
-                idempotencyKey, requestedBy, false), day -> {
+                // a phone clock a little ahead can date a load just past midnight: that day has not started here yet
+                idempotencyKey, requestedBy, TripModule.KEY.equals(key)), day -> {
             LocalDate start = jobs.startDate(farmId);
             if (start == null) return null;
             return TripModule.KEY.equals(key) ? trip(farmId, subjectId, start, day)

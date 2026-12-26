@@ -29,8 +29,9 @@ import java.util.UUID;
  *   <li>hydraulics.capacity for today, for farms with plans today or a live capacity alert (to close passed days);</li>
  *   <li>hydraulics.line for yesterday, for lines with a flow meter (a day on which nothing ran is skipped);</li>
  *   <li>flora.salinity for yesterday, for active zones with a crop and a soil test or a tested irrigation water;</li>
- *   <li>harvest.block for today, for zones with harvest records since the start date;</li>
- *   <li>harvest.trip for the load date, for current loads without a mill ticket.</li>
+ *   <li>harvest.block for today, for zones with harvest records since the start date or a live harvest alert;</li>
+ *   <li>harvest.trip for the load date, for loads with a live harvest alert, without a mill ticket, or not yet
+ *       calculated from their current records.</li>
  * </ul>
  */
 @Slf4j
@@ -87,8 +88,9 @@ public class FieldModuleScheduler {
     private int harvestJobs(Farm farm, LocalDate today, Timestamp since) {
         LocalDate start = harvest.startDate(farm.getId());
         if (start == null) return 0;
-        int count = once(farm, BlockModule.KEY, "zone", harvest.zonesWithRecords(farm.getId(), start), today, since);
-        for (var trips : harvest.tripsWithoutTicket(farm.getId(), start).entrySet()) {
+        int count = once(farm, BlockModule.KEY, "zone", List.copyOf(harvest.zonesToRun(farm.getId(), start)),
+                today, since);
+        for (var trips : harvest.tripsToRun(farm.getId(), start).entrySet()) {
             count += once(farm, TripModule.KEY, "truck_load", trips.getValue(), trips.getKey(), since);
         }
         return count;

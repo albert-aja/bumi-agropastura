@@ -4,6 +4,7 @@ import com.bumi.agropastura.dto.CoreOpsDtos.HarvestRequest;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.entity.CalculationResult;
 import com.bumi.agropastura.harvest.HarvestDtos.*;
+import com.bumi.agropastura.harvest.HarvestJobs;
 import com.bumi.agropastura.harvest.HarvestRecordService;
 import com.bumi.agropastura.harvest.HarvestSetupService;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +34,7 @@ class HarvestRunTest extends FieldModulesTestBase {
     @Autowired HarvestRecordService records;
     @Autowired HarvestSetupService setup;
     @Autowired CropOpsService cropOps;
+    @Autowired HarvestJobs harvestJobs;
     @Autowired List<ModuleRunner> runners;
 
     @BeforeEach
@@ -301,6 +303,108 @@ class HarvestRunTest extends FieldModulesTestBase {
         assertEquals(0, scheduler.tick());
         jdbc.update("update calc_jobs set status = 'done' where status = 'pending'");
         assertEquals(0, scheduler.tick(), "once a day, also after the jobs have run");
+
+        // created_at is the database's real clock, ahead of the test clock: backdate it to see the next day
+        jdbc.update("update calc_jobs set created_at = ?::timestamptz", local(TODAY, "12:00").toString());
+        clock.now = local(TODAY.plusDays(1), "12:00");
+        scheduler.tick();
+        assertEquals(List.of(YESTERDAY), pending(TRIP, open));
+        assertEquals(List.of(TODAY.plusDays(1)), pending(BLOCK, CORN01));
+    }
+
+    @Test
+    void scheduler_recoversATicketedTripWhoseJobFailed() {
+        start(START);
+        UUID load = gapTrip(YESTERDAY, CORN01);
+        jdbc.update("update calc_jobs set status = 'failed' where status = 'pending'");
+
+        scheduler.tick();
+        assertEquals(List.of(YESTERDAY), pending(TRIP, load));
+        drain();
+        assertTrue(live("HARVEST_WEIGHT_GAP"));
+    }
+
+    /** The ticket's own job was lost after the trip had been calculated without it. */
+    @Test
+    void scheduler_recalculatesATripWhoseTicketIsNewerThanItsResult() {
+        start(START);
+        weight(CORN01, "15");
+        UUID load = load(YESTERDAY, CORN01, 410);
+        drain();
+        ticket(load, YESTERDAY, "8720");
+        jdbc.update("update calc_jobs set status = 'failed' where status = 'pending'");
+
+        scheduler.tick();
+        assertEquals(List.of(YESTERDAY), pending(TRIP, load));
+        drain();
+        assertTrue(live("HARVEST_WEIGHT_GAP"));
+    }
+
+    @Test
+    void scheduler_queuesLiveAlerts_andLeavesUpToDateTripsAlone() {
+        start(START);
+        UUID gap = gapTrip(YESTERDAY, CORN01);
+        weight(CORN02, "15");
+        UUID fine = load(YESTERDAY, CORN02, 100);
+        ticket(fine, YESTERDAY, "4500");
+        drain();
+
+        scheduler.tick();
+        assertEquals(List.of(YESTERDAY), pending(TRIP, gap), "live alert");
+        assertEquals(List.of(), pending(TRIP, fine), "ticketed, calculated, nothing open");
+    }
+
+    @Test
+    void scheduler_queuesAVoidedRecordWhoseAlertIsStillLive() {
+        start(START);
+        UUID load = gapTrip(YESTERDAY, CORN01);
+        drain();
+        saveLoad(YESTERDAY, CORN01, 410, SUPERVISOR, load, true);
+        jdbc.update("update calc_jobs set status = 'failed' where status = 'pending'");
+
+        scheduler.tick();
+        assertEquals(List.of(YESTERDAY), pending(TRIP, load));
+        assertEquals(List.of(TODAY), pending(BLOCK, CORN01), "the block has no records left, only its alert");
+        drain();
+        assertFalse(live("HARVEST_WEIGHT_GAP"));
+        assertFalse(live("HARVEST_OVERLOADED"));
+    }
+
+    @Test
+    void loadDatedJustAfterMidnight_isCalculated() {
+        start(START);
+        clock.now = local(TODAY, "23:58");
+        UUID load = UUID.randomUUID();
+        records.addLoad(FARM, new TruckLoadRequest(load, "B 1 AB", "Driver", List.of(new LoadLine(CORN01, 10)),
+                local(TODAY.plusDays(1), "00:01").atOffset(ZoneOffset.UTC), null, false), CREW);
+        drain();
+        trip(load, TODAY.plusDays(1));
+    }
+
+    @Test
+    void notCollected_isReducedAndClosedByWriteOffs() {
+        start(START);
+        harvest(TODAY.minusDays(5), CORN01, "10", "bunch", PICKER, null);
+        drain();
+        assertTrue(live("HARVEST_NOT_COLLECTED"));
+
+        writeOff(CORN01, "4");
+        drain();
+        CalculationResult partly = latest(BLOCK, CORN01, TODAY);
+        assertEquals(4, num(partly.getOutputs(), "writtenOff"), 1e-9);
+        assertEquals(6, num(partly.getOutputs(), "overdueBunches"), 1e-9);
+        assertTrue(live("HARVEST_NOT_COLLECTED"));
+
+        writeOff(CORN01, "6");
+        drain();
+        assertFalse(live("HARVEST_NOT_COLLECTED"));
+    }
+
+    void writeOff(UUID zone, String bunches) {
+        jdbc.update("insert into harvest_write_offs (id, farm_id, zone_id, bunches, reason, recorded_by, created_at)"
+                        + " values (?,?,?,?,'rotten',?, ?::timestamptz)",
+                UUID.randomUUID(), FARM, zone, bd(bunches), SUPERVISOR, local(TODAY, "11:00").toString());
+        harvestJobs.block(FARM, zone);
     }
 
     /** A live alert of another module on the same zone. */

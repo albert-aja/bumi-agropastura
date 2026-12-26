@@ -81,14 +81,14 @@ public class HarvestJobs {
         trips.addAll(withLiveAlerts(farmId, TripModule.KEY));
         trips.forEach(root -> trip(farmId, root));
 
-        Set<UUID> zones = new LinkedHashSet<>(zonesWithRecords(farmId, start));
-        zones.addAll(withLiveAlerts(farmId, BlockModule.KEY));
-        zones.forEach(zone -> block(farmId, zone));
+        zonesToRun(farmId, start).forEach(zone -> block(farmId, zone));
     }
 
-    /** Zones with a load, a harvest report in any unit, or a write-off since the start date. */
-    public List<UUID> zonesWithRecords(UUID farmId, LocalDate start) {
-        return jdbc.queryForList("""
+    /**
+     * Zones with a load, a harvest report in any unit, or a write-off since the start date, and zones with a live alert.
+     */
+    public Set<UUID> zonesToRun(UUID farmId, LocalDate start) {
+        Set<UUID> zones = new LinkedHashSet<>(jdbc.queryForList("""
                         select r.zone_id from (
                             select x.farm_id, x.zone_id, l.loaded_at as at
                               from current_truck_loads l join truck_load_lines x on x.load_id = l.id
@@ -99,21 +99,39 @@ public class HarvestJobs {
                         ) r join farms f on f.id = r.farm_id
                         where r.farm_id = ? and (r.at at time zone f.timezone)::date >= ?
                         group by r.zone_id""",
-                UUID.class, farmId, start);
+                UUID.class, farmId, start));
+        zones.addAll(withLiveAlerts(farmId, BlockModule.KEY));
+        return zones;
     }
 
-    /** Current loads since the start date that have no ticket, by the date their trip is calculated for. */
-    public Map<LocalDate, List<UUID>> tripsWithoutTicket(UUID farmId, LocalDate start) {
+    /**
+     * The trips the daily run looks at again, by the date they are calculated for: those with a live alert, and current
+     * loads since the start date that have no ticket or whose latest accepted result was not made from the current load
+     * and ticket, because the job queued on saving was lost or failed. The result's input refs are compared, not times:
+     * a job that runs while a record is still being saved is newer than the record, yet never saw it.
+     */
+    public Map<LocalDate, List<UUID>> tripsToRun(UUID farmId, LocalDate start) {
         Map<LocalDate, List<UUID>> byDay = new TreeMap<>();
         jdbc.query("""
-                select l.root_id, (o.loaded_at at time zone f.timezone)::date
-                  from current_truck_loads l join truck_loads o on o.id = l.root_id join farms f on f.id = l.farm_id
-                 where l.farm_id = ? and (l.loaded_at at time zone f.timezone)::date >= ?
-                   and not exists (select 1 from current_mill_tickets t where t.load_root_id = l.root_id)
-                 order by l.root_id""", rs -> {
+                select o.id, (o.loaded_at at time zone f.timezone)::date
+                  from truck_loads o join farms f on f.id = o.farm_id
+                 where o.farm_id = ? and o.id = o.root_id and (
+                       exists (select 1 from anomaly_alerts a join calculation_runs r on r.id = a.opened_by_run_id
+                                where a.farm_id = o.farm_id and a.status in ('OPEN', 'ACKNOWLEDGED')
+                                  and r.module = ? and r.subject_id = o.id)
+                    or exists (select 1 from current_truck_loads l
+                                 left join current_mill_tickets t on t.load_root_id = l.root_id
+                                where l.root_id = o.id and (l.loaded_at at time zone f.timezone)::date >= ?
+                                  and (t.id is null or not exists (
+                                       select 1 from calculation_results c
+                                         join run_input_refs x on x.run_id = c.run_id and x.ref_id = l.id
+                                         join run_input_refs y on y.run_id = c.run_id and y.ref_id = t.id
+                                        where c.module_key = ? and c.subject_type = 'truck_load' and c.subject_id = o.id
+                                          and c.is_latest_accepted))))
+                 order by o.id""", rs -> {
             byDay.computeIfAbsent(rs.getObject(2, LocalDate.class), d -> new ArrayList<>())
                     .add(rs.getObject(1, UUID.class));
-        }, farmId, start);
+        }, farmId, TripModule.KEY, start, TripModule.KEY);
         return byDay;
     }
 
