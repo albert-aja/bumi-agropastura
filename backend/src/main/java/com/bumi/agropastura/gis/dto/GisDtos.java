@@ -224,8 +224,16 @@ public final class GisDtos {
             boolean linkExistingByCode,
             boolean updateExistingGeometry,
             @Pattern(regexp = ASSET_CATEGORY_RE) String defaultCategory,
-            @Size(max = 500) String changeReason
-    ) {}
+            @Size(max = 500) String changeReason,
+            UUID newZoneSoilProfileVersionId
+    ) {
+        public ImportCommitRequest(String codeField, String nameField, String categoryField,
+                                   boolean linkExistingByCode, boolean updateExistingGeometry,
+                                   String defaultCategory, String changeReason) {
+            this(codeField, nameField, categoryField, linkExistingByCode, updateExistingGeometry,
+                    defaultCategory, changeReason, null);
+        }
+    }
 
     // ------------------------------------------------------------------ Phase 3: hydraulics & Flora spatial
 

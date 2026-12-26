@@ -242,8 +242,10 @@ public final class ApiDtos {
                                    String role, List<String> scopes, Map<String, Boolean> enabledModules,
                                    BigDecimal latitude, BigDecimal longitude, Integer utmSrid) {}
 
+    public record OrganizationDto(UUID id, String name, String role) {}
+
     public record BootstrapDto(UUID userId, String defaultLocale, OffsetDateTime serverTime,
-                               List<BootstrapFarmDto> farms) {}
+                               List<BootstrapFarmDto> farms, List<OrganizationDto> organizations) {}
 
     public record AlertTransitionDto(UUID id, UUID alertId, String fromStatus, String toStatus,
                                      UUID actorUserId, String reason, OffsetDateTime createdAt) {}
