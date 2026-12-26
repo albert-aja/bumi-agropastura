@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,7 +36,7 @@ public class InventoryService {
             "fuel", "spare_part", "packaging", "other");
     /** Consumer type to the table that holds it. A herd is an animal group. */
     static final Map<String, String> CONSUMERS = Map.of(
-            "work_order", "work_orders", "zone", "zones", "herd", "animal_groups");
+            "work_order", "work_orders", "zone", "zones", "herd", "animal_groups", "equipment", "equipment");
     static final String NIL = "00000000-0000-0000-0000-000000000000";
 
     private final JdbcTemplate jdbc;
@@ -118,13 +119,21 @@ public class InventoryService {
                 throw conflict("lot " + lotCode + " already has expiry " + knownExpiry);
             }
         }
-        insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), null, null, null, user);
+        BigDecimal unitCost = r.unitCostIdr() == null ? null : r.unitCostIdr().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalCost = unitCost == null ? null : r.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
+        insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), null, null, null,
+                unitCost, totalCost, user);
         return lotId;
     }
 
     /** FEFO issue. With a reservation id, it draws from that hold first and fulfils it. */
     @Transactional
     public IssueResultDto issue(UUID farmId, UUID orgId, UUID user, IssueRequest r) {
+        return issue(farmId, orgId, user, r, true);
+    }
+
+    @Transactional
+    public IssueResultDto issue(UUID farmId, UUID orgId, UUID user, IssueRequest r, boolean includeCost) {
         lockItem(orgId, r.itemId());
         LocalDate today = LocalDate.now();
         requireConsumer(farmId, r.referenceType(), r.referenceId());
@@ -154,10 +163,20 @@ public class InventoryService {
         }
 
         List<AllocationDto> out = new ArrayList<>();
+        BigDecimal sumCost = BigDecimal.ZERO;
+        boolean anyUnpriced = false;
         for (FefoAllocator.Allocation a : FefoAllocator.allocate(stock, r.quantity(), today)) {
+            BigDecimal unitCost = lotUnitCost(farmId, a.lotId());
+            BigDecimal lineCost = unitCost == null ? null : a.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
+            if (lineCost == null) {
+                anyUnpriced = true;
+            } else {
+                sumCost = sumCost.add(lineCost);
+            }
             insertLedger(farmId, r.itemId(), a.lotId(), a.binId(), "issue", a.quantity().negate(),
-                    r.referenceType(), r.referenceId(), null, user);
-            out.add(new AllocationDto(a.lotId(), a.binId(), a.quantity()));
+                    r.referenceType(), r.referenceId(), null, unitCost, lineCost, user);
+            out.add(new AllocationDto(a.lotId(), a.binId(), a.quantity(),
+                    includeCost ? unitCost : null, includeCost ? lineCost : null));
         }
 
         if (r.reservationId() != null) {
@@ -167,7 +186,9 @@ public class InventoryService {
                             + " updated_at = now() where id = ?",
                     r.quantity(), r.quantity(), r.reservationId());
         }
-        return new IssueResultDto(r.referenceId(), out);
+        return new IssueResultDto(r.referenceId(), out,
+                includeCost && !anyUnpriced ? sumCost : null,
+                includeCost && anyUnpriced);
     }
 
     @Transactional
@@ -182,11 +203,13 @@ public class InventoryService {
         if (onHand(farmId, r.itemId(), r.lotId(), r.fromBinId()).compareTo(r.quantity()) < 0) {
             throw conflict("not enough stock in source bin");
         }
+        BigDecimal unitCost = lotUnitCost(farmId, r.lotId());
+        BigDecimal lineCost = unitCost == null ? null : r.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
         UUID transferId = UUID.randomUUID();
         insertLedger(farmId, r.itemId(), r.lotId(), r.fromBinId(), "transfer_out", r.quantity().negate(),
-                "manual", transferId, null, user);
+                "manual", transferId, null, unitCost, lineCost, user);
         insertLedger(farmId, r.itemId(), r.lotId(), r.toBinId(), "transfer_in", r.quantity(),
-                "manual", transferId, null, user);
+                "manual", transferId, null, unitCost, lineCost, user);
         return transferId;
     }
 
@@ -203,8 +226,10 @@ public class InventoryService {
                 && onHand(farmId, r.itemId(), r.lotId(), r.binId()).add(r.quantity()).signum() < 0) {
             throw conflict("adjustment would make stock negative");
         }
+        BigDecimal unitCost = lotUnitCost(farmId, r.lotId());
+        BigDecimal lineCost = unitCost == null ? null : r.quantity().abs().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
         return insertLedger(farmId, r.itemId(), r.lotId(), r.binId(), "adjustment", r.quantity(),
-                "manual", null, r.reason().trim(), user);
+                "manual", null, r.reason().trim(), unitCost, lineCost, user);
     }
 
     // ------------------------------------------------------------------ reservations
@@ -289,34 +314,56 @@ public class InventoryService {
 
     /** Lots of one item with stock left, in FEFO order. */
     public List<LotDto> lots(UUID farmId, UUID itemId) {
+        return lots(farmId, itemId, true);
+    }
+
+    public List<LotDto> lots(UUID farmId, UUID itemId, boolean includeCost) {
         LocalDate today = LocalDate.now();
         return jdbc.query(
-                "select lot.id, lot.lot_code, lot.expires_on, sum(l.quantity) on_hand"
+                "with lot_costs as ("
+                        + " select lot_id,"
+                        + " case when count(*) > 0 and count(*) filter (where unit_cost_idr is null) = 0"
+                        + " and coalesce(sum(quantity), 0) > 0"
+                        + " then round(coalesce(sum(total_cost_idr), 0) / sum(quantity), 2)"
+                        + " else null end as unit_cost_idr,"
+                        + " max(currency) as currency"
+                        + " from inv_ledger where farm_id = ? and movement_type = 'receipt' group by lot_id"
+                        + ") "
+                        + "select lot.id, lot.lot_code, lot.expires_on, sum(l.quantity) on_hand,"
+                        + " lc.unit_cost_idr, coalesce(lc.currency, 'IDR') as currency"
                         + " from inv_lots lot join inv_ledger l on l.lot_id = lot.id"
+                        + " left join lot_costs lc on lc.lot_id = lot.id"
                         + " where lot.farm_id = ? and lot.item_id = ?"
-                        + " group by lot.id, lot.lot_code, lot.expires_on"
+                        + " group by lot.id, lot.lot_code, lot.expires_on, lc.unit_cost_idr, lc.currency"
                         + " having sum(l.quantity) > 0"
                         + " order by lot.expires_on nulls last, lot.lot_code",
                 (rs, n) -> {
                     LocalDate exp = rs.getObject("expires_on", LocalDate.class);
                     return new LotDto(rs.getObject("id", UUID.class), rs.getString("lot_code"), exp,
-                            exp != null && exp.isBefore(today), rs.getBigDecimal("on_hand"));
-                }, farmId, itemId);
+                            exp != null && exp.isBefore(today), rs.getBigDecimal("on_hand"),
+                            includeCost ? rs.getBigDecimal("unit_cost_idr") : null,
+                            includeCost ? rs.getString("currency") : null);
+                }, farmId, farmId, itemId);
     }
 
     public record MovementFilter(String q, String category, String type, LocalDate from, LocalDate to,
                                  int limit, int offset) {}
 
     public List<MovementDto> movements(UUID farmId, int limit) {
-        return movements(farmId, new MovementFilter(null, null, null, null, null, limit, 0));
+        return movements(farmId, new MovementFilter(null, null, null, null, null, limit, 0), true);
     }
 
     public List<MovementDto> movements(UUID farmId, MovementFilter f) {
+        return movements(farmId, f, true);
+    }
+
+    public List<MovementDto> movements(UUID farmId, MovementFilter f, boolean includeCost) {
         int bounded = Math.max(1, Math.min(f.limit(), 500));
         int offset = Math.max(0, f.offset());
         StringBuilder sql = new StringBuilder("select l.id, l.item_id, i.code item_code, i.name item_name, l.lot_id, lot.lot_code,"
                 + " l.bin_id, b.code bin_code, w.name warehouse_name, l.movement_type, l.quantity,"
-                + " i.uom_code, l.reference_type, l.reference_id, l.reason, l.created_at"
+                + " i.uom_code, l.reference_type, l.reference_id, l.reason, l.created_at,"
+                + " l.unit_cost_idr, l.total_cost_idr, l.currency"
                 + " from inv_ledger l join farms f on f.id = l.farm_id"
                 + " join inv_items i on i.id = l.item_id"
                 + " join inv_lots lot on lot.id = l.lot_id join inv_bins b on b.id = l.bin_id"
@@ -359,7 +406,108 @@ public class InventoryService {
                         rs.getString("warehouse_name"), rs.getString("movement_type"), rs.getBigDecimal("quantity"),
                         rs.getString("uom_code"), rs.getString("reference_type"),
                         rs.getObject("reference_id", UUID.class), rs.getString("reason"),
-                        rs.getObject("created_at", java.time.OffsetDateTime.class)), args.toArray());
+                        rs.getObject("created_at", java.time.OffsetDateTime.class),
+                        includeCost ? rs.getBigDecimal("unit_cost_idr") : null,
+                        includeCost ? rs.getBigDecimal("total_cost_idr") : null,
+                        includeCost ? rs.getString("currency") : null), args.toArray());
+    }
+
+    /** Stock valuation and issued cost grouped by consumer for [from, to] (farm local date). */
+    public InventoryCostSummaryDto costSummary(UUID farmId, UUID orgId, LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from must not be after to");
+        }
+        int[] unpricedLots = {0};
+        BigDecimal[] knownStock = {BigDecimal.ZERO};
+        Map<UUID, List<BigDecimal[]>> byItem = new LinkedHashMap<>();
+        Map<UUID, ItemDto> itemMeta = new HashMap<>();
+        for (ItemDto it : items(orgId)) {
+            itemMeta.put(it.id(), it);
+        }
+        jdbc.query(
+                "with lot_costs as ("
+                        + " select lot_id,"
+                        + " case when count(*) > 0 and count(*) filter (where unit_cost_idr is null) = 0"
+                        + " and coalesce(sum(quantity), 0) > 0"
+                        + " then round(coalesce(sum(total_cost_idr), 0) / sum(quantity), 2)"
+                        + " else null end as unit_cost_idr"
+                        + " from inv_ledger where farm_id = ? and movement_type = 'receipt' group by lot_id"
+                        + ") "
+                        + "select l.item_id, l.lot_id, sum(l.quantity) on_hand, lc.unit_cost_idr"
+                        + " from inv_ledger l left join lot_costs lc on lc.lot_id = l.lot_id"
+                        + " where l.farm_id = ? group by l.item_id, l.lot_id, lc.unit_cost_idr"
+                        + " having sum(l.quantity) > 0",
+                rs -> {
+                    UUID itemId = rs.getObject("item_id", UUID.class);
+                    BigDecimal onHand = rs.getBigDecimal("on_hand");
+                    BigDecimal unitCost = rs.getBigDecimal("unit_cost_idr");
+                    if (unitCost == null) {
+                        unpricedLots[0]++;
+                    } else {
+                        knownStock[0] = knownStock[0].add(onHand.multiply(unitCost).setScale(2, RoundingMode.HALF_UP));
+                    }
+                    byItem.computeIfAbsent(itemId, k -> new ArrayList<>())
+                            .add(new BigDecimal[]{onHand, unitCost});
+                }, farmId, farmId);
+
+        List<ItemCostValuationDto> itemRows = new ArrayList<>();
+        for (ItemDto meta : items(orgId)) {
+            List<BigDecimal[]> lots = byItem.get(meta.id());
+            if (lots == null || lots.isEmpty()) continue;
+            BigDecimal totalQty = BigDecimal.ZERO;
+            BigDecimal pricedQty = BigDecimal.ZERO;
+            BigDecimal unpricedQty = BigDecimal.ZERO;
+            BigDecimal knownVal = BigDecimal.ZERO;
+            for (BigDecimal[] row : lots) {
+                BigDecimal qty = row[0];
+                BigDecimal uc = row[1];
+                totalQty = totalQty.add(qty);
+                if (uc == null) {
+                    unpricedQty = unpricedQty.add(qty);
+                } else {
+                    pricedQty = pricedQty.add(qty);
+                    knownVal = knownVal.add(qty.multiply(uc).setScale(2, RoundingMode.HALF_UP));
+                }
+            }
+            boolean incomplete = unpricedQty.signum() > 0;
+            BigDecimal avg = pricedQty.signum() > 0
+                    ? knownVal.divide(pricedQty, 2, RoundingMode.HALF_UP) : null;
+            itemRows.add(new ItemCostValuationDto(meta.id(), meta.code(), meta.name(), meta.category(), meta.uomCode(),
+                    totalQty, pricedQty, unpricedQty, avg, knownVal, incomplete ? null : knownVal, incomplete));
+        }
+
+        BigDecimal[] knownIssued = {BigDecimal.ZERO};
+        int[] unpricedIssues = {0};
+        List<IssueCostByConsumerDto> consumerRows = jdbc.query(
+                "select l.reference_type, l.reference_id, count(*) issue_count,"
+                        + " coalesce(sum(l.total_cost_idr), 0) known_cost,"
+                        + " count(*) filter (where l.total_cost_idr is null) unpriced_count"
+                        + " from inv_ledger l join farms f on f.id = l.farm_id"
+                        + " where l.farm_id = ? and l.movement_type = 'issue'"
+                        + " and (l.created_at at time zone f.timezone)::date between ? and ?"
+                        + " group by l.reference_type, l.reference_id"
+                        + " order by l.reference_type, l.reference_id",
+                (rs, n) -> {
+                    BigDecimal known = rs.getBigDecimal("known_cost");
+                    int unpriced = rs.getInt("unpriced_count");
+                    knownIssued[0] = knownIssued[0].add(known);
+                    unpricedIssues[0] += unpriced;
+                    boolean incomplete = unpriced > 0;
+                    return new IssueCostByConsumerDto(
+                            rs.getString("reference_type"),
+                            rs.getObject("reference_id", UUID.class),
+                            rs.getInt("issue_count"),
+                            known,
+                            unpriced,
+                            incomplete ? null : known,
+                            incomplete);
+                }, farmId, from, to);
+
+        return new InventoryCostSummaryDto(
+                from, to, "IDR",
+                knownStock[0], unpricedLots[0], unpricedLots[0] > 0,
+                knownIssued[0], unpricedIssues[0], unpricedIssues[0] > 0,
+                itemRows, consumerRows);
     }
 
     public List<BinStockDto> binStock(UUID farmId) {
@@ -449,13 +597,25 @@ public class InventoryService {
                 rs.getString("status"));
     }
 
+    private BigDecimal lotUnitCost(UUID farmId, UUID lotId) {
+        return jdbc.queryForObject(
+                "select case when count(*) > 0 and count(*) filter (where unit_cost_idr is null) = 0"
+                        + " and coalesce(sum(quantity), 0) > 0"
+                        + " then round(coalesce(sum(total_cost_idr), 0) / sum(quantity), 2)"
+                        + " else null end"
+                        + " from inv_ledger where farm_id = ? and lot_id = ? and movement_type = 'receipt'",
+                BigDecimal.class, farmId, lotId);
+    }
+
     private UUID insertLedger(UUID farmId, UUID itemId, UUID lotId, UUID binId, String type, BigDecimal qty,
-                              String refType, UUID refId, String reason, UUID user) {
+                              String refType, UUID refId, String reason, BigDecimal unitCostIdr,
+                              BigDecimal totalCostIdr, UUID user) {
         UUID id = jdbc.queryForObject(
                 "insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity,"
-                        + " reference_type, reference_id, reason, recorded_by)"
-                        + " values (?,?,?,?,?,?,?,?,?,?) returning id",
-                UUID.class, farmId, itemId, lotId, binId, type, qty, refType, refId, reason, user);
+                        + " reference_type, reference_id, reason, unit_cost_idr, total_cost_idr, recorded_by)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?) returning id",
+                UUID.class, farmId, itemId, lotId, binId, type, qty, refType, refId, reason,
+                unitCostIdr, totalCostIdr, user);
         if ("issue".equals(type)) {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("itemId", itemId);
@@ -463,6 +623,8 @@ public class InventoryService {
             payload.put("quantity", qty.negate());
             payload.put("referenceType", refType);
             payload.put("referenceId", refId);
+            if (unitCostIdr != null) payload.put("unitCostIdr", unitCostIdr);
+            if (totalCostIdr != null) payload.put("totalCostIdr", totalCostIdr);
             events.publish(farmId, DomainEventPublisher.INVENTORY_ISSUED, "inv_ledger", id, payload);
         }
         return id;

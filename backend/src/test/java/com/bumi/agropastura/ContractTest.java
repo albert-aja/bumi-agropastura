@@ -159,6 +159,15 @@ class ContractTest {
         pairs.put("QuarantineHold", com.bumi.agropastura.dto.CoreOpsDtos.QuarantineHoldDto.class);
         pairs.put("Equipment", com.bumi.agropastura.dto.EquipmentDtos.EquipmentDto.class);
         pairs.put("EquipmentLog", com.bumi.agropastura.dto.EquipmentDtos.LogDto.class);
+        pairs.put("EquipmentUnitCost", com.bumi.agropastura.dto.EquipmentDtos.EquipmentUnitCostDto.class);
+        pairs.put("EquipmentCostSummary", com.bumi.agropastura.dto.EquipmentDtos.EquipmentCostSummaryDto.class);
+        pairs.put("InvLot", com.bumi.agropastura.inventory.InventoryDtos.LotDto.class);
+        pairs.put("InvMovement", com.bumi.agropastura.inventory.InventoryDtos.MovementDto.class);
+        pairs.put("InvAllocation", com.bumi.agropastura.inventory.InventoryDtos.AllocationDto.class);
+        pairs.put("InvIssueResult", com.bumi.agropastura.inventory.InventoryDtos.IssueResultDto.class);
+        pairs.put("InvItemCost", com.bumi.agropastura.inventory.InventoryDtos.ItemCostValuationDto.class);
+        pairs.put("InvConsumerCost", com.bumi.agropastura.inventory.InventoryDtos.IssueCostByConsumerDto.class);
+        pairs.put("InvCostSummary", com.bumi.agropastura.inventory.InventoryDtos.InventoryCostSummaryDto.class);
         pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
         pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);
