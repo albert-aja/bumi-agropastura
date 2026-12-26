@@ -1,17 +1,17 @@
-import { alertText } from '../lib/alertText'
 import { fmtNum } from '../lib/locale'
 import { BellRing, Cpu, Droplets, Sprout } from 'lucide-react'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
 import { availableShare, waterTone } from '../lib/water'
 import { atLeast } from '../lib/roles'
-import type { DeviceHealth, Farm, ZoneSummary } from '../types/api'
+import type { DeviceHealth, Farm, Severity, ZoneSummary } from '../types/api'
 import type { QueueItem } from './ActionQueue'
+import QueueCard, { queueCounts } from './QueueCard'
 import { Traceable } from './TraceDrawer'
 import { Badge, Button, Card, DataTable, EmptyState, KpiCard, Progress, SectionHeader } from './ui'
 import WeatherForecastCard from './WeatherForecastCard'
 
-export default function Dashboard({ farms, zones, queue, devices, locale, onOpenZone, onSetLocation }: {
+export default function Dashboard({ farms, zones, queue, devices, locale, onOpenZone, onSetLocation, onOpenAlerts }: {
   farms: Farm[]
   zones: ZoneSummary[]
   queue: QueueItem[]
@@ -20,10 +20,12 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
   locale: Locale
   onOpenZone: (zoneId: string) => void
   onSetLocation: (farmId: string) => void
+  onOpenAlerts: () => void
 }) {
   const stressed = zones.filter((z) => z.latestWaterStatus === 'STRESS' || z.latestWaterStatus === 'CRITICAL')
   const measured = zones.some((z) => z.latestWaterStatus)
   const area = zones.reduce((sum, z) => sum + z.areaM2, 0)
+  const counts = queueCounts(queue)
   return (
     <div className="page">
       <div className="kpi-grid">
@@ -66,14 +68,22 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
         </div>
         <Card>
           <SectionHeader title={t(locale, 'dash.needs')} />
+          {queue.length > 0 && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {(['CRITICAL', 'WARNING', 'INFO'] as Severity[]).map((sev) => (
+                <Badge key={sev} tone={sev}>{formatEnumLabel(sev, locale)}: {counts[sev]}</Badge>
+              ))}
+            </div>
+          )}
           {queue.length === 0 && <p className="muted">{t(locale, 'queue.empty')}</p>}
           {queue.slice(0, 6).map((i) => (
-            <div key={i.alert.id} className={`queue-card ${i.alert.severity}`}>
-              <strong>{formatEnumLabel(i.alert.code, locale)}</strong> <span className="zone-pill">{i.zoneCode}</span>
-              <p className="muted">{alertText(i.alert, locale)}</p>
-            </div>
+            <QueueCard key={i.alert.id} item={i} locale={locale} onOpen={onOpenZone} />
           ))}
-          <Button onClick={() => onOpenZone(queue[0]?.alert.zoneId ?? zones[0]?.id ?? '')}>{t(locale, 'dash.viewZones')}</Button>
+          {queue.length > 6 ? (
+            <Button onClick={onOpenAlerts}>{t(locale, 'dash.viewAllAlerts', { count: queue.length })}</Button>
+          ) : (
+            <Button onClick={() => onOpenZone(queue[0]?.alert.zoneId ?? zones[0]?.id ?? '')}>{t(locale, 'dash.viewZones')}</Button>
+          )}
         </Card>
       </div>
     </div>

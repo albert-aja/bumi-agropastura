@@ -1,9 +1,48 @@
+import { t, type Locale } from '../i18n'
+import type { InvBinStock, InvItem, InvMovement } from '../types/api'
+import type { CsvRow } from './csv'
+
 /** Inventory forms: which fields each action needs and how they become the request body. */
 export const CATEGORIES = ['fertilizer', 'feed', 'seed', 'crop_protection', 'veterinary', 'fuel', 'spare_part', 'packaging', 'other']
 export const CONSUMERS = ['work_order', 'zone', 'herd'] as const
 export const UNITS = ['kg', 'g', 't', 'L', 'mL', 'm3', 'unit', 'head']
 
 export type Action = 'receipts' | 'issues' | 'reservations' | 'transfers' | 'adjustments' | 'items' | 'warehouses' | 'bins'
+export const MOVEMENT_TYPES = ['receipt', 'issue', 'transfer_in', 'transfer_out', 'adjustment'] as const
+export type MovementType = (typeof MOVEMENT_TYPES)[number]
+
+export interface MovementQuery {
+  q?: string
+  category?: string
+  type?: string
+  from?: string
+  to?: string
+}
+
+export function filterBinStock(rows: InvBinStock[], items: InvItem[], q: string, category: string): InvBinStock[] {
+  const needle = q.trim().toLowerCase()
+  const categoryByItem = new Map(items.map((item) => [item.id, item.category]))
+  return rows.filter((row) =>
+    (!needle || `${row.itemCode} ${row.itemName}`.toLowerCase().includes(needle)) &&
+    (!category || categoryByItem.get(row.itemId) === category))
+}
+
+export function movementCsvRows(rows: InvMovement[], locale: Locale): CsvRow[] {
+  return rows.map((row) => ({
+    date: row.createdAt,
+    itemCode: row.itemCode,
+    itemName: row.itemName,
+    type: t(locale, `inv.movementType.${row.movementType}`),
+    quantity: row.quantity,
+    unit: row.uomCode,
+    warehouse: row.warehouseName,
+    bin: row.binCode,
+    lot: row.lotCode,
+    referenceType: row.referenceType,
+    referenceId: row.referenceId,
+    reason: row.reason,
+  }))
+}
 
 export type FieldKind = 'text' | 'date' | 'number' | 'item' | 'bin' | 'lot' | 'warehouse' | 'category' | 'unit' | 'consumerType' | 'consumer'
 

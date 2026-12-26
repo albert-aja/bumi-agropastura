@@ -1,13 +1,13 @@
-import { needsReason } from '../lib/compliance'
 import { alertText } from '../lib/alertText'
 import { fmtDate } from '../lib/locale'
 import { useCallback, useEffect, useState } from 'react'
 import { api, getUserId } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { Alert, AlertTransition } from '../types/api'
+import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
 import { BellOff } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, Modal, Notice, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, Notice, TableCard } from './ui'
 import { formatEnumLabel } from '../lib/format'
 
 export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, locale = 'en' }: {
@@ -26,8 +26,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   const [historyErr, setHistoryErr] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
   const [asking, setAsking] = useState<{ verb: 'acknowledge' | 'resolve'; alert: Alert } | null>(null)
-  const [note, setNote] = useState('')
-  const ask = (verb: 'acknowledge' | 'resolve', alert: Alert) => { setNote(''); setAsking({ verb, alert }) }
+  const ask = (verb: 'acknowledge' | 'resolve', alert: Alert) => setAsking({ verb, alert })
 
   useEffect(() => {
     if (!historyOf) return
@@ -41,7 +40,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   }, [farmId, historyOf])
 
   const load = useCallback(() => {
-    api.alerts(farmId, zoneId, showResolved).then(setAlerts).catch((e) => setErr(String(e.message ?? e)))
+    api.alerts(farmId, { zoneId, includeResolved: showResolved }).then(setAlerts).catch((e) => setErr(String(e.message ?? e)))
   }, [farmId, zoneId, showResolved])
   useEffect(load, [load, refreshKey])
 
@@ -85,18 +84,17 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
         </TableCard>
       )}
       {asking && (
-        <Modal title={t(locale, `alerts.${asking.verb}`)} closeLabel={t(locale, 'ui.cancel')} onClose={() => setAsking(null)}>
-          <p className="muted mb-3"><strong>{formatEnumLabel(asking.alert.code, locale)}</strong> · {alertText(asking.alert, locale)}</p>
-          <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          {needsReason(asking.alert.code, asking.verb) && !note.trim() && <p className="muted">{t(locale, 'alerts.reasonRequired')}</p>}
-          <div className="mt-3 flex justify-end">
-            <Button variant="primary" disabled={needsReason(asking.alert.code, asking.verb) && !note.trim()} onClick={() => {
-              const { verb, alert } = asking
-              setAsking(null)
-              void act(() => api[verb](farmId, alert.id, note.trim() || undefined))
-            }}>{t(locale, 'ui.confirm')}</Button>
-          </div>
-        </Modal>
+        <AlertActionDialog
+          alert={asking.alert}
+          verb={asking.verb}
+          locale={locale}
+          onClose={() => setAsking(null)}
+          onConfirm={(reason) => {
+            const { verb, alert } = asking
+            setAsking(null)
+            void act(() => api[verb](farmId, alert.id, reason))
+          }}
+        />
       )}
       {historyOf && <AlertHistory code={formatEnumLabel(historyOf.code, locale)} transitions={transitions} currentUserId={userId}
         error={historyErr} locale={locale} onClose={() => setHistoryOf(null)} />}

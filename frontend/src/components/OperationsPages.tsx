@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { api, getUserId } from '../api/client'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { api, getUserId, type AlertQuery } from '../api/client'
 import { alertText } from '../lib/alertText'
+import { mergePage, PAGE_LIMIT } from '../lib/paging'
 import { atLeast } from '../lib/roles'
 import { t, type Locale } from '../i18n'
 import type {
@@ -10,6 +11,7 @@ import type {
 import { fmtDate, fmtNum } from '../lib/locale'
 import { formatEnumLabel } from '../lib/format'
 import { farmLocalDate } from '../lib/dates'
+import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
 import {
   Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard,
@@ -24,6 +26,10 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
   farms: Farm[]; zones: ZoneSummary[]; locale: Locale; onOpenZone: (zoneId: string) => void; onChanged: () => void
 }) {
   const [rows, setRows] = useState<AlertRow[]>([])
+  const [offsets, setOffsets] = useState<Record<string, number>>({})
+  const [moreByFarm, setMoreByFarm] = useState<Record<string, boolean>>({})
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [failedFarms, setFailedFarms] = useState<string[]>([])
   const [members, setMembers] = useState<Record<string, Member[]>>({})
   const [currentUser, setCurrentUser] = useState<string | null>(null)
   const [status, setStatus] = useState('')
@@ -33,30 +39,108 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [page, setPage] = useState(1)
+  const [asking, setAsking] = useState<{ row: AlertRow; verb: 'acknowledge' | 'resolve' } | null>(null)
   const [history, setHistory] = useState<{ farmId: string; alert: Alert } | null>(null)
   const [transitions, setTransitions] = useState<AlertTransition[] | null>(null)
   const [historyError, setHistoryError] = useState('')
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
+  const reqRef = useRef(0)
+
+  const targetFarms = useMemo(() => (farmId ? farms.filter((f) => f.id === farmId) : farms), [farms, farmId])
+  const baseQuery = useMemo<AlertQuery>(() => ({
+    includeResolved: !status,
+    ...(status ? { status } : {}),
+    ...(severity ? { severity } : {}),
+    ...(fromDate ? { from: fromDate } : {}),
+    ...(toDate ? { to: toDate } : {}),
+    limit: PAGE_LIMIT,
+  }), [status, severity, fromDate, toDate])
 
   useEffect(() => {
     let current = true
+    reqRef.current += 1
     setError('')
+    setFailedFarms([])
     Promise.all([
-      Promise.all(farms.map(async (farm) => ({
+      Promise.allSettled(targetFarms.map(async (farm) => ({
         farm,
-        alerts: await api.alerts(farm.id, undefined, true),
+        alerts: await api.alerts(farm.id, { ...baseQuery, offset: 0 }),
         members: await api.members(farm.id),
       }))),
       getUserId(),
-    ]).then(([data, user]) => {
+    ]).then(([results, user]) => {
       if (!current) return
-      setRows(data.flatMap(({ farm, alerts }) => alerts.map((alert) => ({ farm, alert }))))
-      setMembers(Object.fromEntries(data.map(({ farm, members: list }) => [farm.id, list])))
+      const nextRows: AlertRow[] = []
+      const nextMembers: Record<string, Member[]> = {}
+      const nextOffsets: Record<string, number> = {}
+      const nextMore: Record<string, boolean> = {}
+      const failed: string[] = []
+      results.forEach((res, idx) => {
+        if (res.status === 'fulfilled') {
+          const { farm, alerts, members: list } = res.value
+          nextRows.push(...alerts.map((alert) => ({ farm, alert })))
+          nextMembers[farm.id] = list
+          nextOffsets[farm.id] = alerts.length
+          nextMore[farm.id] = alerts.length === PAGE_LIMIT
+        } else {
+          failed.push(targetFarms[idx].name)
+        }
+      })
+      setRows(nextRows)
+      setMembers(nextMembers)
+      setOffsets(nextOffsets)
+      setMoreByFarm(nextMore)
+      setFailedFarms(failed)
       setCurrentUser(user)
     }).catch((e: unknown) => { if (current) setError(message(e)) })
     return () => { current = false }
-  }, [farms, revision])
+  }, [targetFarms, baseQuery, revision])
+
+  const hasMore = useMemo(() => Object.values(moreByFarm).some(Boolean), [moreByFarm])
+
+  const loadMore = async () => {
+    const farmsToLoad = targetFarms.filter((f) => moreByFarm[f.id])
+    if (farmsToLoad.length === 0) return
+    const seq = reqRef.current
+    setLoadingMore(true)
+    setError('')
+    try {
+      const results = await Promise.allSettled(farmsToLoad.map(async (farm) => ({
+        farm,
+        alerts: await api.alerts(farm.id, { ...baseQuery, offset: offsets[farm.id] ?? 0 }),
+      })))
+      if (reqRef.current !== seq) return
+      const failed: string[] = []
+      const addedByFarm = new Map<string, { farm: Farm; alerts: Alert[] }>()
+      results.forEach((res, idx) => {
+        if (res.status === 'fulfilled') addedByFarm.set(res.value.farm.id, res.value)
+        else failed.push(farmsToLoad[idx].name)
+      })
+      setRows((cur) => {
+        const merged = mergePage(
+          cur.map((r) => ({ ...r, id: r.alert.id })),
+          Array.from(addedByFarm.values()).flatMap(({ farm, alerts }) => alerts.map((alert) => ({ id: alert.id, farm, alert }))),
+        )
+        return merged.map(({ farm, alert }) => ({ farm, alert }))
+      })
+      setOffsets((cur) => {
+        const next = { ...cur }
+        for (const [id, { alerts }] of addedByFarm) next[id] = (cur[id] ?? 0) + alerts.length
+        return next
+      })
+      setMoreByFarm((cur) => {
+        const next = { ...cur }
+        for (const [id, { alerts }] of addedByFarm) next[id] = alerts.length === PAGE_LIMIT
+        return next
+      })
+      if (failed.length > 0) setFailedFarms((cur) => Array.from(new Set([...cur, ...failed])))
+    } catch (e: unknown) {
+      if (reqRef.current === seq) setError(message(e))
+    } finally {
+      if (reqRef.current === seq) setLoadingMore(false)
+    }
+  }
 
   useEffect(() => {
     if (!history) return
@@ -75,19 +159,18 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
   const zoneById = useMemo(() => new Map(zones.map((zone) => [zone.id, zone])), [zones])
   const filtered = useMemo(() => rows.filter(({ farm, alert }) => {
     const zone = alert.zoneId ? zoneById.get(alert.zoneId) : undefined
-    const text = `${farm.name} ${alert.code} ${alert.message} ${zone?.code ?? ''} ${zone?.name ?? ''}`.toLowerCase()
-    return (!status || alert.status === status) && (!severity || alert.severity === severity)
-      && (!farmId || farm.id === farmId) && (!query.trim() || text.includes(query.trim().toLowerCase()))
-      && (!fromDate || alert.lastSeenDate >= fromDate) && (!toDate || alert.firstSeenDate <= toDate)
-  }), [rows, status, severity, farmId, query, fromDate, toDate, zoneById])
+    const label = formatEnumLabel(alert.code, locale)
+    const text = `${farm.name} ${alert.code} ${label} ${alert.message} ${alertText(alert, locale)} ${zone?.code ?? ''} ${zone?.name ?? ''}`.toLowerCase()
+    return !query.trim() || text.includes(query.trim().toLowerCase())
+  }), [rows, query, zoneById, locale])
   const pages = Math.max(1, Math.ceil(filtered.length / 20))
   const visible = filtered.slice((page - 1) * 20, page * 20)
   useEffect(() => setPage(1), [status, severity, farmId, query, fromDate, toDate])
 
-  const act = async (row: AlertRow, verb: 'acknowledge' | 'resolve') => {
+  const act = async (row: AlertRow, verb: 'acknowledge' | 'resolve', reason?: string) => {
     setError('')
     try {
-      await api[verb](row.farm.id, row.alert.id)
+      await api[verb](row.farm.id, row.alert.id, reason)
       setRevision((value) => value + 1)
       onChanged()
     } catch (e) { setError(message(e)) }
@@ -97,6 +180,7 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
     <section className="page">
       <PageHeader title={t(locale, 'nav.alerts')} />
       {error && <Notice tone="error">{error}</Notice>}
+      {failedFarms.length > 0 && <Notice tone="warn">{t(locale, 'alerts.farmsFailed', { farms: failedFarms.join(', ') })}</Notice>}
       <div className="filter-row mb-3">
         <input type="search" aria-label={t(locale, 'ui.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
         <label>{t(locale, 'alerts.filterFarm')}
@@ -120,6 +204,9 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
         <label>{t(locale, 'alerts.fromDate')}<input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
         <label>{t(locale, 'alerts.toDate')}<input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
       </div>
+      {hasMore && query.trim() && (
+        <Notice tone="warn">{t(locale, 'alerts.searchLoadedOnly', { count: rows.length })}</Notice>
+      )}
       {visible.length === 0 ? <EmptyState>{t(locale, 'alerts.empty')}</EmptyState> : (
         <TableCard>
           <thead><tr>
@@ -134,7 +221,7 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
               <td>{farm.name}</td>
               <td><Badge tone={alert.severity}>{formatEnumLabel(alert.severity, locale)}</Badge></td>
               <td>
-                <strong>{alert.code}</strong>
+                <strong>{formatEnumLabel(alert.code, locale)}</strong>
                 <div className="muted">{zone ? `${zone.code} · ${zone.name}` : farm.name}</div>
                 <div className="muted">{alertText(alert, locale)}</div>
               </td>
@@ -144,17 +231,38 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
                 <Button onClick={() => setHistory({ farmId: farm.id, alert })}>{t(locale, 'alerts.history')}</Button>
                 {alert.zoneId && <Button onClick={() => onOpenZone(alert.zoneId!)}>{t(locale, 'alerts.openZone')}</Button>}
                 {atLeast(farm.role, 'supervisor') && alert.status === 'OPEN' &&
-                  <Button onClick={() => void act(row, 'acknowledge')}>{t(locale, 'alerts.acknowledge')}</Button>}
+                  <Button onClick={() => setAsking({ row, verb: 'acknowledge' })}>{t(locale, 'alerts.acknowledge')}</Button>}
                 {atLeast(farm.role, 'supervisor') && alert.status !== 'RESOLVED' &&
-                  <Button onClick={() => void act(row, 'resolve')}>{t(locale, 'alerts.resolve')}</Button>}
+                  <Button onClick={() => setAsking({ row, verb: 'resolve' })}>{t(locale, 'alerts.resolve')}</Button>}
               </td>
             </tr>
           })}</tbody>
         </TableCard>
       )}
-      <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
+        {hasMore && (
+          <Button disabled={loadingMore} onClick={() => void loadMore()}>
+            {t(locale, 'ui.loadMore')}
+          </Button>
+        )}
+      </div>
+      {asking && (
+        <AlertActionDialog
+          alert={asking.row.alert}
+          verb={asking.verb}
+          place={asking.row.alert.zoneId ? zoneById.get(asking.row.alert.zoneId)?.code ?? asking.row.farm.name : asking.row.farm.name}
+          locale={locale}
+          onClose={() => setAsking(null)}
+          onConfirm={(reason) => {
+            const { row, verb } = asking
+            setAsking(null)
+            void act(row, verb, reason)
+          }}
+        />
+      )}
       {history && <AlertHistory
-        code={history.alert.code}
+        code={formatEnumLabel(history.alert.code, locale)}
         transitions={transitions}
         currentUserId={currentUser}
         actorNames={names}

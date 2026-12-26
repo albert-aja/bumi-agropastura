@@ -1,12 +1,14 @@
 import { fmtDate, fmtNum } from '../lib/locale'
+import { downloadCsv } from '../lib/csv'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { sendOnce, type Held } from '../lib/idempotency'
 import { atLeast } from '../lib/roles'
-import { buildBody, CATEGORIES, CONSUMERS, FORMS, OPERATOR_ACTIONS, UNITS, type Action, type Field } from '../lib/inventory'
-import type { Farm, InvBin, InvBinStock, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
+import { buildBody, CATEGORIES, CONSUMERS, filterBinStock, FORMS, OPERATOR_ACTIONS, UNITS, type Action, type Field } from '../lib/inventory'
+import type { Farm, InvBin, InvBinStock, InvItem, InvLot, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
 import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-react'
+import InventoryMovements from './InventoryMovements'
 import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
 
 interface Data {
@@ -15,27 +17,11 @@ interface Data {
   warehouses: InvWarehouse[]
   bins: InvBin[]
   reservations: InvReservation[]
-  movements: InvMovement[]
   binStock: InvBinStock[]
 }
-const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservations: [], movements: [], binStock: [] }
+const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservations: [], binStock: [] }
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 type InventoryView = 'stock' | 'movements' | 'bins'
-
-function downloadCsv(filename: string, rows: Array<Record<string, string | number | null>>) {
-  if (rows.length === 0) return
-  const columns = Object.keys(rows[0])
-  const escape = (value: string | number | null) => {
-    const raw = String(value ?? '')
-    const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw
-    return `"${safe.replace(/"/g, '""')}"`
-  }
-  const csv = [columns.map(escape).join(','), ...rows.map((row) => columns.map((key) => escape(row[key])).join(','))].join('\r\n')
-  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }))
-  const anchor = document.createElement('a')
-  anchor.href = url; anchor.download = filename; anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 0)
-}
 
 export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; locale: Locale; onPick?: (itemId: string) => void }) {
   if (stock.length === 0) return <EmptyState icon={Package}>{t(locale, 'inv.noStock')}</EmptyState>
@@ -84,15 +70,16 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [inventoryView, setInventoryView] = useState<InventoryView>('stock')
+  const [movementRefreshKey, setMovementRefreshKey] = useState(0)
   const farm = farms.find((f) => f.id === (farmId || farms[0]?.id))
   const id = farm?.id ?? ''
 
   const reload = useCallback(async (farmId: string) => {
-    const [stock, items, warehouses, bins, reservations, movements, binStock] = await Promise.all([
+    const [stock, items, warehouses, bins, reservations, binStock] = await Promise.all([
       api.invStock(farmId), api.invItems(farmId), api.invWarehouses(farmId), api.invBins(farmId), api.invReservations(farmId),
-      api.invMovements(farmId), api.invBinStock(farmId),
+      api.invBinStock(farmId),
     ])
-    return { stock, items, warehouses, bins, reservations, movements, binStock }
+    return { stock, items, warehouses, bins, reservations, binStock }
   }, [])
 
   // everything picked belongs to one farm, so a farm change clears it
@@ -151,6 +138,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
       setValues({})
       setDone(t(locale, 'inv.saved'))
       setData(await reload(id))
+      setMovementRefreshKey((k) => k + 1)
     } catch (e) { setErr(message(e)) } finally { setBusy(false) }
   }
   const submit = async (e: FormEvent) => {
@@ -164,7 +152,10 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
     else setErr(t(locale, 'inv.alreadyRecorded'))
     // the stock table is how the user sees what was recorded; a failed refresh must not hide the message above
     try {
-      if (result.kind !== 'refused') setData(await reload(id))
+      if (result.kind !== 'refused') {
+        setData(await reload(id))
+        setMovementRefreshKey((k) => k + 1)
+      }
     } catch (x) { if (result.kind === 'saved') setErr(message(x)) } finally { setBusy(false) }
   }
   const set = (key: string, value: string) => setValues((v) => ({
@@ -197,12 +188,10 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
   const visible = data.stock.filter((s) =>
     (!needle || `${s.code} ${s.name}`.toLowerCase().includes(needle)) &&
     (!category || data.items.find((i) => i.id === s.itemId)?.category === category))
+  const visibleBins = filterBinStock(data.binStock, data.items, query, category)
   const exportRows = inventoryView === 'stock' ? visible.map((row) => ({
     code: row.code, name: row.name, onHand: row.onHand, expired: row.expired, reserved: row.reserved, available: row.available, unit: row.uomCode,
-  })) : inventoryView === 'movements' ? data.movements.map((row) => ({
-    date: row.createdAt, itemCode: row.itemCode, itemName: row.itemName, type: row.movementType, quantity: row.quantity,
-    unit: row.uomCode, warehouse: row.warehouseName, bin: row.binCode, lot: row.lotCode, reference: row.referenceId, reason: row.reason,
-  })) : data.binStock.map((row) => ({
+  })) : visibleBins.map((row) => ({
     itemCode: row.itemCode, itemName: row.itemName, warehouse: row.warehouseName, bin: row.binCode, onHand: row.onHand, unit: row.uomCode,
   }))
 
@@ -241,21 +230,19 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
             { id: 'movements', label: t(locale, 'inv.movements') },
             { id: 'bins', label: t(locale, 'inv.binStock') },
           ]} />
-        <Button className="mb-2" disabled={exportRows.length === 0} onClick={() => downloadCsv(`inventory-${inventoryView}.csv`, exportRows)}>
-          {t(locale, 'inv.exportCsv')}
-        </Button>
+        {inventoryView !== 'movements' && (
+          <Button className="mb-2" disabled={exportRows.length === 0} onClick={() => downloadCsv(`inventory-${inventoryView}.csv`, exportRows)}>
+            {t(locale, 'inv.exportCsv')}
+          </Button>
+        )}
       </div>
       {inventoryView === 'stock' && <StockTable stock={visible} locale={locale} onPick={setShown} />}
-      {inventoryView === 'movements' && (data.movements.length === 0 ? <EmptyState>{t(locale, 'inv.noMovements')}</EmptyState> : (
-        <TableCard><thead><tr>{['date', 'item', 'type', 'quantity', 'warehouse', 'bin', 'lot', 'reason'].map((key) => <th key={key}>{t(locale, `inv.${key}`)}</th>)}</tr></thead>
-          <tbody>{data.movements.map((row) => <tr key={row.id}><td>{fmtDate(row.createdAt, locale)}</td>
-            <td>{row.itemCode} · {row.itemName}</td><td>{row.movementType}</td><td>{fmtNum(row.quantity, locale)} {row.uomCode}</td>
-            <td>{row.warehouseName}</td><td>{row.binCode}</td><td>{row.lotCode}</td><td>{row.reason ?? '—'}</td></tr>)}</tbody>
-        </TableCard>
-      ))}
-      {inventoryView === 'bins' && (data.binStock.length === 0 ? <EmptyState>{t(locale, 'inv.noBinStock')}</EmptyState> : (
+      {inventoryView === 'movements' && (
+        <InventoryMovements farmId={id} query={query} category={category} refreshKey={movementRefreshKey} locale={locale} />
+      )}
+      {inventoryView === 'bins' && (visibleBins.length === 0 ? <EmptyState>{t(locale, 'inv.noBinStock')}</EmptyState> : (
         <TableCard><thead><tr>{['item', 'warehouse', 'bin', 'onHand'].map((key) => <th key={key}>{t(locale, `inv.${key}`)}</th>)}</tr></thead>
-          <tbody>{data.binStock.map((row) => <tr key={`${row.itemId}-${row.binId}`}><td>{row.itemCode} · {row.itemName}</td>
+          <tbody>{visibleBins.map((row) => <tr key={`${row.itemId}-${row.binId}`}><td>{row.itemCode} · {row.itemName}</td>
             <td>{row.warehouseName}</td><td>{row.binCode}</td><td>{fmtNum(row.onHand, locale)} {row.uomCode}</td></tr>)}</tbody>
         </TableCard>
       ))}

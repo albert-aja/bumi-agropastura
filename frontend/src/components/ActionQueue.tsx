@@ -1,11 +1,10 @@
-import { needsReason } from '../lib/compliance'
-import { alertText } from '../lib/alertText'
 import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { t, type Locale } from '../i18n'
-import { formatEnumLabel } from '../lib/format'
 import type { Alert, Farm, QueueAlert, ZoneSummary } from '../types/api'
-import { Badge, Button, EmptyState, Modal } from './ui'
+import AlertActionDialog from './AlertActionDialog'
+import QueueCard from './QueueCard'
+import { Button, EmptyState } from './ui'
 
 export interface QueueItem { alert: Alert; farmId: string; zoneCode: string; zoneName: string }
 
@@ -45,41 +44,37 @@ export default function ActionQueue({ items, canAct, onOpen, onAct, locale = 'en
   locale?: Locale
 }) {
   const [asking, setAsking] = useState<{ verb: Verb; item: QueueItem } | null>(null)
-  const [note, setNote] = useState('')
-  const ask = (verb: Verb, item: QueueItem) => { setNote(''); setAsking({ verb, item }) }
+  const ask = (verb: Verb, item: QueueItem) => setAsking({ verb, item })
   return (
     <div className="queue-list">
       <h3 className="pane-title">{t(locale, 'queue.title')} ({items.length})</h3>
       {items.length === 0 && <EmptyState icon={CircleCheck}>{t(locale, 'queue.empty')}</EmptyState>}
       {items.map((i) => (
-        <article key={i.alert.id} className={`queue-card ${i.alert.severity}`}>
-          <div className="flex items-start justify-between gap-2">
-            <strong>{formatEnumLabel(i.alert.code, locale)}</strong>
-            <Badge tone={i.alert.status}>{formatEnumLabel(i.alert.status, locale)}</Badge>
-          </div>
-          {i.alert.zoneId
-            ? <button type="button" className="zone-pill" onClick={() => onOpen(i.alert.zoneId!)}>{i.zoneCode}</button>
-            : <span className="zone-pill">{i.zoneCode}</span>}
-          <p className="muted">{alertText(i.alert, locale)}</p>
-          {canAct(i.farmId) && (
-            <div className="flex gap-2">
+        <QueueCard
+          key={i.alert.id}
+          item={i}
+          locale={locale}
+          onOpen={onOpen}
+          actions={canAct(i.farmId) ? (
+            <>
               {i.alert.status === 'OPEN' && <Button onClick={() => ask('ack', i)}>{t(locale, 'queue.ack')}</Button>}
               <Button onClick={() => ask('resolve', i)}>{t(locale, 'queue.resolve')}</Button>
-            </div>
-          )}
-        </article>
+            </>
+          ) : undefined}
+        />
       ))}
       {asking && (
-        <Modal title={t(locale, `queue.${asking.verb}`)} closeLabel={t(locale, 'ui.cancel')} onClose={() => setAsking(null)}>
-          <p className="mb-2"><strong>{asking.item.zoneCode}</strong> · {formatEnumLabel(asking.item.alert.code, locale)}</p>
-          <p className="muted mb-3">{alertText(asking.item.alert, locale)}</p>
-          <label>{t(locale, 'ui.note')}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          <div className="mt-3 flex justify-end">
-            <Button variant="primary" disabled={needsReason(asking.item.alert.code, asking.verb) && !note.trim()} onClick={() => { onAct(asking.verb, asking.item, note.trim() || undefined); setAsking(null) }}>
-              {t(locale, 'ui.confirm')}
-            </Button>
-          </div>
-        </Modal>
+        <AlertActionDialog
+          alert={asking.item.alert}
+          verb={asking.verb === 'ack' ? 'acknowledge' : 'resolve'}
+          place={asking.item.zoneCode}
+          locale={locale}
+          onClose={() => setAsking(null)}
+          onConfirm={(reason) => {
+            onAct(asking.verb, asking.item, reason)
+            setAsking(null)
+          }}
+        />
       )}
     </div>
   )

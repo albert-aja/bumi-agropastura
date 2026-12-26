@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Boxes, Cpu, Droplets, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Boxes, Cpu, Droplets, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, Menu, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search } from 'lucide-react'
 import logoMark from '../../assets/logo-mark.png'
 import { t, type Locale } from '../../i18n'
 import type { Farm, Role } from '../../types/api'
@@ -34,10 +34,31 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
   children: ReactNode
 }) {
   const [collapsed, setCollapsed] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
+  const menuBtnRef = useRef<HTMLButtonElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const wasOpenRef = useRef(false)
   const label = (v: View) => t(locale, `nav.${v.toLowerCase()}`)
+
+  useEffect(() => {
+    if (navOpen) {
+      wasOpenRef.current = true
+      sidebarRef.current?.querySelector<HTMLButtonElement>('nav button')?.focus()
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setNavOpen(false)
+      }
+      window.addEventListener('keydown', onKey)
+      return () => window.removeEventListener('keydown', onKey)
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false
+      menuBtnRef.current?.focus()
+    }
+  }, [navOpen])
+
   return (
-    <div className={cn('shell', collapsed && 'collapsed')}>
-      <aside className="sidebar no-print">
+    <div className={cn('shell', collapsed && 'collapsed', navOpen && 'nav-open')}>
+      <div className="nav-backdrop no-print" aria-hidden onClick={() => setNavOpen(false)} />
+      <aside id="main-nav" ref={sidebarRef} className="sidebar no-print">
         <div className="sidebar-brand">
           <img src={logoMark} alt="" />
           <div className="sidebar-text">
@@ -50,7 +71,7 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
             const Icon = ICONS[v]
             return (
               <button key={v} type="button" className={v === view ? 'on' : ''} aria-current={v === view ? 'page' : undefined}
-                title={label(v)} onClick={() => onView(v)}>
+                title={label(v)} onClick={() => { setNavOpen(false); onView(v) }}>
                 <Icon size={18} aria-hidden />
                 <span className="sidebar-text">{label(v)}</span>
                 {v === 'Zones' && alertCount > 0 && <span className="nav-count">{alertCount}</span>}
@@ -71,7 +92,11 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
       </aside>
       <div className="shell-body">
         <header className="topbar no-print">
-          <button type="button" className="icon-btn" aria-label={t(locale, collapsed ? 'ui.expand' : 'ui.collapse')}
+          <button ref={menuBtnRef} type="button" className="icon-btn menu-btn" aria-expanded={navOpen} aria-controls="main-nav"
+            aria-label={t(locale, 'ui.menu')} onClick={() => setNavOpen((o) => !o)}>
+            <Menu size={18} aria-hidden />
+          </button>
+          <button type="button" className="icon-btn collapse-btn" aria-label={t(locale, collapsed ? 'ui.expand' : 'ui.collapse')}
             onClick={() => setCollapsed((c) => !c)}>
             {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
           </button>
@@ -85,7 +110,7 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
             </select>
           )}
           <span className="flex-1" />
-          <span className={cn('status-dot', !connected && 'bad')}>{t(locale, connected ? 'ui.online' : 'ui.offline')}</span>
+          <span className={cn('status-dot', !connected && 'bad')}><span className="status-text">{t(locale, connected ? 'ui.online' : 'ui.offline')}</span></span>
           <ThemeToggle locale={locale} />
           <LangToggle locale={locale} onChange={onLocale} />
         </header>

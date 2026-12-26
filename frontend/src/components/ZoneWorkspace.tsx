@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fmtDate, fmtNum } from '../lib/locale'
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
+import { isStale } from '../lib/staleness'
 import { availableShare, waterTone } from '../lib/water'
 import type { RunResult, Snapshot, ZoneSummary } from '../types/api'
 import { Traceable } from './TraceDrawer'
 import TraceViewer from './TraceViewer'
-import { Badge, Card, DataTable, EmptyState, Notice, Pagination, Progress, SectionHeader } from './ui'
+import { Badge, Button, Card, DataTable, EmptyState, Notice, Pagination, Progress, SectionHeader } from './ui'
 
-export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; history: Snapshot[]; locale: Locale }) {
+export function ZoneHeader({ zone, history, locale, staleFrom = null }: {
+  zone: ZoneSummary; history: Snapshot[]; locale: Locale; staleFrom?: string | null
+}) {
   const latest = history[0]
   return (
     <Card className="zone-head">
@@ -26,8 +29,11 @@ export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; histo
         <div className="kpi-label">{t(locale, 'zone.moisture')}</div>
         <Progress label={t(locale, 'zone.moisture')} tone={waterTone(zone.latestWaterStatus)}
           value={availableShare(zone.latestClosingMm, zone.wiltingPointMm, zone.fieldCapacityMm)} />
-        <div className="muted">{zone.latestClosingMm == null ? t(locale, 'ui.noData')
-          : <Traceable farmId={zone.farmId} runId={zone.latestRunId} locale={locale}>{`${fmtNum(zone.latestClosingMm, locale)} mm`}</Traceable>}</div>
+        <div className="muted flex flex-wrap items-center gap-2">
+          <span>{zone.latestClosingMm == null ? t(locale, 'ui.noData')
+            : <Traceable farmId={zone.farmId} runId={zone.latestRunId} locale={locale}>{`${fmtNum(zone.latestClosingMm, locale)} mm`}</Traceable>}</span>
+          {isStale(zone.latestSnapshotDate, staleFrom) && <Badge tone="WARNING">{t(locale, 'workspace.staleDay')}</Badge>}
+        </div>
       </div>
       <div>
         <div className="kpi-label">{t(locale, 'zone.lastRun')}</div>
@@ -39,7 +45,7 @@ export function ZoneHeader({ zone, history, locale }: { zone: ZoneSummary; histo
   )
 }
 
-export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, staleFrom = null }: {
+export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, staleFrom = null, hasOlder = false, onLoadOlder }: {
   zone: ZoneSummary
   history: Snapshot[]
   selected: Snapshot | null
@@ -47,6 +53,8 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, 
   lastRun: RunResult | null
   locale: Locale
   staleFrom?: string | null
+  hasOlder?: boolean
+  onLoadOlder?: () => void
 }) {
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -62,6 +70,8 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, 
   useEffect(() => { setPage((current) => Math.min(current, pages)) }, [pages])
   // Oldest first; incomplete days keep null closing values, leaving visible gaps in chart.
   const series = [...filteredHistory].reverse().map((s) => ({ date: s.snapshotDate, closing: s.closingMm }))
+  const firstStale = series.find((p) => isStale(p.date, staleFrom))?.date ?? null
+  const lastVisible = series.length > 0 ? series[series.length - 1].date : null
   return (
     <>
       {lastRun?.status === 'failed' && <Notice tone="error">{t(locale, 'workspace.runFailed', { detail: lastRun.errorDetail ?? '' })}</Notice>}
@@ -89,6 +99,15 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, 
                 <Tooltip />
                 <ReferenceLine y={zone.fieldCapacityMm} stroke="var(--c-okDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.fc'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideBottomRight' }} />
                 <ReferenceLine y={zone.wiltingPointMm} stroke="var(--c-badDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.wp'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideTopRight' }} />
+                {firstStale && lastVisible && (
+                  <ReferenceArea
+                    x1={firstStale}
+                    x2={lastVisible}
+                    fill="var(--c-warnSoft)"
+                    fillOpacity={0.6}
+                    label={{ value: t(locale, 'workspace.staleDay'), fontSize: 11, fill: 'var(--c-warn)', position: 'insideTopLeft' }}
+                  />
+                )}
                 <Line dataKey="closing" name="mm" stroke="var(--c-water)" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -103,7 +122,7 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, 
                   <tr key={s.id} className={s.id === selected?.id ? 'sel' : ''}>
                     <td><button type="button" className="link-btn" aria-pressed={s.id === selected?.id} onClick={() => onSelect(s)}>{fmtDate(s.snapshotDate, locale)}</button></td>
                     <td><Badge tone={s.acceptanceStatus}>{formatEnumLabel(s.acceptanceStatus, locale)}</Badge>
-                      {staleFrom && s.snapshotDate >= staleFrom && <span className="stale-day">{t(locale, 'workspace.staleDay')}</span>}</td>
+                      {isStale(s.snapshotDate, staleFrom) && <span className="stale-day">{t(locale, 'workspace.staleDay')}</span>}</td>
                     <td>{fmtNum(s.closingMm, locale)}</td>
                   </tr>
                 ))}
@@ -111,7 +130,12 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, 
             </DataTable>
             {selected && <TraceViewer snapshot={selected} locale={locale} />}
           </div>
-          <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
+            {hasOlder && onLoadOlder && (
+              <Button onClick={onLoadOlder}>{t(locale, 'workspace.loadOlder')}</Button>
+            )}
+          </div>
         </>
       )}
     </>

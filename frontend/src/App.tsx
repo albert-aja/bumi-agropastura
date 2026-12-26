@@ -5,13 +5,15 @@ import goats from './assets/goats-pen.jpg'
 import landFire from './assets/land-fire.jpg'
 import palmRoad from './assets/oil-palm-road.jpg'
 import sacks from './assets/warehouse-sacks.jpg'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
 import { supabase } from './lib/supabase'
 import { atLeast } from './lib/roles'
 import { mergeFarm, watchDeviceHealth, type FarmDevices } from './lib/deviceHealth'
 import { defaultLocaleForRole, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
+import { fetchAll, mergePage, PAGE_LIMIT } from './lib/paging'
+import { waterStaleFrom } from './lib/staleness'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
 import AlertsPanel from './components/AlertsPanel'
 import DevicesPanel from './components/DevicesPanel'
@@ -98,6 +100,8 @@ function Workspace({ email }: { email: string }) {
   const [zoneId, setZoneId] = useState<string | null>(() => routeFromHash().zoneId ?? null)
   const [tab, setTab] = useState<Tab>('Snapshots')
   const [history, setHistory] = useState<Snapshot[]>([])
+  const [historyOffset, setHistoryOffset] = useState(0)
+  const [historyHasOlder, setHistoryHasOlder] = useState(false)
   const [selected, setSelected] = useState<Snapshot | null>(null)
   const [lastRun, setLastRun] = useState<RunResult | null>(null)
   const [alertKey, setAlertKey] = useState(0)
@@ -184,7 +188,7 @@ function Workspace({ email }: { email: string }) {
       }
       const perFarm = await Promise.all(fs.map(async (f) => ({
         zones: await api.zones(f.id),
-        alerts: (await api.alerts(f.id)).map((a) => ({ ...a, farmId: f.id })),
+        alerts: (await fetchAll((offset) => api.alerts(f.id, { offset }), PAGE_LIMIT)).rows.map((a) => ({ ...a, farmId: f.id })),
       })))
       const zs = perFarm.flatMap((p) => p.zones)
       setZones(zs)
@@ -215,17 +219,39 @@ function Workspace({ email }: { email: string }) {
   const shownFarms = useMemo(() => (active ? [active] : farms), [active, farms])
   const shownZones = useMemo(() => (active ? zones.filter((z) => z.farmId === active.id) : zones), [active, zones])
   const zone = shownZones.find((z) => z.id === zoneId) ?? shownZones[0] ?? null
-  const staleAlert = zone && alerts.find((alert) => alert.zoneId === zone.id && alert.code === 'RECALC_WINDOW_EXCEEDED' && alert.status !== 'RESOLVED')
-  const staleValue = staleAlert?.details && typeof staleAlert.details === 'object' && !Array.isArray(staleAlert.details)
-    ? staleAlert.details.staleFrom : null
-  const staleFrom = typeof staleValue === 'string' ? staleValue : null
+  const zoneIdRef = useRef<string | null>(null)
+  zoneIdRef.current = zone?.id ?? null
+  const staleByZone = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const z of shownZones) {
+      const from = waterStaleFrom(alerts, z.id)
+      if (from) map[z.id] = from
+    }
+    return map
+  }, [alerts, shownZones])
+  const staleFrom = zone ? staleByZone[zone.id] ?? null : null
 
   const loadHistory = useCallback((farmId: string, id: string, pick?: string) => {
-    api.zoneSnapshots(farmId, id, 200).then((h) => {
+    const targetZoneId = id
+    api.zoneSnapshots(farmId, id, PAGE_LIMIT, 0).then((h) => {
+      if (zoneIdRef.current !== targetZoneId) return
       setHistory(h)
+      setHistoryOffset(h.length)
+      setHistoryHasOlder(h.length === PAGE_LIMIT)
       setSelected(h.find((s) => s.id === pick) ?? h.find((s) => s.latestAccepted) ?? h[0] ?? null)
     }).catch(fail)
   }, [])
+  const loadOlderSnapshots = useCallback(() => {
+    if (!zone) return
+    const targetZoneId = zone.id
+    const targetFarmId = zone.farmId
+    api.zoneSnapshots(targetFarmId, targetZoneId, PAGE_LIMIT, historyOffset).then((older) => {
+      if (zoneIdRef.current !== targetZoneId) return
+      setHistory((cur) => mergePage(cur, older))
+      setHistoryOffset((cur) => cur + older.length)
+      setHistoryHasOlder(older.length === PAGE_LIMIT)
+    }).catch(fail)
+  }, [zone, historyOffset])
   useEffect(() => {
     if (zone) { setSelected(null); setLastRun(null); loadHistory(zone.farmId, zone.id) }
   }, [zone?.id, zone?.farmId, loadHistory]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -252,6 +278,9 @@ function Workspace({ email }: { email: string }) {
     if (target) chooseFarm(target.farmId)
     setZoneId(id); setTab('Snapshots')
     setDeepView('Zones', { ...(target ? { farm: target.farmId } : {}), zone: id })
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 900px)').matches) {
+      window.setTimeout(() => document.querySelector('.right')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+    }
   }
   const pickSearchHit = (hit: SearchHit) => {
     chooseFarm(hit.farmId)
@@ -280,7 +309,7 @@ function Workspace({ email }: { email: string }) {
       ) : err && farms.length === 0 ? null : view === 'Dashboard' ? (
         <>
           <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
-            onOpenZone={openZone} onSetLocation={openLocation} />
+            onOpenZone={openZone} onSetLocation={openLocation} onOpenAlerts={() => setView('Alerts')} />
           <section className="page"><IncompleteQueue farms={shownFarms} zones={shownZones} locale={locale} onOpenZone={openZone}
             onNavigate={(next, farmId) => { chooseFarm(farmId); setView(next) }} /></section>
         </>
@@ -340,7 +369,7 @@ function Workspace({ email }: { email: string }) {
           {shownFarms.map((f) => (
             <div key={f.id} className="mb-6">
               <SectionHeader title={t(locale, 'workspace.devicesHeading', { farm: f.name })} />
-              <DevicesPanel {...devices[f.id]} now={now} locale={locale} focusDeviceId={focusDeviceId ?? undefined} />
+              <DevicesPanel {...devices[f.id]} now={now} locale={locale} focusDeviceId={focusDeviceId ?? undefined} timeZone={f.timezone} />
               {atLeast(f.role, 'manager') && (
                 <DeviceAdmin
                   farmId={f.id}
@@ -361,12 +390,12 @@ function Workspace({ email }: { email: string }) {
           <ActionQueue items={queue} canAct={canAct} locale={locale}
             onOpen={(id) => { setZoneId(id); setTab('Snapshots') }}
             onAct={(verb, item, reason) => void queueAct(verb, item, reason)} />
-          <ZoneList zones={shownZones} selectedId={zone?.id ?? null} onSelect={openZone} locale={locale} />
+          <ZoneList zones={shownZones} selectedId={zone?.id ?? null} onSelect={openZone} locale={locale} staleByZone={staleByZone} />
         </aside>
         <section className="right">
           {!zone ? <EmptyState>{t(locale, 'workspace.selectZone')}</EmptyState> : (
             <>
-              <ZoneHeader zone={zone} history={history} locale={locale} />
+              <ZoneHeader zone={zone} history={history} locale={locale} staleFrom={staleFrom} />
               <div className="mb-4">
                 <SegmentedTabs<Tab> label={zone.code} value={tab} onChange={setTab} tabs={[
                   { id: 'Snapshots', label: t(locale, 'workspace.tabSnapshots') },
@@ -388,7 +417,8 @@ function Workspace({ email }: { email: string }) {
               {tab === 'Snapshots' && <LookAhead farmId={zone.farmId} locale={locale} />}
 
               {tab === 'Snapshots' && (
-                <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale} staleFrom={staleFrom} />
+                <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale}
+                  staleFrom={staleFrom} hasOlder={historyHasOlder} onLoadOlder={loadOlderSnapshots} />
               )}
             </>
           )}

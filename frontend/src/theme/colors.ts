@@ -4,6 +4,7 @@
 export const ui = {
   page: '#f7f7f2', card: '#ffffff', subtle: '#f3f4ee', line: '#e5e7eb', lineStrong: '#d1d5db',
   ink: '#111827', secondary: '#4b5563', muted: '#6b7280',
+  printInk: '#111827', printBg: '#ffffff',
   brand: '#1b3b2b', brandDark: '#142d20', sage: '#4e6e58', brandSoft: '#edf3ef',
   side: '#1b3b2b', onSide: '#dbe7de',
   onBrand: '#ffffff', onSide2: '#ffffff', logoPlate: '#ffffff',
@@ -18,6 +19,7 @@ export const ui = {
 export const uiDark: Record<keyof typeof ui, string> = {
   page: '#0e1411', card: '#161e19', subtle: '#1e2822', line: '#2b3730', lineStrong: '#3f4d45',
   ink: '#e8efe9', secondary: '#bcc8c0', muted: '#9aa8a0',
+  printInk: '#111827', printBg: '#ffffff',
   brand: '#8ecfa5', brandDark: '#a9ddba', sage: '#5f8a6e', brandSoft: '#21372a',
   side: '#0a100d', onSide: '#c4d3c9',
   onBrand: '#08120c', onSide2: '#ffffff', logoPlate: '#e8efe9',
