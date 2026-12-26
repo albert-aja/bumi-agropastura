@@ -8,12 +8,13 @@ import type {
 } from '../types/api'
 import { fmtDate } from '../lib/locale'
 import { formatEnumLabel } from '../lib/format'
+import CrewsPanel from './CrewsPanel'
 import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard } from './ui'
 
 const failure = (e: unknown) => e instanceof Error ? e.message : String(e)
 const now = () => new Date().toISOString()
 
-type WorkTab = 'orders' | 'equipment' | 'livestock'
+type WorkTab = 'orders' | 'crews' | 'equipment' | 'livestock'
 
 export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSummary[]; locale: Locale }) {
   const [tab, setTab] = useState<WorkTab>('orders')
@@ -100,11 +101,15 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
       <PageHeader title={t(locale, 'work.heading')} />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="segmented mb-4" role="group" aria-label={t(locale, 'work.heading')}>
-        {(['orders', 'equipment', 'livestock'] as const).map((value) => (
+        {(['orders', ...(canManage ? ['crews' as const] : []), 'equipment', 'livestock'] as const).map((value) => (
           <button key={value} type="button" className={tab === value ? 'on' : ''} aria-pressed={tab === value}
-            onClick={() => setTab(value)}>{t(locale, value === 'orders' ? 'work.orders' : value === 'equipment' ? 'work.equipment' : 'nav.livestock')}</button>
+            onClick={() => setTab(value)}>
+            {t(locale, value === 'orders' ? 'work.orders' : value === 'crews' ? 'work.crews' : value === 'equipment' ? 'work.equipment' : 'nav.livestock')}
+          </button>
         ))}
       </div>
+
+      {tab === 'crews' && canManage && <CrewsPanel farm={farm} zones={zones} locale={locale} />}
 
       {tab === 'orders' && <>
         {canManage && <Card>
