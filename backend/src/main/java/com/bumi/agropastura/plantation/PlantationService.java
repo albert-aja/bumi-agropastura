@@ -353,7 +353,8 @@ public class PlantationService {
 
     private static ReplantingPlanDto mapPlan(java.sql.ResultSet rs, boolean includeCost) throws java.sql.SQLException {
         int target = rs.getInt("target_seedlings");
-        Integer nurseryLive = (Integer) rs.getObject("nursery_live");
+        Number live = (Number) rs.getObject("nursery_live"); // sum() comes back as bigint
+        Integer nurseryLive = live == null ? null : live.intValue();
         Integer shortfall = nurseryLive == null ? null : Math.max(0, target - nurseryLive);
         return new ReplantingPlanDto(
                 rs.getObject("id", UUID.class), rs.getObject("block_id", UUID.class), rs.getString("block_code"),

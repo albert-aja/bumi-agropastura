@@ -12,7 +12,21 @@
 
 ## Status
 
-Written 26 December 2026 from reading the code on `2438abf`. **Planning only:** no task is started and nothing was run. The decisions below are not approved yet.
+Written 26 December 2026 from reading the code on `2438abf`.
+
+**Update 26 December 2026, `main` at `c355d7f`** (read from commits and code; no tests run for this note, boxes not ticked):
+
+| Task | State |
+|---|---|
+| 1 Safe uploads (S7) | not started |
+| 2 Request limits (S6) | not started |
+| 3 Demo seed guard (S10) | not started |
+| 4 PIN, sign-out, backup, fingerprint | done (`30cee98`, `c355d7f`, `6e1de27`), **but differs from decision 5:** 100,000 rounds, not 210,000, and a new PIN may still have 4 or 5 digits. iOS backup exclusion and the unlock time on a phone are not confirmed |
+| 5 Encrypted phone database (S8) | done (`c355d7f`, `sqflite_sqlcipher`); the update test on a real phone (Step 4) is not recorded |
+| 6, 7 Database role (S5, S4) | not started |
+| 8 Documents | per task |
+
+January safety is built, so the order condition below is met. Left: tasks 1, 2, 3, 6, 7.
 
 | Item | Where |
 |---|---|

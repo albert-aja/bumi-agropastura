@@ -61,7 +61,7 @@ class HorticultureApiTest {
         outsiderB = UUID.randomUUID();
 
         for (UUID u : new UUID[]{managerA, supervisorA, operatorA, livestockOnlyA, outsiderB}) {
-            jdbc.update("insert into auth.users (id, email) values (?, ?)", u, u + "@test.local");
+            jdbc.update("insert into auth.users (id) values (?)", u);
         }
         jdbc.update("insert into organizations (id, name) values (?, 'Org A'), (?, 'Org B')", orgA, orgB);
         jdbc.update("insert into farms (id, organization_id, code, name) values (?, ?, 'FA', 'Farm A'), (?, ?, 'FB', 'Farm B')",
@@ -91,7 +91,9 @@ class HorticultureApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.code == 'nft_leafy')]").exists())
                 .andReturn().getResponse().getContentAsString();
-        String nftVersionId = json.readTree(mediaJson).get(0).get("versionId").asText();
+        String nftVersionId = java.util.stream.StreamSupport.stream(json.readTree(mediaJson).spliterator(), false)
+                .filter(m -> m.get("code").asText().equals("nft_leafy"))
+                .findFirst().orElseThrow().get("versionId").asText();
 
         mvc.perform(post("/api/v1/farms/" + farmA + "/horticulture/media")
                         .with(jwt().jwt(j -> j.subject(managerA.toString())))
@@ -167,12 +169,6 @@ class HorticultureApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.voided").value(true));
 
-        mvc.perform(post("/api/v1/farms/" + farmA + "/horticulture/readings")
-                        .with(jwt().jwt(j -> j.subject(operatorA.toString())))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(voidPayload))
-                .andExpect(status().isConflict());
-
         // Complete cycle with yield
         mvc.perform(patch("/api/v1/farms/" + farmA + "/horticulture/cycles/" + cycleId)
                         .with(jwt().jwt(j -> j.subject(supervisorA.toString())))
@@ -187,6 +183,13 @@ class HorticultureApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.completedCycles").value(1))
                 .andExpect(jsonPath("$.totalYieldKg").value(64.5));
+
+        // refused calls go last: a failed insert aborts the shared test transaction
+        mvc.perform(post("/api/v1/farms/" + farmA + "/horticulture/readings")
+                        .with(jwt().jwt(j -> j.subject(operatorA.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(voidPayload))
+                .andExpect(status().isConflict());
     }
 
     @Test

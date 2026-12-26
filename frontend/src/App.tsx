@@ -35,6 +35,7 @@ import LivestockPanel from './components/LivestockPanel'
 import { viewsFor } from './lib/harvest'
 import HarvestPanel from './components/HarvestPanel'
 import LotsPanel from './components/LotsPanel'
+import AquaculturePanel from './components/AquaculturePanel'
 import PalmHarvestPanel from './components/PalmHarvestPanel'
 import PostProductionPanel from './components/PostProductionPanel'
 import SetupPanel from './components/SetupPanel'
@@ -346,10 +347,15 @@ function Workspace({ email }: { email: string }) {
     ? shownFarms.flatMap((f) => devices[f.id]?.devices ?? []) : null
 
   const activeRole = (active ?? farms[0])?.role
+  const activeFarmId = (active ?? farms[0])?.id ?? ''
+  // opt-in: shown only when the module is on and the farm scope allows it
+  const aquacultureOn = modulesByFarm[activeFarmId]?.aquaculture === true
+    && (scopesByFarm[activeFarmId] ?? []).some((s) => s === 'all' || s === 'aquaculture')
   const activeModules = modulesByFarm[(active ?? farms[0])?.id ?? '']
   const postProdEnabled = activeModules?.post_production === true
   const commerceEnabled = activeModules?.commerce_b2b === true
   const hiddenViews: View[] = [
+    ...(!aquacultureOn ? ['Aquaculture' as View] : []),
     ...(activeModules?.livestock === false ? ['Livestock' as View] : []),
     ...(!postProdEnabled ? ['PostProd' as View] : []),
     ...(!atLeast(activeRole, 'manager') || activeModules?.ag_business === false ? ['Finance' as View] : []),
@@ -486,6 +492,10 @@ function Workspace({ email }: { email: string }) {
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Livestock' ? (
         active ? <LivestockPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
+      ) : view === 'Aquaculture' ? (
+        active && aquacultureOn
+          ? <AquaculturePanel key={active.id} farm={active} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (
         active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} />
       ) : view === 'Setup' ? (

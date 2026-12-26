@@ -56,6 +56,15 @@ class CompanyConcurrencyTest {
         for (UUID orgId : orgIds) {
             jdbc.update("delete from org_module_configs where organization_id = ?", orgId);
             jdbc.update("delete from organization_memberships where organization_id = ?", orgId);
+            // the new organization also gets an append-only config pin; only this cleanup may remove it
+            jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) c -> {
+                try (var st = c.createStatement()) {
+                    st.execute("set session_replication_role = replica");
+                    st.execute("delete from calc_config_versions where organization_id = '" + orgId + "'");
+                    st.execute("set session_replication_role = origin");
+                }
+                return null;
+            });
             jdbc.update("delete from organizations where id = ?", orgId);
         }
         jdbc.update("delete from auth.users where id in (?, ?)", user1, user2);

@@ -12,7 +12,15 @@
 
 ## Status
 
-Written 26 December 2026 from reading the code on `2438abf`. **Planning only:** no task is started and nothing was run. The decisions below are not approved yet.
+Written 26 December 2026 from reading the code on `2438abf`.
+
+**Update 26 December 2026, `main` at `c355d7f`** (read from commits and code, no tests run for this note):
+
+- **Task 6, partly:** language and farm are remembered (M7, `119cca4`). The offline window is still 12 hours.
+- **Task 7, partly:** the Android identity is now `bumi.agropastura` with `.dev` and `.prd` variants, not the `com.bumi.agropastura` of decision 6. Check this choice before the first release. Release builds are still signed with the debug key.
+- **Tasks 1 to 5 and 8:** not started. **D1 is still open.**
+- **The local database is already version 4** (`app_settings`) and encrypted. Where Task 1 says "version 3 becomes 4", it must become **5**; `app_settings` exists, so Task 1 adds only the `user_id` columns, and its test starts from a version 4 file.
+- The security tasks that were to follow this plan were built first. Task 2 must keep the database key when it replaces `deleteAll()`.
 
 | Item | Where |
 |---|---|
