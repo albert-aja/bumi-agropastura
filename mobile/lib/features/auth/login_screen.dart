@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
@@ -57,30 +55,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _signIn() async {
     final l10n = AppLocalizations.of(context)!;
-    if (!AppConfig.hasSupabaseConfig) {
-      setState(() => _error = l10n.loginMissingConfig);
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final res = await Supabase.instance.client.auth.signInWithPassword(
-        email: _emailCtrl.text.trim(),
-        password: _passwordCtrl.text,
-      );
-      final session = res.session;
-      final user = res.user;
-      if (session == null || user == null) {
-        setState(() => _error = l10n.loginInvalid);
-        return;
-      }
       await ref
           .read(sessionControllerProvider.notifier)
-          .completeOnlineSignIn(
-            accessToken: session.accessToken,
-            userId: user.id,
+          .signInWithPassword(
+            email: _emailCtrl.text.trim(),
+            password: _passwordCtrl.text,
           );
       if (mounted) context.go('/home');
     } catch (_) {

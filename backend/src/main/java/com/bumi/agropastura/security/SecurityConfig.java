@@ -51,6 +51,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
                         // device ingest: authenticated by DeviceAuthService from X-Device-* headers, not by a user JWT
                         .requestMatchers(HttpMethod.POST, "/api/v1/ingest", "/api/v1/ingest/positions").permitAll()
+                        // auth proxy: mobile signs in, refreshes, and logs out through the backend
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         .requestMatchers(request -> Arrays.stream(docs)
                                 .anyMatch(d -> new AntPathRequestMatcher(d).matches(request))).permitAll()
                         .anyRequest().authenticated())

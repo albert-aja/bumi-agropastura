@@ -318,4 +318,52 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     );
     return res.data!['id'] as String;
   }
+
+  Future<AuthSessionResult> login({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/auth/login',
+      data: {'email': email, 'password': password},
+    );
+    return AuthSessionResult.fromJson(res.data!);
+  }
+
+  Future<AuthSessionResult> refreshAuth(String refreshToken) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/auth/refresh',
+      data: {'refreshToken': refreshToken},
+    );
+    return AuthSessionResult.fromJson(res.data!);
+  }
+
+  Future<void> logout(String accessToken) async {
+    await _dio.post<void>(
+      '/auth/logout',
+      options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
+    );
+  }
+}
+
+class AuthSessionResult {
+  const AuthSessionResult({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.expiresIn,
+    required this.userId,
+  });
+
+  factory AuthSessionResult.fromJson(Map<String, dynamic> json) =>
+      AuthSessionResult(
+        accessToken: json['accessToken'] as String,
+        refreshToken: json['refreshToken'] as String? ?? '',
+        expiresIn: (json['expiresIn'] as num?)?.toInt() ?? 3600,
+        userId: json['userId'] as String,
+      );
+
+  final String accessToken;
+  final String refreshToken;
+  final int expiresIn;
+  final String userId;
 }

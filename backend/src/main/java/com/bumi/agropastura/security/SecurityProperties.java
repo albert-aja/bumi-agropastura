@@ -7,11 +7,21 @@ import java.util.List;
 
 /** bumi.security.* ; set exactly one of jwksUri or jwtSecret. Optional dbRlsRole enables SET LOCAL ROLE defense-in-depth. */
 @ConfigurationProperties("bumi.security")
-public record SecurityProperties(String jwksUri, String jwtSecret, List<String> allowedOrigins, String dbRlsRole) {
+public record SecurityProperties(
+        String jwksUri,
+        String jwtSecret,
+        List<String> allowedOrigins,
+        String dbRlsRole,
+        String supabaseUrl,
+        String supabaseAnonKey) {
     @ConstructorBinding
     public SecurityProperties {}
 
     public SecurityProperties(String jwksUri, String jwtSecret, List<String> allowedOrigins) {
-        this(jwksUri, jwtSecret, allowedOrigins, null);
+        this(jwksUri, jwtSecret, allowedOrigins, null, null, null);
+    }
+
+    public SecurityProperties(String jwksUri, String jwtSecret, List<String> allowedOrigins, String dbRlsRole) {
+        this(jwksUri, jwtSecret, allowedOrigins, dbRlsRole, null, null);
     }
 }

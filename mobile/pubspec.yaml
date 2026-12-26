@@ -23,7 +23,6 @@ dependencies:
   connectivity_plus: ^6.1.1
   flutter_secure_storage: ^9.2.2
   crypto: ^3.0.6
-  supabase_flutter: ^2.8.1
   image_picker: ^1.2.4
   geolocator: ^14.0.2
   maplibre_gl: ^0.28.1
