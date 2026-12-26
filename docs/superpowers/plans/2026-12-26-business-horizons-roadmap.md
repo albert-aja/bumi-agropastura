@@ -98,9 +98,9 @@ Pen heat stress is already on main, so only its dashboard part remains.
 
 | # | Slice | Delivers | Needs |
 |---|---|---|---|
-| 11 | **Bulk storage and grading** | silo, tank and cold room stock with sensor history; grading and packing | 1 |
-| 12 | **Processing** | milling, drying, extraction; input must equal output plus loss | 11 |
-| 13 | **Quality papers and recall** | certificate of analysis, forward and backward recall, bulk handoff to PT Surya Boga Nusantara | 12 |
+| 11 | **Bulk storage and grading** | silo, tank and cold room stock with sensor history; grading and packing — **built on `feat/h4-post-production` (`065`, off by default; `ContractTest` 4/4, `PostProductionMathTest` 3/3, web 275/275 + build pass; DB tests & OpenAPI pending Docker)** | 1 |
+| 12 | **Processing** | milling, drying, extraction; input must equal output plus loss — **built on `feat/h4-post-production` (`066`, off by default; offline checks pass; DB tests & OpenAPI pending Docker)** | 11 |
+| 13 | **Quality papers and recall** | certificate of analysis, forward and backward recall, bulk handoff to PT Surya Boga Nusantara — **built on `feat/h4-post-production` (`067`, off by default; offline checks pass; DB tests & OpenAPI pending Docker)** | 12 |
 
 ### H5: selling (switch `commerce_b2b`)
 

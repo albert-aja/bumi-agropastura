@@ -3082,6 +3082,38 @@ Statistical range projections for **crop yield** (`kg`), **forage** (`kg`), **mi
 
 </details>
 
+<a id="s-2-89"></a>
+
+#### 🧪 2.89 Post-Production: Bulk Storage, Processing, Quality & Recall
+
+Complete **H4 (Slices 11–13)** behind organization module switch **`post_production` (OFF by default)** and scope **`post_production`**: bulk storage units (silos, tanks, cold rooms, warehouse bays) with advisory sensor history, grading/packing splits, mass-balanced processing runs (`input = output + loss`), append-only Certificates of Analysis (CoA), forward/backward recall trace with downstream quarantine cascade, and bulk handoff defaulting to **PT Surya Boga Nusantara**. Records and CSV export only — no banking or payment disbursement; sensor alerts advise only. *(On branch `feat/h4-post-production`, awaiting DB tests and merge approval; not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H4 Slices 11–13 Post-Production (`065`–`067`, `backend/.../postproduction/`, web **Post-prod** view `PostProductionPanel.tsx`)*
+
+- **Database:**
+  - `supabase/migrations/065_post_production_storage.sql`: `pp_storage_units` (optional FK to `cold_rooms`/`tanks`), append-only `pp_storage_movements`, `pp_grading_runs`, and `pp_grading_outputs`.
+  - `supabase/migrations/066_post_production_processing.sql`: append-only `pp_processing_runs` (SQL mass-balance check `abs(total_input_kg - (total_output_kg + loss_kg)) <= 0.001`), `pp_processing_inputs`, and `pp_processing_outputs`.
+  - `supabase/migrations/067_post_production_quality_recall.sql`: append-only `pp_coa_records` (`current_pp_coa_records` view), `pp_bulk_handoffs` (default recipient `PT Surya Boga Nusantara`), and `pp_bulk_handoff_lots`.
+  - RLS enabled on all 10 tables (read-only `field_operator`; direct writes revoked from `authenticated`).
+- **Backend (`backend/src/main/java/com/bumi/agropastura/postproduction/`):**
+  - Routes under `/api/v1/farms/{farmId}/post-production` enforce `Role` + `post_production` scope + `modules.requireEnabled(orgId, "post_production")`.
+  - Emits `POST_PRODUCTION_PROCESSED`, `LOT_RECALL_QUARANTINED`, and `BULK_HANDOFF_DISPATCHED` to `domain_events_outbox`.
+  - Recursive CTE recall trace walks `trace_lot_edges` upstream & downstream, listing affected storage units, CoAs, and handoffs; quarantine cascade updates downstream non-voided lots and marks affected handoffs `recalled`.
+  - Masks processing costs and handoff values to `null` for non-managers. Blocks quarantined/voided lots and failed CoAs on handoff.
+  - Registers 9 DTOs in `ContractTest`; adds offline `PostProductionMathTest` and DB `PostProductionApiTest`.
+- **Web UI (`frontend/src/components/PostProductionPanel.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - **Post-prod** nav view hidden (and redirected to Dashboard) unless `modulesByFarm[farmId].post_production === true`.
+  - Tabs: **Storage & grading**, **Processing** (with live mass-balance badge), **Quality & CoA**, **Recall trace** (upstream/downstream + Manager+ quarantine cascade), **Bulk handoff** (default recipient PT Surya Boga Nusantara, CSV export).
+  - Pure `PostProductionView` SSR tests (`PostProductionPanel.test.tsx`), full EN/ID localization (`nav.postprod`, `pp.*`).
+- **Verified offline (26 December 2026):** backend 484 main + 170 test Java compiled, `ContractTest` **4/4**, `PostProductionMathTest` **3/3**; frontend `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **62/62 files (275/275 tests)** (after `'80.0%'` → `'80%'` test assertion fix), `npm run build` pass (51.18s).
+- **Pending verification:** migrations `065`–`067`, `PostProductionApiTest`, and `docs/api/openapi.json` regen (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h4-post-production-design.md`, `docs/superpowers/plans/2026-12-26-h4-post-production.md`.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -3122,6 +3154,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Finance** (`finance`) | budgets vs actual, manual expenses & income, overhead allocation policy, batch/herd/farm margin rollup, CSV export (no banking/payments) | manager and owner only |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
 | **Lots** (`lots`) | production lots from oil palm, crop harvests, and livestock outputs; filters, trace links, quarantine holds | view: everyone; release & backfill: manager |
+| **Post-production** (`postprod`, **off by default**) | bulk storage units & advisory sensors, grading/packing splits, mass-balanced processing, CoA quality papers, forward/backward recall + quarantine, bulk handoff to PT Surya Boga Nusantara, CSV export | gated by `post_production` switch + scope; view: everyone (costs/values masked); grading/processing/CoA: supervisor; storage units, recall quarantine, handoff: manager |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas, vet visits | weigh, feed, graze: everyone; the rest & vet visits (view costs/record/void/CSV): supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
 | **Setup** (`setup`) | eleven forms: irrigation done, plan, treatment, soil water start, soil test, zone values, farm location, line values, power; buttons for Setup wizard and Add a farm | by form, from field operator to manager; wizard: manager; add farm: owner |
@@ -3798,6 +3831,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h2-budgets-margin` | H2 slice 8: expenses, income, budgets vs actual, allocation policy, batch/herd/farm margin rollup, CSV export ([§2.86](#s-2-86)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `064` | merged |
 | `feat/h3-role-dashboards` | H3 slice 9: Owner, Manager, and Supervisor role dashboards with advisory pen heat stress ([§2.87](#s-2-87)) | 🧪 merged into local `main` (DB test & OpenAPI pending Docker) | none | merged |
 | `merge/h2-h3-slices-5-10` | H3 slice 10: yield/forage/milk/egg range forecasts & unusual-value risk flags ([§2.88](#s-2-88)) + H2/H3 integration | 🧪 merged into local `main` (DB tests & OpenAPI pending Docker) | none | merged |
+| `feat/h4-post-production` | H4 slices 11–13: bulk storage, grading, mass-balanced processing, CoA, recall, PT Surya Boga Nusantara handoff (switch `post_production`, off by default) ([§2.89](#s-2-89)) | 🧪 built on branch (`ContractTest` 4/4, `PostProductionMathTest` 3/3, web 62/62 files / 275/275 tests + build pass; DB tests & OpenAPI pending Docker) | `065`–`067` | branched from `main` (`ad95efc`) |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3820,6 +3854,9 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `062` | plantation and nursery, in `main` (DB tests pending Docker) |
 | `063` | garden and hydroponics, in `main` (DB tests pending Docker) |
 | `064` | budgets and margin, in `main` (DB tests pending Docker) |
+| `065` | post-production bulk storage & grading (`feat/h4-post-production`, pending merge) |
+| `066` | post-production processing mass balance (`feat/h4-post-production`, pending merge) |
+| `067` | post-production CoA, recall & bulk handoff (`feat/h4-post-production`, pending merge) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4111,9 +4148,8 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **all of H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), and **all of H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)) are merged into local `main` (DB tests & `openapi.json` regen for Slices 4–10 pending Docker Desktop).
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **all of H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), and **all of H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)) are merged into local `main`. **H4 (Slices 11–13, [§2.89](#s-2-89))** is built on `feat/h4-post-production` (off by default). DB tests & `openapi.json` regen for Slices 4–13 pending Docker Desktop.
 
-- [ ] **H4 After harvest** `L` (off by default): bulk storage, grading, processing, quality papers, recall, bulk handoff to PT Surya Boga Nusantara.
 - [ ] **H5 Selling** `L` (off by default): customers, suppliers, contracts, orders, weighbridge, invoices, export to accounting.
 - [ ] **H6 Whole company** `L`: season comparison, what-if planning, machine failure warning, sustainability report.
 
