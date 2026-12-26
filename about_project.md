@@ -413,7 +413,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
-| [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
+| [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · ✅ [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
 | [**📱 Phone App**](#area-m) | ✅ [2.47](#s-2-47) Phone App Guide, Screen by Screen · 🧪 [2.53](#s-2-53) Offline Sign-In with a Shift PIN · 🧪 [2.28](#s-2-28) Offline Map, QR Scan and Conflict Compare · ✅ [2.44](#s-2-44) Current Phone Design and Navigation · 🗄️ [2.39](#s-2-39) First Phone Redesign (partly replaced) |
@@ -2507,6 +2507,51 @@ When interval is saved, baseline starts at the device-recorded setting time and 
 
 </details>
 
+<a id="s-2-80"></a>
+
+#### 🧪 2.80 Crews and Attendance
+
+Farm crews, external contractors, daily attendance, piece-rate output, versioned pay rates, worker earnings summaries, and formula-safe CSV export for external payroll. Money/earnings calculation and export only — no banking or payment disbursement.
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 2 Crews & Attendance (`058_crews_attendance.sql`, `backend/.../crews/`, web **Crews** tab in `WorkPage`)*
+
+**Database (`supabase/migrations/058_crews_attendance.sql`):**
+- Idempotently inserts count UOMs (`bunch`, `crate`, `piece`) into `uom_definitions` so migration `058` runs cleanly even without unmerged `057_production_lots.sql`.
+- `crews` — farm-scoped crew groups (`code`, `name`, `foreman_name`, `active`, unique `(farm_id, code)`).
+- `crew_workers` — employees and contractors (`worker_kind` in `employee|contractor`, optional `contractor_company`, `user_id`, `pay_basis` in `daily|piece|mixed`, optional `daily_rate_idr`, `currency`, `active`).
+- `crew_piece_rates` — append-only versioned rates (`task_code`, `uom_code`, `rate_per_unit`, `effective_from`, optional `crew_id` override; farm-wide when `crew_id is null`). Unique index on `(farm_id, coalesce(crew_id, zero-uuid), task_code, uom_code, effective_from)`. Guarded by `forbid_mutation()`.
+- `crew_attendance` — append-only daily logs (`status` in `present|half_day|absent|leave`, optional `hours_worked` 0–24, optional `block_id`/`zone_id`, `corrects_id`, `voided`). Guarded by `forbid_mutation()`; current state read via `current_crew_attendance` (`security_invoker = true`, excludes voided and superseded rows).
+- `crew_piece_entries` — append-only piece-rate outputs (`task_code`, `quantity`, `uom_code`, optional `block_id`/`zone_id`/`work_order_id`, `corrects_id`, `voided`). Guarded by `forbid_mutation()`; current state read via `current_crew_piece_entries` (`security_invoker = true`).
+- **RLS:** enabled on all 5 tables; read-only policies for `authenticated` (`supervisor` for crews/workers/attendance/piece entries, `manager` for piece rates). Writes revoked from `authenticated` and go exclusively through the Java API.
+
+**Backend (`backend/src/main/java/com/bumi/agropastura/crews/`):**
+- All routes live under `/api/v1/farms/{farmId}/crews` and enforce both `field_ops` permission scope and `field_ops` module enabled (`ModuleConfigService`).
+- **Supervisors (`field_ops`):** `GET`/`POST /crews`, `GET`/`POST /crews/workers` (pay rates hidden/stripped for supervisors), `GET`/`POST /crews/attendance`, `GET`/`POST /crews/piece-entries`. Mutating `POST` routes require `Idempotency-Key` via `IdempotencyService.executeAtomic`.
+- **Managers/Owners (`field_ops`):** `PATCH /crews/workers/{workerId}` (rate/basis/crew/active updates), `GET`/`POST /crews/piece-rates`, `GET /crews/earnings?from=...&to=...` (`EarningsSummaryDto`).
+- **Earnings & missing-rate rules:**
+  - Daily pay counts `present` (1×) and `half_day` (0.5×) against `daily_rate_idr` when `pay_basis` is `daily` or `mixed`. Missing rate → `MISSING_DAILY_RATE`.
+  - Piece pay resolves the newest `crew_piece_rates` row with `effective_from <= work_date`, preferring a crew-specific override over a farm-wide rate. Missing rate → `MISSING_PIECE_RATE:<task>:<uom>`.
+  - Any missing rate flags the worker `incomplete: true` with `totalPayIdr: null` — never coerced to `0`. `EarningsSummaryDto` reports `incompleteCount` alongside `knownTotalPayIdr` for complete workers.
+- **OpenAPI & Contract:** `docs/api/openapi.json` regenerated; `Crew`, `CrewWorker`, `PieceRate`, `CrewAttendance`, `CrewPieceEntry`, `WorkerEarnings`, and `EarningsSummary` DTO↔TS pairs registered in `ContractTest`.
+
+**Web UI (`frontend/src/components/CrewsPanel.tsx`):**
+- Added as a **Crews** tab inside **Work** (`FieldDataPages.tsx`, visible to supervisors+; sidebar count unchanged).
+- Tabs: **Roster** (crews & workers; pay rate fields visible only to managers), **Attendance** (log/correct/void daily records), **Piece output** (log/correct/void piece entries), and **Earnings** (manager-only summary, incomplete badges, missing-rate reasons, piece-rate editor, and formula-safe payroll CSV export via `downloadCsv`).
+- Exports `CrewsView` for SSR testing (`CrewsPanel.test.tsx`, EN & ID).
+- All strings localized in `frontend/src/i18n/en.ts` and `id.ts` (`work.crews` + `crews.*`). No raw hex colors outside `theme/colors.ts`.
+
+**Verification (26 December 2026, branch `feat/h2-crews-attendance`, not merged/pushed):**
+- PostGIS scratch DB: 55 migrations (`001`–`054`, `058`) + seeds (skipping `*_iot_devices_seed.sql`) applied cleanly.
+- Backend: `CrewsApiTest` 5/5 passed, `OpenApiTest` 3/3 passed (plus OpenAPI regeneration), `ContractTest` 4/4 passed.
+- Frontend: `tsc --noEmit` 0 errors, `vitest` 251/251 passed (including `CrewsPanel.test.tsx`, `i18n.test.ts`, `theme.test.ts`), `npm run build` (`tsc -b && vite build`) passed.
+- Not tried in a browser (no local Supabase Auth stack). No mobile screens in this slice.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-crews-attendance-design.md`, `docs/superpowers/plans/2026-12-26-h2-crews-attendance.md`.
+
+</details>
+
 ---
 
 <a id="area-k"></a>
@@ -2797,7 +2842,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Alerts** (`alerts`) | all farms, also closed ones, with filters and history | acknowledge, resolve: supervisor |
 | **Irrigation** (`irrigation`) | planned, done and advised water per month and zone | propose a plan: everyone; approve: supervisor |
 | **Crops** (`crops`) | scouting, harvests, stage timeline, yields | record: everyone; stage length: manager |
-| **Work** (`work`) | work orders, equipment and logs, pens, herds, quarantine | start, finish, log: everyone; create and cancel: supervisor |
+| **Work** (`work`) | work orders, equipment and logs, pens, herds, quarantine, crews, contractors, attendance, piece-rate output, earnings | start, finish, log: everyone; create and cancel, crews/attendance/piece entries: supervisor; pay rates, earnings summary, payroll CSV export: manager |
 | **Reports** (`reports`) | submitted field reports with photos, templates | publish a template: manager |
 | **Morning round** (`morning`) | one grid with all zones, printable day sheet | save readings: everyone; also calculate: supervisor |
 | **Compare** (`compare`) | soil moisture of up to four zones side by side | choose zones |
@@ -3457,7 +3502,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
 | `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | ✅ merged into `main` (not tried in a browser) | `054` | merged |
-| `feat/h2-production-lots` | H2 Slice 1: production lots in `trace_lots`, PHI quarantine/release, correction lineage, backfill, web Lots page, phone lot code ([§2.79](#s-2-79)) | 🧪 complete on branch, awaiting merge approval | `057` | branched from `main` (`2a9bbc5`) |
+| `feat/h2-production-lots` | H2 Slice 1: production lots in `trace_lots`, PHI quarantine/release, correction lineage, backfill, web Lots page, phone lot code ([§2.79](#s-2-79)) | ✅ integrated on `merge/h2-slices-1-2` (not tried in browser or phone) | `057` | merged into `merge/h2-slices-1-2` |
+| `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ integrated on `merge/h2-slices-1-2` (not tried in a browser) | `058` | merged into `merge/h2-slices-1-2` |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3472,7 +3518,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `054` | setup codes, setup wizard, in `main` |
 | `055` | security: database role for the API (planned) |
 | `056` | movement trips and papers, vaccination part B (planned) |
-| `057` | production lots (`feat/h2-production-lots`, awaiting merge) |
+| `057` | production lots (integrated on `merge/h2-slices-1-2`) |
+| `058` | crews and attendance (integrated on `merge/h2-slices-1-2`) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3764,10 +3811,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main`; H2.1 (production lots) is implemented and verified on `feat/h2-production-lots` (`057_production_lots.sql`), awaiting merge approval.
-
-- [x] **H2.1 Production lots** `L`: implemented & verified on `feat/h2-production-lots` (`057_production_lots.sql`, [§2.79](#s-2-79)), awaiting merge approval.
-- [ ] **H2.2 Crews and attendance** `L`: attendance, piece rate, contractors, export for payroll.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1 (production lots, [§2.79](#s-2-79)) and H2.2 (crews and attendance, [§2.80](#s-2-80)) are integrated and verified on `merge/h2-slices-1-2`.
 - [ ] **H2.3 Stock and machine cost** `L`: cost on receipts carried to issues; fuel and repair cost per machine.
 - [ ] **H2.4 Transfers** `M`: residue to feed, manure to soil, by-product to feed.
 - [ ] **H2.5 Scouting and health records** `L`: pests, vet visits, audit evidence. Advice only, never a diagnosis.
