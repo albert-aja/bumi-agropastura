@@ -468,10 +468,10 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     },
   );
 
-  Future<void> submitOp(OpsAction action, Map<String, Object?> values) {
+  Future<String?> submitOp(OpsAction action, Map<String, Object?> values) async {
     final id = _uuid.v4();
     final r = buildRequest(action, values, id: id, now: DateTime.now());
-    return _enqueue(
+    await _enqueue(
       r.recordType,
       r.group,
       r.path,
@@ -479,6 +479,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       extra: {'holdOnRefusal': r.holdOnRefusal},
       recordId: id,
     );
+    return deterministicLotCode(action, r.body);
   }
 
   Future<void> setEquipmentServiceInterval(

@@ -1,5 +1,6 @@
 package com.bumi.agropastura.inventory;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -48,7 +49,11 @@ public final class InventoryDtos {
             @NotNull UUID binId,
             @NotBlank @Size(max = 80) String lotCode,
             LocalDate expiresOn,
-            @NotNull @Positive BigDecimal quantity) {
+            @NotNull @Positive BigDecimal quantity,
+            @DecimalMin("0") BigDecimal unitCostIdr) {
+        public ReceiptRequest(UUID itemId, UUID binId, String lotCode, LocalDate expiresOn, BigDecimal quantity) {
+            this(itemId, binId, lotCode, expiresOn, quantity, null);
+        }
     }
 
     /** Issue takes FEFO from usable lots. With {@code reservationId} it also fulfils that hold. */
@@ -107,22 +112,65 @@ public final class InventoryDtos {
             BigDecimal available) {
     }
 
-    public record LotDto(UUID lotId, String lotCode, LocalDate expiresOn, boolean expired, BigDecimal onHand) {
+    public record LotDto(UUID lotId, String lotCode, LocalDate expiresOn, boolean expired, BigDecimal onHand,
+                         BigDecimal unitCostIdr, String currency) {
     }
 
     public record MovementDto(UUID id, UUID itemId, String itemCode, String itemName, UUID lotId, String lotCode,
                               UUID binId, String binCode, String warehouseName, String movementType,
                               BigDecimal quantity, String uomCode, String referenceType, UUID referenceId,
-                              String reason, java.time.OffsetDateTime createdAt) {
+                              String reason, java.time.OffsetDateTime createdAt,
+                              BigDecimal unitCostIdr, BigDecimal totalCostIdr, String currency) {
     }
 
     public record BinStockDto(UUID itemId, String itemCode, String itemName, UUID binId, String binCode,
                               String warehouseName, BigDecimal onHand, String uomCode) {
     }
 
-    public record AllocationDto(UUID lotId, UUID binId, BigDecimal quantity) {
+    public record AllocationDto(UUID lotId, UUID binId, BigDecimal quantity,
+                                BigDecimal unitCostIdr, BigDecimal totalCostIdr) {
     }
 
-    public record IssueResultDto(UUID referenceId, List<AllocationDto> allocations) {
+    public record IssueResultDto(UUID referenceId, List<AllocationDto> allocations,
+                                 BigDecimal totalCostIdr, boolean costIncomplete) {
+    }
+
+    public record ItemCostValuationDto(
+            UUID itemId,
+            String code,
+            String name,
+            String category,
+            String uomCode,
+            BigDecimal onHand,
+            BigDecimal pricedOnHand,
+            BigDecimal unpricedOnHand,
+            BigDecimal avgUnitCostIdr,
+            BigDecimal knownValueIdr,
+            BigDecimal totalValueIdr,
+            boolean incomplete) {
+    }
+
+    public record IssueCostByConsumerDto(
+            String referenceType,
+            UUID referenceId,
+            int issueCount,
+            BigDecimal knownCostIdr,
+            int unpricedIssueCount,
+            BigDecimal totalCostIdr,
+            boolean incomplete) {
+    }
+
+    public record InventoryCostSummaryDto(
+            LocalDate from,
+            LocalDate to,
+            String currency,
+            BigDecimal knownStockValueIdr,
+            int unpricedLotCount,
+            boolean stockIncomplete,
+            BigDecimal knownIssuedCostIdr,
+            int unpricedIssueCount,
+            boolean issuedIncomplete,
+            List<ItemCostValuationDto> items,
+            List<IssueCostByConsumerDto> issuedByConsumer) {
     }
 }

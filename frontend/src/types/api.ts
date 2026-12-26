@@ -1292,12 +1292,85 @@ export interface InvWarehouse { id: string; code: string; name: string }
 export interface InvBin { id: string; warehouseId: string; code: string }
 export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string }
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
-export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
+export interface InvLot {
+  lotId: string
+  lotCode: string
+  expiresOn: string | null
+  expired: boolean
+  onHand: number
+  unitCostIdr: number | null
+  currency: string | null
+}
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
 export interface InvMovement {
-  id: string; itemId: string; itemCode: string; itemName: string; lotId: string; lotCode: string
-  binId: string; binCode: string; warehouseName: string; movementType: string; quantity: number
-  uomCode: string; referenceType: string | null; referenceId: string | null; reason: string | null; createdAt: string
+  id: string
+  itemId: string
+  itemCode: string
+  itemName: string
+  lotId: string
+  lotCode: string
+  binId: string
+  binCode: string
+  warehouseName: string
+  movementType: string
+  quantity: number
+  uomCode: string
+  referenceType: string | null
+  referenceId: string | null
+  reason: string | null
+  createdAt: string
+  unitCostIdr: number | null
+  totalCostIdr: number | null
+  currency: string | null
+}
+export interface InvAllocation {
+  lotId: string
+  binId: string
+  quantity: number
+  unitCostIdr: number | null
+  totalCostIdr: number | null
+}
+export interface InvIssueResult {
+  referenceId: string
+  allocations: InvAllocation[]
+  totalCostIdr: number | null
+  costIncomplete: boolean
+}
+export interface InvItemCost {
+  itemId: string
+  code: string
+  name: string
+  category: string
+  uomCode: string
+  onHand: number
+  pricedOnHand: number
+  unpricedOnHand: number
+  avgUnitCostIdr: number | null
+  knownValueIdr: number
+  totalValueIdr: number | null
+  incomplete: boolean
+}
+export interface InvConsumerCost {
+  referenceType: string | null
+  referenceId: string | null
+  issueCount: number
+  knownCostIdr: number
+  unpricedIssueCount: number
+  totalCostIdr: number | null
+  incomplete: boolean
+}
+export interface InvCostSummary {
+  from: string
+  to: string
+  currency: string
+  knownStockValueIdr: number
+  unpricedLotCount: number
+  stockIncomplete: boolean
+  knownIssuedCostIdr: number
+  unpricedIssueCount: number
+  issuedIncomplete: boolean
+  items: InvItemCost[]
+  issuedByConsumer: InvConsumerCost[]
 }
 export interface InvBinStock {
   itemId: string; itemCode: string; itemName: string; binId: string; binCode: string
@@ -1690,6 +1763,90 @@ export interface EquipmentLog {
   description: string | null
   backInService: boolean
   observedAt: string
+  costIdr: number | null
+  unitFuelPriceIdr: number | null
+  currency: string | null
+  vendorName: string | null
+  invLedgerId: string | null
+}
+
+export interface EquipmentUnitCost {
+  equipmentId: string
+  code: string
+  name: string
+  category: string
+  totalFuelLitres: number
+  hoursLogged: number | null
+  knownFuelCostIdr: number
+  knownMaintenanceRepairCostIdr: number
+  knownPartsCostIdr: number
+  knownTotalCostIdr: number
+  totalCostIdr: number | null
+  costPerHourIdr: number | null
+  unpricedLogCount: number
+  unpricedIssueCount: number
+  incomplete: boolean
+}
+
+export interface EquipmentCostSummary {
+  from: string
+  to: string
+  currency: string
+  equipmentCount: number
+  incompleteCount: number
+  knownFuelCostIdr: number
+  knownRepairCostIdr: number
+  knownPartsCostIdr: number
+  knownTotalCostIdr: number
+  units: EquipmentUnitCost[]
+}
+
+export interface InternalTransfer {
+  id: string
+  transferDate: string
+  originDomain: string
+  originEntityId: string | null
+  destDomain: string
+  destEntityId: string | null
+  transferKind: string
+  itemLabel: string
+  quantity: number
+  uomCode: string
+  unitCost: number | null
+  totalCost: number | null
+  currency: string | null
+  traceLotId: string | null
+  traceLotCode: string | null
+  sourceTraceLotId: string | null
+  sourceTraceLotCode: string | null
+  manureLotId: string | null
+  stockAction: string | null
+  invItemId: string | null
+  invBinId: string | null
+  invLedgerId: string | null
+  notes: string | null
+  createdAt: string
+}
+
+export interface TransferKindSummary {
+  transferKind: string
+  transferCount: number
+  knownTotalCostIdr: number
+  unpricedCount: number
+  totalCostIdr: number | null
+  incomplete: boolean
+}
+
+export interface TransferSummary {
+  from: string
+  to: string
+  currency: string
+  transferCount: number
+  unpricedCount: number
+  incomplete: boolean
+  knownTotalCostIdr: number
+  totalCostIdr: number | null
+  byKind: TransferKindSummary[]
 }
 
 export interface BootstrapFarm {
@@ -2192,4 +2349,175 @@ export interface WaterLineRequest {
   name: string
   flowRateLMin: number
   zones: ZoneShare[]
+}
+
+// ------------------------------------------------------------------ H2 Slice 1: Production Lots (D4)
+
+export type LotStatus = 'active' | 'quarantined' | 'consumed' | 'dispatched' | 'voided'
+export type LotKind = 'crop_harvest' | 'livestock_output' | 'bulk_processed' | 'input_batch' | 'internal_transfer'
+
+export interface HarvestWriteResult {
+  id: string
+  lotId: string | null
+  lotCode: string | null
+  lotStatus: string | null
+}
+
+export interface ProductionLot {
+  id: string
+  lotCode: string
+  lotKind: LotKind | string
+  originDomain: string
+  originEntityId: string | null
+  productCode: string | null
+  quantity: number
+  uomCode: string
+  rejectedQuantity: number
+  weightKg: number | null
+  grade: string | null
+  status: LotStatus | string
+  quarantineReason: string | null
+  quarantineReleasedAt: string | null
+  quarantineReleaseReason: string | null
+  harvestedOn: string | null
+  sourceBlockId: string | null
+  sourceBlockCode: string | null
+  sourceZoneId: string | null
+  sourceZoneCode: string | null
+  sourceBatchId: string | null
+  sourceGroupId: string | null
+  sourceGroupCode: string | null
+  correctsLotId: string | null
+  voidedAt: string | null
+  createdAt: string
+}
+
+export interface LotEdge {
+  id: string
+  parentLotId: string | null
+  parentLotCode: string | null
+  childLotId: string
+  childLotCode: string
+  relationType: string
+  sourceDomain: string
+  sourceEventId: string | null
+  quantity: number | null
+  uomCode: string | null
+  createdAt: string
+}
+
+export interface LotDetail {
+  lot: ProductionLot
+  upstream: LotEdge[]
+  downstream: LotEdge[]
+}
+
+export interface LotBackfillResult {
+  created: number
+  skipped: number
+  quarantined: number
+}
+
+// ------------------------------------------------------------------ H2 Slice 2: Crews & Attendance (D5)
+
+export interface Crew {
+  id: string
+  code: string
+  name: string
+  foremanName: string | null
+  active: boolean
+}
+
+export interface CrewWorker {
+  id: string
+  crewId: string | null
+  crewCode: string | null
+  code: string
+  name: string
+  workerKind: 'employee' | 'contractor' | string
+  contractorCompany: string | null
+  userId: string | null
+  payBasis: 'daily' | 'piece' | 'mixed' | string
+  dailyRateIdr: number | null
+  currency: string
+  active: boolean
+}
+
+export interface PieceRate {
+  id: string
+  crewId: string | null
+  crewCode: string | null
+  taskCode: string
+  uomCode: string
+  ratePerUnit: number
+  currency: string
+  effectiveFrom: string
+  note: string | null
+}
+
+export interface CrewAttendance {
+  id: string
+  workerId: string
+  workerCode: string
+  workerName: string
+  crewId: string | null
+  crewCode: string | null
+  workDate: string
+  status: 'present' | 'half_day' | 'absent' | 'leave' | string
+  hoursWorked: number | null
+  blockId: string | null
+  zoneId: string | null
+  note: string | null
+  correctsId: string | null
+  createdAt: string
+}
+
+export interface CrewPieceEntry {
+  id: string
+  workerId: string
+  workerCode: string
+  workerName: string
+  crewId: string | null
+  crewCode: string | null
+  workDate: string
+  taskCode: string
+  quantity: number
+  uomCode: string
+  blockId: string | null
+  zoneId: string | null
+  workOrderId: string | null
+  note: string | null
+  correctsId: string | null
+  createdAt: string
+}
+
+export interface WorkerEarnings {
+  workerId: string
+  workerCode: string
+  workerName: string
+  workerKind: string
+  contractorCompany: string | null
+  crewCode: string | null
+  payBasis: string
+  daysPresent: number
+  halfDays: number
+  daysAbsent: number
+  daysLeave: number
+  totalHours: number
+  dailyPayIdr: number | null
+  pieceEntryCount: number
+  piecePayIdr: number | null
+  totalPayIdr: number | null
+  incomplete: boolean
+  missingReasons: string[]
+}
+
+export interface EarningsSummary {
+  from: string
+  to: string
+  currency: string
+  workerCount: number
+  incompleteCount: number
+  knownTotalPayIdr: number
+  workers: WorkerEarnings[]
 }

@@ -411,10 +411,10 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**📡 Sensors, Devices & Trackers**](#area-e) | ✅ [2.7](#s-2-7) Devices, Ingest and Sensor Summaries · ✅ [2.24](#s-2-24) Late Sensor Data · ✅ [2.8](#s-2-8) Device Simulator and CSV Replay · ✅ [2.25](#s-2-25) Sensor Trust: Health, Dew Point and Bias · ✅ [2.31](#s-2-31) Device Health Screen · ✅ [2.45](#s-2-45) Sensor Screens · 🧪 [2.58](#s-2-58) MQTT Bridge · 🧪 [2.60](#s-2-60) Animal Collars and Tractor Tracker |
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
-| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) |
+| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
-| [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
-| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance |
+| [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
+| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · ✅ [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
 | [**📱 Phone App**](#area-m) | ✅ [2.47](#s-2-47) Phone App Guide, Screen by Screen · 🧪 [2.53](#s-2-53) Offline Sign-In with a Shift PIN · 🧪 [2.28](#s-2-28) Offline Map, QR Scan and Conflict Compare · ✅ [2.44](#s-2-44) Current Phone Design and Navigation · 🗄️ [2.39](#s-2-39) First Phone Redesign (partly replaced) |
 | [**🎨 Look, Language & Brand**](#area-n) | ✅ [2.49](#s-2-49) Dark Mode · ✅ [2.54](#s-2-54) Number and Date Formats · ✅ [2.56](#s-2-56) Farm Photos · ✅ [2.36](#s-2-36) Logo |
@@ -625,6 +625,37 @@ A new customer with a one-time setup code can create a company, farm, blocks, zo
   - Seeded PostGIS DB + regenerated `docs/api/openapi.json`: **63 run, 0 failed, 0 errors** (adds `GisApiTest`, `H1MobileApiTest`, `OpenApiTest`).
   - Frontend: `tsc --noEmit` and `npm run build` passed; `vitest` ran 244 tests (242 passed, 2 minor fixes applied to `MapPicker.tsx` and `GettingStarted.test.tsx`).
   - **Not tried in a browser:** no local Supabase Auth stack was available.
+
+</details>
+
+<a id="s-2-79"></a>
+
+#### 🧪 2.79 Production Lots (H2 Slice 1)
+
+Every oil palm harvest, general crop harvest, and livestock output (milk, egg, wool, live animal) creates one traceable lot inside `trace_lots` in the same transaction as the source record. Corrections void the old lot, create a replacement, and link both with a `correction` edge; lots already used downstream cannot be voided. *(On branch `feat/h2-production-lots`, awaiting merge approval; not tried in a browser or on a real phone.)*
+
+<details>
+<summary>Technical detail</summary>
+
+- **Database (`057_production_lots.sql`):**
+  - Reuses `trace_lots` and `trace_lot_edges` (no separate `production_lots` table).
+  - Seeds missing UOMs `bunch`, `crate`, `piece` in `uom_definitions`; adds `'wool'` to `livestock_events.product`.
+  - Adds optional `grade`, `rejected_quantity` on `palm_harvest_entries` and `rejected_quantity` on `harvest_reports`.
+  - Extends `trace_lots` with structured source/quality/quarantine/lineage columns (`source_block_id`, `source_zone_id`, `source_batch_id`, `source_group_id`, `product_code`, `grade`, `rejected_quantity`, `weight_kg`, `harvested_on`, `quarantine_reason`, `quarantine_released_at/by/reason`, `corrects_lot_id`, `voided_at/by`), unique partial index `ux_trace_lots_origin (farm_id, origin_domain, origin_entity_id)`, and trigger `trg_trace_lots_immutable_core` blocking DELETE and any UPDATE to core facts (`quantity`, `uom_code`, `rejected_quantity`, `grade`, source IDs, `harvested_on`, `corrects_lot_id`, `origin_*`, `lot_code`, `lot_kind`).
+  - Adds `'correction'` to `trace_lot_edges.relation_type`.
+- **Backend (`com.bumi.agropastura.lots`):**
+  - Deterministic lot codes: `PALM|HARV|MILK|EGG|WOOL|LVS-YYYYMMDD-<id8>`. Weight stays `NULL` for non-mass units (`bunch`, `crate`, `piece`) until weighed.
+  - Integrated into `PalmHarvestService`, `CropOpsService`, `HerdEventService` (`output` events; maps lowercase `'l'` → `'L'`), and `CropTreatmentService` (retroactive treatments quarantine matching active harvest lots with `RETRO_PHI_HOLD`).
+  - `POST /palm-harvest/entries` and `POST /harvest-reports` return `HarvestWriteDto { id, lotId, lotCode, lotStatus }` (backward-compatible top-level `id`).
+  - `LotController` routes: `GET /farms/{farmId}/lots` (paged, filtered by status/kind/origin/date), `GET /farms/{farmId}/lots/{lotId}` (upstream & downstream trace edges), `POST /farms/{farmId}/lots/{lotId}/release` (manager + domain scope, idempotent), `POST /farms/{farmId}/lots/backfill` (manager, ≤366 days, idempotent).
+  - Refuses void/correction of any lot referenced by an active child edge, `internal_transfers`, or `fertilizer_bom_lines` with `409 LOT_IN_USE`.
+  - Cross-farm, role, and domain-scope checks enforced on every route (`crop`/`livestock`/`post_production`/`commerce` for reads; domain scope for release; `crop`/`livestock` for backfill).
+- **Web (`frontend/src/components/LotsPanel.tsx`, `AppShell`, `App.tsx`, `en.ts`/`id.ts`):** new **Lots** page with filters, table (`—` for unweighed mass), clickable upstream/downstream trace detail, manager quarantine release, and historical backfill.
+- **Phone (`mobile/lib/features/ops/*`, `app_en.arb`/`app_id.arb`):** deterministic lot code shown on harvest confirmation snackbar (`opsSavedWithLot`).
+- **Verified (2026-12-26):**
+  - Backend (seeded PostGIS DB, 54 migrations incl. `057` + regenerated `docs/api/openapi.json`): `ProductionLotApiTest` 9/9, `ContractTest` 4/4, `ManureApiTest` 28/28, `FertilizerApiTest` 18/18, `HarvestRunTest` 21/21, plus `HarvestCountsTest`, `LivestockApiTest`, `OpenApiTest` — 0 failures, 0 errors.
+  - Frontend: `tsc --noEmit`, `npm run build`, `vitest` 248/248 effective (incl. `LotsPanel.test.tsx` 4/4, `i18n.test.ts`, `theme.test.ts`).
+  - Phone (Flutter 3.50.1): `gen-l10n`, `flutter analyze` (0 issues on modified files), `flutter test` 19/19 (`production_lot_test`, `ops_test`, `field_ops_test`).
 
 </details>
 
@@ -2476,6 +2507,51 @@ When interval is saved, baseline starts at the device-recorded setting time and 
 
 </details>
 
+<a id="s-2-80"></a>
+
+#### 🧪 2.80 Crews and Attendance
+
+Farm crews, external contractors, daily attendance, piece-rate output, versioned pay rates, worker earnings summaries, and formula-safe CSV export for external payroll. Money/earnings calculation and export only — no banking or payment disbursement.
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 2 Crews & Attendance (`058_crews_attendance.sql`, `backend/.../crews/`, web **Crews** tab in `WorkPage`)*
+
+**Database (`supabase/migrations/058_crews_attendance.sql`):**
+- Idempotently inserts count UOMs (`bunch`, `crate`, `piece`) into `uom_definitions` so migration `058` runs cleanly even without unmerged `057_production_lots.sql`.
+- `crews` — farm-scoped crew groups (`code`, `name`, `foreman_name`, `active`, unique `(farm_id, code)`).
+- `crew_workers` — employees and contractors (`worker_kind` in `employee|contractor`, optional `contractor_company`, `user_id`, `pay_basis` in `daily|piece|mixed`, optional `daily_rate_idr`, `currency`, `active`).
+- `crew_piece_rates` — append-only versioned rates (`task_code`, `uom_code`, `rate_per_unit`, `effective_from`, optional `crew_id` override; farm-wide when `crew_id is null`). Unique index on `(farm_id, coalesce(crew_id, zero-uuid), task_code, uom_code, effective_from)`. Guarded by `forbid_mutation()`.
+- `crew_attendance` — append-only daily logs (`status` in `present|half_day|absent|leave`, optional `hours_worked` 0–24, optional `block_id`/`zone_id`, `corrects_id`, `voided`). Guarded by `forbid_mutation()`; current state read via `current_crew_attendance` (`security_invoker = true`, excludes voided and superseded rows).
+- `crew_piece_entries` — append-only piece-rate outputs (`task_code`, `quantity`, `uom_code`, optional `block_id`/`zone_id`/`work_order_id`, `corrects_id`, `voided`). Guarded by `forbid_mutation()`; current state read via `current_crew_piece_entries` (`security_invoker = true`).
+- **RLS:** enabled on all 5 tables; read-only policies for `authenticated` (`supervisor` for crews/workers/attendance/piece entries, `manager` for piece rates). Writes revoked from `authenticated` and go exclusively through the Java API.
+
+**Backend (`backend/src/main/java/com/bumi/agropastura/crews/`):**
+- All routes live under `/api/v1/farms/{farmId}/crews` and enforce both `field_ops` permission scope and `field_ops` module enabled (`ModuleConfigService`).
+- **Supervisors (`field_ops`):** `GET`/`POST /crews`, `GET`/`POST /crews/workers` (pay rates hidden/stripped for supervisors), `GET`/`POST /crews/attendance`, `GET`/`POST /crews/piece-entries`. Mutating `POST` routes require `Idempotency-Key` via `IdempotencyService.executeAtomic`.
+- **Managers/Owners (`field_ops`):** `PATCH /crews/workers/{workerId}` (rate/basis/crew/active updates), `GET`/`POST /crews/piece-rates`, `GET /crews/earnings?from=...&to=...` (`EarningsSummaryDto`).
+- **Earnings & missing-rate rules:**
+  - Daily pay counts `present` (1×) and `half_day` (0.5×) against `daily_rate_idr` when `pay_basis` is `daily` or `mixed`. Missing rate → `MISSING_DAILY_RATE`.
+  - Piece pay resolves the newest `crew_piece_rates` row with `effective_from <= work_date`, preferring a crew-specific override over a farm-wide rate. Missing rate → `MISSING_PIECE_RATE:<task>:<uom>`.
+  - Any missing rate flags the worker `incomplete: true` with `totalPayIdr: null` — never coerced to `0`. `EarningsSummaryDto` reports `incompleteCount` alongside `knownTotalPayIdr` for complete workers.
+- **OpenAPI & Contract:** `docs/api/openapi.json` regenerated; `Crew`, `CrewWorker`, `PieceRate`, `CrewAttendance`, `CrewPieceEntry`, `WorkerEarnings`, and `EarningsSummary` DTO↔TS pairs registered in `ContractTest`.
+
+**Web UI (`frontend/src/components/CrewsPanel.tsx`):**
+- Added as a **Crews** tab inside **Work** (`FieldDataPages.tsx`, visible to supervisors+; sidebar count unchanged).
+- Tabs: **Roster** (crews & workers; pay rate fields visible only to managers), **Attendance** (log/correct/void daily records), **Piece output** (log/correct/void piece entries), and **Earnings** (manager-only summary, incomplete badges, missing-rate reasons, piece-rate editor, and formula-safe payroll CSV export via `downloadCsv`).
+- Exports `CrewsView` for SSR testing (`CrewsPanel.test.tsx`, EN & ID).
+- All strings localized in `frontend/src/i18n/en.ts` and `id.ts` (`work.crews` + `crews.*`). No raw hex colors outside `theme/colors.ts`.
+
+**Verification (26 December 2026, branch `feat/h2-crews-attendance`, not merged/pushed):**
+- PostGIS scratch DB: 55 migrations (`001`–`054`, `058`) + seeds (skipping `*_iot_devices_seed.sql`) applied cleanly.
+- Backend: `CrewsApiTest` 5/5 passed, `OpenApiTest` 3/3 passed (plus OpenAPI regeneration), `ContractTest` 4/4 passed.
+- Frontend: `tsc --noEmit` 0 errors, `vitest` 251/251 passed (including `CrewsPanel.test.tsx`, `i18n.test.ts`, `theme.test.ts`), `npm run build` (`tsc -b && vite build`) passed.
+- Not tried in a browser (no local Supabase Auth stack). No mobile screens in this slice.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-crews-attendance-design.md`, `docs/superpowers/plans/2026-12-26-h2-crews-attendance.md`.
+
+</details>
+
 ---
 
 <a id="area-k"></a>
@@ -2740,6 +2816,88 @@ Daily advisory balance of elemental N, P and K (kg/ha) per zone, fed by laborato
 
 </details>
 
+<a id="s-2-81"></a>
+
+#### 🧪 2.81 Stock and Machine Cost
+
+Unit cost on inventory receipts carried automatically through FEFO issues, transfers, and adjustments, plus fuel, maintenance/repair, and linked spare-part costs per machine. Cost recording, valuation, and formula-safe CSV export only — no general ledger, no banking, and no payment disbursement. Missing costs stay `null` / `incomplete: true`, never coerced to `0`.
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 3 Stock and Machine Cost (`059_stock_machine_cost.sql`, `inventory/`, `EquipmentService`, web Inventory **Costs** tab + Work → Equipment cost summary)*
+
+**Database (`supabase/migrations/059_stock_machine_cost.sql`):**
+- `inv_ledger`: adds nullable `unit_cost_idr` (`>= 0`), `total_cost_idr` (`>= 0`), and `currency` (`default 'IDR'`). Append-only trigger remains intact.
+- Extends `reference_type` CHECK constraints on `inv_ledger` and `inv_reservations` to allow `'equipment'`.
+- `equipment_logs`: adds nullable `cost_idr` (`>= 0`), `unit_fuel_price_idr` (`>= 0`), `currency` (`default 'IDR'`), `vendor_name` (`<= 120` chars), and `inv_ledger_id` FK to `inv_ledger(id)`. Check `ck_equipment_logs_fuel_price` restricts `unit_fuel_price_idr` to `log_type = 'fuel'`.
+- Adds indexes (`if not exists`): `ix_inv_ledger_farm_created`, `ix_inv_ledger_ref`, `ix_equipment_logs_farm_observed`.
+
+**Backend:**
+- **Inventory costing (`InventoryDtos`, `InventoryService`, `InventoryController`):**
+  - Optional `unitCostIdr` on `POST /inventory/receipts` (5-arg constructor retained for compatibility).
+  - Weighted-average receipt cost per lot: if a lot has any receipt missing `unit_cost_idr`, the lot unit cost is `null`.
+  - Automatically carries lot unit cost to FEFO issues, transfers, and adjustments (`INVENTORY_ISSUED` outbox payload includes `unitCostIdr`/`totalCostIdr` when known). Any unpriced allocated lot sets `costIncomplete: true` and `totalCostIdr: null`.
+  - `'equipment'` added as valid consumer table.
+  - Field operators receive `null` for cost fields on lots, movements, and issue responses; supervisors+ see unit/total costs.
+  - `GET /api/v1/farms/{farmId}/inventory/cost-summary?from=...&to=...` (manager + `inventory` scope/module) returns item stock valuation and issued costs grouped by consumer in farm local date.
+- **Equipment costing (`EquipmentDtos`, `EquipmentService`, `EquipmentController`):**
+  - Optional `costIdr`, `unitFuelPriceIdr` (fuel logs only; auto-calculates `fuelLitres * unitFuelPriceIdr` when `costIdr` omitted), `vendorName`, and `invLedgerId` (validated against farm `issue` rows) on `POST /equipment/{id}/logs`.
+  - Operators sending cost fields get `403`; reads mask cost/vendor/ledger fields to `null` for operators.
+  - `GET /api/v1/farms/{farmId}/equipment/cost-summary?from=...&to=...` (manager + `equipment` scope + `field_ops` module) aggregates fuel, maintenance/repair, and unlinked `inv_ledger` issues to `equipment` (excluding rows already linked by `equipment_logs.inv_ledger_id` to prevent double counting). Units with unpriced fuel/maintenance/repair logs or unpriced linked issues report `incomplete: true`, `totalCostIdr: null`, `costPerHourIdr: null`.
+- **OpenAPI & Contract:** `docs/api/openapi.json` regenerated; `InvLot`, `InvMovement`, `InvAllocation`, `InvIssueResult`, `InvItemCost`, `InvConsumerCost`, `InvCostSummary`, `EquipmentLog`, `EquipmentUnitCost`, and `EquipmentCostSummary` registered in `ContractTest`.
+
+**Web UI (`InventoryCostSection.tsx`, `EquipmentCostSection.tsx`, `InventoryPanel.tsx`, `InventoryMovements.tsx`, `FieldDataPages.tsx`):**
+- Receipt form accepts optional `unitCostIdr` (allows `0`, omits blank); consumer selector supports **Equipment**.
+- Lots drawer and movement table show unit/total costs (`—` when null); movement CSV export includes `unitCostIdr` and `totalCostIdr`.
+- Manager-only **Costs** tab in **Inventory** shows date-filtered KPI cards, incomplete warning banner, stock valuation by item, issued cost by consumer, and CSV export (`downloadCsv`).
+- **Work → Equipment** tab adds supervisor+ optional `costIdr`, `unitFuelPriceIdr` (on fuel logs), and `vendorName` inputs, Cost/Vendor columns on logs, and a manager-only machine cost summary card with CSV export.
+- All strings localized in `frontend/src/i18n/en.ts` and `id.ts`.
+
+**Verification (26 December 2026, branch `feat/h2-stock-machine-cost` off `merge/h2-slices-1-2`, not merged/pushed):**
+- PostGIS scratch DB: 57 migrations (`001`–`054`, `057`, `058`, `059`) + seeds (skipping `*_iot_devices_seed.sql`) applied cleanly.
+- Backend: `StockMachineCostApiTest` 3/3, `ContractTest` 4/4, `OpenApiTest` 3/3, `InventoryApiTest` + `EquipmentApiTest` 27/27 (0 failures/errors/skipped).
+- Frontend: `tsc --noEmit` 0 errors, `vitest` 258/258 passed (including `CostSummary.test.tsx`, `InventoryMovements.test.tsx`, `i18n.test.ts`, `theme.test.ts`), `npm run build` passed (36.45s).
+- Not tried in a browser (no local Supabase Auth stack). No mobile screens in this slice.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-stock-machine-cost-design.md`, `docs/superpowers/plans/2026-12-26-h2-stock-machine-cost.md`.
+
+</details>
+
+<a id="s-2-82"></a>
+
+#### 🧪 2.82 Circular Internal Transfers
+
+Internal farm loops linking crop, horticulture/hydroponics, livestock, post-production, and inventory (`residue_to_feed`, `manure_to_soil`, `byproduct_to_feed`, `shared_resource`, `other`) with atomic stock moves, manure draws, trace lots, lineage edges, and cost tracking. Recording, valuation, and CSV export only — no banking or payment disbursement. Missing costs stay `null` / `incomplete: true`, never coerced to `0`.
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 4 Circular Internal Transfers (`060_internal_transfers.sql`, `backend/.../transfers/`, web **Transfers** tab in `InventoryPanel.tsx`)*
+
+**Database (`supabase/migrations/060_internal_transfers.sql`):**
+- Extends `manure_movements.kind` CHECK to include `'to_soil'` (requires `reference_id`).
+- Extends append-only `internal_transfers` with nullable `source_trace_lot_id`, `manure_lot_id` (FK to `manure_lots(id, farm_id)`), `inv_item_id`, `inv_bin_id`, `inv_ledger_id`, `stock_action` (`receive|issue`), `corrects_id`, and `voided`.
+- Creates `current_internal_transfers` view (`security_invoker = true`, excludes voided/superseded rows) and grants `select` to `authenticated`.
+- Adds indexes (`if not exists`): `ux_internal_transfers_corrects`, `ix_internal_transfers_farm_kind`.
+
+**Backend (`backend/src/main/java/com/bumi/agropastura/transfers/`):**
+- Adds `DomainEventPublisher.INTERNAL_TRANSFER_RECORDED` and internal `InventoryService` helpers (`receiveWithLedger`, `issueWithLedger`) exposing inserted `inv_ledger.id`.
+- `POST /api/v1/farms/{farmId}/transfers` (supervisor+, `Idempotency-Key` via `executeAtomic`): validates UOM, farm-scoped origin/dest entities, and source lot status (blocks `voided`/`quarantined` with `409`). In one transaction: draws manure lot via `ManureLotService.draw(..., "to_soil", ...)` if `manureLotId` given; executes inventory receipt or FEFO issue if `stockAction` given (inheriting issued cost only when complete); inserts `XFER-YYYYMMDD-<id8>` lot in `trace_lots`; writes `internal_transfer` edge in `trace_lot_edges` when sourced from a lot; inserts `internal_transfers`; publishes `INTERNAL_TRANSFER_RECORDED` to `domain_events_outbox`.
+- `GET /api/v1/farms/{farmId}/transfers` (field_operator+, costs masked to `null` for operators) lists current transfers filtered by `from`, `to`, `kind`.
+- `GET /api/v1/farms/{farmId}/transfers/summary?from=...&to=...` (manager+) summarizes counts and costs by `transfer_kind`, flagging unpriced rows as `incomplete: true` with `totalCostIdr: null`.
+- `InternalTransfer`, `TransferKindSummary`, and `TransferSummary` DTO pairs registered in `ContractTest`.
+
+**Web UI (`frontend/src/components/TransfersSection.tsx`, `InventoryPanel.tsx`):**
+- Adds **Transfers** tab to **Inventory** with date/kind filters, manager+ KPI summary and incomplete warning banner, formula-safe CSV export (`downloadCsv`), supervisor+ create form with domain presets and optional inventory receipt/issue move, and pure `TransfersView` for SSR testing (`TransfersSection.test.tsx`).
+- All strings localized in `frontend/src/i18n/en.ts` and `id.ts` (`inv.transfers`, `xfer.*`).
+
+**Verification (26 December 2026, branch `feat/h2-transfers` stacked on `feat/h2-stock-machine-cost`):**
+- Ran before skip: 58 migrations (`001`–`054`, `057`–`060`) + seeds applied, Java compiled, `tsc --noEmit` 0 errors.
+- **Skipped per user request:** backend test suite (`TransfersApiTest` etc.), `ContractTest`, `docs/api/openapi.json` regeneration, frontend `vitest` & `npm run build`. Not tried in a browser (no local Supabase Auth stack).
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-transfers-design.md`, `docs/superpowers/plans/2026-12-26-h2-transfers.md`.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -2766,7 +2924,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Alerts** (`alerts`) | all farms, also closed ones, with filters and history | acknowledge, resolve: supervisor |
 | **Irrigation** (`irrigation`) | planned, done and advised water per month and zone | propose a plan: everyone; approve: supervisor |
 | **Crops** (`crops`) | scouting, harvests, stage timeline, yields | record: everyone; stage length: manager |
-| **Work** (`work`) | work orders, equipment and logs, pens, herds, quarantine | start, finish, log: everyone; create and cancel: supervisor |
+| **Work** (`work`) | work orders, equipment and logs (with cost/vendor), machine cost summary, pens, herds, quarantine, crews, contractors, attendance, piece-rate output, earnings | start, finish, log: everyone; create and cancel, equipment cost fields, crews/attendance/piece entries: supervisor; machine cost summary, pay rates, earnings summary, payroll CSV export: manager |
 | **Reports** (`reports`) | submitted field reports with photos, templates | publish a template: manager |
 | **Morning round** (`morning`) | one grid with all zones, printable day sheet | save readings: everyone; also calculate: supervisor |
 | **Compare** (`compare`) | soil moisture of up to four zones side by side | choose zones |
@@ -2775,8 +2933,9 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Map** (`map`) | satellite map with layers, water network, terrain, satellite indices, digital twin, animals and tractors | measure: everyone; export: supervisor; draw and import: manager |
 | **Sensors** (`sensors`) | live cards per place, charts for 24 hours, 7 and 30 days | tanks and cold rooms: manager |
 | **Devices** (`devices`) | online, stale and simulated counts, battery and days left | register, attach, change key, retire: manager |
-| **Inventory** (`inventory`) | stock, lots, bins, movements, holds | issue, move: everyone; receive, hold, correct: supervisor |
+| **Inventory** (`inventory`) | stock, lots, bins, movements (with costs), holds, circular transfers, cost valuation and issued cost by consumer | issue, move: everyone (costs hidden); receive (optional unit cost), hold, correct, transfers: supervisor (view everyone, summary/CSV export manager); cost summary and CSV export: manager |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
+| **Lots** (`lots`) | production lots from oil palm, crop harvests, and livestock outputs; filters, trace links, quarantine holds | view: everyone; release & backfill: manager |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas | weigh, feed, graze: everyone; the rest: supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
 | **Setup** (`setup`) | eleven forms: irrigation done, plan, treatment, soil water start, soil test, zone values, farm location, line values, power; buttons for Setup wizard and Add a farm | by form, from field operator to manager; wizard: manager; add farm: owner |
@@ -3442,6 +3601,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
 | `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | ✅ merged into `main` (not tried in a browser) | `054` | merged |
+| `feat/h2-production-lots` | H2 Slice 1: production lots in `trace_lots`, PHI quarantine/release, correction lineage, backfill, web Lots page, phone lot code ([§2.79](#s-2-79)) | ✅ integrated on `merge/h2-slices-1-2` (not tried in browser or phone) | `057` | merged into `merge/h2-slices-1-2` |
+| `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ integrated on `merge/h2-slices-1-2` (not tried in a browser) | `058` | merged into `merge/h2-slices-1-2` |
+| `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | 🧪 verified on branch, pushed, awaiting merge (not tried in a browser) | `059` | stacked on `merge/h2-slices-1-2` |
+| `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | 🧪 committed & pushed (tests & OpenAPI regen skipped per user request; not tried in a browser) | `060` | stacked on `feat/h2-stock-machine-cost` |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3456,6 +3619,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `054` | setup codes, setup wizard, in `main` |
 | `055` | security: database role for the API (planned) |
 | `056` | movement trips and papers, vaccination part B (planned) |
+| `057` | production lots (integrated on `merge/h2-slices-1-2`) |
+| `058` | crews and attendance (integrated on `merge/h2-slices-1-2`) |
+| `059` | stock and machine cost (`feat/h2-stock-machine-cost`, unmerged) |
+| `060` | circular internal transfers (`feat/h2-transfers`, unmerged; tests skipped) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3747,12 +3914,8 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0: merge prerequisite satisfied and scope enforcement done on `main` ([§2.1](#s-2-1)); the setup wizard is the one item left and has not been started. Resume steps are under "Gate 0" in the plan.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1 (production lots, [§2.79](#s-2-79)) and H2.2 (crews and attendance, [§2.80](#s-2-80)) are integrated and verified on `merge/h2-slices-1-2`. H2.3 (stock and machine cost, [§2.81](#s-2-81)) is built and verified on `feat/h2-stock-machine-cost`. H2.4 (circular internal transfers, [§2.82](#s-2-82)) is built on `feat/h2-transfers` (tests & OpenAPI regen skipped per user request).
 
-- [ ] **H2.1 Production lots** `L`: every harvest, milk, egg or weight record makes one traceable lot.
-- [ ] **H2.2 Crews and attendance** `L`: attendance, piece rate, contractors, export for payroll.
-- [ ] **H2.3 Stock and machine cost** `L`: cost on receipts carried to issues; fuel and repair cost per machine.
-- [ ] **H2.4 Transfers** `M`: residue to feed, manure to soil, by-product to feed.
 - [ ] **H2.5 Scouting and health records** `L`: pests, vet visits, audit evidence. Advice only, never a diagnosis.
 - [ ] **H2.6 Plantation and nursery** `L`: age groups, palm count, nursery, replanting.
 - [ ] **H2.7 Garden and hydroponics** `L`: short cycles, growing medium, nutrient readings.

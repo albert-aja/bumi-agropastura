@@ -153,8 +153,14 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         bodyValues['zoneId'] = bZones.single['id'];
       }
     }
-    await controller.submitOp(widget.action, bodyValues);
-    messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
+    final lotCode = await controller.submitOp(widget.action, bodyValues);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          lotCode == null ? l10n.opsSaved : l10n.opsSavedWithLot(lotCode),
+        ),
+      ),
+    );
     navigator.pop();
     controller.sync();
   }

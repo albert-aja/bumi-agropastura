@@ -7,7 +7,11 @@ Status: approved on 26 December 2026, with the proposed answers at the end. Gate
 - Current checkout is `main`, synced with `origin/main` (ahead 8 locally with fire watch follow-ups); migrations `028`, `029`, `031`, and `048`–`052` are present.
 - Scope enforcement is **done**. Policy: `water`, `sensors`, `map` and `field_ops` added (migration `048`); `all` is unrestricted; existing explicit scope lists gain no new permissions.
 - Verified against a scratch Postgres with every migration: the full server suite passed (1219 run, 0 failed, 49 skipped) after the older red tests were repaired on 26 December 2026.
-- **Start Without SQL Slice A (setup wizard + getting-started checklist):** implemented, verified, and merged into local `main` (migration `054_setup_codes.sql`). Verified on no-seed DB (36/36 passed + CLI), seeded DB + regenerated `openapi.json` (63/63 passed), and web (`tsc`, `build`, `vitest`). Not tried in a browser (no local Supabase Auth stack). **Gate 0 is complete**; H2 slice 1 (production lots) is ready to start when requested.
+- **Start Without SQL Slice A (setup wizard + getting-started checklist):** implemented, verified, and merged into local `main` (migration `054_setup_codes.sql`). Verified on no-seed DB (36/36 passed + CLI), seeded DB + regenerated `openapi.json` (63/63 passed), and web (`tsc`, `build`, `vitest`). Not tried in a browser (no local Supabase Auth stack). **Gate 0 is complete**.
+- **H2 Slice 1 (Production Lots, D4):** implemented and verified on `feat/h2-production-lots` (`057_production_lots.sql`), integrated on `merge/h2-slices-1-2`.
+- **H2 Slice 2 (Crews and Attendance, D5):** implemented and verified on `feat/h2-crews-attendance` (`058_crews_attendance.sql`), integrated on `merge/h2-slices-1-2`. Not tried in a browser or on a real phone.
+- **H2 Slice 3 (Stock and Machine Cost, D5/D9):** implemented and verified on `feat/h2-stock-machine-cost` (`059_stock_machine_cost.sql`, stacked on `merge/h2-slices-1-2`, not merged/pushed). PostGIS 57 migrations + seeds OK; `StockMachineCostApiTest` 3/3, `ContractTest` 4/4, `OpenApiTest` 3/3, `InventoryApiTest` + `EquipmentApiTest` 27/27; web `tsc` 0 errors, `vitest` 258/258, `npm run build` passed. Not tried in a browser.
+- **H2 Slice 4 (Circular Internal Transfers):** built on `feat/h2-transfers` (`060_internal_transfers.sql`, stacked on `feat/h2-stock-machine-cost`). Tests & `openapi.json` regen **skipped per user request** (58 migrations + seeds applied, Java compiled, `tsc --noEmit` 0 errors). Run Slice 4 backend/frontend tests & regen `openapi.json` before merging to `main`.
 
 This is a build order, not a task-by-task plan. Each slice below is one branch and gets its own short design and plan when its turn comes.
 
@@ -56,7 +60,7 @@ Status on 26 December 2026: all three items complete and merged into local `main
 - [x] Finish the P0 item "Check permission scopes on every API". Done in `43ff4f3` and `2438abf`: four new scopes, route checks on every domain, refusal-then-grant tests, migration `048`. The full server suite then passed, after the red tests were repaired in `d3602cd`. Money screens can now rely on the scope checks.
 - [x] Give the customer a way to create farms, blocks and batches without SQL (setup wizard, slice A). **Merged into local `main` from `feat/setup-wizard` (migration `054_setup_codes.sql`).** Not tried in a browser (no local Supabase Auth stack).
 
-**Resume here:** Gate 0 is complete. H2 slice 1 (production lots) is ready to start when requested (see [start without SQL](2026-12-26-start-without-sql-a.md) for Slice A verification details).
+**Resume here:** review and merge `feat/h2-production-lots` (see [H2 Slice 1 plan](2026-12-26-h2-production-lots.md)). Once merged, continue to H2 slices 2, 3, or 6 (independent, merge one at a time).
 
 **Test how-to for the next session:** the database tests need `BUMI_IT_DB_URL`, `BUMI_IT_DB_USER` and `BUMI_IT_DB_PASSWORD`. Start a scratch PostGIS container, apply `supabase/migrations/*.sql` in order after creating the `auth` and `extensions` schemas (see `scripts/scratch-db.sh`, which needs bash; on Windows the same steps work from PowerShell), and use `?stringtype=unspecified` in the URL. Run `mvn -f backend/pom.xml test` (about 35 minutes) and `npx tsc` plus `npx vitest run` in `frontend/`.
 
@@ -66,10 +70,10 @@ Status on 26 December 2026: all three items complete and merged into local `main
 
 | # | Slice | Delivers | Needs |
 |---|---|---|---|
-| 1 | **Production lots** (D4) | every harvest, milk, egg, wool or liveweight record makes one lot, with grade, rejects and source; lot list and trace view | Gate 0 |
-| 2 | **Crews and attendance** (D5) | crews, contractors, daily attendance, piece-rate output, earnings export as CSV | Gate 0 |
-| 3 | **Stock and machine cost** (D5, D9) | unit cost on stock receipts, cost carried to issues, fuel and repair cost per machine | Gate 0 |
-| 4 | **Transfers** | residue to feed, manure to soil, by-product to feed; stock moves and lot link are written together | 1, 3 |
+| 1 | **Production lots** (D4) | every harvest, milk, egg, wool or liveweight record makes one lot, with grade, rejects and source; lot list and trace view — **done on `merge/h2-slices-1-2` (`057`)** | Gate 0 |
+| 2 | **Crews and attendance** (D5) | crews, contractors, daily attendance, piece-rate output, earnings export as CSV — **done on `merge/h2-slices-1-2` (`058`)** | Gate 0 |
+| 3 | **Stock and machine cost** (D5, D9) | unit cost on stock receipts, cost carried to issues, fuel and repair cost per machine — **done on `feat/h2-stock-machine-cost` (`059`, awaiting merge; not tried in browser)** | Gate 0 |
+| 4 | **Transfers** | residue to feed, manure to soil, by-product to feed; stock moves and lot link are written together — **built on `feat/h2-transfers` (`060`, tests & OpenAPI regen skipped per user request)** | 1, 3 |
 | 5 | **Scouting and health records** (D8) | pest scouting, vet visits, treatment links to stock lots, audit evidence export | 1 |
 | 6 | **Plantation and nursery** (D2a) | plant age groups per block, palm count, nursery batches, replanting plan | Gate 0 |
 | 7 | **Garden and hydroponics** (D2b) | short crop cycles, growing medium, nutrient readings | 6 |
