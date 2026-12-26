@@ -507,6 +507,8 @@ Web forms for backend APIs that until now could only be called directly. No back
 - No list of pumps: devices cannot be attached to a pump from the web.
 - No list of quality checks or trace lots: past checks are not shown, and a batch ingredient cannot be linked to a source lot.
 
+> **Update:** a batch ingredient line can now name a manure lot and, when the units differ, the quantity taken from it ([§2.73](#s-2-73)).
+
 </details>
 
 <a id="s-2-65"></a>
@@ -1761,9 +1763,8 @@ Energy is only logged and reported. It does not change the cost of a batch.
 
 *Migration `051_manure_and_biogas.sql`, server code in `backend/.../manure/`. Plan: `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`.*
 
-Tasks 1 to 3 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded
-as stock that can be traced, and fertilizer batches take from that stock. API and database only: no web or phone screen
-yet.
+Tasks 1 to 4 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded
+as stock that can be traced, and fertilizer batches take from that stock. API, database and web screen; no phone screen yet.
 
 **One collection is one lot.** A lot is one pen, one date and one form: `solid` in kg or `liquid` in L. The amount is
 marked `measured` or `estimated` by the person; the app never guesses kg per head. N, P and K percent are optional and
@@ -1914,6 +1915,33 @@ refused draws, one lot on two lines, real rollback, and two batches on one lot. 
 `manure/BiogasApiTest` (21): digesters, feeds and repeats, held lots, trace window, late and repeated feeds, recirculated
 digestate, digestate into a batch, gas log rules, period limits, summary sums and rounding, retirement, farm day,
 another farm, roles, missing scope and disabled module. Simultaneous requests on one digester are not tested.
+
+**Web screen** (`ManurePanel.tsx`, `lib/manure.ts`): Livestock page, tab **Manure & biogas**, in English and Bahasa
+Indonesia. Unknown values show as `—`.
+- **Manure in stock:** lot code and note, pen or digester it came from, date, left of collected, measured or estimated,
+  N / P / K, and badges for digestate, held and voided. "Show used up" off lists lots not voided with something left;
+  on lists every lot.
+- **Digesters and gas:** pick a digester (retired ones stay listed and are marked) and a period, by default the last 30
+  days including the farm's today. Totals: gas m³, electricity kWh, fed kg and L, digestate kg and L, gas per kg fed,
+  days logged. Below them the gas log: date, gas, kWh, use, note, voided. Supervisors can void an entry (reason
+  required) and retire a digester (date).
+- **Actions:** collect, feed, take out digestate, gas log (field operator); new digester, discard, void a lot
+  (supervisor); release a held lot (manager). A button the role cannot use is not shown. A missing `livestock` scope
+  shows the server's error on save.
+- **Which lots are offered:** feeding takes lots not held, not voided, with something left. Release takes held lots.
+  Void takes lots nothing was taken from. Discard takes lots with stock, held ones included.
+- **Forms:** dates start at the farm's today. Blank numbers are not sent. Gas log saves once gas or kWh is filled; 0 is
+  a value. The record id is the form's retry key, so saving again after a lost answer repeats the same record.
+- **Fertilizer page:** each ingredient line can pick a manure lot (code, left, unit) and a "taken from lot" quantity,
+  needed only when the lot's unit differs from the batch's. A lot needs source "Own manure". Blank N, P and K use the
+  lot's values; unknown counts as 0. If the lot list is refused, the page works without the picker.
+
+**Limits of the web screen:** leaving the tab clears a half-filled form and its retry key. The lot list and pickers are
+not paged or searchable. The gas log period is at most 366 days. Not checked in a browser.
+
+**Web tests:** none were written for this screen and none were run for this task (skipped on the user's request). Only
+the type check and production build (`npm --prefix frontend run build`) passed. The four new `ContractTest.java` pairs
+(`ManureLot`, `Digester`, `GasLog`, `BiogasSummary`) have never been run.
 
 </details>
 
@@ -2245,10 +2273,10 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Devices** (`devices`) | online, stale and simulated counts, battery and days left | register, attach, change key, retire: manager |
 | **Inventory** (`inventory`) | stock, lots, bins, movements, holds | issue, move: everyone; receive, hold, correct: supervisor |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
-| **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans | weigh, feed, graze: everyone; the rest: supervisor |
+| **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas | weigh, feed, graze: everyone; the rest: supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
 | **Setup** (`setup`) | eleven forms: irrigation done, plan, treatment, soil water start, soil test, zone values, farm location, line values, power | by form, from field operator to manager |
-| **Fertilizer** (`fertilizer`) | batches, quality checks, packs, credits, stock for sale | most actions: supervisor; release and pack types: manager |
+| **Fertilizer** (`fertilizer`) | batches, quality checks, packs, credits, stock for sale (a batch line can take from a manure lot) | most actions: supervisor; release and pack types: manager |
 | **Fire watch** (`fire`) | dry days, risk level, hot spots, patrols with photos | view only |
 
 </details>
@@ -3002,7 +3030,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Movement trips and papers (part B)** `L` ([design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
-- [ ] **Biogas and manure** `L` (`feat/biogas-manure`, [§2.73](#s-2-73)): server side is done (tasks 1-3 of the plan). Left: web screen (task 4), offline phone entry (task 5), a full server test run.
+- [ ] **Biogas and manure** `L` (`feat/biogas-manure`, [§2.73](#s-2-73)): tasks 1-4 of the plan are done (server and web screen). Left: offline phone entry (task 5), web tests for the manure screen, a browser check, a full server test run including the new `ContractTest` pairs.
 - [ ] **Harvest reconciliation** `L` (`feat/harvest-reconciliation`): field count against truck load against weighbridge, to spot losses and theft.
 - [ ] **Fertilizer follow-ups** `L` (`feat/fertilizer-follow-ups`): soil balance per block with nitrogen loss, limits per company, planned kg N/P/K per block and season with a warning when holds fall short.
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.

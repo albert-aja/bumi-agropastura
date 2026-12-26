@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { FERT, NEXT_STATES, reserveBody, reserveReady, type FertAction } from '../lib/fertilizer'
+import { usableLots } from '../lib/manure'
 import { atLeast } from '../lib/roles'
-import type { Farm, FertAvailability, FertBatch, NutrientCredit } from '../types/api'
+import type { Farm, FertAvailability, FertBatch, ManureLot, NutrientCredit } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
 
@@ -21,6 +22,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   const [credits, setCredits] = useState<NutrientCredit[]>([])
   const [offers, setOffers] = useState<FertAvailability[] | null>(null)
   const [blocks, setBlocks] = useState<Options>([])
+  const [lots, setLots] = useState<{ farmId: string; rows: ManureLot[] }>({ farmId: '', rows: [] })
   // the API lists neither SKUs nor holds, so those made here are remembered until the page is reloaded
   const [newSkus, setNewSkus] = useState<Options>([])
   const [holds, setHolds] = useState<(Hold & { farmId: string })[]>([])
@@ -43,6 +45,9 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
     api.nutrientCredits(id).then((c) => { if (current) setCredits(c) }).catch(fail)
     // refused for roles or organisations without commerce; the rest of the page still works
     api.fertAvailability(id).then((o) => { if (current) setOffers(o) }).catch(() => { if (current) setOffers(null) })
+    // refused without the livestock module; batches then work without the lot picker
+    api.manureLots(id, true).then((rows) => { if (current) setLots({ farmId: id, rows }) })
+      .catch(() => { if (current) setLots({ farmId: id, rows: [] }) })
     api.gisFeatures(id, { subjectType: 'block' }).then((fc) => {
       if (current) setBlocks(fc.features.map((f): [string, string] => [f.id ?? '', `${f.properties.code} · ${f.properties.name}`]))
     }).catch(() => {})
@@ -62,6 +67,8 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
       .map((b) => [b.id, `${b.batchCode} · ${t(locale, `opt.disposition.${b.disposition}`)}`]),
     to: (NEXT_STATES[current?.disposition ?? ''] ?? []).map((s) => [s, t(locale, `opt.disposition.${s}`)]),
     blockId: blocks,
+    sourceTraceLotId: usableLots(lots.farmId === id ? lots.rows : [])
+      .map((l) => [l.traceLotId, `${l.lotCode} · ${num(l.onHand)} ${l.uomCode}`]),
     skuId: [...skus],
     uomCode: [['kg', 'kg'], ['L', 'L']],
     reservationId: myHolds.filter((h) => h.internal && h.batchId === picked.batchId).map((h) => [h.id, h.label]),

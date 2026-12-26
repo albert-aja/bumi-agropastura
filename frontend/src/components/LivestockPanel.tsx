@@ -8,8 +8,9 @@ import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } fro
 import HerdIntelligence from './HerdIntelligence'
 import LivestockOperations from './LivestockOperations'
 import VaccinationPanel from './livestock/VaccinationPanel'
+import ManurePanel from './ManurePanel'
 
-type LivestockTab = 'herds' | 'pens' | 'vaccination' | 'operations' | 'qurban'
+type LivestockTab = 'herds' | 'pens' | 'vaccination' | 'operations' | 'qurban' | 'manure'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -100,12 +101,14 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
         { id: 'vaccination', label: t(locale, 'vaccine.heading') },
         { id: 'operations', label: t(locale, 'livestock.operations') },
         { id: 'qurban', label: t(locale, 'qurban.heading') },
+        { id: 'manure', label: t(locale, 'manure.heading') },
       ]} />
     </div>
     {/* hidden, not removed: an open shot form and its retry id must survive a look at another tab */}
     <div hidden={tab !== 'vaccination'}><VaccinationPanel farm={farm} locale={locale} refresh={vaccinationVisits} /></div>
     {tab === 'vaccination' ? null
       : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} />
+      : tab === 'manure' ? <ManurePanel key={farm.id} farm={farm} locale={locale} />
       : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
       <h2>{t(locale, 'qurban.heading')}</h2>
       <p className="muted">{t(locale, 'qurban.help')}</p>

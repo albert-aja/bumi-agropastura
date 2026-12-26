@@ -1715,3 +1715,54 @@ export interface PalmBlockProfileRequest {
   targetRotationDays?: number | null
   areaM2?: number | null
 }
+
+export interface ManureLot {
+  id: string
+  traceLotId: string
+  lotCode: string
+  kind: 'manure' | 'digestate'
+  penId: string | null
+  digesterId: string | null
+  collectedOn: string
+  form: 'solid' | 'liquid'
+  uomCode: string
+  quantity: number
+  onHand: number
+  basis: 'measured' | 'estimated'
+  nPct: number | null
+  pPct: number | null
+  kPct: number | null
+  held: boolean
+  voided: boolean
+  note: string | null
+}
+
+export interface Digester {
+  id: string
+  code: string
+  name: string
+  volumeM3: number | null
+  retentionDays: number
+  retiredOn: string | null
+}
+
+export interface GasLog {
+  id: string
+  loggedOn: string
+  gasM3: number | null
+  electricityKwh: number | null
+  gasUse: string | null
+  note: string | null
+  voided: boolean
+}
+
+export interface BiogasSummary {
+  gasM3: number | null
+  electricityKwh: number | null
+  fedKg: number | null
+  fedL: number | null
+  digestateKg: number | null
+  digestateL: number | null
+  gasPerFedKg: number | null
+  daysLogged: number
+}
