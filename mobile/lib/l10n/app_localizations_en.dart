@@ -503,6 +503,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsSaved => 'Saved. It will sync.';
 
   @override
+  String opsSavedWithLot(String code) {
+    return 'Saved (lot $code). It will sync.';
+  }
+
+  @override
   String get opsInvalid => 'Fill this in with a valid value.';
 
   @override

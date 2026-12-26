@@ -50,6 +50,9 @@ import type {
   BlockCreateRequest,
   CropBatchRequest,
   FarmCreateRequest,
+  LotBackfillResult,
+  LotDetail,
+  ProductionLot,
   SetupOptions,
   SetupProgress,
   WaterLineRequest,
@@ -695,4 +698,22 @@ export const api = {
   waterNetwork: (farmId: string) => request<WaterNetwork>(`/farms/${farmId}/water-network`),
   createWaterLine: (farmId: string, body: WaterLineRequest, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/water-lines`, body, { 'Idempotency-Key': key }),
+
+  // H2 Slice 1: Production Lots
+  lots: (farmId: string, params: { status?: string; lotKind?: string; from?: string; to?: string; limit?: number; offset?: number } = {}) => {
+    const q = new URLSearchParams()
+    if (params.status) q.set('status', params.status)
+    if (params.lotKind) q.set('lotKind', params.lotKind)
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.limit !== undefined) q.set('limit', String(params.limit))
+    if (params.offset !== undefined) q.set('offset', String(params.offset))
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<ProductionLot[]>(`/farms/${farmId}/lots${suffix}`)
+  },
+  lotDetail: (farmId: string, lotId: string) => request<LotDetail>(`/farms/${farmId}/lots/${lotId}`),
+  releaseLot: (farmId: string, lotId: string, reason: string, key: string) =>
+    post<ProductionLot>(`/farms/${farmId}/lots/${lotId}/release`, { reason }, { 'Idempotency-Key': key }),
+  backfillLots: (farmId: string, from: string, to: string, key: string) =>
+    post<LotBackfillResult>(`/farms/${farmId}/lots/backfill`, { from, to }, { 'Idempotency-Key': key }),
 }

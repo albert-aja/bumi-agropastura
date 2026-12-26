@@ -1716,7 +1716,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/IdDto"
+                  "$ref" : "#/components/schemas/HarvestWriteDto"
                 }
               }
             }
@@ -2058,6 +2058,102 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StockDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/lots/{lotId}/release" : {
+      "post" : {
+        "tags" : [ "lot-controller" ],
+        "operationId" : "release_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LotReleaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductionLotDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/lots/backfill" : {
+      "post" : {
+        "tags" : [ "lot-controller" ],
+        "operationId" : "backfill",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LotBackfillRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LotBackfillResultDto"
                 }
               }
             }
@@ -3454,7 +3550,7 @@
     "/api/v1/farms/{farmId}/inventory/reservations/{id}/release" : {
       "post" : {
         "tags" : [ "inventory-controller" ],
-        "operationId" : "release_1",
+        "operationId" : "release_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -3812,7 +3908,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/IdDto"
+                  "$ref" : "#/components/schemas/HarvestWriteDto"
                 }
               }
             }
@@ -5359,7 +5455,7 @@
     "/api/v1/farms/{farmId}/fertilizer/reservations/{id}/release" : {
       "post" : {
         "tags" : [ "fertilizer-controller" ],
-        "operationId" : "release_2",
+        "operationId" : "release_3",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6064,7 +6160,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6290,7 +6386,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -7293,7 +7389,7 @@
     "/api/v1/farms/{farmId}/animal-groups/{id}/quarantine/release" : {
       "post" : {
         "tags" : [ "core-ops-controller" ],
-        "operationId" : "release_3",
+        "operationId" : "release_4",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8385,6 +8481,126 @@
                   "items" : {
                     "$ref" : "#/components/schemas/MemberDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/lots" : {
+      "get" : {
+        "tags" : [ "lot-controller" ],
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "lotKind",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "originDomain",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProductionLotDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/lots/{lotId}" : {
+      "get" : {
+        "tags" : [ "lot-controller" ],
+        "operationId" : "detail",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LotDetailDto"
                 }
               }
             }
@@ -11838,6 +12054,35 @@
           },
           "voided" : {
             "type" : "boolean"
+          },
+          "grade" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "rejectedQuantity" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "HarvestWriteDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "lotStatus" : {
+            "type" : "string"
           }
         }
       },
@@ -12080,6 +12325,142 @@
         "properties" : {
           "onHand" : {
             "type" : "number"
+          }
+        }
+      },
+      "LotReleaseRequest" : {
+        "required" : [ "reason" ],
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ProductionLotDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "lotKind" : {
+            "type" : "string"
+          },
+          "originDomain" : {
+            "type" : "string"
+          },
+          "originEntityId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productCode" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "rejectedQuantity" : {
+            "type" : "number"
+          },
+          "weightKg" : {
+            "type" : "number"
+          },
+          "grade" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "quarantineReason" : {
+            "type" : "string"
+          },
+          "quarantineReleasedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "quarantineReleaseReason" : {
+            "type" : "string"
+          },
+          "harvestedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "sourceBlockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceBlockCode" : {
+            "type" : "string"
+          },
+          "sourceZoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceZoneCode" : {
+            "type" : "string"
+          },
+          "sourceBatchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceGroupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceGroupCode" : {
+            "type" : "string"
+          },
+          "correctsLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "voidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LotBackfillRequest" : {
+        "required" : [ "from", "to" ],
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "LotBackfillResultDto" : {
+        "type" : "object",
+        "properties" : {
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quarantined" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -13285,6 +13666,11 @@
           },
           "voided" : {
             "type" : "boolean"
+          },
+          "rejectedQuantity" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           }
         }
       },
@@ -15800,7 +16186,7 @@
             "type" : "string"
           },
           "product" : {
-            "pattern" : "milk|egg|live_animal",
+            "pattern" : "milk|egg|wool|live_animal",
             "type" : "string"
           },
           "toPenId" : {
@@ -17219,6 +17605,69 @@
           },
           "note" : {
             "type" : "string"
+          }
+        }
+      },
+      "LotDetailDto" : {
+        "type" : "object",
+        "properties" : {
+          "lot" : {
+            "$ref" : "#/components/schemas/ProductionLotDto"
+          },
+          "upstream" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LotEdgeDto"
+            }
+          },
+          "downstream" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LotEdgeDto"
+            }
+          }
+        }
+      },
+      "LotEdgeDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "parentLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "parentLotCode" : {
+            "type" : "string"
+          },
+          "childLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "childLotCode" : {
+            "type" : "string"
+          },
+          "relationType" : {
+            "type" : "string"
+          },
+          "sourceDomain" : {
+            "type" : "string"
+          },
+          "sourceEventId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
