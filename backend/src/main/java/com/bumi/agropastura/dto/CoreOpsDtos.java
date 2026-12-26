@@ -23,10 +23,10 @@ public final class CoreOpsDtos {
     }
 
     public record HarvestRequest(@NotNull UUID id, @NotNull UUID zoneId,
-                                 @NotNull @DecimalMin("0") BigDecimal quantity,
+                                 @NotNull @DecimalMin("0") @Digits(integer = 11, fraction = 3) BigDecimal quantity,
                                  @NotNull @Pattern(regexp = "kg|t|bunch|crate|piece") String uom,
                                  @Size(max = 40) String grade, @Size(max = 2000) String note,
-                                 @NotNull OffsetDateTime observedAt) {
+                                 @NotNull OffsetDateTime observedAt, UUID correctsId, Boolean voided) {
     }
 
     public record IrrigationLineDto(String id, UUID zoneId, UUID lineId, String code, String name) {

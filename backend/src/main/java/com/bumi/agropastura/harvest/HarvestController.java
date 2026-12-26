@@ -24,6 +24,7 @@ public class HarvestController {
     private final FarmAccessGuard guard;
     private final ModuleConfigService modules;
     private final HarvestSetupService setup;
+    private final HarvestRecordService records;
 
     private UUID require(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -64,6 +65,36 @@ public class HarvestController {
         UUID user = require(auth, farmId, Role.SUPERVISOR);
         guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR);
         return new IdDto(setup.addBunchWeight(farmId, r, user));
+    }
+
+    @GetMapping("/farms/{farmId}/truck-loads")
+    public List<TruckLoadDto> truckLoads(Authentication auth, @PathVariable UUID farmId,
+                                         @RequestParam(defaultValue = "false") boolean open) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return records.loads(farmId, open);
+    }
+
+    @PostMapping("/farms/{farmId}/truck-loads")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addTruckLoad(Authentication auth, @PathVariable UUID farmId,
+                              @Valid @RequestBody TruckLoadRequest r) {
+        Role min = writer(r.correctsId());
+        UUID user = require(auth, farmId, min);
+        r.lines().forEach(line -> guard.requireZoneInFarm(user, farmId, line.zoneId(), min));
+        return new IdDto(records.addLoad(farmId, r, user));
+    }
+
+    @PostMapping("/farms/{farmId}/mill-tickets")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addMillTicket(Authentication auth, @PathVariable UUID farmId,
+                               @Valid @RequestBody MillTicketRequest r) {
+        UUID user = require(auth, farmId, writer(r.correctsId()));
+        return new IdDto(records.addTicket(farmId, r, user));
+    }
+
+    /** Anyone in the field records; only a supervisor corrects or voids. */
+    private static Role writer(UUID correctsId) {
+        return correctsId == null ? Role.FIELD_OPERATOR : Role.SUPERVISOR;
     }
 
     @GetMapping("/farms/{farmId}/harvest-settings")

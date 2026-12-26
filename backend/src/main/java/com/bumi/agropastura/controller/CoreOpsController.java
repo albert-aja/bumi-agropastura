@@ -61,8 +61,10 @@ public class CoreOpsController {
     @PostMapping("/farms/{farmId}/harvest-reports")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto harvest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody HarvestRequest r) {
-        UUID user = crop(auth, farmId);
-        guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
+        // anyone in the field records; only a supervisor corrects or voids
+        Role min = r.correctsId() == null ? Role.FIELD_OPERATOR : Role.SUPERVISOR;
+        UUID user = require(auth, farmId, min, "crop", "crop_plantation", "horticulture_hydroponics");
+        guard.requireZoneInFarm(user, farmId, r.zoneId(), min);
         return new IdDto(crops.harvest(farmId, r, user));
     }
 

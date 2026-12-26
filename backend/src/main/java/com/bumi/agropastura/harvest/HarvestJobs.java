@@ -2,6 +2,7 @@ package com.bumi.agropastura.harvest;
 
 import com.bumi.agropastura.engine.modules.harvest.BlockModule;
 import com.bumi.agropastura.engine.modules.harvest.TripModule;
+import com.bumi.agropastura.platform.ConfigResolver;
 import com.bumi.agropastura.platform.jobs.JobQueue;
 import com.bumi.agropastura.platform.jobs.JobRequest;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -23,6 +25,7 @@ public class HarvestJobs {
     private final JdbcTemplate jdbc;
     private final JobQueue queue;
     private final Clock clock;
+    private final ConfigResolver configs;
 
     /** The period is the date of the original load, so a corrected {@code loaded_at} leaves no alert behind. */
     public void trip(UUID farmId, UUID loadRootId) {
@@ -34,6 +37,15 @@ public class HarvestJobs {
 
     public void block(UUID farmId, UUID zoneId) {
         enqueue(farmId, BlockModule.KEY, "zone", zoneId, today(farmId));
+    }
+
+    /** A bunch report changes its block, and whether the trips loaded just after it are independent. */
+    public void harvestReport(UUID farmId, UUID zoneId, Instant observedAt) {
+        String timezone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
+        LocalDate day = LocalDate.ofInstant(observedAt, ZoneId.of(timezone));
+        Number days = (Number) configs.resolve(TripModule.KEY, day).getConfig().get("independence_days");
+        block(farmId, zoneId);
+        tripsWithZone(farmId, zoneId, day, day.plusDays(days.longValue()));
     }
 
     /** Trips that carry the zone's fruit and whose current {@code loaded_at} date is in the range, ends included. */

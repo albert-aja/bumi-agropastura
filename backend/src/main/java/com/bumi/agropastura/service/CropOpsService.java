@@ -1,11 +1,14 @@
 package com.bumi.agropastura.service;
 
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
+import com.bumi.agropastura.harvest.HarvestJobs;
+import com.bumi.agropastura.harvest.HarvestRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,6 +18,8 @@ import java.util.UUID;
 public class CropOpsService {
 
     private final JdbcTemplate jdbc;
+    private final HarvestRecordService records;
+    private final HarvestJobs harvestJobs;
 
     @Transactional
     public UUID observe(UUID farmId, ObservationRequest r, UUID user) {
@@ -33,11 +38,22 @@ public class CropOpsService {
 
     @Transactional
     public UUID harvest(UUID farmId, HarvestRequest r, UUID user) {
-        int inserted = jdbc.update("insert into harvest_reports (id, farm_id, zone_id, quantity, uom, grade, note,"
-                        + " observed_at, recorded_by) values (?,?,?,?,?,?,?,?,?) on conflict (id) do nothing",
-                r.id(), farmId, r.zoneId(), r.quantity(), r.uom(), r.grade(), r.note(),
-                WorkOrderService.deviceTime(r.observedAt()), user);
-        if (inserted == 0) requireSameRecord("harvest_reports", r.id(), farmId, user);
+        records.lock(farmId);
+        if (records.isResend("harvest_reports", r.id(), farmId, user)) return r.id();
+        boolean voided = records.requireCorrectable("harvest_reports", r.correctsId(), r.voided(), farmId);
+        Timestamp at = WorkOrderService.deviceTime(r.observedAt());
+        jdbc.update("insert into harvest_reports (id, farm_id, zone_id, quantity, uom, grade, note,"
+                        + " observed_at, recorded_by, corrects_id, voided) values (?,?,?,?,?,?,?,?,?,?,?)",
+                r.id(), farmId, r.zoneId(), r.quantity(), r.uom(), r.grade(), r.note(), at, user,
+                r.correctsId(), voided);
+        // only bunch reports are reconciled; a correction redoes what the old row counted too
+        if ("bunch".equals(r.uom())) harvestJobs.harvestReport(farmId, r.zoneId(), at.toInstant());
+        if (r.correctsId() != null) {
+            jdbc.query("select zone_id, observed_at from harvest_reports where id = ? and uom = 'bunch'", rs -> {
+                harvestJobs.harvestReport(farmId, rs.getObject("zone_id", UUID.class),
+                        rs.getTimestamp("observed_at").toInstant());
+            }, r.correctsId());
+        }
         return r.id();
     }
 
