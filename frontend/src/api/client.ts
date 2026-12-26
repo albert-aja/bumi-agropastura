@@ -9,7 +9,7 @@ import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSu
 } from '../types/api'
 import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary,
   Alert,
   AlertTransition,
   DeviceHealth,
@@ -348,6 +348,18 @@ export const api = {
   invBinStock: (farmId: string) => request<InvBinStock[]>(`/farms/${farmId}/inventory/bin-stock`),
   invCostSummary: (farmId: string, from: string, to: string) =>
     request<InvCostSummary>(`/farms/${farmId}/inventory/cost-summary?from=${from}&to=${to}`),
+  transfers: (farmId: string, params: { from?: string; to?: string; kind?: string } = {}) => {
+    const q = new URLSearchParams()
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.kind) q.set('kind', params.kind)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<InternalTransfer[]>(`/farms/${farmId}/transfers${suffix}`)
+  },
+  createTransfer: (farmId: string, body: unknown, key: string) =>
+    post<InternalTransfer>(`/farms/${farmId}/transfers`, body, { 'Idempotency-Key': key }),
+  transferSummary: (farmId: string, from: string, to: string) =>
+    request<TransferSummary>(`/farms/${farmId}/transfers/summary?from=${from}&to=${to}`),
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),

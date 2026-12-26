@@ -10,6 +10,7 @@ import type { Farm, InvBin, InvBinStock, InvItem, InvLot, InvReservation, InvSto
 import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-react'
 import InventoryCostSection from './InventoryCostSection'
 import InventoryMovements from './InventoryMovements'
+import TransfersSection from './TransfersSection'
 import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
 
 interface Data {
@@ -22,7 +23,7 @@ interface Data {
 }
 const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservations: [], binStock: [] }
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-type InventoryView = 'stock' | 'movements' | 'bins' | 'costs'
+type InventoryView = 'stock' | 'movements' | 'bins' | 'transfers' | 'costs'
 
 export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; locale: Locale; onPick?: (itemId: string) => void }) {
   if (stock.length === 0) return <EmptyState icon={Package}>{t(locale, 'inv.noStock')}</EmptyState>
@@ -238,9 +239,10 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
             { id: 'stock', label: t(locale, 'inv.stockSummary') },
             { id: 'movements', label: t(locale, 'inv.movements') },
             { id: 'bins', label: t(locale, 'inv.binStock') },
+            { id: 'transfers', label: t(locale, 'inv.transfers') },
             ...(canViewCosts ? [{ id: 'costs' as const, label: t(locale, 'inv.costs') }] : []),
           ]} />
-        {activeView !== 'movements' && activeView !== 'costs' && (
+        {activeView !== 'movements' && activeView !== 'costs' && activeView !== 'transfers' && (
           <Button className="mb-2" disabled={exportRows.length === 0} onClick={() => downloadCsv(`inventory-${activeView}.csv`, exportRows)}>
             {t(locale, 'inv.exportCsv')}
           </Button>
@@ -256,6 +258,13 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
             <td>{row.warehouseName}</td><td>{row.binCode}</td><td>{fmtNum(row.onHand, locale)} {row.uomCode}</td></tr>)}</tbody>
         </TableCard>
       ))}
+      {activeView === 'transfers' && (
+        <TransfersSection farmId={id} role={farm?.role} items={data.items} bins={data.bins} zones={zones}
+          refreshKey={movementRefreshKey} onCreated={() => {
+            setMovementRefreshKey((k) => k + 1)
+            void reload(id).then(setData).catch((e) => setErr(message(e)))
+          }} locale={locale} />
+      )}
       {activeView === 'costs' && canViewCosts && (
         <InventoryCostSection farmId={id} refreshKey={movementRefreshKey} locale={locale} />
       )}
