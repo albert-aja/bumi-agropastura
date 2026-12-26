@@ -102,7 +102,8 @@ public class HerdEventService {
                         rs.getString("item"), rs.getString("product"), rs.getObject("from_pen_id", UUID.class),
                         rs.getObject("to_pen_id", UUID.class), (Integer) rs.getObject("withdrawal_days"),
                         rs.getString("note"), time(rs.getTimestamp("observed_at")),
-                        rs.getObject("recorded_by", UUID.class), rs.getObject("animal_id", UUID.class)),
+                        rs.getObject("recorded_by", UUID.class), rs.getObject("animal_id", UUID.class),
+                        rs.getObject("inv_lot_id", UUID.class), rs.getObject("inv_ledger_id", UUID.class)),
                 groupId);
     }
 
@@ -157,11 +158,22 @@ public class HerdEventService {
             if (!toQuarantine) requireNotQuarantined(groupId, at, at);
             toPen = r.toPenId();
         }
+        if (r.invLotId() != null && jdbc.queryForObject(
+                "select count(*) from inv_lots where id = ? and farm_id = ?", Integer.class, r.invLotId(), farmId) == 0) {
+            throw new AccessDeniedException("access denied");
+        }
+        if (r.invLedgerId() != null && jdbc.queryForObject(
+                "select count(*) from inv_ledger where id = ? and farm_id = ? and movement_type = 'issue'",
+                Integer.class, r.invLedgerId(), farmId) == 0) {
+            throw new AccessDeniedException("access denied");
+        }
         jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item,"
-                        + " product, from_pen_id, to_pen_id, withdrawal_days, note, observed_at, recorded_by, animal_id)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " product, from_pen_id, to_pen_id, withdrawal_days, note, observed_at, recorded_by,"
+                        + " animal_id, inv_lot_id, inv_ledger_id)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(), farmId, groupId, r.type(), r.head(), r.quantity(), r.uom(), r.item(), r.product(),
-                toPen == null ? null : pen, toPen, r.withdrawalDays(), r.note(), at, user, r.animalId());
+                toPen == null ? null : pen, toPen, r.withdrawalDays(), r.note(), at, user, r.animalId(),
+                r.invLotId(), r.invLedgerId());
         events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", r.id(),
                 Map.of("groupId", groupId, "type", r.type()));
         if (r.withdrawalDays() != null && r.withdrawalDays() > 0) audit.onTreatment(farmId, r.id());
