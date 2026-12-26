@@ -211,7 +211,7 @@ export const id: Record<TranslationKey, string> = {
   'fert.none': 'Belum ada batch.',
   'fert.actions': 'Catat',
   'fert.holds': 'Pemesanan baru dibuat',
-  'fert.holdsNote': 'Hanya pemesanan sejak halaman ini dibuka yang tampil.',
+  'fert.holdsNote': 'Pesanan blok selalu tercantum. Pesanan penjualan yang dibuat di sini tercantum sampai halaman dimuat ulang.',
   'fert.release': 'Lepaskan',
   'fert.confirmRelease': 'Lepaskan pemesanan ini?',
   'fert.forSale': 'Tersedia untuk dijual',

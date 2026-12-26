@@ -1,5 +1,7 @@
 package com.bumi.agropastura.fertilizer;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.FarmAccessGuard;
@@ -38,6 +40,15 @@ class FertilizerAccess {
         Caller c = caller(user, farmId);
         if (scope.equals(COMMERCE)) modules.requireEnabled(c.organizationId(), "commerce_b2b");
         return c;
+    }
+
+    boolean organizationManager(UUID user, UUID farmId) {
+        return guard.isOrganizationManager(user, farmId);
+    }
+
+    /** The calendar date on the farm, which is not always the server's. */
+    LocalDate today(UUID farmId) {
+        return LocalDate.now(ZoneId.of(farms.selectById(farmId).getTimezone()));
     }
 
     private Caller caller(UUID user, UUID farmId) {

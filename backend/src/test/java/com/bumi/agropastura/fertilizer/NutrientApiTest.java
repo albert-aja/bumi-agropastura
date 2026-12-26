@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -487,5 +488,64 @@ class NutrientApiTest {
         shortfalls.sweep(ends);
         shortfalls.sweep(ends.plusDays(1));
         assertResolved(plan);
+    }
+
+    // ------------------------------------------------------------------ review fixes
+    static final String HOLDS = BASE + "/reservations";
+
+    @Test
+    void aManagerOfOneFarmCannotChangeTheOrganizationsLimits() throws Exception {
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role) values (?::uuid, ?::uuid, 'manager')"
+                + " on conflict (farm_id, user_id) do update set role = 'manager'", FARM, OPERATOR);
+        send(OPERATOR, POLICY, policyBody(30, 30, LocalDate.now())).andExpect(status().isForbidden());
+        read(OPERATOR, POLICY).andExpect(jsonPath("$.canEdit").value(false));
+        read(MANAGER, POLICY).andExpect(jsonPath("$.canEdit").value(true));
+    }
+
+    @Test
+    void activeBlockHoldsAreListed_soTheyCanStillBeUsedAfterAReload() throws Exception {
+        String batch = released("INTERNAL_READY");
+        String held = hold(batch, 100, null);
+        read(OPERATOR, HOLDS).andExpect(status().isOk())
+                .andExpect(jsonPath(row(held) + ".batchId").value(batch))
+                .andExpect(jsonPath(row(held) + ".blockId").value(BLOCK))
+                .andExpect(jsonPath(row(held) + ".outstanding").value(100.0));
+        read(OPERATOR, BRAVO + "/reservations").andExpect(jsonPath(row(held)).isEmpty());
+        send(SUPERVISOR, BASE + "/internal-transfers", transfer(batch, 40).replace("}",
+                ",\"reservationId\":\"" + held + "\"}")).andExpect(status().isCreated());
+        read(OPERATOR, HOLDS).andExpect(jsonPath(row(held) + ".outstanding").value(60.0));
+        send(SUPERVISOR, HOLDS + "/" + held + "/release", "{}").andExpect(status().isOk());
+        read(OPERATOR, HOLDS).andExpect(jsonPath(row(held)).isEmpty());
+    }
+
+    /** 26 hours apart, so at any hour at least one of them is on another date than the server. */
+    static final List<String> FAR_ZONES = List.of("Pacific/Kiritimati", "Etc/GMT+12");
+
+    private LocalDate farmToday(String zone) {
+        jdbc.update("update farms set timezone = ? where id = ?::uuid", zone, FARM);
+        return LocalDate.now(ZoneId.of(zone));
+    }
+
+    @Test
+    void entryDatesFollowTheFarmsCalendar() throws Exception {
+        for (String zone : FAR_ZONES) {
+            LocalDate today = farmToday(zone);
+            send(SUPERVISOR, ENTRIES, entryBody("purchased_input", today, "1", "1", "1"))
+                    .andExpect(status().isCreated());
+            send(SUPERVISOR, ENTRIES, entryBody("purchased_input", today.plusDays(1), "1", "1", "1"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void policyStartsOnTheFarmsCalendar() throws Exception {
+        for (String zone : FAR_ZONES) {
+            LocalDate today = farmToday(zone);
+            jdbc.update("delete from fertilizer_policy_versions where organization_id = ?::uuid", ORG);
+            policy(30, 30, today.plusDays(1));
+            read(OPERATOR, POLICY).andExpect(jsonPath("$.current.isDefault").value(true));
+            policy(31, 30, today);
+            read(OPERATOR, POLICY).andExpect(jsonPath("$.current.minDaysSolid").value(31));
+        }
     }
 }

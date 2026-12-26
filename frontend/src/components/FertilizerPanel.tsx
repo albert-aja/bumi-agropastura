@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { FERT, NEXT_STATES, reserveBody, reserveReady, type FertAction } from '../lib/fertilizer'
 import { atLeast } from '../lib/roles'
-import type { Farm, FertAvailability, FertBatch, NutrientCredit } from '../types/api'
+import type { Farm, FertAvailability, FertBatch, BlockHold, NutrientCredit } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
 import NutrientPanel from './NutrientPanel'
@@ -25,6 +25,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   // the API lists neither SKUs nor holds, so those made here are remembered until the page is reloaded
   const [newSkus, setNewSkus] = useState<Options>([])
   const [holds, setHolds] = useState<(Hold & { farmId: string })[]>([])
+  const [blockHolds, setBlockHolds] = useState<BlockHold[]>([])
   const [picked, setPicked] = useState<Record<string, string>>({})
   const [note, setNote] = useState('')
   const [reload, setReload] = useState(0)
@@ -34,13 +35,14 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   const actions = (Object.keys(FERT) as FertAction[]).filter((a) => atLeast(farm?.role, FERT[a].role))
   const active = actions.includes(action) ? action : actions[0]
 
-  useEffect(() => { setBatches([]); setCredits([]); setOffers(null); setBlocks([]); setNewSkus([]); setNote('') }, [id])
+  useEffect(() => { setBatches([]); setCredits([]); setOffers(null); setBlocks([]); setNewSkus([]); setBlockHolds([]); setNote('') }, [id])
   useEffect(() => {
     if (!id) return
     let current = true
     setErr('')
     const fail = (e: unknown) => { if (current) setErr(message(e)) }
     api.fertBatches(id).then((b) => { if (current) setBatches(b) }).catch(fail)
+    api.fertHolds(id).then((h) => { if (current) setBlockHolds(h) }).catch(fail)
     api.nutrientCredits(id).then((c) => { if (current) setCredits(c) }).catch(fail)
     // refused for roles or organisations without commerce; the rest of the page still works
     api.fertAvailability(id).then((o) => { if (current) setOffers(o) }).catch(() => { if (current) setOffers(null) })
@@ -56,7 +58,14 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
     ...(offers ?? []).flatMap((o): Options => (o.skuId ? [[o.skuId, o.skuCode ?? o.skuId]] : [])),
     ...newSkus,
   ])
-  const myHolds = holds.filter((h) => h.farmId === id)
+  // block holds come from the server; sale holds have no list, so those made here are remembered
+  const myHolds = [
+    ...blockHolds.map((h) => ({
+      id: h.id, batchId: h.batchId, internal: true,
+      label: `${h.batchCode} · ${fmtNum(h.outstanding, locale)} ${h.uomCode} · ${blockName(h.blockId)}`,
+    })),
+    ...holds.filter((h) => h.farmId === id && !h.internal),
+  ]
   const current = batches.find((b) => b.id === picked.batchId)
   const choices: Choices = {
     batchId: batches.filter((b) => b.disposition !== 'DEPLETED')

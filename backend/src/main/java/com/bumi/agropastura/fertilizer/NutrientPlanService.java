@@ -138,6 +138,17 @@ public class NutrientPlanService {
         return new Npk(v.n().max(BigDecimal.ZERO), v.p().max(BigDecimal.ZERO), v.k().max(BigDecimal.ZERO));
     }
 
+    public List<BlockHoldDto> activeHolds(UUID farmId) {
+        return jdbc.query("select r.id, r.batch_id, b.batch_code, r.block_id, r.quantity - r.fulfilled_quantity"
+                        + " as outstanding, b.uom_code, r.needed_by from fertilizer_reservations r"
+                        + " join fertilizer_batches b on b.id = r.batch_id where r.farm_id = ?"
+                        + " and r.type = 'internal_block' and r.status = 'active' order by r.created_at",
+                (rs, n) -> new BlockHoldDto(rs.getObject("id", UUID.class), rs.getObject("batch_id", UUID.class),
+                        rs.getString("batch_code"), rs.getObject("block_id", UUID.class),
+                        rs.getBigDecimal("outstanding"), rs.getString("uom_code"),
+                        rs.getObject("needed_by", LocalDate.class)), farmId);
+    }
+
     /** Holds on a batch that is used up or past its shelf life cover nothing. */
     private List<Hold> holds(UUID farmId, LocalDate asOf) {
         List<Hold> holds = new ArrayList<>();

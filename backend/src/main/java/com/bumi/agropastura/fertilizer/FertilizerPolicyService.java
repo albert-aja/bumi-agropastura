@@ -42,15 +42,15 @@ public class FertilizerPolicyService {
                 p.nLossPctSolid(), p.nLossPctLiquid());
     }
 
-    public PolicyOverview overview(UUID organizationId) {
-        PolicyDto current = rowInForce(organizationId, LocalDate.now());
+    public PolicyOverview overview(UUID organizationId, LocalDate today, boolean canEdit) {
+        PolicyDto current = rowInForce(organizationId, today);
         if (current == null) {
             FertilizerPolicy d = FertilizerPolicy.DEFAULT;
             current = new PolicyDto(null, null, null, d.minDaysSolid(), d.minDaysLiquid(), d.maxTemperatureC(),
                     d.maxMoisturePct(), d.maxCnRatio(), d.nLossPctSolid(), d.nLossPctLiquid(),
                     null, null, null, true, false);
         }
-        return new PolicyOverview(current, jdbc.query(SELECT + " order by version desc", ROW, organizationId));
+        return new PolicyOverview(current, jdbc.query(SELECT + " order by version desc", ROW, organizationId), canEdit);
     }
 
     @Transactional

@@ -209,7 +209,7 @@ export const en = {
   'fert.none': 'No batches yet.',
   'fert.actions': 'Record',
   'fert.holds': 'Holds made just now',
-  'fert.holdsNote': 'Only holds made since this page was opened are listed.',
+  'fert.holdsNote': 'Block holds stay listed. Sale holds made here are listed until the page is reloaded.',
   'fert.release': 'Release',
   'fert.confirmRelease': 'Release this hold?',
   'fert.forSale': 'Available for sale',

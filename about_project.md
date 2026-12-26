@@ -1195,6 +1195,11 @@ Migrations are `058` to `060`, as the number register suggests. Run them by hand
 - **Warning:** shown until the policy has a reviewer: the QA limits and nitrogen loss are starting values.
 - **Not checked:** not yet tried in a real browser against a running server (sign-in needs a Supabase project). No phone screens; the phone only shows the alert.
 
+**After review (compiled only, tests not run)**
+- Only an organization manager or owner can change the QA limits and nitrogen loss; a manager of a single farm cannot.
+- Block holds are listed from the server (`GET .../fertilizer/reservations`), so they can still be transferred against or released after a page reload.
+- Entry dates, reviewer date, the default "as of" date and the policy in force now follow the farm's time zone. Older fertilizer dates (batch start, transfer, dispatch) and the daily alert sweep still use the server's date.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.

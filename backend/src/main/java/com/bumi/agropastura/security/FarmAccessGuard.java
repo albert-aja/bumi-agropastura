@@ -69,6 +69,16 @@ public class FarmAccessGuard {
         return Optional.ofNullable(Role.max(viaOrg, viaFarm));
     }
 
+    /** Role on the organization that owns the farm is manager or higher; a farm membership does not count. */
+    public boolean isOrganizationManager(UUID userId, UUID farmId) {
+        Farm farm = farms.selectById(farmId);
+        if (farm == null) return false;
+        OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
+                .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
+                .eq(OrganizationMembership::getUserId, userId));
+        return org != null && Role.fromDb(org.getRole()).atLeast(Role.MANAGER);
+    }
+
     /** Farms the user can see at all (any role). Used to scope list endpoints. */
     public java.util.List<Farm> accessibleFarms(UUID userId) {
         java.util.Map<UUID, Role> orgRoles = new java.util.HashMap<>();

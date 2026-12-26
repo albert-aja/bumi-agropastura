@@ -147,7 +147,7 @@ public final class FertilizerDtos {
             @NotNull @DecimalMin("0") @DecimalMax("90") BigDecimal nLossPctSolid,
             @NotNull @DecimalMin("0") @DecimalMax("90") BigDecimal nLossPctLiquid,
             @Size(max = 120) String reviewerName,
-            @PastOrPresent LocalDate reviewedOn,
+            LocalDate reviewedOn,
             @Size(max = 1000) String note) {
     }
 
@@ -157,7 +157,12 @@ public final class FertilizerDtos {
                             LocalDate reviewedOn, String note, boolean isDefault, boolean reviewed) {
     }
 
-    public record PolicyOverview(PolicyDto current, List<PolicyDto> history) {
+    public record PolicyOverview(PolicyDto current, List<PolicyDto> history, boolean canEdit) {
+    }
+
+    /** An active hold for a block; {@code outstanding} is what has not been transferred yet. */
+    public record BlockHoldDto(UUID id, UUID batchId, String batchCode, UUID blockId, BigDecimal outstanding,
+                               String uomCode, LocalDate neededBy) {
     }
 
     public record Npk(BigDecimal n, BigDecimal p, BigDecimal k) {
@@ -175,7 +180,7 @@ public final class FertilizerDtos {
     public record NutrientEntryRequest(
             @NotNull UUID blockId,
             @NotNull @Pattern(regexp = "soil_baseline|purchased_input|crop_removal") String kind,
-            @NotNull @PastOrPresent LocalDate entryDate,
+            @NotNull LocalDate entryDate,
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal nKg,
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal pKg,
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal kKg,

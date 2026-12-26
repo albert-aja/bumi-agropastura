@@ -4,7 +4,7 @@ import type { SetupAction } from '../lib/setup'
 import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, QuarantineHold, Ration, ReportTemplate, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
 } from '../types/api'
-import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -168,6 +168,7 @@ export const api = {
   retireDevice: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/devices/${id}/retire`),
   fertBatches: (farmId: string) => request<FertBatch[]>(`/farms/${farmId}/fertilizer/batches`),
   nutrientCredits: (farmId: string) => request<NutrientCredit[]>(`/farms/${farmId}/fertilizer/nutrient-credits`),
+  fertHolds: (farmId: string) => request<BlockHold[]>(`/farms/${farmId}/fertilizer/reservations`),
   nutrientBalances: (farmId: string) => request<BlockBalance[]>(`/farms/${farmId}/fertilizer/nutrient-balances`),
   nutrientEntries: (farmId: string) => request<NutrientEntry[]>(`/farms/${farmId}/fertilizer/nutrient-entries`),
   nutrientAddEntry: (farmId: string, body: unknown, key: string) =>

@@ -1085,6 +1085,16 @@ export interface FertPolicy {
 export interface FertPolicyOverview {
   current: FertPolicy
   history: FertPolicy[]
+  canEdit: boolean
+}
+export interface BlockHold {
+  id: string
+  batchId: string
+  batchCode: string
+  blockId: string
+  outstanding: number
+  uomCode: string
+  neededBy: string | null
 }
 export interface FertAvailability {
   batchId: string; batchCode: string; skuId: string | null; skuCode: string | null

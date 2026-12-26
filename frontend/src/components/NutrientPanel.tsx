@@ -78,15 +78,16 @@ export default function NutrientPanel({ farm, blocks, locale, reload }: {
   const [policy, setPolicy] = useState<FertPolicy | null>(null)
   const [action, setAction] = useState<NutrientAction>('entry')
   const [block, setBlock] = useState('')
+  const [canEditPolicy, setCanEditPolicy] = useState(false)
   const [saved, setSaved] = useState(0)
   const [err, setErr] = useState('')
   const id = farm.id
-  const actions = (Object.keys(NUTRIENT) as NutrientAction[]).filter((a) => atLeast(farm.role, NUTRIENT[a].role))
+  const actions = (Object.keys(NUTRIENT) as NutrientAction[]).filter((a) => atLeast(farm.role, NUTRIENT[a].role) && (a !== 'policy' || canEditPolicy))
   const active = actions.includes(action) ? action : actions[0]
   const blockName = (b: string) => blocks.find(([x]) => x === b)?.[1] ?? b
   const today = new Date().toLocaleDateString('en-CA')
 
-  useEffect(() => { setBalances([]); setPlans([]); setEntries([]); setPolicy(null); setBlock('') }, [id])
+  useEffect(() => { setBalances([]); setPlans([]); setEntries([]); setPolicy(null); setCanEditPolicy(false); setBlock('') }, [id])
   useEffect(() => {
     let current = true
     setErr('')
@@ -95,7 +96,7 @@ export default function NutrientPanel({ farm, blocks, locale, reload }: {
     load(api.nutrientBalances(id), setBalances)
     load(api.nutrientPlans(id), setPlans)
     load(api.nutrientEntries(id), setEntries)
-    load(api.fertPolicy(id), (o) => setPolicy(o.current))
+    load(api.fertPolicy(id), (o) => { setPolicy(o.current); setCanEditPolicy(o.canEdit) })
     return () => { current = false }
   }, [id, reload, saved])
 

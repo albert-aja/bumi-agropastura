@@ -40,6 +40,7 @@ public class FertilizerBatchService {
     private final ReservationMapper reservations;
     private final JdbcTemplate jdbc;
     private final FertilizerPolicyService policies;
+    private final FertilizerAccess access;
 
     @Transactional
     public UUID create(UUID farmId, UUID organizationId, BatchRequest r, UUID user) {
@@ -145,9 +146,10 @@ public class FertilizerBatchService {
         QaLog log = latestLog(batchId);
         UUID policyId = null;
         if (release) {
-            FertilizerPolicy policy = policies.inForce(b.getOrganizationId(), LocalDate.now());
+            LocalDate today = access.today(farmId);
+            FertilizerPolicy policy = policies.inForce(b.getOrganizationId(), today);
             policyId = policy.id();
-            QaPolicy.blocker(policy, b.getForm(), log, r.to().equals("SELLABLE"), LocalDate.now())
+            QaPolicy.blocker(policy, b.getForm(), log, r.to().equals("SELLABLE"), today)
                     .ifPresent(why -> {
                         throw conflict(why);
                     });

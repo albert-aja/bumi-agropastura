@@ -1,5 +1,6 @@
 package com.bumi.agropastura.fertilizer;
 
+import org.springframework.security.access.AccessDeniedException;
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.fertilizer.FertilizerAccess.Caller;
 import com.bumi.agropastura.fertilizer.FertilizerDtos.*;
@@ -30,21 +31,31 @@ public class NutrientController {
 
     @GetMapping("/farms/{farmId}/fertilizer/policy")
     public PolicyOverview policy(Authentication auth, @PathVariable UUID farmId) {
-        return policies.overview(access.reader(auth, farmId).organizationId());
+        Caller c = access.reader(auth, farmId);
+        return policies.overview(c.organizationId(), access.today(farmId), access.organizationManager(c.user(), farmId));
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/policy")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto createPolicy(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody PolicyRequest r) {
         Caller c = access.writer(auth, farmId, Role.MANAGER, INVENTORY);
+        // the limits apply to every farm of the organization, so a role on one farm is not enough
+        if (!access.organizationManager(c.user(), farmId)) throw new AccessDeniedException("access denied");
+        notAfterToday(farmId, r.reviewedOn(), "reviewedOn");
         return new IdDto(policies.create(c.organizationId(), r, c.user()));
+    }
+
+    @GetMapping("/farms/{farmId}/fertilizer/reservations")
+    public List<BlockHoldDto> holds(Authentication auth, @PathVariable UUID farmId) {
+        access.reader(auth, farmId);
+        return plans.activeHolds(farmId);
     }
 
     @GetMapping("/farms/{farmId}/fertilizer/nutrient-balances")
     public List<BlockBalanceDto> balances(Authentication auth, @PathVariable UUID farmId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
         Caller c = access.reader(auth, farmId);
-        return balances.balances(farmId, c.organizationId(), asOf == null ? LocalDate.now() : asOf);
+        return balances.balances(farmId, c.organizationId(), asOf == null ? access.today(farmId) : asOf);
     }
 
     @GetMapping("/farms/{farmId}/fertilizer/nutrient-entries")
@@ -60,6 +71,7 @@ public class NutrientController {
                           @RequestHeader(value = "Idempotency-Key", required = false) String key,
                           @Valid @RequestBody NutrientEntryRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
+        notAfterToday(farmId, r.entryDate(), "entryDate");
         return balances.addEntry(farmId, r, key, c.user());
     }
 
@@ -75,7 +87,7 @@ public class NutrientController {
     public List<PlanCoverageDto> plans(Authentication auth, @PathVariable UUID farmId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
         Caller c = access.reader(auth, farmId);
-        return plans.plans(farmId, c.organizationId(), asOf == null ? LocalDate.now() : asOf);
+        return plans.plans(farmId, c.organizationId(), asOf == null ? access.today(farmId) : asOf);
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/nutrient-plans")
@@ -90,5 +102,11 @@ public class NutrientController {
     public IdDto cancelPlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         access.writer(auth, farmId, Role.MANAGER, INVENTORY);
         return plans.cancel(farmId, id);
+    }
+
+    private void notAfterToday(UUID farmId, LocalDate date, String field) {
+        if (date != null && date.isAfter(access.today(farmId))) {
+            throw new IllegalArgumentException(field + " cannot be in the future");
+        }
     }
 }
