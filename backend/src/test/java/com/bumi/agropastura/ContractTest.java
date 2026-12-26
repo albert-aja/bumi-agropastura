@@ -211,6 +211,13 @@ class ContractTest {
         pairs.put("BudgetVariance", com.bumi.agropastura.finance.FinanceDtos.BudgetVarianceDto.class);
         pairs.put("UnitMargin", com.bumi.agropastura.finance.FinanceDtos.UnitMarginDto.class);
         pairs.put("FinanceMarginSummary", com.bumi.agropastura.finance.FinanceDtos.FinanceMarginSummaryDto.class);
+        pairs.put("PenHeatCard", com.bumi.agropastura.dashboard.RoleDashboardDtos.PenHeatCardDto.class);
+        pairs.put("WorkOrderBrief", com.bumi.agropastura.dashboard.RoleDashboardDtos.WorkOrderBriefDto.class);
+        pairs.put("SupervisorDashboard", com.bumi.agropastura.dashboard.RoleDashboardDtos.SupervisorDashboardDto.class);
+        pairs.put("ManagerFinanceBlock", com.bumi.agropastura.dashboard.RoleDashboardDtos.ManagerFinanceBlockDto.class);
+        pairs.put("ManagerDashboard", com.bumi.agropastura.dashboard.RoleDashboardDtos.ManagerDashboardDto.class);
+        pairs.put("OwnerFarmRow", com.bumi.agropastura.dashboard.RoleDashboardDtos.OwnerFarmRowDto.class);
+        pairs.put("OwnerDashboard", com.bumi.agropastura.dashboard.RoleDashboardDtos.OwnerDashboardDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
