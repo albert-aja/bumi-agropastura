@@ -234,6 +234,9 @@ class ContractTest {
         pairs.put("ManagerDashboard", com.bumi.agropastura.dashboard.RoleDashboardDtos.ManagerDashboardDto.class);
         pairs.put("OwnerFarmRow", com.bumi.agropastura.dashboard.RoleDashboardDtos.OwnerFarmRowDto.class);
         pairs.put("OwnerDashboard", com.bumi.agropastura.dashboard.RoleDashboardDtos.OwnerDashboardDto.class);
+        pairs.put("StreamForecast", com.bumi.agropastura.forecast.ForecastDtos.StreamForecastDto.class);
+        pairs.put("UnusualValueFlag", com.bumi.agropastura.forecast.ForecastDtos.UnusualValueFlagDto.class);
+        pairs.put("ForecastRiskSummary", com.bumi.agropastura.forecast.ForecastDtos.ForecastRiskSummaryDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
