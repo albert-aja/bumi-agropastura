@@ -204,6 +204,13 @@ class ContractTest {
         pairs.put("Digester", com.bumi.agropastura.manure.ManureDtos.DigesterDto.class);
         pairs.put("GasLog", com.bumi.agropastura.manure.ManureDtos.GasLogDto.class);
         pairs.put("BiogasSummary", com.bumi.agropastura.manure.ManureDtos.BiogasSummaryDto.class);
+        pairs.put("AllocationPolicy", com.bumi.agropastura.finance.FinanceDtos.AllocationPolicyDto.class);
+        pairs.put("FarmExpense", com.bumi.agropastura.finance.FinanceDtos.FarmExpenseDto.class);
+        pairs.put("FarmIncome", com.bumi.agropastura.finance.FinanceDtos.FarmIncomeDto.class);
+        pairs.put("FarmBudget", com.bumi.agropastura.finance.FinanceDtos.FarmBudgetDto.class);
+        pairs.put("BudgetVariance", com.bumi.agropastura.finance.FinanceDtos.BudgetVarianceDto.class);
+        pairs.put("UnitMargin", com.bumi.agropastura.finance.FinanceDtos.UnitMarginDto.class);
+        pairs.put("FinanceMarginSummary", com.bumi.agropastura.finance.FinanceDtos.FinanceMarginSummaryDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
