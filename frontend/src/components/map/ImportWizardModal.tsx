@@ -12,6 +12,7 @@ interface ImportWizardModalProps {
   open: boolean
   onClose: () => void
   onCommittedOrReverted: () => void
+  zoneSoils?: [string, string][]
 }
 
 export default function ImportWizardModal({
@@ -21,10 +22,11 @@ export default function ImportWizardModal({
   open,
   onClose,
   onCommittedOrReverted,
+  zoneSoils,
 }: ImportWizardModalProps) {
   const [tab, setTab] = useState<'upload' | 'history'>('upload')
   const [file, setFile] = useState<File | null>(null)
-  const [targetType, setTargetType] = useState<string>('spatial_asset')
+  const [targetType, setTargetType] = useState<string>(zoneSoils ? 'zone' : 'spatial_asset')
   const [sourceSrid, setSourceSrid] = useState('')
   const [uploading, setUploading] = useState(false)
   const [staged, setStaged] = useState<ImportSummary | null>(null)
@@ -33,9 +35,10 @@ export default function ImportWizardModal({
   const [nameField, setNameField] = useState('name')
   const [categoryField, setCategoryField] = useState('category')
   const [defaultCategory, setDefaultCategory] = useState('warehouse')
-  const [linkExisting, setLinkExisting] = useState(false)
+  const [linkExisting, setLinkExisting] = useState(Boolean(zoneSoils))
   const [updateExisting, setUpdateExisting] = useState(false)
   const [changeReason, setChangeReason] = useState('')
+  const [zoneSoilId, setZoneSoilId] = useState(zoneSoils?.[0]?.[0] ?? '')
   const [committing, setCommitting] = useState(false)
 
   const [history, setHistory] = useState<ImportSummary[]>([])
@@ -91,6 +94,7 @@ export default function ImportWizardModal({
 
   const handleCommit = async () => {
     if (!staged) return
+    if (zoneSoils && !zoneSoilId) return
     setError('')
     setNotice('')
     setCommitting(true)
@@ -100,10 +104,11 @@ export default function ImportWizardModal({
         codeField: codeField.trim() || undefined,
         nameField: nameField.trim() || undefined,
         categoryField: categoryField.trim() || undefined,
-        linkExistingByCode: linkExisting,
+        linkExistingByCode: zoneSoils ? true : linkExisting,
         updateExistingGeometry: updateExisting,
         defaultCategory: defaultCategory || undefined,
         changeReason: changeReason.trim() || undefined,
+        newZoneSoilProfileVersionId: zoneSoils ? zoneSoilId : undefined,
       })
       setStaged(res)
       setNotice(t(locale, 'gis.import.committedMsg'))
@@ -174,7 +179,7 @@ export default function ImportWizardModal({
                   </label>
                   <label>
                     {t(locale, 'gis.import.targetType')}
-                    <select value={targetType} onChange={(e) => setTargetType(e.target.value)}>
+                    <select value={zoneSoils ? 'zone' : targetType} disabled={Boolean(zoneSoils)} onChange={(e) => setTargetType(e.target.value)}>
                       {IMPORT_TARGET_TYPES.map((tt) => (
                         <option key={tt} value={tt}>{t(locale, `gis.subject.${tt}`)}</option>
                       ))}
@@ -264,6 +269,14 @@ export default function ImportWizardModal({
                           ))}
                         </select>
                       </label>
+                      {zoneSoils && (
+                        <label>
+                          {t(locale, 'wizard.field.soilProfileVersionId')}
+                          <select value={zoneSoilId} onChange={(e) => setZoneSoilId(e.target.value)}>
+                            {zoneSoils.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                          </select>
+                        </label>
+                      )}
                       <label>
                         {t(locale, 'gis.tool.changeReason')}
                         <input value={changeReason} onChange={(e) => setChangeReason(e.target.value)} />
@@ -271,7 +284,12 @@ export default function ImportWizardModal({
                     </div>
                     <div className="map-checkbox-row">
                       <label className="map-inline-check">
-                        <input type="checkbox" checked={linkExisting} onChange={(e) => setLinkExisting(e.target.checked)} />
+                        <input
+                          type="checkbox"
+                          checked={zoneSoils ? true : linkExisting}
+                          disabled={Boolean(zoneSoils)}
+                          onChange={(e) => setLinkExisting(e.target.checked)}
+                        />
                         <span>{t(locale, 'gis.import.linkExisting')}</span>
                       </label>
                       <label className="map-inline-check">
@@ -279,7 +297,7 @@ export default function ImportWizardModal({
                         <span>{t(locale, 'gis.import.updateExisting')}</span>
                       </label>
                     </div>
-                    <button type="button" className="primary mt-[10px]" disabled={committing} onClick={() => void handleCommit()}>
+                    <button type="button" className="primary mt-[10px]" disabled={committing || (Boolean(zoneSoils) && !zoneSoilId)} onClick={() => void handleCommit()}>
                       {committing ? t(locale, 'gis.import.committing') : t(locale, 'gis.import.commitBtn')}
                     </button>
                   </div>

@@ -47,6 +47,14 @@ import type {
   HarvestReconciliation,
   HarvestReportRow,
   HarvestSettings,
+  BlockCreateRequest,
+  CropBatchRequest,
+  FarmCreateRequest,
+  SetupOptions,
+  SetupProgress,
+  WaterLineRequest,
+  WaterNetwork,
+  ZoneCreateRequest,
   TripHistory,
   TruckLoad,
   PalmBlock,
@@ -671,4 +679,19 @@ export const api = {
   fruitDeliveries: (farmId: string, from: string, to: string) =>
     request<FruitDeliveries>(`/farms/${farmId}/fruit-deliveries?from=${from}&to=${to}`),
   addTicketPrice: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/ticket-prices`, body),
+
+  // Start Without SQL (Slice A)
+  redeemCode: (body: { code: string; companyName: string }) => post<{ id: string }>('/setup-codes/redeem', body),
+  createFarm: (orgId: string, body: FarmCreateRequest) => post<{ id: string }>(`/organizations/${orgId}/farms`, body),
+  setupProgress: (farmId: string) => request<SetupProgress>(`/farms/${farmId}/setup-progress`),
+  setupOptions: (farmId: string) => request<SetupOptions>(`/farms/${farmId}/setup-options`),
+  createBlock: (farmId: string, body: BlockCreateRequest, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/blocks`, body, { 'Idempotency-Key': key }),
+  createZone: (farmId: string, body: ZoneCreateRequest, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/zones`, body, { 'Idempotency-Key': key }),
+  createCropBatch: (farmId: string, body: CropBatchRequest, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crop-batches`, body, { 'Idempotency-Key': key }),
+  waterNetwork: (farmId: string) => request<WaterNetwork>(`/farms/${farmId}/water-network`),
+  createWaterLine: (farmId: string, body: WaterLineRequest, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/water-lines`, body, { 'Idempotency-Key': key }),
 }
