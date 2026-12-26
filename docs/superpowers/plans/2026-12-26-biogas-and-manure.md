@@ -12,7 +12,7 @@
 
 ## Resume here
 
-Stopped on 2026-12-26 to save usage limit. Tasks 1-4 are merged into `main`, **not pushed**. Task 5 is not started.
+Stopped on 2026-12-26 to save usage limit. Tasks 1-4 are merged into `main` and pushed. Task 5 is not started.
 
 | Task | State | Commits |
 |---|---|---|
