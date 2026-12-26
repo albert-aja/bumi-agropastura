@@ -31,9 +31,11 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   bool _busy = false;
   bool _showErrors = false;
 
-  /// Withdrawal days last filled in from the schedule, and how often: a new fill rebuilds the field.
-  String? _filledDays;
-  int _fills = 0;
+  /// How often the form itself changed an answer; each time the field is rebuilt to show it.
+  final Map<String, int> _resets = {};
+
+  /// False while the dose is empty or only suggested.
+  bool _doseChosen = false;
 
   @override
   void initState() {
@@ -54,21 +56,41 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
     return days?[_values['disease']]?.toString();
   }
 
-  /// Fills in the schedule's withdrawal days, unless the user typed another number.
-  void _fillWithdrawalDays(FieldWorkState work) {
-    final current = _values['withdrawalDays'];
-    if (isAnswered(current) && current != _filledDays) return;
-    _filledDays = _scheduledDays(work);
-    _values['withdrawalDays'] = _filledDays;
-    _fills++;
+  /// Changes an answer from code and makes its field show it.
+  void _reset(String key, [String? value]) {
+    if (_values[key] == value) return;
+    _values[key] = value;
+    _resets[key] = (_resets[key] ?? 0) + 1;
   }
 
   /// Withdrawal days belong to one medicine: a shot and a treatment never share them.
-  void _onTypePicked(FieldWorkState work, {required bool wasShot}) {
+  void _onTypePicked(FieldWorkState work, String? before) {
     final isShot = isVaccination(_values);
-    if (isShot == wasShot) return;
-    _values.remove('withdrawalDays');
-    if (isShot) _fillWithdrawalDays(work);
+    if (isShot == (before == 'vaccination')) return;
+    _reset('withdrawalDays', isShot ? _scheduledDays(work) : null);
+  }
+
+  /// Another disease means another vaccine: what was entered for the old one is dropped.
+  void _onDiseasePicked(FieldWorkState work, String? before) {
+    if (before == _values['disease']) return;
+    if (before == null) {
+      if (!isAnswered(_values['withdrawalDays'])) {
+        _reset('withdrawalDays', _scheduledDays(work));
+      }
+      return;
+    }
+    _reset('withdrawalDays', _scheduledDays(work));
+    _reset('batchNo');
+    _reset('vaccineExpiresOn');
+    _doseChosen = false;
+    _reset('dose');
+  }
+
+  /// Keeps the dose in step with the server's next dose until the user picks one.
+  void _suggestDose() {
+    if (!isVaccination(_values) || _doseChosen) return;
+    final work = ref.read(fieldWorkProvider);
+    _reset('dose', suggestedDose(work.vaccinationDue, work.records, _values));
   }
 
   Future<void> _submit() async {
@@ -270,12 +292,13 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
                     value: picked.contains(a['id']),
                     onChanged: (on) {
                       final id = a['id']! as String;
-                      setState(
-                        () => _values[key] = [
+                      setState(() {
+                        _values[key] = [
                           ...picked.where((p) => p != id),
                           if (on == true) id,
-                        ],
-                      );
+                        ];
+                        _suggestDose();
+                      });
                       setSheetState(() {});
                     },
                   ),
@@ -291,9 +314,11 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
     final name = opsFieldLabel(l10n, widget.action, field.key);
     final label = field.required ? '$name *' : name;
 
+    // onPicked gets the answer from before
     Widget pick(Map<String, String> items, {ValueChanged<String?>? onPicked}) {
       if (items.isEmpty) return Text('$label: ${l10n.opsNoChoices}');
       return DropdownButtonFormField<String>(
+        key: ValueKey(_resets[field.key]),
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
         initialValue: items.containsKey(_values[field.key])
@@ -304,8 +329,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
             DropdownMenuItem(value: e.key, child: Text(e.value)),
         ],
         onChanged: (v) => setState(() {
+          final before = _values[field.key] as String?;
           _values[field.key] = v;
-          onPicked?.call(v);
+          onPicked?.call(before);
+          _suggestDose();
         }),
       );
     }
@@ -335,9 +362,11 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         return pick({
           for (final g in work.groups)
             g['id']! as String: '${g['name']} (${g['headCount']})',
-        }, onPicked: (_) {
+        }, onPicked: (before) {
+          if (before == _values['groupId']) return;
           _values.remove('animalId');
           _values.remove('animalIds');
+          _reset('untaggedHeads');
         });
       case FieldKind.animal:
         final tagged = work.taggedAnimals(_values['groupId'] as String?);
@@ -381,13 +410,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           for (final p in work.pens) p['id']! as String: p['name']! as String,
         });
       case FieldKind.choice:
-        final wasShot = isVaccination(_values);
         return pick(
           {for (final o in field.options) o: opsOptionLabel(l10n, o)},
-          onPicked: (_) => switch (field.key) {
-            'type' => _onTypePicked(work, wasShot: wasShot),
-            'disease' => _fillWithdrawalDays(work),
-            _ => null,
+          onPicked: (before) {
+            if (field.key == 'type') _onTypePicked(work, before);
+            if (field.key == 'disease') _onDiseasePicked(work, before);
+            if (field.key == 'dose') _doseChosen = true;
           },
         );
       case FieldKind.date:
@@ -482,21 +510,21 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         return TextFormField(
           key: field.key == 'durationMin' && widget.action == OpsAction.irrigationPlan
               ? ValueKey(_values.containsKey('startTime'))
-              : field.key == 'withdrawalDays'
-              ? ValueKey(_fills)
-              : null,
+              : ValueKey(_resets[field.key]),
           initialValue: _values[field.key] as String?,
           decoration: InputDecoration(labelText: label),
           keyboardType: const TextInputType.numberWithOptions(
             decimal: true,
             signed: true,
           ),
-          onChanged: (v) => setState(
-            () => _values[field.key] = v.trim().replaceAll(',', '.'),
-          ),
+          onChanged: (v) => setState(() {
+            _values[field.key] = v.trim().replaceAll(',', '.');
+            _suggestDose();
+          }),
         );
       case FieldKind.text:
         return TextFormField(
+          key: ValueKey(_resets[field.key]),
           // the field is rebuilt when another answer adds fields above it
           initialValue: _values[field.key] as String?,
           decoration: InputDecoration(labelText: label),

@@ -471,6 +471,31 @@ bool shotWaiting(List<SyncRecord> records, Map<String, Object?> row) => records.
   return body['groupId'] == row['groupId'] && ((body['untaggedHeads'] as num?) ?? 0) > 0;
 });
 
+/// The next dose the server gives for the heads of this shot, from the downloaded due list. Null unless every
+/// picked animal, and the untagged heads if any are entered, has a row with the same dose. A row with a shot
+/// still waiting to be sent is out of date, so it gives none.
+String? suggestedDose(
+  Map<String, Object?>? dueList,
+  List<SyncRecord> records,
+  Map<String, Object?> values,
+) {
+  final animals = values['animalIds'] as List<String>? ?? const [];
+  final targets = <String?>[
+    ...animals,
+    if ((num.tryParse('${values['untaggedHeads']}') ?? 0) > 0) null,
+  ];
+  final byTarget = {
+    for (final row in (dueList?['rows'] as List? ?? const []).cast<Map<String, Object?>>())
+      if (row['disease'] == values['disease'] && row['groupId'] == values['groupId'])
+        row['animalId'] as String?: row,
+  };
+  final doses = <Object?>{
+    for (final target in targets)
+      if (byTarget[target] case final row? when !shotWaiting(records, row)) row['dose'] else null,
+  };
+  return doses.length == 1 ? doses.single as String? : null;
+}
+
 /// Last day of a zone's pre-harvest interval, or null when harvest is allowed: the date the server last
 /// sent, or a treatment still waiting to be sent from this device.
 String? phiHoldUntil({
