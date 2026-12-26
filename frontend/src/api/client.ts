@@ -289,8 +289,9 @@ export const api = {
   })[action](),
   invRelease: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/inventory/reservations/${id}/release`),
   /** Rows that can get a QR label; zones come from the workspace list. */
-  labelRows: (farmId: string, type: 'group' | 'equipment' | 'work_order') => ({
+  labelRows: (farmId: string, type: 'group' | 'pen' | 'equipment' | 'work_order') => ({
     group: () => request<LabelRow[]>(`/farms/${farmId}/animal-groups`),
+    pen: () => request<LabelRow[]>(`/farms/${farmId}/pens`),
     equipment: () => request<LabelRow[]>(`/farms/${farmId}/equipment`),
     work_order: () => request<LabelRow[]>(`/farms/${farmId}/work-orders`),
   })[type](),

@@ -1,7 +1,7 @@
 /** QR label content read by the mobile scanner (`scan_target.dart`): `bumi://v1/{type}/{id}`. */
-export type LabelType = 'zone' | 'group' | 'equipment' | 'work_order'
+export type LabelType = 'zone' | 'group' | 'pen' | 'equipment' | 'work_order'
 
-export const LABEL_TYPES: LabelType[] = ['zone', 'group', 'equipment', 'work_order']
+export const LABEL_TYPES: LabelType[] = ['zone', 'group', 'pen', 'equipment', 'work_order']
 
 export interface Label {
   id: string

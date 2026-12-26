@@ -43,7 +43,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   @override
   void initState() {
     super.initState();
-    for (final key in const ['zoneId', 'groupId', 'equipmentId']) {
+    for (final key in const ['zoneId', 'groupId', 'equipmentId', 'toPenId']) {
       if (widget.initial[key] != null) _values[key] = widget.initial[key];
     }
     for (final key in const ['date', 'givenOn']) {

@@ -62,6 +62,7 @@ export const id: Record<TranslationKey, string> = {
   'labels.empty': 'Tidak ada yang bisa diberi label di kebun ini.',
   'labels.type.zone': 'Zona',
   'labels.type.group': 'Kelompok ternak',
+  'labels.type.pen': 'Kandang',
   'labels.type.equipment': 'Alat',
   'labels.type.work_order': 'Perintah kerja',
   'nav.inventory': 'Inventaris',

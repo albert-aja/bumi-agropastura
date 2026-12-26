@@ -10,6 +10,7 @@ const id = '00000000-0000-0000-0012-000000000101'
 describe('QR labels', () => {
   it('uses the exact content the phone scanner accepts', () => {
     expect(labelPayload('work_order', id)).toBe(`bumi://v1/work_order/${id}`)
+    expect(labelPayload('pen', id)).toBe(`bumi://v1/pen/${id}`)
   })
   it('skips retired equipment and closed work orders', () => {
     const rows = [
@@ -29,5 +30,13 @@ describe('QR labels', () => {
     expect(h).toContain('Dairy herd A')
     expect(h).toContain('DAIRY-A')
     expect(h).toContain('Kelompok ternak')
+  })
+  it('prints pen labels in English and Indonesian', () => {
+    const en = renderToString(<LabelSheet type="pen" locale="en" labels={[{ id, title: 'North Barn', code: 'PEN-1' }]} />)
+    expect(en).toContain(`bumi://v1/pen/${id}`)
+    expect(en).toContain('North Barn')
+    expect(en).toContain('Pen')
+    const idHtml = renderToString(<LabelSheet type="pen" locale="id" labels={[{ id, title: 'North Barn', code: 'PEN-1' }]} />)
+    expect(idHtml).toContain('Kandang')
   })
 })

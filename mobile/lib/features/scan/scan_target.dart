@@ -1,8 +1,8 @@
-/// Content of a Bumi QR label: `bumi://v1/{type}/{id}`.
+/// Content of a Bumi QR label or NFC tag: `bumi://v1/{type}/{id}`.
 class ScanTarget {
   const ScanTarget(this.type, this.id);
 
-  /// work_order | equipment | group | zone
+  /// work_order | equipment | group | pen | zone
   final String type;
   final String id;
 
@@ -17,7 +17,7 @@ class ScanTarget {
     if (uri == null || uri.scheme != 'bumi' || uri.host != 'v1') return null;
     final parts = uri.pathSegments;
     if (parts.length != 2 ||
-        !const {'work_order', 'equipment', 'group', 'zone'}.contains(parts[0]) ||
+        !const {'work_order', 'equipment', 'group', 'pen', 'zone'}.contains(parts[0]) ||
         !_uuid.hasMatch(parts[1])) {
       return null;
     }

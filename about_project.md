@@ -2516,11 +2516,11 @@ Prints QR labels that the phone can scan.
 
 *First recorded as: Web QR Label Printing (`frontend/src/components/LabelsPanel.tsx`)*
 
-- **Where:** web app > `Labels` tab, EN/ID. Pick a farm and a kind (zone, animal group, equipment, work order), untick what is not needed, print.
+- **Where:** web app > `Labels` tab, EN/ID. Pick a farm and a kind (zone, animal group, pen, equipment, work order), untick what is not needed, print.
 - **Content:** each label carries a QR with `bumi://v1/{type}/{id}` (the format the mobile scanner accepts), the name, the code and the kind, 50 mm wide. Page header and controls are hidden in print.
-- **Rules:** retired equipment and completed or cancelled work orders get no label. Data comes from the existing APIs, so module and scope access rules apply.
+- **Rules:** retired equipment and completed or cancelled work orders get no label. Data comes from the existing APIs, so module and scope access rules apply. Pen labels load from `/farms/{farmId}/pens` (`Pen` / `Kandang`).
 - **Library:** `qrcode-generator` (in-browser; nothing is sent to any outside service).
-- **Limits:** no pen labels (the scanner has no pen type); one fixed label size.
+- **Limits:** one fixed label size.
 
 </details>
 
@@ -2623,14 +2623,19 @@ The farm map without internet, scanning of QR labels, and a side-by-side view wh
 - `maplibre_gl` draws the farm's current GeoJSON (`GET /farms/{farmId}/gis/features`), cached in SQLite on every sync. No base tiles and no tile server, so it works with no connection.
 - Farm, block, zone and asset shapes are coloured by type; the view fits the data; tapping a shape shows name, code and area; `My location` reads GPS only on tap.
 
-**QR labels (Field Ops > Scan QR Label)**
-- `mobile_scanner` reads `bumi://v1/{type}/{id}` with type `work_order`, `equipment`, `group` or `zone`. Any other content is rejected and never opened.
-- A work order opens directly; equipment, herd or zone offer their actions with the record pre-filled. Only records cached for the active farm and inside the user's scope are offered.
+**QR labels and NFC tags (Field Ops > Scan QR Label)**
+- `mobile_scanner` reads QR labels and `nfc_manager` (`4.4.0`) + `nfc_manager_ndef` (`1.1.0`) passively read NFC tags (`bumi://v1/{type}/{id}`) on the same screen when device NFC is enabled. Any other content is rejected and never opened.
+- Supported types: `work_order`, `equipment`, `group`, `pen` and `zone`.
+- **NDEF decoding (`mobile/lib/features/scan/nfc_reader.dart`):** pure `decodeNdefRecord` / `decodeNdefRecords` handles NFC Forum `RTD_URI` (full prefix table, `0x00` no-prefix for `bumi://`), UTF-8 `RTD_TEXT`, and `Absolute URI` records; prefers the first record that parses as a valid `ScanTarget`; ignores empty/malformed payloads safely. Hardware access sits behind injectable `NfcReader` / `nfcReaderProvider` for widget testing.
+- **Platform config:** Android manifest adds `android.permission.NFC` and `<uses-feature android:name="android.hardware.nfc" android:required="false"/>` so phones without NFC can still install the app; iOS `Info.plist` adds bilingual `NFCReaderUsageDescription`. Localized hints (`scanNfcReady`, `scanHintWithNfc`) appear in EN/ID when NFC is available.
+- **Pen actions:** scanning a `pen` QR label or NFC tag (requires `livestock` scope and cached pen) offers moving a herd into that pen (`/ops/movement?toPenId={id}`, prefilled in `OpsScreen`) plus quick livestock actions (`feed`, `weight`, `health`, `output`, `birthDeath`) with herd subtitle for every cached group currently in that pen.
+- A work order opens directly; equipment, herd, pen or zone offer their actions with the record pre-filled. Only records cached for the active farm and inside the user's scope are offered.
+- **Tested:** mobile `scan_test.dart` (5/5), `phase5_test.dart` and `l10n_parity_test.dart` pass; web `LabelsPanel.test.tsx` (4/4) and full web test suite (35/35 files, 186/186 tests) pass. `flutter analyze` reports 0 issues in changed files (1 pre-existing info deprecation in `test/crop_treatment_test.dart:10`).
 
 **Conflict compare (Sync sheet > tap a refused change)**
 - Shows the values the user sent (names instead of ids, translated) next to what the server holds now (work order status; herd head count, quarantine, withdrawal; equipment hour meter). Discard stays a separate, explicit action.
 
-**Limits:** no basemap imagery; no way to print labels yet; herd/equipment/zone compare uses the last download; map and camera not tried on a physical device.
+**Limits:** no basemap imagery; herd/equipment/zone compare uses the last download; map, camera and physical NFC tag reading not tried on a physical device yet.
 
 </details>
 
@@ -3299,8 +3304,8 @@ Built in four slices: **A** setup wizard and getting-started list, **B** team pa
 - [ ] **Material and transfer requests** `M`; needs a server route.
 - [ ] **Push messages** `M` for alerts, including a cow leaving its paddock. *Needs a Firebase or Apple project.*
 - [ ] **Offline background map** `L`: packs per farm and vector tiles for large farms.
-- [ ] **NFC tags** `S` and **pen QR labels** `S`.
 - [ ] **Alerts and work orders as pins on the map** `S`.
+- [ ] 💡 **Write NFC tags from phone** `S`: let supervisors program blank NDEF NFC tags with `bumi://v1/{type}/{id}` directly from the app without a third-party NFC writer.
 - [ ] **Photo viewer, report list and report detail** `M`; choice answers in both languages.
 - [ ] **Device health and farm comparison** `M`, compact.
 - [ ] **Matching fonts** `S`: bundle Plus Jakarta Sans and Fraunces.

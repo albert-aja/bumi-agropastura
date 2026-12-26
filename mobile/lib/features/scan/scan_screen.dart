@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,24 +15,33 @@ import '../farm_context/farm_context_provider.dart';
 import '../ops/ops_forms.dart';
 import '../ops/ops_labels.dart';
 import '../work/field_work_controller.dart';
+import 'nfc_reader.dart';
 import 'scan_target.dart';
 
-/// What can be done with a scanned label, limited to records cached for the active farm.
-/// Null when the record is unknown here.
-({String name, List<(OpsAction?, String)> routes})? actionsFor(
+/// What can be done with a scanned label or NFC tag, limited to records cached for the active farm.
+/// Null when the record is unknown here or outside the caller's scopes.
+({
+  String name,
+  List<(OpsAction?, String)> routes,
+  Map<String, String> subtitles,
+})? actionsFor(
   ScanTarget target,
   FieldWorkState work,
   bool Function(String scope) hasScope,
 ) {
   Map<String, Object?>? find(List<Map<String, Object?>> list) =>
       list.where((e) => e['id'] == target.id).firstOrNull;
-  String route(OpsAction a, String key) => '/ops/${a.name}?$key=${target.id}';
+  String route(OpsAction a, String key, String id) => '/ops/${a.name}?$key=$id';
 
   switch (target.type) {
     case 'work_order':
       final order = work.order(target.id);
       if (order == null) return null;
-      return (name: order.title, routes: [(null, '/work/${target.id}')]);
+      return (
+        name: order.title,
+        routes: [(null, '/work/${target.id}')],
+        subtitles: const {},
+      );
     case 'equipment':
       final unit = find(work.equipment);
       if (unit == null || !hasScope('equipment')) return null;
@@ -38,8 +49,9 @@ import 'scan_target.dart';
         name: '${unit['code']} · ${unit['name']}',
         routes: [
           for (final a in equipmentActions(unit['category'] as String?))
-            (a, route(a, 'equipmentId')),
+            (a, route(a, 'equipmentId', target.id)),
         ],
+        subtitles: const {},
       );
     case 'group':
       final group = find(work.groups);
@@ -48,9 +60,37 @@ import 'scan_target.dart';
         name: '${group['name']}',
         routes: [
           for (final a in OpsAction.values.where((a) => a.isLivestock))
-            (a, route(a, 'groupId')),
+            (a, route(a, 'groupId', target.id)),
         ],
+        subtitles: const {},
       );
+    case 'pen':
+      final pen = find(work.pens);
+      if (pen == null || !hasScope('livestock')) return null;
+      final code = (pen['code'] as String?)?.trim() ?? '';
+      final name = code.isEmpty ? '${pen['name']}' : '$code · ${pen['name']}';
+      final routes = <(OpsAction?, String)>[
+        (OpsAction.movement, '/ops/movement?toPenId=${target.id}'),
+      ];
+      final subtitles = <String, String>{};
+      final penGroups = work.groups.where((g) => g['penId'] == target.id);
+      for (final group in penGroups) {
+        final groupId = group['id'] as String?;
+        if (groupId == null) continue;
+        final groupName = '${group['name']}';
+        for (final a in const [
+          OpsAction.feed,
+          OpsAction.weight,
+          OpsAction.health,
+          OpsAction.output,
+          OpsAction.birthDeath,
+        ]) {
+          final path = route(a, 'groupId', groupId);
+          routes.add((a, path));
+          subtitles[path] = groupName;
+        }
+      }
+      return (name: name, routes: routes, subtitles: subtitles);
     default:
       final zone = find(work.zones);
       if (zone == null || !hasScope('crop')) return null;
@@ -64,8 +104,9 @@ import 'scan_target.dart';
             OpsAction.harvest,
             OpsAction.cropTreatment,
           ])
-            (a, route(a, 'zoneId')),
+            (a, route(a, 'zoneId', target.id)),
         ],
+        subtitles: const {},
       );
   }
 }
@@ -79,6 +120,31 @@ class ScanScreen extends ConsumerStatefulWidget {
 
 class _ScanScreenState extends ConsumerState<ScanScreen> {
   bool _handling = false;
+  bool _nfcReady = false;
+  NfcReader? _nfc;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_initNfc());
+  }
+
+  Future<void> _initNfc() async {
+    final reader = ref.read(nfcReaderProvider);
+    _nfc = reader;
+    if (!await reader.isAvailable()) return;
+    if (!mounted) return;
+    setState(() => _nfcReady = true);
+    await reader.start((raw) {
+      if (mounted) unawaited(_found(raw));
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_nfc?.stop());
+    super.dispose();
+  }
 
   Future<void> _found(String? raw) async {
     if (_handling) return;
@@ -124,9 +190,20 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        opsTitle(l10n, action!),
-                        style: Theme.of(context).textTheme.titleSmall,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            opsTitle(l10n, action!),
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          if (result.subtitles[path] case final sub?)
+                            Text(
+                              sub,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: context.colors.muted),
+                            ),
+                        ],
                       ),
                     ),
                     Icon(Icons.chevron_right, color: context.colors.muted),
@@ -172,6 +249,39 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               ),
             ),
           ),
+          if (_nfcReady)
+            Positioned(
+              top: 16,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.colors.brand.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.nfc, size: 16, color: context.colors.onDark),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.scanNfcReady,
+                        style: TextStyle(
+                          color: context.colors.onDark,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: 24,
             right: 24,
@@ -189,7 +299,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   child: Text(
-                    l10n.scanHint,
+                    _nfcReady ? l10n.scanHintWithNfc : l10n.scanHint,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: context.colors.onDark,

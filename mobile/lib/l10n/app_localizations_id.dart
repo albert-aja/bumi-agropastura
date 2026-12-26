@@ -1276,6 +1276,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get scanHint => 'Arahkan kamera ke label QR Bumi';
 
   @override
+  String get scanHintWithNfc =>
+      'Arahkan kamera ke label QR Bumi atau tempelkan tag NFC';
+
+  @override
+  String get scanNfcReady => 'NFC siap';
+
+  @override
   String get profileTitle => 'Profil & Sinkron';
 
   @override

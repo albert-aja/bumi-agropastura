@@ -581,6 +581,8 @@
   "tasksFilterOverdue": "Overdue",
   "tasksFilterDone": "Done",
   "scanHint": "Point camera at a Bumi QR label",
+  "scanHintWithNfc": "Point camera at a Bumi QR label or tap an NFC tag",
+  "scanNfcReady": "NFC ready",
   "profileTitle": "Profile & Sync",
   "profileAccountSection": "Account & Active Farm",
   "profileSyncSection": "Sync Queue",

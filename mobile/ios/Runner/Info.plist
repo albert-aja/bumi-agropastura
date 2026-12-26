@@ -70,5 +70,7 @@
 	<string>Take photo evidence and scan Bumi QR labels. / Ambil foto bukti dan pindai label QR Bumi.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Add your position to a report when you tap the location button. / Tambahkan posisi Anda ke laporan saat tombol lokasi ditekan.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>Read Bumi NFC tags for zones, herds, pens, equipment, and work orders. / Baca tag NFC Bumi untuk zona, kelompok ternak, kandang, peralatan, dan tugas.</string>
 </dict>
 </plist>

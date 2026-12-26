@@ -1268,6 +1268,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanHint => 'Point camera at a Bumi QR label';
 
   @override
+  String get scanHintWithNfc =>
+      'Point camera at a Bumi QR label or tap an NFC tag';
+
+  @override
+  String get scanNfcReady => 'NFC ready';
+
+  @override
   String get profileTitle => 'Profile & Sync';
 
   @override

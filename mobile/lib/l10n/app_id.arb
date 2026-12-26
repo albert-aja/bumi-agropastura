@@ -506,6 +506,8 @@
   "tasksFilterOverdue": "Terlambat",
   "tasksFilterDone": "Selesai",
   "scanHint": "Arahkan kamera ke label QR Bumi",
+  "scanHintWithNfc": "Arahkan kamera ke label QR Bumi atau tempelkan tag NFC",
+  "scanNfcReady": "NFC siap",
   "profileTitle": "Profil & Sinkron",
   "profileAccountSection": "Akun & Unit Aktif",
   "profileSyncSection": "Antrean Sinkron",

@@ -2445,6 +2445,18 @@ abstract class AppLocalizations {
   /// **'Point camera at a Bumi QR label'**
   String get scanHint;
 
+  /// No description provided for @scanHintWithNfc.
+  ///
+  /// In en, this message translates to:
+  /// **'Point camera at a Bumi QR label or tap an NFC tag'**
+  String get scanHintWithNfc;
+
+  /// No description provided for @scanNfcReady.
+  ///
+  /// In en, this message translates to:
+  /// **'NFC ready'**
+  String get scanNfcReady;
+
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:

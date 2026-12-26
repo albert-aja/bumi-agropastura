@@ -60,6 +60,7 @@ export const en = {
   'labels.empty': 'Nothing to label on this farm.',
   'labels.type.zone': 'Zone',
   'labels.type.group': 'Animal group',
+  'labels.type.pen': 'Pen',
   'labels.type.equipment': 'Equipment',
   'labels.type.work_order': 'Work order',
   'nav.inventory': 'Inventory',
