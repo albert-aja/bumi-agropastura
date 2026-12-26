@@ -2,6 +2,7 @@
 
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2137,4 +2138,122 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get opsPalmHarvestHint =>
       'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
+
+  @override
+  String get opsFieldDisease => 'Disease';
+
+  @override
+  String get opsFieldDose => 'Dose';
+
+  @override
+  String get opsFieldBatchNo => 'Batch number';
+
+  @override
+  String get opsFieldVaccineExpiresOn => 'Vaccine expiry date';
+
+  @override
+  String get opsFieldAnimalIds => 'Tagged animals';
+
+  @override
+  String get opsFieldUntaggedHeads => 'Number of untagged animals';
+
+  @override
+  String get opsOptPmk => 'PMK (foot and mouth disease)';
+
+  @override
+  String get opsOptLsd => 'LSD (lumpy skin disease)';
+
+  @override
+  String get opsOptDoseFirst => 'First';
+
+  @override
+  String get opsOptDoseSecond => 'Second';
+
+  @override
+  String get opsOptDoseRepeat => 'Repeat';
+
+  @override
+  String get opsVaccinationNeedsHeads =>
+      'Pick at least one tagged animal, or enter how many untagged animals got the shot.';
+
+  @override
+  String get opsVaccinationHoldHint =>
+      'Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.';
+
+  @override
+  String get opsVaccineExpired =>
+      'This vaccine is past its expiry date. The shot can still be recorded.';
+
+  @override
+  String get opsClearDate => 'Clear date';
+
+  @override
+  String vaccinationAsOf(String date) {
+    return 'Due list as of $date';
+  }
+
+  @override
+  String get vaccinationNotDownloaded =>
+      'No due list downloaded yet. Connect once to get it.';
+
+  @override
+  String get vaccinationNoSchedule =>
+      'No vaccine schedule is turned on, so no due dates are worked out. A manager can turn one on in the web app.';
+
+  @override
+  String get vaccinationNoAnimals =>
+      'The schedules that are turned on cover no animals on this farm.';
+
+  @override
+  String get vaccinationUntagged => 'Untagged animals';
+
+  @override
+  String get vaccinationDueOn => 'Due';
+
+  @override
+  String vaccinationHeads(String covered, String needed) {
+    return '$covered of $needed animals on schedule';
+  }
+
+  @override
+  String get vaccinationQueued => 'Recorded, not sent';
+
+  @override
+  String get vaccinationOverdue => 'Overdue';
+
+  @override
+  String get vaccinationDueSoon => 'Due soon';
+
+  @override
+  String get vaccinationPartlyDone => 'Partly done';
+
+  @override
+  String get vaccinationUnknown => 'Unknown';
+
+  @override
+  String get vaccinationPostponed => 'Postponed';
+
+  @override
+  String vaccinationPostponedUntil(String date) {
+    return 'Postponed until $date';
+  }
+
+  @override
+  String get vaccinationUpToDate => 'Up to date';
+
+  @override
+  String get vaccinationNoBirthDate => 'Birth date missing';
+
+  @override
+  String get vaccinationNoDam =>
+      'Mother unknown, so the later first-dose age was used';
+
+  @override
+  String get vaccinationNoHistory => 'Shot history unknown';
+
+  @override
+  String get vaccinationSomeUnknown => 'Shot history unknown for some animals';
+
+  @override
+  String get vaccinationFactsMissing => 'Some facts are missing';
 }

@@ -9,7 +9,7 @@ import 'work_list.dart';
 
 /// Keys that are bookkeeping, not something the user typed.
 const _hidden = {
-  'id', 'observedAt', 'at', 'templateId', 'workOrderId', 'latitude', 'longitude', 'accuracyM',
+  'id', 'observedAt', 'givenAt', 'elsewhere', 'at', 'templateId', 'workOrderId', 'latitude', 'longitude', 'accuracyM',
 };
 
 /// What the user sent, as label/value rows with names instead of ids.
@@ -58,11 +58,16 @@ List<(String, String)> sentRows(AppLocalizations l10n, SyncRecord record, FieldW
             },
             'zoneId' => named(work.zones, e.value),
             'toPenId' => named(work.pens, e.value),
+            'groupId' => named(work.groups, e.value),
+            'animalIds' => [
+              for (final id in e.value! as List)
+                '${work.animals.where((a) => a['id'] == id).firstOrNull?['tag'] ?? id}',
+            ].join(', '),
             'animalId' =>
               '${work.animals.where((a) => a['id'] == e.value).firstOrNull?['tag'] ?? e.value}',
             'done' || 'backInService' => e.value == true ? l10n.reportYes : l10n.reportNo,
             _ when e.value is num => formatNumber(l10n.localeName, e.value! as num, digits: 4),
-            _ when e.key.endsWith('Date') => formatDay(l10n.localeName, '${e.value}'),
+            _ when e.key.endsWith('Date') || e.key == 'vaccineExpiresOn' => formatDay(l10n.localeName, '${e.value}'),
             _ => e.value is Map
                 ? (e.value! as Map).values.join(', ')
                 : opsOptionLabel(l10n, '${e.value}'),

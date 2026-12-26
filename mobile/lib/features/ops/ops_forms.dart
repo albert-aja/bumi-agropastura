@@ -37,8 +37,8 @@ List<OpsAction> equipmentActions(String? category) => [
   OpsAction.equipmentFault,
 ];
 
-/// zone, line, group and pen are picked from cached lists. `measure` is a tri-state number.
-enum FieldKind { zone, block, line, group, animal, pen, equipment, date, time, choice, number, whole, measure, text }
+/// zone, line, group and pen are picked from cached lists. `animals` is a list of ids. `measure` is a tri-state number.
+enum FieldKind { zone, block, line, group, animal, animals, pen, equipment, date, time, choice, number, whole, measure, text }
 
 class OpsField {
   const OpsField(this.key, this.kind, {this.required = false, this.options = const [], this.when});
@@ -61,7 +61,8 @@ const _hours = OpsField('engineHours', FieldKind.number);
 const _work = OpsField('description', FieldKind.text, required: true);
 
 bool _isTreatment(Map<String, Object?> v) => v['type'] == 'treatment';
-bool _isDrug(Map<String, Object?> v) => v['type'] == 'treatment' || v['type'] == 'vaccination';
+bool isVaccination(Map<String, Object?> v) => v['type'] == 'vaccination';
+bool _isDrug(Map<String, Object?> v) => _isTreatment(v) || isVaccination(v);
 bool _isRepair(Map<String, Object?> v) => v['type'] == 'repair';
 bool _isLive(Map<String, Object?> v) => v['product'] == 'live_animal';
 bool _namesAnimal(Map<String, Object?> v) => isAnswered(v['animalId']);
@@ -148,8 +149,15 @@ final Map<OpsAction, List<OpsField>> opsFields = {
   OpsAction.health: const [
     _group,
     OpsField('type', FieldKind.choice, required: true, options: ['health', 'treatment', 'vaccination']),
+    OpsField('disease', FieldKind.choice, required: true, options: ['PMK', 'LSD'], when: isVaccination),
+    OpsField('dose', FieldKind.choice, required: true, options: ['first', 'second', 'repeat'], when: isVaccination),
     OpsField('item', FieldKind.text, required: true, when: _isDrug),
+    OpsField('batchNo', FieldKind.text, when: isVaccination),
+    OpsField('vaccineExpiresOn', FieldKind.date, when: isVaccination),
+    OpsField('animalIds', FieldKind.animals, when: isVaccination),
+    OpsField('untaggedHeads', FieldKind.whole, when: isVaccination),
     OpsField('withdrawalDays', FieldKind.whole, required: true, when: _isTreatment),
+    OpsField('withdrawalDays', FieldKind.whole, when: isVaccination),
     _note,
   ],
   OpsAction.output: const [
@@ -198,8 +206,17 @@ bool isAnswered(Object? v) => switch (v) {
   null => false,
   String s => s.trim().isNotEmpty,
   TriStateReadingValue t => !t.isMissing,
+  List<Object?> l => l.isNotEmpty,
   _ => true,
 };
+
+/// A shot must name at least one animal or one untagged head.
+bool shotNeedsHeads(Map<String, Object?> values) {
+  final untagged = values['untaggedHeads'];
+  return isVaccination(values) &&
+      !isAnswered(values['animalIds']) &&
+      (!isAnswered(untagged) || num.tryParse('$untagged') == 0);
+}
 
 /// Keys of visible fields that are required but empty, or hold an impossible number.
 List<String> invalidFields(OpsAction action, Map<String, Object?> values) => [
@@ -213,6 +230,10 @@ List<String> invalidFields(OpsAction action, Map<String, Object?> values) => [
     ] else if (isAnswered(values['durationMin']))
       'startTime',
   ],
+  if (action == OpsAction.health && isVaccination(values)) ...[
+    if (shotNeedsHeads(values)) 'untaggedHeads',
+    if ((num.tryParse('${values['withdrawalDays']}') ?? 0) > 3650) 'withdrawalDays',
+  ],
 ];
 
 bool _numberOk(OpsField f, Object? v) {
@@ -223,13 +244,15 @@ bool _numberOk(OpsField f, Object? v) {
   }
   if (f.kind == FieldKind.whole) {
     final n = num.tryParse('$v');
-    // 0 is valid for withdrawal and waiting days, bunch counts and observed losses; head count must be >= 1
+    // 0 is valid for withdrawal and waiting days, bunch counts, observed losses and untagged heads beside
+    // tagged ones; head count must be >= 1
     final allowZero = const {
       'withdrawalDays',
       'phiDays',
       'bunchCount',
       'unharvestedBunches',
       'uncollectedBunches',
+      'untaggedHeads',
     }.contains(f.key);
     return n != null && n == n.roundToDouble() && n >= (allowZero ? 0 : 1) && (f.key != 'phiDays' || n <= 3650);
   }
@@ -292,6 +315,29 @@ OpsRequest buildRequest(
       OpsAction.movement => 'movement',
       _ => given.remove('type')! as String,
     };
+    if (type == 'vaccination') {
+      return OpsRequest(
+        recordType: 'livestock_event',
+        group: groupId,
+        path: '/livestock/vaccinations',
+        body: {
+          'id': id,
+          'groupId': groupId,
+          'disease': given['disease'],
+          'dose': given['dose'],
+          'vaccine': given['item'],
+          'batchNo': ?given['batchNo'],
+          'vaccineExpiresOn': ?given['vaccineExpiresOn'],
+          'givenAt': observedAt,
+          'withdrawalDays': ?given['withdrawalDays'],
+          'elsewhere': false,
+          'animalIds': ?given['animalIds'],
+          'untaggedHeads': ?given['untaggedHeads'],
+          'note': ?given['note'],
+        },
+        holdOnRefusal: true,
+      );
+    }
     return OpsRequest(
       recordType: 'livestock_event',
       group: groupId,
@@ -401,6 +447,16 @@ OpsRequest buildRequest(
           {...given, 'id': id, 'observedAt': observedAt});
   }
 }
+
+/// Whether a shot for this row of the due list is still waiting to be sent from this device.
+/// A refused shot is not waiting; it is in the conflict list.
+bool shotWaiting(List<SyncRecord> records, Map<String, Object?> row) => records.any((r) {
+  if (r.recordType != 'livestock_event' || r.syncStatus == 'synced' || r.syncStatus == 'conflict') return false;
+  final body = r.payload['body'] as Map? ?? const {};
+  if (body['disease'] == null || body['disease'] != row['disease']) return false;
+  if (row['animalId'] case final animalId?) return (body['animalIds'] as List?)?.contains(animalId) ?? false;
+  return body['groupId'] == row['groupId'] && ((body['untaggedHeads'] as num?) ?? 0) > 0;
+});
 
 /// Last day of a zone's pre-harvest interval, or null when harvest is allowed: the date the server last
 /// sent, or a treatment still waiting to be sent from this device.
