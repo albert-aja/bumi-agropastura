@@ -671,4 +671,5 @@ export const api = {
   fruitDeliveries: (farmId: string, from: string, to: string) =>
     request<FruitDeliveries>(`/farms/${farmId}/fruit-deliveries?from=${from}&to=${to}`),
   addTicketPrice: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/ticket-prices`, body),
+  unconfirmedModules: (farmId: string) => request<string[]>(`/farms/${farmId}/unconfirmed-modules`),
 }

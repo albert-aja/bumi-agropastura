@@ -2480,4 +2480,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fireFwiOld => 'old data';
+
+  @override
+  String get alertsUnconfirmedNote =>
+      'Some limits are example values. Check in the field before you act.';
 }

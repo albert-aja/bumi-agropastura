@@ -67,4 +67,34 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('shows unconfirmed limits note in English and Indonesian', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapRoutes(_routes, state: session(alerts: const [_alert])),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Some limits are example values. Check in the field before you act.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      wrapRoutes(
+        _routes,
+        state: session(alerts: const [_alert]),
+        locale: const Locale('id'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Sebagian batas adalah nilai contoh. Periksa di lapangan sebelum bertindak.',
+      ),
+      findsOneWidget,
+    );
+  });
 }

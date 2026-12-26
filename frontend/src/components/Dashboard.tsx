@@ -8,6 +8,7 @@ import type { DeviceHealth, Farm, Severity, ZoneSummary } from '../types/api'
 import type { QueueItem } from './ActionQueue'
 import QueueCard, { queueCounts } from './QueueCard'
 import { Traceable } from './TraceDrawer'
+import UnconfirmedNotice from './UnconfirmedNotice'
 import { Badge, Button, Card, DataTable, EmptyState, KpiCard, Progress, SectionHeader } from './ui'
 import WeatherForecastCard from './WeatherForecastCard'
 
@@ -28,6 +29,7 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
   const counts = queueCounts(queue)
   return (
     <div className="page">
+      <UnconfirmedNotice farmIds={farms.map((f) => f.id)} prefixes={['water_balance', 'flora.']} locale={locale} />
       <div className="kpi-grid">
         <KpiCard icon={Sprout} label={t(locale, 'dash.zones')} value={zones.length} hint={t(locale, 'dash.area', { area: fmtNum(area, locale) })} />
         <KpiCard icon={Droplets} tone={stressed.length ? 'warn' : 'water'} label={t(locale, 'dash.stress')} value={measured ? stressed.length : '—'}
