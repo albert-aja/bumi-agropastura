@@ -237,6 +237,15 @@ class ContractTest {
         pairs.put("StreamForecast", com.bumi.agropastura.forecast.ForecastDtos.StreamForecastDto.class);
         pairs.put("UnusualValueFlag", com.bumi.agropastura.forecast.ForecastDtos.UnusualValueFlagDto.class);
         pairs.put("ForecastRiskSummary", com.bumi.agropastura.forecast.ForecastDtos.ForecastRiskSummaryDto.class);
+        pairs.put("StorageUnit", com.bumi.agropastura.postproduction.PostProductionDtos.StorageUnitDto.class);
+        pairs.put("StorageSensorPoint", com.bumi.agropastura.postproduction.PostProductionDtos.StorageSensorPointDto.class);
+        pairs.put("GradingRun", com.bumi.agropastura.postproduction.PostProductionDtos.GradingRunDto.class);
+        pairs.put("ProcessingRun", com.bumi.agropastura.postproduction.PostProductionDtos.ProcessingRunDto.class);
+        pairs.put("CoaRecord", com.bumi.agropastura.postproduction.PostProductionDtos.CoaRecordDto.class);
+        pairs.put("RecallLotNode", com.bumi.agropastura.postproduction.PostProductionDtos.RecallLotNodeDto.class);
+        pairs.put("RecallTrace", com.bumi.agropastura.postproduction.PostProductionDtos.RecallTraceDto.class);
+        pairs.put("BulkHandoff", com.bumi.agropastura.postproduction.PostProductionDtos.BulkHandoffDto.class);
+        pairs.put("PostProdSummary", com.bumi.agropastura.postproduction.PostProductionDtos.PostProdSummaryDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
