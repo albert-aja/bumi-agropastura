@@ -1,7 +1,7 @@
 -- =====================================================================
--- 013_fertilizer_policies.sql
+-- 058_fertilizer_policies.sql
 -- QA release limits and nitrogen loss per organization. Append-only versions;
--- no row means the built-in default. Uses a free number: needs only 011 and older.
+-- no row means the built-in default. Needs only 011 and older.
 -- =====================================================================
 create table fertilizer_policy_versions (
     id                  uuid primary key default gen_random_uuid(),

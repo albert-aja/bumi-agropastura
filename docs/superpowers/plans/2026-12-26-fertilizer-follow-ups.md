@@ -42,7 +42,7 @@
 ## Before starting
 
 - The checkout on `feat/new-web-menus` had about 75 uncommitted paths on 2026-12-26, including `en.ts`, `id.ts`, `api.ts`, `client.ts` and `about_project.md`, which this plan edits too. Commit or land that work first, then branch `feat/fertilizer-follow-ups` in a new worktree.
-- Migrations use the free numbers `013`, `014`, `015` (decided 2026-12-26). They only depend on `011` and older. A database already past `047` must still run them; nothing tracks applied files, so run them by hand.
+- Migrations are `058`, `059`, `060` (changed 2026-12-26: main filled `013` to `018` with placeholder files). Run them by hand on an existing database.
 - DB tests skip silently without a database. `scripts/scratch-db.sh` **deletes and recreates** container `bumi-pg`; to leave another session's database alone, use a separate one (Git Bash):
 
 ```bash
@@ -86,7 +86,7 @@ Java paths are under `backend/src/main/java/com/bumi/agropastura/`, tests under 
 ### Task 1: Policy per organization
 
 **Files:**
-- Create: migration `013`, `FertilizerPolicy.java`, `FertilizerPolicyService.java`, `FertilizerAccess.java`, `NutrientController.java`, `docs/agronomist-review-fertilizer.md`
+- Create: migration `058`, `FertilizerPolicy.java`, `FertilizerPolicyService.java`, `FertilizerAccess.java`, `NutrientController.java`, `docs/agronomist-review-fertilizer.md`
 - Modify: `QaPolicy.java`, `FertilizerBatchService.java` (`changeDisposition`, `setDisposition`, `record`), `FertilizerController.java`, `FertilizerDtos.java`, `entity/LotTransition.java`
 - Test: `fertilizer/QaPolicyTest.java` (new), `fertilizer/NutrientApiTest.java` (new; same annotations, DB properties and constants as `FertilizerApiTest`)
 
@@ -104,7 +104,7 @@ FertilizerPolicy inForce(UUID organizationId, LocalDate on);
 static Optional<String> blocker(FertilizerPolicy p, String form, QaLog log, boolean commercial, LocalDate today);
 ```
 
-**Schema `013`:** `fertilizer_policy_versions`
+**Schema `058`:** `fertilizer_policy_versions`
 
 | Column | Rule |
 |---|---|
@@ -158,7 +158,7 @@ Append-only, RLS select through `auth_has_org_role(organization_id, 'field_opera
 ### Task 2: Block nutrient balance
 
 **Files:**
-- Create: migration `014`, `NutrientBalanceService.java`
+- Create: migration `059`, `NutrientBalanceService.java`
 - Modify: `NutrientController.java`, `FertilizerDtos.java`, `FertilizerMath.java`
 - Test: `FertilizerMathTest.java`, `NutrientApiTest.java`
 
@@ -178,7 +178,7 @@ List<BlockBalanceDto> balances(UUID farmId, UUID organizationId, LocalDate asOf)
 
 `BlockBalanceDto`: `blockId`, `asOf`, `status` (`OK` or `NO_BASELINE`), `baselineDate`, `baseline`, `homemade`, `nitrogenLostKg`, `purchased`, `removed`, `closing`. The mass fields are `Npk`; `baseline` and `closing` are null without a baseline.
 
-**Schema `014`:** `block_nutrient_entries` with `id`, `seq` identity, `farm_id`, `block_id` (composite key to `blocks(id, farm_id)`), `kind` (`soil_baseline`, `purchased_input`, `crop_removal`, `void`), `entry_date`, `n_kg`, `p_kg`, `k_kg` (all >= 0), `voids_entry_id` (unique, set only for `void`), `note`, `recorded_by`, `created_at`. Append-only, RLS select for `field_operator`.
+**Schema `059`:** `block_nutrient_entries` with `id`, `seq` identity, `farm_id`, `block_id` (composite key to `blocks(id, farm_id)`), `kind` (`soil_baseline`, `purchased_input`, `crop_removal`, `void`), `entry_date`, `n_kg`, `p_kg`, `k_kg` (all >= 0), `voids_entry_id` (unique, set only for `void`), `note`, `recorded_by`, `created_at`. Append-only, RLS select for `field_operator`.
 
 **Rule:** the baseline is the newest non-voided `soil_baseline` on or before `asOf` (then highest `seq`). It counts as measured at the start of its day, so same-day movements are included.
 
@@ -199,7 +199,7 @@ Without a baseline the movement totals cover all dates up to `asOf`. Closing may
 - [ ] **Step 2: Run, expect failure:** `mvn -q test -Dtest='FertilizerMathTest,NutrientApiTest'`
 - [ ] **Step 3: Implement.** `nitrogenLostKg` = raw N − net N. Resolve the policy once per distinct credit date, not once per credit. Load blocks, credits and entries with one query each for the farm.
 - [ ] **Step 4: Run again, expect pass and 0 skipped.**
-- [ ] **Step 5: Update `about_project.md`:** new section, table row for `014`, remove the "Soil NPK balance module" todo, and add these todos: link inventory issues to blocks; crop removal from harvest weight.
+- [ ] **Step 5: Update `about_project.md`:** new section, table row for `059`, remove the "Soil NPK balance module" todo, and add these todos: link inventory issues to blocks; crop removal from harvest weight.
 - [ ] **Step 6: Commit** `feat(fertilizer): nutrient balance per block`
 
 ---
@@ -207,7 +207,7 @@ Without a baseline the movement totals cover all dates up to `asOf`. Closing may
 ### Task 3: Season plan and coverage
 
 **Files:**
-- Create: migration `015`, `NutrientPlanService.java`
+- Create: migration `060`, `NutrientPlanService.java`
 - Modify: `NutrientController.java`, `FertilizerDtos.java`
 - Test: `NutrientApiTest.java`
 
@@ -222,7 +222,7 @@ List<PlanCoverageDto> plans(UUID farmId, UUID organizationId, LocalDate asOf);
 PlanCoverageDto coverage(UUID planId, LocalDate asOf);
 ```
 
-**Schema `015`:** `block_nutrient_plans` with `id`, `farm_id`, `block_id` (composite key), `season` (1 to 80 characters), `starts_on`, `ends_on` (not before `starts_on`), `n_kg`, `p_kg`, `k_kg` (>= 0, at least one > 0), `status` (`active`, `cancelled`), `created_by`, `created_at`, `updated_at`. Add `exclude using gist (block_id with =, daterange(starts_on, ends_on, '[]') with &&) where (status = 'active')`; `btree_gist` is already installed. RLS select for `field_operator`.
+**Schema `060`:** `block_nutrient_plans` with `id`, `farm_id`, `block_id` (composite key), `season` (1 to 80 characters), `starts_on`, `ends_on` (not before `starts_on`), `n_kg`, `p_kg`, `k_kg` (>= 0, at least one > 0), `status` (`active`, `cancelled`), `created_by`, `created_at`, `updated_at`. Add `exclude using gist (block_id with =, daterange(starts_on, ends_on, '[]') with &&) where (status = 'active')`; `btree_gist` is already installed. RLS select for `field_operator`.
 
 **Rules**
 - `supplied` = net credits + `purchased_input` entries dated inside the season.

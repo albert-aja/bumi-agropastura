@@ -159,4 +159,34 @@ public final class FertilizerDtos {
 
     public record PolicyOverview(PolicyDto current, List<PolicyDto> history) {
     }
+
+    public record Npk(BigDecimal n, BigDecimal p, BigDecimal k) {
+        static final Npk ZERO = new Npk(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+
+        Npk plus(Npk o) {
+            return new Npk(n.add(o.n), p.add(o.p), k.add(o.k));
+        }
+
+        Npk minus(Npk o) {
+            return new Npk(n.subtract(o.n), p.subtract(o.p), k.subtract(o.k));
+        }
+    }
+
+    public record NutrientEntryRequest(
+            @NotNull UUID blockId,
+            @NotNull @Pattern(regexp = "soil_baseline|purchased_input|crop_removal") String kind,
+            @NotNull @PastOrPresent LocalDate entryDate,
+            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal nKg,
+            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal pKg,
+            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal kKg,
+            @Size(max = 1000) String note) {
+    }
+
+    public record NutrientEntryDto(UUID id, UUID blockId, String kind, LocalDate entryDate, BigDecimal nKg,
+                                   BigDecimal pKg, BigDecimal kKg, String note, boolean voided) {
+    }
+
+    public record BlockBalanceDto(UUID blockId, LocalDate asOf, String status, LocalDate baselineDate, Npk baseline,
+                                  Npk homemade, BigDecimal nitrogenLostKg, Npk purchased, Npk removed, Npk closing) {
+    }
 }

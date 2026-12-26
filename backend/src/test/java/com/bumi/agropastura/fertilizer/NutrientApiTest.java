@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -188,5 +189,110 @@ class NutrientApiTest {
         String body = policyBody(21, 30, LocalDate.now()).strip();
         body = body.substring(0, body.length() - 1) + ",\"reviewerName\":\"Ir. Sari\"}";
         send(MANAGER, POLICY, body).andExpect(status().isBadRequest());
+    }
+
+    // ------------------------------------------------------------------ balance
+    static final String ENTRIES = BASE + "/nutrient-entries";
+
+    String transfer(String batch, int quantity) {
+        return """
+                {"batchId":"%s","blockId":"%s","quantity":%d,"transferDate":"%s","freightCost":20000}
+                """.formatted(batch, BLOCK, quantity, LocalDate.now());
+    }
+
+    void moveToBlock(int quantity) throws Exception {
+        String batch = released("INTERNAL_READY");
+        send(SUPERVISOR, BASE + "/internal-transfers", transfer(batch, quantity)).andExpect(status().isCreated());
+    }
+
+    static String entryBody(String kind, LocalDate date, String n, String p, String k) {
+        return """
+                {"blockId":"%s","kind":"%s","entryDate":"%s","nKg":%s,"pKg":%s,"kKg":%s}
+                """.formatted(BLOCK, kind, date, n, p, k);
+    }
+
+    String entry(String kind, LocalDate date, String n, String p, String k) throws Exception {
+        return idOf(send(SUPERVISOR, ENTRIES, entryBody(kind, date, n, p, k)));
+    }
+
+    /** The balance row of BLOCK, as JSON path prefix. */
+    static final String ROW = "$[?(@.blockId=='" + BLOCK + "')]";
+
+    ResultActions balances() throws Exception {
+        return read(OPERATOR, BASE + "/nutrient-balances").andExpect(status().isOk());
+    }
+
+    @Test
+    void balanceAddsUp() throws Exception {
+        entry("soil_baseline", LocalDate.now(), "10", "10", "10");
+        moveToBlock(100);
+        entry("purchased_input", LocalDate.now(), "5", "0", "0");
+        entry("crop_removal", LocalDate.now(), "2", "1", "1");
+        balances().andExpect(jsonPath(ROW + ".status").value("OK"))
+                .andExpect(jsonPath(ROW + ".homemade.n").value(1.1813))
+                .andExpect(jsonPath(ROW + ".nitrogenLostKg").value(0.5062))
+                .andExpect(jsonPath(ROW + ".closing.n").value(14.1813))
+                .andExpect(jsonPath(ROW + ".closing.p").value(12.625))
+                .andExpect(jsonPath(ROW + ".closing.k").value(10.125));
+    }
+
+    @Test
+    void noBaseline_noClosing() throws Exception {
+        moveToBlock(100);
+        balances().andExpect(jsonPath(ROW + ".status").value("NO_BASELINE"))
+                .andExpect(jsonPath(ROW + ".closing").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())))
+                .andExpect(jsonPath(ROW + ".homemade.n").value(1.1813));
+    }
+
+    @Test
+    void backdatedPolicyCorrectsOldCredits() throws Exception {
+        moveToBlock(100);
+        policy(21, 50, LocalDate.now().minusDays(1));
+        balances().andExpect(jsonPath(ROW + ".homemade.n").value(0.8438));
+        BigDecimal stored = jdbc.queryForObject("select n_kg from fertilizer_nutrient_credits where block_id = ?::uuid",
+                BigDecimal.class, BLOCK);
+        assertThat(stored).isEqualByComparingTo("1.6875");
+    }
+
+    @Test
+    void voidedBaselineFallsBack() throws Exception {
+        entry("soil_baseline", LocalDate.now().minusDays(10), "3", "3", "3");
+        String newer = entry("soil_baseline", LocalDate.now(), "9", "9", "9");
+        balances().andExpect(jsonPath(ROW + ".closing.n").value(9.0));
+
+        String voidRow = idOf(send(SUPERVISOR, ENTRIES + "/" + newer + "/void", "{}"));
+        balances().andExpect(jsonPath(ROW + ".closing.n").value(3.0));
+
+        send(SUPERVISOR, ENTRIES + "/" + newer + "/void", "{}").andExpect(status().isConflict());
+        send(SUPERVISOR, ENTRIES + "/" + voidRow + "/void", "{}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void otherFarmsBlockIsRefused() throws Exception {
+        send(SUPERVISOR, ENTRIES, entryBody("soil_baseline", LocalDate.now(), "1", "1", "1")
+                .replace(BLOCK, OTHER_FARM_BLOCK)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void operatorsCannotWriteEntries() throws Exception {
+        send(OPERATOR, ENTRIES, entryBody("soil_baseline", LocalDate.now(), "1", "1", "1"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void futureEntryDateIsRefused() throws Exception {
+        send(SUPERVISOR, ENTRIES, entryBody("soil_baseline", LocalDate.now().plusDays(1), "1", "1", "1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void retryPostsOnce() throws Exception {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(post(ENTRIES).with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                            .header("Idempotency-Key", "entry-retry-1").contentType(MediaType.APPLICATION_JSON)
+                            .content(entryBody("purchased_input", LocalDate.now(), "1", "1", "1")))
+                    .andExpect(status().isCreated());
+        }
+        read(OPERATOR, ENTRIES + "?blockId=" + BLOCK).andExpect(jsonPath("$.length()").value(1));
     }
 }

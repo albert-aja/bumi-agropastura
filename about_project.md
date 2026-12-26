@@ -1161,10 +1161,10 @@ Planners can set an Idul Adha target date and species, then compare active regis
 
 ---
 
-### 2.67 Fertilizer Policy, Block Nutrient Balance and Season Plans (`013`-`015`, `backend/.../fertilizer/`)
-Migrations use the free numbers `013` to `015`. A database already past `047` must still run them by hand.
+### 2.67 Fertilizer Policy, Block Nutrient Balance and Season Plans (`058`-`060`, `backend/.../fertilizer/`)
+Migrations are `058` to `060`, as the number register suggests. Run them by hand on an existing database.
 
-**Policy per organization (`013_fertilizer_policies.sql`)**
+**Policy per organization (`058_fertilizer_policies.sql`)**
 - **What it does:** each organization sets its own QA release limits (curing days, temperature, moisture, C:N) and the nitrogen lost from solid and liquid batches. Without a policy the built-in values apply: 21 / 14 days, 40 C, 50 %, 25, 30 % and 15 % loss. **These are starting values, not sourced figures.**
 - **Versions:** append-only, each with an effective date (past dates allowed) and optionally the reviewer's name and date. QA release uses the policy in force today, and the release transition stores which one.
 - **API:** `GET` / `POST /api/v1/farms/{farmId}/fertilizer/policy`. Anyone on the farm reads; only a manager adds a version.
