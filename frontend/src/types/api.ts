@@ -1953,6 +1953,82 @@ export interface AuditEvidencePack {
   complianceConflicts: AuditConflictItem[]
   vetVisits: VetVisit[]
   quarantineItems: AuditQuarantineItem[]
+export interface PlantationStand {
+  id: string
+  blockId: string
+  blockCode: string
+  blockName: string
+  standCode: string
+  plantingYear: number
+  ageYears: number
+  ageGroup: string
+  cropVariety: string | null
+  areaHa: number | null
+  initialPalmCount: number
+  currentPalmCount: number
+  densityPerHa: number | null
+  status: string
+  notes: string | null
+}
+
+export interface NurseryBatch {
+  id: string
+  batchCode: string
+  variety: string
+  seedSource: string | null
+  stage: string
+  sownOn: string
+  expectedReadyOn: string | null
+  initialSeedlings: number
+  liveSeedlings: number
+  culledCount: number
+  transplantedCount: number
+  survivalPct: number | null
+  unitCostIdr: number | null
+  currency: string | null
+  notes: string | null
+}
+
+export interface ReplantingPlan {
+  id: string
+  blockId: string
+  blockCode: string
+  standId: string | null
+  standCode: string | null
+  planCode: string
+  plannedYear: number
+  areaHa: number | null
+  targetSeedlings: number
+  nurseryBatchId: string | null
+  nurseryBatchCode: string | null
+  nurseryLiveSeedlings: number | null
+  seedlingShortfall: number | null
+  status: string
+  estimatedCostIdr: number | null
+  currency: string | null
+  notes: string | null
+}
+
+export interface AgeGroupBucket {
+  ageGroup: string
+  standCount: number
+  totalAreaHa: number
+  totalPalms: number
+}
+
+export interface PlantationSummary {
+  standCount: number
+  totalAreaHa: number
+  totalPalms: number
+  activeNurseryBatches: number
+  liveSeedlings: number
+  replantingPlanCount: number
+  totalTargetSeedlings: number
+  knownEstimatedCostIdr: number | null
+  unpricedPlanCount: number
+  costIncomplete: boolean
+  currency: string | null
+  ageGroups: AgeGroupBucket[]
 }
 
 export interface BootstrapFarm {

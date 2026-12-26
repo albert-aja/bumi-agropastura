@@ -178,6 +178,11 @@ class ContractTest {
         pairs.put("AuditConflictItem", com.bumi.agropastura.health.HealthDtos.AuditConflictItemDto.class);
         pairs.put("AuditQuarantineItem", com.bumi.agropastura.health.HealthDtos.AuditQuarantineItemDto.class);
         pairs.put("AuditEvidencePack", com.bumi.agropastura.health.HealthDtos.AuditEvidencePackDto.class);
+        pairs.put("PlantationStand", com.bumi.agropastura.plantation.PlantationDtos.PlantationStandDto.class);
+        pairs.put("NurseryBatch", com.bumi.agropastura.plantation.PlantationDtos.NurseryBatchDto.class);
+        pairs.put("ReplantingPlan", com.bumi.agropastura.plantation.PlantationDtos.ReplantingPlanDto.class);
+        pairs.put("AgeGroupBucket", com.bumi.agropastura.plantation.PlantationDtos.AgeGroupBucketDto.class);
+        pairs.put("PlantationSummary", com.bumi.agropastura.plantation.PlantationDtos.PlantationSummaryDto.class);
         pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
         pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);
