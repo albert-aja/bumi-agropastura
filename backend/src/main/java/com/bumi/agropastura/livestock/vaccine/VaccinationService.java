@@ -2,6 +2,11 @@ package com.bumi.agropastura.livestock.vaccine;
 
 import com.bumi.agropastura.livestock.vaccine.HerdOnDay.Animal;
 import com.bumi.agropastura.livestock.vaccine.VaccinationDtos.*;
+import com.bumi.agropastura.livestock.vaccine.VaccineRules.Birth;
+import com.bumi.agropastura.livestock.vaccine.VaccineRules.Dam;
+import com.bumi.agropastura.livestock.vaccine.VaccineRules.Due;
+import com.bumi.agropastura.livestock.vaccine.VaccineRules.Schedule;
+import com.bumi.agropastura.livestock.vaccine.VaccineRules.State;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.HerdEventService;
 import com.bumi.agropastura.service.WorkOrderService;
@@ -16,12 +21,16 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * PMK and LSD shots. Each shot is one {@code vaccination} row in the herd ledger plus a detail row and the named
@@ -31,10 +40,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class VaccinationService {
 
-    private static final Map<String, Set<String>> DISEASE_SPECIES = Map.of(
+    static final Map<String, Set<String>> DISEASE_SPECIES = Map.of(
             "PMK", Set.of("cattle", "buffalo", "goat", "sheep", "pig"),
             "LSD", Set.of("cattle", "buffalo"));
     private static final Set<String> DOSES = Set.of("first", "second", "repeat");
+    /** The order of the due list, most urgent first. */
+    private static final List<State> URGENCY = List.of(State.OVERDUE, State.PARTLY_DONE, State.DUE_SOON,
+            State.UNKNOWN, State.POSTPONED, State.UP_TO_DATE);
 
     private static final String SHOTS = "select v.*,"
             + " coalesce(v.vaccine_expires_on < v.given_on, false) as vaccine_expired,"
@@ -47,6 +59,7 @@ public class VaccinationService {
     private final JdbcTemplate jdbc;
     private final HerdEventService herds;
     private final HerdOnDay herdOnDay;
+    private final VaccineScheduleService schedules;
 
     /** The heads a shot was given to. */
     private record Heads(List<UUID> animalIds, int untagged) {
@@ -59,6 +72,17 @@ public class VaccinationService {
 
     /** What the checks found: the animals as they are now, and all untagged heads of the herd that day. */
     private record Checked(List<Animal> animals, int untaggedTotal) {
+    }
+
+    /** heads: all heads in the herd now, tagged ones too. */
+    private record Herd(UUID id, String name, String species, int heads) {
+    }
+
+    private record Tagged(UUID id, UUID groupId, String tag, LocalDate birthDate, UUID damId) {
+    }
+
+    /** What a shot or a postponement is about: a tagged animal, or a herd for its untagged heads. */
+    private record Target(String disease, UUID id) {
     }
 
     // ------------------------------------------------------------------ recording
@@ -151,7 +175,10 @@ public class VaccinationService {
         return shot(farmId, id);
     }
 
-    /** The same postponement sent twice on one day is one row. */
+    /**
+     * The same postponement sent twice on one day is one row. Only the newest row of the target counts as a repeat,
+     * since that is the one in force.
+     */
     @Transactional
     public UUID postpone(UUID farmId, UUID user, PostponeRequest r) {
         requireDisease(r.disease());
@@ -168,9 +195,10 @@ public class VaccinationService {
         herds.lockGroup(farmId, herd);
         String reason = r.reason().trim();
         // checked after the lock, so a concurrent retry is seen here
-        List<UUID> same = jdbc.queryForList("select id from lvs_vaccine_postponements where farm_id = ?"
+        List<UUID> same = jdbc.queryForList("select id from (select * from lvs_vaccine_postponements where farm_id = ?"
                         + " and disease = ? and group_id is not distinct from ? and animal_id is not distinct from ?"
-                        + " and until_on = ? and reason = ? and created_by = ?"
+                        + " order by created_at desc limit 1) newest"
+                        + " where until_on = ? and reason = ? and created_by = ?"
                         + " and livestock_day(farm_id, created_at) = livestock_day(farm_id, now())",
                 UUID.class, farmId, r.disease(), r.groupId(), r.animalId(), r.untilOn(), reason, user);
         if (!same.isEmpty()) return same.get(0);
@@ -199,6 +227,140 @@ public class VaccinationService {
                 (rs, i) -> new UnnamedShotDto(rs.getObject("id", UUID.class), rs.getObject("group_id", UUID.class),
                         rs.getString("item"), rs.getObject("given_on", LocalDate.class), rs.getString("note")),
                 farmId);
+    }
+
+    // ------------------------------------------------------------------ due list
+
+    /** The due list on the farm's today. */
+    @Transactional(readOnly = true)
+    public DueListDto due(UUID farmId) {
+        return due(farmId, herdOnDay.today(farmId));
+    }
+
+    /**
+     * One row per active tagged animal and one per herd with untagged heads, for the species a schedule covers.
+     * {@code today} is the farm's day. Every table is read once, whatever the number of rows.
+     */
+    @Transactional(readOnly = true)
+    public DueListDto due(UUID farmId, LocalDate today) {
+        List<Schedule> active = schedules.active(farmId, today);
+        if (active.isEmpty()) return new DueListDto(today, List.of(), List.of());
+
+        List<Herd> farmHerds = farmHerds(farmId);
+        Map<UUID, List<Tagged>> animals = activeAnimals(farmId);
+        Map<Target, List<VaccineRules.Shot>> shots = liveShots(farmId);
+        Map<UUID, List<Birth>> births = untaggedBirths(farmId);
+        Map<Target, LocalDate> postponed = postponements(farmId);
+
+        List<DueRowDto> rows = new ArrayList<>();
+        for (Schedule s : active) {
+            for (Herd herd : farmHerds) {
+                if (!s.species().contains(herd.species())) continue;
+                List<Tagged> tagged = animals.getOrDefault(herd.id(), List.of());
+                for (Tagged a : tagged) {
+                    Target target = new Target(s.disease(), a.id());
+                    LocalDate until = postponed.get(target);
+                    rows.add(dueRow(s, herd, a, until, VaccineRules.animal(s, a.birthDate(), dam(s, a, shots),
+                            shots.getOrDefault(target, List.of()), until, today)));
+                }
+                int untagged = herd.heads() - tagged.size();
+                if (untagged > 0) {
+                    Target target = new Target(s.disease(), herd.id());
+                    LocalDate until = postponed.get(target);
+                    rows.add(dueRow(s, herd, null, until, VaccineRules.untagged(s, untagged,
+                            births.getOrDefault(herd.id(), List.of()), shots.getOrDefault(target, List.of()), until,
+                            today)));
+                }
+            }
+        }
+        rows.sort(Comparator.<DueRowDto>comparingInt(row -> URGENCY.indexOf(State.valueOf(row.state())))
+                .thenComparing(DueRowDto::dueOn, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(DueRowDto::tag, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(DueRowDto::groupName));
+        return new DueListDto(today, active.stream().map(Schedule::disease).toList(), rows);
+    }
+
+    private static DueRowDto dueRow(Schedule s, Herd herd, Tagged a, LocalDate postponedUntil, Due due) {
+        return new DueRowDto(s.disease(), herd.id(), herd.name(), a == null ? null : a.id(),
+                a == null ? null : a.tag(), due.dose(), due.dueOn(), due.state().name(), due.covered(), due.needed(),
+                due.missing(), due.state() == State.POSTPONED ? postponedUntil : null);
+    }
+
+    /** A mother that is not recorded is unknown; a recorded one without a shot before the birth is not vaccinated. */
+    private static Dam dam(Schedule s, Tagged a, Map<Target, List<VaccineRules.Shot>> shots) {
+        if (a.damId() == null) return Dam.UNKNOWN;
+        boolean before = a.birthDate() != null && shots.getOrDefault(new Target(s.disease(), a.damId()), List.of())
+                .stream().anyMatch(shot -> shot.givenOn().isBefore(a.birthDate()));
+        return before ? Dam.VACCINATED : Dam.NOT_VACCINATED;
+    }
+
+    private List<Herd> farmHerds(UUID farmId) {
+        return jdbc.query("select g.id, g.name, g.species, g.initial_head + coalesce((select"
+                        + " sum(livestock_head_delta(e)) from livestock_events e where e.group_id = g.id), 0) as heads"
+                        + " from animal_groups g where g.farm_id = ?",
+                (rs, i) -> new Herd(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("species"),
+                        rs.getInt("heads")), farmId);
+    }
+
+    /** By the herd they stand in now. */
+    private Map<UUID, List<Tagged>> activeAnimals(UUID farmId) {
+        return jdbc.query("select id, group_id, tag, birth_date, dam_id from lvs_animals"
+                                + " where farm_id = ? and status = 'active'",
+                        (rs, i) -> new Tagged(rs.getObject("id", UUID.class), rs.getObject("group_id", UUID.class),
+                                rs.getString("tag"), rs.getObject("birth_date", LocalDate.class),
+                                rs.getObject("dam_id", UUID.class)), farmId)
+                .stream().collect(Collectors.groupingBy(Tagged::groupId));
+    }
+
+    /** Shots that are not voided, for the named animals and for the herd; heads as stored when recorded. */
+    private Map<Target, List<VaccineRules.Shot>> liveShots(UUID farmId) {
+        Map<Target, List<VaccineRules.Shot>> shots = new HashMap<>();
+        jdbc.query(SHOTS + " and v.voided_at is null order by v.given_on, v.created_at", rs -> {
+            String disease = rs.getString("disease");
+            VaccineRules.Shot shot = new VaccineRules.Shot(rs.getString("dose"),
+                    rs.getObject("given_on", LocalDate.class), rs.getInt("untagged_heads"),
+                    rs.getInt("untagged_total"));
+            if (shot.heads() > 0) {
+                shots.computeIfAbsent(new Target(disease, rs.getObject("group_id", UUID.class)),
+                        k -> new ArrayList<>()).add(shot);
+            }
+            for (UUID animal : (UUID[]) rs.getArray("animal_ids").getArray()) {
+                shots.computeIfAbsent(new Target(disease, animal), k -> new ArrayList<>()).add(shot);
+            }
+        }, farmId);
+        return shots;
+    }
+
+    /** Heads born per herd and day, less the tagged animals born there that day, also those that have left since. */
+    private Map<UUID, List<Birth>> untaggedBirths(UUID farmId) {
+        Map<UUID, List<Birth>> births = new HashMap<>();
+        jdbc.query("select b.group_id, b.born_on, b.heads - (select count(*) from lvs_animals a"
+                + "   where a.farm_id = b.farm_id and a.birth_date = b.born_on"
+                + "   and (a.group_id = b.group_id or exists (select 1 from livestock_events t"
+                + "     where t.group_id = b.group_id and t.animal_id = a.id and t.event_type = 'transfer_out')))"
+                + " as untagged from (select e.farm_id, e.group_id,"
+                + "   livestock_day(e.farm_id, e.observed_at) as born_on, sum(e.head) as heads"
+                + "   from livestock_events e where e.farm_id = ? and e.event_type = 'birth'"
+                + "   group by 1, 2, 3) b", rs -> {
+            int heads = rs.getInt("untagged");
+            if (heads > 0) {
+                births.computeIfAbsent(rs.getObject("group_id", UUID.class), k -> new ArrayList<>())
+                        .add(new Birth(rs.getObject("born_on", LocalDate.class), heads));
+            }
+        }, farmId);
+        return births;
+    }
+
+    /** The newest postponement of each target, also when its date has passed. */
+    private Map<Target, LocalDate> postponements(UUID farmId) {
+        Map<Target, LocalDate> until = new HashMap<>();
+        jdbc.query("select distinct on (disease, group_id, animal_id) disease,"
+                + " coalesce(animal_id, group_id) as target_id, until_on from lvs_vaccine_postponements"
+                + " where farm_id = ? order by disease, group_id, animal_id, created_at desc", rs -> {
+            until.put(new Target(rs.getString("disease"), rs.getObject("target_id", UUID.class)),
+                    rs.getObject("until_on", LocalDate.class));
+        }, farmId);
+        return until;
     }
 
     private VaccinationDto shot(UUID farmId, UUID id) {
@@ -263,10 +425,7 @@ public class VaccinationService {
 
     /** Without an active schedule on that day nothing is known about a second dose, so it is accepted. */
     private boolean isSingleDose(UUID farmId, String disease, LocalDate day) {
-        return jdbc.queryForList("select active and dose2_gap_days is null from lvs_vaccine_schedules"
-                        + " where farm_id = ? and disease = ? and valid_from <= ?"
-                        + " order by valid_from desc, created_at desc limit 1",
-                Boolean.class, farmId, disease, day).contains(true);
+        return schedules.current(farmId, disease, day).filter(s -> s.dose2GapDays() == null).isPresent();
     }
 
     private void insertDetail(UUID farmId, UUID user, Shot s, int untaggedTotal) {
@@ -317,7 +476,7 @@ public class VaccinationService {
         if (dose == null || !DOSES.contains(dose)) throw new IllegalArgumentException("unknown dose: " + dose);
     }
 
-    private static void requireDisease(String disease) {
+    static void requireDisease(String disease) {
         if (disease == null || !DISEASE_SPECIES.containsKey(disease)) {
             throw new IllegalArgumentException("unknown disease: " + disease);
         }

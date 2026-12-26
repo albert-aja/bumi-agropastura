@@ -1,5 +1,6 @@
 package com.bumi.agropastura.livestock.vaccine;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -11,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Request and response shapes for PMK and LSD shots. */
@@ -69,5 +71,42 @@ public final class VaccinationDtos {
 
     /** A vaccination in the ledger without its disease. */
     public record UnnamedShotDto(UUID eventId, UUID groupId, String item, LocalDate givenOn, String note) {
+    }
+
+    /**
+     * A new schedule version. {@code active = false} turns the schedule off and reads only the disease and
+     * {@code validFrom} (empty: today); a call without {@code active} is refused, so it cannot turn one off.
+     */
+    public record ScheduleRequest(
+            @NotNull @Pattern(regexp = DISEASE) String disease,
+            @JsonProperty(required = true) boolean active,
+            Set<String> species,
+            int firstAgeDays,
+            int firstAgeDamDays,
+            Integer dose2GapDays,
+            int repeatDays,
+            Integer withdrawalDays,
+            @Size(max = 120) String vetName,
+            LocalDate confirmedOn,
+            LocalDate validFrom) {
+    }
+
+    /** {@code draft}: starting values only, never saved; it has no id, vet or dates. */
+    public record ScheduleDto(String disease, boolean active, Set<String> species, int firstAgeDays,
+                              int firstAgeDamDays, Integer dose2GapDays, int repeatDays, Integer withdrawalDays,
+                              String vetName, LocalDate confirmedOn, LocalDate validFrom, boolean draft, UUID id) {
+    }
+
+    /**
+     * One tagged animal, or the untagged heads of a herd when {@code animalId} is null. {@code dueOn} is null when no
+     * date is known; {@code postponedUntil} is set only while the row is postponed.
+     */
+    public record DueRowDto(String disease, UUID groupId, String groupName, UUID animalId, String tag, String dose,
+                            LocalDate dueOn, String state, Integer covered, Integer needed, String missing,
+                            LocalDate postponedUntil) {
+    }
+
+    /** No {@code activeDiseases} means no schedule is turned on, not that every animal is up to date. */
+    public record DueListDto(LocalDate asOf, List<String> activeDiseases, List<DueRowDto> rows) {
     }
 }

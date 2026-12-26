@@ -15,9 +15,12 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
-/** PMK and LSD shots. The field records them; naming an old shot, voiding and postponing are supervisor. */
+/**
+ * PMK and LSD shots. The field records them; naming an old shot, voiding and postponing are supervisor, schedules
+ * are manager.
+ */
 @RestController
-@RequestMapping("/api/v1/farms/{farmId}/livestock/vaccinations")
+@RequestMapping("/api/v1/farms/{farmId}/livestock")
 @RequiredArgsConstructor
 public class VaccinationController {
 
@@ -27,6 +30,7 @@ public class VaccinationController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final VaccinationService vaccinations;
+    private final VaccineScheduleService schedules;
 
     private void reader(Authentication auth, UUID farmId) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
@@ -44,41 +48,60 @@ public class VaccinationController {
         modules.requireEnabled(farms.selectById(farmId).getOrganizationId(), LIVESTOCK);
     }
 
-    @PostMapping
+    @PostMapping("/vaccinations")
     @ResponseStatus(HttpStatus.CREATED)
     public VaccinationDto record(Authentication auth, @PathVariable UUID farmId,
                                  @Valid @RequestBody VaccinationRequest r) {
         return vaccinations.record(farmId, writer(auth, farmId, Role.FIELD_OPERATOR), r);
     }
 
-    @GetMapping
+    @GetMapping("/vaccinations")
     public List<VaccinationDto> history(Authentication auth, @PathVariable UUID farmId, @RequestParam UUID groupId) {
         reader(auth, farmId);
         return vaccinations.history(farmId, groupId);
     }
 
-    @GetMapping("/unnamed")
+    @GetMapping("/vaccinations/unnamed")
     public List<UnnamedShotDto> unnamed(Authentication auth, @PathVariable UUID farmId) {
         reader(auth, farmId);
         return vaccinations.unnamed(farmId);
     }
 
-    @PostMapping("/unnamed/{eventId}")
+    @PostMapping("/vaccinations/unnamed/{eventId}")
     @ResponseStatus(HttpStatus.CREATED)
     public VaccinationDto nameOld(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID eventId,
                                   @Valid @RequestBody DetailRequest r) {
         return vaccinations.nameOld(farmId, writer(auth, farmId, Role.SUPERVISOR), eventId, r);
     }
 
-    @PostMapping("/{id}/void")
+    @PostMapping("/vaccinations/{id}/void")
     public VaccinationDto voidShot(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                                    @Valid @RequestBody VoidRequest r) {
         return vaccinations.voidShot(farmId, writer(auth, farmId, Role.SUPERVISOR), id, r);
     }
 
-    @PostMapping("/postpone")
+    @PostMapping("/vaccinations/postpone")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto postpone(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody PostponeRequest r) {
         return new IdDto(vaccinations.postpone(farmId, writer(auth, farmId, Role.SUPERVISOR), r));
+    }
+
+    @GetMapping("/vaccinations/due")
+    public DueListDto due(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return vaccinations.due(farmId);
+    }
+
+    @GetMapping("/vaccine-schedules")
+    public List<ScheduleDto> schedules(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return schedules.list(farmId);
+    }
+
+    @PostMapping("/vaccine-schedules")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ScheduleDto saveSchedule(Authentication auth, @PathVariable UUID farmId,
+                                    @Valid @RequestBody ScheduleRequest r) {
+        return schedules.save(farmId, writer(auth, farmId, Role.MANAGER), r);
     }
 }
