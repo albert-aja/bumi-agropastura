@@ -1288,6 +1288,7 @@ as before). A recipe line takes from stock when its `sourceTraceLotId` is the tr
   drawn amount in the lot's unit (lines without a manure lot still store the recipe amount in the batch unit).
 
 **Limits:**
+- `startedOn` is also checked against the server's day (`@PastOrPresent`, older than this feature). On a UTC server a batch dated today is refused before 07:00 WIB.
 - No web or phone field for choosing a lot yet; only the API sends `sourceTraceLotId` and `drawQuantity` (Task 4).
 - A batch cannot be cancelled, so a wrong draw cannot be put back into the lot.
 - Lots carry no cost; the line's `unitCost` is still typed, and is applied to `quantity`, not to `drawQuantity`.
@@ -1303,6 +1304,9 @@ as before). A recipe line takes from stock when its `sourceTraceLotId` is the tr
 N/P/K and rounding, quarantine at collection and late, release, discard limits and repeats, void, draws, another farm,
 disabled module, missing scope, RLS, database checks and guard triggers. The
 simultaneous-post test commits one small lot to the test database, because an append-only ledger cannot be cleaned up.
+
+`manure/ManureToBatchTest` (16): draws in the same and in different units, filled N/P/K and the batch estimate, trace edges,
+refused draws, one lot on two lines, real rollback, and two batches on one lot. The lot lock order is not tested.
 
 ## 3. Current Half-Built / Partially Wired Status
 

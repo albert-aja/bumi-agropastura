@@ -375,7 +375,7 @@ class ManureToBatchTest {
         String lot = lot(s, UUID.randomUUID().toString(), s.pen(), 1000, "1.5");
         String line = line(lot, 600, "");
 
-        // both requests queue behind this row lock, so they are certainly in flight together
+        // neither request can finish while this row lock is held, so they normally overlap
         List<CompletableFuture<Integer>> calls = new TransactionTemplate(transactions).execute(tx -> {
             jdbc.queryForList("select 1 from manure_lots where id = ?::uuid for update", lot);
             List<CompletableFuture<Integer>> started = Stream.of(1, 2)
