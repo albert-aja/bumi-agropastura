@@ -176,9 +176,9 @@ Done by a person, with the agent reading the results. Record date, device and ou
 
 **Files:** Create `mobile/lib/core/push/push_service.dart`, `mobile/test/push_test.dart`; modify `pubspec.yaml` (`firebase_core`, `firebase_messaging`), Android Gradle files and manifest (`POST_NOTIFICATIONS`), `main.dart`, `offline_session_manager.dart`, the profile screen, `api_client.dart`, both arb files.
 
-- [ ] **Step 1 (person):** Create the Firebase project, add the Android app `com.bumi.agropastura.bumi_mobile`, hand over `google-services.json` and keep the service account file on the server only.
+- [x] **Step 1 (person):** Create the Firebase project, add Android apps (`bumi.agropastura.dev` for `debug`/`profile`, `bumi.agropastura.prd` for `release`), place `google-services.json` in `mobile/android/app/src/{debug,profile}/` (gitignored; `src/release/` still needed for release builds), and keep the service account file on the server only.
 - [x] **Step 2:** Tests with a fake push service: token sent after sign-in and on refresh; sign-out deletes the token on the server and in Firebase, and offline sign-out still deletes the Firebase token; a refused permission leaves the app working and shows a hint in the profile; tapping a message opens `FireScreen` for that farm; a message while the app is open shows a banner and starts a sync.
-- [x] **Step 3:** Implement. Ask for permission the first time the Fire watch screen opens, not at app start. The app must build and run without `google-services.json` (push off), so other developers are not blocked.
+- [x] **Step 3:** Implement. Ask for permission the first time the Fire watch screen opens, not at app start. The app must build and run without `google-services.json` (push off), so other developers are not blocked. Debug APK verified with `google-services.json` (`processDebugGoogleServices` generated `values.xml`).
 - [ ] **Step 4:** Real phone check, app closed and screen locked: a smoke stop from phone A reaches phone B in under a minute after sync. Write down the time.
 
 ---
