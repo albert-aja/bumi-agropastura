@@ -26,6 +26,9 @@ public class DomainEventPublisher {
     public static final String POST_PRODUCTION_PROCESSED = "POST_PRODUCTION_PROCESSED";
     public static final String BULK_HANDOFF_DISPATCHED = "BULK_HANDOFF_DISPATCHED";
     public static final String LOT_RECALL_QUARANTINED = "LOT_RECALL_QUARANTINED";
+    public static final String COMMERCE_ORDER_CONFIRMED = "COMMERCE_ORDER_CONFIRMED";
+    public static final String COMMERCE_LOT_DISPATCHED = "COMMERCE_LOT_DISPATCHED";
+    public static final String COMMERCE_EXPORT_BATCH_CREATED = "COMMERCE_EXPORT_BATCH_CREATED";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;

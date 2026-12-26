@@ -29,6 +29,7 @@ import { EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoad
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 import DeviceAdmin from './components/DeviceAdmin'
 import FinancePanel from './components/FinancePanel'
+import CommercePanel from './components/CommercePanel'
 import FertilizerPanel from './components/FertilizerPanel'
 import LivestockPanel from './components/LivestockPanel'
 import { viewsFor } from './lib/harvest'
@@ -345,11 +346,14 @@ function Workspace({ email }: { email: string }) {
     ? shownFarms.flatMap((f) => devices[f.id]?.devices ?? []) : null
 
   const activeRole = (active ?? farms[0])?.role
-  const postProdEnabled = modulesByFarm[(active ?? farms[0])?.id ?? '']?.post_production === true
+  const activeModules = modulesByFarm[(active ?? farms[0])?.id ?? '']
+  const postProdEnabled = activeModules?.post_production === true
+  const commerceEnabled = activeModules?.commerce_b2b === true
   const hiddenViews: View[] = [
-    ...(modulesByFarm[(active ?? farms[0])?.id ?? '']?.livestock === false ? ['Livestock' as View] : []),
+    ...(activeModules?.livestock === false ? ['Livestock' as View] : []),
     ...(!postProdEnabled ? ['PostProd' as View] : []),
-    ...(!atLeast(activeRole, 'manager') || modulesByFarm[(active ?? farms[0])?.id ?? '']?.ag_business === false ? ['Finance' as View] : []),
+    ...(!atLeast(activeRole, 'manager') || activeModules?.ag_business === false ? ['Finance' as View] : []),
+    ...(!commerceEnabled ? ['Commerce' as View] : []),
     ...(!viewsFor(['Harvest'], activeRole).includes('Harvest') ? ['Harvest' as View] : []),
   ]
   useEffect(() => {
@@ -362,7 +366,10 @@ function Workspace({ email }: { email: string }) {
     if (view === 'PostProd' && loaded && bootstrapLoaded && !postProdEnabled) {
       setView('Dashboard')
     }
-  }, [view, loaded, bootstrapLoaded, activeRole, postProdEnabled])
+    if (view === 'Commerce' && loaded && bootstrapLoaded && !commerceEnabled) {
+      setView('Dashboard')
+    }
+  }, [view, loaded, bootstrapLoaded, activeRole, postProdEnabled, commerceEnabled])
 
   const ownerOrg = organizations.find((o) => o.role === 'owner')
   const gate = loaded && bootstrapLoaded && farmsOk && bootstrapOk
@@ -458,6 +465,10 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Finance' ? (
         active && atLeast(active.role, 'manager')
           ? <FinancePanel key={active.id} farm={active} zones={shownZones} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Commerce' ? (
+        active && activeModules?.commerce_b2b === true
+          ? <CommercePanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fertilizer' ? (
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />
