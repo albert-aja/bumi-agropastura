@@ -2995,6 +2995,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | `061` | fruit bunch delivery |
    | `062` | movement trips and papers (vaccination part B) |
    | `063` | setup codes (setup wizard, planned) |
+   | `064` | UI gaps (planned) |
+   | `065` | January safety (planned) |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
 3. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
@@ -3047,11 +3049,13 @@ State on 26 December 2026. Other sessions are working, so check again before act
 ## 4. Todo List & Recommendations
 
 Most pressing first. Finished items move to §2 with an explanation and leave this list.
-**Size:** `S` up to a day · `M` some days · `L` a week or more. Codes such as `S1` point to [§3.3](#s-3-3). 💡 marks an idea that nobody has approved yet.
+**Size:** `S` up to a day · `M` some days · `L` a week or more. Codes such as `S1` point to [§3.3](#s-3-3). 💡 marks an idea that nobody has approved yet. Which plan file belongs to which item, and the proposed build order: [plan index](docs/superpowers/plans/README.md).
 
 <a id="s-4-1"></a>
 
 ### 🔴 4.1 Now: before 1 January 2027
+
+The first six items have one plan: [January safety](docs/superpowers/plans/2026-12-26-january-safety.md) (`065`, waiting for review).
 
 - [ ] **Decide what happens to `water_balance@2`** `S` (A1): get the values confirmed, or stay on version 1. Per [§2.66](#s-2-66), a company setting dated 2027-01-01 that names version 1 wins over the global one; try it on a test database first.
 - [ ] **Show "placeholder values" on screen** `S` (A1): a clear label on every result that uses unconfirmed numbers.
