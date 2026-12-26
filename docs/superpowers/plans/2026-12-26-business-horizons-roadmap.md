@@ -7,7 +7,7 @@ Status: approved on 26 December 2026, with the proposed answers at the end. Gate
 - Current checkout is `main`, synced with `origin/main`; migrations `028`, `029` and `031` are present. Merge prerequisite is satisfied.
 - Scope enforcement is **done**. Policy: `water`, `sensors`, `map` and `field_ops` added (migration `048`); `all` is unrestricted; existing explicit scope lists gain no new permissions.
 - Verified against a scratch Postgres with every migration: the full server suite passes (1219 run, 0 failed, 49 skipped), including every refusal-then-grant scope test. The older red tests were repaired on 26 December 2026.
-- Next: setup wizard (Gate 0, last item). Slice A has a separate plan at [start without SQL](2026-12-26-start-without-sql-a.md). H2 slices wait for it.
+- Next: setup wizard (Gate 0, last item), see "Gate 0" below for the resume steps. H2 slices wait for it.
 
 This is a build order, not a task-by-task plan. Each slice below is one branch and gets its own short design and plan when its turn comes.
 
@@ -50,9 +50,17 @@ The initial review was made on `feat/new-web-menus`; the current resume checkout
 
 ### Gate 0: before any slice
 
-- Merge `origin/main` into the working branch, so `028`, `029` and `031` are present.
-- Finish the P0 item "Check permission scopes on every API". Money screens must not open on weak access checks.
-- Give the customer a way to create farms, blocks and batches without SQL (setup wizard).
+Status on 26 December 2026: two of three items done, one left.
+
+- [x] Merge `origin/main` into the working branch, so `028`, `029` and `031` are present. Done: work continues on `main`.
+- [x] Finish the P0 item "Check permission scopes on every API". Done in `43ff4f3` and `2438abf`: four new scopes, route checks on every domain, refusal-then-grant tests, migration `048`. The full server suite then passed, after the red tests were repaired in `d3602cd`. Money screens can now rely on the scope checks.
+- [ ] Give the customer a way to create farms, blocks and batches without SQL (setup wizard). **Not started.** This is the only thing between here and H2.
+
+**Resume here:** open [start without SQL](2026-12-26-start-without-sql-a.md), which was waiting for review. Read it, confirm or change it, then build slice A. Check the number register in `about_project.md` §4.1 before adding a migration, because the migrations were renumbered without gaps on 26 December 2026 and the setup codes migration number may have moved.
+
+**Test how-to for the next session:** the database tests need `BUMI_IT_DB_URL`, `BUMI_IT_DB_USER` and `BUMI_IT_DB_PASSWORD`. Start a scratch PostGIS container, apply `supabase/migrations/*.sql` in order after creating the `auth` and `extensions` schemas (see `scripts/scratch-db.sh`, which needs bash; on Windows the same steps work from PowerShell), and use `?stringtype=unspecified` in the URL. Run `mvn -f backend/pom.xml test` (about 35 minutes) and `npx tsc` plus `npx vitest run` in `frontend/`.
+
+**Known follow-up from Gate 0:** no screen edits `farm_memberships.scopes`, so the ten scope tokens are set by SQL only. Listed in `about_project.md` §4.2 as "Team page to set scopes". It can wait, but a real customer will need it before they can limit a worker to one kind of work.
 
 ### H2: records and cost
 

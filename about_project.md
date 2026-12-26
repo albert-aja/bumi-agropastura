@@ -3400,7 +3400,7 @@ Built in four slices: **A** setup wizard and getting-started list, **B** team pa
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0: merge prerequisite satisfied and scope enforcement done on `main` ([§2.1](#s-2-1)); the setup wizard remains pending.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0: merge prerequisite satisfied and scope enforcement done on `main` ([§2.1](#s-2-1)); the setup wizard is the one item left and has not been started. Resume steps are under "Gate 0" in the plan.
 
 - [ ] **H2.1 Production lots** `L`: every harvest, milk, egg or weight record makes one traceable lot.
 - [ ] **H2.2 Crews and attendance** `L`: attendance, piece rate, contractors, export for payroll.
