@@ -6,6 +6,7 @@ import { t, type Locale } from '../i18n'
 import type { Alert, AlertTransition } from '../types/api'
 import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
+import UnconfirmedNotice from './UnconfirmedNotice'
 import { BellOff } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, Notice, TableCard } from './ui'
 import { formatEnumLabel } from '../lib/format'
@@ -51,6 +52,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
 
   return (
     <Card>
+      <UnconfirmedNotice farmIds={[farmId]} prefixes={null} locale={locale} />
       <label className="mb-3 flex-row items-center gap-2">
         <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> {t(locale, 'alerts.includeResolved')}
       </label>

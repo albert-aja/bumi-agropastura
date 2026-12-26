@@ -13,6 +13,7 @@ import { formatEnumLabel } from '../lib/format'
 import { farmLocalDate } from '../lib/dates'
 import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
+import UnconfirmedNotice from './UnconfirmedNotice'
 import {
   Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard,
 } from './ui'
@@ -179,6 +180,7 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
   return (
     <section className="page">
       <PageHeader title={t(locale, 'nav.alerts')} />
+      <UnconfirmedNotice farmIds={targetFarms.map((f) => f.id)} prefixes={null} locale={locale} />
       {error && <Notice tone="error">{error}</Notice>}
       {failedFarms.length > 0 && <Notice tone="warn">{t(locale, 'alerts.farmsFailed', { farms: failedFarms.join(', ') })}</Notice>}
       <div className="filter-row mb-3">

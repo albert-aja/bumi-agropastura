@@ -120,6 +120,7 @@ export interface RunDetail {
   traceVersion: number
   traceSteps: (TraceEntry | TraceStepV2)[]
   inputRefs: InputRef[]
+  unconfirmedValues: boolean
 }
 
 export interface Treatment {

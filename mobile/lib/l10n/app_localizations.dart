@@ -4534,6 +4534,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'old data'**
   String get fireFwiOld;
+
+  /// No description provided for @alertsUnconfirmedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Some limits are example values. Check in the field before you act.'**
+  String get alertsUnconfirmedNote;
 }
 
 class _AppLocalizationsDelegate

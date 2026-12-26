@@ -2497,4 +2497,8 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get fireFwiOld => 'data lama';
+
+  @override
+  String get alertsUnconfirmedNote =>
+      'Sebagian batas adalah nilai contoh. Periksa di lapangan sebelum bertindak.';
 }
