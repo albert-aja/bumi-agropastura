@@ -53,6 +53,7 @@ public class ApiController {
     private final ModuleConfigService moduleConfigs;
     private final IdempotencyService idempotency;
     private final MemberService members;
+    private final UnconfirmedValuesService unconfirmedValues;
     private final com.bumi.agropastura.setup.CompanyService companies;
 
     private UUID requireScope(Authentication auth, UUID farmId, Role min, String scope) {
@@ -149,6 +150,12 @@ public class ApiController {
         WaterBalanceSnapshot s = queries.snapshot(id);
         if (!farmId.equals(s.getFarmId())) throw new AccessDeniedException("access denied");
         return RunService.toDto(s);
+    }
+
+    @GetMapping("/farms/{farmId}/unconfirmed-modules")
+    public List<String> unconfirmedModules(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return unconfirmedValues.modulesToday(farmId);
     }
 
     @GetMapping("/farms/{farmId}/calculations/runs/{runId}")

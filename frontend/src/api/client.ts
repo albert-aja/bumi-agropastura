@@ -679,6 +679,7 @@ export const api = {
   fruitDeliveries: (farmId: string, from: string, to: string) =>
     request<FruitDeliveries>(`/farms/${farmId}/fruit-deliveries?from=${from}&to=${to}`),
   addTicketPrice: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/ticket-prices`, body),
+  unconfirmedModules: (farmId: string) => request<string[]>(`/farms/${farmId}/unconfirmed-modules`),
 
   // Start Without SQL (Slice A)
   redeemCode: (body: { code: string; companyName: string }) => post<{ id: string }>('/setup-codes/redeem', body),

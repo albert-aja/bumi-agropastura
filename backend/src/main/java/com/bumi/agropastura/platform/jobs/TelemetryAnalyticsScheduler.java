@@ -74,33 +74,43 @@ public class TelemetryAnalyticsScheduler {
         int count = 0;
         Instant now = clock.instant();
         for (Farm farm : farms.selectList(null)) {
-            ZoneId tz = ZoneId.of(farm.getTimezone());
-            ZonedDateTime local = now.atZone(tz);
-            LocalDate today = local.toLocalDate();
-            LocalDate yesterday = today.minusDays(1);
-
-            for (Device d : devices.selectList(new LambdaQueryWrapper<Device>()
-                    .eq(Device::getFarmId, farm.getId()).eq(Device::getStatus, "active"))) {
-                if (enqueue(farm, TelemetryAnalyticsService.HEALTH, "device", d.getId(), today)) count++;
-            }
-
-            // today: sensors attached now; yesterday: sensors attached at any time during yesterday
-            for (Map.Entry<UUID, Set<String>> z : zoneChannels(farm, now, now.plusMillis(1)).entrySet()) {
-                if (hasDew(z.getValue())
-                        && enqueue(farm, TelemetryAnalyticsService.DEWPOINT, "zone", z.getKey(), today)) count++;
-            }
-            if (!local.toLocalTime().isBefore(YESTERDAY_FROM)) {
-                Instant yStart = yesterday.atStartOfDay(tz).toInstant();
-                Instant yEnd = today.atStartOfDay(tz).toInstant();
-                for (Map.Entry<UUID, Set<String>> z : zoneChannels(farm, yStart, yEnd).entrySet()) {
-                    if (hasDew(z.getValue())
-                            && onceFor(farm, TelemetryAnalyticsService.DEWPOINT, z.getKey(), yesterday, yEnd)) count++;
-                    if (z.getValue().contains("soil_moisture_mm")
-                            && onceFor(farm, TelemetryAnalyticsService.RESIDUAL, z.getKey(), yesterday, yEnd)) count++;
-                }
+            try {
+                count += tickFarm(farm, now);
+            } catch (RuntimeException e) {
+                log.error("telemetry analytics of farm {} failed", farm.getId(), e);
             }
         }
         if (count > 0) log.info("telemetry analytics: enqueued {} jobs", count);
+        return count;
+    }
+
+    private int tickFarm(Farm farm, Instant now) {
+        int count = 0;
+        ZoneId tz = ZoneId.of(farm.getTimezone());
+        ZonedDateTime local = now.atZone(tz);
+        LocalDate today = local.toLocalDate();
+        LocalDate yesterday = today.minusDays(1);
+
+        for (Device d : devices.selectList(new LambdaQueryWrapper<Device>()
+                .eq(Device::getFarmId, farm.getId()).eq(Device::getStatus, "active"))) {
+            if (enqueue(farm, TelemetryAnalyticsService.HEALTH, "device", d.getId(), today)) count++;
+        }
+
+        // today: sensors attached now; yesterday: sensors attached at any time during yesterday
+        for (Map.Entry<UUID, Set<String>> z : zoneChannels(farm, now, now.plusMillis(1)).entrySet()) {
+            if (hasDew(z.getValue())
+                    && enqueue(farm, TelemetryAnalyticsService.DEWPOINT, "zone", z.getKey(), today)) count++;
+        }
+        if (!local.toLocalTime().isBefore(YESTERDAY_FROM)) {
+            Instant yStart = yesterday.atStartOfDay(tz).toInstant();
+            Instant yEnd = today.atStartOfDay(tz).toInstant();
+            for (Map.Entry<UUID, Set<String>> z : zoneChannels(farm, yStart, yEnd).entrySet()) {
+                if (hasDew(z.getValue())
+                        && onceFor(farm, TelemetryAnalyticsService.DEWPOINT, z.getKey(), yesterday, yEnd)) count++;
+                if (z.getValue().contains("soil_moisture_mm")
+                        && onceFor(farm, TelemetryAnalyticsService.RESIDUAL, z.getKey(), yesterday, yEnd)) count++;
+            }
+        }
         return count;
     }
 

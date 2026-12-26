@@ -2091,6 +2091,8 @@ export const en = {
   'reports.templateNameEn': 'Template name (English)',
   'reports.templateNameId': 'Template name (Bahasa Indonesia)',
   'reports.noteField': 'Notes',
+  'unconfirmed.notice': 'Some limits here are example values. An expert has not confirmed them yet.',
+  'unconfirmed.trace': 'This result uses example values that an expert has not confirmed yet.',
   'wizard.title': 'Set up your farm',
   'wizard.openButton': 'Setup wizard',
   'wizard.addFarmButton': 'Add a farm',

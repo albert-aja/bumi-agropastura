@@ -210,8 +210,21 @@ public class AggregationService {
 
     private Map<UUID, ZoneId> zones() {
         Map<UUID, ZoneId> zones = new HashMap<>();
-        jdbc.query("select id, timezone from farms", rs -> {
-            zones.put(rs.getObject("id", UUID.class), ZoneId.of(rs.getString("timezone")));
+        jdbc.query("""
+                select f.id, f.timezone,
+                       exists (select 1 from pg_timezone_names t where t.name = f.timezone) as pg_ok
+                from farms f""", rs -> {
+            UUID id = rs.getObject("id", UUID.class);
+            String tz = rs.getString("timezone");
+            if (!rs.getBoolean("pg_ok") || tz == null) {
+                log.error("aggregation: skipping farm {} with invalid timezone {}", id, tz);
+                return;
+            }
+            try {
+                zones.put(id, ZoneId.of(tz));
+            } catch (DateTimeException e) {
+                log.error("aggregation: skipping farm {} with invalid timezone {}", id, tz, e);
+            }
         });
         return zones;
     }
@@ -290,11 +303,16 @@ public class AggregationService {
                 select id, farm_id, subject_type, subject_id, from_ts, to_ts from aggregation_requests
                 order by id limit 100 for update""");
         int done = 0;
+        int skipped = 0;
         for (Map<String, Object> r : rows) {
             if (budgetHours <= 0) break;
             long id = ((Number) r.get("id")).longValue();
             UUID farm = (UUID) r.get("farm_id");
             ZoneId zone = zones.get(farm);
+            if (zone == null) {
+                skipped++;
+                continue;
+            }
             Instant from = instant(r.get("from_ts")).truncatedTo(ChronoUnit.HOURS);
             Instant to = instant(r.get("to_ts"));
             if (to.isAfter(hourEnd)) to = hourEnd;   // open hours are handled by (a) once closed
@@ -320,7 +338,7 @@ public class AggregationService {
                 done++;
             }
         }
-        return rows.size() > done || rows.size() == 100;
+        return rows.size() > done + skipped || (rows.size() == 100 && done > 0);
     }
 
     private Instant firstStart(Instant hourEnd) {
@@ -339,6 +357,8 @@ public class AggregationService {
                 from generate_series(?::timestamptz, ?::timestamptz - interval '1 hour', interval '1 hour') as h(h)
                 join device_attachments a on a.valid_during && tstzrange(h.h, h.h + interval '1 hour')
                 order by period_start""", rs -> {
+            UUID farm = rs.getObject("farm_id", UUID.class);
+            if (!zones.containsKey(farm)) return;
             out.add(hourTarget(rs, rs.getTimestamp("period_start").toInstant(), zones));
         }, Timestamp.from(from), Timestamp.from(hourEnd));
     }
@@ -458,28 +478,38 @@ public class AggregationService {
      */
     private List<Target> lateTargets(Timestamp fromTs, long fromId, Timestamp toTs, long toId, Instant bound,
                                      Map<UUID, ZoneId> zones) {
+        if (zones.isEmpty()) return List.of();
         Set<Target> out = new LinkedHashSet<>();
         String lower = fromTs == null ? "" : "(r.received_at, r.id) > (?, ?) and ";
-        List<Object> args = new ArrayList<>();
-        if (fromTs != null) { args.add(fromTs); args.add(fromId); }
-        args.add(toTs);
-        args.add(toId);
-        args.add(Timestamp.from(bound));
-        jdbc.query("""
+        String sql = """
                 select distinct a.farm_id, a.target_type, a.target_id,
                        date_trunc('hour', r.ts, 'UTC') as hour_start, date_trunc('day', r.ts, f.timezone) as day_start
                 from telemetry_readings r
                 join device_attachments a on a.device_id = r.device_id and a.valid_during @> r.ts
                 join farms f on f.id = a.farm_id
-                where %s (r.received_at, r.id) <= (?, ?) and r.ts < ?
-                order by hour_start""".formatted(lower), rs -> {
+                where %s (r.received_at, r.id) <= (?, ?) and r.ts < ? and f.id = any(?)
+                order by hour_start""".formatted(lower);
+        UUID[] validFarmIds = zones.keySet().toArray(UUID[]::new);
+        jdbc.query(con -> {
+            var ps = con.prepareStatement(sql);
+            int idx = 1;
+            if (fromTs != null) {
+                ps.setTimestamp(idx++, fromTs);
+                ps.setLong(idx++, fromId);
+            }
+            ps.setTimestamp(idx++, toTs);
+            ps.setLong(idx++, toId);
+            ps.setTimestamp(idx++, Timestamp.from(bound));
+            ps.setArray(idx, con.createArrayOf("uuid", validFarmIds));
+            return ps;
+        }, rs -> {
             Instant hour = rs.getTimestamp("hour_start").toInstant();
             if (!hour.plus(HOUR).isAfter(bound)) out.add(hourTarget(rs, hour, zones));
             UUID farm = rs.getObject("farm_id", UUID.class);
             Target day = dayTarget(rs, farm, zones.get(farm),
                     rs.getTimestamp("day_start").toInstant().atZone(zones.get(farm)).toLocalDate());
             if (!day.end().isAfter(bound)) out.add(day);
-        }, args.toArray());
+        });
         return new ArrayList<>(out);
     }
 

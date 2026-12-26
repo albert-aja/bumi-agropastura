@@ -199,6 +199,11 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
           ),
         ),
         const SizedBox(height: AppSpace.gap),
+        AppCard(
+          tone: Tone.warning,
+          accentColor: context.colors.warning,
+          child: Text(l10n.alertsUnconfirmedNote),
+        ),
         if (!canAct)
           AppCard(
             tone: Tone.info,

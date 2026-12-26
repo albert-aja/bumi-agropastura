@@ -7921,6 +7921,36 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/unconfirmed-modules" : {
+      "get" : {
+        "tags" : [ "api-controller" ],
+        "operationId" : "unconfirmedModules",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/truck-loads/{rootId}/history" : {
       "get" : {
         "tags" : [ "harvest-controller" ],
@@ -20175,6 +20205,9 @@
             "items" : {
               "$ref" : "#/components/schemas/InputRefDto"
             }
+          },
+          "unconfirmedValues" : {
+            "type" : "boolean"
           }
         }
       },

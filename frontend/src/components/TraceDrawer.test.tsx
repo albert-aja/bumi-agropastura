@@ -12,6 +12,7 @@ const run: RunDetail = {
   traceVersion: 2,
   traceSteps: [{ seq: 1, step: 'crop_et', formula: 'ETc = Kc * ET0', inputs: {}, outputValue: 5.75, unit: 'mm', flagsApplied: [], note: '' }],
   inputRefs: [{ refType: 'field_reading', refId: 'f1', detail: {} }],
+  unconfirmedValues: true,
 }
 
 describe('TraceDrawer', () => {
@@ -26,6 +27,19 @@ describe('TraceDrawer', () => {
     const html = renderToString(<TraceBody run={run} locale="id" />)
     expect(html).toContain('Data masukan')
     expect(html).toContain('Hasil')
+  })
+
+  it('shows unconfirmed notice only when unconfirmedValues is true', () => {
+    const enTrue = renderToString(<TraceBody run={run} locale="en" />)
+    expect(enTrue).toContain('This result uses example values that an expert has not confirmed yet.')
+    const idTrue = renderToString(<TraceBody run={run} locale="id" />)
+    expect(idTrue).toContain('Hasil ini memakai nilai contoh yang belum dipastikan ahli.')
+
+    const confirmed = { ...run, unconfirmedValues: false }
+    expect(renderToString(<TraceBody run={confirmed} locale="en" />))
+      .not.toContain('This result uses example values that an expert has not confirmed yet.')
+    expect(renderToString(<TraceBody run={confirmed} locale="id" />))
+      .not.toContain('Hasil ini memakai nilai contoh yang belum dipastikan ahli.')
   })
 
   it('opens as a drawer that says it is loading', () => {
