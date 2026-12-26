@@ -237,6 +237,17 @@ class ContractTest {
         pairs.put("StreamForecast", com.bumi.agropastura.forecast.ForecastDtos.StreamForecastDto.class);
         pairs.put("UnusualValueFlag", com.bumi.agropastura.forecast.ForecastDtos.UnusualValueFlagDto.class);
         pairs.put("ForecastRiskSummary", com.bumi.agropastura.forecast.ForecastDtos.ForecastRiskSummaryDto.class);
+        pairs.put("CommerceSummary", com.bumi.agropastura.commerce.CommerceDtos.CommerceSummaryDto.class);
+        pairs.put("Counterparty", com.bumi.agropastura.commerce.CommerceDtos.CounterpartyDto.class);
+        pairs.put("Contract", com.bumi.agropastura.commerce.CommerceDtos.ContractDto.class);
+        pairs.put("Quote", com.bumi.agropastura.commerce.CommerceDtos.QuoteDto.class);
+        pairs.put("OrderLine", com.bumi.agropastura.commerce.CommerceDtos.OrderLineDto.class);
+        pairs.put("Order", com.bumi.agropastura.commerce.CommerceDtos.OrderDto.class);
+        pairs.put("WeighbridgeTicket", com.bumi.agropastura.commerce.CommerceDtos.WeighbridgeTicketDto.class);
+        pairs.put("LotDispatch", com.bumi.agropastura.commerce.CommerceDtos.LotDispatchDto.class);
+        pairs.put("Invoice", com.bumi.agropastura.commerce.CommerceDtos.InvoiceDto.class);
+        pairs.put("ExportBatchItem", com.bumi.agropastura.commerce.CommerceDtos.ExportBatchItemDto.class);
+        pairs.put("ExportBatch", com.bumi.agropastura.commerce.CommerceDtos.ExportBatchDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));

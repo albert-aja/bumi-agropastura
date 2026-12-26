@@ -23,6 +23,9 @@ public class DomainEventPublisher {
     public static final String FIRE_SMOKE_REPORTED = "FIRE_SMOKE_REPORTED";
     public static final String FIRE_HOTSPOT_FOUND = "FIRE_HOTSPOT_FOUND";
     public static final String INTERNAL_TRANSFER_RECORDED = "INTERNAL_TRANSFER_RECORDED";
+    public static final String COMMERCE_ORDER_CONFIRMED = "COMMERCE_ORDER_CONFIRMED";
+    public static final String COMMERCE_LOT_DISPATCHED = "COMMERCE_LOT_DISPATCHED";
+    public static final String COMMERCE_EXPORT_BATCH_CREATED = "COMMERCE_EXPORT_BATCH_CREATED";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
