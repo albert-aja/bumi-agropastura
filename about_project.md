@@ -411,7 +411,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**📡 Sensors, Devices & Trackers**](#area-e) | ✅ [2.7](#s-2-7) Devices, Ingest and Sensor Summaries · ✅ [2.24](#s-2-24) Late Sensor Data · ✅ [2.8](#s-2-8) Device Simulator and CSV Replay · ✅ [2.25](#s-2-25) Sensor Trust: Health, Dew Point and Bias · ✅ [2.31](#s-2-31) Device Health Screen · ✅ [2.45](#s-2-45) Sensor Screens · 🧪 [2.58](#s-2-58) MQTT Bridge · 🧪 [2.60](#s-2-60) Animal Collars and Tractor Tracker |
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
-| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots |
+| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots · 🧪 [2.84](#s-2-84) Plantation and Nursery |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers |
@@ -2898,6 +2898,47 @@ Internal farm loops linking crop, horticulture/hydroponics, livestock, post-prod
 
 </details>
 
+<a id="s-2-84"></a>
+
+#### 🧪 2.84 Plantation and Nursery
+
+Plantation stands grouped by planting age (`immature`, `young_mature`, `prime`, `old`, `replant_due`), append-only palm counts (`census`, `infill`, `mortality`, `cull`, `replant_clear`), nursery seedling batches with atomic transplant into stands, and replanting plans with nursery shortfall tracking. Planning and cost-tracking with CSV export only — no banking or payment disbursement. Missing costs stay `null` / `incomplete: true`, never coerced to `0`.
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 6 Plantation and Nursery (`062_plantation_nursery.sql`, `backend/.../plantation/`, web **Plantation & Nursery** tab in `PalmHarvestPanel.tsx`)*
+
+**Database (`supabase/migrations/062_plantation_nursery.sql`):**
+- `plantation_stands` — block-linked stands (`stand_code`, `planting_year`, `crop_variety`, `area_ha`, `initial_palm_count`, `status`).
+- `plantation_palm_counts` — append-only (`forbid_mutation()`) ledger (`census`, `infill`, `mortality`, `cull`, `replant_clear`).
+- `nursery_batches` — seedling batches (`stage` in `pre_nursery|main_nursery|ready|depleted|closed`, `sown_on`, `expected_ready_on`, `initial_seedlings`, optional `unit_cost_idr`).
+- `nursery_movements` — append-only (`forbid_mutation()`) ledger (`sown`, `transfer_main`, `cull`, `mortality`, `transplant_out`).
+- `replanting_plans` — planned year, target seedlings, optional `nursery_batch_id`, `status` (`planned|approved|in_progress|completed|cancelled`), optional `estimated_cost_idr`.
+- RLS enabled on all 5 tables with read-only `field_operator` select policies; writes revoked from `authenticated`.
+
+**Backend (`backend/src/main/java/com/bumi/agropastura/plantation/`):**
+- `/api/v1/farms/{farmId}/plantation` (`crop` scope + `crop_plantation` module):
+  - `GET /stands`, `POST /stands` (`supervisor+`), `POST /stands/{standId}/counts` (`supervisor+`, row-locked non-negative enforcement).
+  - `GET /nursery/batches`, `POST /nursery/batches` (`supervisor+`), `POST /nursery/batches/{batchId}/movements` (`supervisor+`; `transplant_out` with `destStandId` atomically inserts an `infill` count into the target stand and marks empty batches `depleted`).
+  - `GET /replanting-plans`, `POST /replanting-plans` (`manager+`), `PATCH /replanting-plans/{planId}` (`manager+`). Computes live `seedlingShortfall` against linked nursery batch.
+  - `GET /summary` (`field_operator+`; costs masked to `null` for operators) returns age-group buckets, live seedlings, replanting target, and `costIncomplete` flag.
+- Registered in `ContractTest`: `PlantationStand`, `NurseryBatch`, `ReplantingPlan`, `AgeGroupBucket`, `PlantationSummary`.
+
+**Web UI (`frontend/src/components/PlantationSection.tsx`, `PalmHarvestPanel.tsx`):**
+- Adds **Plantation & Nursery** tab inside **Palm harvest** with sub-tabs: **Stands & Age Groups**, **Nursery**, and **Replanting**.
+- KPI cards, incomplete replanting cost warning banner, role-gated create forms, formula-safe CSV exports (`downloadCsv`), and pure `PlantationView` for SSR testing (`PlantationSection.test.tsx`).
+- All strings localized in `frontend/src/i18n/en.ts` and `id.ts` (`palm.tabPlantation`, `plant.*`).
+
+**Verification (26 December 2026, branch `feat/h2-plantation-nursery` from `main` `f3830d5`, not merged/pushed):**
+- Backend compile & contracts: 465 main + 161 test Java files compiled cleanly; `ContractTest` **4/4** passed.
+- Frontend: `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **260/260** passed (including `PlantationSection.test.tsx`, `i18n.test.ts`, `theme.test.ts`), `npm run build` passed (15.78s).
+- **Not run (Docker Desktop daemon stopped on host):** migration `062` execution on Postgres, `PlantationApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`).
+- Not tried in a browser (no local Supabase Auth stack). No mobile screens in this slice.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-plantation-nursery-design.md`, `docs/superpowers/plans/2026-12-26-h2-plantation-nursery.md`.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -2934,7 +2975,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Sensors** (`sensors`) | live cards per place, charts for 24 hours, 7 and 30 days | tanks and cold rooms: manager |
 | **Devices** (`devices`) | online, stale and simulated counts, battery and days left | register, attach, change key, retire: manager |
 | **Inventory** (`inventory`) | stock, lots, bins, movements (with costs), holds, circular transfers, cost valuation and issued cost by consumer | issue, move: everyone (costs hidden); receive (optional unit cost), hold, correct, transfers: supervisor (view everyone, summary/CSV export manager); cost summary and CSV export: manager |
-| **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
+| **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year; plantation stands, age groups, palm counts, nursery batches, replanting plans | record a harvest: everyone; block details, stands, palm counts, nursery: supervisor; replanting plans: manager |
 | **Lots** (`lots`) | production lots from oil palm, crop harvests, and livestock outputs; filters, trace links, quarantine holds | view: everyone; release & backfill: manager |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas | weigh, feed, graze: everyone; the rest: supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
@@ -3605,6 +3646,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ merged into `main` (not tried in a browser) | `058` | merged |
 | `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | ✅ merged into `main` (not tried in a browser) | `059` | merged |
 | `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | ✅ merged into `main` (`openapi.json` regenerated in `f88b12c`; tests skipped per user request; not tried in a browser) | `060` | merged |
+| `feat/h2-plantation-nursery` | H2 slice 6: plantation stands, age groups, palm counts, nursery batches, replanting plans, CSV export ([§2.84](#s-2-84)) | 🧪 built on branch (`ContractTest` 4/4, web 260/260 + build pass; DB tests & OpenAPI pending Docker) | `062` | branched from `main` (`f3830d5`) |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3623,6 +3665,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `058` | crews and attendance, in `main` |
 | `059` | stock and machine cost, in `main` |
 | `060` | circular internal transfers, in `main` (tests skipped) |
+| `061` | scouting and health records (`feat/h2-scouting-health`, unmerged) |
+| `062` | plantation and nursery (`feat/h2-plantation-nursery`, unmerged) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3914,10 +3958,9 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1 (production lots, [§2.79](#s-2-79)), H2.2 (crews and attendance, [§2.80](#s-2-80)), H2.3 (stock and machine cost, [§2.81](#s-2-81)), and H2.4 (circular internal transfers, [§2.82](#s-2-82); `openapi.json` regenerated in `f88b12c`, tests skipped per user request) are merged into local `main`.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1–H2.4 ([§2.79](#s-2-79)–[§2.82](#s-2-82)) are merged into local `main` (H2.4 tests skipped). H2.6 (plantation and nursery, [§2.84](#s-2-84)) is built on `feat/h2-plantation-nursery` (offline checks pass; DB tests & OpenAPI pending Docker Desktop).
 
 - [ ] **H2.5 Scouting and health records** `L`: pests, vet visits, audit evidence. Advice only, never a diagnosis.
-- [ ] **H2.6 Plantation and nursery** `L`: age groups, palm count, nursery, replanting.
 - [ ] **H2.7 Garden and hydroponics** `L`: short cycles, growing medium, nutrient readings.
 - [ ] **H2.8 Budgets and margin** `L`: expenses, shared cost, budget against actual, margin per batch, herd and farm.
 - [ ] **H3 Insight** `L`: views per role; yield, milk, egg and forage forecast with a range.
