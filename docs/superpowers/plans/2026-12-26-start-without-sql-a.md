@@ -12,10 +12,10 @@
 
 ## Resume here
 
-**State on 2026-12-26:** implemented, verified, and merged into local `main` from branch `feat/setup-wizard` (migration `054_setup_codes.sql`). Not pushed. H2 has not started.
+**State on 2026-12-26:** implemented, verified, and merged into `main` from branch `feat/setup-wizard` (migration `054_setup_codes.sql`) and pushed. New companies get the water balance version 1 setting. H2 slices are being built on their own branches.
 
 **Approved decisions:**
-- Migration number: `054_setup_codes.sql` (keeps `053` reserved for planned January safety per `about_project.md` §3.4).
+- Migration number: `054_setup_codes.sql` (`053` is January safety, per `about_project.md` §3.4).
 - Setup code: 12 chars `XXXX-XXXX-XXXX`, single-use, valid 14 days default (`SetupCodeMain --days=1..90`), SHA-256 hash only.
 - Time zones in UI: four Indonesian zones (`Asia/Jakarta`, `Asia/Pontianak`, `Asia/Makassar`, `Asia/Jayapura`); server validates Java `ZoneId` + `pg_timezone_names`.
 - Crop batch start date: today or past (farm time zone); future dates refused (`CROP_START_FUTURE`).

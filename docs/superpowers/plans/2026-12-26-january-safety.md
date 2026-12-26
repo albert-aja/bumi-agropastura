@@ -12,7 +12,9 @@
 
 ## Status
 
-Written 26 December 2026 from reading the code on `6d9cdec`. No task is started, nothing was run. The owner asked for plans only, so do not build before they say so. The decisions below are **not approved yet**.
+**Update 26 December 2026: built and on `main`** (`daf6b4c` to `b1c7291`, merged as `77a8b09`). Migration `053_january_safety.sql`, the per-farm job fix, the "unconfirmed" API and the web and phone labels are in; the service reminder fault (D11) was fixed earlier; creating a company calls `pin_water_balance_v1`. The boxes below were not ticked. **Not confirmed by this note:** the cut-over check of Task 6 Step 1, and a test run on the final code. Checked by reading commits and files only.
+
+Written 26 December 2026 from reading the code on `6d9cdec`, before the build.
 
 ## Decisions (please check these)
 
