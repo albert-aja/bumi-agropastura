@@ -567,7 +567,8 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.outputs.closingMm").isNumber())
                 .andExpect(jsonPath("$.traceVersion").value(1))
                 .andExpect(jsonPath("$.traceSteps[0].step").isNotEmpty())
-                .andExpect(jsonPath("$.inputRefs[0].refType").isNotEmpty());
+                .andExpect(jsonPath("$.inputRefs[0].refType").isNotEmpty())
+                .andExpect(jsonPath("$.unconfirmedValues").value(true));
         mvc.perform(get(farmUrl(farm, "/zones")).with(as(operator)))
                 .andExpect(jsonPath("$[0].latestRunId").value(r.runId().toString()));
 
@@ -703,5 +704,44 @@ class ApiFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].snapshotDate").value(D1.toString()));
+    }
+
+    @Test
+    void http_unconfirmedModules() throws Exception {
+        mvc.perform(get(farmUrl(farm, "/unconfirmed-modules")).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+        mvc.perform(get(farmUrl(farm, "/unconfirmed-modules")).with(as(stranger)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void cutover_pinnedCompanyStaysOnV1AcrossNewYear() throws Exception {
+        jdbc.execute("select pin_water_balance_v1('" + org.getId() + "')");
+        LocalDate dec31 = LocalDate.of(2026, 12, 31);
+        LocalDate jan1 = LocalDate.of(2027, 1, 1);
+        inputs.saveBaseline(zone, new StorageBaselineRequest(zone.getId(), dec31,
+                new BigDecimal("130"), "manual", "measured"), supervisor);
+        reading(dec31, 0.0, 4.0);
+        reading(jan1, 0.0, 4.0);
+
+        String bodyDec31 = "{\"zoneId\":\"" + zone.getId() + "\",\"date\":\"" + dec31 + "\"}";
+        String bodyJan1 = "{\"zoneId\":\"" + zone.getId() + "\",\"date\":\"" + jan1 + "\"}";
+        String res1 = mvc.perform(post(farmUrl(farm, "/runs")).with(as(supervisor))
+                        .header("Idempotency-Key", "cutover-dec31")
+                        .contentType(MediaType.APPLICATION_JSON).content(bodyDec31))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.snapshot.moduleVersion").value(1))
+                .andReturn().getResponse().getContentAsString();
+        String res2 = mvc.perform(post(farmUrl(farm, "/runs")).with(as(supervisor))
+                        .header("Idempotency-Key", "cutover-jan1")
+                        .contentType(MediaType.APPLICATION_JSON).content(bodyJan1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.snapshot.moduleVersion").value(1))
+                .andReturn().getResponse().getContentAsString();
+
+        BigDecimal close1 = new BigDecimal(com.jayway.jsonpath.JsonPath.read(res1, "$.snapshot.closingMm").toString());
+        BigDecimal open2 = new BigDecimal(com.jayway.jsonpath.JsonPath.read(res2, "$.snapshot.openingMm").toString());
+        assertEquals(0, close1.compareTo(open2), "2027-01-01 must open with 2026-12-31 closing value");
     }
 }
