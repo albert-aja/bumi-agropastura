@@ -5,6 +5,7 @@ import com.bumi.agropastura.engine.modules.fauna.FaunaStockingModule;
 import com.bumi.agropastura.engine.modules.fauna.FaunaThiModule;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.mapper.FarmMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,6 +21,7 @@ import java.util.UUID;
  * pens, the stocking of every pen and the ration of every herd (with animals, or with a ration alert still open) for
  * yesterday, once each.
  */
+@Slf4j
 @Component
 public class FaunaScheduler {
 
@@ -49,23 +51,31 @@ public class FaunaScheduler {
     public void tick() {
         Instant now = clock.instant();
         for (Farm farm : farms.selectList(null)) {
-            ZoneId tz = ZoneId.of(farm.getTimezone());
-            ZonedDateTime local = now.atZone(tz);
-            LocalDate today = local.toLocalDate(), yesterday = today.minusDays(1);
+            try {
+                tickFarm(farm, now);
+            } catch (RuntimeException e) {
+                log.error("fauna scheduler of farm {} failed", farm.getId(), e);
+            }
+        }
+    }
 
-            for (UUID pen : climatePens(farm, now, now.plusMillis(1))) {
-                enqueue(farm, FaunaThiModule.KEY, "herd_pen", pen, today);
-            }
-            if (local.toLocalTime().isBefore(YESTERDAY_FROM)) continue;
-            Instant dayStart = yesterday.atStartOfDay(tz).toInstant(), dayEnd = today.atStartOfDay(tz).toInstant();
-            for (UUID pen : climatePens(farm, dayStart, dayEnd)) once(farm, FaunaThiModule.KEY, "herd_pen", pen, yesterday, dayEnd);
-            for (UUID pen : jdbc.queryForList("select id from livestock_pens where farm_id = ?", UUID.class,
-                    farm.getId())) {
-                once(farm, FaunaStockingModule.KEY, "herd_pen", pen, yesterday, dayEnd);
-            }
-            for (UUID herd : herds(farm, yesterday)) {
-                once(farm, FaunaRationModule.KEY, "herd", herd, yesterday, dayEnd);
-            }
+    private void tickFarm(Farm farm, Instant now) {
+        ZoneId tz = ZoneId.of(farm.getTimezone());
+        ZonedDateTime local = now.atZone(tz);
+        LocalDate today = local.toLocalDate(), yesterday = today.minusDays(1);
+
+        for (UUID pen : climatePens(farm, now, now.plusMillis(1))) {
+            enqueue(farm, FaunaThiModule.KEY, "herd_pen", pen, today);
+        }
+        if (local.toLocalTime().isBefore(YESTERDAY_FROM)) return;
+        Instant dayStart = yesterday.atStartOfDay(tz).toInstant(), dayEnd = today.atStartOfDay(tz).toInstant();
+        for (UUID pen : climatePens(farm, dayStart, dayEnd)) once(farm, FaunaThiModule.KEY, "herd_pen", pen, yesterday, dayEnd);
+        for (UUID pen : jdbc.queryForList("select id from livestock_pens where farm_id = ?", UUID.class,
+                farm.getId())) {
+            once(farm, FaunaStockingModule.KEY, "herd_pen", pen, yesterday, dayEnd);
+        }
+        for (UUID herd : herds(farm, yesterday)) {
+            once(farm, FaunaRationModule.KEY, "herd", herd, yesterday, dayEnd);
         }
     }
 

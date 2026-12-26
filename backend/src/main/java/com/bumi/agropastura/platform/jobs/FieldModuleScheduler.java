@@ -68,21 +68,31 @@ public class FieldModuleScheduler {
     public int tick() {
         int count = 0;
         for (Farm farm : farms.selectList(null)) {
-            ZoneId tz = ZoneId.of(farm.getTimezone());
-            ZonedDateTime local = clock.instant().atZone(tz);
-            if (local.toLocalTime().isBefore(START)) continue;
-            LocalDate yesterday = local.toLocalDate().minusDays(1);
-            Timestamp todayStart = Timestamp.from(local.toLocalDate().atStartOfDay(tz).toInstant());
-            if (hasPlanToCheck(farm.getId(), Date.valueOf(local.toLocalDate())))
-                count += once(farm, "hydraulics.capacity", "farm", List.of(farm.getId()), local.toLocalDate(), todayStart);
-            count += once(farm, "hydraulics.line", "irrigation_line", meteredLines(farm.getId(),
-                    Timestamp.from(yesterday.atStartOfDay(tz).toInstant()), todayStart), yesterday, todayStart);
-            count += once(farm, "flora.salinity", "zone", salinityZones(farm.getId(), Date.valueOf(yesterday)), yesterday,
-                    todayStart);
-            count += once(farm, "flora.npk", "zone", activeZones(farm.getId()), yesterday, todayStart);
-            count += harvestJobs(farm, local.toLocalDate(), todayStart);
+            try {
+                count += tickFarm(farm);
+            } catch (RuntimeException e) {
+                log.error("field modules of farm {} failed", farm.getId(), e);
+            }
         }
         if (count > 0) log.info("field modules: enqueued {} jobs", count);
+        return count;
+    }
+
+    private int tickFarm(Farm farm) {
+        ZoneId tz = ZoneId.of(farm.getTimezone());
+        ZonedDateTime local = clock.instant().atZone(tz);
+        if (local.toLocalTime().isBefore(START)) return 0;
+        LocalDate yesterday = local.toLocalDate().minusDays(1);
+        Timestamp todayStart = Timestamp.from(local.toLocalDate().atStartOfDay(tz).toInstant());
+        int count = 0;
+        if (hasPlanToCheck(farm.getId(), Date.valueOf(local.toLocalDate())))
+            count += once(farm, "hydraulics.capacity", "farm", List.of(farm.getId()), local.toLocalDate(), todayStart);
+        count += once(farm, "hydraulics.line", "irrigation_line", meteredLines(farm.getId(),
+                Timestamp.from(yesterday.atStartOfDay(tz).toInstant()), todayStart), yesterday, todayStart);
+        count += once(farm, "flora.salinity", "zone", salinityZones(farm.getId(), Date.valueOf(yesterday)), yesterday,
+                todayStart);
+        count += once(farm, "flora.npk", "zone", activeZones(farm.getId()), yesterday, todayStart);
+        count += harvestJobs(farm, local.toLocalDate(), todayStart);
         return count;
     }
 
