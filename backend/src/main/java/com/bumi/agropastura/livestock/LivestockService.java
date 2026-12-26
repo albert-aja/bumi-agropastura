@@ -1,9 +1,11 @@
 package com.bumi.agropastura.livestock;
 
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.inventory.InventoryDtos.IssueRequest;
 import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.livestock.LivestockDtos.*;
+import com.bumi.agropastura.livestock.vaccine.VaccinationService;
 import com.bumi.agropastura.service.HerdEventService;
 import com.bumi.agropastura.service.IdempotencyService;
 import lombok.RequiredArgsConstructor;
@@ -45,9 +47,13 @@ public class LivestockService {
     private static final Map<String, String> LEDGER_TYPE = Map.of("death", "mortality");
 
     private final JdbcTemplate jdbc;
+    private final DomainEventPublisher events;
     private final InventoryService inventory;
     private final IdempotencyService idempotency;
     private final HerdEventService herds;
+    private final com.bumi.agropastura.service.WithdrawalAuditService audit;
+    private final VaccinationService vaccinations;
+    private final com.bumi.agropastura.service.FaunaRationTrigger rations;
 
     private record Group(UUID id, String species) {
     }
@@ -65,8 +71,12 @@ public class LivestockService {
         }
         requireParent(farmId, r.damId(), "female");
         requireParent(farmId, r.sireId(), "male");
-        return insertAnimal(farmId, orgId, user, group.id(), r.tag(), r.rfid(), r.sex(), r.birthDate(),
+        UUID animal = insertAnimal(farmId, orgId, user, group.id(), r.tag(), r.rfid(), r.sex(), r.birthDate(),
                 r.damId(), r.sireId());
+        if (r.vaccinationIds() != null) {
+            vaccinations.carryOver(farmId, group.id(), animal, r.vaccinationIds());
+        }
+        return animal;
     }
 
     public List<AnimalDto> animals(UUID farmId, UUID groupId) {
@@ -79,6 +89,12 @@ public class LivestockService {
         return groupId == null
                 ? jdbc.query(sql + " order by tag", mapper, farmId)
                 : jdbc.query(sql + " and group_id = ? order by tag", mapper, farmId, groupId);
+    }
+
+    public List<BlockDto> blocks(UUID farmId) {
+        return jdbc.query("select id, code, name from blocks where farm_id = ? order by code",
+                (rs, n) -> new BlockDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name")),
+                farmId);
     }
 
     // ------------------------------------------------------------------ head ledger
@@ -117,6 +133,9 @@ public class LivestockService {
             UUID id = insertEvent(farmId, group.id(), LEDGER_TYPE.getOrDefault(r.eventType(), r.eventType()),
                     r.heads(), r.animalId(), null, r.reason(), r.eventDate(), user);
             herds.checkBalance(group.id());
+            if ("sale".equals(r.eventType()) || "cull".equals(r.eventType())) {
+                audit.onLedgerEvent(farmId, at(farmId, r.eventDate()));
+            }
             return new IdDto(id);
         });
     }
@@ -154,6 +173,7 @@ public class LivestockService {
                     r.eventDate(), user);
             herds.checkBalance(r.fromGroupId());
             herds.checkBalance(r.toGroupId());
+            audit.onLedgerEvent(farmId, at(farmId, r.eventDate()));
             return new IdDto(movement);
         });
     }
@@ -223,11 +243,13 @@ public class LivestockService {
             }
             // the ledger stores the average per head, as the mobile weighing form does
             BigDecimal average = r.totalWeightKg().divide(BigDecimal.valueOf(r.headCount()), 3, RoundingMode.HALF_UP);
-            return new IdDto(jdbc.queryForObject(
+            UUID eventId = jdbc.queryForObject(
                     "insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom,"
                             + " animal_id, observed_at, recorded_by)"
                             + " values (gen_random_uuid(),?,?,'weighing',?,?,'kg',?,?,?) returning id",
-                    UUID.class, farmId, group.id(), r.headCount(), average, r.animalId(), at(farmId, r.weighedOn()), user));
+                    UUID.class, farmId, group.id(), r.headCount(), average, r.animalId(), at(farmId, r.weighedOn()), user);
+            published(farmId, eventId, group.id(), "weighing");
+            return new IdDto(eventId);
         });
     }
 
@@ -235,10 +257,12 @@ public class LivestockService {
     public UUID planRation(UUID farmId, UUID orgId, UUID user, RationRequest r) {
         Group group = lockGroup(farmId, r.groupId());
         kgFactor(orgId, r.itemId());
-        return jdbc.queryForObject(
+        UUID plan = jdbc.queryForObject(
                 "insert into lvs_ration_plans (farm_id, group_id, item_id, kg_per_head_day, valid_from, created_by)"
                         + " values (?,?,?,?,?,?) returning id",
                 UUID.class, farmId, group.id(), r.itemId(), r.kgPerHeadDay(), r.validFrom(), user);
+        rations.planChanged(farmId, group.id());
+        return plan;
     }
 
     /** The plan in force today, one line per feed item. */
@@ -270,11 +294,13 @@ public class LivestockService {
             BigDecimal kg = r.quantity().multiply(kgFactor(orgId, r.itemId())).setScale(4, RoundingMode.HALF_UP);
             inventory.issue(farmId, orgId, user,
                     new IssueRequest(r.itemId(), r.quantity(), "herd", group.id(), null));
-            return new IdDto(jdbc.queryForObject(
+            UUID eventId = jdbc.queryForObject(
                     "insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item,"
                             + " item_id, observed_at, recorded_by) values (gen_random_uuid(),?,?,'feeding',?,?,'kg',"
                             + " (select name from inv_items where id = ?),?,?,?) returning id",
-                    UUID.class, farmId, group.id(), heads, kg, r.itemId(), r.itemId(), at(farmId, r.fedOn()), user));
+                    UUID.class, farmId, group.id(), heads, kg, r.itemId(), r.itemId(), at(farmId, r.fedOn()), user);
+            published(farmId, eventId, group.id(), "feeding");
+            return new IdDto(eventId);
         });
     }
 
@@ -540,10 +566,17 @@ public class LivestockService {
 
     private UUID insertEvent(UUID farmId, UUID groupId, String type, int head, UUID animalId, UUID reference,
                              String note, LocalDate date, UUID user) {
-        return jdbc.queryForObject(
+        UUID eventId = jdbc.queryForObject(
                 "insert into livestock_events (id, farm_id, group_id, event_type, head, animal_id, reference_id,"
                         + " note, observed_at, recorded_by) values (gen_random_uuid(),?,?,?,?,?,?,?,?,?) returning id",
                 UUID.class, farmId, groupId, type, head, animalId, reference, note, at(farmId, date), user);
+        published(farmId, eventId, groupId, type);
+        return eventId;
+    }
+
+    private void published(UUID farmId, UUID eventId, UUID groupId, String type) {
+        events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", eventId,
+                Map.of("groupId", groupId, "type", type));
     }
 
     private record Window(Timestamp from, Timestamp to) {

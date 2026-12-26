@@ -4,7 +4,12 @@ import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { t, type Locale } from '../i18n'
 import type { Farm, QurbanCandidate, QurbanPlan } from '../types/api'
-import { Badge, Button, Card, EmptyState, Notice, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
+import HerdIntelligence from './HerdIntelligence'
+import LivestockOperations from './LivestockOperations'
+import VaccinationPanel from './livestock/VaccinationPanel'
+
+type LivestockTab = 'herds' | 'pens' | 'vaccination' | 'operations' | 'qurban'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -23,6 +28,8 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
   const [minAge, setMinAge] = useState('12')
   const [minWeight, setMinWeight] = useState('25')
   const [adg, setAdg] = useState('0.1')
+  const [tab, setTab] = useState<LivestockTab>('herds')
+  const [vaccinationVisits, setVaccinationVisits] = useState(0)
   const id = farm.id
   const canManage = atLeast(farm.role, 'supervisor')
   const selected = plans.find((p) => p.id === selectedId) ?? plans[0]
@@ -82,7 +89,24 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
   }
 
   return (
-    <section className="page">
+    <>
+    <div className="page">
+      <SegmentedTabs<LivestockTab> label={t(locale, 'nav.livestock')} value={tab} onChange={(next) => {
+        if (next === 'vaccination' && tab !== next) setVaccinationVisits((n) => n + 1)
+        setTab(next)
+      }} tabs={[
+        { id: 'herds', label: t(locale, 'herd.tabHerds') },
+        { id: 'pens', label: t(locale, 'herd.tabPens') },
+        { id: 'vaccination', label: t(locale, 'vaccine.heading') },
+        { id: 'operations', label: t(locale, 'livestock.operations') },
+        { id: 'qurban', label: t(locale, 'qurban.heading') },
+      ]} />
+    </div>
+    {/* hidden, not removed: an open shot form and its retry id must survive a look at another tab */}
+    <div hidden={tab !== 'vaccination'}><VaccinationPanel farm={farm} locale={locale} refresh={vaccinationVisits} /></div>
+    {tab === 'vaccination' ? null
+      : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} />
+      : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
       <h2>{t(locale, 'qurban.heading')}</h2>
       <p className="muted">{t(locale, 'qurban.help')}</p>
       {err && <Notice tone="error">{err} <Button disabled={loading || saving} onClick={() => setReload((n) => n + 1)}>{t(locale, 'sensors.retry')}</Button></Notice>}
@@ -167,6 +191,7 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
           )}
         </>
       ) : !loading && !err && <EmptyState>{t(locale, 'qurban.nonePlans')}</EmptyState>}
-    </section>
+    </section>}
+    </>
   )
 }

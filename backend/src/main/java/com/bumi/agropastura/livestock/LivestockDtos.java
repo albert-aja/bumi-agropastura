@@ -26,11 +26,16 @@ public final class LivestockDtos {
             @NotBlank String sex,
             LocalDate birthDate,
             UUID damId,
-            UUID sireId) {
+            UUID sireId,
+            /* herd shots this head was in while it had no tag; may be null */
+            List<UUID> vaccinationIds) {
     }
 
     public record AnimalDto(UUID id, UUID groupId, String tag, String rfid, String sex, LocalDate birthDate,
                             UUID damId, UUID sireId, String status) {
+    }
+
+    public record BlockDto(UUID id, String code, String name) {
     }
 
     /**

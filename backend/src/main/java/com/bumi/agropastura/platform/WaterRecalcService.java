@@ -47,7 +47,7 @@ public class WaterRecalcService {
                 where module_key = 'water_balance' and subject_type = 'zone' and subject_id = ? and period_date >= ?
                   and status in ('pending', 'running')
                 order by 1""", LocalDate.class, zoneId, effectiveFrom, zoneId, effectiveFrom).stream()
-                .filter(d -> configs.resolve(MODULE, d).getModuleVersion() == 2).toList();
+                .filter(d -> configs.resolveForFarm(MODULE, d, farmId).getModuleVersion() == 2).toList();
         if (days.isEmpty()) return;
         LocalDate origin = days.get(0), lastInWindow = origin.plusDays(maxDays);
         for (LocalDate d : days) {

@@ -113,12 +113,72 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.inventory_2_outlined,
       tone: Tone.warning,
     ),
+    'VACCINATION_DUE' => (
+      label: l10n.alertTitleVaccinationDue,
+      icon: Icons.vaccines_outlined,
+      tone: Tone.warning,
+    ),
     'WATER_LOW' => (
       label: l10n.enumWaterLow,
       icon: Icons.water_drop_outlined,
       tone: Tone.critical,
     ),
 
+    'PHI_HOLD_ACTIVE' => (
+      label: l10n.alertPhiHoldActive,
+      icon: Icons.block,
+      tone: Tone.critical,
+    ),
+    'PHI_CONFLICT_ON_HARVEST' => (
+      label: l10n.alertPhiConflictOnHarvest,
+      icon: Icons.report_outlined,
+      tone: Tone.critical,
+    ),
+    'RETROACTIVE_PHI_CONFLICT' => (
+      label: l10n.alertRetroactivePhi,
+      icon: Icons.history_outlined,
+      tone: Tone.critical,
+    ),
+    'RETROACTIVE_WITHDRAWAL_CONFLICT' => (
+      label: l10n.alertRetroactiveWithdrawal,
+      icon: Icons.history_outlined,
+      tone: Tone.critical,
+    ),
+    'FAUNA_HEAT_MILD' => (
+      label: l10n.alertFaunaHeatMild,
+      icon: Icons.thermostat_outlined,
+      tone: Tone.warning,
+    ),
+    'FAUNA_HEAT_CRITICAL' => (
+      label: l10n.alertFaunaHeatCritical,
+      icon: Icons.thermostat_outlined,
+      tone: Tone.critical,
+    ),
+    'APPETITE_DROP_ALERT' => (
+      label: l10n.alertAppetiteDrop,
+      icon: Icons.no_food_outlined,
+      tone: Tone.warning,
+    ),
+    'FEED_INVENTORY_LOW' => (
+      label: l10n.alertFeedLow,
+      icon: Icons.inventory_2_outlined,
+      tone: Tone.warning,
+    ),
+    'FCR_DEGRADED' => (
+      label: l10n.alertFcrDegraded,
+      icon: Icons.trending_down_outlined,
+      tone: Tone.warning,
+    ),
+    'OVERCROWDING_WARN' => (
+      label: l10n.alertOvercrowding,
+      icon: Icons.groups_outlined,
+      tone: Tone.warning,
+    ),
+    'BATCH_SPLIT_DUE' => (
+      label: l10n.alertBatchSplitDue,
+      icon: Icons.call_split_outlined,
+      tone: Tone.critical,
+    ),
     // Devices & sensors
     'FLOW_METER' => (
       label: l10n.enumFlowMeter,

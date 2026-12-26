@@ -74,6 +74,11 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
                 l10n.actionIrrigationPlan,
                 '/ops/irrigationPlan',
               ),
+            open(
+              Icons.calendar_month_outlined,
+              l10n.irrigationUpcoming,
+              '/irrigation-plans',
+            ),
             open(Icons.eco_outlined, l10n.actionScouting, '/ops/scouting'),
             open(
               Icons.inventory_2_outlined,
@@ -86,6 +91,8 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
                 l10n.actionPalmHarvest,
                 '/ops/palmHarvest',
               ),
+            if (farm.isModuleEnabled('crop_plantation'))
+              open(Icons.sanitizer_outlined, l10n.actionCropTreatment, '/ops/cropTreatment'),
           ]),
         ],
         if (showLivestock) ...[
@@ -101,6 +108,11 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
               Icons.medical_services_outlined,
               l10n.actionHealth,
               '/ops/health',
+            ),
+            open(
+              Icons.vaccines_outlined,
+              l10n.alertTitleVaccinationDue,
+              '/vaccination-due',
             ),
             open(
               Icons.local_drink_outlined,

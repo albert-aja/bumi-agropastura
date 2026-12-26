@@ -514,7 +514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsReadingReplaces =>
-      'Saving replaces this zone\'s entry for that day. Fill in every value you have.';
+      'Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.';
 
   @override
   String get opsFieldZoneId => 'Zone';
@@ -544,6 +544,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldTempMaxC => 'Max temperature (°C)';
 
   @override
+  String get opsFieldTempMinC => 'Min temperature (°C)';
+
+  @override
+  String get opsFieldRhMeanPct => 'Mean relative humidity (%)';
+
+  @override
+  String get opsFieldEt0ForecastMm => 'Next-day forecast ET0 (mm)';
+
+  @override
   String get opsFieldEt0Mm => 'ET0 (mm)';
 
   @override
@@ -551,6 +560,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsFieldDurationMin => 'Duration (minutes)';
+
+  @override
+  String get opsFieldStartTime => 'Start time (farm local)';
+
+  @override
+  String get irrigationUpcoming => 'Upcoming irrigation plans';
+
+  @override
+  String get irrigationEmpty => 'No upcoming plans.';
+
+  @override
+  String get irrigationCancelPlan => 'Cancel plan';
+
+  @override
+  String get irrigationCancelReason => 'Cancellation reason';
+
+  @override
+  String get irrigationCancelFailed =>
+      'Could not cancel this plan. Refresh the list before trying again.';
+
+  @override
+  String get irrigationLoadFailed => 'Could not load irrigation plans.';
+
+  @override
+  String get irrigationNeedsOnline =>
+      'Connect to view or cancel irrigation plans.';
+
+  @override
+  String get irrigationNoAccess =>
+      'You don\'t have access to these irrigation plans.';
+
+  @override
+  String get irrigationNoLine => 'No line selected';
+
+  @override
+  String get irrigationNoTime => 'Not scheduled';
+
+  @override
+  String get irrigationClearTime => 'Clear start time and duration';
+
+  @override
+  String get irrigationClearActualTime => 'Clear actual start time';
 
   @override
   String get opsFieldVolumeL => 'Volume (L)';
@@ -681,6 +732,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String equipmentHours(String hours) {
     return '$hours h';
+  }
+
+  @override
+  String get equipmentServiceSettings => 'Service interval';
+
+  @override
+  String get equipmentServiceInterval => 'Service cadence';
+
+  @override
+  String get equipmentServiceHoursOption => 'Engine hours';
+
+  @override
+  String get equipmentServiceDaysOption => 'Days';
+
+  @override
+  String get equipmentServiceNoInterval => 'No reminder';
+
+  @override
+  String get equipmentServiceSave => 'Save interval';
+
+  @override
+  String get equipmentServiceSaved =>
+      'Service interval saved; sync will send it when online.';
+
+  @override
+  String get equipmentServiceInvalidInterval =>
+      'Enter a number greater than zero.';
+
+  @override
+  String equipmentServiceConfiguredHours(String hours) {
+    return 'Service every $hours engine hours';
+  }
+
+  @override
+  String equipmentServiceConfiguredDays(String days) {
+    return 'Service every $days days';
+  }
+
+  @override
+  String get equipmentServiceDueTitle => 'Service due';
+
+  @override
+  String equipmentServiceDueHours(String current, String due) {
+    return 'Meter: $current h · due at $due h';
+  }
+
+  @override
+  String equipmentServiceDueDate(String date) {
+    return 'Due since $date';
   }
 
   @override
@@ -1549,6 +1649,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTitleTelemetryStale => 'Stale Telemetry';
 
   @override
+  String get alertTitleVaccinationDue => 'Vaccination due';
+
+  @override
   String get alertTitleWaterloggingRisk => 'Waterlogging Risk';
 
   @override
@@ -1726,6 +1829,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertMsgTelemetryNever => 'Device has never sent telemetry.';
 
   @override
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  ) {
+    return '$disease vaccination in $groupName: $overdue overdue, $dueSoon due within 14 days, $partlyDone partly done.';
+  }
+
+  @override
   String alertMsgWaterloggingRisk(String surplusMm) {
     return 'Soil full: $surplusMm mm could not drain and ran off.';
   }
@@ -1753,6 +1867,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sensorMinutesOpen => 'minutes open';
+
+  @override
+  String get actionCropTreatment => 'Crop Treatment (Spray)';
+
+  @override
+  String get opsFieldProductName => 'Product name';
+
+  @override
+  String get opsFieldPhiDays => 'Days before harvest is allowed (PHI)';
+
+  @override
+  String get alertPhiHoldActive => 'Pre-harvest interval running';
+
+  @override
+  String get alertPhiConflictOnHarvest => 'Harvest inside pre-harvest interval';
+
+  @override
+  String get alertRetroactivePhi => 'Spray recorded after harvest';
+
+  @override
+  String get alertRetroactiveWithdrawal => 'Produce left during withdrawal';
+
+  @override
+  String get alertFaunaHeatMild => 'Mild heat stress risk';
+
+  @override
+  String get alertFaunaHeatCritical => 'Critical heat stress risk';
+
+  @override
+  String get alertAppetiteDrop => 'Feed intake dropped';
+
+  @override
+  String get alertFeedLow => 'Feed stock running low';
+
+  @override
+  String get alertFcrDegraded => 'Feed conversion worsened';
+
+  @override
+  String get alertOvercrowding => 'Pen getting crowded';
+
+  @override
+  String get alertBatchSplitDue => 'Batch split due';
+
+  @override
+  String opsPhiHold(String date) {
+    return 'Pre-harvest interval until $date. This harvest will be held for review.';
+  }
 
   @override
   String get alertTitlePaddockExit => 'Left Paddock';
@@ -2001,4 +2162,135 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get opsPalmHarvestHint =>
       'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
+
+  @override
+  String get opsFieldDisease => 'Disease';
+
+  @override
+  String get opsFieldDose => 'Dose';
+
+  @override
+  String get opsFieldBatchNo => 'Batch number';
+
+  @override
+  String get opsFieldVaccineExpiresOn => 'Vaccine expiry date';
+
+  @override
+  String get opsFieldAnimalIds => 'Tagged animals';
+
+  @override
+  String get opsFieldUntaggedHeads => 'Number of untagged animals';
+
+  @override
+  String get opsOptPmk => 'PMK (foot and mouth disease)';
+
+  @override
+  String get opsOptLsd => 'LSD (lumpy skin disease)';
+
+  @override
+  String get opsOptOtherDisease => 'Other disease';
+
+  @override
+  String get opsOptDoseFirst => 'First';
+
+  @override
+  String get opsOptDoseSecond => 'Second';
+
+  @override
+  String get opsOptDoseRepeat => 'Repeat';
+
+  @override
+  String get opsVaccinationNeedsHeads =>
+      'Pick at least one tagged animal, or enter how many untagged animals got the shot.';
+
+  @override
+  String get opsVaccinationHoldHint =>
+      'Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.';
+
+  @override
+  String get opsVaccineExpired =>
+      'This vaccine was past its expiry date on the day it was given. The shot can still be recorded.';
+
+  @override
+  String get opsClearDate => 'Clear date';
+
+  @override
+  String vaccinationAsOf(String date) {
+    return 'Due list as of $date';
+  }
+
+  @override
+  String get vaccinationNotDownloaded =>
+      'No due list downloaded yet. Connect once to get it.';
+
+  @override
+  String get vaccinationNoSchedule =>
+      'No vaccine schedule is turned on, so no due dates are worked out. A manager can turn one on in the web app.';
+
+  @override
+  String get vaccinationNoAnimals =>
+      'The schedules that are turned on cover no animals on this farm.';
+
+  @override
+  String get vaccinationUntagged => 'Untagged animals';
+
+  @override
+  String get vaccinationDueOn => 'Due';
+
+  @override
+  String vaccinationHeads(String covered, String needed) {
+    return '$covered of $needed animals on schedule';
+  }
+
+  @override
+  String get vaccinationQueued => 'Recorded, not sent';
+
+  @override
+  String get vaccinationOverdue => 'Overdue';
+
+  @override
+  String get vaccinationDueSoon => 'Due soon';
+
+  @override
+  String get vaccinationPartlyDone => 'Partly done';
+
+  @override
+  String get vaccinationUnknown => 'Unknown';
+
+  @override
+  String get vaccinationPostponed => 'Postponed';
+
+  @override
+  String vaccinationPostponedUntil(String date) {
+    return 'Postponed until $date';
+  }
+
+  @override
+  String get vaccinationUpToDate => 'Up to date';
+
+  @override
+  String get vaccinationNoBirthDate => 'Birth date missing';
+
+  @override
+  String get vaccinationNoDam =>
+      'Mother unknown, so the later first-dose age was used';
+
+  @override
+  String get vaccinationNoHistory => 'Shot history unknown';
+
+  @override
+  String get vaccinationSomeUnknown => 'Shot history unknown for some animals';
+
+  @override
+  String get vaccinationFactsMissing => 'Some facts are missing';
+
+  @override
+  String get opsFieldGivenOn => 'Given on';
+
+  @override
+  String get opsFieldGivenBy => 'Given by';
+
+  @override
+  String get opsVaccinationNoHold =>
+      'Withdrawal days are blank, so no meat hold will be set for this herd.';
 }

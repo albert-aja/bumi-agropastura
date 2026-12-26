@@ -82,20 +82,32 @@ public class DeviceHealthService {
     private Map<UUID, Latest> latest(UUID farmId) {
         Map<UUID, Latest> out = new HashMap<>();
         jdbc.query("""
-                select d.id, v.stale_after_min, r.outputs::text as outputs, r.flags::text as flags
+                select d.id, v.stale_after_min, r.outputs::text as outputs, r.flags::text as flags,
+                       (select max(j.finished_at) from calc_jobs j
+                        where j.module_key = ? and j.subject_type = 'device' and j.subject_id = d.id
+                          and j.status = 'done' and j.run_id is null and j.period_date = r.period_date) as confirmed_at
                 from devices d
                 join device_type_versions v on v.id = d.device_type_version_id
                 left join lateral (
-                    select outputs, flags from calculation_results
+                    select outputs, flags,
+                           (period_start at time zone (select timezone from farms where id = d.farm_id))::date as period_date
+                    from calculation_results
                     where farm_id = d.farm_id and module_key = ? and subject_type = 'device' and subject_id = d.id
                     order by period_start desc, created_at desc limit 1) r on true
                 where d.farm_id = ? and d.status <> 'retired'""", rs -> {
             UUID id = rs.getObject("id", UUID.class);
             String outputs = rs.getString("outputs");
+            Health h = outputs == null ? NONE : health(id, outputs, rs.getString("flags"));
             out.put(id, new Latest(rs.getInt("stale_after_min"),
-                    outputs == null ? NONE : health(id, outputs, rs.getString("flags"))));
-        }, TelemetryHealthModule.KEY, farmId);
+                    confirmed(h, rs.getObject("confirmed_at", OffsetDateTime.class))));
+        }, TelemetryHealthModule.KEY, TelemetryHealthModule.KEY, farmId);
         return out;
+    }
+
+    /** A later job that found nothing to change stored no result: it still says this one holds. */
+    private static Health confirmed(Health h, OffsetDateTime at) {
+        if (at == null || h.evaluatedAt() == null || !at.isAfter(h.evaluatedAt())) return h;
+        return new Health(h.runwayDays(), h.slope(), at, h.alertCodes());
     }
 
     /** A result that cannot be read counts as no result, for its own device only. */

@@ -1,5 +1,8 @@
 package com.bumi.agropastura.service;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.CalculationContext;
@@ -8,6 +11,7 @@ import com.bumi.agropastura.engine.alert.AlertLifecycle;
 import com.bumi.agropastura.engine.alert.AlertLifecycle.Action;
 import com.bumi.agropastura.engine.alert.AlertLifecycle.LiveAlert;
 import com.bumi.agropastura.engine.alert.AlertLifecycle.Transition;
+import com.bumi.agropastura.engine.alert.AlertLifecycle.Update;
 import com.bumi.agropastura.engine.modules.telemetry.TelemetryModule;
 import com.bumi.agropastura.engine.modules.telemetry.TelemetryResult;
 import com.bumi.agropastura.entity.*;
@@ -127,8 +131,16 @@ public class ModuleRunRecorder {
      * means the module does not apply to this subject and day: no run is recorded (outcome {@code skipped}).
      */
     public Outcome run(Request q, Function<Day, Prepared> resolver) {
+        return run(q, resolver, false);
+    }
+
+    /**
+     * @param skipUnchanged store nothing when an open day's result and alerts are what is already stored (outcome
+     *                      {@code unchanged}). Nothing stored is ever removed: this only avoids writing it again.
+     */
+    public Outcome run(Request q, Function<Day, Prepared> resolver, boolean skipUnchanged) {
         try {
-            return tx.execute(s -> doRun(q, resolver));
+            return tx.execute(s -> doRun(q, resolver, skipUnchanged));
         } catch (DuplicateKeyException race) {
             CalculationRun existing = findByKey(q.farmId(), q.idempotencyKey());
             if (existing == null) throw race;
@@ -136,7 +148,7 @@ public class ModuleRunRecorder {
         }
     }
 
-    private Outcome doRun(Request q, Function<Day, Prepared> resolver) {
+    private Outcome doRun(Request q, Function<Day, Prepared> resolver, boolean skipUnchanged) {
         Farm farm = farms.selectById(q.farmId());
         if (farm == null) throw new IllegalStateException("farm " + q.farmId() + " not found");
 
@@ -152,9 +164,9 @@ public class ModuleRunRecorder {
             return replay(existing);
         }
 
-        CalcConfigVersion cfg = configResolver.resolve(q.moduleKey(), q.date());
+        CalcConfigVersion cfg = configResolver.resolve(q.moduleKey(), q.date(), farm.getOrganizationId());
         if (registry.find(q.moduleKey(), cfg.getModuleVersion()).isEmpty()) {
-            throw new IllegalStateException("unregistered module version: " + q.moduleKey() + "@" + cfg.getModuleVersion());
+            throw new UnregisteredModuleVersionException(q.moduleKey(), cfg.getModuleVersion());
         }
 
         ZoneId tz = ZoneId.of(farm.getTimezone());
@@ -170,6 +182,21 @@ public class ModuleRunRecorder {
         if (p == null) return new Outcome(null, "skipped", false, null);
         CalculationContext ctx = engine.run(p.module(), p.module().newContext());
         TelemetryResult res = p.module().resultOf(ctx);
+
+        Map<String, Object> outputs = new LinkedHashMap<>(res.outputs());
+        outputs.put("provenance", day.provenance());
+        Map<String, Object> flags = new LinkedHashMap<>(res.flags());
+        flags.put("evaluatedCodes", List.copyOf(res.evaluatedCodes()));
+        flags.put("periodClosed", day.closed());
+
+        if (skipUnchanged && !day.closed() && !p.alerts().perDay() && p.after() == null
+                && sameAsStored(q, cfg, start, outputs, flags, res.completeness())) {
+            List<Action> actions = planAlerts(q, day, p.alerts(), ctx.alerts(), res);
+            if (onlyRefreshes(actions, q.date())) {
+                refreshAlerts(actions);
+                return new Outcome(null, "unchanged", false, null);
+            }
+        }
 
         CalculationRun run = new CalculationRun();
         run.setFarmId(q.farmId());
@@ -193,8 +220,6 @@ public class ModuleRunRecorder {
             refs.insert(ref);
         }
 
-        Map<String, Object> outputs = new LinkedHashMap<>(res.outputs());
-        outputs.put("provenance", day.provenance());
         CalculationResult row = new CalculationResult();
         row.setRunId(run.getId());
         row.setFarmId(q.farmId());
@@ -205,9 +230,6 @@ public class ModuleRunRecorder {
         row.setPeriodEnd(end.atOffset(ZoneOffset.UTC));
         row.setAcceptanceStatus(res.acceptance());
         row.setOutputs(outputs);
-        Map<String, Object> flags = new LinkedHashMap<>(res.flags());
-        flags.put("evaluatedCodes", List.copyOf(res.evaluatedCodes()));
-        flags.put("periodClosed", day.closed());
         row.setFlags(flags);
         row.setCompleteness(res.completeness());
         row.setCalculationTraceJson(ctx.traceV2().stream().map(t -> json.convertValue(t, MAP)).toList());
@@ -233,6 +255,11 @@ public class ModuleRunRecorder {
      */
     private void applyAlerts(Request q, Day day, AlertScope scope, UUID runId, List<AlertDraft> fired,
                              TelemetryResult res) {
+        alertApplier.apply(q.farmId(), scope.zoneId(), q.date(), runId, planAlerts(q, day, scope, fired, res),
+                scope.dedupKey());
+    }
+
+    private List<Action> planAlerts(Request q, Day day, AlertScope scope, List<AlertDraft> fired, TelemetryResult res) {
         Set<String> decidedByNewerDay = newerClosedEvaluatedCodes(q, day.start());
         boolean mayResolve = res.accepted() && (day.closed() || !scope.closedDayOnly());
         Set<String> blocked = new HashSet<>(decidedByNewerDay);
@@ -258,7 +285,63 @@ public class ModuleRunRecorder {
             List<AlertDraft> drafts = fired.stream().filter(d -> !blocked.contains(d.code())).map(scope.decorate()).toList();
             actions.addAll(0, AlertLifecycle.plan(here, drafts, mayResolve));
         }
-        alertApplier.apply(q.farmId(), scope.zoneId(), q.date(), runId, actions, scope.dedupKey());
+        return actions;
+    }
+
+    // ------------------------------------------------------------------ unchanged intraday results
+
+    /** Values that move with the clock alone. Everything else in the result counts as a change. */
+    private static final List<String> CLOCK_OUTPUTS = List.of("evaluatedAt", "minutesSinceLastSeen", "lastReceivedAt");
+    private static final List<String> CLOCK_PROVENANCE = List.of("closedHoursUntil", "batteryWindow", "featureIds");
+
+    private boolean sameAsStored(Request q, CalcConfigVersion cfg, Instant periodStart, Map<String, Object> outputs,
+                                 Map<String, Object> flags, Map<String, Object> completeness) {
+        List<Map<String, Object>> stored = jdbc.queryForList("""
+                select r.outputs::text as outputs, r.flags::text as flags, r.completeness::text as completeness
+                from calculation_results r join calculation_runs c on c.id = r.run_id
+                where r.module_key = ? and r.subject_type = ? and r.subject_id = ? and r.period_start = ?
+                  and r.farm_id = ? and r.is_latest_accepted and c.calc_config_version_id = ?""",
+                q.moduleKey(), q.subjectType(), q.subjectId(), Timestamp.from(periodStart), q.farmId(), cfg.getId());
+        if (stored.size() != 1) return false;
+        try {
+            return comparable(json.writeValueAsString(outputs)).equals(comparable((String) stored.get(0).get("outputs")))
+                    && json.readTree(json.writeValueAsString(flags))
+                            .equals(json.readTree((String) stored.get(0).get("flags")))
+                    && json.readTree(json.writeValueAsString(completeness))
+                            .equals(json.readTree((String) stored.get(0).get("completeness")));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("result is not serializable", e);
+        }
+    }
+
+    private JsonNode comparable(String outputs) throws JsonProcessingException {
+        ObjectNode o = (ObjectNode) json.readTree(outputs);
+        CLOCK_OUTPUTS.forEach(o::remove);
+        if (o.get("provenance") instanceof ObjectNode provenance) CLOCK_PROVENANCE.forEach(provenance::remove);
+        // the runway counts down with the clock: only a change of a whole day is news
+        if (o.hasNonNull("batteryRunwayDays"))
+            o.put("batteryRunwayDays", Math.floor(o.get("batteryRunwayDays").asDouble()));
+        return o;
+    }
+
+    /** True when the plan opens, resolves, re-opens or re-grades nothing: it only restates alerts already seen today. */
+    private boolean onlyRefreshes(List<Action> actions, LocalDate date) {
+        return actions.stream().allMatch(a -> {
+            if (!(a instanceof Update u)) return false;
+            AnomalyAlert current = alerts.selectById(u.alertId());
+            return current.getSeverity().equals(u.severity()) && current.getLastSeenDate().equals(date);
+        });
+    }
+
+    /** Keeps a live alert's wording current ("no telemetry for N min") without recording another occurrence. */
+    private void refreshAlerts(List<Action> actions) {
+        for (Action a : actions) {
+            Update u = (Update) a;
+            AnomalyAlert current = alerts.selectById(u.alertId());
+            current.setMessage(u.message());
+            current.setDetails(u.details());
+            alerts.updateById(current);
+        }
     }
 
     /** Each day has its own alerts. An accepted run also closes those of days that are over: nothing is left to plan. */

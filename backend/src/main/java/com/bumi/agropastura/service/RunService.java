@@ -92,9 +92,9 @@ public class RunService {
             return replay(existing, zone);
         }
 
-        CalcConfigVersion cfg = configResolver.resolve(MODULE, date);
+        CalcConfigVersion cfg = configResolver.resolveForFarm(MODULE, date, zone.getFarmId());
         if (registry.find(MODULE, cfg.getModuleVersion()).isEmpty()) {
-            throw new IllegalStateException("unregistered module version: " + MODULE + "@" + cfg.getModuleVersion());
+            throw new UnregisteredModuleVersionException(MODULE, cfg.getModuleVersion());
         }
 
         // other modules (telemetry.*) also run on zones: only a water_balance run can be superseded by this one
@@ -160,7 +160,7 @@ public class RunService {
         snapshots.insert(snap); // DB trigger decides is_latest_accepted
 
         alertApplier.apply(zone.getFarmId(), zone.getId(), date, run.getId(),
-                planAlerts(zone.getId(), date, cfg.getModuleVersion(), calc, res.accepted()),
+                planAlerts(zone.getFarmId(), zone.getId(), date, cfg.getModuleVersion(), calc, res.accepted()),
                 code -> zone.getId() + ":" + code);
         // the zone meter judged a line hydraulics.line could not: only one of the two keeps a suspicion
         if (res.accepted() && calc.soleLine() != null && !calc.undecidedCodes().contains(WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK))
@@ -349,14 +349,14 @@ public class RunService {
      * <p>An alert last seen on a later day describes a newer state than this run: the run neither resolves nor
      * overwrites it, nor opens a second one. (Between two version-1 days the original behaviour is kept.)
      */
-    private List<Action> planAlerts(UUID zoneId, LocalDate date, int moduleVersion, Calculated calc, boolean accepted) {
+    private List<Action> planAlerts(UUID farmId, UUID zoneId, LocalDate date, int moduleVersion, Calculated calc, boolean accepted) {
         Set<String> newer = new HashSet<>();
         List<LiveAlert> live = new ArrayList<>();
         Set<UUID> otherLines = new HashSet<>(); // suspicions about a line this day says nothing about
         Set<String> suspects = new TreeSet<>(calc.checkedLines().stream().map(UUID::toString).toList());
         for (AnomalyAlert a : liveAlerts(zoneId)) {
             boolean seenLater = a.getLastSeenDate().isAfter(date)
-                    && configResolver.resolve(MODULE, a.getLastSeenDate()).getModuleVersion() == 2;
+                    && configResolver.resolveForFarm(MODULE, a.getLastSeenDate(), farmId).getModuleVersion() == 2;
             if (seenLater) newer.add(a.getCode());
             else live.add(new LiveAlert(a.getId(), a.getCode(), a.getSeverity(), a.getStatus()));
             if (seenLater || !WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK.equals(a.getCode())) continue;

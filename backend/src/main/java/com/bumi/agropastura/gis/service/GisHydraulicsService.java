@@ -42,6 +42,7 @@ public class GisHydraulicsService {
     private final IrrigationLineMapper irrigationLines;
     private final ZoneMapper zones;
     private final SpatialQueryDao spatialDao;
+    private final HydraulicAlertProjector alertProjector;
 
     // ------------------------------------------------------------------ water sources
 
@@ -102,6 +103,8 @@ public class GisHydraulicsService {
         Map<UUID, SpatialQueryDao.SubjectGeometry> zoneGeoms = zoneIds.isEmpty()
                 ? Map.of() : spatialDao.queryCurrentGeometriesForSubjects(farmId, "zone", zoneIds);
 
+        HydraulicAlertProjector.Projection live = alertProjector.project(farmId, nodeRows, edgeRows);
+
         Map<UUID, HydraulicNodeDto> nodeDtoMap = new LinkedHashMap<>();
         List<HydraulicNodeDto> nodeDtos = new ArrayList<>(nodeRows.size());
         for (HydraulicNode n : nodeRows) {
@@ -125,7 +128,8 @@ public class GisHydraulicsService {
                     sg != null ? sg.geometry() : null,
                     sg != null ? sg.centroidLon() : null,
                     sg != null ? sg.centroidLat() : null,
-                    n.getMetadata() == null ? Map.of() : n.getMetadata()
+                    n.getMetadata() == null ? Map.of() : n.getMetadata(),
+                    live.nodes().getOrDefault(n.getId(), List.of())
             );
             nodeDtos.add(dto);
             nodeDtoMap.put(dto.id(), dto);
@@ -167,7 +171,8 @@ public class GisHydraulicsService {
                     e.getAllocationFraction(),
                     e.getStatus(),
                     geom,
-                    e.getMetadata() == null ? Map.of() : e.getMetadata()
+                    e.getMetadata() == null ? Map.of() : e.getMetadata(),
+                    live.edges().getOrDefault(e.getId(), List.of())
             ));
         }
 
@@ -331,6 +336,7 @@ public class GisHydraulicsService {
                     row.centroidLat(),
                     row.geometry(),
                     row.snapshotId(),
+                    row.runId(),
                     row.snapshotDate(),
                     row.waterStatus(),
                     row.openingMm(),

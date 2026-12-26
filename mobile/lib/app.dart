@@ -12,8 +12,10 @@ import 'features/field_ops/field_ops_launcher_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/map/farm_map_screen.dart';
 import 'features/ops/equipment_screen.dart';
+import 'features/ops/irrigation_plans_screen.dart';
 import 'features/ops/ops_forms.dart';
 import 'features/ops/ops_screen.dart';
+import 'features/ops/vaccination_due_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/scan/scan_screen.dart';
 import 'features/sensors/sensors_screen.dart';
@@ -82,6 +84,8 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
       GoRoute(path: '/stock/use', builder: (_, _) => const StockUseScreen()),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
+      GoRoute(path: '/irrigation-plans', builder: (_, _) => const IrrigationPlansScreen()),
+      GoRoute(path: '/vaccination-due', builder: (_, _) => const VaccinationDueScreen()),
       GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
       ShellRoute(

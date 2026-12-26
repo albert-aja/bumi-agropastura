@@ -1,6 +1,7 @@
 /// Field lists for every Phase 3 action, and how each becomes a queued request.
 library;
 
+import '../../core/db/local_database.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 
 enum OpsAction {
@@ -10,6 +11,7 @@ enum OpsAction {
   scouting,
   harvest,
   palmHarvest,
+  cropTreatment,
   feed,
   weight,
   health,
@@ -35,8 +37,8 @@ List<OpsAction> equipmentActions(String? category) => [
   OpsAction.equipmentFault,
 ];
 
-/// zone, line, group and pen are picked from cached lists. `measure` is a tri-state number.
-enum FieldKind { zone, block, line, group, animal, pen, equipment, date, choice, number, whole, measure, text }
+/// zone, line, group and pen are picked from cached lists. `animals` is a list of ids. `measure` is a tri-state number.
+enum FieldKind { zone, block, line, group, animal, animals, pen, equipment, date, time, choice, number, whole, measure, text }
 
 class OpsField {
   const OpsField(this.key, this.kind, {this.required = false, this.options = const [], this.when});
@@ -59,7 +61,18 @@ const _hours = OpsField('engineHours', FieldKind.number);
 const _work = OpsField('description', FieldKind.text, required: true);
 
 bool _isTreatment(Map<String, Object?> v) => v['type'] == 'treatment';
-bool _isDrug(Map<String, Object?> v) => v['type'] == 'treatment' || v['type'] == 'vaccination';
+bool isVaccination(Map<String, Object?> v) => v['type'] == 'vaccination';
+
+/// Disease choice for a shot that is neither PMK nor LSD. It is a plain herd event: no dose, heads or due dates.
+const otherDisease = 'other_disease';
+
+/// Species that PMK or LSD covers, as on the server.
+const _coveredSpecies = {'cattle', 'buffalo', 'goat', 'sheep', 'pig'};
+const _lsdSpecies = {'cattle', 'buffalo'};
+
+/// A PMK or LSD shot, also while the disease is not picked yet.
+bool isNamedShot(Map<String, Object?> v) => isVaccination(v) && v['disease'] != otherDisease;
+bool _isDrug(Map<String, Object?> v) => _isTreatment(v) || isVaccination(v);
 bool _isRepair(Map<String, Object?> v) => v['type'] == 'repair';
 bool _isLive(Map<String, Object?> v) => v['product'] == 'live_animal';
 bool _namesAnimal(Map<String, Object?> v) => isAnswered(v['animalId']);
@@ -76,18 +89,25 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('tempMaxC', FieldKind.measure),
     OpsField('et0Mm', FieldKind.measure),
     OpsField('soilMoistureMm', FieldKind.measure),
+    OpsField('tempMinC', FieldKind.measure),
+    OpsField('rhMeanPct', FieldKind.measure),
+    OpsField('et0ForecastMm', FieldKind.measure),
   ],
   OpsAction.irrigation: const [
     _zone,
     OpsField('lineId', FieldKind.line, required: true),
     _date,
+    OpsField('startTime', FieldKind.time),
     OpsField('durationMin', FieldKind.number, required: true),
     OpsField('volumeL', FieldKind.number),
   ],
   OpsAction.irrigationPlan: const [
     _zone,
+    OpsField('lineId', FieldKind.line),
     _date,
     OpsField('plannedDepthMm', FieldKind.number, required: true),
+    OpsField('startTime', FieldKind.time),
+    OpsField('durationMin', FieldKind.number),
     _note,
   ],
   OpsAction.scouting: const [
@@ -118,6 +138,12 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('harvesterName', FieldKind.text),
     _note,
   ],
+  OpsAction.cropTreatment: const [
+    _zone,
+    OpsField('productName', FieldKind.text, required: true),
+    OpsField('phiDays', FieldKind.whole, required: true),
+    OpsField('notes', FieldKind.text),
+  ],
   OpsAction.feed: const [
     _group,
     OpsField('item', FieldKind.text, required: true),
@@ -133,8 +159,17 @@ final Map<OpsAction, List<OpsField>> opsFields = {
   OpsAction.health: const [
     _group,
     OpsField('type', FieldKind.choice, required: true, options: ['health', 'treatment', 'vaccination']),
+    OpsField('disease', FieldKind.choice, required: true, options: ['PMK', 'LSD', otherDisease], when: isVaccination),
+    OpsField('dose', FieldKind.choice, required: true, options: ['first', 'second', 'repeat'], when: isNamedShot),
     OpsField('item', FieldKind.text, required: true, when: _isDrug),
+    OpsField('batchNo', FieldKind.text, when: isNamedShot),
+    OpsField('vaccineExpiresOn', FieldKind.date, when: isNamedShot),
+    OpsField('givenOn', FieldKind.date, when: isNamedShot),
+    OpsField('givenBy', FieldKind.text, when: isNamedShot),
+    OpsField('animalIds', FieldKind.animals, when: isNamedShot),
+    OpsField('untaggedHeads', FieldKind.whole, when: isNamedShot),
     OpsField('withdrawalDays', FieldKind.whole, required: true, when: _isTreatment),
+    OpsField('withdrawalDays', FieldKind.whole, when: isNamedShot),
     _note,
   ],
   OpsAction.output: const [
@@ -183,30 +218,79 @@ bool isAnswered(Object? v) => switch (v) {
   null => false,
   String s => s.trim().isNotEmpty,
   TriStateReadingValue t => !t.isMissing,
+  List<Object?> l => l.isNotEmpty,
   _ => true,
 };
+
+/// The answers a choice field offers. [species] is the picked herd's, null when unknown; [singleDose] holds the
+/// diseases without a second dose.
+List<String> choiceOptions(
+  OpsField field,
+  Map<String, Object?> values, {
+  String? species,
+  List<Object?> singleDose = const [],
+}) => switch (field.key) {
+  'disease' when species != null && !_coveredSpecies.contains(species) => const [otherDisease],
+  'disease' when species != null && !_lsdSpecies.contains(species) => const ['PMK', otherDisease],
+  'dose' when singleDose.contains(values['disease']) => [
+    for (final o in field.options)
+      if (o != 'second') o,
+  ],
+  _ => field.options,
+};
+
+/// A PMK or LSD shot must name at least one animal or one untagged head.
+bool shotNeedsHeads(Map<String, Object?> values) {
+  final untagged = values['untaggedHeads'];
+  return isNamedShot(values) &&
+      !isAnswered(values['animalIds']) &&
+      (!isAnswered(untagged) || num.tryParse('$untagged') == 0);
+}
 
 /// Keys of visible fields that are required but empty, or hold an impossible number.
 List<String> invalidFields(OpsAction action, Map<String, Object?> values) => [
   for (final f in opsFields[action]!)
     if (isVisible(f, values))
       if ((f.required && !isAnswered(values[f.key])) || !_numberOk(f, values[f.key])) f.key,
+  if (action == OpsAction.irrigationPlan) ...[
+    if (isAnswered(values['startTime'])) ...[
+      if (!isAnswered(values['lineId'])) 'lineId',
+      if (!isAnswered(values['durationMin'])) 'durationMin',
+    ] else if (isAnswered(values['durationMin']))
+      'startTime',
+  ],
+  if (action == OpsAction.health && isNamedShot(values)) ...[
+    if (shotNeedsHeads(values)) 'untaggedHeads',
+    if ((num.tryParse('${values['withdrawalDays']}') ?? 0) > 3650) 'withdrawalDays',
+  ],
 ];
 
 bool _numberOk(OpsField f, Object? v) {
   if (!isAnswered(v)) return true;
+  if (v case TriStateReadingValue(value: final value?)) {
+    if (f.key == 'rhMeanPct') return value >= 0 && value <= 100;
+    if (f.key == 'et0ForecastMm') return value >= 0;
+  }
   if (f.kind == FieldKind.whole) {
     final n = num.tryParse('$v');
-    // 0 is valid for withdrawal days, bunch counts and observed losses; head count must be >= 1
+    // 0 is valid for withdrawal and waiting days, bunch counts, observed losses and untagged heads beside
+    // tagged ones; head count must be >= 1
     final allowZero = const {
       'withdrawalDays',
+      'phiDays',
       'bunchCount',
       'unharvestedBunches',
       'uncollectedBunches',
+      'untaggedHeads',
     }.contains(f.key);
-    return n != null && n == n.roundToDouble() && n >= (allowZero ? 0 : 1);
+    return n != null && n == n.roundToDouble() && n >= (allowZero ? 0 : 1) && (f.key != 'phiDays' || n <= 3650);
   }
-  if (f.kind == FieldKind.number) return num.tryParse('$v') != null;
+  if (f.kind == FieldKind.number) {
+    final n = num.tryParse('$v');
+    if (n == null || !n.isFinite) return false;
+    if (f.key == 'durationMin') return n >= (f.required ? 0 : 0.1) && n <= 1440;
+    if (f.key == 'plannedDepthMm') return n >= 0;
+  }
   return true;
 }
 
@@ -229,6 +313,18 @@ class OpsRequest {
   /// True when later records depend on this one: a refused treatment must hold back the
   /// milk recorded after it.
   final bool holdOnRefusal;
+}
+
+String isoDay(DateTime d) =>
+    '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+/// A shot of today is stamped with the moment of saving, one of an earlier day with 21:00 of that
+/// day: late, so that a meat hold does not end too early, but still the same farm day when phone and farm are in
+/// different time zones of Indonesia (at most two hours apart).
+String _givenAt(String? day, DateTime now) {
+  final earlier = day != null && day != isoDay(now.toLocal());
+  final at = earlier ? DateTime.parse('${day}T21:00:00') : now;
+  return at.toUtc().toIso8601String();
 }
 
 /// Unanswered fields are left out of the body; a blank number is never sent as 0.
@@ -260,6 +356,31 @@ OpsRequest buildRequest(
       OpsAction.movement => 'movement',
       _ => given.remove('type')! as String,
     };
+    final disease = given.remove('disease');
+    if (type == 'vaccination' && disease != otherDisease) {
+      return OpsRequest(
+        recordType: 'livestock_event',
+        group: groupId,
+        path: '/livestock/vaccinations',
+        body: {
+          'id': id,
+          'groupId': groupId,
+          'disease': disease,
+          'dose': given['dose'],
+          'vaccine': given['item'],
+          'batchNo': ?given['batchNo'],
+          'vaccineExpiresOn': ?given['vaccineExpiresOn'],
+          'givenAt': _givenAt(given['givenOn'] as String?, now),
+          'givenBy': ?given['givenBy'],
+          'withdrawalDays': ?given['withdrawalDays'],
+          'elsewhere': false,
+          'animalIds': ?given['animalIds'],
+          'untaggedHeads': ?given['untaggedHeads'],
+          'note': ?given['note'],
+        },
+        holdOnRefusal: true,
+      );
+    }
     return OpsRequest(
       recordType: 'livestock_event',
       group: groupId,
@@ -330,10 +451,12 @@ OpsRequest buildRequest(
         ('tempMaxC', 'tempMax'),
         ('et0Mm', 'et0'),
         ('soilMoistureMm', 'soilMoisture'),
+        ('tempMinC', 'tempMin'),
+        ('rhMeanPct', 'rhMean'),
+        ('et0ForecastMm', 'et0Forecast'),
       ]) {
         final v = given[key] as TriStateReadingValue?;
-        // soil moisture is optional as a whole; the other three state that they are missing
-        if (v == null && key == 'soilMoistureMm') continue;
+        if (v == null && !const {'rainfallMm', 'tempMaxC', 'et0Mm'}.contains(key)) continue;
         body[key] = v?.value;
         body['${prefix}Source'] = 'manual';
         body['${prefix}Quality'] = v?.quality ?? 'missing';
@@ -350,7 +473,15 @@ OpsRequest buildRequest(
         'quality': 'measured',
       });
     case OpsAction.irrigationPlan:
-      return request('irrigation_plan', '/irrigation-plans', {...given, 'planDate': date});
+      final lineId = given.remove('lineId');
+      return request('irrigation_plan', '/irrigation-plans', {
+        ...given,
+        'irrigationLineId': ?lineId,
+        'planDate': date,
+      });
+    case OpsAction.cropTreatment:
+      given.remove('zoneId');
+      return request('crop_treatment', '/zones/$zoneId/treatments', {...given, 'appliedAt': observedAt});
     case OpsAction.scouting:
       return request('crop_observation', '/crop-observations',
           {...given, 'id': id, 'observedAt': observedAt});
@@ -358,4 +489,62 @@ OpsRequest buildRequest(
       return request('harvest_report', '/harvest-reports',
           {...given, 'id': id, 'observedAt': observedAt});
   }
+}
+
+/// Whether a shot for this row of the due list is still waiting to be sent from this device.
+/// A refused shot is not waiting; it is in the conflict list.
+bool shotWaiting(List<SyncRecord> records, Map<String, Object?> row) => records.any((r) {
+  if (r.recordType != 'livestock_event' || r.syncStatus == 'synced' || r.syncStatus == 'conflict') return false;
+  final body = r.payload['body'] as Map? ?? const {};
+  if (body['disease'] == null || body['disease'] != row['disease']) return false;
+  if (row['animalId'] case final animalId?) return (body['animalIds'] as List?)?.contains(animalId) ?? false;
+  return body['groupId'] == row['groupId'] && ((body['untaggedHeads'] as num?) ?? 0) > 0;
+});
+
+/// The next dose the server gives for the heads of this shot, from the downloaded due list. Null unless every
+/// picked animal, and the untagged heads if any are entered, has a row with the same dose. A row with a shot
+/// still waiting to be sent is out of date, so it gives none.
+String? suggestedDose(
+  Map<String, Object?>? dueList,
+  List<SyncRecord> records,
+  Map<String, Object?> values,
+) {
+  final animals = values['animalIds'] as List<String>? ?? const [];
+  final targets = <String?>[
+    ...animals,
+    if ((num.tryParse('${values['untaggedHeads']}') ?? 0) > 0) null,
+  ];
+  final byTarget = {
+    for (final row in (dueList?['rows'] as List? ?? const []).cast<Map<String, Object?>>())
+      if (row['disease'] == values['disease'] && row['groupId'] == values['groupId'])
+        row['animalId'] as String?: row,
+  };
+  final doses = <Object?>{
+    for (final target in targets)
+      if (byTarget[target] case final row? when !shotWaiting(records, row)) row['dose'] else null,
+  };
+  return doses.length == 1 ? doses.single as String? : null;
+}
+
+/// Last day of a zone's pre-harvest interval, or null when harvest is allowed: the date the server last
+/// sent, or a treatment still waiting to be sent from this device.
+String? phiHoldUntil({
+  required List<Map<String, Object?>> zones,
+  required List<SyncRecord> records,
+  required String zoneId,
+  required DateTime now,
+}) {
+  String day(DateTime d) => d.toIso8601String().substring(0, 10);
+  final until = <String>[
+    for (final z in zones)
+      if (z['id'] == zoneId && z['activePhiUntilDate'] != null) z['activePhiUntilDate']! as String,
+  ];
+  for (final r in records) {
+    if (r.recordType != 'crop_treatment' || r.syncStatus == 'synced' || r.payload['group'] != zoneId) continue;
+    final body = r.payload['body']! as Map;
+    final applied = DateTime.parse(body['appliedAt']! as String).toLocal();
+    until.add(day(DateTime.utc(applied.year, applied.month, applied.day + (body['phiDays']! as int))));
+  }
+  until.sort();
+  return until.isEmpty || until.last.compareTo(day(now)) < 0 ? null : until.last;
 }

@@ -1,4 +1,10 @@
 import seedlings from './assets/corn-seedlings.jpg'
+import compost from './assets/compost-hands.jpg'
+import sensorMast from './assets/field-sensor.jpg'
+import goats from './assets/goats-pen.jpg'
+import landFire from './assets/land-fire.jpg'
+import palmRoad from './assets/oil-palm-road.jpg'
+import sacks from './assets/warehouse-sacks.jpg'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
@@ -28,14 +34,40 @@ import FarmMapView from './components/map/FarmMapView'
 import Login from './components/Login'
 import ZoneList from './components/ZoneList'
 import SensorsPage from './components/SensorsPage'
+import QuickSearch, { type SearchHit } from './components/QuickSearch'
+import { AlertsPage, CropsPage, IrrigationPage } from './components/OperationsPages'
+import { ReportsPage, WorkPage } from './components/FieldDataPages'
+import { FieldGuide, IncompleteQueue, MorningRound, ZoneComparison } from './components/DailyAndComparison'
 import type { Farm, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
 const FARM_KEY = 'bumi.farm'
 /** The view lives in the URL hash, so back and refresh work. */
-const viewFromHash = (): View => VIEWS.find((v) => `#/${v.toLowerCase()}` === window.location.hash) ?? 'Dashboard'
+function routeFromHash() {
+  const [path = '', query = ''] = window.location.hash.replace(/^#\/?/, '').split('?', 2)
+  const params = new URLSearchParams(query)
+  const lonValue = params.get('lon')
+  const latValue = params.get('lat')
+  const lon = lonValue == null ? Number.NaN : Number(lonValue)
+  const lat = latValue == null ? Number.NaN : Number(latValue)
+  return {
+    view: VIEWS.find((view) => view.toLowerCase() === path.split('/')[0]) ?? 'Dashboard',
+    farmId: params.get('farm') ?? undefined,
+    zoneId: params.get('zone') ?? undefined,
+    deviceId: params.get('device') ?? undefined,
+    itemId: params.get('item') ?? undefined,
+    center: Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] as [number, number] : undefined,
+  }
+}
+const viewFromHash = (): View => routeFromHash().view
 
 const DEVICE_RELOAD_MS = 5 * 60 * 1000
+
+// Decorative strip above a page. Zones has its own in the side column.
+const PAGE_PHOTOS: Record<string, string> = {
+  Palm: palmRoad, Livestock: goats, Fire: landFire,
+  Inventory: sacks, Fertilizer: compost, Sensors: sensorMast,
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -60,9 +92,10 @@ export default function App() {
 
 function Workspace({ email }: { email: string }) {
   const [farms, setFarms] = useState<Farm[]>([])
+  const [modulesByFarm, setModulesByFarm] = useState<Record<string, Record<string, boolean>>>({})
   const [zones, setZones] = useState<ZoneSummary[]>([])
   const [alerts, setAlerts] = useState<QueueAlert[]>([])
-  const [zoneId, setZoneId] = useState<string | null>(null)
+  const [zoneId, setZoneId] = useState<string | null>(() => routeFromHash().zoneId ?? null)
   const [tab, setTab] = useState<Tab>('Snapshots')
   const [history, setHistory] = useState<Snapshot[]>([])
   const [selected, setSelected] = useState<Snapshot | null>(null)
@@ -71,17 +104,46 @@ function Workspace({ email }: { email: string }) {
   const [err, setErr] = useState('')
   const [view, setViewState] = useState<View>(viewFromHash)
   const [setupStart, setSetupStart] = useState<{ farmId: string; action: 'location' }>()
-  const [farmChoice, setFarmChoice] = useState(() => { try { return localStorage.getItem(FARM_KEY) ?? '' } catch { return '' } })
+  const [farmChoice, setFarmChoice] = useState(() => {
+    const linkedFarm = routeFromHash().farmId
+    if (linkedFarm) return linkedFarm
+    try { return localStorage.getItem(FARM_KEY) ?? '' } catch { return '' }
+  })
   const [loaded, setLoaded] = useState(false)
   const [locale, setLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
   const [localeSeeded, setLocaleSeeded] = useState(() => loadStoredLocale() !== null)
   const [devices, setDevices] = useState<Record<string, FarmDevices>>({})
   const [now, setNow] = useState(() => new Date())
   const [deviceReload, setDeviceReload] = useState(0)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [focusDeviceId, setFocusDeviceId] = useState<string | null>(() => routeFromHash().deviceId ?? null)
+  const [inventoryItemId, setInventoryItemId] = useState<string | undefined>(() => routeFromHash().itemId)
+  const [mapCenter, setMapCenter] = useState<[number, number] | null>(() => routeFromHash().center ?? null)
 
-  const setView = (next: View) => { window.location.hash = `/${next.toLowerCase()}`; setViewState(next) }
+  const clearTarget = () => { setFocusDeviceId(null); setInventoryItemId(undefined); setMapCenter(null) }
+  const setView = (next: View) => {
+    clearTarget()
+    window.location.hash = `/${next.toLowerCase()}`
+    setViewState(next)
+  }
+  const setDeepView = (next: View, params: Record<string, string>) => {
+    const query = new URLSearchParams(params)
+    window.location.hash = `/${next.toLowerCase()}?${query}`
+    setViewState(next)
+  }
   useEffect(() => {
-    const sync = () => setViewState(viewFromHash())
+    const sync = () => {
+      const route = routeFromHash()
+      setViewState(route.view)
+      setZoneId(route.zoneId ?? null)
+      setFocusDeviceId(route.deviceId ?? null)
+      setInventoryItemId(route.itemId)
+      setMapCenter(route.center ?? null)
+      if (route.farmId) {
+        setFarmChoice(route.farmId)
+        try { localStorage.setItem(FARM_KEY, route.farmId) } catch { /* private mode: route still applies */ }
+      }
+    }
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
   }, [])
@@ -89,6 +151,16 @@ function Workspace({ email }: { email: string }) {
     setFarmChoice(id)
     try { localStorage.setItem(FARM_KEY, id) } catch { /* private mode: the choice lasts for this visit */ }
   }
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const changeLocale = (next: Locale) => {
     setLocale(next)
@@ -122,6 +194,11 @@ function Workspace({ email }: { email: string }) {
     } catch (e) { fail(e) } finally { setLoaded(true) }
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
+  useEffect(() => {
+    // unknown modules hide nothing: the server refuses a switched-off module anyway
+    api.bootstrap().then((b) => setModulesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.enabledModules]))))
+      .catch(() => setModulesByFarm({}))
+  }, [])
 
   useEffect(() => {
     if ((view !== 'Devices' && view !== 'Dashboard') || farms.length === 0) return
@@ -138,9 +215,13 @@ function Workspace({ email }: { email: string }) {
   const shownFarms = useMemo(() => (active ? [active] : farms), [active, farms])
   const shownZones = useMemo(() => (active ? zones.filter((z) => z.farmId === active.id) : zones), [active, zones])
   const zone = shownZones.find((z) => z.id === zoneId) ?? shownZones[0] ?? null
+  const staleAlert = zone && alerts.find((alert) => alert.zoneId === zone.id && alert.code === 'RECALC_WINDOW_EXCEEDED' && alert.status !== 'RESOLVED')
+  const staleValue = staleAlert?.details && typeof staleAlert.details === 'object' && !Array.isArray(staleAlert.details)
+    ? staleAlert.details.staleFrom : null
+  const staleFrom = typeof staleValue === 'string' ? staleValue : null
 
   const loadHistory = useCallback((farmId: string, id: string, pick?: string) => {
-    api.zoneSnapshots(farmId, id).then((h) => {
+    api.zoneSnapshots(farmId, id, 200).then((h) => {
       setHistory(h)
       setSelected(h.find((s) => s.id === pick) ?? h.find((s) => s.latestAccepted) ?? h[0] ?? null)
     }).catch(fail)
@@ -165,20 +246,60 @@ function Workspace({ email }: { email: string }) {
   }
 
   const openLocation = (farmId: string) => { setSetupStart({ farmId, action: 'location' }); setView('Setup') }
-  const openZone = (id: string) => { if (id) setZoneId(id); setTab('Snapshots'); setView('Zones') }
+  const openZone = (id: string) => {
+    if (!id) return
+    const target = zones.find((item) => item.id === id)
+    if (target) chooseFarm(target.farmId)
+    setZoneId(id); setTab('Snapshots')
+    setDeepView('Zones', { ...(target ? { farm: target.farmId } : {}), zone: id })
+  }
+  const pickSearchHit = (hit: SearchHit) => {
+    chooseFarm(hit.farmId)
+    setSearchOpen(false)
+    if (hit.kind === 'farm') { setView('Dashboard'); return }
+    if (hit.kind === 'zone') { openZone(hit.id); return }
+    if (hit.kind === 'device') { setFocusDeviceId(hit.id); setDeepView('Devices', { farm: hit.farmId, device: hit.id }); return }
+    if (hit.kind === 'item') { setInventoryItemId(hit.id); setDeepView('Inventory', { farm: hit.farmId, item: hit.id }); return }
+    setMapCenter(hit.center ?? null)
+    setDeepView('Map', { farm: hit.farmId, lon: String(hit.center?.[0]), lat: String(hit.center?.[1]) })
+  }
   const shownDevices = shownFarms.every((f) => devices[f.id]?.devices)
     ? shownFarms.flatMap((f) => devices[f.id]?.devices ?? []) : null
 
   return (
-    <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
+    <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} role={(active ?? farms[0])?.role}
-      onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}>
+      onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}
+      hidden={modulesByFarm[(active ?? farms[0])?.id ?? '']?.livestock === false ? ['Livestock'] : []}>
       {err && <div className="px-6 pt-3"><Notice tone="error">{err}</Notice></div>}
+      {loaded && PAGE_PHOTOS[view] && (
+        <div className="px-6 pt-4"><img className="page-photo" src={PAGE_PHOTOS[view]} alt="" /></div>
+      )}
       {!loaded ? (
         <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
       ) : err && farms.length === 0 ? null : view === 'Dashboard' ? (
-        <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
-          onOpenZone={openZone} onSetLocation={openLocation} />
+        <>
+          <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
+            onOpenZone={openZone} onSetLocation={openLocation} />
+          <section className="page"><IncompleteQueue farms={shownFarms} zones={shownZones} locale={locale} onOpenZone={openZone}
+            onNavigate={(next, farmId) => { chooseFarm(farmId); setView(next) }} /></section>
+        </>
+      ) : view === 'Alerts' ? (
+        <AlertsPage farms={farms} zones={zones} locale={locale} onOpenZone={openZone} onChanged={() => void loadAll()} />
+      ) : view === 'Irrigation' ? (
+        active ? <IrrigationPage key={active.id} farm={active} zones={shownZones} locale={locale} onChanged={() => void loadAll()} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Crops' ? (
+        active ? <CropsPage key={active.id} farm={active} zones={shownZones} locale={locale} onChanged={() => void loadAll()} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Work' ? (
+        active ? <WorkPage key={active.id} farm={active} zones={shownZones} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Reports' ? (
+        active ? <ReportsPage key={active.id} farm={active} zones={shownZones} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Morning' ? (
+        active ? <MorningRound key={active.id} farm={active} zones={shownZones} locale={locale} canRun={atLeast(active.role, 'supervisor')} onChanged={() => void loadAll()} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Compare' ? (
+        active ? <ZoneComparison key={active.id} farm={active} zones={shownZones} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Help' ? (
+        <FieldGuide locale={locale} />
       ) : view === 'Map' ? (
         <FarmMapView
           key={active?.id}
@@ -188,9 +309,10 @@ function Workspace({ email }: { email: string }) {
           roleOf={roleOf}
           onOpenZoneFlora={openZone}
           onZoneAreaSynced={() => void loadAll()}
+          initialCenter={mapCenter}
         />
       ) : view === 'Inventory' ? (
-        <InventoryPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
+        <InventoryPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} selectedItemId={inventoryItemId} />
       ) : view === 'Fertilizer' ? (
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Palm' ? (
@@ -218,7 +340,7 @@ function Workspace({ email }: { email: string }) {
           {shownFarms.map((f) => (
             <div key={f.id} className="mb-6">
               <SectionHeader title={t(locale, 'workspace.devicesHeading', { farm: f.name })} />
-              <DevicesPanel {...devices[f.id]} now={now} locale={locale} />
+              <DevicesPanel {...devices[f.id]} now={now} locale={locale} focusDeviceId={focusDeviceId ?? undefined} />
               {atLeast(f.role, 'manager') && (
                 <DeviceAdmin
                   farmId={f.id}
@@ -239,7 +361,7 @@ function Workspace({ email }: { email: string }) {
           <ActionQueue items={queue} canAct={canAct} locale={locale}
             onOpen={(id) => { setZoneId(id); setTab('Snapshots') }}
             onAct={(verb, item, reason) => void queueAct(verb, item, reason)} />
-          <ZoneList zones={shownZones} selectedId={zone?.id ?? null} onSelect={setZoneId} locale={locale} />
+          <ZoneList zones={shownZones} selectedId={zone?.id ?? null} onSelect={openZone} locale={locale} />
         </aside>
         <section className="right">
           {!zone ? <EmptyState>{t(locale, 'workspace.selectZone')}</EmptyState> : (
@@ -266,13 +388,14 @@ function Workspace({ email }: { email: string }) {
               {tab === 'Snapshots' && <LookAhead farmId={zone.farmId} locale={locale} />}
 
               {tab === 'Snapshots' && (
-                <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale} />
+                <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale} staleFrom={staleFrom} />
               )}
             </>
           )}
         </section>
       </div>
       )}
+      <QuickSearch open={searchOpen} farms={farms} zones={zones} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
     </AppShell>
   )
 }

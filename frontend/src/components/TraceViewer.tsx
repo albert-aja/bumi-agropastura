@@ -23,7 +23,7 @@ function InputValue({ name, v, locale }: { name: string; v: TraceValue; locale: 
   )
 }
 
-function Flags({ flags, locale }: { flags: Json; locale: Locale }) {
+export function Flags({ flags, locale }: { flags: Json; locale: Locale }) {
   const badges: string[] = []
   for (const [k, v] of Object.entries(flags)) {
     if (v === true) badges.push(formatEnumLabel(k, locale))
@@ -34,13 +34,10 @@ function Flags({ flags, locale }: { flags: Json; locale: Locale }) {
 }
 
 export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Snapshot; locale?: Locale }) {
-  const [open, setOpen] = useState<Set<number>>(new Set())
   const o = snapshot.outputs
   const missing = (snapshot.completeness.missing as string[] | undefined) ?? []
   const optionalMissing = (snapshot.completeness.optionalMissing as string[] | undefined) ?? []
   const nonMeasured = (snapshot.completeness.nonMeasured as Record<string, string> | undefined) ?? {}
-  const toggle = (n: number) =>
-    setOpen((p) => { const x = new Set(p); if (x.has(n)) x.delete(n); else x.add(n); return x })
 
   return (
     <div className="card">
@@ -86,7 +83,19 @@ export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Sna
       <p className="muted">{t(locale, 'trace.advisoryNote')}</p>
 
       <h4>{t(locale, 'trace.heading')}</h4>
-      {snapshot.trace.map((step) => {
+      <TraceSteps steps={snapshot.trace} locale={locale} />
+    </div>
+  )
+}
+
+/** The formula steps of a calculation, each expandable to its formula and inputs. */
+export function TraceSteps({ steps, locale }: { steps: (TraceEntry | TraceStepV2)[]; locale: Locale }) {
+  const [open, setOpen] = useState<Set<number>>(new Set())
+  const toggle = (n: number) =>
+    setOpen((p) => { const x = new Set(p); if (x.has(n)) x.delete(n); else x.add(n); return x })
+  return (
+    <>
+      {steps.map((step) => {
         if (isTraceV2(step)) {
           const note = step.note ?? ''
           const skipped = note.startsWith('skipped')
@@ -125,6 +134,6 @@ export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Sna
           </div>
         )
       })}
-    </div>
+    </>
   )
 }

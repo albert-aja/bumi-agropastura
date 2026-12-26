@@ -21,6 +21,7 @@ const _silent = {
 
 class _FakeSource implements TrackerSource {
   int loads = 0;
+  bool trackFails = false;
 
   @override
   Future<List<Tracker>> load(String farmId) async {
@@ -29,10 +30,13 @@ class _FakeSource implements TrackerSource {
   }
 
   @override
-  Future<List<Fix>> track(String farmId, String deviceId) async => const [
-    Fix(ts: '2026-12-25T02:59:00Z', lat: -6.9, lon: 107.6),
-    Fix(ts: '2026-12-25T03:00:00Z', lat: -6.9, lon: 107.7),
-  ];
+  Future<List<Fix>> track(String farmId, String deviceId) async {
+    if (trackFails) throw Exception('403');
+    return const [
+      Fix(ts: '2026-12-25T02:59:00Z', lat: -6.9, lon: 107.6),
+      Fix(ts: '2026-12-25T03:00:00Z', lat: -6.9, lon: 107.7),
+    ];
+  }
 }
 
 Widget _app(
@@ -92,6 +96,26 @@ void main() {
     expect(trail.length, 2);
     await tester.pump(const Duration(seconds: 15));
     expect(source.loads, 2);
+    await _stop(tester);
+  });
+
+  testWidgets('a failing trail does not freeze the markers', (tester) async {
+    final source = _FakeSource()..trackFails = true;
+    var trackers = <Tracker>[];
+    await tester.pumpWidget(
+      _app(source, picked: 'd1', onData: (t, _) => trackers = t),
+    );
+    await tester.pumpAndSettle();
+    expect(trackers.length, 2);
+    await _stop(tester);
+  });
+
+  testWidgets('writes the battery the Indonesian way', (tester) async {
+    await tester.pumpWidget(
+      _app(_FakeSource(), picked: 'd1', locale: const Locale('id')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Baterai 4,1 V'), findsOneWidget);
     await _stop(tester);
   });
 

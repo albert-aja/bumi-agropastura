@@ -4,6 +4,7 @@ import 'package:bumi_mobile/core/network/api_models.dart';
 import 'package:bumi_mobile/core/widgets/tri_state_number_field.dart';
 import 'package:bumi_mobile/features/alerts/alerts_screen.dart';
 import 'package:bumi_mobile/core/widgets/floating_nav_bar.dart';
+import 'package:bumi_mobile/core/widgets/headings.dart';
 import 'package:bumi_mobile/core/widgets/kpi_card.dart';
 import 'package:bumi_mobile/core/widgets/status_chip.dart';
 import 'package:bumi_mobile/features/home/home_screen.dart';
@@ -188,8 +189,9 @@ void main() {
         tester.getTopLeft(find.textContaining('Sync paused')).dy,
         lessThan(tester.getTopLeft(find.text("Today's Overview")).dy),
       );
+      // Whichever section comes first (weather, fire or work) starts right under.
       expect(
-        tester.getTopLeft(find.text('My work today')).dy -
+        tester.getTopLeft(find.byType(SectionHeader).first).dy -
             tester.getBottomLeft(find.byType(KpiCard)).dy,
         lessThan(40),
       );

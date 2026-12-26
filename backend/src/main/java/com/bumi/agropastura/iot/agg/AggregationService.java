@@ -266,11 +266,11 @@ public class AggregationService {
     }
 
     private int aggregateAll(Collection<Target> targets, Set<Target> reattributed) {
-        Map<LocalDate, Double> minCompleteness = new HashMap<>();
+        Map<List<Object>, Double> minCompleteness = new HashMap<>();   // (farm, day): orgs may differ
         Map<UUID, DeviceTypeVersion> versions = new HashMap<>();
         int written = 0;
         for (Target t : targets) {
-            double minC = minCompleteness.computeIfAbsent(t.localDate(), d -> ((Number) configs.resolve(CONFIG, d)
+            double minC = minCompleteness.computeIfAbsent(List.of(t.farmId(), t.localDate()), k -> ((Number) configs.resolveForFarm(CONFIG, t.localDate(), t.farmId())
                     .getConfig().get("min_completeness")).doubleValue());
             written += aggregate(t, minC, versions, reattributed.contains(t));
         }
@@ -684,7 +684,7 @@ public class AggregationService {
                         m.key(), m.version(), channel, m.subjectType(), t.subjectType(), t.subjectId());
                 continue;
             }
-            if (registry.isVersioned(m.key()) && configs.resolve(m.key(), t.localDate()).getModuleVersion() != m.version())
+            if (registry.isVersioned(m.key()) && configs.resolveForFarm(m.key(), t.localDate(), t.farmId()).getModuleVersion() != m.version())
                 continue;
             if ("water_balance".equals(m.key()) && !waterCalculatedFrom(t.subjectId(), t.localDate())) continue;
             queue.enqueue(new JobRequest(t.farmId(), m.key(), t.subjectType(), t.subjectId(), t.localDate(),

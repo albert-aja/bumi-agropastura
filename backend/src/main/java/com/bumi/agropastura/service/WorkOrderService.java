@@ -171,7 +171,7 @@ public class WorkOrderService {
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
     }
 
-    static Timestamp deviceTime(OffsetDateTime at) {
+    public static Timestamp deviceTime(OffsetDateTime at) {
         if (at.toInstant().isAfter(java.time.Instant.now().plusSeconds(MAX_CLOCK_SKEW_SECONDS))) {
             throw new IllegalArgumentException("timestamp is in the future; check the device clock");
         }
