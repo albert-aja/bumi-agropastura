@@ -4,7 +4,7 @@ import type { CsvRow } from './csv'
 
 /** Inventory forms: which fields each action needs and how they become the request body. */
 export const CATEGORIES = ['fertilizer', 'feed', 'seed', 'crop_protection', 'veterinary', 'fuel', 'spare_part', 'packaging', 'other']
-export const CONSUMERS = ['work_order', 'zone', 'herd'] as const
+export const CONSUMERS = ['work_order', 'zone', 'herd', 'equipment'] as const
 export const UNITS = ['kg', 'g', 't', 'L', 'mL', 'm3', 'unit', 'head']
 
 export type Action = 'receipts' | 'issues' | 'reservations' | 'transfers' | 'adjustments' | 'items' | 'warehouses' | 'bins'
@@ -41,6 +41,8 @@ export function movementCsvRows(rows: InvMovement[], locale: Locale): CsvRow[] {
     referenceType: row.referenceType,
     referenceId: row.referenceId,
     reason: row.reason,
+    unitCostIdr: row.unitCostIdr,
+    totalCostIdr: row.totalCostIdr,
   }))
 }
 
@@ -50,6 +52,7 @@ export interface Field {
   key: string
   kind: FieldKind
   optional?: boolean
+  allowZero?: boolean
 }
 
 const item: Field = { key: 'itemId', kind: 'item' }
@@ -57,7 +60,7 @@ const quantity: Field = { key: 'quantity', kind: 'number' }
 const consumer: Field[] = [{ key: 'referenceType', kind: 'consumerType' }, { key: 'referenceId', kind: 'consumer' }]
 
 export const FORMS: Record<Action, Field[]> = {
-  receipts: [item, { key: 'binId', kind: 'bin' }, { key: 'lotCode', kind: 'text' }, { key: 'expiresOn', kind: 'date', optional: true }, quantity],
+  receipts: [item, { key: 'binId', kind: 'bin' }, { key: 'lotCode', kind: 'text' }, { key: 'expiresOn', kind: 'date', optional: true }, quantity, { key: 'unitCostIdr', kind: 'number', optional: true, allowZero: true }],
   issues: [item, quantity, ...consumer],
   reservations: [item, quantity, ...consumer, { key: 'neededBy', kind: 'date', optional: true }],
   transfers: [item, { key: 'lotId', kind: 'lot' }, { key: 'fromBinId', kind: 'bin' }, { key: 'toBinId', kind: 'bin' }, quantity],
@@ -84,7 +87,7 @@ export function buildBody(action: Action, values: Record<string, string>): Recor
     }
     if (f.kind === 'number') {
       const n = Number(raw)
-      if (!Number.isFinite(n) || n === 0 || (n < 0 && action !== 'adjustments')) return null
+      if (!Number.isFinite(n) || (n === 0 && !f.allowZero) || (n < 0 && action !== 'adjustments')) return null
       body[f.key] = n
     } else body[f.key] = raw
   }

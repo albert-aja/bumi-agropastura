@@ -15,7 +15,7 @@ export function MovementTable({ rows, locale }: { rows: InvMovement[]; locale: L
   return (
     <TableCard>
       <thead>
-        <tr>{['date', 'item', 'type', 'quantity', 'warehouse', 'bin', 'lot', 'reason'].map((key) => <th key={key}>{t(locale, `inv.${key}`)}</th>)}</tr>
+        <tr>{['date', 'item', 'type', 'quantity', 'unitCostIdr', 'totalCostIdr', 'warehouse', 'bin', 'lot', 'reason'].map((key) => <th key={key}>{t(locale, `inv.${key}`)}</th>)}</tr>
       </thead>
       <tbody>
         {rows.map((row) => (
@@ -24,6 +24,8 @@ export function MovementTable({ rows, locale }: { rows: InvMovement[]; locale: L
             <td>{row.itemCode} · {row.itemName}</td>
             <td>{t(locale, `inv.movementType.${row.movementType}`)}</td>
             <td>{fmtNum(row.quantity, locale)} {row.uomCode}</td>
+            <td>{row.unitCostIdr === null ? '—' : fmtNum(row.unitCostIdr, locale)}</td>
+            <td>{row.totalCostIdr === null ? '—' : fmtNum(row.totalCostIdr, locale)}</td>
             <td>{row.warehouseName}</td>
             <td>{row.binCode}</td>
             <td>{row.lotCode}</td>

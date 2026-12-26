@@ -8,6 +8,7 @@ import { atLeast } from '../lib/roles'
 import { buildBody, CATEGORIES, CONSUMERS, filterBinStock, FORMS, OPERATOR_ACTIONS, UNITS, type Action, type Field } from '../lib/inventory'
 import type { Farm, InvBin, InvBinStock, InvItem, InvLot, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
 import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-react'
+import InventoryCostSection from './InventoryCostSection'
 import InventoryMovements from './InventoryMovements'
 import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
 
@@ -21,7 +22,7 @@ interface Data {
 }
 const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservations: [], binStock: [] }
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-type InventoryView = 'stock' | 'movements' | 'bins'
+type InventoryView = 'stock' | 'movements' | 'bins' | 'costs'
 
 export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; locale: Locale; onPick?: (itemId: string) => void }) {
   if (stock.length === 0) return <EmptyState icon={Package}>{t(locale, 'inv.noStock')}</EmptyState>
@@ -119,6 +120,12 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
       setConsumers(zones.filter((z) => z.farmId === id).map((z) => ({ id: z.id, label: `${z.code} · ${z.name}` })))
       return
     }
+    if (consumerType === 'equipment') {
+      api.equipment(id)
+        .then((rows) => { if (current) setConsumers(rows.map((r) => ({ id: r.id, label: `${r.code} · ${r.name}` }))) })
+        .catch((e) => { if (current) setErr(message(e)) })
+      return
+    }
     api.labelRows(id, consumerType === 'herd' ? 'group' : 'work_order')
       .then((rows) => { if (current) setConsumers(rows.map((r) => ({ id: r.id, label: r.name ?? r.title ?? r.id }))) })
       .catch((e) => { if (current) setErr(message(e)) })
@@ -189,7 +196,9 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
     (!needle || `${s.code} ${s.name}`.toLowerCase().includes(needle)) &&
     (!category || data.items.find((i) => i.id === s.itemId)?.category === category))
   const visibleBins = filterBinStock(data.binStock, data.items, query, category)
-  const exportRows = inventoryView === 'stock' ? visible.map((row) => ({
+  const canViewCosts = atLeast(farm?.role, 'manager')
+  const activeView: InventoryView = inventoryView === 'costs' && !canViewCosts ? 'stock' : inventoryView
+  const exportRows = activeView === 'stock' ? visible.map((row) => ({
     code: row.code, name: row.name, onHand: row.onHand, expired: row.expired, reserved: row.reserved, available: row.available, unit: row.uomCode,
   })) : visibleBins.map((row) => ({
     itemCode: row.itemCode, itemName: row.itemName, warehouse: row.warehouseName, bin: row.binCode, onHand: row.onHand, unit: row.uomCode,
@@ -224,28 +233,32 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
         </select>
       </div>
       <div className="inventory-followups">
-        <SegmentedTabs<InventoryView> label={t(locale, 'inv.heading')} value={inventoryView} onChange={setInventoryView}
+        <SegmentedTabs<InventoryView> label={t(locale, 'inv.heading')} value={activeView} onChange={setInventoryView}
           tabs={[
             { id: 'stock', label: t(locale, 'inv.stockSummary') },
             { id: 'movements', label: t(locale, 'inv.movements') },
             { id: 'bins', label: t(locale, 'inv.binStock') },
+            ...(canViewCosts ? [{ id: 'costs' as const, label: t(locale, 'inv.costs') }] : []),
           ]} />
-        {inventoryView !== 'movements' && (
-          <Button className="mb-2" disabled={exportRows.length === 0} onClick={() => downloadCsv(`inventory-${inventoryView}.csv`, exportRows)}>
+        {activeView !== 'movements' && activeView !== 'costs' && (
+          <Button className="mb-2" disabled={exportRows.length === 0} onClick={() => downloadCsv(`inventory-${activeView}.csv`, exportRows)}>
             {t(locale, 'inv.exportCsv')}
           </Button>
         )}
       </div>
-      {inventoryView === 'stock' && <StockTable stock={visible} locale={locale} onPick={setShown} />}
-      {inventoryView === 'movements' && (
+      {activeView === 'stock' && <StockTable stock={visible} locale={locale} onPick={setShown} />}
+      {activeView === 'movements' && (
         <InventoryMovements farmId={id} query={query} category={category} refreshKey={movementRefreshKey} locale={locale} />
       )}
-      {inventoryView === 'bins' && (visibleBins.length === 0 ? <EmptyState>{t(locale, 'inv.noBinStock')}</EmptyState> : (
+      {activeView === 'bins' && (visibleBins.length === 0 ? <EmptyState>{t(locale, 'inv.noBinStock')}</EmptyState> : (
         <TableCard><thead><tr>{['item', 'warehouse', 'bin', 'onHand'].map((key) => <th key={key}>{t(locale, `inv.${key}`)}</th>)}</tr></thead>
           <tbody>{visibleBins.map((row) => <tr key={`${row.itemId}-${row.binId}`}><td>{row.itemCode} · {row.itemName}</td>
             <td>{row.warehouseName}</td><td>{row.binCode}</td><td>{fmtNum(row.onHand, locale)} {row.uomCode}</td></tr>)}</tbody>
         </TableCard>
       ))}
+      {activeView === 'costs' && canViewCosts && (
+        <InventoryCostSection farmId={id} refreshKey={movementRefreshKey} locale={locale} />
+      )}
       {shown && (
         <div>
           <h3>{t(locale, 'inv.lots', { item: itemName(shown) })}</h3>
@@ -253,6 +266,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
             {shownLots.map((l) => (
               <li key={l.lotId} className={l.expired ? 'lot-tag inv-warn' : 'lot-tag'}>
                 {l.lotCode}: {fmtNum(l.onHand, locale)}
+                {l.unitCostIdr !== null && ` · ${fmtNum(l.unitCostIdr, locale)} ${l.currency ?? 'IDR'}`}
                 {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: fmtDate(l.expiresOn, locale) })}`}
               </li>
             ))}

@@ -19,11 +19,13 @@ const movements: InvMovement[] = [
     id: 'm1', itemId: 'i1', itemCode: 'UREA', itemName: 'Urea 46%', lotId: 'l1', lotCode: 'L1',
     binId: 'b1', binCode: 'A1', warehouseName: 'Main', movementType: 'issue', quantity: -5,
     uomCode: 'kg', referenceType: 'zone', referenceId: 'z1', reason: null, createdAt: '2026-03-05T00:30:00Z',
+    unitCostIdr: null, totalCostIdr: null, currency: 'IDR',
   },
   {
     id: 'm2', itemId: 'i1', itemCode: 'UREA', itemName: 'Urea 46%', lotId: 'l1', lotCode: 'L1',
     binId: 'b1', binCode: 'A1', warehouseName: 'Main', movementType: 'transfer_out', quantity: -2,
     uomCode: 'kg', referenceType: null, referenceId: null, reason: null, createdAt: '2026-03-05T01:00:00Z',
+    unitCostIdr: null, totalCostIdr: null, currency: 'IDR',
   },
 ]
 

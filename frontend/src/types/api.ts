@@ -1292,12 +1292,85 @@ export interface InvWarehouse { id: string; code: string; name: string }
 export interface InvBin { id: string; warehouseId: string; code: string }
 export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string }
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
-export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
+export interface InvLot {
+  lotId: string
+  lotCode: string
+  expiresOn: string | null
+  expired: boolean
+  onHand: number
+  unitCostIdr: number | null
+  currency: string | null
+}
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
 export interface InvMovement {
-  id: string; itemId: string; itemCode: string; itemName: string; lotId: string; lotCode: string
-  binId: string; binCode: string; warehouseName: string; movementType: string; quantity: number
-  uomCode: string; referenceType: string | null; referenceId: string | null; reason: string | null; createdAt: string
+  id: string
+  itemId: string
+  itemCode: string
+  itemName: string
+  lotId: string
+  lotCode: string
+  binId: string
+  binCode: string
+  warehouseName: string
+  movementType: string
+  quantity: number
+  uomCode: string
+  referenceType: string | null
+  referenceId: string | null
+  reason: string | null
+  createdAt: string
+  unitCostIdr: number | null
+  totalCostIdr: number | null
+  currency: string | null
+}
+export interface InvAllocation {
+  lotId: string
+  binId: string
+  quantity: number
+  unitCostIdr: number | null
+  totalCostIdr: number | null
+}
+export interface InvIssueResult {
+  referenceId: string
+  allocations: InvAllocation[]
+  totalCostIdr: number | null
+  costIncomplete: boolean
+}
+export interface InvItemCost {
+  itemId: string
+  code: string
+  name: string
+  category: string
+  uomCode: string
+  onHand: number
+  pricedOnHand: number
+  unpricedOnHand: number
+  avgUnitCostIdr: number | null
+  knownValueIdr: number
+  totalValueIdr: number | null
+  incomplete: boolean
+}
+export interface InvConsumerCost {
+  referenceType: string | null
+  referenceId: string | null
+  issueCount: number
+  knownCostIdr: number
+  unpricedIssueCount: number
+  totalCostIdr: number | null
+  incomplete: boolean
+}
+export interface InvCostSummary {
+  from: string
+  to: string
+  currency: string
+  knownStockValueIdr: number
+  unpricedLotCount: number
+  stockIncomplete: boolean
+  knownIssuedCostIdr: number
+  unpricedIssueCount: number
+  issuedIncomplete: boolean
+  items: InvItemCost[]
+  issuedByConsumer: InvConsumerCost[]
 }
 export interface InvBinStock {
   itemId: string; itemCode: string; itemName: string; binId: string; binCode: string
@@ -1690,6 +1763,42 @@ export interface EquipmentLog {
   description: string | null
   backInService: boolean
   observedAt: string
+  costIdr: number | null
+  unitFuelPriceIdr: number | null
+  currency: string | null
+  vendorName: string | null
+  invLedgerId: string | null
+}
+
+export interface EquipmentUnitCost {
+  equipmentId: string
+  code: string
+  name: string
+  category: string
+  totalFuelLitres: number
+  hoursLogged: number | null
+  knownFuelCostIdr: number
+  knownMaintenanceRepairCostIdr: number
+  knownPartsCostIdr: number
+  knownTotalCostIdr: number
+  totalCostIdr: number | null
+  costPerHourIdr: number | null
+  unpricedLogCount: number
+  unpricedIssueCount: number
+  incomplete: boolean
+}
+
+export interface EquipmentCostSummary {
+  from: string
+  to: string
+  currency: string
+  equipmentCount: number
+  incompleteCount: number
+  knownFuelCostIdr: number
+  knownRepairCostIdr: number
+  knownPartsCostIdr: number
+  knownTotalCostIdr: number
+  units: EquipmentUnitCost[]
 }
 
 export interface BootstrapFarm {
