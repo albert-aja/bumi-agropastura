@@ -57,6 +57,9 @@ class OfflineSessionManager {
   static const _kPinFails = 'bumi.pin_fails';
   static const _kBiometric = 'bumi.biometric_unlock';
 
+  /// Key of the encrypted phone database. Kept after sign-out.
+  static const dbKeyName = 'bumi.db_key';
+
   /// Wrong tries in a row before the PIN is removed.
   static const maxPinAttempts = 5;
 
@@ -150,7 +153,13 @@ class OfflineSessionManager {
   /// Logout safety gate: blocks silent discard when outbound records remain unsynced.
   bool canLogoutSafely(int unsyncedCount) => unsyncedCount == 0;
 
-  Future<void> wipeSession() => _store.deleteAll();
+  Future<void> wipeSession() async {
+    // The database key must outlive sign-out: the file stays on the phone and
+    // is emptied, not deleted, so it still has to be opened next time.
+    final dbKey = await _store.read(dbKeyName);
+    await _store.deleteAll();
+    if (dbKey != null && dbKey.isNotEmpty) await _store.write(dbKeyName, dbKey);
+  }
 
   static const _kPbkdf2 = 'pbkdf2-sha256\$';
 

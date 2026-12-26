@@ -1,8 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
 
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
 
+import '../auth/offline_session_manager.dart';
 import '../network/weather_models.dart';
 
 /// Mandatory sync metadata stored on every outbound/mutable record.
@@ -153,16 +157,27 @@ class LocalDatabase {
   final Database _db;
   static const int schemaVersion = 4;
 
+  /// Opens the phone database.
+  ///
+  /// With no [factory] (the real app) the file is encrypted with SQLCipher.
+  /// The random key lives in [keyStore] (Android Keystore / iOS Keychain). An
+  /// older unencrypted file is encrypted in place on first start. A [factory]
+  /// (tests, desktop) opens a plain file as before.
   static Future<LocalDatabase> open({
     DatabaseFactory? factory,
     String? pathOverride,
+    SecureKeyValueStore? keyStore,
   }) async {
-    final dbFactory = factory ?? databaseFactory;
+    final encrypted = factory == null;
+    assert(!encrypted || keyStore != null, 'keyStore is needed to encrypt');
     final dbPath = pathOverride ??
-        p.join(await dbFactory.getDatabasesPath(), 'bumi_agropastura.db');
-    final db = await dbFactory.openDatabase(
-      dbPath,
-      options: OpenDatabaseOptions(
+        p.join(
+          encrypted
+              ? await cipher.getDatabasesPath()
+              : await factory.getDatabasesPath(),
+          'bumi_agropastura.db',
+        );
+    final options = OpenDatabaseOptions(
         version: schemaVersion,
         onUpgrade: (db, from, to) async {
           if (from < 2) await _upgradeToV2(db);
@@ -250,9 +265,93 @@ class LocalDatabase {
           await _upgradeToV3(db);
           await _upgradeToV4(db);
         },
-      ),
     );
-    return LocalDatabase._(db);
+    if (!encrypted) {
+      return LocalDatabase._(await factory.openDatabase(dbPath, options: options));
+    }
+    final key = await _databaseKey(keyStore!);
+    return LocalDatabase._(await _openEncrypted(dbPath, key, options));
+  }
+
+  static Future<String> _databaseKey(SecureKeyValueStore store) async {
+    final saved = await store.read(OfflineSessionManager.dbKeyName);
+    if (saved != null && saved.isNotEmpty) return saved;
+    final rnd = Random.secure();
+    final key = List.generate(
+      32,
+      (_) => rnd.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    await store.write(OfflineSessionManager.dbKeyName, key);
+    return key;
+  }
+
+  static Future<Database> _openEncrypted(
+    String path,
+    String key,
+    OpenDatabaseOptions options,
+  ) async {
+    Future<Database> openIt() async {
+      final db = await cipher.openDatabase(
+        path,
+        password: key,
+        version: options.version,
+        onCreate: options.onCreate,
+        onUpgrade: options.onUpgrade,
+      );
+      await db.rawQuery('SELECT count(*) FROM sqlite_master'); // key check
+      return db;
+    }
+
+    if (await File(path).exists() && await _isPlainFile(path)) {
+      await _encryptInPlace(path, key);
+    }
+    try {
+      return await openIt();
+    } on DatabaseException {
+      // The key is gone or the file is damaged: nothing in it can be read.
+      // Start clean; the next sync downloads everything again.
+      await _deleteFiles(path);
+      return openIt();
+    }
+  }
+
+  /// An encrypted file cannot be read without the key; a plain one can.
+  static Future<bool> _isPlainFile(String path) async {
+    Database? db;
+    try {
+      db = await cipher.openDatabase(path, readOnly: true);
+      await db.rawQuery('SELECT count(*) FROM sqlite_master');
+      return true;
+    } on DatabaseException {
+      return false;
+    } finally {
+      await db?.close();
+    }
+  }
+
+  /// Copies every table into a new encrypted file, then swaps it in.
+  static Future<void> _encryptInPlace(String path, String key) async {
+    final tmp = '$path.enc';
+    await _deleteFiles(tmp);
+    final plain = await cipher.openDatabase(path);
+    try {
+      final version = await plain.getVersion();
+      await plain.execute("ATTACH DATABASE '$tmp' AS encrypted KEY '$key'");
+      await plain.rawQuery("SELECT sqlcipher_export('encrypted')");
+      await plain.execute('PRAGMA encrypted.user_version = $version');
+      await plain.execute('DETACH DATABASE encrypted');
+    } finally {
+      await plain.close();
+    }
+    await _deleteFiles(path);
+    await File(tmp).rename(path);
+  }
+
+  static Future<void> _deleteFiles(String path) async {
+    for (final suffix in ['', '-journal', '-wal', '-shm']) {
+      final f = File('$path$suffix');
+      if (await f.exists()) await f.delete();
+    }
   }
 
   static Future<void> _upgradeToV2(Database db) async {
@@ -276,7 +375,7 @@ class LocalDatabase {
   /// Small choices that outlive a sign-out (language, last farm per person).
   static Future<void> _upgradeToV4(Database db) async {
     await db.execute('''
-      CREATE TABLE app_settings (
+      CREATE TABLE IF NOT EXISTS app_settings (
         key   TEXT PRIMARY KEY,
         value TEXT NOT NULL
       )

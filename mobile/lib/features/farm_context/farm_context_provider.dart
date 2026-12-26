@@ -29,7 +29,7 @@ final offlineSessionManagerProvider = Provider<OfflineSessionManager>(
 final startupPinOfferedProvider = StateProvider<bool>((ref) => false);
 
 final localDatabaseProvider = FutureProvider<LocalDatabase>(
-  (ref) => LocalDatabase.open(),
+  (ref) => LocalDatabase.open(keyStore: ref.read(secureStoreProvider)),
 );
 
 class SessionState {
@@ -389,10 +389,25 @@ class SessionController extends StateNotifier<SessionState> {
     return db.unsyncedCount();
   }
 
+  /// Drops the stored Supabase session so the next person starts clean and a
+  /// copied refresh token stops working. Best effort: with no signal the call
+  /// to the server fails, and the local copy is still removed.
+  Future<void> _endSupabaseSession() async {
+    if (!AppConfig.hasSupabaseConfig) return;
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {
+      try {
+        await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+      } catch (_) {}
+    }
+  }
+
   Future<void> confirmSignOutAndWipe() async {
     // Before the token goes, so the server can still drop this phone.
     await _ref.read(pushControllerProvider.notifier).signOut();
     _accessToken = null;
+    await _endSupabaseSession();
     final db = await _ref.read(localDatabaseProvider.future);
     for (final a in await db.pendingAttachments()) {
       final file = File(a.filePath);

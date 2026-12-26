@@ -94,6 +94,20 @@ void main() {
     expect(await mgr.biometricEnabled(), isFalse);
   });
 
+  test('sign-out wipe keeps only the database key', () async {
+    final store = _MemStore();
+    final mgr = OfflineSessionManager(store: store, pinIterations: 1000);
+    await mgr.recordOnlineAuth(userId: 'u-1', now: DateTime.utc(2026, 4, 1, 6));
+    await mgr.setPin('1234');
+    await store.write(OfflineSessionManager.dbKeyName, 'abc123');
+
+    await mgr.wipeSession();
+
+    expect(store._data.keys, [OfflineSessionManager.dbKeyName]);
+    expect(store._data[OfflineSessionManager.dbKeyName], 'abc123');
+    expect(await mgr.hasPin(), isFalse);
+  });
+
   test('logout guard blocks silent discard when unsynced records exist and wipes cleanly', () async {
     final store = _MemStore();
     final mgr = OfflineSessionManager(store: store, graceHours: 12);
