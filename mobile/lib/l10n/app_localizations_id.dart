@@ -999,7 +999,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get enumFertilizerExpiry => 'Pupuk Mendekati Kedaluwarsa';
 
   @override
+  String get enumFertilizerLeachLoss => 'Kehilangan Pupuk Tercuci';
+
+  @override
+  String get enumNutrientDeficit => 'Defisit Hara Tanah';
+
+  @override
   String get enumNutrientPlanShort => 'Rencana Pupuk Kurang';
+
+  @override
+  String get enumUnallocatedFertilizerCredit =>
+      'Kredit Pupuk Belum Dialokasikan';
 
   @override
   String get enumWaterLow => 'Air Rendah';
@@ -1602,7 +1612,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertTitleFertilizerExpiry => 'Pupuk Mendekati Kedaluwarsa';
 
   @override
+  String get alertTitleFertilizerLeachLoss => 'Kehilangan Pupuk Tercuci';
+
+  @override
+  String get alertTitleNutrientDeficit => 'Defisit Hara Tanah';
+
+  @override
   String get alertTitleNutrientPlanShort => 'Rencana Pupuk Kurang';
+
+  @override
+  String get alertTitleUnallocatedFertilizerCredit =>
+      'Kredit Pupuk Belum Dialokasikan';
 
   @override
   String get alertTitleHeatStress => 'Cekaman Panas';
@@ -1731,6 +1751,34 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String alertMsgFertilizerPast(String batchCode, String expiresOn) {
     return 'Batch pupuk $batchCode sudah lewat masa simpan ($expiresOn); stok masih ada.';
+  }
+
+  @override
+  String alertMsgFertilizerLeachLoss(
+    String nLeachedKgHa,
+    String leachWarnKgHa,
+    String drainageMm,
+  ) {
+    return 'Sekitar $nLeachedKgHa kg/ha nitrogen tercuci ke bawah zona akar (batas $leachWarnKgHa kg/ha, drainase $drainageMm mm).';
+  }
+
+  @override
+  String alertMsgNutrientDeficit(
+    String nutrients,
+    String nCloseKgHa,
+    String pCloseKgHa,
+    String kCloseKgHa,
+  ) {
+    return 'Defisit hara tanah pada $nutrients (akhir N/P/K: $nCloseKgHa/$pCloseKgHa/$kCloseKgHa kg/ha).';
+  }
+
+  @override
+  String alertMsgUnallocatedFertilizerCredit(
+    String nKg,
+    String pKg,
+    String kKg,
+  ) {
+    return 'Input hara (N $nKg / P $pKg / K $kKg kg) masuk ke blok tanpa zona aktif dan belum dihitung di neraca tanah mana pun.';
   }
 
   @override

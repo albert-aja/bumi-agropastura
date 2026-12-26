@@ -5,6 +5,7 @@ public final class NutrientUnitConverter {
 
     public static final double P_PER_P2O5 = 0.4364;
     public static final double K_PER_K2O = 0.8301;
+    public static final String ELEMENT = "element";
     public static final String ELEMENTAL = "elemental";
     public static final String OXIDE = "oxide";
 
@@ -29,7 +30,7 @@ public final class NutrientUnitConverter {
 
     private static double factor(String basis, double oxide) {
         if (OXIDE.equals(basis)) return oxide;
-        if (ELEMENTAL.equals(basis)) return 1;
-        throw new IllegalArgumentException("pkBasis must be elemental or oxide");
+        if (ELEMENT.equals(basis) || ELEMENTAL.equals(basis)) return 1;
+        throw new IllegalArgumentException("pkBasis must be element, elemental or oxide");
     }
 }

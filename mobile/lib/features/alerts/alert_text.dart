@@ -14,8 +14,11 @@ String? alertTitle(AppLocalizations l, String code) => switch (code) {
   'DATA_INCOMPLETE' => l.alertTitleDataIncomplete,
   'ET0_HARGREAVES' => l.alertTitleEt0Hargreaves,
   'FERTILIZER_EXPIRY' => l.alertTitleFertilizerExpiry,
+  'FERTILIZER_LEACH_LOSS' => l.alertTitleFertilizerLeachLoss,
   'HEAT_STRESS' => l.alertTitleHeatStress,
+  'NUTRIENT_DEFICIT' => l.alertTitleNutrientDeficit,
   'NUTRIENT_PLAN_SHORT' => l.alertTitleNutrientPlanShort,
+  'UNALLOCATED_FERTILIZER_CREDIT' => l.alertTitleUnallocatedFertilizerCredit,
   'IRRIGATION_AFTER_CUTOFF' => l.alertTitleIrrigationAfterCutoff,
   'IRRIGATION_DEVIATES_FROM_PLAN' => l.alertTitleIrrigationDeviatesFromPlan,
   'KE_SINGLE_KC_FALLBACK' => l.alertTitleKeSingleKcFallback,
@@ -110,6 +113,15 @@ String alertText(AppLocalizations l, AlertItem alert) {
       ].join(', ');
     }
   }
+  if (key == 'NUTRIENT_DEFICIT') {
+    final set = <String>{
+      if (d['belowMinimum'] is List)
+        ...(d['belowMinimum'] as List).map((e) => '$e'),
+      if (d['unmetDemand'] is List)
+        ...(d['unmetDemand'] as List).map((e) => '$e'),
+    };
+    if (set.isNotEmpty) d['nutrients'] = set.join(', ');
+  }
 
   String v(String name) {
     final value = d[name];
@@ -162,6 +174,22 @@ String alertText(AppLocalizations l, AlertItem alert) {
       'FERTILIZER_PAST' => l.alertMsgFertilizerPast(
         v('batchCode'),
         v('expiresOn'),
+      ),
+      'FERTILIZER_LEACH_LOSS' => l.alertMsgFertilizerLeachLoss(
+        v('nLeachedKgHa'),
+        v('leachWarnKgHa'),
+        v('drainageMm'),
+      ),
+      'NUTRIENT_DEFICIT' => l.alertMsgNutrientDeficit(
+        v('nutrients'),
+        v('nCloseKgHa'),
+        v('pCloseKgHa'),
+        v('kCloseKgHa'),
+      ),
+      'UNALLOCATED_FERTILIZER_CREDIT' => l.alertMsgUnallocatedFertilizerCredit(
+        v('nKg'),
+        v('pKg'),
+        v('kKg'),
       ),
       'FIRE_DRY_SPELL' => l.alertMsgFireDrySpell(v('days')),
       'FIRE_HOTSPOT' => l.alertMsgFireHotspot(v('nearestKm'), v('bearing')),

@@ -27,5 +27,4 @@ public class BomLine extends BaseEntity {
     private BigDecimal pPct;
     @TableField("k_pct")
     private BigDecimal kPct;
-    private String pkBasis;
 }

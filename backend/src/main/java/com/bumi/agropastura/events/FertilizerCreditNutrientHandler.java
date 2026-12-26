@@ -5,13 +5,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** A fertilizer credit is a soil input: the zones it was split over get their nutrient balance recalculated. */
+/** A fertilizer credit is a soil input: active zones of its block get their nutrient balance recalculated. */
 @Component
 @RequiredArgsConstructor
 public class FertilizerCreditNutrientHandler implements DomainEventHandler {
+
+    private record CreditRow(UUID blockId, LocalDate date, BigDecimal nKg, BigDecimal pKg, BigDecimal kKg) {}
 
     private final JdbcTemplate jdbc;
     private final NutrientRecalcService recalc;
@@ -29,11 +32,19 @@ public class FertilizerCreditNutrientHandler implements DomainEventHandler {
     @Override
     public void handle(DomainEvent event) {
         UUID credit = UUID.fromString(String.valueOf(event.payload().get("creditId")));
-        record Allocation(UUID zoneId, LocalDate date) {}
-        jdbc.query("select zone_id, credit_date from fertilizer_credit_zone_allocations where credit_id = ? "
-                        + "and farm_id = ? order by zone_id",
-                        (rs, i) -> new Allocation(rs.getObject("zone_id", UUID.class),
-                                rs.getObject("credit_date", LocalDate.class)), credit, event.farmId())
-                .forEach(a -> recalc.lateInput(event.farmId(), a.zoneId(), a.date()));
+        CreditRow row = jdbc.query(
+                        "select block_id, credit_date, n_kg, p_kg, k_kg "
+                                + "from fertilizer_nutrient_credits where id = ? and farm_id = ?",
+                        (rs, i) -> new CreditRow(rs.getObject("block_id", UUID.class),
+                                rs.getObject("credit_date", LocalDate.class),
+                                rs.getBigDecimal("n_kg"), rs.getBigDecimal("p_kg"), rs.getBigDecimal("k_kg")),
+                        credit, event.farmId())
+                .stream().findFirst().orElse(null);
+        if (row == null) return;
+        int queued = recalc.lateBlockInput(event.farmId(), row.blockId(), row.date());
+        if (queued == 0) {
+            recalc.warnUnallocated(event.farmId(), credit.toString(), row.blockId(),
+                    row.nKg(), row.pKg(), row.kKg(), row.date(), "creditId");
+        }
     }
 }

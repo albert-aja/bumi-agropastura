@@ -69,6 +69,43 @@ export function PolicyNotice({ policy, locale }: { policy: FertPolicy; locale: L
   return policy.reviewed ? null : <Notice tone="warn">{t(locale, 'nutrient.unreviewed')}</Notice>
 }
 
+export function EntryTable({ rows, blockName, locale, canWrite, onConfirmUnit, onVoid }: Rows<NutrientEntry> & {
+  canWrite: boolean
+  onConfirmUnit: (id: string, unit: 'element' | 'oxide') => void
+  onVoid: (id: string) => void
+}) {
+  return (
+    <TableCard className="bench-table">
+      <Head locale={locale} keys={['date', 'block', 'kind', 'npk', 'note', 'state']} />
+      <tbody>
+        {rows.map((e) => (
+          <tr key={e.id}>
+            <td>{fmtDate(e.entryDate, locale)}</td>
+            <td>{blockName(e.blockId)}</td>
+            <td>{t(locale, `opt.kind.${e.kind}`)}</td>
+            <td>{npk({ n: e.nKg, p: e.pKg, k: e.kKg }, locale)} · {t(locale, `opt.pkUnit.${e.pkUnit ?? 'unknown'}`)}</td>
+            <td>{e.note ?? '—'}</td>
+            <td>
+              {e.voided ? t(locale, 'nutrient.voided')
+                : canWrite && (
+                  <div className="flex flex-wrap gap-1">
+                    {!e.pkUnit && (
+                      <>
+                        <Button onClick={() => onConfirmUnit(e.id, 'element')}>{t(locale, 'nutrient.confirmUnit.element')}</Button>
+                        <Button onClick={() => onConfirmUnit(e.id, 'oxide')}>{t(locale, 'nutrient.confirmUnit.oxide')}</Button>
+                      </>
+                    )}
+                    <Button onClick={() => onVoid(e.id)}>{t(locale, 'nutrient.void')}</Button>
+                  </div>
+                )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </TableCard>
+  )
+}
+
 export default function NutrientPanel({ farm, blocks, locale, reload }: {
   farm: Farm; blocks: [string, string][]; locale: Locale; reload: number
 }) {
@@ -123,6 +160,9 @@ export default function NutrientPanel({ farm, blocks, locale, reload }: {
   const voidEntry = (entry: string) => {
     if (window.confirm(t(locale, 'nutrient.confirmVoid'))) void run(api.nutrientVoid(id, entry))
   }
+  const confirmUnit = (entry: string, unit: 'element' | 'oxide') => {
+    void run(api.nutrientConfirmEntryPkUnit(id, entry, unit))
+  }
 
   const shown = entries.filter((e) => !block || e.blockId === block)
   const canWrite = atLeast(farm.role, 'supervisor')
@@ -170,24 +210,8 @@ export default function NutrientPanel({ farm, blocks, locale, reload }: {
               {blocks.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
             </select>
           </label>
-          <TableCard className="bench-table">
-            <Head locale={locale} keys={['date', 'block', 'kind', 'npk', 'note', 'state']} />
-            <tbody>
-              {shown.map((e) => (
-                <tr key={e.id}>
-                  <td>{fmtDate(e.entryDate, locale)}</td>
-                  <td>{blockName(e.blockId)}</td>
-                  <td>{t(locale, `opt.kind.${e.kind}`)}</td>
-                  <td>{npk({ n: e.nKg, p: e.pKg, k: e.kKg }, locale)} · {t(locale, `opt.pkUnit.${e.pkUnit ?? 'unknown'}`)}</td>
-                  <td>{e.note ?? '—'}</td>
-                  <td>
-                    {e.voided ? t(locale, 'nutrient.voided')
-                      : canWrite && <Button onClick={() => voidEntry(e.id)}>{t(locale, 'nutrient.void')}</Button>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </TableCard>
+          <EntryTable rows={shown} blockName={blockName} locale={locale} canWrite={canWrite}
+            onConfirmUnit={confirmUnit} onVoid={voidEntry} />
         </>
       )}
     </>

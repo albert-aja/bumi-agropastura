@@ -68,6 +68,8 @@ import type {
   WaterSourceCreateRequest,
   ZoneAreaSyncResult,
   ZoneSummary,
+  SoilTest,
+  ZoneNutrientBalance,
   ZoneTerrainStat,
 } from '../types/api'
 
@@ -211,6 +213,14 @@ export const api = {
   nutrientAddEntry: (farmId: string, body: unknown, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries`, body, { 'Idempotency-Key': key }),
   nutrientVoid: (farmId: string, id: string) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries/${id}/void`),
+  nutrientConfirmEntryPkUnit: (farmId: string, id: string, pkUnit: 'element' | 'oxide') =>
+    post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries/${id}/confirm-pk-unit`, { pkUnit }),
+  nutrientConfirmCreditPkUnit: (farmId: string, id: string, pkUnit: 'element' | 'oxide') =>
+    post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-credits/${id}/confirm-pk-unit`, { pkUnit }),
+  soilTests: (farmId: string, zoneId: string) =>
+    request<SoilTest[]>(`/farms/${farmId}/zones/${zoneId}/soil-tests`),
+  zoneNutrientBalance: (farmId: string, zoneId: string) =>
+    request<ZoneNutrientBalance>(`/farms/${farmId}/zones/${zoneId}/nutrient-balance`),
   nutrientPlans: (farmId: string) => request<PlanCoverage[]>(`/farms/${farmId}/fertilizer/nutrient-plans`),
   nutrientCreatePlan: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-plans`, body),
   nutrientCancelPlan: (farmId: string, id: string) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-plans/${id}/cancel`),

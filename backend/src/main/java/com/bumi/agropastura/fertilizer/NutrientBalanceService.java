@@ -2,6 +2,7 @@ package com.bumi.agropastura.fertilizer;
 
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.fertilizer.FertilizerDtos.*;
+import com.bumi.agropastura.platform.NutrientRecalcService;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.IdempotencyService;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,7 @@ public class NutrientBalanceService {
     private final JdbcTemplate jdbc;
     private final FertilizerPolicyService policies;
     private final IdempotencyService idempotency;
+    private final NutrientRecalcService recalc;
 
     // ---------------------------------------------------------------- entries
 
@@ -59,6 +61,12 @@ public class NutrientBalanceService {
             jdbc.update("insert into block_nutrient_entries (id, farm_id, block_id, kind, entry_date, n_kg, p_kg,"
                             + " k_kg, note, recorded_by, pk_unit) values (?,?,?,?,?,?,?,?,?,?,?)",
                     id, farmId, r.blockId(), r.kind(), r.entryDate(), r.nKg(), r.pKg(), r.kKg(), r.note(), user, r.pkUnit());
+            if (PURCHASED.equals(r.kind())) {
+                if (recalc.lateBlockInput(farmId, r.blockId(), r.entryDate()) == 0) {
+                    recalc.warnUnallocated(farmId, id.toString(), r.blockId(), r.nKg(), r.pKg(), r.kKg(),
+                            r.entryDate(), "entryId");
+                }
+            }
             return new IdDto(id);
         }, IdDto.class);
     }
@@ -69,9 +77,11 @@ public class NutrientBalanceService {
         jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> { }, "nutrient-void:" + entryId);
         return idempotency.execute(farmId, user, "nutrient-entry-void", key, entryId, 201, () -> {
             List<Map<String, Object>> found = jdbc.queryForList(
-                    "select kind from block_nutrient_entries where id = ? and farm_id = ?", entryId, farmId);
+                    "select kind, block_id, entry_date from block_nutrient_entries where id = ? and farm_id = ?",
+                    entryId, farmId);
             if (found.isEmpty()) throw new AccessDeniedException("access denied");
-            if (found.get(0).get("kind").equals("void")) throw new IllegalArgumentException("a void cannot be voided");
+            String kind = (String) found.get(0).get("kind");
+            if (kind.equals("void")) throw new IllegalArgumentException("a void cannot be voided");
             if (jdbc.queryForObject("select count(*) from block_nutrient_entries where voids_entry_id = ?",
                     Integer.class, entryId) > 0) {
                 throw new ConflictException("entry is already voided");
@@ -81,6 +91,11 @@ public class NutrientBalanceService {
                             + " k_kg, voids_entry_id, recorded_by) select ?, farm_id, block_id, 'void', entry_date,"
                             + " 0, 0, 0, id, ? from block_nutrient_entries where id = ?",
                     id, user, entryId);
+            if (PURCHASED.equals(kind)) {
+                UUID blockId = (UUID) found.get(0).get("block_id");
+                LocalDate entryDate = ((java.sql.Date) found.get(0).get("entry_date")).toLocalDate();
+                recalc.lateBlockInput(farmId, blockId, entryDate);
+            }
             return new IdDto(id);
         }, IdDto.class);
     }
@@ -93,6 +108,51 @@ public class NutrientBalanceService {
                 .map(e -> new NutrientEntryDto(e.id(), e.blockId(), e.kind(), e.date(), e.npk().n(), e.npk().p(),
                         e.npk().k(), e.note(), e.voided(), e.pkUnit()))
                 .toList();
+    }
+
+    @Transactional
+    public IdDto confirmEntryPkUnit(UUID farmId, UUID entryId, String pkUnit) {
+        List<Map<String, Object>> found = jdbc.queryForList(
+                "select e.kind, e.block_id, e.entry_date, e.pk_unit, exists (select 1 from block_nutrient_entries v"
+                        + " where v.voids_entry_id = e.id) as voided"
+                        + " from block_nutrient_entries e where e.id = ? and e.farm_id = ?",
+                entryId, farmId);
+        if (found.isEmpty()) throw new AccessDeniedException("access denied");
+        Map<String, Object> row = found.get(0);
+        String kind = (String) row.get("kind");
+        boolean voided = Boolean.TRUE.equals(row.get("voided"));
+        if ("void".equals(kind) || voided) {
+            throw new IllegalArgumentException("cannot confirm unit on a void or voided entry");
+        }
+        if (row.get("pk_unit") != null) throw new ConflictException("pk_unit is already confirmed");
+        int updated = jdbc.update(
+                "update block_nutrient_entries set pk_unit = ? where id = ? and farm_id = ? and pk_unit is null",
+                pkUnit, entryId, farmId);
+        if (updated == 0) throw new ConflictException("pk_unit is already confirmed");
+        if (PURCHASED.equals(kind)) {
+            UUID blockId = (UUID) row.get("block_id");
+            LocalDate entryDate = ((java.sql.Date) row.get("entry_date")).toLocalDate();
+            recalc.lateBlockInput(farmId, blockId, entryDate);
+        }
+        return new IdDto(entryId);
+    }
+
+    @Transactional
+    public IdDto confirmCreditPkUnit(UUID farmId, UUID creditId, String pkUnit) {
+        List<Map<String, Object>> found = jdbc.queryForList(
+                "select block_id, credit_date, pk_unit from fertilizer_nutrient_credits where id = ? and farm_id = ?",
+                creditId, farmId);
+        if (found.isEmpty()) throw new AccessDeniedException("access denied");
+        Map<String, Object> row = found.get(0);
+        if (row.get("pk_unit") != null) throw new ConflictException("pk_unit is already confirmed");
+        int updated = jdbc.update(
+                "update fertilizer_nutrient_credits set pk_unit = ? where id = ? and farm_id = ? and pk_unit is null",
+                pkUnit, creditId, farmId);
+        if (updated == 0) throw new ConflictException("pk_unit is already confirmed");
+        UUID blockId = (UUID) row.get("block_id");
+        LocalDate creditDate = ((java.sql.Date) row.get("credit_date")).toLocalDate();
+        recalc.lateBlockInput(farmId, blockId, creditDate);
+        return new IdDto(creditId);
     }
 
     // ---------------------------------------------------------------- balance

@@ -20,6 +20,7 @@ import InventoryPanel from './components/InventoryPanel'
 import AppShell, { SINGLE_FARM, VIEWS, type View } from './components/shell/AppShell'
 import Dashboard from './components/Dashboard'
 import { ZoneHeader, Snapshots } from './components/ZoneWorkspace'
+import ZoneNpkCard from './components/ZoneNpkCard'
 import { EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoader } from './components/ui'
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 import DeviceAdmin from './components/DeviceAdmin'
@@ -386,6 +387,7 @@ function Workspace({ email }: { email: string }) {
               )}
 
               {tab === 'Snapshots' && <LookAhead farmId={zone.farmId} locale={locale} />}
+              {tab === 'Snapshots' && <ZoneNpkCard zone={zone} locale={locale} />}
 
               {tab === 'Snapshots' && (
                 <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale} staleFrom={staleFrom} />

@@ -126,6 +126,15 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
     }
   }
 
+  const confirmCreditUnit = async (creditId: string, unit: 'element' | 'oxide') => {
+    setErr('')
+    try {
+      await api.nutrientConfirmCreditPkUnit(id, creditId, unit)
+      setReload((n) => n + 1)
+    } catch (e) {
+      setErr(message(e))
+    }
+  }
   const head = (keys: string[]) => <thead><tr>{keys.map((k) => <th key={k}>{t(locale, `fert.col.${k}`)}</th>)}</tr></thead>
 
   return (
@@ -231,7 +240,15 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                   <td>{fmtDate(c.creditDate, locale)}</td>
                   <td>{blockName(c.blockId)}</td>
                   <td>{batchName(c.batchId)}</td>
-                  <td>{num(c.estimatedNKg)} / {num(c.estimatedPKg)} / {num(c.estimatedKKg)} · {t(locale, `opt.pkUnit.${c.pkUnit ?? 'unknown'}`)}</td>
+                  <td>
+                    {num(c.estimatedNKg)} / {num(c.estimatedPKg)} / {num(c.estimatedKKg)} · {t(locale, `opt.pkUnit.${c.pkUnit ?? 'unknown'}`)}
+                    {!c.pkUnit && atLeast(farm?.role, 'supervisor') && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        <Button onClick={() => void confirmCreditUnit(c.id, 'element')}>{t(locale, 'nutrient.confirmUnit.element')}</Button>
+                        <Button onClick={() => void confirmCreditUnit(c.id, 'oxide')}>{t(locale, 'nutrient.confirmUnit.oxide')}</Button>
+                      </div>
+                    )}
+                  </td>
                   <td>{c.basis}</td>
                 </tr>
               ))}

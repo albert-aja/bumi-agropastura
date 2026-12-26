@@ -3,14 +3,19 @@ package com.bumi.agropastura.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.engine.modules.flora.FloraNpkModule;
 import com.bumi.agropastura.engine.modules.flora.FloraNpkModule.Anchor;
-import com.bumi.agropastura.engine.modules.flora.FloraNpkModule.Application;
 import com.bumi.agropastura.engine.modules.flora.FloraNpkModule.NpkInput;
+import com.bumi.agropastura.engine.modules.flora.FloraNpkModule.OrganicCredit;
 import com.bumi.agropastura.engine.modules.flora.FloraNpkModule.Pools;
+import com.bumi.agropastura.engine.modules.flora.FloraNpkModule.PurchasedInput;
+import com.bumi.agropastura.engine.modules.flora.NutrientUnitConverter;
 import com.bumi.agropastura.entity.Batch;
 import com.bumi.agropastura.entity.CalcJob;
+import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.entity.WaterBalanceSnapshot;
 import com.bumi.agropastura.entity.Zone;
+import com.bumi.agropastura.fertilizer.FertilizerPolicyService;
 import com.bumi.agropastura.mapper.BatchMapper;
+import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.mapper.WaterBalanceSnapshotMapper;
 import com.bumi.agropastura.mapper.ZoneMapper;
 import com.bumi.agropastura.platform.jobs.NutrientCascade;
@@ -27,12 +32,13 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Loads the inputs of one zone and day for {@link FloraNpkModule}. */
+/** Loads the inputs of one zone and day for {@link FloraNpkModule} from soil tests and the block fertilizer ledger. */
 @Service
 @RequiredArgsConstructor
 public class FloraNpkService implements ModuleRunner {
@@ -40,9 +46,11 @@ public class FloraNpkService implements ModuleRunner {
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
 
     private final ModuleRunRecorder recorder;
+    private final FarmMapper farms;
     private final ZoneMapper zones;
     private final BatchMapper batches;
     private final WaterBalanceSnapshotMapper snapshots;
+    private final FertilizerPolicyService policies;
     private final NutrientCascade cascade;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -73,8 +81,10 @@ public class FloraNpkService implements ModuleRunner {
         Zone zone = zones.selectById(zoneId);
         if (zone == null || !farmId.equals(zone.getFarmId()))
             throw new IllegalStateException("zone " + zoneId + " is not on farm " + farmId);
+        Farm farm = farms.selectById(farmId);
         LocalDate date = day.date();
-        double hectares = zone.getAreaM2().doubleValue() / 10_000;
+        double zoneAreaM2 = zone.getAreaM2().doubleValue();
+        double hectares = zoneAreaM2 / 10_000.0;
 
         Pools prior = null;
         LocalDate priorDate = null;
@@ -96,22 +106,60 @@ public class FloraNpkService implements ModuleRunner {
         Anchor k = anchor(day, zoneId, "available_k_kg_ha", "availableK", true);
         Anchor org = anchor(day, zoneId, "organic_n_kg_ha", "organicN", false);
 
-        double[] credit = new double[3];
-        jdbc.query("select id, allocated_n_kg, allocated_p_kg, allocated_k_kg from fertilizer_credit_zone_allocations "
-                + "where zone_id = ? and credit_date = ? order by id", rs -> {
-            credit[0] += rs.getDouble("allocated_n_kg") / hectares;
-            credit[1] += rs.getDouble("allocated_p_kg") / hectares;
-            credit[2] += rs.getDouble("allocated_k_kg") / hectares;
-            day.ref("nutrient_credit_allocation", rs.getObject("id", UUID.class), Map.of("date", date.toString()));
-        }, zoneId, date);
+        double share = 0.0;
+        if (zone.getBlockId() != null && Boolean.TRUE.equals(zone.getIsActive()) && zoneAreaM2 > 0) {
+            BigDecimal totalArea = jdbc.queryForObject(
+                    "select coalesce(sum(area_m2), 0) from zones "
+                            + "where farm_id = ? and block_id = ? and is_active and area_m2 > 0",
+                    BigDecimal.class, farmId, zone.getBlockId());
+            if (totalArea != null && totalArea.signum() > 0) {
+                share = zoneAreaM2 / totalArea.doubleValue();
+            }
+        }
 
-        List<Application> applications = jdbc.query("select * from zone_nutrient_applications where zone_id = ? "
-                + "and applied_date = ? and not is_voided order by created_at, id", (rs, i) -> {
-            day.ref("nutrient_application", rs.getObject("id", UUID.class), Map.of("date", date.toString()));
-            return new Application(rs.getDouble("n_kg"), rs.getDouble("p_kg"), rs.getDouble("k_kg"),
-                    rs.getString("pk_basis"), rs.getDouble("elemental_n_kg_ha"), rs.getDouble("elemental_p_kg_ha"),
-                    rs.getDouble("elemental_k_kg_ha"));
-        }, zoneId, date);
+        List<OrganicCredit> credits = new ArrayList<>();
+        List<PurchasedInput> purchased = new ArrayList<>();
+        if (share > 0) {
+            double zoneShare = share;
+            jdbc.query("""
+                    select c.id, c.n_kg, c.p_kg, c.k_kg, c.pk_unit, b.form
+                    from fertilizer_nutrient_credits c
+                    join fertilizer_batches b on b.id = c.batch_id
+                    where c.farm_id = ? and c.block_id = ? and c.credit_date = ?
+                    order by c.created_at, c.id""", rs -> {
+                UUID id = rs.getObject("id", UUID.class);
+                double blockN = rs.getDouble("n_kg");
+                double blockP = rs.getDouble("p_kg");
+                double blockK = rs.getDouble("k_kg");
+                String pkUnit = rs.getString("pk_unit");
+                String form = rs.getString("form");
+                double nLoss = policies.nLossFraction(farm.getOrganizationId(), date, form);
+                double nKgHa = blockN * zoneShare / hectares;
+                double pKgHa = pkUnit == null ? 0.0 : NutrientUnitConverter.elementalP(blockP, pkUnit) * zoneShare / hectares;
+                double kKgHa = pkUnit == null ? 0.0 : NutrientUnitConverter.elementalK(blockK, pkUnit) * zoneShare / hectares;
+                day.ref("fertilizer_nutrient_credit", id, Map.of("date", date.toString()));
+                credits.add(new OrganicCredit(blockN, blockP, blockK, zoneShare, form, pkUnit, nLoss, nKgHa, pKgHa, kKgHa));
+            }, farmId, zone.getBlockId(), date);
+
+            jdbc.query("""
+                    select e.id, e.n_kg, e.p_kg, e.k_kg, e.pk_unit
+                    from block_nutrient_entries e
+                    where e.farm_id = ? and e.block_id = ? and e.entry_date = ?
+                      and e.kind = 'purchased_input'
+                      and not exists (select 1 from block_nutrient_entries v where v.voids_entry_id = e.id)
+                    order by e.seq, e.id""", rs -> {
+                UUID id = rs.getObject("id", UUID.class);
+                double blockN = rs.getDouble("n_kg");
+                double blockP = rs.getDouble("p_kg");
+                double blockK = rs.getDouble("k_kg");
+                String pkUnit = rs.getString("pk_unit");
+                double nKgHa = blockN * zoneShare / hectares;
+                double pKgHa = pkUnit == null ? 0.0 : NutrientUnitConverter.elementalP(blockP, pkUnit) * zoneShare / hectares;
+                double kKgHa = pkUnit == null ? 0.0 : NutrientUnitConverter.elementalK(blockK, pkUnit) * zoneShare / hectares;
+                day.ref("block_nutrient_entry", id, Map.of("date", date.toString()));
+                purchased.add(new PurchasedInput(blockN, blockP, blockK, zoneShare, pkUnit, nKgHa, pKgHa, kKgHa));
+            }, farmId, zone.getBlockId(), date);
+        }
 
         Batch batch = batches.selectOne(new LambdaQueryWrapper<Batch>()
                 .eq(Batch::getZoneId, zoneId).eq(Batch::getSubareaKey, "").eq(Batch::getStatus, "active")
@@ -135,7 +183,7 @@ public class FloraNpkService implements ModuleRunner {
         }
 
         return new Prepared(new FloraNpkModule(new NpkInput(date, prior, priorDate, n, p, k, org,
-                new Pools(credit[0], credit[1], credit[2], null), applications, crop, stage, drainage, closingWater,
+                credits, purchased, crop, stage, drainage, closingWater,
                 day.config().getConfig())), AlertScope.zone(zoneId, true), null);
     }
 

@@ -36,7 +36,6 @@ public class FertilizerStockService {
     private final ReservationMapper reservations;
     private final StockMovementMapper movements;
     private final NutrientCreditMapper credits;
-    private final CreditAllocationService allocations;
     private final IdempotencyService idempotency;
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
@@ -84,14 +83,11 @@ public class FertilizerStockService {
         c.setInternalTransferId(transferId);
         c.setCreditDate(r.transferDate());
         c.setNKg(FertilizerMath.share(r.quantity(), b.getEstNPct()));
-        // credits are elemental; the batch's ingredient percentages may be oxide (P2O5, K2O)
-        CreditAllocationService.Basis basis = allocations.elementalBasis(b.getId());
-        c.setPKg(basis.elementalP(FertilizerMath.share(r.quantity(), b.getEstPPct())));
-        c.setKKg(basis.elementalK(FertilizerMath.share(r.quantity(), b.getEstKPct())));
+        c.setPKg(FertilizerMath.share(r.quantity(), b.getEstPPct()));
+        c.setKKg(FertilizerMath.share(r.quantity(), b.getEstKPct()));
         c.setBasis("ESTIMATED");
         c.setPkUnit(b.getPkUnit());
         credits.insert(c);
-        allocations.allocate(c);
         events.publish(b.getFarmId(), DomainEventPublisher.FERTILIZER_CREDIT_POSTED, "internal_transfer", transferId,
                 Map.of("creditId", c.getId(), "blockId", r.blockId(), "batchId", b.getId(), "quantity", r.quantity()));
 
@@ -110,7 +106,7 @@ public class FertilizerStockService {
                         .eq(NutrientCredit::getFarmId, farmId)
                         .eq(blockId != null, NutrientCredit::getBlockId, blockId)
                         .orderByDesc(NutrientCredit::getCreditDate))
-                .stream().map(c -> new NutrientCreditDto(c.getBlockId(), c.getBatchId(), c.getCreditDate(),
+                .stream().map(c -> new NutrientCreditDto(c.getId(), c.getBlockId(), c.getBatchId(), c.getCreditDate(),
                         c.getNKg(), c.getPKg(), c.getKKg(), c.getBasis(),
                         c.getPkUnit()))
                 .toList();

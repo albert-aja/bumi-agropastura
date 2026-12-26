@@ -1923,11 +1923,29 @@ abstract class AppLocalizations {
   /// **'Fertilizer Near Expiry'**
   String get enumFertilizerExpiry;
 
+  /// No description provided for @enumFertilizerLeachLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer Leaching Loss'**
+  String get enumFertilizerLeachLoss;
+
+  /// No description provided for @enumNutrientDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Nutrient Deficit'**
+  String get enumNutrientDeficit;
+
   /// No description provided for @enumNutrientPlanShort.
   ///
   /// In en, this message translates to:
   /// **'Fertilizer Plan Short'**
   String get enumNutrientPlanShort;
+
+  /// No description provided for @enumUnallocatedFertilizerCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unallocated Fertilizer Credit'**
+  String get enumUnallocatedFertilizerCredit;
 
   /// No description provided for @enumWaterLow.
   ///
@@ -3063,11 +3081,29 @@ abstract class AppLocalizations {
   /// **'Fertilizer near Expiry'**
   String get alertTitleFertilizerExpiry;
 
+  /// No description provided for @alertTitleFertilizerLeachLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer Leaching Loss'**
+  String get alertTitleFertilizerLeachLoss;
+
+  /// No description provided for @alertTitleNutrientDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Nutrient Deficit'**
+  String get alertTitleNutrientDeficit;
+
   /// No description provided for @alertTitleNutrientPlanShort.
   ///
   /// In en, this message translates to:
   /// **'Fertilizer Plan Short'**
   String get alertTitleNutrientPlanShort;
+
+  /// No description provided for @alertTitleUnallocatedFertilizerCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unallocated Fertilizer Credit'**
+  String get alertTitleUnallocatedFertilizerCredit;
 
   /// No description provided for @alertTitleHeatStress.
   ///
@@ -3262,6 +3298,37 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fertilizer batch {batchCode} is past its shelf life ({expiresOn}); stock is still on hand.'**
   String alertMsgFertilizerPast(String batchCode, String expiresOn);
+
+  /// No description provided for @alertMsgFertilizerLeachLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'About {nLeachedKgHa} kg/ha of nitrogen leached below the root zone (limit {leachWarnKgHa} kg/ha, drainage {drainageMm} mm).'**
+  String alertMsgFertilizerLeachLoss(
+    String nLeachedKgHa,
+    String leachWarnKgHa,
+    String drainageMm,
+  );
+
+  /// No description provided for @alertMsgNutrientDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil nutrient deficit on {nutrients} (closing N/P/K: {nCloseKgHa}/{pCloseKgHa}/{kCloseKgHa} kg/ha).'**
+  String alertMsgNutrientDeficit(
+    String nutrients,
+    String nCloseKgHa,
+    String pCloseKgHa,
+    String kCloseKgHa,
+  );
+
+  /// No description provided for @alertMsgUnallocatedFertilizerCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'A nutrient input (N {nKg} / P {pKg} / K {kKg} kg) went to a block with no active zones and is not counted in any soil balance.'**
+  String alertMsgUnallocatedFertilizerCredit(
+    String nKg,
+    String pKg,
+    String kKg,
+  );
 
   /// No description provided for @alertMsgHeatStress.
   ///

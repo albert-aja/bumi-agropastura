@@ -32,6 +32,13 @@ export function alertText(alert: AlertLike, locale: Locale): string {
     d.amounts = (['N', 'P', 'K'] as const).filter((x) => (d[`short${x}`] as number) > 0)
       .map((x) => `${x} ${fmtNum(d[`short${x}`] as number, locale)} kg`).join(', ')
   }
+  if (key === 'NUTRIENT_DEFICIT') {
+    const list = new Set([
+      ...(Array.isArray(d.belowMinimum) ? d.belowMinimum.map(String) : []),
+      ...(Array.isArray(d.unmetDemand) ? d.unmetDemand.map(String) : []),
+    ])
+    if (list.size) d.nutrients = [...list].join(', ')
+  }
   if (key === 'TELEMETRY_STALE' && d.minutesSinceLastSeen == null) key = 'TELEMETRY_NEVER'
 
   if (key === 'FIRE_PATROL_SMOKE' && d.note) key = 'FIRE_PATROL_SMOKE_NOTE'

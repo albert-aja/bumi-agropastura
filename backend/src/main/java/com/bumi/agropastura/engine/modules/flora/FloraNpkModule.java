@@ -19,12 +19,15 @@ import java.util.Set;
  * {@code flora.npk@1}, subject = zone, daily: the soil balance of elemental N, P and K in kg/ha. Advisory only.
  *
  * <p>Each nutrient opens from the newer of the prior accepted closing and the latest soil test that measured it (a test
- * of the day itself always wins). Credits from the farm's own fertilizer add P and K directly (no organic P/K pool in
- * v1) and N to an organic pool that releases a fixed share a day; the pool is {@code null} (unknown) until a test
- * measures organic N or a credit arrives. Drainage leaches mineral N before the crop takes it up. Without drainage
- * nothing is leached, leach loss is not judged and a deficit is never closed by the run.
+ * of the day itself always wins). Inputs come from the block fertilizer ledger, split across active zones by area:
+ * homemade credits add P and K directly (no organic P/K pool in v1) and N after the ledger's nitrogen loss rate into
+ * an organic pool that releases a fixed share a day; the pool is {@code null} (unknown) until a test measures organic N
+ * or a credit arrives. Purchased inputs add directly. Rows with null {@code pkUnit} keep N but exclude P and K until
+ * their unit is confirmed. Drainage leaches mineral N before the crop takes it up. Without drainage nothing is leached,
+ * leach loss is not judged and a deficit is never closed by the run.
  *
- * <p>All rates and thresholds come from calc_config_versions and are placeholders pending agronomist review.
+ * <p>All rates and thresholds come from calc_config_versions (except nitrogen loss from fertilizer_policy_versions) and
+ * are placeholders pending agronomist review.
  */
 public class FloraNpkModule extends TelemetryModule {
 
@@ -41,18 +44,24 @@ public class FloraNpkModule extends TelemetryModule {
     /** The latest soil test that measured one nutrient. {@code raw}: what was typed in, before conversion. */
     public record Anchor(double kgHa, LocalDate date, String quality, Map<String, Object> raw) {}
 
-    /** One mineral application of the day: what was typed in (kg on the zone) and its elemental kg/ha. */
-    public record Application(double nKg, double pKg, double kKg, String pkBasis, double n, double p, double k) {}
+    /** One homemade fertilizer credit allocated to the zone by block area share; N before ledger loss. */
+    public record OrganicCredit(double blockNKg, double blockPKg, double blockKKg, double zoneShare, String form,
+                                String pkUnit, double nLossFraction, double nKgHa, double pKgHa, double kKgHa) {}
+
+    /** One purchased ledger entry allocated to the zone by block area share. */
+    public record PurchasedInput(double blockNKg, double blockPKg, double blockKKg, double zoneShare, String pkUnit,
+                                 double nKgHa, double pKgHa, double kKgHa) {}
 
     /**
-     * @param prior        closing pools of the latest accepted result before {@code date}; null when there is none
-     * @param credit       fertilizer credit of the day; {@code applications}: mineral applications of the day
-     * @param cropCode     null with {@code stage} when the zone is fallow
-     * @param drainageMm   of the accepted water balance of the day; null when there is none
+     * @param prior      closing pools of the latest accepted result before {@code date}; null when there is none
+     * @param credits    homemade fertilizer credits of the day allocated to this zone
+     * @param purchased  purchased ledger inputs of the day allocated to this zone
+     * @param cropCode   null with {@code stage} when the zone is fallow
+     * @param drainageMm of the accepted water balance of the day; null when there is none
      */
     public record NpkInput(LocalDate date, Pools prior, LocalDate priorDate, Anchor n, Anchor p, Anchor k, Anchor orgN,
-                           Pools credit, List<Application> applications, String cropCode, String stage, Double drainageMm,
-                           Double closingWaterMm, Map<String, Object> config) {}
+                           List<OrganicCredit> credits, List<PurchasedInput> purchased, String cropCode, String stage,
+                           Double drainageMm, Double closingWaterMm, Map<String, Object> config) {}
 
     private final NpkInput in;
 
@@ -68,7 +77,8 @@ public class FloraNpkModule extends TelemetryModule {
     @Override
     public List<FormulaStep> steps() {
         return List.of(step("opening_pools", this::opening), step("circular_credits", this::credits),
-                step("mineral_inputs", this::mineralInputs), step("demand", this::demand), step("n_leaching", this::leaching), step("uptake", this::uptake),
+                step("mineral_inputs", this::mineralInputs), step("demand", this::demand),
+                step("n_leaching", this::leaching), step("uptake", this::uptake),
                 step("nutrient_status", this::status));
     }
 
@@ -112,19 +122,42 @@ public class FloraNpkModule extends TelemetryModule {
     }
 
     private void credits(CalculationContext c) {
-        double orgIn = in.credit().n() * (1 - num(in.config(), "organic_n_loss_factor"));
-        double pIn = in.credit().p() * num(in.config(), "organic_p_availability");
-        double kIn = in.credit().k() * num(in.config(), "organic_k_availability");
+        double creditN = 0, creditP = 0, creditK = 0;
+        double orgIn = 0, pIn = 0, kIn = 0;
+        int unconfirmedPk = 0;
+        double pAvail = num(in.config(), "organic_p_availability");
+        double kAvail = num(in.config(), "organic_k_availability");
+        int idx = 0;
+        for (OrganicCredit cr : in.credits()) {
+            creditN += cr.nKgHa();
+            creditP += cr.pKgHa();
+            creditK += cr.kKgHa();
+            double rowOrgIn = cr.nKgHa() * (1.0 - cr.nLossFraction());
+            orgIn += rowOrgIn;
+            pIn += cr.pKgHa() * pAvail;
+            kIn += cr.kKgHa() * kAvail;
+            boolean missingUnit = cr.pkUnit() == null && (cr.blockPKg() > 0 || cr.blockKKg() > 0);
+            if (missingUnit) unconfirmedPk++;
+
+            Map<String, TraceValue> t = new LinkedHashMap<>();
+            t.put("block_N", new TraceValue(r(cr.blockNKg()), "kg", "fertilizer_nutrient_credits", null));
+            t.put("block_P", new TraceValue(r(cr.blockPKg()), "kg", "fertilizer_nutrient_credits", null));
+            t.put("block_K", new TraceValue(r(cr.blockKKg()), "kg", "fertilizer_nutrient_credits", null));
+            t.put("zone_share", new TraceValue(r(cr.zoneShare()), "-", "zones", null));
+            t.put("n_loss_fraction", new TraceValue(r(cr.nLossFraction()), "-", "fertilizer_policy_versions", null));
+            t.put("N_credit", value(cr.nKgHa(), "fertilizer_nutrient_credits"));
+            t.put("P_credit", value(cr.pKgHa(), "fertilizer_nutrient_credits"));
+            t.put("K_credit", value(cr.kKgHa(), "fertilizer_nutrient_credits"));
+            String note = cr.form() + ", " + (cr.pkUnit() == null
+                    ? "pk_unit unconfirmed (P/K excluded)"
+                    : "pk_unit " + cr.pkUnit());
+            c.step("circular_credit_" + ++idx,
+                    "N_org_in = N * (1 - n_loss_fraction) ; P_in = P * availability ; K_in = K * availability",
+                    t, List.of(), r(rowOrgIn), KG_HA, note);
+        }
+        c.put("creditN", creditN).put("creditP", creditP).put("creditK", creditK);
         c.put("orgIn", orgIn).put("pIn", pIn).put("kIn", kIn);
-        Map<String, TraceValue> t = new LinkedHashMap<>();
-        t.put("N_credit", value(in.credit().n(), "fertilizer_credit_zone_allocations"));
-        t.put("P_credit", value(in.credit().p(), "fertilizer_credit_zone_allocations"));
-        t.put("K_credit", value(in.credit().k(), "fertilizer_credit_zone_allocations"));
-        t.put("organic_n_loss_factor", config("organic_n_loss_factor"));
-        t.put("organic_p_availability", config("organic_p_availability"));
-        t.put("organic_k_availability", config("organic_k_availability"));
-        c.step("circular_credits", "N_org_in = N * (1 - loss) ; P_in = P * availability ; K_in = K * availability", t,
-                List.of(), r(orgIn), KG_HA);
+        c.put("unconfirmedPk", unconfirmedPk);
 
         double released = 0;
         if (c.has("orgOpen") || orgIn > 0) {
@@ -144,21 +177,31 @@ public class FloraNpkModule extends TelemetryModule {
 
     private void mineralInputs(CalculationContext c) {
         double n = 0, p = 0, k = 0;
+        int unconfirmedPk = (int) c.get("unconfirmedPk");
         int i = 0;
-        for (Application a : in.applications()) {
-            n += a.n();
-            p += a.p();
-            k += a.k();
+        for (PurchasedInput a : in.purchased()) {
+            n += a.nKgHa();
+            p += a.pKgHa();
+            k += a.kKgHa();
+            boolean missingUnit = a.pkUnit() == null && (a.blockPKg() > 0 || a.blockKKg() > 0);
+            if (missingUnit) unconfirmedPk++;
+
             Map<String, TraceValue> t = new LinkedHashMap<>();
-            t.put("entered_N", new TraceValue(a.nKg(), "kg", "zone_nutrient_applications", null));
-            t.put("entered_P", new TraceValue(a.pKg(), "kg " + a.pkBasis(), "zone_nutrient_applications", null));
-            t.put("entered_K", new TraceValue(a.kKg(), "kg " + a.pkBasis(), "zone_nutrient_applications", null));
-            t.put("N", value(a.n(), null));
-            t.put("P", value(a.p(), null));
-            t.put("K", value(a.k(), null));
-            c.step("mineral_application_" + ++i, "elemental kg/ha = kg * basis factor (P2O5 0.4364, K2O 0.8301) / ha",
-                    t, List.of(), r(a.n()), KG_HA);
+            t.put("block_N", new TraceValue(r(a.blockNKg()), "kg", "block_nutrient_entries", null));
+            t.put("block_P", new TraceValue(r(a.blockPKg()), "kg", "block_nutrient_entries", null));
+            t.put("block_K", new TraceValue(r(a.blockKKg()), "kg", "block_nutrient_entries", null));
+            t.put("zone_share", new TraceValue(r(a.zoneShare()), "-", "zones", null));
+            t.put("N", value(a.nKgHa(), "block_nutrient_entries"));
+            t.put("P", value(a.pKgHa(), "block_nutrient_entries"));
+            t.put("K", value(a.kKgHa(), "block_nutrient_entries"));
+            String note = a.pkUnit() == null
+                    ? "pk_unit unconfirmed (P/K excluded)"
+                    : "pk_unit " + a.pkUnit();
+            c.step("purchased_input_" + ++i,
+                    "elemental kg/ha = block_kg * basis factor (P2O5 0.4364, K2O 0.8301) * zone_share / ha",
+                    t, List.of(), r(a.nKgHa()), KG_HA, note);
         }
+        if (unconfirmedPk > 0) c.flag("unconfirmedPkRows", unconfirmedPk);
         c.put("appN", n).put("appP", p).put("appK", k);
     }
 
@@ -227,7 +270,7 @@ public class FloraNpkModule extends TelemetryModule {
         c.put(key + "Uptake", actual).put(key + "Shortfall", shortfall).put(key + "Close", close);
         Map<String, TraceValue> t = new LinkedHashMap<>();
         t.put("available", value(available, null));
-        t.put("applied_mineral", value(mineral, "zone_nutrient_applications"));
+        t.put("applied_mineral", value(mineral, "block_nutrient_entries"));
         t.put("demand", value(demand, "calc_config_versions"));
         t.put("actual_uptake", value(actual, null));
         t.put("uptake_shortfall", value(shortfall, null));
@@ -310,9 +353,9 @@ public class FloraNpkModule extends TelemetryModule {
             out.put("nReleasedKgHa", r(c.get("released")));
             out.put("nLeachedKgHa", c.has("leached") ? r(c.get("leached")) : null);
             out.put("leachFraction", c.has("leachFraction") ? r(c.get("leachFraction")) : null);
-            out.put("creditNKgHa", r(in.credit().n()));
-            out.put("creditPKgHa", r(in.credit().p()));
-            out.put("creditKKgHa", r(in.credit().k()));
+            out.put("creditNKgHa", r(c.get("creditN")));
+            out.put("creditPKgHa", r(c.get("creditP")));
+            out.put("creditKKgHa", r(c.get("creditK")));
             out.put("appliedNKgHa", r(c.get("appN")));
             out.put("appliedPKgHa", r(c.get("appP")));
             out.put("appliedKKgHa", r(c.get("appK")));

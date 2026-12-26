@@ -104,7 +104,6 @@ public class FertilizerBatchService {
             line.setNPct(nz(l.nPct()));
             line.setPPct(nz(l.pPct()));
             line.setKPct(nz(l.kPct()));
-            line.setPkBasis(l.pkBasis() == null ? "oxide" : l.pkBasis());
             bomLines.insert(line);
             if (l.sourceTraceLotId() != null) {
                 jdbc.update("insert into trace_lot_edges (organization_id, farm_id, parent_lot_id, child_lot_id,"

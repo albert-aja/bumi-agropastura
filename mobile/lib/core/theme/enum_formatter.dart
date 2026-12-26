@@ -108,8 +108,23 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.inventory_2_outlined,
       tone: Tone.warning,
     ),
+    'FERTILIZER_LEACH_LOSS' => (
+      label: l10n.enumFertilizerLeachLoss,
+      icon: Icons.water_drop_outlined,
+      tone: Tone.warning,
+    ),
+    'NUTRIENT_DEFICIT' => (
+      label: l10n.enumNutrientDeficit,
+      icon: Icons.science_outlined,
+      tone: Tone.warning,
+    ),
     'NUTRIENT_PLAN_SHORT' => (
       label: l10n.enumNutrientPlanShort,
+      icon: Icons.inventory_2_outlined,
+      tone: Tone.warning,
+    ),
+    'UNALLOCATED_FERTILIZER_CREDIT' => (
+      label: l10n.enumUnallocatedFertilizerCredit,
       icon: Icons.inventory_2_outlined,
       tone: Tone.warning,
     ),

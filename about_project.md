@@ -217,7 +217,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**📡 Sensors, Devices & Trackers**](#area-e) | ✅ [2.7](#s-2-7) Devices, Ingest and Sensor Summaries · ✅ [2.24](#s-2-24) Late Sensor Data · ✅ [2.8](#s-2-8) Device Simulator and CSV Replay · ✅ [2.25](#s-2-25) Sensor Trust: Health, Dew Point and Bias · ✅ [2.31](#s-2-31) Device Health Screen · ✅ [2.45](#s-2-45) Sensor Screens · 🧪 [2.58](#s-2-58) MQTT Bridge · 🧪 [2.60](#s-2-60) Animal Collars and Tractor Tracker |
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
-| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · 🟡 [2.75](#s-2-75) Harvest Reconciliation |
+| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · 🟡 [2.75](#s-2-75) Harvest Reconciliation · 🟡 [2.76](#s-2-76) Circular Soil Nutrient Balance (`flora.npk@1`) |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance |
@@ -2316,8 +2316,48 @@ Migrations are `058` to `060`, as the number register suggests. Run them by hand
 
 **P/K unit label (compiled only, tests not run)**
 - A batch recipe and a typed entry can say whether P and K are element or oxide (P2O5, K2O). The column is `pk_unit` (`element` / `oxide` / empty) on `fertilizer_batches`, `block_nutrient_entries` and `fertilizer_nutrient_credits`; a credit copies its batch's label.
-- Empty means unknown. Older rows are unknown and there is no screen to confirm them yet.
-- Values are stored as entered. The balance and season plan here still add them up without converting, so mixed units are summed as they are. `flora.npk` converts when it reads.
+- Empty means unknown. Older rows are unknown. Confirm them once via `POST .../fertilizer/nutrient-entries/{id}/confirm-pk-unit` or `.../nutrient-credits/{id}/confirm-pk-unit` (supervisor+, DB trigger allows only `pk_unit: NULL -> element|oxide`, all other mutations stay forbidden).
+- Values are stored as entered. The balance and season plan here still add them up without converting, so mixed units are summed as they are. `flora.npk@1` ([§2.76](#s-2-76)) converts per row when it reads, excluding NULL rows for P and K.
+
+</details>
+
+<a id="s-2-76"></a>
+
+#### 🟡 2.76 Circular Soil Nutrient Balance (`flora.npk@1`, Phase 4C)
+
+Daily advisory balance of elemental N, P and K (kg/ha) per zone, fed by laboratory soil tests and the block fertilizer ledger ([§2.74](#s-2-74)). Never edits equipment or valve state.
+
+<details>
+<summary>Technical detail</summary>
+
+**Database (`043_flora_npk_balance.sql`, `061_flora_npk_ledger.sql`, seed `013_soil_npk_seed.sql`)**
+- `043` (independent of ledger tables `058-060`; needs out-of-order apply on lasting DBs): makes `soil_tests.ec_e_ds_m` nullable, adds `available_n_kg_ha`, `available_p_kg_ha`, `available_k_kg_ha`, `organic_n_kg_ha`, `sample_depth_cm`, `bulk_density_g_cm3`, `input_unit` (`kg_ha` | `mg_kg`), `pk_basis` (`elemental` | `oxide`), `raw_input`, and `ck_soil_tests_has_measurement`; dynamically appends `prior_result`, `water_balance_snapshot`, `fertilizer_nutrient_credit`, `block_nutrient_entry` to `run_input_refs_ref_type_check`; seeds placeholder `calc_config_versions` for `flora.npk@1` (`organic_n_release_rate`, `organic_p_availability`, `organic_k_availability`, `k_leach`, `leach_warn_kg_ha`, `min_n/p/k_kg_ha`, `daily_uptake_kg_ha`). Nitrogen loss is NOT in `calc_config_versions`; it comes from `fertilizer_policy_versions`.
+- `061`: re-appends the 4 ref types to `run_input_refs_ref_type_check` (fresh DBs run `052` after `043`, which overwrites the constraint) and replaces the append-only trigger on `block_nutrient_entries` and `fertilizer_nutrient_credits` with `guard_pk_unit_confirm()` (permits only one-time `UPDATE` of `pk_unit` from `NULL` to `'element'` or `'oxide'`; all deletes and other updates remain rejected with `'append-only'`).
+- Critical salinity fix: `SoilTestService.resolve` and `FieldModuleScheduler.salinityZones` filter `ec_e_ds_m IS NOT NULL` so NPK-only soil tests never hide EC from `flora.salinity@1`.
+
+**Pure Engine & Ledger Integration**
+- `NutrientUnitConverter`: converts `oxide` to elemental (`P = P2O5 × 0.4364`, `K = K2O × 0.8301`), accepts both `'element'` (ledger) and `'elemental'` (soil tests), and converts `mg_kg` → `kg_ha` (`mg/kg × depth_cm × bulk_density × 0.1`).
+- `FloraNpkModule` (`flora.npk@1`, subject `zone`, Trace v2): independent per-nutrient anchoring from newest of prior accepted closing or latest soil test (partial tests keep unmeasured nutrients and `organic_n` carries forward or stays `null` if unknown). Reads homemade `fertilizer_nutrient_credits` (using `FertilizerPolicyService.nLossFraction` on `credit_date` for batch `form`: default 30% solid / 15% liquid) and `block_nutrient_entries` (`kind = 'purchased_input'`, skipping voids/voided; `soil_baseline` and `crop_removal` ignored). Block totals split proportionally across active zones (`area_m2 / block_total_active_area_m2`). Rows with `pk_unit IS NULL` keep N and exclude P/K (`unconfirmedPkRows` flag).
+- Leaching & uptake: bounded `k_leach * D / (W_close + D)` using accepted `water_balance` `drainageMm` and closing water. Missing drainage skips leaching, sets `nLeachedKgHa = null`, and never closes `NUTRIENT_DEFICIT`. Separates `actualUptake` and `shortfall`. Raises `NUTRIENT_DEFICIT` and `FERTILIZER_LEACH_LOSS`.
+- Registration & cascade: registered in `ModuleRegistry` depending on `water_balance`; nightly enqueue via `FieldModuleScheduler` for active zones; `NutrientCascade` forwards changes day-by-day up to yesterday (`bumi.jobs.max-cascade-days`, raising `RECALC_WINDOW_EXCEEDED` beyond cap). Single `FERTILIZER_CREDIT_POSTED` handler (`FertilizerCreditNutrientHandler`) plus `NutrientBalanceService` add/void/confirm hooks enqueue affected block zones via `NutrientRecalcService.lateBlockInput` and raise `UNALLOCATED_FERTILIZER_CREDIT` WARNING when a block has no active zones.
+
+**API (`SoilNutrientController`, `fertilizer/NutrientController`)**
+- `POST /api/v1/farms/{farmId}/soil-tests` (`supervisor+`, `crop` scope, `crop_plantation` module)
+- `GET /api/v1/farms/{farmId}/zones/{zoneId}/soil-tests` (`field_operator+`)
+- `GET /api/v1/farms/{farmId}/zones/{zoneId}/nutrient-balance` (`field_operator+`, returns latest accepted `flora.npk@1` result, `runId` for TraceDrawer, closing/uptake/shortfall/credits/purchased/leached/flags)
+- `POST /api/v1/farms/{farmId}/fertilizer/nutrient-entries/{id}/confirm-pk-unit` (`supervisor+`, `inventory` scope)
+- `POST /api/v1/farms/{farmId}/fertilizer/nutrient-credits/{id}/confirm-pk-unit` (`supervisor+`, `inventory` scope)
+
+**Web & Mobile**
+- Web: extended Soil Test form (`SetupPanel.tsx`, `lib/setup.ts`) with optional NPK, unit, basis, depth, bulk density, and recent history table; `ZoneNpkCard.tsx` mounted on Zones workspace (`Traceable` link opens `TraceDrawer`); `Confirm Element` / `Confirm Oxide` buttons on NULL-unit rows in `NutrientPanel.tsx` and `FertilizerPanel.tsx`. Full EN/ID parity (`en.ts`, `id.ts`, `alertText.ts`).
+- Mobile: EN/ID alert titles, enum labels, and formatted messages for `NUTRIENT_DEFICIT`, `FERTILIZER_LEACH_LOSS`, and `UNALLOCATED_FERTILIZER_CREDIT` (`app_en.arb`, `app_id.arb`, `enum_formatter.dart`, `alert_text.dart`).
+
+**Verification on `feat/flora-npk` (2026-12-26)**
+- Scratch DB (`scripts/scratch-db.sh` on `bumi-pg-p4c:55433`): all migrations through `061_flora_npk_ledger.sql` + seed `013_soil_npk_seed.sql` applied cleanly.
+- Backend: `FloraNpkGoldenTest` 11/11, `FloraNpkServiceTest` 10/10, `FloraNpkApiTest` 6/6, `FertilizerApiTest` 17/17, `ContractTest#dtoFieldNames_matchTypescriptInterfaces` 1/1 (0 failures, 0 errors).
+- Frontend: Vitest 34/34 files (179/179 tests), `tsc -b && vite build` passed.
+- Mobile: `flutter gen-l10n` passed, `flutter analyze` 0 errors (1 pre-existing deprecation info in `test/crop_treatment_test.dart`), `l10n_parity_test.dart` + `alerts_look_test.dart` 4/4 passed.
+- Pre-existing failures observed on merged `main` (not modified here): `NutrientApiTest` (`activeBlockHoldsAreListed_soTheyCanStillBeUsedAfterAReload`, `policyStartsOnTheFarmsCalendar`), `ApiFlowTest.http_roleBoundaries_operatorCannotRunPlanOrAck`, `ContractTest` (`frontendRoutes_existInTheController` for `crop-stage-durations`, `everyControllerRoute_isFarmScoped_andThereAreNoActuatorRoutes` for `FireController /patrols`).
 
 </details>
 
@@ -2970,7 +3010,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 |---|---|---|---|---|
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `051` | none, merged |
 | `feat/harvest-reconciliation` | trucks, mills, tickets; compares field count, truck load and weighbridge | 🟡 tasks 1 to 6 of 12 merged into `main`; rest not built | `052` | none found |
-| `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone | ⏸️ paused; **nothing committed**, never tested | `043` | not tested |
+| `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.76](#s-2-76)) | 🟡 verified on `feat/flora-npk` (awaiting user approval to merge) | `043`, `061` | merged with `main` |
 
 **⚠️ Settle before merging**
 
@@ -2988,11 +3028,11 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | Number | Owner |
    |---|---|
    | `013` to `018`, `024` to `029` | empty placeholders. Never put real changes in them |
-   | `043` | `feat/flora-npk`. Lower than what is applied already, so it needs out-of-order migrations |
+   | `043` | `feat/flora-npk`. Lower than what is applied already, so it needs out-of-order migrations (no ledger table refs) |
    | `050` / `051` / `052` / `053` | vaccination / manure / harvest reconciliation / ration |
    | `054` to `057` | fire watch follow-ups (planned) |
    | `058` to `060` | fertilizer follow-ups (in `main`) |
-   | `061` | fruit bunch delivery |
+   | `061` | `feat/flora-npk` ledger link (`run_input_refs` re-append + `guard_pk_unit_confirm()`; fruit bunch delivery takes next free number) |
    | `062` | movement trips and papers (vaccination part B) |
    | `063` | setup codes (setup wizard, planned) |
    | `064` | UI gaps (planned) |
@@ -3063,8 +3103,11 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] **Stop self-made scopes** `S` (S2): only the server or an organization owner may write `farm_memberships`.
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
 - [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
-- [ ] **Commit the two paused branches** `S` ([§3.4](#s-3-4)).
-- [ ] **Move `flora.npk@1` onto the fertilizer ledger** `M` ([§3.4](#s-3-4)): read inputs from it, drop its own input tables, rename its `NutrientController`, use the ledger's loss rates and split block totals by zone area. The ledger and its `pk_unit` label are in `main`.
+- [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
+- [ ] **Review & merge `feat/flora-npk`** `S` ([§2.76](#s-2-76)): awaits user approval to merge into `main`.
+- [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `043_flora_npk_balance.sql`. *Needs a person: agronomist.*
+- [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
+- [ ] 💡 **P/K unit label on season nutrient plans** `S`: `block_nutrient_plans` targets currently carry no `pk_unit` and `NutrientBalanceService` sums mixed units without conversion.
 
 <a id="s-4-2"></a>
 
