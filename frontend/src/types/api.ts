@@ -609,6 +609,7 @@ export interface ImportCommitRequest {
   updateExistingGeometry: boolean
   defaultCategory?: string
   changeReason?: string
+  newZoneSoilProfileVersionId?: string
 }
 
 // ------------------------------------------------------------------ GIS Phase 3 (Hydraulics & Flora Spatial)
@@ -1705,11 +1706,18 @@ export interface BootstrapFarm {
   utmSrid: number | null
 }
 
+export interface OrganizationInfo {
+  id: string
+  name: string
+  role: Role
+}
+
 export interface Bootstrap {
   userId: string
   defaultLocale: string
   serverTime: string
   farms: BootstrapFarm[]
+  organizations: OrganizationInfo[]
 }
 
 export interface Hotspot {
@@ -2086,4 +2094,102 @@ export interface DeliveryTotals {
 export interface FruitDeliveries {
   trips: FruitDelivery[]
   totals: DeliveryTotals
+}
+
+// ------------------------------------------------------------------ Start Without SQL (Slice A)
+
+export interface SetupProgress {
+  location: boolean
+  blocks: number
+  zones: number
+  crops: number
+  waterLines: number
+  baseline: boolean
+  device: boolean
+  reading: boolean
+}
+
+export interface SetupBlock {
+  id: string
+  code: string
+  name: string
+}
+
+export interface SoilOption {
+  versionId: string
+  code: string
+  name: string
+}
+
+export interface CropOption {
+  versionId: string
+  code: string
+  name: string
+  stages: string[]
+}
+
+export interface SetupOptions {
+  blocks: SetupBlock[]
+  soils: SoilOption[]
+  crops: CropOption[]
+}
+
+export interface Manifold {
+  id: string
+  code: string
+  name: string
+}
+
+export interface WaterNetwork {
+  pumps: Pump[]
+  manifolds: Manifold[]
+}
+
+export interface FarmCreateRequest {
+  code: string
+  name: string
+  timezone: string
+  latitude?: number
+  longitude?: number
+  elevationM?: number
+}
+
+export interface BlockCreateRequest {
+  code: string
+  name: string
+  areaM2?: number
+}
+
+export interface ZoneCreateRequest {
+  code: string
+  name: string
+  blockId?: string
+  soilProfileVersionId: string
+  areaM2?: number
+  boundary?: GeoJsonGeometry
+}
+
+export interface CropBatchRequest {
+  zoneId: string
+  cropProfileVersionId: string
+  stage: string
+  startDate: string
+}
+
+export interface ZoneShare {
+  zoneId: string
+  share: number
+}
+
+export interface WaterLineRequest {
+  pumpId?: string
+  pumpCode?: string
+  pumpName?: string
+  manifoldId?: string
+  manifoldCode?: string
+  manifoldName?: string
+  code: string
+  name: string
+  flowRateLMin: number
+  zones: ZoneShare[]
 }

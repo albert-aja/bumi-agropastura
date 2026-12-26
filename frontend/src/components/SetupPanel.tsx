@@ -8,13 +8,15 @@ import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui
 import ApiForm, { type Choices } from './ApiForm'
 import IrrigationPlans from './IrrigationPlans'
 
-export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
+export default function SetupPanel({ farms, zones, locale, onSaved, start, onOpenWizard, onAddFarm }: {
   farms: Farm[]
   zones: ZoneSummary[]
   locale: Locale
   onSaved: () => void
   /** where a link from another page wants to land */
   start?: { farmId: string; action: SetupAction }
+  onOpenWizard?: (farm: Farm) => void
+  onAddFarm?: () => void
 }) {
   const [farmId, setFarmId] = useState(start?.farmId ?? '')
   const [action, setAction] = useState<SetupAction>(start?.action ?? 'event')
@@ -88,6 +90,16 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start }: {
             {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
         </label>}
+        {farm && atLeast(farm.role, 'manager') && onOpenWizard && (
+          <Button type="button" variant="secondary" onClick={() => onOpenWizard(farm)}>
+            {t(locale, 'wizard.openButton')}
+          </Button>
+        )}
+        {farm?.role === 'owner' && onAddFarm && (
+          <Button type="button" variant="secondary" onClick={onAddFarm}>
+            {t(locale, 'wizard.addFarmButton')}
+          </Button>
+        )}
       </div>
       {err && <Notice tone="error">{err}</Notice>}
       {powerError && <Notice tone="error">{powerError}</Notice>}

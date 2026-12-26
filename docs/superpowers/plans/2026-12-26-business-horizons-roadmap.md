@@ -4,10 +4,10 @@ Status: approved on 26 December 2026, with the proposed answers at the end. Gate
 
 ## Resume checkpoint
 
-- Current checkout is `main`, synced with `origin/main`; migrations `028`, `029` and `031` are present. Merge prerequisite is satisfied.
+- Current checkout is `main`, synced with `origin/main` (ahead 8 locally with fire watch follow-ups); migrations `028`, `029`, `031`, and `048`–`052` are present.
 - Scope enforcement is **done**. Policy: `water`, `sensors`, `map` and `field_ops` added (migration `048`); `all` is unrestricted; existing explicit scope lists gain no new permissions.
-- Verified against a scratch Postgres with every migration: the full server suite passes (1219 run, 0 failed, 49 skipped), including every refusal-then-grant scope test. The older red tests were repaired on 26 December 2026.
-- Next: setup wizard (Gate 0, last item), see "Gate 0" below for the resume steps. H2 slices wait for it.
+- Verified against a scratch Postgres with every migration: the full server suite passed (1219 run, 0 failed, 49 skipped) after the older red tests were repaired on 26 December 2026.
+- **Start Without SQL Slice A (setup wizard + getting-started checklist):** implemented, verified, and merged into local `main` (migration `054_setup_codes.sql`). Verified on no-seed DB (36/36 passed + CLI), seeded DB + regenerated `openapi.json` (63/63 passed), and web (`tsc`, `build`, `vitest`). Not tried in a browser (no local Supabase Auth stack). **Gate 0 is complete**; H2 slice 1 (production lots) is ready to start when requested.
 
 This is a build order, not a task-by-task plan. Each slice below is one branch and gets its own short design and plan when its turn comes.
 
@@ -50,13 +50,13 @@ The initial review was made on `feat/new-web-menus`; the current resume checkout
 
 ### Gate 0: before any slice
 
-Status on 26 December 2026: two of three items done, one left.
+Status on 26 December 2026: all three items complete and merged into local `main`.
 
 - [x] Merge `origin/main` into the working branch, so `028`, `029` and `031` are present. Done: work continues on `main`.
 - [x] Finish the P0 item "Check permission scopes on every API". Done in `43ff4f3` and `2438abf`: four new scopes, route checks on every domain, refusal-then-grant tests, migration `048`. The full server suite then passed, after the red tests were repaired in `d3602cd`. Money screens can now rely on the scope checks.
-- [ ] Give the customer a way to create farms, blocks and batches without SQL (setup wizard). **Not started.** This is the only thing between here and H2.
+- [x] Give the customer a way to create farms, blocks and batches without SQL (setup wizard, slice A). **Merged into local `main` from `feat/setup-wizard` (migration `054_setup_codes.sql`).** Not tried in a browser (no local Supabase Auth stack).
 
-**Resume here:** open [start without SQL](2026-12-26-start-without-sql-a.md), which was waiting for review. Read it, confirm or change it, then build slice A. Check the number register in `about_project.md` §4.1 before adding a migration, because the migrations were renumbered without gaps on 26 December 2026 and the setup codes migration number may have moved.
+**Resume here:** Gate 0 is complete. H2 slice 1 (production lots) is ready to start when requested (see [start without SQL](2026-12-26-start-without-sql-a.md) for Slice A verification details).
 
 **Test how-to for the next session:** the database tests need `BUMI_IT_DB_URL`, `BUMI_IT_DB_USER` and `BUMI_IT_DB_PASSWORD`. Start a scratch PostGIS container, apply `supabase/migrations/*.sql` in order after creating the `auth` and `extensions` schemas (see `scripts/scratch-db.sh`, which needs bash; on Windows the same steps work from PowerShell), and use `?stringtype=unspecified` in the URL. Run `mvn -f backend/pom.xml test` (about 35 minutes) and `npx tsc` plus `npx vitest run` in `frontend/`.
 

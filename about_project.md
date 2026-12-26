@@ -353,7 +353,7 @@ $$
 
 ## 2. Features
 
-Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.78**.
+Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.80**.
 
 | Mark | Meaning |
 |---|---|
@@ -366,9 +366,9 @@ Section numbers are **permanent names**: plans, branches and code comments point
 
 | Area | Features |
 |---|---|
-| [**🔐 Access, Tenancy & Platform**](#area-a) | 🟡 [2.1](#s-2-1) Companies, Farms, Sign-In and Roles · ✅ [2.18](#s-2-18) Platform Groundwork and First Phone App · ✅ [2.19](#s-2-19) Security Hardening, Migrations and Web Translation · ✅ [2.22](#s-2-22) Backend Hardening after Review · ✅ [2.50](#s-2-50) Database Rules, Batch Ingest and Test Isolation · 🧪 [2.70](#s-2-70) API Description (OpenAPI) and README |
+| [**🔐 Access, Tenancy & Platform**](#area-a) | 🟡 [2.1](#s-2-1) Companies, Farms, Sign-In and Roles · ✅ [2.18](#s-2-18) Platform Groundwork and First Phone App · ✅ [2.19](#s-2-19) Security Hardening, Migrations and Web Translation · ✅ [2.22](#s-2-22) Backend Hardening after Review · ✅ [2.50](#s-2-50) Database Rules, Batch Ingest and Test Isolation · 🧪 [2.70](#s-2-70) API Description (OpenAPI) and README · 🧪 [2.78](#s-2-78) Setup Wizard & Getting-Started Checklist |
 | [**🧾 Master Data & Daily Input**](#area-b) | 🟡 [2.2](#s-2-2) Master Data, Versioned Profiles and Irrigation Network · ✅ [2.3](#s-2-3) Daily Input and Late-Data Detection · ✅ [2.34](#s-2-34) Web Setup, Device and Fertilizer Forms · ✅ [2.65](#s-2-65) Soil Tests, Line Details, Power and Start Times |
-| [**💧 Water, Irrigation & the Calculation Engine**](#area-c) | ✅ [2.4](#s-2-4) Calculation Engine and Water Balance v1 · ✅ [2.5](#s-2-5) Settings by Date, Job Queue and Recalculation · 🟡 [2.40](#s-2-40) Water Balance v2 · 🟡 [2.41](#s-2-41) Salinity, Pipe and Pump Capacity Checks · ✅ [2.57](#s-2-57) Cancel an Irrigation Plan · ✅ [2.62](#s-2-62) Irrigation Schedule and Optional Weather Inputs · ✅ [2.66](#s-2-66) Network Alerts, Events, Company Settings and Trace Drawer · ✅ [2.78](#s-2-78) January Safety (v1 Pin, Unconfirmed Labels & Hardening) |
+| [**💧 Water, Irrigation & the Calculation Engine**](#area-c) | ✅ [2.4](#s-2-4) Calculation Engine and Water Balance v1 · ✅ [2.5](#s-2-5) Settings by Date, Job Queue and Recalculation · 🟡 [2.40](#s-2-40) Water Balance v2 · 🟡 [2.41](#s-2-41) Salinity, Pipe and Pump Capacity Checks · ✅ [2.57](#s-2-57) Cancel an Irrigation Plan · ✅ [2.62](#s-2-62) Irrigation Schedule and Optional Weather Inputs · ✅ [2.66](#s-2-66) Network Alerts, Events, Company Settings and Trace Drawer · ✅ [2.79](#s-2-79) January Safety (v1 Pin, Unconfirmed Labels & Hardening) |
 | [**🚨 Alerts**](#area-d) | ✅ [2.6](#s-2-6) Alert Lifecycle · ✅ [2.37](#s-2-37) Alert History Popup · ✅ [2.55](#s-2-55) Alert Wording in Two Languages |
 | [**📡 Sensors, Devices & Trackers**](#area-e) | ✅ [2.7](#s-2-7) Devices, Ingest and Sensor Summaries · ✅ [2.24](#s-2-24) Late Sensor Data · ✅ [2.8](#s-2-8) Device Simulator and CSV Replay · ✅ [2.25](#s-2-25) Sensor Trust: Health, Dew Point and Bias · ✅ [2.31](#s-2-31) Device Health Screen · ✅ [2.45](#s-2-45) Sensor Screens · 🧪 [2.58](#s-2-58) MQTT Bridge · 🧪 [2.60](#s-2-60) Animal Collars and Tractor Tracker |
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
@@ -556,6 +556,37 @@ Developers can read every API route without reading the Java code.
 - **Saved copy:** `docs/api/openapi.json`. `OpenApiTest` fails when the saved route list falls behind; run it with `BUMI_WRITE_API_DOCS=1` to rewrite the file.
 - **README:** rewritten to cover database, backend, web, phone, API description, simulator, MQTT and tests.
 - **Not checked yet:** `OpenApiTest` and `OpenApiOffTest` were written but not run (tests skipped on request). The server was started once with the docs on: the description and page answered, and a farm route without login was refused. The "off by default" state was not tried.
+
+</details>
+
+<a id="s-2-78"></a>
+
+#### 🧪 2.78 Setup Wizard & Getting-Started Checklist
+
+A new customer with a one-time setup code can create a company, farm, blocks, zones, active crop batches, and irrigation water lines from the web app without running SQL. Today shows a getting-started checklist until the farm has a location, starting soil water value, active device, and first reading. *(Merged into `main` with `054_setup_codes.sql`; not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+- **Database (`054_setup_codes.sql`):** table `setup_codes` (`code_hash` unique SHA-256, `note`, `expires_at`, `used_at`, `used_by`, `organization_id`) with RLS enabled and no policies (backend-only). Check constraints keep `used_at`, `used_by`, and `organization_id` set together.
+- **One-time code & CLI (`SetupCodes`, `SetupCodeMain`):** 12 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, formatted `XXXX-XXXX-XXXX`, default expiry 14 days (`--days=1..90`, `--note=<text>`). Plain JDBC CLI reads `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`; prints the code once and stores only its SHA-256 hex hash. Normalization ignores case, spaces, and dashes.
+- **API (`SetupController`, `CompanyService`, `FarmSetupService`, `WaterNetworkService`):**
+  - `POST /api/v1/setup-codes/redeem` (any signed-in user → 201 `IdDto`): locks row with `SELECT ... FOR UPDATE`, returns same company on retry by same `used_by`, refuses unknown/expired/used-by-other identically with 422 `SETUP_CODE_INVALID`. Creates organization (`trg_orgs_default_modules` seeds 10 module rows) and `owner` membership.
+  - `GET /api/v1/me/bootstrap` extended with `organizations: OrganizationDto[]`.
+  - `POST /api/v1/organizations/{organizationId}/farms` (org `owner` only, 403 otherwise including unknown org → 201 `IdDto`): validates both lat/lon supplied together (400), validates timezone in Java `ZoneId` and `pg_timezone_names` (422 `TIMEZONE_UNKNOWN`), duplicate farm code → 409.
+  - `GET /api/v1/farms/{farmId}/setup-progress` (`SUPERVISOR` + `requireAnyScope("crop", "water", "sensors", "map")`): returns `location`, `blocks`, `zones`, `crops` (`active` batches), `waterLines`, `baseline`, `device` (excludes `retired`), `reading` (excludes rows where all three required qualities are `missing`).
+  - `GET /api/v1/farms/{farmId}/setup-options`, `POST /api/v1/farms/{farmId}/blocks`, `POST /api/v1/farms/{farmId}/zones`, `POST /api/v1/farms/{farmId}/crop-batches` (`MANAGER` + scope `crop`, `Idempotency-Key` via `IdempotencyService.executeAtomic` on POSTs): soil-only zones (global + org's own versions); crop templates filtered so every stage has numeric `kc`, ordered by `lifecycle`; zone supports typed area, drawn polygon (`ZONE_OVERLAP` rolls back insert + key), or GeoJSON import via `ImportCommitRequest.newZoneSoilProfileVersionId`; non-polygon border without area → 422 `ZONE_NEEDS_AREA`; crop start date validated against farm time zone via injected `Clock` (future → 422 `CROP_START_FUTURE`), zone row locked `FOR UPDATE` (busy → 422 `ZONE_HAS_CROP`).
+  - `GET /api/v1/farms/{farmId}/water-network`, `POST /api/v1/farms/{farmId}/water-lines` (`MANAGER` + scope `water`, `Idempotency-Key` via `executeAtomic`): advisory records only; XOR rule for existing ID vs new code+name on pump and manifold (400); shares must sum to at most 1 (422 `WATER_SHARE_OVER` rolls back all inserts); foreign IDs refused with 403 before inserting.
+- **Web (`frontend/src/lib/wizard.ts`, `components/setup/*`, `components/GettingStarted.tsx`, `ImportWizardModal.tsx`, `SetupPanel.tsx`, `App.tsx`):**
+  - Entry gate waits for both `farms()` and `bootstrap()` before deciding `code` / `farm` / `askOwner` / `app` (an API outage never shows the code screen).
+  - Wizard steps: **Farm → Blocks → Zones → Crops → Water**, resuming at the first empty step via server progress. Blocks and Water can be skipped. Map picker (`MapPicker.tsx`) degrades gracefully without WebGL; coordinates and areas can always be typed. All strings in `en.ts` and `id.ts` (+92 keys each).
+  - `GettingStarted` renders above Today for supervisors and above, hides completed farms and failed progress loads, hides manager-only buttons and "Continue setup" from supervisors.
+- **Limits:** sign-in accounts are still created manually in Supabase (invites belong to slice B); no editing/deleting blocks, zones, or lines; no hydroponic zones until D12 is fixed; template values remain placeholder examples pending agronomy review (A1); restricted DB role (`BUMI_DB_RLS_ROLE`) cannot create companies until S4; reverting a file import removes borders but keeps created zones.
+- **Verified (2026-12-26):**
+  - No-seed PostGIS DB (`001`–`052` + `054`): 53 migrations applied cleanly; `SetupCodeMain` stored 64-char hash only; **36 run, 0 failed, 0 errors** (includes concurrency race, same-user retry, cross-farm refusals, real `ZoneOverlapRollbackTest` rollback, `NightlyScheduler` pickup).
+  - Seeded PostGIS DB + regenerated `docs/api/openapi.json`: **63 run, 0 failed, 0 errors** (adds `GisApiTest`, `H1MobileApiTest`, `OpenApiTest`).
+  - Frontend: `tsc --noEmit` and `npm run build` passed; `vitest` ran 244 tests (242 passed, 2 minor fixes applied to `MapPicker.tsx` and `GettingStarted.test.tsx`).
+  - **Not tried in a browser:** no local Supabase Auth stack was available.
 
 </details>
 
@@ -901,9 +932,9 @@ Advisory only: nothing here controls a pump or valve. Nothing stored is deleted 
 
 ---
 
-<a id="s-2-78"></a>
+<a id="s-2-79"></a>
 
-#### ✅ 2.78 January Safety (Water Balance v1 Pin, Unconfirmed Labels & Hardening)
+#### ✅ 2.79 January Safety (Water Balance v1 Pin, Unconfirmed Labels & Hardening)
 
 Prevents unconfirmed `water_balance@2` defaults from activating automatically on 1 January 2027, flags results backed by unconfirmed placeholder values across server/web/phone, closes direct database writes for irrigation plans and farm membership scopes, and validates/isolates farm time zones across scheduled jobs and telemetry aggregation.
 
@@ -917,7 +948,7 @@ Prevents unconfirmed `water_balance@2` defaults from activating automatically on
   - A confirmed setting/parameter is simply a new version row whose `notes` do not contain `placeholder` or `pending` (case-insensitive).
 - **Water balance v1 pin (A1):**
   - Added SQL helper `pin_water_balance_v1(p_org uuid)` (execute revoked from `public` and `authenticated`). It inserts an org-scoped `calc_config_versions` row for `water_balance` dated `2027-01-01` with `module_version = 1`, copying the org's own v1 config in force on `2026-12-31` (or the global v1 config if none), only when the org does not already have a row on `2027-01-01`.
-  - Runs once for all existing organizations during migration `053`. New organizations created later (e.g., via setup wizard `054`) must also call `pin_water_balance_v1(orgId)` until v2 is confirmed.
+  - Runs once for all existing organizations during migration `053`. Newly onboarded companies created through `CompanyService.redeem` (setup wizard `054`) also call `pin_water_balance_v1(orgId)` until v2 is confirmed.
   - **How to switch to `water_balance@2` later:** insert one new **global** `calc_config_versions` row for `water_balance` with `module_version = 2`, a later `effective_from` date, confirmed JSON config values, and `notes` without `placeholder`/`pending`. Per `ConfigResolver` precedence (§2.66), the newer global row automatically supersedes all earlier org-level pins.
 - **Direct-write hardening (S1, S2):**
   - **S1:** Dropped RLS write policies `irrigation_plans_ins`, `irrigation_plans_upd`, and `irrigation_plans_del` on `irrigation_plans`; kept `irrigation_plans_sel`. The API is now the sole writer for irrigation plans. (Note: when `BUMI_DB_RLS_ROLE` is enabled under S4, the API role must gain explicit write access.)
@@ -2693,7 +2724,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | Page (address) | What you see | What you can do, and from which role |
 |---|---|---|
 | Sign in | logo, farm photo, language | email and password |
-| **Today** (`dashboard`) | key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts | open the record behind each line; refresh weather: manager |
+| **Today** (`dashboard`) | getting-started checklist (until location, baseline, device, and reading exist), key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts | open the record behind each line; continue setup & refresh weather: manager |
 | **Alerts** (`alerts`) | all farms, also closed ones, with filters and history | acknowledge, resolve: supervisor |
 | **Irrigation** (`irrigation`) | planned, done and advised water per month and zone | propose a plan: everyone; approve: supervisor |
 | **Crops** (`crops`) | scouting, harvests, stage timeline, yields | record: everyone; stage length: manager |
@@ -2710,7 +2741,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas | weigh, feed, graze: everyone; the rest: supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
-| **Setup** (`setup`) | eleven forms: irrigation done, plan, treatment, soil water start, soil test, zone values, farm location, line values, power | by form, from field operator to manager |
+| **Setup** (`setup`) | eleven forms: irrigation done, plan, treatment, soil water start, soil test, zone values, farm location, line values, power; buttons for Setup wizard and Add a farm | by form, from field operator to manager; wizard: manager; add farm: owner |
 | **Fertilizer** (`fertilizer`) | batches, quality checks, packs, credits, stock for sale (a batch line can take from a manure lot) | most actions: supervisor; release and pack types: manager |
 | **Fire watch** (`fire`) | dry days, risk level, hot spots, patrols with photos | view only |
 
@@ -3264,7 +3295,7 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| A1 | 🔴 | Placeholder values. `water_balance@1` pin (`053`) and web/phone "example values" labels are built ([§2.78](#s-2-78)), so `water_balance@2` will not switch on by itself on 2027-01-01. Agronomy, salinity, pipe, battery, pen heat/crowding and fertilizer quality values still need expert review | `021` to `023`, `015`, `031`, `053` |
+| A1 | 🔴 | Placeholder values. `water_balance@1` pin (`053`) and web/phone "example values" labels are built ([§2.79](#s-2-79)), so `water_balance@2` will not switch on by itself on 2027-01-01. Agronomy, salinity, pipe, battery, pen heat/crowding and fertilizer quality values still need expert review | `021` to `023`, `015`, `031`, `053` |
 
 **Security**
 
@@ -3339,6 +3370,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `040` | none, merged |
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
+| `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | ✅ merged into `main` (not tried in a browser) | `054` | merged |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3349,8 +3381,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `001` to `048` | in `main` |
 | `049`, `050` | fire watch follow-ups, in `main` (settings, notifications) |
 | `051`, `052` | fire watch follow-ups, in `main` (patrol points, fire weather) |
-| `053` | January safety (`feat/january-safety`) |
-| `054` | setup codes, setup wizard (planned) |
+| `053` | January safety, in `main` |
+| `054` | setup codes, setup wizard, in `main` |
 | `055` | security: database role for the API (planned) |
 | `056` | movement trips and papers, vaccination part B (planned) |
 
@@ -3367,7 +3399,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `058` to `061` | `043` to `046` (minus 15) |
 | `066`, `067` | `047`, `048` (minus 19) |
 
-**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [setup wizard](docs/superpowers/plans/2026-12-26-start-without-sql-a.md) (waiting for review).
+**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md). Setup wizard slice A is merged into `main` ([plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md)).
 
 **Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`, `feat/biogas-manure`, `feat/fertilizer-follow-ups`, `feat/harvest-reconciliation`, `feat/flora-npk`, `feat/nfc-and-pen-qr`.
 
@@ -3425,7 +3457,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🔴 4.1 Now: before 1 January 2027
 
-The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, and R1 time zone hardening are implemented on `feat/january-safety` ([§2.78](#s-2-78), migration `053`; apply before 2027-01-01 00:00 farm time).
+The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, and R1 time zone hardening are implemented on `main` ([§2.79](#s-2-79), migration `053`; apply before 2027-01-01 00:00 farm time).
 
 - [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `032_flora_npk_balance.sql`. *Needs a person: agronomist.*
@@ -3512,11 +3544,9 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 ### 🧭 4.4 Start without SQL: setup and administration
 
-Built in four slices: **A** setup wizard and getting-started list, **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
+Built in four slices: **A** setup wizard and getting-started list (done in `main`, [§2.78](#s-2-78)), **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
 
-- [ ] **Setup wizard** `L` (slice A, [design](docs/superpowers/specs/2026-12-26-start-without-sql-design.md), [plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md), `053`): a one-time code makes the company and its owner; then farm (time zone, location), blocks, zones (typed, drawn or imported), crop batches, pumps and lines.
 - [ ] **Team page** `L`: invite by email or phone number, set role, farms and scopes, switch modules, block a lost phone.
-- [ ] **Getting-started checklist** `S` (slice A) on Today until the first location, baseline, device and reading exist.
 - [ ] **Audit log page** `M`: who changed what and when, with filters and CSV.
 - [ ] **Module switches that work** `M`: hide pages that a role or company cannot use (W3), and give the four idle switches an effect.
 - [ ] **Calculation settings page** `M`: managers change thresholds with a start date instead of SQL, including how to correct a setting from its own start date.
