@@ -1896,6 +1896,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertFaunaHeatCritical => 'Risiko cekaman panas kritis';
 
   @override
+  String get alertAppetiteDrop => 'Nafsu makan turun';
+
+  @override
+  String get alertFeedLow => 'Stok pakan menipis';
+
+  @override
+  String get alertFcrDegraded => 'Konversi pakan memburuk';
+
+  @override
   String get alertOvercrowding => 'Kandang mulai terlalu padat';
 
   @override

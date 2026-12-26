@@ -22,7 +22,7 @@ It collects what happens in the field (by hand, from a phone without signal, or 
 | 3 | **A farm manager can widen their own permission scopes** in the database | the scope limits do not hold against a manager | [§3.3 S2](#s-3-3) |
 | 4 | **Unsent phone records can be sent under another person's name** | wrong person in the audit trail | [§3.3 D1](#s-3-3) |
 | 5 | **Equipment service reminders cannot be saved** | the server refuses every save; found by running the tests | [§3.3 D11](#s-3-3) |
-| 6 | **Two branches build a nutrient balance in conflicting ways** | they disagree on nitrogen loss and on the P/K unit, and cannot both start in one server | [§3.4](#s-3-4) |
+| 6 | **Two branches build a nutrient balance in conflicting ways** | design decided (the fertilizer ledger owns the inputs), not yet built | [§3.4](#s-3-4) |
 
 ### 📊 The project in numbers
 
@@ -197,7 +197,7 @@ How to start everything is in [README.md](README.md).
 
 ## 2. Features
 
-Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.72**.
+Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.73**.
 
 | Mark | Meaning |
 |---|---|
@@ -218,7 +218,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment |
-| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🧪 [2.71](#s-2-71) Vaccination: Schedules, Due List and Shots |
+| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · 🟡 [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
@@ -1586,7 +1586,7 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **API (`/api/v1/farms/{farmId}/livestock`):** `animals`, `head-events`, `movements`, `matings`, `births`, `weighings`, `rations`, `feedings`, `grazing` (and `grazing/{id}/exit`), `groups/{groupId}/ration`, `groups/{groupId}/performance`. Reads need `field_operator`; writes need the `livestock` scope and module; feeding also needs `inventory`. Registry, rations, matings and purchase/sale/cull/adjustment need `supervisor`.
 - **Tests:** `LivestockMathTest` (pure) and `LivestockApiTest` (DB-backed), including shared head count between both APIs and the quarantine and withdrawal locks.
 - **Changed from the first D3 design:** species are those of [§2.26](#s-2-26) (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that ran the old `013` migration must be rebuilt.
-- **Not done:** phone screens for registry, breeding, rations and grazing, herd purpose (meat, dairy, ...), vet records other than vaccination ([§2.71](#s-2-71)) (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
+- **Not done:** phone screens for registry, breeding, rations and grazing, herd purpose (meat, dairy, ...), vet records other than vaccination ([§2.72](#s-2-72)) (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
 
 </details>
 
@@ -1652,9 +1652,9 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 
 </details>
 
-<a id="s-2-71"></a>
+<a id="s-2-72"></a>
 
-#### 🧪 2.71 Vaccination: Schedules, Due List and Shots
+#### 🧪 2.72 Vaccination: Schedules, Due List and Shots
 
 Which animal needs which PMK or LSD shot, and when. The crew records shots per ear tag or per head count, on the web or offline on the phone, and an alert opens when a shot is due. **Never run yet:** the code compiles, but no test was run, no database query was executed and no screen was opened.
 
@@ -1705,6 +1705,40 @@ Which animal needs which PMK or LSD shot, and when. The crew records shots per e
 </details>
 
 ---
+
+<a id="s-2-71"></a>
+
+#### 🟡 2.71 Herd Ration and Feed Efficiency
+
+Each night the system compares what a herd was planned to eat with what was logged, checks how many days of feed are left, and works out feed conversion. It only advises: it never feeds, never controls a machine and never diagnoses.
+
+| Warning | When |
+|---|---|
+| **Feed intake dropped** | the last 3 logged days (within 5) are each below 80 % of the expected feed |
+| **Feed stock running low** | usable stock covers fewer than 7 days (critical below 3) for the whole farm |
+| **Feed conversion worsened** | feed per kg of weight gained is above the limit of the species |
+
+All limits are **placeholders until a veterinarian or nutritionist has reviewed them**.
+
+<details>
+<summary>Technical detail</summary>
+
+*Merged into `main` on 2026-12-26, not pushed. Module `fauna.ration@1` (subject `herd`, trace v2), migration `053_fauna_ration.sql`, demo data `seed/014_fauna_ration_seed.sql`.*
+
+- **Expected feed:** head count of that day × sum of the ration plan in force, × a heat factor from the pen's `fauna.thi@1` result of the same day (mild 0.90, critical 0.75, else 1.0). The result used is recorded in `run_input_refs` as `prior_result`; the migration adds that type to the constraint without restating the list.
+- **Missing is never zero:** a day without a logged feeding stays empty. A day with a feeding in `l` or `piece` stays empty too, never a partial sum. Missing data never closes an open warning.
+- **Unfinished day:** today's run judges stock only, not intake or conversion.
+- **Stock:** ledger balance minus expired lots and active reservations, in kg, over the daily need of all herds using the item. Judged only for today and yesterday, and only with the inventory module on. One warning per herd lists every low item in `items[]`.
+- **Conversion:** group weighings only, within 30 days, at least 14 days apart, with a gain and logged feed. With gaps in the feed log it may still raise, but does not clear.
+- **Emptied or sold herd:** expects nothing and closes its warnings; the nightly run keeps visiting it until then. `fish`, `other` and herds without a plan are reported incomplete.
+- **When it runs:** nightly after 01:00 farm time for yesterday; on ledger events (from the event date, limited by `bumi.jobs.max-cascade-days`); when a ration plan is saved; after a pen's finished heat day.
+- **API:** `GET /api/v1/farms/{farmId}/animal-groups/analytics` (field operator or higher, livestock module).
+- **Web (`#/livestock`):** new first tabs **Herds** (totals, herd table with quarantine, withdrawal and ration badges, herd drawer with hold/release, ration plan, performance and ledger) and **Pens and climate** (heat and space badges, add pen, edit area). Badges open the calculation trace. The menu entry is hidden when the livestock module is off.
+- **Phone:** names and icons for the three warnings.
+- **Limits:** releasing a quarantine takes no reason, because the server has no field for it. Neither the new screens nor the warnings have been tried in a browser or on a phone.
+- **Tested:** 15 module tests and 7 database tests for the ration pass; all 167 web tests and the web build pass; English and Indonesian phone keys match (637 each). The full server run is **not complete**: one run had 920 tests with 405 database tests skipped by a missing setting, and 2 failures in `ContractTest` that `main` already has; the repeat with the setting was stopped on request. Phone analysis and tests were not run (Flutter 3.44 here, 3.47 needed).
+
+</details>
 
 <a id="area-j"></a>
 
@@ -2419,7 +2453,7 @@ All background jobs, calculation modules, API routes and tables in one place.
 | Weather import | 15 min | after 00:30 farm time, imports yesterday |
 | Rain sync | 1 h | daily rain for the dry-day count |
 | Fertilizer expiry | 1 h | opens and closes expiry alerts |
-| Vaccination due | 1 h | opens and closes `VACCINATION_DUE` alerts ([§2.71](#s-2-71)) |
+| Vaccination due | 1 h | opens and closes `VACCINATION_DUE` alerts ([§2.72](#s-2-72)) |
 | Hot spot sync | 3 h | NASA FIRMS detections near each farm |
 | Weather forecast | 6 h | 7-day forecast |
 
@@ -2641,11 +2675,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
 | Branch | Adds | State | Migration | Conflicts with `main` |
 |---|---|---|---|---|
-| `feat/vaccination` | part A of vaccination ([§2.71](#s-2-71)): schedules, due list, shots, alerts, web and phone screens | 🧪 complete, waiting to merge; nothing was tested | `050` | none on `317dca3` |
+| `feat/vaccination` | part A of vaccination ([§2.72](#s-2-72)): schedules, due list, shots, alerts, web and phone screens | 🧪 complete, waiting to merge; nothing was tested | `050` | none on `c052d74` |
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient | 🟢 active; manure stock committed, tests being edited | `051` | this file, 1 document |
 | `feat/fertilizer-follow-ups` | quality limits and nitrogen loss per company, block nutrient ledger, season nutrient plan | 🟢 active; limits committed, ledger uncommitted | `013`, `014` ⚠️ | this file, 1 document |
 | `feat/harvest-reconciliation` | trucks, mills, tickets; compares field count, truck load and weighbridge | 🟡 calculations committed, API uncommitted; far behind `main` | `052` | none found |
-| `feat/phase4d-ration` | `fauna.ration@1`: feed need against feed given, FCR, low feed stock | ⏸️ paused; **nothing committed**, no screens | `053` | not tested |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone | ⏸️ paused; **nothing committed**, never tested | `043` | not tested |
 
 **⚠️ Settle before merging**
@@ -2658,7 +2691,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | P and K | converted to pure element when the credit is written | kept as in the recipe, never converted |
    | Purchased fertilizer is stored in | `zone_nutrient_applications` | `block_nutrient_entries` |
 
-   Merged as they are, the same P and K figures would mean two different things, users would type purchased fertilizer twice, and the server would not start: both add a Spring controller class named `NutrientController`. **Recommendation:** the ledger owns inputs, loss settings and one stored unit; `flora.npk@1` reads from it.
+   Merged as they are, the same P and K figures would mean two different things, users would type purchased fertilizer twice, and the server would not start: both add a Spring controller class named `NutrientController`. **Decided 2026-12-26:** the ledger owns inputs, loss settings and one stored unit; `flora.npk@1` reads from it. Also agreed: the ledger's loss rates apply, each entry gets a P/K unit label (element or oxide; unlabelled entries stay out of the balance), and block totals are split across zones by area. Not built yet; `feat/flora-npk` waits until the ledger is merged.
 2. **Reserved numbers.** `feat/fertilizer-follow-ups` uses `013` and `014`, but `main` already has `013_reserved.sql` and `014_reserved.sql`. Flyway refuses two files with one version. Give it new numbers.
 3. **Number register.** Take the next free number and add it here first.
 
@@ -2673,12 +2706,12 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | `062` | movement trips and papers (vaccination part B) |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
-4. **Unsaved work.** Two paused branches exist only as uncommitted files on one computer. Commit them to their branches.
-5. **Suggested merge order:** vaccination, manure, harvest reconciliation, fertilizer follow-ups, ration, then NPK on top of the fertilizer ledger.
+4. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
+5. **Suggested merge order:** vaccination, manure, harvest reconciliation, fertilizer follow-ups, then NPK on top of the fertilizer ledger.
 
 **Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [UI gaps](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md).
 
-**Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`.
+**Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`.
 
 <a id="s-3-5"></a>
 
@@ -2736,7 +2769,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
 - [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
 - [ ] **Commit the two paused branches** `S` ([§3.4](#s-3-4)).
-- [ ] **Choose one nutrient balance design** `S` ([§3.4](#s-3-4)) before either branch goes further.
+- [ ] **Move `flora.npk@1` onto the fertilizer ledger** `M` ([§3.4](#s-3-4)): read inputs from it, drop its own input tables, rename its `NutrientController`, use the ledger's loss rates and split block totals by zone area. Needs the ledger merged and its P/K unit label first.
 
 <a id="s-4-2"></a>
 
@@ -2787,7 +2820,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🏗️ 4.3 Finish what is in progress
 
-- [ ] **Vaccination: try it for real** `M` ([§2.71](#s-2-71)): run migration `050` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
+- [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `050` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
 - [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
 - [ ] **Movement trips and papers (part B)** `L` ([design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
@@ -2795,7 +2828,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Biogas and manure** `L` (`feat/biogas-manure`).
 - [ ] **Harvest reconciliation** `L` (`feat/harvest-reconciliation`): field count against truck load against weighbridge, to spot losses and theft.
 - [ ] **Fertilizer follow-ups** `L` (`feat/fertilizer-follow-ups`): soil balance per block with nitrogen loss, limits per company, planned kg N/P/K per block and season with a warning when holds fall short.
-- [ ] **Ration check** `L` (`feat/phase4d-ration`): includes the web herd screen with pen analytics, and pen area on screen.
+- [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).
 - [ ] **UI gaps** `L` ([plan](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md)): reach every row in long lists (R4), correct CSV numbers, trustworthy stale markers per day, phone layout with a menu drawer (W1), reasons and labels on the Alerts page (D9).
 
@@ -2892,7 +2925,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `020`, `032` to `034` and `042`, and the fertilizer limits. Poultry and pigs need their own heat index.
 - [ ] **F4 crops** `L`: `flora.gdd@1` (heat units), `flora.vpd@1` (dry air), `flora.disease@1`, `flora.yield@1` (FAO-33), nutrient solution for hydroponics.
-- [ ] **F5 animals** `L`: `aqua.water_quality@1` (ammonia, behind a switch). Heat and crowding are done ([§2.68](#s-2-68)); ration is in progress.
+- [ ] **F5 animals** `L`: `aqua.water_quality@1` (ammonia, behind a switch). Heat and crowding are done ([§2.68](#s-2-68)); ration is done ([§2.71](#s-2-71)).
 - [ ] **F6 cold chain** `L`: `meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`, with simple lot entry.
 - [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
 - [ ] **Irrigation planner** `L`: suggest a plan when a zone is dry, with approve, reject and replace. Approval and cancel exist.

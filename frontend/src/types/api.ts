@@ -1295,6 +1295,19 @@ export interface PenAnalytics {
   stocking: FaunaStockingSummary | null
 }
 
+/** Latest fauna.ration@1 figures of a herd (null = not computed) and the codes of its open ration alerts. */
+export interface GroupAnalytics {
+  groupId: string
+  runId: string | null
+  date: string | null
+  status: string | null
+  expectedFeedKg: number | null
+  actualFeedKg: number | null
+  fcr: number | null
+  runwayDays: number | null
+  activeCodes: string[]
+}
+
 export interface AnimalGroup {
   id: string
   code: string

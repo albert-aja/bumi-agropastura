@@ -77,6 +77,11 @@ public final class CoreOpsDtos {
                                        Double utilizationRatio) {
     }
 
+    /** Latest fauna.ration@1 figures of a herd (null = not computed) and the codes of its open ration alerts. */
+    public record GroupAnalyticsDto(UUID groupId, UUID runId, LocalDate date, String status, Double expectedFeedKg,
+                                    Double actualFeedKg, Double fcr, Double runwayDays, List<String> activeCodes) {
+    }
+
     public record PenAnalyticsDto(UUID penId, String code, String name, BigDecimal areaM2, FaunaThiSummary thi,
                                   FaunaStockingSummary stocking) {
     }

@@ -53,6 +53,7 @@ public class LivestockService {
     private final HerdEventService herds;
     private final com.bumi.agropastura.service.WithdrawalAuditService audit;
     private final VaccinationService vaccinations;
+    private final com.bumi.agropastura.service.FaunaRationTrigger rations;
 
     private record Group(UUID id, String species) {
     }
@@ -256,10 +257,12 @@ public class LivestockService {
     public UUID planRation(UUID farmId, UUID orgId, UUID user, RationRequest r) {
         Group group = lockGroup(farmId, r.groupId());
         kgFactor(orgId, r.itemId());
-        return jdbc.queryForObject(
+        UUID plan = jdbc.queryForObject(
                 "insert into lvs_ration_plans (farm_id, group_id, item_id, kg_per_head_day, valid_from, created_by)"
                         + " values (?,?,?,?,?,?) returning id",
                 UUID.class, farmId, group.id(), r.itemId(), r.kgPerHeadDay(), r.validFrom(), user);
+        rations.planChanged(farmId, group.id());
+        return plan;
     }
 
     /** The plan in force today, one line per feed item. */

@@ -149,6 +149,21 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.thermostat_outlined,
       tone: Tone.critical,
     ),
+    'APPETITE_DROP_ALERT' => (
+      label: l10n.alertAppetiteDrop,
+      icon: Icons.no_food_outlined,
+      tone: Tone.warning,
+    ),
+    'FEED_INVENTORY_LOW' => (
+      label: l10n.alertFeedLow,
+      icon: Icons.inventory_2_outlined,
+      tone: Tone.warning,
+    ),
+    'FCR_DEGRADED' => (
+      label: l10n.alertFcrDegraded,
+      icon: Icons.trending_down_outlined,
+      tone: Tone.warning,
+    ),
     'OVERCROWDING_WARN' => (
       label: l10n.alertOvercrowding,
       icon: Icons.groups_outlined,
