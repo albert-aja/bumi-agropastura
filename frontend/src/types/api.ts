@@ -2653,3 +2653,125 @@ export interface FinanceMarginSummary {
   batches: UnitMargin[]
   herds: UnitMargin[]
 }
+
+export interface PenHeatCard {
+  penId: string
+  penCode: string
+  penName: string
+  calcDate: string | null
+  thiStatus: string | null
+  maxThi: number | null
+  meanThi: number | null
+  hoursMild: number | null
+  hoursCritical: number | null
+  totalHeads: number | null
+  stockingUtilization: number | null
+  heatAlertActive: boolean
+}
+
+export interface WorkOrderBrief {
+  id: string
+  title: string
+  priority: string
+  status: string
+  dueDate: string | null
+  zoneCode: string | null
+}
+
+export interface SupervisorDashboard {
+  farmId: string
+  date: string
+  activeWorkers: number
+  presentToday: number
+  halfDayToday: number
+  absentToday: number
+  leaveToday: number
+  openWorkOrders: number
+  overdueWorkOrders: number
+  highPriorityWorkOrders: number
+  upcomingWorkOrders: WorkOrderBrief[]
+  lotsLast7d: number
+  quarantinedLots: number
+  downEquipmentCount: number
+  activeReservationsCount: number
+  openQuarantineHolds: number
+  criticalAlerts: number
+  warningAlerts: number
+  infoAlerts: number
+  penHeat: PenHeatCard[]
+}
+
+export interface ManagerFinanceBlock {
+  enabled: boolean
+  currency: string
+  totalIncomeIdr: number | null
+  knownTotalCostIdr: number | null
+  totalCostIdr: number | null
+  marginIdr: number | null
+  marginPct: number | null
+  incomplete: boolean
+  missingReasons: string[]
+  activeBudgets: number
+  overBudgetCount: number
+  incompleteBudgets: number
+}
+
+export interface ManagerDashboard {
+  farmId: string
+  from: string
+  to: string
+  finance: ManagerFinanceBlock
+  lotsInPeriod: number
+  lotsWeightKg: number
+  quarantinedLots: number
+  activeWorkers: number
+  attendanceEntries: number
+  incompleteWorkerRates: number
+  equipmentUnits: number
+  breakdownsInPeriod: number
+  unpricedEquipmentLogs: number
+  openWorkOrders: number
+  overdueWorkOrders: number
+  openQuarantineHolds: number
+  criticalAlerts: number
+  warningAlerts: number
+  penHeat: PenHeatCard[]
+}
+
+export interface OwnerFarmRow {
+  farmId: string
+  farmCode: string
+  farmName: string
+  lotsInPeriod: number
+  lotsWeightKg: number
+  quarantinedLots: number
+  totalIncomeIdr: number | null
+  knownTotalCostIdr: number | null
+  totalCostIdr: number | null
+  marginIdr: number | null
+  incomplete: boolean
+  missingReasons: string[]
+  overBudgetCount: number
+  criticalAlerts: number
+  heatStressPens: number
+}
+
+export interface OwnerDashboard {
+  organizationId: string
+  from: string
+  to: string
+  currency: string
+  farmCount: number
+  totalLotsInPeriod: number
+  totalWeightKg: number
+  totalQuarantinedLots: number
+  totalIncomeIdr: number | null
+  knownTotalCostIdr: number | null
+  totalCostIdr: number | null
+  marginIdr: number | null
+  incomplete: boolean
+  totalOverBudgetCount: number
+  totalCriticalAlerts: number
+  totalHeatStressPens: number
+  farms: OwnerFarmRow[]
+}

@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AllocationPolicy, AnimalGroup, BudgetVariance, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
+import type { AllocationPolicy, AnimalGroup, BudgetVariance, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, SupervisorDashboard, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -808,4 +808,14 @@ export const api = {
     request<BudgetVariance[]>(`/farms/${farmId}/finance/budgets/variance?from=${from}&to=${to}`),
   financeMargin: (farmId: string, from: string, to: string) =>
     request<FinanceMarginSummary>(`/farms/${farmId}/finance/margin?from=${from}&to=${to}`),
+
+  // H3 Slice 9: Role dashboards
+  supervisorDashboard: (farmId: string, date?: string) => {
+    const suffix = date ? `?date=${date}` : ''
+    return request<SupervisorDashboard>(`/farms/${farmId}/dashboards/supervisor${suffix}`)
+  },
+  managerDashboard: (farmId: string, from: string, to: string) =>
+    request<ManagerDashboard>(`/farms/${farmId}/dashboards/manager?from=${from}&to=${to}`),
+  ownerDashboard: (farmId: string, from: string, to: string) =>
+    request<OwnerDashboard>(`/farms/${farmId}/dashboards/owner?from=${from}&to=${to}`),
 }
