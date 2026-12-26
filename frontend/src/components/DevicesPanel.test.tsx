@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import DevicesPanel, { daysLeft, sortDevices, sparkline } from './DevicesPanel'
+import DevicesPanel, { daysLeft, seenBetween, sortDevices, sparkline } from './DevicesPanel'
 import type { DeviceHealth } from '../types/api'
 
 const now = new Date('2026-12-18T12:00:00Z')
@@ -102,6 +102,15 @@ describe('daysLeft', () => {
     expect(daysLeft(0.99)).toBe('<1')
     expect(daysLeft(0)).toBe('<1')
     expect(daysLeft(null)).toBe('—')
+  })
+})
+
+describe('seenBetween', () => {
+  it('uses the farm time zone when filtering lastSeenAt', () => {
+    // 2026-03-04T17:30:00Z = 2026-03-05 00:30 in Asia/Jakarta
+    expect(seenBetween('2026-03-04T17:30:00Z', '2026-03-05', '2026-03-05', 'Asia/Jakarta')).toBe(true)
+    expect(seenBetween('2026-03-04T17:30:00Z', '', '2026-03-04', 'Asia/Jakarta')).toBe(false)
+    expect(seenBetween(null, '2026-03-05', '2026-03-05', 'Asia/Jakarta')).toBe(false)
   })
 })
 

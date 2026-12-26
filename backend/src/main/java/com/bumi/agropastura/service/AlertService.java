@@ -40,6 +40,13 @@ public class AlertService {
         return a;
     }
 
+    private static final Set<String> VALID_STATUSES = Set.of("OPEN", "ACKNOWLEDGED", "RESOLVED");
+    private static final Set<String> VALID_SEVERITIES = Set.of("INFO", "WARNING", "CRITICAL");
+
+    public record AlertFilter(UUID zoneId, boolean includeResolved, OffsetDateTime updatedSince,
+                              boolean includeHarvest, String status, String severity, LocalDate from, LocalDate to,
+                              int limit, int offset) {}
+
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved) {
         return list(farmIds, zoneId, includeResolved, null, true);
     }
@@ -51,17 +58,42 @@ public class AlertService {
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved,
                                       OffsetDateTime updatedSince, boolean includeHarvest) {
+        return list(farmIds, new AlertFilter(zoneId, includeResolved, updatedSince, includeHarvest,
+                null, null, null, null, 200, 0));
+    }
+
+    public List<AnomalyAlertDto> list(Collection<UUID> farmIds, AlertFilter f) {
         if (farmIds.isEmpty()) return List.of();
+        String status = f.status() == null || f.status().isBlank() ? null : f.status().trim().toUpperCase();
+        String severity = f.severity() == null || f.severity().isBlank() ? null : f.severity().trim().toUpperCase();
+        if (status != null && !VALID_STATUSES.contains(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown alert status");
+        }
+        if (severity != null && !VALID_SEVERITIES.contains(severity)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown alert severity");
+        }
+        int limit = Math.max(1, Math.min(f.limit(), 200));
+        int offset = Math.max(0, f.offset());
         LambdaQueryWrapper<AnomalyAlert> q = new LambdaQueryWrapper<AnomalyAlert>()
                 .in(AnomalyAlert::getFarmId, farmIds)
-                .orderByDesc(AnomalyAlert::getLastSeenDate).orderByDesc(AnomalyAlert::getCreatedAt).last("limit 200");
-        if (zoneId != null) q.eq(AnomalyAlert::getZoneId, zoneId);
-        if (!includeResolved) q.in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED");
-        if (!includeHarvest) q.apply("code not like 'HARVEST\\_%'");
-        if (updatedSince != null) {
-            LocalDate sinceDate = updatedSince.toLocalDate();
-            q.and(w -> w.ge(AnomalyAlert::getCreatedAt, updatedSince)
-                    .or().ge(AnomalyAlert::getResolvedAt, updatedSince)
+                .orderByDesc(AnomalyAlert::getLastSeenDate)
+                .orderByDesc(AnomalyAlert::getCreatedAt)
+                .orderByDesc(AnomalyAlert::getId)
+                .last("limit " + limit + " offset " + offset);
+        if (f.zoneId() != null) q.eq(AnomalyAlert::getZoneId, f.zoneId());
+        if (status != null) {
+            q.eq(AnomalyAlert::getStatus, status);
+        } else if (!f.includeResolved()) {
+            q.in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED");
+        }
+        if (!f.includeHarvest()) q.apply("code not like 'HARVEST\\_%'");
+        if (severity != null) q.eq(AnomalyAlert::getSeverity, severity);
+        if (f.from() != null) q.ge(AnomalyAlert::getLastSeenDate, f.from());
+        if (f.to() != null) q.le(AnomalyAlert::getFirstSeenDate, f.to());
+        if (f.updatedSince() != null) {
+            LocalDate sinceDate = f.updatedSince().toLocalDate();
+            q.and(w -> w.ge(AnomalyAlert::getCreatedAt, f.updatedSince())
+                    .or().ge(AnomalyAlert::getResolvedAt, f.updatedSince())
                     .or().ge(AnomalyAlert::getLastSeenDate, sinceDate));
         }
         return alerts.selectList(q).stream().map(RunService::toDto).toList();

@@ -615,4 +615,90 @@ class ApiFlowTest {
                     .andExpect(status().isForbidden());
         }
     }
+
+    // ------------------------------------------------------------------ alert and snapshot paging
+
+    @Test
+    void alertsPageWithoutGapsOrRepeats() throws Exception {
+        LocalDate d = LocalDate.of(2026, 3, 10);
+        for (int i = 0; i < 5; i++) {
+            alertService.raiseSystemAlert(farm.getId(), zone.getId(), zone.getId() + ":PG_" + i,
+                    "PG_" + i, "WARNING", "m" + i, Map.of(), d);
+        }
+        String url = farmUrl(farm, "/alerts?limit=2&offset=");
+        String r0 = mvc.perform(get(url + "0").with(as(operator))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String r2 = mvc.perform(get(url + "2").with(as(operator))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String r4 = mvc.perform(get(url + "4").with(as(operator))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<String> ids0 = com.jayway.jsonpath.JsonPath.read(r0, "$[*].id");
+        List<String> ids2 = com.jayway.jsonpath.JsonPath.read(r2, "$[*].id");
+        List<String> ids4 = com.jayway.jsonpath.JsonPath.read(r4, "$[*].id");
+        assertEquals(2, ids0.size());
+        assertEquals(2, ids2.size());
+        assertEquals(1, ids4.size());
+        java.util.Set<String> distinct = new java.util.HashSet<>(ids0);
+        distinct.addAll(ids2);
+        distinct.addAll(ids4);
+        assertEquals(5, distinct.size());
+    }
+
+    @Test
+    void alertsFilterByStatusSeverityAndDate() throws Exception {
+        LocalDate first = LocalDate.of(2026, 3, 5);
+        LocalDate last = LocalDate.of(2026, 3, 8);
+        UUID critId = alertService.raiseSystemAlert(farm.getId(), zone.getId(), zone.getId() + ":CRIT",
+                "CRIT_CODE", "CRITICAL", "crit", Map.of(), first);
+        alertService.raiseSystemAlert(farm.getId(), zone.getId(), zone.getId() + ":CRIT",
+                "CRIT_CODE", "CRITICAL", "crit2", Map.of(), last);
+        UUID resId = alertService.raiseSystemAlert(farm.getId(), zone.getId(), zone.getId() + ":RES",
+                "RES_CODE", "WARNING", "warn", Map.of(), first);
+        alertService.transition(resId, "RESOLVED", supervisor, "fixed");
+
+        mvc.perform(get(farmUrl(farm, "/alerts?severity=CRITICAL")).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(critId.toString()));
+        mvc.perform(get(farmUrl(farm, "/alerts?status=RESOLVED")).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(resId.toString()));
+        mvc.perform(get(farmUrl(farm, "/alerts?from=2026-03-08&to=2026-03-08")).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(critId.toString()));
+        mvc.perform(get(farmUrl(farm, "/alerts?from=2026-03-09")).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void alertsRefuseUnknownStatus() throws Exception {
+        mvc.perform(get(farmUrl(farm, "/alerts?status=DONE")).with(as(operator)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void alertsStayInsideTheFarm() throws Exception {
+        alertService.raiseSystemAlert(farm2.getId(), zone2.getId(), zone2.getId() + ":OTHER",
+                "OTHER_CODE", "CRITICAL", "other", Map.of(), LocalDate.of(2026, 3, 10));
+        mvc.perform(get(farmUrl(farm, "/alerts?includeResolved=true&severity=CRITICAL")).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(farmUrl(farm2, "/alerts?severity=CRITICAL")).with(as(operator)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void snapshotsPageWithOffset() throws Exception {
+        reading(D1, 5.0, 4);
+        run(D1, "s1");
+        reading(D2, 3.0, 4);
+        run(D2, "s2");
+        reading(D3, 1.0, 4);
+        run(D3, "s3");
+
+        mvc.perform(get(farmUrl(farm, "/zones/" + zone.getId() + "/snapshots?limit=2&offset=2")).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].snapshotDate").value(D1.toString()));
+    }
 }

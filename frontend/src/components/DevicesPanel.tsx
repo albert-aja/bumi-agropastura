@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
+import { farmLocalDate } from '../lib/dates'
 import { fmtFixed, fmtNum } from '../lib/locale'
 import { t, type Locale } from '../i18n'
 import type { DeviceHealth } from '../types/api'
 import { CloudSun, Cpu, Droplets, Gauge, type LucideIcon } from 'lucide-react'
 import { formatEnumLabel } from '../lib/format'
 import { Badge, EmptyState, Notice, Pagination, TableCard } from './ui'
+
+export function seenBetween(lastSeenAt: string | null, from: string, to: string, timeZone: string): boolean {
+  if (!from && !to) return true
+  if (!lastSeenAt) return false
+  const date = new Date(lastSeenAt)
+  if (Number.isNaN(date.getTime())) return false
+  const day = farmLocalDate(timeZone, date)
+  return (!from || day >= from) && (!to || day <= to)
+}
 
 export function relativeTime(lastSeenAt: string | null, now: Date, locale: Locale = 'en'): string {
   if (!lastSeenAt) return t(locale, 'devices.never')
@@ -77,12 +87,13 @@ function TypeCell({ code, locale }: { code: string; locale: Locale }) {
   return <span className="inline-flex items-center gap-2"><Icon size={15} aria-hidden />{formatEnumLabel(code, locale)}</span>
 }
 
-export default function DevicesPanel({ devices, error, now, locale = 'en', focusDeviceId }: {
+export default function DevicesPanel({ devices, error, now, locale = 'en', focusDeviceId, timeZone = 'UTC' }: {
   devices?: DeviceHealth[]
   error?: string
   now: Date
   locale?: Locale
   focusDeviceId?: string
+  timeZone?: string
 }) {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
@@ -90,12 +101,10 @@ export default function DevicesPanel({ devices, error, now, locale = 'en', focus
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const filtered = useMemo(() => sortDevices(devices ?? []).filter((device) => {
-    const lastSeen = device.lastSeenAt?.slice(0, 10) ?? ''
     return `${device.serial} ${device.typeCode} ${device.attachment?.targetName ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
       && (!status || (status === 'stale' ? device.stale : status === 'fresh' ? !device.stale : device.simulated))
-      && (!fromDate || (lastSeen !== '' && lastSeen >= fromDate))
-      && (!toDate || (lastSeen !== '' && lastSeen <= toDate))
-  }), [devices, fromDate, query, status, toDate])
+      && seenBetween(device.lastSeenAt, fromDate, toDate, timeZone)
+  }), [devices, fromDate, query, status, toDate, timeZone])
   const pages = Math.max(1, Math.ceil(filtered.length / 20))
   const visible = filtered.slice((page - 1) * 20, page * 20)
   useEffect(() => {

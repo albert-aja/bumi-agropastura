@@ -158,6 +158,44 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
 /** Every farm-scoped call carries the farm in the URL; the backend re-checks role and ownership of each id. */
 type LabelRow = { id: string; code?: string; name?: string; title?: string; status?: string }
 
+import type { MovementQuery } from '../lib/inventory'
+
+export type { MovementQuery }
+
+export interface AlertQuery {
+  zoneId?: string
+  includeResolved?: boolean
+  status?: string
+  severity?: string
+  from?: string
+  to?: string
+  limit?: number
+  offset?: number
+}
+
+export function buildAlertParams(query: AlertQuery = {}): URLSearchParams {
+  const q = new URLSearchParams()
+  if (query.includeResolved !== undefined) q.set('includeResolved', String(query.includeResolved))
+  if (query.zoneId) q.set('zoneId', query.zoneId)
+  if (query.status) q.set('status', query.status)
+  if (query.severity) q.set('severity', query.severity)
+  if (query.from) q.set('from', query.from)
+  if (query.to) q.set('to', query.to)
+  if (query.limit !== undefined) q.set('limit', String(query.limit))
+  if (query.offset !== undefined) q.set('offset', String(query.offset))
+  return q
+}
+
+export function buildMovementParams(query: MovementQuery = {}, offset = 0, limit = 200): URLSearchParams {
+  const q = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  if (query.q?.trim()) q.set('q', query.q.trim())
+  if (query.category) q.set('category', query.category)
+  if (query.type) q.set('type', query.type)
+  if (query.from) q.set('from', query.from)
+  if (query.to) q.set('to', query.to)
+  return q
+}
+
 export const api = {
   fireSummary: (farmId: string) => request<FireSummary>(`/farms/${farmId}/fire/summary`),
   firePatrols: (farmId: string) => request<FirePatrol[]>(`/farms/${farmId}/fire/patrols`),
@@ -274,7 +312,8 @@ export const api = {
   invBins: (farmId: string) => request<InvBin[]>(`/farms/${farmId}/inventory/bins`),
   invLots: (farmId: string, itemId: string) => request<InvLot[]>(`/farms/${farmId}/inventory/items/${itemId}/lots`),
   invReservations: (farmId: string) => request<InvReservation[]>(`/farms/${farmId}/inventory/reservations`),
-  invMovements: (farmId: string, limit = 200) => request<InvMovement[]>(`/farms/${farmId}/inventory/movements?limit=${limit}`),
+  invMovements: (farmId: string, query: MovementQuery = {}, offset = 0, limit = 200) =>
+    request<InvMovement[]>(`/farms/${farmId}/inventory/movements?${buildMovementParams(query, offset, limit)}`),
   invBinStock: (farmId: string) => request<InvBinStock[]>(`/farms/${farmId}/inventory/bin-stock`),
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
@@ -385,13 +424,10 @@ export const api = {
   track: (farmId: string, deviceId: string) =>
     request<Fix[]>(`/farms/${farmId}/positions/${deviceId}/track`, { signal: AbortSignal.timeout(30_000) }),
   deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
-  zoneSnapshots: (farmId: string, zoneId: string, limit = 30) =>
-    request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots?limit=${limit}`),
-  alerts: (farmId: string, zoneId?: string, includeResolved = false) => {
-    const q = new URLSearchParams({ includeResolved: String(includeResolved) })
-    if (zoneId) q.set('zoneId', zoneId)
-    return request<Alert[]>(`/farms/${farmId}/alerts?${q}`)
-  },
+  zoneSnapshots: (farmId: string, zoneId: string, limit = 30, offset = 0) =>
+    request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots?limit=${limit}&offset=${offset}`),
+  alerts: (farmId: string, query: AlertQuery = {}) =>
+    request<Alert[]>(`/farms/${farmId}/alerts?${buildAlertParams(query)}`),
   saveReading: (farmId: string, r: ReadingRequest) => post<{ id: string }>(`/farms/${farmId}/readings`, r),
   /** Nothing comes back (204) when the day has no reading yet. */
   currentReading: (farmId: string, zoneId: string, date: string) =>
