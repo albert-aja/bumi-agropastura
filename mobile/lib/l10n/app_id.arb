@@ -768,7 +768,7 @@
   "opsOptDoseRepeat": "Ulangan",
   "opsVaccinationNeedsHeads": "Pilih minimal satu hewan bertanda, atau isi jumlah ekor tanpa tanda yang divaksin.",
   "opsVaccinationHoldHint": "Masa henti obat berlaku untuk seluruh kelompok, bukan hanya hewan yang divaksin. Jika dikosongkan, tidak ada masa henti.",
-  "opsVaccineExpired": "Vaksin ini sudah kedaluwarsa. Vaksinasinya tetap bisa dicatat.",
+  "opsVaccineExpired": "Vaksin ini sudah kedaluwarsa pada tanggal disuntikkan. Vaksinasinya tetap bisa dicatat.",
   "opsClearDate": "Hapus tanggal",
   "vaccinationAsOf": "Daftar jatuh tempo per {date}",
   "vaccinationNotDownloaded": "Daftar jatuh tempo belum diunduh. Sambungkan sekali untuk mengambilnya.",
@@ -789,5 +789,8 @@
   "vaccinationNoDam": "Induk tidak diketahui, jadi dipakai umur dosis pertama yang lebih tua",
   "vaccinationNoHistory": "Riwayat vaksinasi tidak diketahui",
   "vaccinationSomeUnknown": "Riwayat vaksinasi sebagian ternak tidak diketahui",
-  "vaccinationFactsMissing": "Ada data yang belum lengkap"
+  "vaccinationFactsMissing": "Ada data yang belum lengkap",
+  "opsFieldGivenOn": "Tanggal disuntik",
+  "opsFieldGivenBy": "Disuntik oleh",
+  "opsVaccinationNoHold": "Masa henti obat kosong, jadi kelompok ini tidak akan ditahan dari penjualan daging."
 }

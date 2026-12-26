@@ -9,7 +9,7 @@ import 'work_list.dart';
 
 /// Keys that are bookkeeping, not something the user typed.
 const _hidden = {
-  'id', 'observedAt', 'givenAt', 'elsewhere', 'at', 'templateId', 'workOrderId', 'latitude', 'longitude', 'accuracyM',
+  'id', 'observedAt', 'elsewhere', 'at', 'templateId', 'workOrderId', 'latitude', 'longitude', 'accuracyM',
 };
 
 /// What the user sent, as label/value rows with names instead of ids.
@@ -63,6 +63,8 @@ List<(String, String)> sentRows(AppLocalizations l10n, SyncRecord record, FieldW
               for (final id in e.value! as List)
                 '${work.animals.where((a) => a['id'] == id).firstOrNull?['tag'] ?? id}',
             ].join(', '),
+            'givenAt' => formatDay(
+              l10n.localeName, DateTime.parse('${e.value}').toLocal().toIso8601String()),
             'animalId' =>
               '${work.animals.where((a) => a['id'] == e.value).firstOrNull?['tag'] ?? e.value}',
             'done' || 'backInService' => e.value == true ? l10n.reportYes : l10n.reportNo,

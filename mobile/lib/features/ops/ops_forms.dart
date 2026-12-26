@@ -154,6 +154,8 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('item', FieldKind.text, required: true, when: _isDrug),
     OpsField('batchNo', FieldKind.text, when: isVaccination),
     OpsField('vaccineExpiresOn', FieldKind.date, when: isVaccination),
+    OpsField('givenOn', FieldKind.date, when: isVaccination),
+    OpsField('givenBy', FieldKind.text, when: isVaccination),
     OpsField('animalIds', FieldKind.animals, when: isVaccination),
     OpsField('untaggedHeads', FieldKind.whole, when: isVaccination),
     OpsField('withdrawalDays', FieldKind.whole, required: true, when: _isTreatment),
@@ -286,6 +288,16 @@ class OpsRequest {
   final bool holdOnRefusal;
 }
 
+String isoDay(DateTime d) =>
+    '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+/// A shot of today is stamped with the moment of saving, one of an earlier day with noon of that day.
+String _givenAt(String? day, DateTime now) {
+  final earlier = day != null && day != isoDay(now.toLocal());
+  final at = earlier ? DateTime.parse('${day}T12:00:00') : now;
+  return at.toUtc().toIso8601String();
+}
+
 /// Unanswered fields are left out of the body; a blank number is never sent as 0.
 OpsRequest buildRequest(
   OpsAction action,
@@ -328,7 +340,8 @@ OpsRequest buildRequest(
           'vaccine': given['item'],
           'batchNo': ?given['batchNo'],
           'vaccineExpiresOn': ?given['vaccineExpiresOn'],
-          'givenAt': observedAt,
+          'givenAt': _givenAt(given['givenOn'] as String?, now),
+          'givenBy': ?given['givenBy'],
           'withdrawalDays': ?given['withdrawalDays'],
           'elsewhere': false,
           'animalIds': ?given['animalIds'],

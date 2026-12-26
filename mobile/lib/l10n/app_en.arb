@@ -893,7 +893,7 @@
   "opsOptDoseRepeat": "Repeat",
   "opsVaccinationNeedsHeads": "Pick at least one tagged animal, or enter how many untagged animals got the shot.",
   "opsVaccinationHoldHint": "Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.",
-  "opsVaccineExpired": "This vaccine is past its expiry date. The shot can still be recorded.",
+  "opsVaccineExpired": "This vaccine was past its expiry date on the day it was given. The shot can still be recorded.",
   "opsClearDate": "Clear date",
   "vaccinationAsOf": "Due list as of {date}",
   "@vaccinationAsOf": {"placeholders": {"date": {"type": "String"}}},
@@ -917,5 +917,8 @@
   "vaccinationNoDam": "Mother unknown, so the later first-dose age was used",
   "vaccinationNoHistory": "Shot history unknown",
   "vaccinationSomeUnknown": "Shot history unknown for some animals",
-  "vaccinationFactsMissing": "Some facts are missing"
+  "vaccinationFactsMissing": "Some facts are missing",
+  "opsFieldGivenOn": "Given on",
+  "opsFieldGivenBy": "Given by",
+  "opsVaccinationNoHold": "Withdrawal days are blank, so no meat hold will be set for this herd."
 }

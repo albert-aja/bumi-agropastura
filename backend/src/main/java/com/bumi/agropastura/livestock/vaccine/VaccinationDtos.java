@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -115,7 +116,11 @@ public final class VaccinationDtos {
                             LocalDate postponedUntil) {
     }
 
-    /** No {@code activeDiseases} means no schedule is turned on, not that every animal is up to date. */
-    public record DueListDto(LocalDate asOf, List<String> activeDiseases, List<DueRowDto> rows) {
+    /**
+     * No {@code activeDiseases} means no schedule is turned on, not that every animal is up to date.
+     * {@code withdrawalDays}: meat waiting days per disease; a schedule without them is left out.
+     */
+    public record DueListDto(LocalDate asOf, List<String> activeDiseases, List<DueRowDto> rows,
+                             Map<String, Integer> withdrawalDays) {
     }
 }

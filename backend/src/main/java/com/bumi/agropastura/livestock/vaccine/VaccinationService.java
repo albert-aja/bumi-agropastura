@@ -244,7 +244,7 @@ public class VaccinationService {
     @Transactional(readOnly = true)
     public DueListDto due(UUID farmId, LocalDate today) {
         List<Schedule> active = schedules.active(farmId, today);
-        if (active.isEmpty()) return new DueListDto(today, List.of(), List.of());
+        if (active.isEmpty()) return new DueListDto(today, List.of(), List.of(), Map.of());
 
         List<Herd> farmHerds = farmHerds(farmId);
         Map<UUID, List<Tagged>> animals = activeAnimals(farmId);
@@ -277,7 +277,9 @@ public class VaccinationService {
                 .thenComparing(DueRowDto::dueOn, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(DueRowDto::tag, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(DueRowDto::groupName));
-        return new DueListDto(today, active.stream().map(Schedule::disease).toList(), rows);
+        Map<String, Integer> withdrawalDays = active.stream().filter(s -> s.withdrawalDays() != null)
+                .collect(Collectors.toMap(Schedule::disease, Schedule::withdrawalDays));
+        return new DueListDto(today, active.stream().map(Schedule::disease).toList(), rows, withdrawalDays);
     }
 
     private static DueRowDto dueRow(Schedule s, Herd herd, Tagged a, LocalDate postponedUntil, Due due) {

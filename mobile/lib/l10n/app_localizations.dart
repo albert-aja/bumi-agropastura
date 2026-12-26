@@ -4026,7 +4026,7 @@ abstract class AppLocalizations {
   /// No description provided for @opsVaccineExpired.
   ///
   /// In en, this message translates to:
-  /// **'This vaccine is past its expiry date. The shot can still be recorded.'**
+  /// **'This vaccine was past its expiry date on the day it was given. The shot can still be recorded.'**
   String get opsVaccineExpired;
 
   /// No description provided for @opsClearDate.
@@ -4154,6 +4154,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some facts are missing'**
   String get vaccinationFactsMissing;
+
+  /// No description provided for @opsFieldGivenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Given on'**
+  String get opsFieldGivenOn;
+
+  /// No description provided for @opsFieldGivenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Given by'**
+  String get opsFieldGivenBy;
+
+  /// No description provided for @opsVaccinationNoHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days are blank, so no meat hold will be set for this herd.'**
+  String get opsVaccinationNoHold;
 }
 
 class _AppLocalizationsDelegate

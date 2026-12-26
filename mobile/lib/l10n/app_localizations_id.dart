@@ -2197,7 +2197,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsVaccineExpired =>
-      'Vaksin ini sudah kedaluwarsa. Vaksinasinya tetap bisa dicatat.';
+      'Vaksin ini sudah kedaluwarsa pada tanggal disuntikkan. Vaksinasinya tetap bisa dicatat.';
 
   @override
   String get opsClearDate => 'Hapus tanggal';
@@ -2272,4 +2272,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get vaccinationFactsMissing => 'Ada data yang belum lengkap';
+
+  @override
+  String get opsFieldGivenOn => 'Tanggal disuntik';
+
+  @override
+  String get opsFieldGivenBy => 'Disuntik oleh';
+
+  @override
+  String get opsVaccinationNoHold =>
+      'Masa henti obat kosong, jadi kelompok ini tidak akan ditahan dari penjualan daging.';
 }

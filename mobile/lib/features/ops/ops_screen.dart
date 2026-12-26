@@ -31,19 +31,45 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   bool _busy = false;
   bool _showErrors = false;
 
+  /// Withdrawal days last filled in from the schedule, and how often: a new fill rebuilds the field.
+  String? _filledDays;
+  int _fills = 0;
+
   @override
   void initState() {
     super.initState();
     for (final key in const ['zoneId', 'groupId', 'equipmentId']) {
       if (widget.initial[key] != null) _values[key] = widget.initial[key];
     }
-    if (opsFields[widget.action]!.any((f) => f.key == 'date')) {
-      _values['date'] = _day(DateTime.now());
+    for (final key in const ['date', 'givenOn']) {
+      if (opsFields[widget.action]!.any((f) => f.key == key)) {
+        _values[key] = isoDay(DateTime.now());
+      }
     }
   }
 
-  String _day(DateTime d) =>
-      '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+  /// Withdrawal days of the picked disease's schedule, from the last downloaded due list.
+  String? _scheduledDays(FieldWorkState work) {
+    final days = work.vaccinationDue?['withdrawalDays'] as Map?;
+    return days?[_values['disease']]?.toString();
+  }
+
+  /// Fills in the schedule's withdrawal days, unless the user typed another number.
+  void _fillWithdrawalDays(FieldWorkState work) {
+    final current = _values['withdrawalDays'];
+    if (isAnswered(current) && current != _filledDays) return;
+    _filledDays = _scheduledDays(work);
+    _values['withdrawalDays'] = _filledDays;
+    _fills++;
+  }
+
+  /// Withdrawal days belong to one medicine: a shot and a treatment never share them.
+  void _onTypePicked(FieldWorkState work, {required bool wasShot}) {
+    final isShot = isVaccination(_values);
+    if (isShot == wasShot) return;
+    _values.remove('withdrawalDays');
+    if (isShot) _fillWithdrawalDays(work);
+  }
 
   Future<void> _submit() async {
     if (_busy) return;
@@ -79,7 +105,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
     final vaccineExpired =
         isShot &&
         vaccineExpiry != null &&
-        vaccineExpiry.compareTo(_day(DateTime.now())) < 0;
+        vaccineExpiry.compareTo(_values['givenOn']! as String) < 0;
 
     final fields = opsFields[widget.action]!
         .where((f) => isVisible(f, _values))
@@ -106,6 +132,17 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
                   ? l10n.opsVaccinationNeedsHeads
                   : l10n.opsInvalid,
               style: TextStyle(color: context.colors.critical, fontSize: 13),
+            ),
+          ),
+        if (field.key == 'withdrawalDays' &&
+            isShot &&
+            _scheduledDays(work) != null &&
+            !isAnswered(_values['withdrawalDays']))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ErrorBanner(
+              message: l10n.opsVaccinationNoHold,
+              tone: Tone.warning,
             ),
           ),
       ],
@@ -344,11 +381,18 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           for (final p in work.pens) p['id']! as String: p['name']! as String,
         });
       case FieldKind.choice:
-        return pick({
-          for (final o in field.options) o: opsOptionLabel(l10n, o),
-        });
+        final wasShot = isVaccination(_values);
+        return pick(
+          {for (final o in field.options) o: opsOptionLabel(l10n, o)},
+          onPicked: (_) => switch (field.key) {
+            'type' => _onTypePicked(work, wasShot: wasShot),
+            'disease' => _fillWithdrawalDays(work),
+            _ => null,
+          },
+        );
       case FieldKind.date:
         final isExpiry = field.key == 'vaccineExpiresOn';
+        final isGivenOn = field.key == 'givenOn';
         final day = _values[field.key] as String?;
         final button = OutlinedButton.icon(
           style: _pickerStyle,
@@ -359,19 +403,21 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
             final picked = await showDatePicker(
               context: context,
               initialDate: day == null ? now : DateTime.parse(day),
-              firstDate: isExpiry
+              firstDate: isExpiry || isGivenOn
                   ? DateTime(now.year - 5)
                   : now.subtract(const Duration(days: 60)),
               lastDate: isExpiry
                   ? DateTime(now.year + 10, 12, 31)
+                  : isGivenOn
+                  ? now
                   : now.add(const Duration(days: 60)),
             );
             if (picked != null && mounted) {
-              setState(() => _values[field.key] = _day(picked));
+              setState(() => _values[field.key] = isoDay(picked));
             }
           },
         );
-        if (field.required || day == null) return button;
+        if (!isExpiry || day == null) return button;
         return Row(
           children: [
             Expanded(child: button),
@@ -436,6 +482,8 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         return TextFormField(
           key: field.key == 'durationMin' && widget.action == OpsAction.irrigationPlan
               ? ValueKey(_values.containsKey('startTime'))
+              : field.key == 'withdrawalDays'
+              ? ValueKey(_fills)
               : null,
           initialValue: _values[field.key] as String?,
           decoration: InputDecoration(labelText: label),
@@ -455,6 +503,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           maxLength: switch (field.key) {
             'note' || 'notes' => 2000,
             'batchNo' => 100,
+            'givenBy' => 120,
             _ => 200,
           },
           minLines: 1,

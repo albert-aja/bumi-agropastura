@@ -2182,7 +2182,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsVaccineExpired =>
-      'This vaccine is past its expiry date. The shot can still be recorded.';
+      'This vaccine was past its expiry date on the day it was given. The shot can still be recorded.';
 
   @override
   String get opsClearDate => 'Clear date';
@@ -2256,4 +2256,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vaccinationFactsMissing => 'Some facts are missing';
+
+  @override
+  String get opsFieldGivenOn => 'Given on';
+
+  @override
+  String get opsFieldGivenBy => 'Given by';
+
+  @override
+  String get opsVaccinationNoHold =>
+      'Withdrawal days are blank, so no meat hold will be set for this herd.';
 }
