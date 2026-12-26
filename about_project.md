@@ -414,7 +414,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
-| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost |
+| [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · ✅ [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
 | [**📱 Phone App**](#area-m) | ✅ [2.47](#s-2-47) Phone App Guide, Screen by Screen · 🧪 [2.53](#s-2-53) Offline Sign-In with a Shift PIN · 🧪 [2.28](#s-2-28) Offline Map, QR Scan and Conflict Compare · ✅ [2.44](#s-2-44) Current Phone Design and Navigation · 🗄️ [2.39](#s-2-39) First Phone Redesign (partly replaced) |
 | [**🎨 Look, Language & Brand**](#area-n) | ✅ [2.49](#s-2-49) Dark Mode · ✅ [2.54](#s-2-54) Number and Date Formats · ✅ [2.56](#s-2-56) Farm Photos · ✅ [2.36](#s-2-36) Logo |
@@ -2863,6 +2863,41 @@ Unit cost on inventory receipts carried automatically through FEFO issues, trans
 
 </details>
 
+<a id="s-2-82"></a>
+
+#### 🧪 2.82 Circular Internal Transfers
+
+Internal farm loops linking crop, horticulture/hydroponics, livestock, post-production, and inventory (`residue_to_feed`, `manure_to_soil`, `byproduct_to_feed`, `shared_resource`, `other`) with atomic stock moves, manure draws, trace lots, lineage edges, and cost tracking. Recording, valuation, and CSV export only — no banking or payment disbursement. Missing costs stay `null` / `incomplete: true`, never coerced to `0`.
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H2 Slice 4 Circular Internal Transfers (`060_internal_transfers.sql`, `backend/.../transfers/`, web **Transfers** tab in `InventoryPanel.tsx`)*
+
+**Database (`supabase/migrations/060_internal_transfers.sql`):**
+- Extends `manure_movements.kind` CHECK to include `'to_soil'` (requires `reference_id`).
+- Extends append-only `internal_transfers` with nullable `source_trace_lot_id`, `manure_lot_id` (FK to `manure_lots(id, farm_id)`), `inv_item_id`, `inv_bin_id`, `inv_ledger_id`, `stock_action` (`receive|issue`), `corrects_id`, and `voided`.
+- Creates `current_internal_transfers` view (`security_invoker = true`, excludes voided/superseded rows) and grants `select` to `authenticated`.
+- Adds indexes (`if not exists`): `ux_internal_transfers_corrects`, `ix_internal_transfers_farm_kind`.
+
+**Backend (`backend/src/main/java/com/bumi/agropastura/transfers/`):**
+- Adds `DomainEventPublisher.INTERNAL_TRANSFER_RECORDED` and internal `InventoryService` helpers (`receiveWithLedger`, `issueWithLedger`) exposing inserted `inv_ledger.id`.
+- `POST /api/v1/farms/{farmId}/transfers` (supervisor+, `Idempotency-Key` via `executeAtomic`): validates UOM, farm-scoped origin/dest entities, and source lot status (blocks `voided`/`quarantined` with `409`). In one transaction: draws manure lot via `ManureLotService.draw(..., "to_soil", ...)` if `manureLotId` given; executes inventory receipt or FEFO issue if `stockAction` given (inheriting issued cost only when complete); inserts `XFER-YYYYMMDD-<id8>` lot in `trace_lots`; writes `internal_transfer` edge in `trace_lot_edges` when sourced from a lot; inserts `internal_transfers`; publishes `INTERNAL_TRANSFER_RECORDED` to `domain_events_outbox`.
+- `GET /api/v1/farms/{farmId}/transfers` (field_operator+, costs masked to `null` for operators) lists current transfers filtered by `from`, `to`, `kind`.
+- `GET /api/v1/farms/{farmId}/transfers/summary?from=...&to=...` (manager+) summarizes counts and costs by `transfer_kind`, flagging unpriced rows as `incomplete: true` with `totalCostIdr: null`.
+- `InternalTransfer`, `TransferKindSummary`, and `TransferSummary` DTO pairs registered in `ContractTest`.
+
+**Web UI (`frontend/src/components/TransfersSection.tsx`, `InventoryPanel.tsx`):**
+- Adds **Transfers** tab to **Inventory** with date/kind filters, manager+ KPI summary and incomplete warning banner, formula-safe CSV export (`downloadCsv`), supervisor+ create form with domain presets and optional inventory receipt/issue move, and pure `TransfersView` for SSR testing (`TransfersSection.test.tsx`).
+- All strings localized in `frontend/src/i18n/en.ts` and `id.ts` (`inv.transfers`, `xfer.*`).
+
+**Verification (26 December 2026, branch `feat/h2-transfers` stacked on `feat/h2-stock-machine-cost`):**
+- Ran before skip: 58 migrations (`001`–`054`, `057`–`060`) + seeds applied, Java compiled, `tsc --noEmit` 0 errors.
+- **Skipped per user request:** backend test suite (`TransfersApiTest` etc.), `ContractTest`, `docs/api/openapi.json` regeneration, frontend `vitest` & `npm run build`. Not tried in a browser (no local Supabase Auth stack).
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-transfers-design.md`, `docs/superpowers/plans/2026-12-26-h2-transfers.md`.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -2898,7 +2933,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Map** (`map`) | satellite map with layers, water network, terrain, satellite indices, digital twin, animals and tractors | measure: everyone; export: supervisor; draw and import: manager |
 | **Sensors** (`sensors`) | live cards per place, charts for 24 hours, 7 and 30 days | tanks and cold rooms: manager |
 | **Devices** (`devices`) | online, stale and simulated counts, battery and days left | register, attach, change key, retire: manager |
-| **Inventory** (`inventory`) | stock, lots, bins, movements (with costs), holds, cost valuation and issued cost by consumer | issue, move: everyone (costs hidden); receive (optional unit cost), hold, correct: supervisor; cost summary and CSV export: manager |
+| **Inventory** (`inventory`) | stock, lots, bins, movements (with costs), holds, circular transfers, cost valuation and issued cost by consumer | issue, move: everyone (costs hidden); receive (optional unit cost), hold, correct, transfers: supervisor (view everyone, summary/CSV export manager); cost summary and CSV export: manager |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
 | **Lots** (`lots`) | production lots from oil palm, crop harvests, and livestock outputs; filters, trace links, quarantine holds | view: everyone; release & backfill: manager |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas | weigh, feed, graze: everyone; the rest: supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
@@ -3551,7 +3586,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | ✅ merged into `main` (not tried in a browser) | `054` | merged |
 | `feat/h2-production-lots` | H2 Slice 1: production lots in `trace_lots`, PHI quarantine/release, correction lineage, backfill, web Lots page, phone lot code ([§2.79](#s-2-79)) | ✅ integrated on `merge/h2-slices-1-2` (not tried in browser or phone) | `057` | merged into `merge/h2-slices-1-2` |
 | `feat/h2-crews-attendance` | H2 slice 2: crews, contractors, daily attendance, piece rates, piece-rate output, earnings summary, payroll CSV export ([§2.80](#s-2-80)) | ✅ integrated on `merge/h2-slices-1-2` (not tried in a browser) | `058` | merged into `merge/h2-slices-1-2` |
-| `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | 🧪 verified on branch, awaiting merge (not tried in a browser) | `059` | stacked on `merge/h2-slices-1-2` |
+| `feat/h2-stock-machine-cost` | H2 slice 3: receipt unit cost carry-over, equipment fuel/repair/parts cost summaries, CSV export ([§2.81](#s-2-81)) | 🧪 verified on branch, pushed, awaiting merge (not tried in a browser) | `059` | stacked on `merge/h2-slices-1-2` |
+| `feat/h2-transfers` | H2 slice 4: circular internal transfers with atomic stock/manure moves, trace lots/edges, outbox event, web Transfers tab ([§2.82](#s-2-82)) | 🧪 committed & pushed (tests & OpenAPI regen skipped per user request; not tried in a browser) | `060` | stacked on `feat/h2-stock-machine-cost` |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3569,6 +3605,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `057` | production lots (integrated on `merge/h2-slices-1-2`) |
 | `058` | crews and attendance (integrated on `merge/h2-slices-1-2`) |
 | `059` | stock and machine cost (`feat/h2-stock-machine-cost`, unmerged) |
+| `060` | circular internal transfers (`feat/h2-transfers`, unmerged; tests skipped) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3860,9 +3897,8 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1 (production lots, [§2.79](#s-2-79)) and H2.2 (crews and attendance, [§2.80](#s-2-80)) are integrated and verified on `merge/h2-slices-1-2`. H2.3 (stock and machine cost, [§2.81](#s-2-81)) is built and verified on `feat/h2-stock-machine-cost`, awaiting merge.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main` ([§2.1](#s-2-1), [§2.78](#s-2-78)). H2.1 (production lots, [§2.79](#s-2-79)) and H2.2 (crews and attendance, [§2.80](#s-2-80)) are integrated and verified on `merge/h2-slices-1-2`. H2.3 (stock and machine cost, [§2.81](#s-2-81)) is built and verified on `feat/h2-stock-machine-cost`. H2.4 (circular internal transfers, [§2.82](#s-2-82)) is built on `feat/h2-transfers` (tests & OpenAPI regen skipped per user request).
 
-- [ ] **H2.4 Transfers** `M`: residue to feed, manure to soil, by-product to feed.
 - [ ] **H2.5 Scouting and health records** `L`: pests, vet visits, audit evidence. Advice only, never a diagnosis.
 - [ ] **H2.6 Plantation and nursery** `L`: age groups, palm count, nursery, replanting.
 - [ ] **H2.7 Garden and hydroponics** `L`: short cycles, growing medium, nutrient readings.
