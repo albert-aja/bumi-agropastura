@@ -3677,6 +3677,41 @@ How the project is tested, the demo data and the throwaway local database.
 
 <a id="s-3"></a>
 
+<a id="s-2-89"></a>
+
+#### 🧪 2.89 Aquaculture, Phase 1 foundation
+
+Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept apart from livestock. **No pump, aerator, feeder or other equipment is controlled.** Built on branch `feat/aquaculture-foundation`, migration `065`. Not tried in a browser.
+
+**Who can use it.** Three things must all be true: the organization has the module `aquaculture` on (off by default), the member's farm scope includes `aquaculture` or `all`, and the role is high enough. An organization owner switches the module with `PUT /api/v1/organizations/{organizationId}/modules/{moduleKey}`, body `{"enabled": true}`. There is no screen for that switch yet. The web menu appears only when the module is on.
+
+**Commodities.** Nine global starter profiles: `CATFISH`, `BANDENG`, `KERAPU`, `KAKAP`, `VANNAMEI`, `LOBSTER`, `GREEN_MUSSEL`, `COTTONII`, `GRACILARIA`. An organization can have its own profiles. Every water limit and density limit is empty until an expert confirms it. Bivalves and seaweed are never fed; the database enforces this. No screen or API adds profile versions yet, so density warnings stay "unknown" for the starter profiles.
+
+**Water units.** Earthen pond, biofloc tank, RAS tank, marine cage, raft rack or longline plot, with fresh, brackish or marine water. Volume, area, depth and line length are optional.
+
+**Cohorts.** A batch stocked into one unit.
+- Monoculture uses the slot `default`. Polyculture cohorts share a unit under different slot names.
+- Two live cohorts cannot hold the same slot in the same period, and monoculture never shares a unit with polyculture.
+- The end day is free for the next cohort.
+- A live cohort that has passed its planned end date still blocks new cohorts until it is closed.
+- States: planned → active or cancelled; active → quarantined, harvested or cancelled; quarantined → active or cancelled. A `stocking` event activates a planned cohort.
+- A stocking density over the profile limit shows a warning and never blocks. With no limit, size or stocked figure it shows nothing. It is worked out per cohort, not summed over a shared unit.
+
+**Water quality.** Temperature, dissolved oxygen, pH, salinity and ammonia, per unit. An unmeasured value stays empty, never zero. A reading with no values at all is marked `missing`. Sending the same unit and time again makes a new revision; the old one is kept.
+
+**Events.** Stocking, sampling, mortality, feeding, treatment, partial harvest, full harvest and seaweed drying yield.
+- Nothing is edited or deleted. A mistake is fixed by a new event that points to the old one, once, with the same type.
+- `full_harvest` closes the cohort (`harvested`, end date = harvest day). Correcting that event does not reopen it.
+- A harvested cohort accepts only drying yield and corrections.
+- A treatment needs withdrawal days and a note. From the treatment day until that day plus the withdrawal days, harvest is refused, both by event and by status change. A quarantined cohort cannot be harvested.
+- Water readings and events need an `Idempotency-Key`; a repeat with the same key returns the first answer.
+
+**Web.** Menu **Aquaculture** with three tabs: units and cohorts; water quality; feeding, sampling and harvest. English and Indonesian. The old `fish` choice was removed from the herd form.
+
+**Left out on purpose.** Feeding does not take stock from inventory. No calculation engine or sensor hook. No harvest grading screen. No phone screen or phone text.
+
+**Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite was not rerun on this branch** (stopped on request). Phone tests were not run.
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -3820,6 +3855,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `062` | plantation and nursery, in `main` (DB tests pending Docker) |
 | `063` | garden and hydroponics, in `main` (DB tests pending Docker) |
 | `064` | budgets and margin, in `main` (DB tests pending Docker) |
+| `065` | aquaculture foundation, branch `feat/aquaculture-foundation` ([§2.89](#s-2-89)) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4106,6 +4142,15 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **More in the digital twin** `L`: livestock, stock, work orders and cost.
 - [ ] **Large raster files** `L`: a separate worker for full satellite scenes and elevation models.
 - [ ] 💡 **Automatic satellite pictures** `L`: fetch new Sentinel-2 scenes and point out zones that changed most.
+
+**Aquaculture, after Phase 1** ([§2.89](#s-2-89))
+
+- [ ] **Expert-confirmed water and density limits** `M`, with a way to add profile versions.
+- [ ] **Module switch screen** `S` for the organization owner.
+- [ ] **Feed from inventory** `M`: a feeding event takes stock from the warehouse.
+- [ ] **Phone screens** `M` for water readings and cohort events.
+- [ ] 💡 **Water-limit alerts** `M` when a reading is outside the profile band.
+- [ ] 💡 **Harvest grading** `M` by size class, with FCR per cohort.
 
 <a id="s-4-10"></a>
 

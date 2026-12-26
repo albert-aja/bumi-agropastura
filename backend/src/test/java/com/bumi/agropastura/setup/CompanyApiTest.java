@@ -74,7 +74,7 @@ class CompanyApiTest {
         assertEquals("owner", jdbc.queryForObject(
                 "select role from organization_memberships where organization_id = ? and user_id = ?",
                 String.class, orgId, userA));
-        assertEquals(10, jdbc.queryForObject(
+        assertEquals(11, jdbc.queryForObject(
                 "select count(*) from org_module_configs where organization_id = ?",
                 Integer.class, orgId));
         assertEquals(1, jdbc.queryForObject(

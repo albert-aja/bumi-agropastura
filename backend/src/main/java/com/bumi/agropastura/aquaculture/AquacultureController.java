@@ -1,0 +1,134 @@
+package com.bumi.agropastura.aquaculture;
+
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitRequest;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.IdempotencyService;
+import com.bumi.agropastura.service.ModuleConfigService;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Aquaculture API. Needs the organization module, the farm scope and a role. */
+@RestController
+@RequestMapping("/api/v1/farms/{farmId}/aquaculture")
+@RequiredArgsConstructor
+public class AquacultureController {
+
+    private static final String KEY = "aquaculture";
+
+    private final FarmAccessGuard guard;
+    private final ModuleConfigService modules;
+    private final FarmMapper farms;
+    private final AquacultureService service;
+    private final IdempotencyService idempotency;
+
+    private UUID require(Authentication auth, UUID farmId, Role min) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, min, KEY);
+        modules.requireEnabled(farms.selectById(farmId).getOrganizationId(), KEY);
+        return user;
+    }
+
+    private static String requireKey(String key) {
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("Idempotency-Key header is required");
+        }
+        return key;
+    }
+
+    @GetMapping("/aqua-profiles")
+    public List<AquaProfileDto> profiles(Authentication auth, @PathVariable UUID farmId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return service.profiles(farmId);
+    }
+
+    @GetMapping("/water-units")
+    public List<WaterUnitDto> waterUnits(Authentication auth, @PathVariable UUID farmId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return service.waterUnits(farmId);
+    }
+
+    @PostMapping("/water-units")
+    @ResponseStatus(HttpStatus.CREATED)
+    public WaterUnitDto createWaterUnit(Authentication auth, @PathVariable UUID farmId,
+                                        @Valid @RequestBody WaterUnitRequest req) {
+        require(auth, farmId, Role.SUPERVISOR);
+        return service.createWaterUnit(farmId, req);
+    }
+
+    @GetMapping("/cohorts")
+    public List<AquaCohortDto> cohorts(Authentication auth, @PathVariable UUID farmId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return service.cohorts(farmId);
+    }
+
+    @PostMapping("/cohorts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AquaCohortDto createCohort(Authentication auth, @PathVariable UUID farmId,
+                                      @Valid @RequestBody AquaCohortRequest req) {
+        UUID user = require(auth, farmId, Role.SUPERVISOR);
+        return service.createCohort(farmId, req, user);
+    }
+
+    @PatchMapping("/cohorts/{cohortId}/status")
+    public AquaCohortDto changeStatus(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID cohortId,
+                                      @Valid @RequestBody CohortStatusRequest req) {
+        require(auth, farmId, Role.SUPERVISOR);
+        return service.changeStatus(farmId, cohortId, req);
+    }
+
+    @GetMapping("/water-units/{unitId}/water-quality")
+    public List<WaterReadingDto> readings(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID unitId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return service.readings(farmId, unitId);
+    }
+
+    @PostMapping("/water-units/{unitId}/water-quality")
+    @ResponseStatus(HttpStatus.CREATED)
+    public WaterReadingDto addReading(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID unitId,
+                                      @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                      @Valid @RequestBody WaterReadingRequest req) {
+        UUID user = require(auth, farmId, Role.FIELD_OPERATOR);
+        return idempotency.executeAtomic(farmId, user, "POST /aquaculture/water-units/" + unitId + "/water-quality",
+                requireKey(key), req, 201, () -> service.addReading(farmId, unitId, req, user), WaterReadingDto.class);
+    }
+
+    @GetMapping("/cohorts/{cohortId}/events")
+    public List<CohortEventDto> events(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID cohortId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return service.events(farmId, cohortId);
+    }
+
+    @PostMapping("/cohorts/{cohortId}/events")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CohortEventDto record(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID cohortId,
+                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                 @Valid @RequestBody CohortEventRequest req) {
+        UUID user = require(auth, farmId, Role.FIELD_OPERATOR);
+        return idempotency.executeAtomic(farmId, user, "POST /aquaculture/cohorts/" + cohortId + "/events",
+                requireKey(key), req, 201, () -> service.record(farmId, cohortId, req, user), CohortEventDto.class);
+    }
+}

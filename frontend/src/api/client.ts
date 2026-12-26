@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, NutrientReading, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, SupervisorDashboard, WorkOrder,
+import type { AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, NutrientReading, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, SupervisorDashboard, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -348,6 +348,21 @@ export const api = {
   invBinStock: (farmId: string) => request<InvBinStock[]>(`/farms/${farmId}/inventory/bin-stock`),
   invCostSummary: (farmId: string, from: string, to: string) =>
     request<InvCostSummary>(`/farms/${farmId}/inventory/cost-summary?from=${from}&to=${to}`),
+  aquaProfiles: (farmId: string) => request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles`),
+  waterUnits: (farmId: string) => request<WaterUnit[]>(`/farms/${farmId}/aquaculture/water-units`),
+  createWaterUnit: (farmId: string, body: unknown) => post<WaterUnit>(`/farms/${farmId}/aquaculture/water-units`, body),
+  aquaCohorts: (farmId: string) => request<AquaCohort[]>(`/farms/${farmId}/aquaculture/cohorts`),
+  createAquaCohort: (farmId: string, body: unknown) => post<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts`, body),
+  setAquaCohortStatus: (farmId: string, cohortId: string, status: string) =>
+    request<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  waterReadings: (farmId: string, unitId: string) =>
+    request<WaterReading[]>(`/farms/${farmId}/aquaculture/water-units/${unitId}/water-quality`),
+  addWaterReading: (farmId: string, unitId: string, body: unknown, key: string) =>
+    post<WaterReading>(`/farms/${farmId}/aquaculture/water-units/${unitId}/water-quality`, body, { 'Idempotency-Key': key }),
+  cohortEvents: (farmId: string, cohortId: string) =>
+    request<CohortEvent[]>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/events`),
+  addCohortEvent: (farmId: string, cohortId: string, body: unknown, key: string) =>
+    post<CohortEvent>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/events`, body, { 'Idempotency-Key': key }),
   transfers: (farmId: string, params: { from?: string; to?: string; kind?: string } = {}) => {
     const q = new URLSearchParams()
     if (params.from) q.set('from', params.from)
