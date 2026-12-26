@@ -108,7 +108,8 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
 
     final diseases = offered('disease');
     final forced = diseases.length == 1;
-    if (forced || _diseaseForced) {
+    final gone = _values['disease'] != null && !diseases.contains(_values['disease']);
+    if (forced || _diseaseForced || gone) {
       final before = _values['disease'] as String?;
       // back at a herd with a choice, the user picks again
       _reset('disease', forced ? diseases.single : null);

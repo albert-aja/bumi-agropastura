@@ -68,6 +68,7 @@ const otherDisease = 'other_disease';
 
 /// Species that PMK or LSD covers, as on the server.
 const _coveredSpecies = {'cattle', 'buffalo', 'goat', 'sheep', 'pig'};
+const _lsdSpecies = {'cattle', 'buffalo'};
 
 /// A PMK or LSD shot, also while the disease is not picked yet.
 bool isNamedShot(Map<String, Object?> v) => isVaccination(v) && v['disease'] != otherDisease;
@@ -230,6 +231,7 @@ List<String> choiceOptions(
   List<Object?> singleDose = const [],
 }) => switch (field.key) {
   'disease' when species != null && !_coveredSpecies.contains(species) => const [otherDisease],
+  'disease' when species != null && !_lsdSpecies.contains(species) => const ['PMK', otherDisease],
   'dose' when singleDose.contains(values['disease']) => [
     for (final o in field.options)
       if (o != 'second') o,
