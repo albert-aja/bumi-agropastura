@@ -9,6 +9,8 @@ import 'features/auth/login_screen.dart';
 import 'features/auth/offline_pin_screen.dart';
 import 'features/farm_context/farm_context_provider.dart';
 import 'features/field_ops/field_ops_launcher_screen.dart';
+import 'features/harvest/mill_ticket_screen.dart';
+import 'features/harvest/truck_load_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/map/farm_map_screen.dart';
 import 'features/ops/equipment_screen.dart';
@@ -86,6 +88,8 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
       GoRoute(path: '/irrigation-plans', builder: (_, _) => const IrrigationPlansScreen()),
       GoRoute(path: '/vaccination-due', builder: (_, _) => const VaccinationDueScreen()),
+      GoRoute(path: '/harvest/load', builder: (_, _) => const TruckLoadScreen()),
+      GoRoute(path: '/harvest/ticket', builder: (_, _) => const MillTicketScreen()),
       GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
       ShellRoute(

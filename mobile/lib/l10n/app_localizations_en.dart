@@ -2164,6 +2164,71 @@ class AppLocalizationsEn extends AppLocalizations {
       'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
 
   @override
+  String get harvestTruckLoad => 'Truck load';
+
+  @override
+  String get harvestMillTicket => 'Weighbridge ticket';
+
+  @override
+  String get harvestPlate => 'Truck plate';
+
+  @override
+  String get harvestDriver => 'Driver name';
+
+  @override
+  String get harvestBunchesPerZone => 'Bunches per zone';
+
+  @override
+  String get harvestMill => 'Mill';
+
+  @override
+  String get harvestNoMills =>
+      'No mills available yet. A supervisor must add one on the web.';
+
+  @override
+  String get harvestTicketNo => 'Ticket number';
+
+  @override
+  String get harvestGrossKg => 'Gross weight (kg)';
+
+  @override
+  String get harvestTareKg => 'Empty weight / tare (kg)';
+
+  @override
+  String get harvestCutKg => 'Cut / deduction (kg, optional)';
+
+  @override
+  String get harvestGrossMustExceedTare =>
+      'Gross weight must be more than empty weight.';
+
+  @override
+  String get harvestCutDetails => 'Cut details (optional)';
+
+  @override
+  String get harvestGradeUnripe => 'Unripe';
+
+  @override
+  String get harvestGradeRotten => 'Rotten';
+
+  @override
+  String get harvestGradeLongStalk => 'Long stalk';
+
+  @override
+  String get harvestGradeDirt => 'Dirt';
+
+  @override
+  String get harvestGradeWater => 'Water';
+
+  @override
+  String get harvestGradeOther => 'Other';
+
+  @override
+  String get harvestAddPhoto => 'Add ticket photo';
+
+  @override
+  String get harvestPhotoReady => 'Ticket photo attached';
+
+  @override
   String get opsFieldDisease => 'Disease';
 
   @override

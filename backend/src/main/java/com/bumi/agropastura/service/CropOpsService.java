@@ -83,7 +83,7 @@ public class CropOpsService {
 
     public List<HarvestReportDto> harvests(UUID farmId) {
         return jdbc.query("select id, zone_id, quantity, uom, grade, note, observed_at"
-                        + " from harvest_reports where farm_id = ? order by observed_at desc limit 500",
+                        + " from current_harvest_reports where farm_id = ? order by observed_at desc limit 500",
                 (rs, i) -> new HarvestReportDto(rs.getObject("id", UUID.class),
                         rs.getObject("zone_id", UUID.class), rs.getBigDecimal("quantity"), rs.getString("uom"),
                         rs.getString("grade"), rs.getString("note"), rs.getObject("observed_at",

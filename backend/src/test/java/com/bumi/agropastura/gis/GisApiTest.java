@@ -76,6 +76,19 @@ class GisApiTest {
     }
 
     @Test
+    void gisRoutesRequireMapScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ? and user_id = ?",
+                FARM_ALPHA, OPERATOR_ALPHA);
+        mvc.perform(get("/api/v1/farms/{f}/gis/summary", FARM_ALPHA).with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isForbidden());
+
+        jdbc.update("update farm_memberships set scopes = array['map'] where farm_id = ? and user_id = ?",
+                FARM_ALPHA, OPERATOR_ALPHA);
+        mvc.perform(get("/api/v1/farms/{f}/gis/summary", FARM_ALPHA).with(as(OPERATOR_ALPHA)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void summaryAndFeatures_returnSeededDataForBothIndonesianUtmZones() throws Exception {
         mvc.perform(get("/api/v1/farms/{f}/gis/summary", FARM_ALPHA).with(as(OPERATOR_ALPHA)))
                 .andExpect(status().isOk())

@@ -44,16 +44,22 @@ public class AlertService {
     private static final Set<String> VALID_SEVERITIES = Set.of("INFO", "WARNING", "CRITICAL");
 
     public record AlertFilter(UUID zoneId, boolean includeResolved, OffsetDateTime updatedSince,
-                              String status, String severity, LocalDate from, LocalDate to,
+                              boolean includeHarvest, String status, String severity, LocalDate from, LocalDate to,
                               int limit, int offset) {}
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved) {
-        return list(farmIds, new AlertFilter(zoneId, includeResolved, null, null, null, null, null, 200, 0));
+        return list(farmIds, zoneId, includeResolved, null, true);
     }
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved,
                                       OffsetDateTime updatedSince) {
-        return list(farmIds, new AlertFilter(zoneId, includeResolved, updatedSince, null, null, null, null, 200, 0));
+        return list(farmIds, zoneId, includeResolved, updatedSince, true);
+    }
+
+    public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved,
+                                      OffsetDateTime updatedSince, boolean includeHarvest) {
+        return list(farmIds, new AlertFilter(zoneId, includeResolved, updatedSince, includeHarvest,
+                null, null, null, null, 200, 0));
     }
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, AlertFilter f) {
@@ -80,6 +86,7 @@ public class AlertService {
         } else if (!f.includeResolved()) {
             q.in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED");
         }
+        if (!f.includeHarvest()) q.apply("code not like 'HARVEST\\_%'");
         if (severity != null) q.eq(AnomalyAlert::getSeverity, severity);
         if (f.from() != null) q.ge(AnomalyAlert::getLastSeenDate, f.from());
         if (f.to() != null) q.le(AnomalyAlert::getFirstSeenDate, f.to());

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Boxes, Cpu, Droplets, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, Menu, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search } from 'lucide-react'
+import { Boxes, Cpu, Droplets, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, Menu, PanelLeftClose, PanelLeftOpen, Scale, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search } from 'lucide-react'
 import logoMark from '../../assets/logo-mark.png'
 import { t, type Locale } from '../../i18n'
 import type { Farm, Role } from '../../types/api'
@@ -7,12 +7,12 @@ import { cn } from '../ui'
 import LangToggle from './LangToggle'
 import ThemeToggle from './ThemeToggle'
 
-export const VIEWS = ['Dashboard', 'Alerts', 'Irrigation', 'Crops', 'Work', 'Reports', 'Morning', 'Compare', 'Help', 'Zones', 'Map', 'Sensors', 'Devices', 'Inventory', 'Palm', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire'] as const
+export const VIEWS = ['Dashboard', 'Alerts', 'Irrigation', 'Crops', 'Work', 'Reports', 'Morning', 'Compare', 'Help', 'Zones', 'Map', 'Sensors', 'Devices', 'Inventory', 'Palm', 'Harvest', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire'] as const
 export type View = (typeof VIEWS)[number]
 /** These work on one farm at a time, so they offer no "All farms". */
-export const SINGLE_FARM: View[] = ['Irrigation', 'Crops', 'Work', 'Reports', 'Morning', 'Compare', 'Map', 'Inventory', 'Palm', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire']
+export const SINGLE_FARM: View[] = ['Irrigation', 'Crops', 'Work', 'Reports', 'Morning', 'Compare', 'Map', 'Inventory', 'Palm', 'Harvest', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire']
 
-const ICONS = { Dashboard: LayoutDashboard, Alerts: BellRing, Irrigation: Droplets, Crops: Sprout, Work: ClipboardList, Reports: ClipboardCheck, Morning: CalendarDays, Compare: GitCompareArrows, Help: BookOpen, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Palm: Sprout, Livestock: Beef, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame }
+const ICONS = { Dashboard: LayoutDashboard, Alerts: BellRing, Irrigation: Droplets, Crops: Sprout, Work: ClipboardList, Reports: ClipboardCheck, Morning: CalendarDays, Compare: GitCompareArrows, Help: BookOpen, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Palm: Sprout, Harvest: Scale, Livestock: Beef, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame }
 
 export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, hidden = [], children }: {
   view: View

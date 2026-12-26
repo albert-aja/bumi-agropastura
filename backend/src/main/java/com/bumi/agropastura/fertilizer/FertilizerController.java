@@ -107,7 +107,7 @@ public class FertilizerController {
     @PostMapping("/farms/{farmId}/fertilizer/reservations/{id}/release")
     public ReservationDto release(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.SUPERVISOR);
+        guard.requireAnyScope(user, farmId, Role.SUPERVISOR, INVENTORY, COMMERCE);
         boolean internal = stock.reservation(farmId, id).getType().equals("internal_block");
         access.writer(auth, farmId, Role.SUPERVISOR, internal ? INVENTORY : COMMERCE);
         return stock.release(farmId, id);

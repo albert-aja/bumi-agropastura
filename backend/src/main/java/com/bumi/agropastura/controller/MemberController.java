@@ -22,7 +22,7 @@ public class MemberController {
 
     @GetMapping("/farms/{farmId}/members")
     public List<MemberDto> members(Authentication auth, @PathVariable UUID farmId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "field_ops");
         return members.list(farmId);
     }
 }

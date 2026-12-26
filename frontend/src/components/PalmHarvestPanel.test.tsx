@@ -110,4 +110,56 @@ describe('PalmHarvestPanel', () => {
     expect(html).toContain('—')
     expect(html).not.toContain('Overdue')
   })
+
+  it('auto-fills single-zone block and requires zone for multi-zone block', () => {
+    const single = buildPalmHarvestRequest({
+      id: 'e3',
+      blockId: 'b1',
+      harvestDate: '2026-04-10',
+      bunchCount: '20',
+      totalWeightKg: '',
+      unharvestedBunches: '',
+      uncollectedBunches: '',
+      looseFruitLossKg: '',
+      harvesterName: '',
+      note: '',
+      observedAt: '2026-04-10T08:00:00Z',
+      blockZones: [{ id: 'z1' }],
+    })
+    expect(single?.zoneId).toBe('z1')
+
+    expect(
+      buildPalmHarvestRequest({
+        id: 'e4',
+        blockId: 'b1',
+        harvestDate: '2026-04-10',
+        bunchCount: '20',
+        totalWeightKg: '',
+        unharvestedBunches: '',
+        uncollectedBunches: '',
+        looseFruitLossKg: '',
+        harvesterName: '',
+        note: '',
+        observedAt: '2026-04-10T08:00:00Z',
+        blockZones: [{ id: 'z1' }, { id: 'z2' }],
+      }),
+    ).toBeNull()
+
+    const chosen = buildPalmHarvestRequest({
+      id: 'e5',
+      blockId: 'b1',
+      zoneId: 'z2',
+      harvestDate: '2026-04-10',
+      bunchCount: '20',
+      totalWeightKg: '',
+      unharvestedBunches: '',
+      uncollectedBunches: '',
+      looseFruitLossKg: '',
+      harvesterName: '',
+      note: '',
+      observedAt: '2026-04-10T08:00:00Z',
+      blockZones: [{ id: 'z1' }, { id: 'z2' }],
+    })
+    expect(chosen?.zoneId).toBe('z2')
+  })
 })

@@ -38,6 +38,17 @@ class PositionApiTest extends GpsTestBase {
     }
 
     @Test
+    void trackerRoutesRequireSensorsScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        call("/api/v1/farms/{f}/positions", operator, 403, farm.getId());
+
+        jdbc.update("update farm_memberships set scopes = array['sensors'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        call("/api/v1/farms/{f}/positions", operator, 200, farm.getId());
+    }
+
+    @Test
     void listsTrackersWithNewestFixAndBattery() throws Exception {
         UUID cow = cow("COW-7");
         UUID collar = sensor(farm, "ANIMAL_COLLAR", "animal", cow);

@@ -26,26 +26,26 @@ public class DeviceController {
     @GetMapping("/farms/{farmId}/devices")
     public List<DeviceDto> list(Authentication auth, @PathVariable UUID farmId,
                                 @RequestParam(required = false) OffsetDateTime updatedSince) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "sensors");
         return devices.list(farmId, updatedSince);
     }
 
     @GetMapping("/farms/{farmId}/devices/health")
     public List<DeviceHealthDto> health(Authentication auth, @PathVariable UUID farmId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "sensors");
         return health.list(farmId);
     }
 
     @PostMapping("/farms/{farmId}/devices")
     @ResponseStatus(HttpStatus.CREATED)
     public DeviceCreatedDto create(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody DeviceCreateRequest r) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.MANAGER, "sensors");
         return devices.create(farmId, r);
     }
 
     @PostMapping("/farms/{farmId}/devices/{id}/rotate-key")
     public ApiKeyDto rotateKey(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.MANAGER, "sensors");
         return devices.rotateKey(farmId, id);
     }
 
@@ -53,13 +53,13 @@ public class DeviceController {
     @ResponseStatus(HttpStatus.CREATED)
     public AttachmentDto attach(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                                 @Valid @RequestBody AttachRequest r) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.MANAGER, "sensors");
         return devices.attach(farmId, id, r);
     }
 
     @PostMapping("/farms/{farmId}/devices/{id}/retire")
     public void retire(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.MANAGER, "sensors");
         devices.retire(farmId, id);
     }
 }

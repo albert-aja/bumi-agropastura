@@ -133,6 +133,20 @@ class ApiFlowTest {
     private static final LocalDate D1 = LocalDate.of(2026, 3, 1), D2 = D1.plusDays(1), D3 = D1.plusDays(2),
             D4 = D1.plusDays(3), D5 = D1.plusDays(4);
 
+    @Test
+    void waterRoutesRequireWaterScope() throws Exception {
+        String plans = "/api/v1/farms/" + farm.getId() + "/irrigation-plans";
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        mvc.perform(get(plans).with(jwt().jwt(j -> j.subject(operator.toString()))))
+                .andExpect(status().isForbidden());
+
+        jdbc.update("update farm_memberships set scopes = array['water'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        mvc.perform(get(plans).with(jwt().jwt(j -> j.subject(operator.toString()))))
+                .andExpect(status().isOk());
+    }
+
     // ------------------------------------------------------------------ orchestration
 
     @Test

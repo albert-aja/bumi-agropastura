@@ -41,6 +41,14 @@ import type {
   ImportSummary,
   MeasureRequest,
   MeasureResult,
+  BunchWeight,
+  FruitDeliveries,
+  HarvestMill,
+  HarvestReconciliation,
+  HarvestReportRow,
+  HarvestSettings,
+  TripHistory,
+  TruckLoad,
   PalmBlock,
   PalmBlockProfileRequest,
   PalmHarvestEntry,
@@ -613,4 +621,29 @@ export const api = {
     const suffix = q.toString() ? `?${q}` : ''
     return request<PalmHarvestSummary>(`/farms/${farmId}/palm-harvest/summary${suffix}`)
   },
+
+  // Harvest reconciliation & fruit bunch delivery
+  harvestMills: (farmId: string) => request<HarvestMill[]>(`/farms/${farmId}/mills`),
+  addHarvestMill: (farmId: string, name: string) => post<{ id: string }>(`/farms/${farmId}/mills`, { name }),
+  addHarvestReport: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/harvest-reports`, body),
+  harvestBunchWeights: (farmId: string) => request<BunchWeight[]>(`/farms/${farmId}/bunch-weights`),
+  addHarvestBunchWeight: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/bunch-weights`, body),
+  harvestSettings: (farmId: string) => request<HarvestSettings>(`/farms/${farmId}/harvest-settings`),
+  setHarvestStartDate: (farmId: string, startDate: string) =>
+    request<HarvestSettings>(`/farms/${farmId}/harvest-settings`, {
+      method: 'PUT',
+      body: JSON.stringify({ startDate }),
+    }),
+  truckLoads: (farmId: string, open = false) =>
+    request<TruckLoad[]>(`/farms/${farmId}/truck-loads${open ? '?open=true' : ''}`),
+  addTruckLoad: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/truck-loads`, body),
+  addMillTicket: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/mill-tickets`, body),
+  harvestReconciliation: (farmId: string, from: string, to: string) =>
+    request<HarvestReconciliation>(`/farms/${farmId}/harvest-reconciliation?from=${from}&to=${to}`),
+  tripHistory: (farmId: string, rootId: string) =>
+    request<TripHistory>(`/farms/${farmId}/truck-loads/${rootId}/history`),
+  fruitDeliveries: (farmId: string, from: string, to: string) =>
+    request<FruitDeliveries>(`/farms/${farmId}/fruit-deliveries?from=${from}&to=${to}`),
+  addTicketPrice: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/ticket-prices`, body),
 }

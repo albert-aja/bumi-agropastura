@@ -294,7 +294,8 @@ class HarvestRunTest extends FieldModulesTestBase {
         UUID closed = load(YESTERDAY, CORN02, 10);
         ticket(closed, YESTERDAY, "3150");
         harvest(YESTERDAY, NAPIER, "3", "crate", PICKER, null);
-        jdbc.update("update calc_jobs set status = 'done' where status = 'pending'");
+        // Drain so `closed` has an accepted result matching its load and ticket before the daily tick.
+        drain();
 
         scheduler.tick();
         assertEquals(List.of(YESTERDAY), pending(TRIP, open));
@@ -398,6 +399,19 @@ class HarvestRunTest extends FieldModulesTestBase {
         writeOff(CORN01, "6");
         drain();
         assertFalse(live("HARVEST_NOT_COLLECTED"));
+    }
+
+    @Test
+    void unplacedPalm_raisesNoOverload() {
+        start(START);
+        UUID block = jdbc.queryForObject("select block_id from zones where id = ?", UUID.class, CORN01);
+        jdbc.update("insert into palm_harvest_entries (id, farm_id, block_id, zone_id, harvest_date, bunch_count,"
+                        + " observed_at, recorded_by) values (?, ?, ?, null, ?::date, 50, ?::timestamptz, ?)",
+                UUID.randomUUID(), FARM, block, TODAY.minusDays(5).toString(),
+                local(TODAY.minusDays(5), "08:00").toString(), PICKER);
+        load(TODAY.minusDays(4), CORN01, 20);
+        drain();
+        assertFalse(live("HARVEST_OVERLOADED"));
     }
 
     void writeOff(UUID zone, String bunches) {

@@ -132,7 +132,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
 
   Future<void> _submit() async {
     if (_busy) return;
-    if (invalidFields(widget.action, _values).isNotEmpty) {
+    final work = ref.read(fieldWorkProvider);
+    final bad = [
+      ...invalidFields(widget.action, _values),
+      if (widget.action == OpsAction.palmHarvest && palmZoneMissing(work.blocks, _values)) 'zoneId',
+    ];
+    if (bad.isNotEmpty) {
       setState(() => _showErrors = true);
       return;
     }
@@ -141,7 +146,14 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
     final controller = ref.read(fieldWorkProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    await controller.submitOp(widget.action, _values);
+    final bodyValues = Map<String, Object?>.from(_values);
+    if (widget.action == OpsAction.palmHarvest) {
+      final bZones = zonesOfBlock(work.blocks, bodyValues['blockId'] as String?);
+      if (bZones.length == 1) {
+        bodyValues['zoneId'] = bZones.single['id'];
+      }
+    }
+    await controller.submitOp(widget.action, bodyValues);
     messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
     navigator.pop();
     controller.sync();
@@ -153,7 +165,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
     final work = ref.watch(fieldWorkProvider);
     _settleShot(work);
     final errors = _showErrors
-        ? invalidFields(widget.action, _values)
+        ? [
+            ...invalidFields(widget.action, _values),
+            if (widget.action == OpsAction.palmHarvest && palmZoneMissing(work.blocks, _values)) 'zoneId',
+          ]
         : const <String>[];
     final held = work.isHeld(_values['groupId'] as String?);
     final zoneId = _values['zoneId'] as String?;
@@ -169,6 +184,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
 
     final fields = opsFields[widget.action]!
         .where((f) => isVisible(f, _values))
+        .where((f) => !(widget.action == OpsAction.palmHarvest &&
+            f.key == 'zoneId' &&
+            zonesOfBlock(work.blocks, _values['blockId'] as String?).length <= 1))
         .toList();
     final contextFields = fields
         .where((f) => f.kind != FieldKind.measure)
@@ -377,6 +395,16 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
 
     switch (field.kind) {
       case FieldKind.zone:
+        if (widget.action == OpsAction.palmHarvest) {
+          final bZones = zonesOfBlock(work.blocks, _values['blockId'] as String?);
+          return KeyedSubtree(
+            key: ValueKey('palmZone:${_values['blockId']}'),
+            child: pick({
+              for (final z in bZones)
+                z['id']! as String: '${z['code']} · ${z['name']}',
+            }),
+          );
+        }
         return pick({
           for (final z in work.zones)
             z['id']! as String: '${z['code']} · ${z['name']}',
@@ -385,6 +413,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         return pick({
           for (final b in work.blocks)
             b['id']! as String: '${b['code']} · ${b['name']}',
+        }, onPicked: (before) {
+          if (before == _values['blockId']) return;
+          final bZones = zonesOfBlock(work.blocks, _values['blockId'] as String?);
+          _reset('zoneId', bZones.length == 1 ? bZones.single['id'] as String? : null);
         });
       case FieldKind.line:
         return KeyedSubtree(

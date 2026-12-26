@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Livestock (H2 / D3). Reads need field-operator access; writes need the livestock scope. Daily field
+ * Livestock (H2 / D3). Reads and writes need the livestock scope. Daily field
  * Herds themselves are created and listed through {@code /animal-groups}. Daily field
  * work is field operator; registry, plans, sales, culls and corrections are supervisor.
  */
@@ -41,7 +41,7 @@ public class LivestockController {
 
     private Caller reader(Authentication auth, UUID farmId) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(user, farmId, Role.FIELD_OPERATOR, LIVESTOCK);
         return caller(user, farmId);
     }
 

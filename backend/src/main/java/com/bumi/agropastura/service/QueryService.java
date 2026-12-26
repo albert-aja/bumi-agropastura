@@ -53,7 +53,8 @@ public class QueryService {
                     .eq(WaterBalanceSnapshot::getZoneId, z.getId()).eq(WaterBalanceSnapshot::getIsLatestAccepted, true)
                     .orderByDesc(WaterBalanceSnapshot::getSnapshotDate).last("limit 1"));
             long open = alerts.selectCount(new LambdaQueryWrapper<AnomalyAlert>().eq(AnomalyAlert::getZoneId, z.getId())
-                    .in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED"));
+                    .in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED")
+                    .apply("code not like 'HARVEST\\_%'"));
             return new ZoneSummaryDto(z.getId(), z.getFarmId(), farmNames.get(z.getFarmId()), z.getCode(), z.getName(),
                     z.getAreaM2(), sp.getCode(), sv.getFieldCapacityMm(), sv.getWiltingPointMm(),
                     cropCode, b == null ? null : b.getStage(),

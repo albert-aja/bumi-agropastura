@@ -594,7 +594,7 @@ class BiogasApiTest {
                 + " and user_id in (?::uuid, ?::uuid)", FARM, OPERATOR, SUPERVISOR);
 
         writesDenied(rows[0], rows[1], lot);
-        read(BIOGAS + "/digesters").andExpect(status().isOk());
+        read(BIOGAS + "/digesters").andExpect(status().isForbidden());
     }
 
     @Test

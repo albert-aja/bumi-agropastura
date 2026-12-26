@@ -25,6 +25,7 @@ public class HarvestController {
     private final ModuleConfigService modules;
     private final HarvestSetupService setup;
     private final HarvestRecordService records;
+    private final HarvestQueryService queries;
 
     private UUID require(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -108,5 +109,20 @@ public class HarvestController {
                                     @Valid @RequestBody SettingsRequest r) {
         UUID user = require(auth, farmId, Role.SUPERVISOR);
         return setup.setStartDate(farmId, r, user);
+    }
+
+    @GetMapping("/farms/{farmId}/harvest-reconciliation")
+    public ReconciliationDto reconciliation(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
+        require(auth, farmId, Role.SUPERVISOR);
+        return queries.reconciliation(farmId, from, to);
+    }
+
+    @GetMapping("/farms/{farmId}/truck-loads/{rootId}/history")
+    public TripHistoryDto history(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID rootId) {
+        require(auth, farmId, Role.SUPERVISOR);
+        return queries.history(farmId, rootId);
     }
 }

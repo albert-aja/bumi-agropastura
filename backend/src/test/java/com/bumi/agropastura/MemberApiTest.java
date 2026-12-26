@@ -14,6 +14,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -43,6 +44,7 @@ class MemberApiTest {
     }
 
     @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
 
     ResultActions members() throws Exception {
         return mvc.perform(get(MEMBERS).with(jwt().jwt(j -> j.subject(OPERATOR))));
@@ -71,6 +73,13 @@ class MemberApiTest {
     void members_areFarmScoped() throws Exception {
         mvc.perform(get(MEMBERS).with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void membersRequireFieldOpsScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", "c0000000-0000-0000-0000-000000000001", OPERATOR);
+        members().andExpect(status().isForbidden());
     }
 
     @Test

@@ -22,13 +22,13 @@ public class PositionController {
 
     @GetMapping("/farms/{farmId}/positions")
     public List<TrackerDto> trackers(@PathVariable UUID farmId, Authentication auth) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "sensors");
         return positions.trackers(farmId);
     }
 
     @GetMapping("/farms/{farmId}/positions/{deviceId}/track")
     public List<FixDto> track(@PathVariable UUID farmId, @PathVariable UUID deviceId, Authentication auth) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "sensors");
         return positions.track(farmId, deviceId);
     }
 }

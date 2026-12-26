@@ -24,27 +24,27 @@ public class PlaceController {
 
     @GetMapping("/farms/{farmId}/tanks")
     public List<TankDto> tanks(Authentication auth, @PathVariable UUID farmId) {
-        require(auth, farmId, Role.FIELD_OPERATOR);
+        require(auth, farmId, Role.FIELD_OPERATOR, "sensors");
         return places.tanks(farmId);
     }
 
     @PostMapping("/farms/{farmId}/tanks")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto createTank(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody TankCreateRequest r) {
-        require(auth, farmId, Role.MANAGER);
+        require(auth, farmId, Role.MANAGER, "sensors");
         return new IdDto(places.createTank(farmId, r));
     }
 
     @PatchMapping("/farms/{farmId}/tanks/{id}")
     public void updateTank(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                            @Valid @RequestBody TankUpdateRequest r) {
-        require(auth, farmId, Role.MANAGER);
+        require(auth, farmId, Role.MANAGER, "sensors");
         places.updateTank(farmId, id, r);
     }
 
     @GetMapping("/farms/{farmId}/cold-rooms")
     public List<ColdRoomDto> coldRooms(Authentication auth, @PathVariable UUID farmId) {
-        require(auth, farmId, Role.FIELD_OPERATOR);
+        require(auth, farmId, Role.FIELD_OPERATOR, "sensors");
         return places.coldRooms(farmId);
     }
 
@@ -52,24 +52,24 @@ public class PlaceController {
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto createColdRoom(Authentication auth, @PathVariable UUID farmId,
                                 @Valid @RequestBody ColdRoomCreateRequest r) {
-        require(auth, farmId, Role.MANAGER);
+        require(auth, farmId, Role.MANAGER, "sensors");
         return new IdDto(places.createColdRoom(farmId, r));
     }
 
     @PatchMapping("/farms/{farmId}/cold-rooms/{id}")
     public void updateColdRoom(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                                @Valid @RequestBody ColdRoomUpdateRequest r) {
-        require(auth, farmId, Role.MANAGER);
+        require(auth, farmId, Role.MANAGER, "sensors");
         places.updateColdRoom(farmId, id, r);
     }
 
     @GetMapping("/farms/{farmId}/pumps")
     public List<PumpDto> pumps(Authentication auth, @PathVariable UUID farmId) {
-        require(auth, farmId, Role.FIELD_OPERATOR);
+        require(auth, farmId, Role.FIELD_OPERATOR, "water");
         return places.pumps(farmId);
     }
 
-    private void require(Authentication auth, UUID farmId, Role role) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, role);
+    private void require(Authentication auth, UUID farmId, Role role, String scope) {
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, role, scope);
     }
 }

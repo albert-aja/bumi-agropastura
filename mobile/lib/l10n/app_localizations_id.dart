@@ -2179,6 +2179,71 @@ class AppLocalizationsId extends AppLocalizations {
       'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
 
   @override
+  String get harvestTruckLoad => 'Muatan truk';
+
+  @override
+  String get harvestMillTicket => 'Tiket timbang pabrik';
+
+  @override
+  String get harvestPlate => 'Nomor polisi truk';
+
+  @override
+  String get harvestDriver => 'Nama sopir';
+
+  @override
+  String get harvestBunchesPerZone => 'Tandan per zona';
+
+  @override
+  String get harvestMill => 'Pabrik (PKS)';
+
+  @override
+  String get harvestNoMills =>
+      'Belum ada pabrik terdaftar. Pengawas harus menambahkannya di web.';
+
+  @override
+  String get harvestTicketNo => 'Nomor tiket';
+
+  @override
+  String get harvestGrossKg => 'Berat bruto (kg)';
+
+  @override
+  String get harvestTareKg => 'Berat tarra / kosong (kg)';
+
+  @override
+  String get harvestCutKg => 'Potongan sortir (kg, opsional)';
+
+  @override
+  String get harvestGrossMustExceedTare =>
+      'Berat bruto harus lebih besar dari berat tarra.';
+
+  @override
+  String get harvestCutDetails => 'Rincian potongan (opsional)';
+
+  @override
+  String get harvestGradeUnripe => 'Mentah';
+
+  @override
+  String get harvestGradeRotten => 'Busuk';
+
+  @override
+  String get harvestGradeLongStalk => 'Tangkai panjang';
+
+  @override
+  String get harvestGradeDirt => 'Kotoran';
+
+  @override
+  String get harvestGradeWater => 'Air';
+
+  @override
+  String get harvestGradeOther => 'Lainnya';
+
+  @override
+  String get harvestAddPhoto => 'Tambah foto tiket';
+
+  @override
+  String get harvestPhotoReady => 'Foto tiket terlampir';
+
+  @override
   String get opsFieldDisease => 'Penyakit';
 
   @override

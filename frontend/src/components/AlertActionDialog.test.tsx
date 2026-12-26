@@ -33,4 +33,19 @@ describe('AlertActionDialog', () => {
     expect(html).not.toContain('disabled=""')
     expect(html).not.toContain('Write why before closing this alert.')
   })
+
+  it('shows harvest reason selector for HARVEST_NOT_COLLECTED', () => {
+    const html = renderToStaticMarkup(
+      <AlertActionDialog
+        alert={{ ...makeAlert('HARVEST_NOT_COLLECTED'), details: { overdueBunches: 12 } }}
+        verb="resolve"
+        locale="en"
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(html).toContain('<select')
+    expect(html).toContain('12')
+    expect(html).not.toContain('disabled=""')
+  })
 })

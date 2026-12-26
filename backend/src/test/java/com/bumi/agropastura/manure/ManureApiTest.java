@@ -535,7 +535,7 @@ class ManureApiTest {
         collect(UUID.randomUUID().toString(), P1, today(), 5).andExpect(status().isForbidden());
         discard(lot, 1).andExpect(status().isForbidden());
         action(SUPERVISOR, lot, "void", "x").andExpect(status().isForbidden());
-        read(BASE).andExpect(status().isOk());
+        read(BASE).andExpect(status().isForbidden());
     }
 
     @Test

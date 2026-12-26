@@ -41,7 +41,7 @@ public class ManureController {
 
     private Caller reader(Authentication auth, UUID farmId) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(user, farmId, Role.FIELD_OPERATOR, LIVESTOCK);
         return caller(user, farmId);
     }
 

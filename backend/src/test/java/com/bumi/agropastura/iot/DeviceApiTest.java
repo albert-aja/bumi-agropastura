@@ -99,6 +99,23 @@ class DeviceApiTest {
         return "{\"serial\":\"" + serial + "\",\"name\":\"Probe\",\"deviceTypeCode\":\"SOIL_PROBE\",\"simulated\":true}";
     }
 
+    @Test
+    void deviceAndSensorRoutesRequireSensorsScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['water'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        mvc.perform(get("/api/v1/farms/{f}/devices", farm.getId()).with(as(operator)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/farms/{f}/sensors", farm.getId()).with(as(operator)))
+                .andExpect(status().isForbidden());
+
+        jdbc.update("update farm_memberships set scopes = array['sensors'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        mvc.perform(get("/api/v1/farms/{f}/devices", farm.getId()).with(as(operator)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/farms/{f}/sensors", farm.getId()).with(as(operator)))
+                .andExpect(status().isOk());
+    }
+
     private String createDevice(String serial) throws Exception {
         String res = mvc.perform(post("/api/v1/farms/{f}/devices", farm.getId()).with(as(manager))
                         .contentType(MediaType.APPLICATION_JSON).content(createBody(serial)))

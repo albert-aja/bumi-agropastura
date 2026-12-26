@@ -257,6 +257,8 @@ export interface CropObservation {
   severity: string | null
   note: string | null
   observedAt: string
+  correctsId?: string | null
+  voided?: boolean | null
 }
 
 export interface HarvestReport {
@@ -267,6 +269,8 @@ export interface HarvestReport {
   grade: string | null
   note: string | null
   observedAt: string
+  correctsId?: string | null
+  voided?: boolean | null
 }
 
 export interface WeatherForecastDayDto {
@@ -1638,6 +1642,8 @@ export interface EquipmentLog {
   description: string | null
   backInService: boolean
   observedAt: string
+  correctsId?: string | null
+  voided?: boolean | null
 }
 
 export interface BootstrapFarm {
@@ -1693,6 +1699,12 @@ export interface PalmBlock {
   targetRotationDays: number | null
 }
 
+export interface PalmBlockZone {
+  id: string
+  code: string
+  name: string
+}
+
 export interface PalmHarvestEntry {
   id: string
   blockId: string
@@ -1736,6 +1748,7 @@ export interface PalmBlockSummary {
   avgRotationDays: number | null
   daysSinceLastHarvest: number | null
   rotationOverdue: boolean
+  zones?: PalmBlockZone[]
 }
 
 export interface PalmPlantingYearSummary {
@@ -1783,6 +1796,8 @@ export interface PalmHarvestRequest {
   harvesterName?: string | null
   note?: string | null
   observedAt: string
+  correctsId?: string | null
+  voided?: boolean | null
 }
 
 export interface PalmBlockProfileRequest {
@@ -1840,4 +1855,163 @@ export interface BiogasSummary {
   digestateL: number | null
   gasPerFedKg: number | null
   daysLogged: number
+}
+
+// ---------------------------------------------------------------- harvest reconciliation & delivery
+
+export type GradingReason = 'unripe' | 'rotten' | 'long_stalk' | 'dirt' | 'water' | 'other'
+
+export interface GradingLine {
+  reason: GradingReason
+  kg: number
+  percent?: number | null
+}
+
+export interface HarvestMill {
+  id: string
+  name: string
+}
+
+export interface BunchWeight {
+  id: string
+  zoneId: string
+  avgKg: number
+  sampleBunches: number
+  effectiveFrom: string
+}
+
+export interface HarvestSettings {
+  startDate: string | null
+}
+
+export interface LoadLine {
+  zoneId: string
+  bunches: number
+}
+
+export interface TruckLoad {
+  id: string
+  rootId: string
+  plate: string
+  driverName: string
+  loadedAt: string
+  lines: LoadLine[]
+  hasTicket: boolean
+}
+
+export interface MillTicket {
+  id: string
+  millId: string
+  millName: string
+  ticketNo: string
+  grossKg: number
+  tareKg: number
+  netKg: number
+  deductionKg: number | null
+  weighedAt: string
+  photos: AttachmentRef[]
+  grading: GradingLine[]
+}
+
+export interface HarvestTrip {
+  rootId: string
+  load: TruckLoad
+  ticket: MillTicket | null
+  comparison: string
+  expectedKg: number | null
+  gapPct: number | null
+  beyondLimit: boolean
+  calculating: boolean
+  weighedBeforeLoaded: boolean
+  alerts: Alert[]
+}
+
+export interface HarvestBlock {
+  zoneId: string
+  zoneCode: string
+  harvested: number
+  loaded: number
+  writtenOff: number
+  waiting: number
+  oldestWaitingDate: string | null
+  notComparedDays: string[]
+  calculating: boolean
+  alerts: Alert[]
+}
+
+export interface HarvestReportRow {
+  id: string
+  zoneId: string
+  quantity: number
+  uom: string
+  grade: string | null
+  note: string | null
+  observedAt: string
+}
+
+export interface HarvestReconciliation {
+  startDate: string | null
+  trips: HarvestTrip[]
+  blocks: HarvestBlock[]
+  reports: HarvestReportRow[]
+}
+
+export interface HarvestChange {
+  id: string
+  at: string
+  byName: string | null
+  voided: boolean
+  values: Record<string, unknown>
+}
+
+export interface TripHistory {
+  loads: HarvestChange[]
+  tickets: HarvestChange[]
+  trace: Record<string, unknown>[]
+}
+
+export type PayStatus = 'no_ticket' | 'no_deduction' | 'no_price' | 'priced'
+
+export interface TicketPrice {
+  id: string
+  pricePerKg: number
+  currency: string
+  pricedOn: string
+  note: string | null
+}
+
+export interface FruitDelivery {
+  loadRootId: string
+  loadedAt: string
+  plate: string
+  driverName: string
+  bunches: number
+  ticket: MillTicket | null
+  price: TicketPrice | null
+  status: PayStatus
+  payableKg: number | null
+  amount: number | null
+  changedSincePriced: boolean
+}
+
+export interface GradingTotal {
+  reason: GradingReason
+  kg: number
+}
+
+export interface DeliveryTotals {
+  trips: number
+  pricedTrips: number
+  netKg: number | null
+  deductionKg: number | null
+  deductionPct: number | null
+  payableKg: number | null
+  amount: number | null
+  avgPricePerKg: number | null
+  grading: GradingTotal[]
+}
+
+export interface FruitDeliveries {
+  trips: FruitDelivery[]
+  totals: DeliveryTotals
 }

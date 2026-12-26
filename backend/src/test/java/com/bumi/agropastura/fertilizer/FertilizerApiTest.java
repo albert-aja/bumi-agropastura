@@ -274,6 +274,17 @@ class FertilizerApiTest {
     }
 
     @Test
+    void fertilizerReadsRequireInventoryScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        read(OPERATOR, BASE + "/batches").andExpect(status().isForbidden());
+
+        jdbc.update("update farm_memberships set scopes = array['inventory'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        read(OPERATOR, BASE + "/batches").andExpect(status().isOk());
+    }
+
+    @Test
     void database_keepsLedgerAppendOnly_andRejectsIllegalDisposition() throws Exception {
         String batch = newBatch();
         assertThatThrownBy(() -> jdbc.update("update fertilizer_stock_movements set quantity = 1"
