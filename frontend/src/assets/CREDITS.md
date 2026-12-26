@@ -2,3 +2,15 @@
 
 - paddy.jpg: "Paddy field image.jpg", Wikimedia Commons, CC0 (sign-in page).
 - corn-seedlings.jpg: Steven Weeks, unsplash.com/photos/DUPFowqI6oI, Unsplash License (Zones page).
+
+Added 26 December 2026: 1400 px copies of `assets/images/` (unsplash.com, Unsplash License).
+
+| File | Photographer | Unsplash id |
+|---|---|---|
+| oil-palm-road.jpg | allPhoto Bangkok | HIzHy1FS_GI |
+| goats-pen.jpg | Jorge Salvador | WUWGO6xmvoY |
+| land-fire.jpg | Emma Renly | Zzgh5vZpSjk |
+| warehouse-sacks.jpg | Julian Andres Carmona Serrato | c9AuglIqhes |
+| compost-hands.jpg | THLT LCX | WshjU5cSNU8 |
+| field-sensor.jpg | Benjamin Sadjak | lQOGsCInJAI |
+| rain-clouds.jpg | Dave Hoefler | llEjCH71E9o |

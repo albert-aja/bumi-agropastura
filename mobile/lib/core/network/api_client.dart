@@ -49,6 +49,19 @@ class ApiClient implements MutationTransport, UploadTransport {
   Future<List<Map<String, Object?>>> irrigationLines(String farmId) =>
       _list('/farms/$farmId/irrigation-lines');
 
+  Future<List<Map<String, Object?>>> palmBlocks(String farmId) =>
+      _list('/farms/$farmId/palm-harvest/blocks');
+
+  Future<List<Map<String, Object?>>> irrigationPlans(String farmId) =>
+      _list('/farms/$farmId/irrigation-plans?upcoming=true');
+
+  Future<void> cancelIrrigationPlan(String farmId, String id, String reason) async {
+    await _dio.post<void>(
+      '/farms/$farmId/irrigation-plans/$id/cancel',
+      data: {'reason': reason},
+    );
+  }
+
   Future<List<Map<String, Object?>>> pens(String farmId) => _list('/farms/$farmId/pens');
 
   Future<List<Map<String, Object?>>> animalGroups(String farmId) =>
@@ -56,6 +69,12 @@ class ApiClient implements MutationTransport, UploadTransport {
 
   Future<List<Map<String, Object?>>> animals(String farmId) =>
       _list('/farms/$farmId/livestock/animals');
+
+  /// PMK and LSD due list as the server worked it out.
+  Future<Map<String, Object?>> vaccinationDue(String farmId) async {
+    final res = await _dio.get<Object?>('/farms/$farmId/livestock/vaccinations/due');
+    return Map<String, Object?>.from(res.data! as Map);
+  }
 
   Future<List<Map<String, Object?>>> equipment(String farmId) =>
       _list('/farms/$farmId/equipment');

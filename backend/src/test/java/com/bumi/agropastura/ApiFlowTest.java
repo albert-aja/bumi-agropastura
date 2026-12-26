@@ -218,7 +218,7 @@ class ApiFlowTest {
     @Test
     void plannedButUnloggedIrrigation_leavesRunIncomplete_untilEventLogged() {
         reading(D1, 0.0, 5);
-        inputs.savePlan(zone, new IrrigationPlanRequest(zone.getId(), null, D1, new BigDecimal("10"), null), supervisor);
+        inputs.savePlan(zone, new IrrigationPlanRequest(zone.getId(), null, D1, new BigDecimal("10"), null), supervisor, false);
         assertEquals("incomplete", run(D1, "p1").status());
         // metered 10 000 L on 1000 m2 = 10 mm
         IrrigationLine line = new IrrigationLine();

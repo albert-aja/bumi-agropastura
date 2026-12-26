@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/local_database.dart';
@@ -34,6 +34,7 @@ class SyncSheet extends ConsumerWidget {
     'irrigation_plan' => l10n.actionIrrigationPlan,
     'crop_observation' => l10n.actionScouting,
     'harvest_report' => l10n.actionHarvest,
+    'palm_harvest' => l10n.actionPalmHarvest,
     'crop_treatment' => l10n.actionCropTreatment,
     'livestock_event' => l10n.fieldOpsLivestockSection,
     'equipment_log' => l10n.actionEquipment,

@@ -29,6 +29,7 @@ public class CoreOpsController {
     private final com.bumi.agropastura.service.CropTreatmentService treatments;
     private final HerdEventService livestock;
     private final com.bumi.agropastura.service.FaunaAnalyticsService fauna;
+    private final com.bumi.agropastura.service.FaunaRationService rations;
 
     private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -86,6 +87,31 @@ public class CoreOpsController {
         return treatments.list(farmId, zoneId);
     }
 
+    @GetMapping("/farms/{farmId}/crop-observations")
+    public List<CropObservationDto> observations(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.observations(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/harvest-reports")
+    public List<HarvestReportDto> harvests(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.harvests(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/crop-stage-timeline")
+    public List<CropStageTimelineDto> cropStageTimeline(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.stageTimelines(farmId);
+    }
+
+    @PutMapping("/farms/{farmId}/crop-stage-durations")
+    public void updateCropStageDuration(Authentication auth, @PathVariable UUID farmId,
+                                        @Valid @RequestBody CropStageDurationRequest r) {
+        UUID user = require(auth, farmId, Role.MANAGER, "crop", "crop_plantation", "horticulture_hydroponics");
+        crops.setStageDuration(farmId, r.cropProfileVersionId(), r.stage(), r.durationDays(), user);
+    }
+
     @GetMapping("/farms/{farmId}/irrigation-lines")
     public List<IrrigationLineDto> irrigationLines(Authentication auth, @PathVariable UUID farmId) {
         crop(auth, farmId);
@@ -123,6 +149,12 @@ public class CoreOpsController {
     public List<GroupDto> groups(Authentication auth, @PathVariable UUID farmId) {
         stock(auth, farmId, Role.FIELD_OPERATOR);
         return livestock.groups(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/animal-groups/analytics")
+    public List<GroupAnalyticsDto> groupAnalytics(Authentication auth, @PathVariable UUID farmId) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return rations.analytics(farmId);
     }
 
     @PostMapping("/farms/{farmId}/animal-groups")

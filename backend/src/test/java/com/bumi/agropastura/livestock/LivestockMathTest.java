@@ -32,4 +32,14 @@ class LivestockMathTest {
         assertThat(LivestockMath.feedConversion(BigDecimal.ZERO, BigDecimal.TEN)).isNull();
         assertThat(LivestockMath.feedConversion(BigDecimal.TEN, new BigDecimal("-1"))).isNull();
     }
+
+    @Test
+    void qurbanProjectionUsesAgeAndDailyGain() {
+        assertThat(LivestockMath.ageMonths(DAY.minusMonths(12).plusDays(1), DAY)).isEqualTo(11);
+        assertThat(LivestockMath.ageMonths(LocalDate.of(2024, 2, 29), LocalDate.of(2025, 2, 28)))
+                .isEqualTo(12);
+        assertThat(LivestockMath.ageMonths(null, DAY)).isNull();
+        assertThat(LivestockMath.projectedWeight(new BigDecimal("300"), new BigDecimal("0.5"), DAY, DAY.plusDays(100)))
+                .isEqualByComparingTo("350");
+    }
 }

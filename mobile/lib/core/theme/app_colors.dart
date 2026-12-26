@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The only place in the app that holds colour values. Matches the web palette,
 /// light and dark. Widgets read it with `context.colors`.

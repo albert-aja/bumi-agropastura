@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
@@ -13,8 +12,10 @@ import 'features/field_ops/field_ops_launcher_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/map/farm_map_screen.dart';
 import 'features/ops/equipment_screen.dart';
+import 'features/ops/irrigation_plans_screen.dart';
 import 'features/ops/ops_forms.dart';
 import 'features/ops/ops_screen.dart';
+import 'features/ops/vaccination_due_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/scan/scan_screen.dart';
 import 'features/sensors/sensors_screen.dart';
@@ -24,6 +25,7 @@ import 'features/tasks/tasks_screen.dart';
 import 'features/work/report_screen.dart';
 import 'features/work/work_order_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/bumi_localizations.dart';
 
 final _routerProvider = Provider<GoRouter>((ref) {
   final isAuth = ref.watch(
@@ -82,6 +84,8 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
       GoRoute(path: '/stock/use', builder: (_, _) => const StockUseScreen()),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
+      GoRoute(path: '/irrigation-plans', builder: (_, _) => const IrrigationPlansScreen()),
+      GoRoute(path: '/vaccination-due', builder: (_, _) => const VaccinationDueScreen()),
       GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
       ShellRoute(
@@ -112,12 +116,7 @@ class BumiMobileApp extends ConsumerWidget {
       onGenerateTitle: (ctx) => AppLocalizations.of(ctx)!.appTitle,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: bumiLocalizationsDelegates,
       theme: buildAppTheme(),
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),

@@ -2,7 +2,7 @@ import 'package:bumi_mobile/core/network/api_models.dart';
 import 'package:bumi_mobile/core/widgets/status_chip.dart';
 import 'package:bumi_mobile/features/alerts/alerts_screen.dart';
 import 'package:bumi_mobile/widgets/ui/bumi_bottom_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 

@@ -173,6 +173,28 @@ public class HerdEventService {
         return r.id();
     }
 
+    /**
+     * Writes one vaccination to the ledger, with the same event and audit as {@link #record}. Call with the group
+     * locked, inside the caller's transaction. {@code reference} is the first event when this one only holds
+     * another herd for the same shot; it is not audited, since the first event's audit follows moved animals.
+     */
+    public void insertVaccination(UUID farmId, UUID groupId, UUID id, String vaccine, Integer withdrawalDays,
+                                  String note, Timestamp at, UUID user, UUID reference) {
+        jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, item, withdrawal_days, note,"
+                        + " observed_at, recorded_by, reference_id) values (?,?,?,'vaccination',?,?,?,?,?,?)",
+                id, farmId, groupId, vaccine, withdrawalDays, note, at, user, reference);
+        events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", id,
+                Map.of("groupId", groupId, "type", "vaccination"));
+        if (reference == null && withdrawalDays != null && withdrawalDays > 0) audit.onTreatment(farmId, id);
+    }
+
+    public String species(UUID farmId, UUID groupId) {
+        return jdbc.queryForList("select species from animal_groups where id = ? and farm_id = ?",
+                        String.class, groupId, farmId)
+                .stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+    }
+
     @Transactional
     public void quarantine(UUID farmId, UUID groupId, QuarantineRequest r, UUID user) {
         lockGroup(farmId, groupId);

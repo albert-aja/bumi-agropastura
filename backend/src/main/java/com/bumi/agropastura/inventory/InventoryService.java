@@ -304,6 +304,37 @@ public class InventoryService {
                 }, farmId, itemId);
     }
 
+    public List<MovementDto> movements(UUID farmId, int limit) {
+        int bounded = Math.max(1, Math.min(limit, 500));
+        return jdbc.query("select l.id, l.item_id, i.code item_code, i.name item_name, l.lot_id, lot.lot_code,"
+                        + " l.bin_id, b.code bin_code, w.name warehouse_name, l.movement_type, l.quantity,"
+                        + " i.uom_code, l.reference_type, l.reference_id, l.reason, l.created_at"
+                        + " from inv_ledger l join inv_items i on i.id = l.item_id"
+                        + " join inv_lots lot on lot.id = l.lot_id join inv_bins b on b.id = l.bin_id"
+                        + " join inv_warehouses w on w.id = b.warehouse_id"
+                        + " where l.farm_id = ? order by l.created_at desc, l.id desc limit ?",
+                (rs, n) -> new MovementDto(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
+                        rs.getString("item_code"), rs.getString("item_name"), rs.getObject("lot_id", UUID.class),
+                        rs.getString("lot_code"), rs.getObject("bin_id", UUID.class), rs.getString("bin_code"),
+                        rs.getString("warehouse_name"), rs.getString("movement_type"), rs.getBigDecimal("quantity"),
+                        rs.getString("uom_code"), rs.getString("reference_type"),
+                        rs.getObject("reference_id", UUID.class), rs.getString("reason"),
+                        rs.getObject("created_at", java.time.OffsetDateTime.class)), farmId, bounded);
+    }
+
+    public List<BinStockDto> binStock(UUID farmId) {
+        return jdbc.query("select l.item_id, i.code item_code, i.name item_name, l.bin_id, b.code bin_code,"
+                        + " w.name warehouse_name, sum(l.quantity) on_hand, i.uom_code"
+                        + " from inv_ledger l join inv_items i on i.id = l.item_id"
+                        + " join inv_bins b on b.id = l.bin_id join inv_warehouses w on w.id = b.warehouse_id"
+                        + " where l.farm_id = ? group by l.item_id, i.code, i.name, l.bin_id, b.code, w.name, i.uom_code"
+                        + " having sum(l.quantity) > 0 order by i.code, w.name, b.code",
+                (rs, n) -> new BinStockDto(rs.getObject("item_id", UUID.class), rs.getString("item_code"),
+                        rs.getString("item_name"), rs.getObject("bin_id", UUID.class), rs.getString("bin_code"),
+                        rs.getString("warehouse_name"), rs.getBigDecimal("on_hand"), rs.getString("uom_code")),
+                farmId);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private void lockItem(UUID orgId, UUID itemId) {

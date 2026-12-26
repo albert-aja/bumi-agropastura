@@ -32,4 +32,6 @@ public class IrrigationPlan extends BaseEntity {
     private UUID cancelledBy;
     private OffsetDateTime cancelledAt;
     private String cancelReason;
+    private UUID approvedBy;
+    private OffsetDateTime approvedAt;
 }

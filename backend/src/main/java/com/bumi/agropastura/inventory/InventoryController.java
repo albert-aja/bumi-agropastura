@@ -171,6 +171,19 @@ public class InventoryController {
         return inventory.stock(farmId, c.organizationId());
     }
 
+    @GetMapping("/farms/{farmId}/inventory/movements")
+    public List<MovementDto> movements(Authentication auth, @PathVariable UUID farmId,
+                                       @RequestParam(defaultValue = "200") int limit) {
+        reader(auth, farmId);
+        return inventory.movements(farmId, limit);
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/bin-stock")
+    public List<BinStockDto> binStock(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return inventory.binStock(farmId);
+    }
+
     @GetMapping("/farms/{farmId}/inventory/items/{itemId}/lots")
     public List<LotDto> lots(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID itemId) {
         reader(auth, farmId);
