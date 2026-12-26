@@ -9,7 +9,7 @@ import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSu
 } from '../types/api'
 import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan,
   Alert,
   AlertTransition,
   DeviceHealth,
@@ -383,7 +383,7 @@ export const api = {
   recordVetVisit: (farmId: string, body: unknown, key: string) =>
     post<VetVisit>(`/farms/${farmId}/health/vet-visits`, body, { 'Idempotency-Key': key }),
   healthAuditPack: (farmId: string, from: string, to: string) =>
-    request<AuditEvidencePack>(`/farms/${farmId}/health/audit-pack?from=${from}&to=${to}`),
+    request<AuditEvidencePack>(`/farms/${farmId}/health/audit-pack?from=${from}&to=${to}`), NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan,
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),
