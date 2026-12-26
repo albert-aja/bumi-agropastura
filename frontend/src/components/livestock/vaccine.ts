@@ -1,3 +1,5 @@
+import { ApiError } from '../../api/client'
+import { t, type Locale } from '../../i18n'
 import type { VaccineDisease, VaccineDose, VaccineSchedule } from '../../types/api'
 
 export const DISEASES: VaccineDisease[] = ['PMK', 'LSD']
@@ -14,4 +16,6 @@ export function dosesOn(schedule: VaccineSchedule | undefined, day: string): Vac
   return single ? ['first', 'repeat'] : ['first', 'second', 'repeat']
 }
 
-export const failure = (error: unknown) => error instanceof Error ? error.message : String(error)
+/** The server's own words, or "connection problem" when no answer came. */
+export const failure = (error: unknown, locale: Locale) =>
+  (error instanceof ApiError && error.message) || t(locale, 'ui.offline')

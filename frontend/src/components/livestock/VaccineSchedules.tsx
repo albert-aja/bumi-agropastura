@@ -25,7 +25,7 @@ export default function VaccineSchedules({ farm, locale, today }: {
     setLoading(true)
     setError('')
     api.vaccineSchedules(farm.id).then((rows) => { if (current) setSchedules(rows) })
-      .catch((e: unknown) => { if (current) setError(failure(e)) })
+      .catch((e: unknown) => { if (current) setError(failure(e, locale)) })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
   }, [farm.id, revision])
@@ -73,7 +73,11 @@ function ScheduleCard({ schedule, locale, today, canEdit, onSave }: {
   const send = async (body: VaccineScheduleRequest) => {
     setBusy(true)
     setError('')
-    try { await onSave(body) } catch (e) { setError(failure(e)) } finally { setBusy(false) }
+    try {
+      await onSave(body)
+      // the vet's word was for this version only
+      setValues((old) => ({ ...old, confirmedOn: '' }))
+    } catch (e) { setError(failure(e, locale)) } finally { setBusy(false) }
   }
 
   const turnOn = (event: FormEvent) => {

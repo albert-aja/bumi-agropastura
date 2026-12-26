@@ -7,16 +7,15 @@ import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } fro
 import { failure } from './vaccine'
 
 /** Every shot of one herd, voided ones too. `revision` changes when shots may have changed. */
-export default function VaccinationHistory({ farm, locale, groups, animals, canManage, revision, onChanged }: {
+export default function VaccinationHistory({ farm, locale, groups, animals, canManage, revision, herdId, onHerd, onChanged }: {
   farm: Farm; locale: Locale; groups: AnimalGroup[]; animals: LivestockAnimal[]; canManage: boolean; revision: number
-  onChanged: () => void
+  herdId: string; onHerd: (id: string) => void; onChanged: () => void
 }) {
-  const [chosenId, setChosenId] = useState('')
   const [shots, setShots] = useState<Vaccination[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [reload, setReload] = useState(0)
-  const groupId = groups.some((group) => group.id === chosenId) ? chosenId : groups[0]?.id ?? ''
+  const groupId = groups.some((group) => group.id === herdId) ? herdId : groups[0]?.id ?? ''
 
   useEffect(() => { setShots(null) }, [groupId])
   useEffect(() => {
@@ -24,7 +23,7 @@ export default function VaccinationHistory({ farm, locale, groups, animals, canM
     let current = true
     setError('')
     api.vaccinations(farm.id, groupId).then((rows) => { if (current) setShots(rows) })
-      .catch((e: unknown) => { if (current) setError(failure(e)) })
+      .catch((e: unknown) => { if (current) setError(failure(e, locale)) })
     return () => { current = false }
   }, [farm.id, groupId, revision, reload])
 
@@ -36,7 +35,7 @@ export default function VaccinationHistory({ farm, locale, groups, animals, canM
     try {
       await api.voidVaccination(farm.id, shot.id, reason)
       onChanged()
-    } catch (e) { setError(failure(e)) } finally { setBusy(false) }
+    } catch (e) { setError(failure(e, locale)) } finally { setBusy(false) }
   }
 
   const givenTo = (shot: Vaccination) => [
@@ -50,7 +49,7 @@ export default function VaccinationHistory({ farm, locale, groups, animals, canM
       <SectionHeader title={t(locale, 'vaccine.history')} />
       {error && <Notice tone="error">{error} <Button onClick={() => setReload((n) => n + 1)}>{t(locale, 'sensors.retry')}</Button></Notice>}
       <div className="filter-row mb-3">
-        <label>{t(locale, 'vaccine.herd')}<select value={groupId} onChange={(e) => setChosenId(e.target.value)}>
+        <label>{t(locale, 'vaccine.herd')}<select value={groupId} onChange={(e) => onHerd(e.target.value)}>
           {groups.map((group) => <option key={group.id} value={group.id}>{group.code} · {group.name}</option>)}
         </select></label>
       </div>

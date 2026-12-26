@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { CircleDashed, Clock, HelpCircle, TriangleAlert } from 'lucide-react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
-import { addDays, daysBetween, farmLocalDate } from '../../lib/dates'
+import { addDays, daysBetween } from '../../lib/dates'
 import { fmtDate } from '../../lib/locale'
 import { atLeast } from '../../lib/roles'
 import type {
@@ -56,15 +56,17 @@ function details(row: VaccinationDueRow, asOf: string, locale: Locale): string[]
   return lines
 }
 
-export default function VaccinationPanel({ farm, locale }: { farm: Farm; locale: Locale }) {
+/** `refresh` goes up each time the tab is opened again; the panel stays mounted so an open shot form is kept. */
+export default function VaccinationPanel({ farm, locale, refresh }: { farm: Farm; locale: Locale; refresh: number }) {
   const [view, setView] = useState<View>({ name: 'list' })
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [revision, setRevision] = useState(0)
-  const [saved, setSaved] = useState<{ expired: boolean; unsure: boolean } | null>(null)
+  const [saved, setSaved] = useState<{ recorded: boolean; expired: boolean; unsure: boolean } | null>(null)
   const [disease, setDisease] = useState('')
   const [herdId, setHerdId] = useState('')
+  const [historyHerdId, setHistoryHerdId] = useState('')
   const [show, setShow] = useState<'action' | 'all'>('action')
   const [ticked, setTicked] = useState<string[]>([])
   const [postponing, setPostponing] = useState<VaccinationDueRow | null>(null)
@@ -78,36 +80,48 @@ export default function VaccinationPanel({ farm, locale }: { farm: Farm; locale:
       api.vaccinationDue(farm.id), api.animalGroups(farm.id), api.livestockAnimals(farm.id), api.unnamedShots(farm.id),
       api.vaccineSchedules(farm.id),
     ]).then(([due, groups, animals, unnamed, schedules]) => {
-      if (current) setData({ due, groups, animals, unnamed, schedules })
-    }).catch((e: unknown) => { if (current) setError(failure(e)) })
+      if (!current) return
+      setData({ due, groups, animals, unnamed, schedules })
+      setTicked([])
+    }).catch((e: unknown) => { if (current) setError(failure(e, locale)) })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
-  }, [farm.id, revision])
+  }, [farm.id, revision, refresh])
 
-  const reload = () => { setTicked([]); setRevision((n) => n + 1) }
+  // rows of an old list must not be acted on
+  const ready = data !== null && !loading && !error
+  const reload = () => setRevision((n) => n + 1)
   // also after a cancel: a send without an answer may have been stored
   const backToList = () => { setView({ name: 'list' }); reload() }
-  const today = data?.due.asOf ?? farmLocalDate(farm.timezone)
 
-  if (view.name === 'schedules') {
+  if (data && view.name === 'schedules') {
     return (
       <section className="page">
         <PageHeader title={t(locale, 'vaccine.heading')} actions={<Button onClick={backToList}>{t(locale, 'vaccine.back')}</Button>} />
-        <VaccineSchedules farm={farm} locale={locale} today={today} />
+        <VaccineSchedules farm={farm} locale={locale} today={data.due.asOf} />
       </section>
     )
   }
   if (data && (view.name === 'record' || view.name === 'nameShot')) {
-    const shared = { farm, locale, today, groups: data.groups, animals: data.animals, schedules: data.schedules, onCancel: backToList }
+    const shared = { farm, locale, today: data.due.asOf, groups: data.groups, animals: data.animals, schedules: data.schedules, onCancel: backToList }
     return (
       <section className="page">
         <PageHeader title={t(locale, 'vaccine.heading')} />
         {view.name === 'record'
           ? <VaccinationForm {...shared} rows={data.due.rows} selection={view.selection} onSaved={(shot, unsure) => {
-              setSaved({ expired: shot.vaccineExpired, unsure })
+              setSaved({ recorded: true, expired: shot.vaccineExpired, unsure })
+              setHistoryHerdId(shot.groupId)
+              backToList()
+            }} onCheckHistory={(id) => {
+              setSaved({ recorded: false, expired: false, unsure: true })
+              setHistoryHerdId(id)
               backToList()
             }} />
-          : <NameShotForm {...shared} shot={view.shot} onSaved={() => { setSaved({ expired: false, unsure: false }); backToList() }} />}
+          : <NameShotForm {...shared} shot={view.shot} onSaved={(shot) => {
+              setSaved({ recorded: true, expired: false, unsure: false })
+              setHistoryHerdId(shot.groupId)
+              backToList()
+            }} />}
       </section>
     )
   }
@@ -137,12 +151,12 @@ export default function VaccinationPanel({ farm, locale }: { farm: Farm; locale:
   return (
     <section className="page">
       <PageHeader title={t(locale, 'vaccine.heading')} description={due && t(locale, 'vaccine.asOf', { date: fmtDate(due.asOf, locale) })} actions={<>
-        <Button variant="primary" disabled={!data || loading} onClick={record}>{t(locale, 'vaccine.record')}</Button>
-        <Button onClick={openSchedules}>{t(locale, 'vaccine.openSchedules')}</Button>
+        <Button variant="primary" disabled={!ready} onClick={record}>{t(locale, 'vaccine.record')}</Button>
+        <Button disabled={!data} onClick={openSchedules}>{t(locale, 'vaccine.openSchedules')}</Button>
       </>} />
       {error && <Notice tone="error">{error} <Button disabled={loading} onClick={reload}>{t(locale, 'sensors.retry')}</Button></Notice>}
       {loading && <p role="status">{t(locale, 'ui.loading')}</p>}
-      {saved && <p role="status">{t(locale, 'vaccine.saved')}</p>}
+      {saved?.recorded && <p role="status">{t(locale, 'vaccine.saved')}</p>}
       {saved?.expired && <Notice tone="warn">{t(locale, 'vaccine.savedExpired')}</Notice>}
       {saved?.unsure && <Notice tone="warn">{t(locale, 'vaccine.savedUnsure')}</Notice>}
 
@@ -189,7 +203,7 @@ export default function VaccinationPanel({ farm, locale }: { farm: Farm; locale:
                 const target = targetName(row, locale)
                 return <tr key={key} className={ticked.includes(key) ? 'sel' : undefined}>
                   <td><input type="checkbox" aria-label={t(locale, 'vaccine.selectRow', { target, disease: row.disease })}
-                    checked={ticked.includes(key)} disabled={selected.length > 0 && shotKey(row) !== shotKey(selected[0])}
+                    checked={ticked.includes(key)} disabled={!ready || (selected.length > 0 && shotKey(row) !== shotKey(selected[0]))}
                     onChange={(e) => setTicked((old) => e.target.checked ? [...old, key] : old.filter((k) => k !== key))} /></td>
                   <td>{row.disease}</td><td>{target}</td>
                   <td>{row.dose ? t(locale, `vaccine.dose.${row.dose}`) : '—'}</td>
@@ -197,7 +211,7 @@ export default function VaccinationPanel({ farm, locale }: { farm: Farm; locale:
                   <td><Badge tone={TONE[row.state]}>{t(locale, `vaccine.state.${row.state}`)}</Badge>
                     {details(row, due.asOf, locale).map((line) => <div key={line}>{line}</div>)}</td>
                   {canManage && <td>{row.state !== 'UP_TO_DATE' &&
-                    <Button onClick={() => setPostponing(row)}>{t(locale, 'vaccine.postpone')}</Button>}</td>}
+                    <Button disabled={!ready} onClick={() => setPostponing(row)}>{t(locale, 'vaccine.postpone')}</Button>}</td>}
                 </tr>
               })}</tbody>
             </TableCard>
@@ -216,15 +230,15 @@ export default function VaccinationPanel({ farm, locale }: { farm: Farm; locale:
           <tbody>{data.unnamed.map((shot) => <tr key={shot.eventId}>
             <td>{fmtDate(shot.givenOn, locale)}</td><td>{data.groups.find((group) => group.id === shot.groupId)?.name ?? shot.groupId}</td>
             <td><Badge>{t(locale, 'vaccine.diseaseUnknown')}</Badge></td><td>{shot.item || '—'}</td><td>{shot.note || '—'}</td>
-            {canManage && <td><Button disabled={loading} onClick={() => { setSaved(null); setView({ name: 'nameShot', shot }) }}>{t(locale, 'vaccine.nameIt')}</Button></td>}
+            {canManage && <td><Button disabled={!ready} onClick={() => { setSaved(null); setView({ name: 'nameShot', shot }) }}>{t(locale, 'vaccine.nameIt')}</Button></td>}
           </tr>)}</tbody>
         </TableCard>
       </Card>}
 
       {data && <VaccinationHistory farm={farm} locale={locale} groups={data.groups} animals={data.animals} canManage={canManage}
-        revision={revision} onChanged={() => { setSaved(null); reload() }} />}
+        revision={revision + refresh} herdId={historyHerdId} onHerd={setHistoryHerdId} onChanged={() => { setSaved(null); reload() }} />}
 
-      {postponing && <PostponeModal farm={farm} locale={locale} row={postponing} today={today} onClose={() => setPostponing(null)}
+      {data && postponing && <PostponeModal farm={farm} locale={locale} row={postponing} today={data.due.asOf} onClose={() => setPostponing(null)}
         onSaved={() => { setPostponing(null); setSaved(null); reload() }} />}
     </section>
   )
@@ -253,7 +267,7 @@ function PostponeModal({ farm, locale, row, today, onClose, onSaved }: {
       })
       onSaved()
     } catch (e) {
-      setError(failure(e) || t(locale, 'ui.offline'))
+      setError(failure(e, locale))
       setBusy(false)
     }
   }

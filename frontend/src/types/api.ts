@@ -1367,6 +1367,8 @@ export interface VaccinationDue {
   asOf: string
   activeDiseases: VaccineDisease[]
   rows: VaccinationDueRow[]
+  /** Meat waiting days per disease, from the schedules in force. */
+  withdrawalDays: Record<string, number>
 }
 
 export interface Vaccination {

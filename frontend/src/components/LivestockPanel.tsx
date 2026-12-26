@@ -28,6 +28,7 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
   const [minWeight, setMinWeight] = useState('25')
   const [adg, setAdg] = useState('0.1')
   const [tab, setTab] = useState<LivestockTab>('vaccination')
+  const [vaccinationVisits, setVaccinationVisits] = useState(0)
   const id = farm.id
   const canManage = atLeast(farm.role, 'supervisor')
   const selected = plans.find((p) => p.id === selectedId) ?? plans[0]
@@ -89,14 +90,18 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
   return (
     <>
     <div className="page">
-      <SegmentedTabs<LivestockTab> label={t(locale, 'nav.livestock')} value={tab} onChange={setTab} tabs={[
+      <SegmentedTabs<LivestockTab> label={t(locale, 'nav.livestock')} value={tab} onChange={(next) => {
+        if (next === 'vaccination' && tab !== next) setVaccinationVisits((n) => n + 1)
+        setTab(next)
+      }} tabs={[
         { id: 'vaccination', label: t(locale, 'vaccine.heading') },
         { id: 'operations', label: t(locale, 'livestock.operations') },
         { id: 'qurban', label: t(locale, 'qurban.heading') },
       ]} />
     </div>
-    {tab === 'vaccination' ? <VaccinationPanel farm={farm} locale={locale} />
-      : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
+    {/* hidden, not removed: an open shot form and its retry id must survive a look at another tab */}
+    <div hidden={tab !== 'vaccination'}><VaccinationPanel farm={farm} locale={locale} refresh={vaccinationVisits} /></div>
+    {tab === 'vaccination' ? null : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
       <h2>{t(locale, 'qurban.heading')}</h2>
       <p className="muted">{t(locale, 'qurban.help')}</p>
       {err && <Notice tone="error">{err} <Button disabled={loading || saving} onClick={() => setReload((n) => n + 1)}>{t(locale, 'sensors.retry')}</Button></Notice>}
