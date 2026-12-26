@@ -1953,6 +1953,8 @@ export interface AuditEvidencePack {
   complianceConflicts: AuditConflictItem[]
   vetVisits: VetVisit[]
   quarantineItems: AuditQuarantineItem[]
+}
+
 export interface PlantationStand {
   id: string
   blockId: string
@@ -2781,6 +2783,8 @@ export interface HortSummary {
   readingsLast30d: number
   outOfRangeLast30d: number
   totalYieldKg: number
+}
+
 export interface AllocationPolicy {
   organizationId: string
   cropBasis: string
@@ -3033,4 +3037,43 @@ export interface OwnerDashboard {
   totalCriticalAlerts: number
   totalHeatStressPens: number
   farms: OwnerFarmRow[]
+}
+
+export interface StreamForecast {
+  stream: string
+  unit: string
+  lookbackDays: number
+  horizonDays: number
+  sampleCount: number
+  spanDays: number
+  sufficientData: boolean
+  reason: string | null
+  lowEstimate: number | null
+  midEstimate: number | null
+  highEstimate: number | null
+  recentWeeklyAvg: number | null
+  trendPct: number | null
+}
+
+export interface UnusualValueFlag {
+  flagId: string
+  category: string
+  code: string
+  severity: string
+  observedOn: string
+  entityLabel: string
+  observedValue: number | null
+  expectedRange: string
+  unit: string
+}
+
+export interface ForecastRiskSummary {
+  farmId: string
+  asOf: string
+  lookbackDays: number
+  horizonDays: number
+  forecasts: StreamForecast[]
+  criticalFlagCount: number
+  warningFlagCount: number
+  flags: UnusualValueFlag[]
 }

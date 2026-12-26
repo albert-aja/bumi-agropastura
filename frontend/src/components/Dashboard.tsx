@@ -6,6 +6,7 @@ import { availableShare, waterTone } from '../lib/water'
 import { atLeast } from '../lib/roles'
 import type { DeviceHealth, Farm, Severity, ZoneSummary } from '../types/api'
 import type { QueueItem } from './ActionQueue'
+import ForecastRiskSection from './ForecastRiskSection'
 import QueueCard, { queueCounts } from './QueueCard'
 import RoleDashboardSection from './RoleDashboardSection'
 import { Traceable } from './TraceDrawer'
@@ -32,7 +33,10 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
     <div className="page">
       <UnconfirmedNotice farmIds={farms.map((f) => f.id)} prefixes={['water_balance', 'flora.']} locale={locale} />
       {farms.length > 0 && atLeast(farms[0].role, 'supervisor') && (
-        <RoleDashboardSection farms={farms} locale={locale} />
+        <>
+          <RoleDashboardSection farms={farms} locale={locale} />
+          <ForecastRiskSection farms={farms} locale={locale} />
+        </>
       )}
       <div className="kpi-grid">
         <KpiCard icon={Sprout} label={t(locale, 'dash.zones')} value={zones.length} hint={t(locale, 'dash.area', { area: fmtNum(area, locale) })} />

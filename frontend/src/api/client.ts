@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, NutrientReading, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, SupervisorDashboard, WorkOrder,
+import type { AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, NutrientReading, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, SupervisorDashboard, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -383,7 +383,23 @@ export const api = {
   recordVetVisit: (farmId: string, body: unknown, key: string) =>
     post<VetVisit>(`/farms/${farmId}/health/vet-visits`, body, { 'Idempotency-Key': key }),
   healthAuditPack: (farmId: string, from: string, to: string) =>
-    request<AuditEvidencePack>(`/farms/${farmId}/health/audit-pack?from=${from}&to=${to}`), NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan,
+    request<AuditEvidencePack>(`/farms/${farmId}/health/audit-pack?from=${from}&to=${to}`),
+  plantationStands: (farmId: string) => request<PlantationStand[]>(`/farms/${farmId}/plantation/stands`),
+  createPlantationStand: (farmId: string, body: unknown, key: string) =>
+    post<PlantationStand>(`/farms/${farmId}/plantation/stands`, body, { 'Idempotency-Key': key }),
+  recordPalmCount: (farmId: string, standId: string, body: unknown, key: string) =>
+    post<PlantationStand>(`/farms/${farmId}/plantation/stands/${standId}/counts`, body, { 'Idempotency-Key': key }),
+  nurseryBatches: (farmId: string) => request<NurseryBatch[]>(`/farms/${farmId}/plantation/nursery/batches`),
+  createNurseryBatch: (farmId: string, body: unknown, key: string) =>
+    post<NurseryBatch>(`/farms/${farmId}/plantation/nursery/batches`, body, { 'Idempotency-Key': key }),
+  recordNurseryMovement: (farmId: string, batchId: string, body: unknown, key: string) =>
+    post<NurseryBatch>(`/farms/${farmId}/plantation/nursery/batches/${batchId}/movements`, body, { 'Idempotency-Key': key }),
+  replantingPlans: (farmId: string) => request<ReplantingPlan[]>(`/farms/${farmId}/plantation/replanting-plans`),
+  createReplantingPlan: (farmId: string, body: unknown, key: string) =>
+    post<ReplantingPlan>(`/farms/${farmId}/plantation/replanting-plans`, body, { 'Idempotency-Key': key }),
+  updateReplantingPlan: (farmId: string, planId: string, body: unknown) =>
+    request<ReplantingPlan>(`/farms/${farmId}/plantation/replanting-plans/${planId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  plantationSummary: (farmId: string) => request<PlantationSummary>(`/farms/${farmId}/plantation/summary`),
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),
@@ -867,4 +883,8 @@ export const api = {
     request<ManagerDashboard>(`/farms/${farmId}/dashboards/manager?from=${from}&to=${to}`),
   ownerDashboard: (farmId: string, from: string, to: string) =>
     request<OwnerDashboard>(`/farms/${farmId}/dashboards/owner?from=${from}&to=${to}`),
+
+  // H3 Slice 10: Forecasts & Risk
+  forecastSummary: (farmId: string, lookbackDays = 180, horizonDays = 30) =>
+    request<ForecastRiskSummary>(`/farms/${farmId}/forecasts/summary?lookbackDays=${lookbackDays}&horizonDays=${horizonDays}`),
 }
