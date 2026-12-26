@@ -52,11 +52,31 @@ public class CropTreatmentService {
                 Integer.class, r.inventoryItemId(), farmId) == 0) {
             throw new IllegalArgumentException("unknown inventory item");
         }
+        String invLotCode = null;
+        if (r.invLotId() != null) {
+            List<Map<String, Object>> lotRows = jdbc.queryForList(
+                    "select item_id, lot_code from inv_lots where id = ? and farm_id = ?", r.invLotId(), farmId);
+            if (lotRows.isEmpty()) {
+                throw new org.springframework.security.access.AccessDeniedException("access denied");
+            }
+            if (r.inventoryItemId() != null && !r.inventoryItemId().equals(lotRows.get(0).get("item_id"))) {
+                throw new IllegalArgumentException("inventory lot does not match inventory item");
+            }
+            invLotCode = (String) lotRows.get(0).get("lot_code");
+        }
+        if (r.invLedgerId() != null && jdbc.queryForObject(
+                "select count(*) from inv_ledger where id = ? and farm_id = ? and movement_type = 'issue'",
+                Integer.class, r.invLedgerId(), farmId) == 0) {
+            throw new org.springframework.security.access.AccessDeniedException("access denied");
+        }
         UUID id = jdbc.queryForObject("insert into crop_treatments (farm_id, zone_id, applied_at, applied_date,"
                         + " product_name, inventory_item_id, phi_days, phi_until_date, operator_id, notes,"
-                        + " idempotency_key) values (?,?,?,?,?,?,?,?,?,?,?) returning id",
+                        + " idempotency_key, inv_lot_id, inv_ledger_id, quantity_used, uom_code)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) returning id",
                 UUID.class, farmId, zoneId, appliedAt, Date.valueOf(applied), r.productName().trim(),
-                r.inventoryItemId(), r.phiDays(), Date.valueOf(until), user, r.notes(), key);
+                r.inventoryItemId(), r.phiDays(), Date.valueOf(until), user, r.notes(), key,
+                r.invLotId(), r.invLedgerId(), r.quantityUsed(),
+                r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim());
 
         // harvests that reached the server first are kept as they are and flagged
         List<UUID> harvested = jdbc.queryForList("select id from harvest_reports where farm_id = ? and zone_id = ?"
@@ -70,16 +90,23 @@ public class CropTreatmentService {
         }
         lots.quarantineLotsForRetroactiveTreatment(farmId, zoneId, applied, until);
         return new TreatmentDto(id, zoneId, r.productName().trim(), appliedAt.toInstant()
-                .atOffset(java.time.ZoneOffset.UTC), applied, r.phiDays(), until, r.notes());
+                .atOffset(java.time.ZoneOffset.UTC), applied, r.phiDays(), until, r.notes(),
+                r.invLotId(), invLotCode, r.invLedgerId(), r.quantityUsed(),
+                r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim());
     }
 
     public TreatmentListDto list(UUID farmId, UUID zoneId) {
-        List<TreatmentDto> all = jdbc.query("select * from crop_treatments where farm_id = ? and zone_id = ?"
-                        + " order by applied_at desc limit 200",
+        List<TreatmentDto> all = jdbc.query("select t.*, l.lot_code as inv_lot_code from crop_treatments t"
+                        + " left join inv_lots l on l.id = t.inv_lot_id"
+                        + " where t.farm_id = ? and t.zone_id = ?"
+                        + " order by t.applied_at desc limit 200",
                 (rs, i) -> new TreatmentDto(rs.getObject("id", UUID.class), zoneId, rs.getString("product_name"),
                         rs.getTimestamp("applied_at").toInstant().atOffset(java.time.ZoneOffset.UTC),
                         rs.getObject("applied_date", LocalDate.class), rs.getInt("phi_days"),
-                        rs.getObject("phi_until_date", LocalDate.class), rs.getString("notes")),
+                        rs.getObject("phi_until_date", LocalDate.class), rs.getString("notes"),
+                        rs.getObject("inv_lot_id", UUID.class), rs.getString("inv_lot_code"),
+                        rs.getObject("inv_ledger_id", UUID.class), rs.getBigDecimal("quantity_used"),
+                        rs.getString("uom_code")),
                 farmId, zoneId);
         LocalDate today = LocalDate.now(zone(farmId));
         return new TreatmentListDto(holdOn(farmId, zoneId, today).map(Hold::phiUntilDate).orElse(null), all);

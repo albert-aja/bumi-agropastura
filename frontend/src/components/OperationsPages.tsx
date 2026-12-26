@@ -13,6 +13,7 @@ import { formatEnumLabel } from '../lib/format'
 import { farmLocalDate } from '../lib/dates'
 import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
+import HealthScoutingSection from './HealthScoutingSection'
 import UnconfirmedNotice from './UnconfirmedNotice'
 import {
   Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard,
@@ -433,7 +434,7 @@ export function CropsPage({ farm, zones, locale, onChanged }: {
   const [harvests, setHarvests] = useState<HarvestReport[]>([])
   const [timeline, setTimeline] = useState<CropStageTimeline[]>([])
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? '')
-  const [tab, setTab] = useState<'observations' | 'harvests' | 'stages'>('observations')
+  const [tab, setTab] = useState<'observations' | 'harvests' | 'stages' | 'scouting'>('observations')
   const [form, setForm] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -512,9 +513,9 @@ export function CropsPage({ farm, zones, locale, onChanged }: {
           {zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.code} · {zone.name}</option>)}
         </select></label>
         <div className="segmented" role="group" aria-label={t(locale, 'crop.heading')}>
-          {(['observations', 'harvests', 'stages'] as const).map((id) => (
+          {(['observations', 'harvests', 'stages', 'scouting'] as const).map((id) => (
             <button key={id} type="button" className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>
-              {t(locale, `crop.${id}`)}
+              {t(locale, id === 'scouting' ? 'crop.scouting' : `crop.${id}`)}
             </button>
           ))}
         </div>
@@ -535,6 +536,7 @@ export function CropsPage({ farm, zones, locale, onChanged }: {
           </tr>)}</tbody>
         </TableCard>
       ))}
+      {tab === 'scouting' && <HealthScoutingSection farm={farm} zones={zones} locale={locale} />}
       {tab === 'stages' && (
         timeline.length === 0 ? <EmptyState>{t(locale, 'zones.noActiveBatch')}</EmptyState> : (
           <TableCard><thead><tr><th>{t(locale, 'crop.zone')}</th><th>{t(locale, 'dash.crop')}</th><th>{t(locale, 'crop.currentStage')}</th>

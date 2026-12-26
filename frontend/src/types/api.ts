@@ -132,6 +132,11 @@ export interface Treatment {
   phiDays: number
   phiUntilDate: string
   notes: string | null
+  invLotId: string | null
+  invLotCode: string | null
+  invLedgerId: string | null
+  quantityUsed: number | null
+  uomCode: string | null
 }
 
 export interface TreatmentList {
@@ -1677,6 +1682,8 @@ export interface LivestockEvent {
   observedAt: string
   recordedBy: string
   animalId: string | null
+  invLotId: string | null
+  invLedgerId: string | null
 }
 
 export interface QurbanCandidate {
@@ -1847,6 +1854,105 @@ export interface TransferSummary {
   knownTotalCostIdr: number
   totalCostIdr: number | null
   byKind: TransferKindSummary[]
+}
+
+export interface PestScoutingRecord {
+  id: string
+  blockId: string | null
+  blockCode: string | null
+  zoneId: string | null
+  zoneCode: string | null
+  scoutedDate: string
+  scoutedAt: string
+  category: string
+  agentName: string
+  severity: string
+  affectedPct: number | null
+  sampleCount: number | null
+  observedSigns: string | null
+  advisoryAction: string | null
+  correctsId: string | null
+  createdAt: string
+}
+
+export interface VetVisit {
+  id: string
+  groupId: string | null
+  groupCode: string | null
+  animalId: string | null
+  visitDate: string
+  observedAt: string
+  vetName: string
+  vetLicense: string | null
+  reason: string
+  observedSigns: string | null
+  advisoryNote: string | null
+  followUpDate: string | null
+  visitCostIdr: number | null
+  currency: string | null
+  invLotId: string | null
+  invLotCode: string | null
+  invLedgerId: string | null
+  withdrawalDays: number | null
+  correctsId: string | null
+  createdAt: string
+}
+
+export interface AuditTreatmentItem {
+  id: string
+  domain: string
+  appliedDate: string
+  targetCode: string
+  productName: string
+  invLotCode: string | null
+  invLedgerId: string | null
+  quantityUsed: number | null
+  uomCode: string | null
+  intervalDays: number | null
+  safeAfterDate: string | null
+  notes: string | null
+}
+
+export interface AuditConflictItem {
+  id: string
+  zoneId: string
+  zoneCode: string
+  harvestReportId: string
+  treatmentId: string
+  productName: string
+  detectedOn: string
+  createdAt: string
+}
+
+export interface AuditQuarantineItem {
+  id: string
+  kind: string
+  targetCode: string
+  reason: string
+  startedAt: string
+  releasedAt: string | null
+  releaseReason: string | null
+}
+
+export interface AuditEvidencePack {
+  from: string
+  to: string
+  advisoryDisclaimer: string
+  currency: string
+  scoutingCount: number
+  cropTreatmentCount: number
+  livestockTreatmentCount: number
+  phiConflictCount: number
+  vetVisitCount: number
+  quarantineCount: number
+  knownVetCostIdr: number
+  unpricedVetVisitCount: number
+  vetCostIncomplete: boolean
+  scoutingRecords: PestScoutingRecord[]
+  treatments: AuditTreatmentItem[]
+  complianceConflicts: AuditConflictItem[]
+  vetVisits: VetVisit[]
+  quarantineItems: AuditQuarantineItem[]
 }
 
 export interface BootstrapFarm {

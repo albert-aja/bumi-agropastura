@@ -9,7 +9,7 @@ import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSu
 } from '../types/api'
 import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit,
   Alert,
   AlertTransition,
   DeviceHealth,
@@ -360,6 +360,30 @@ export const api = {
     post<InternalTransfer>(`/farms/${farmId}/transfers`, body, { 'Idempotency-Key': key }),
   transferSummary: (farmId: string, from: string, to: string) =>
     request<TransferSummary>(`/farms/${farmId}/transfers/summary?from=${from}&to=${to}`),
+  pestScouting: (farmId: string, params: { from?: string; to?: string; zoneId?: string; category?: string; severity?: string } = {}) => {
+    const q = new URLSearchParams()
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.zoneId) q.set('zoneId', params.zoneId)
+    if (params.category) q.set('category', params.category)
+    if (params.severity) q.set('severity', params.severity)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<PestScoutingRecord[]>(`/farms/${farmId}/health/scouting${suffix}`)
+  },
+  recordPestScouting: (farmId: string, body: unknown, key: string) =>
+    post<PestScoutingRecord>(`/farms/${farmId}/health/scouting`, body, { 'Idempotency-Key': key }),
+  vetVisits: (farmId: string, params: { from?: string; to?: string; groupId?: string } = {}) => {
+    const q = new URLSearchParams()
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.groupId) q.set('groupId', params.groupId)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<VetVisit[]>(`/farms/${farmId}/health/vet-visits${suffix}`)
+  },
+  recordVetVisit: (farmId: string, body: unknown, key: string) =>
+    post<VetVisit>(`/farms/${farmId}/health/vet-visits`, body, { 'Idempotency-Key': key }),
+  healthAuditPack: (farmId: string, from: string, to: string) =>
+    request<AuditEvidencePack>(`/farms/${farmId}/health/audit-pack?from=${from}&to=${to}`),
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),
