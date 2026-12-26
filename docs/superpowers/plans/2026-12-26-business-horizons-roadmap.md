@@ -10,6 +10,7 @@ Status: approved on 26 December 2026, with the proposed answers at the end. Gate
 - **Start Without SQL Slice A (setup wizard + getting-started checklist):** implemented, verified, and merged into local `main` (migration `054_setup_codes.sql`). Verified on no-seed DB (36/36 passed + CLI), seeded DB + regenerated `openapi.json` (63/63 passed), and web (`tsc`, `build`, `vitest`). Not tried in a browser (no local Supabase Auth stack). **Gate 0 is complete**.
 - **H2 Slice 1 (Production Lots, D4):** implemented and verified on `feat/h2-production-lots` (`057_production_lots.sql`), integrated on `merge/h2-slices-1-2`.
 - **H2 Slice 2 (Crews and Attendance, D5):** implemented and verified on `feat/h2-crews-attendance` (`058_crews_attendance.sql`), integrated on `merge/h2-slices-1-2`. Not tried in a browser or on a real phone.
+- **H2 Slice 3 (Stock and Machine Cost, D5/D9):** implemented and verified on `feat/h2-stock-machine-cost` (`059_stock_machine_cost.sql`, stacked on `merge/h2-slices-1-2`, not merged/pushed). PostGIS 57 migrations + seeds OK; `StockMachineCostApiTest` 3/3, `ContractTest` 4/4, `OpenApiTest` 3/3, `InventoryApiTest` + `EquipmentApiTest` 27/27; web `tsc` 0 errors, `vitest` 258/258, `npm run build` passed. Not tried in a browser.
 
 This is a build order, not a task-by-task plan. Each slice below is one branch and gets its own short design and plan when its turn comes.
 
@@ -70,7 +71,7 @@ Status on 26 December 2026: all three items complete and merged into local `main
 |---|---|---|---|
 | 1 | **Production lots** (D4) | every harvest, milk, egg, wool or liveweight record makes one lot, with grade, rejects and source; lot list and trace view — **done on `merge/h2-slices-1-2` (`057`)** | Gate 0 |
 | 2 | **Crews and attendance** (D5) | crews, contractors, daily attendance, piece-rate output, earnings export as CSV — **done on `merge/h2-slices-1-2` (`058`)** | Gate 0 |
-| 3 | **Stock and machine cost** (D5, D9) | unit cost on stock receipts, cost carried to issues, fuel and repair cost per machine | Gate 0 |
+| 3 | **Stock and machine cost** (D5, D9) | unit cost on stock receipts, cost carried to issues, fuel and repair cost per machine — **done on `feat/h2-stock-machine-cost` (`059`, awaiting merge; not tried in browser)** | Gate 0 |
 | 4 | **Transfers** | residue to feed, manure to soil, by-product to feed; stock moves and lot link are written together | 1, 3 |
 | 5 | **Scouting and health records** (D8) | pest scouting, vet visits, treatment links to stock lots, audit evidence export | 1 |
 | 6 | **Plantation and nursery** (D2a) | plant age groups per block, palm count, nursery batches, replanting plan | Gate 0 |
