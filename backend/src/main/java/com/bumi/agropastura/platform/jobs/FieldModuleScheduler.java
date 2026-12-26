@@ -1,6 +1,9 @@
 package com.bumi.agropastura.platform.jobs;
 
+import com.bumi.agropastura.engine.modules.harvest.BlockModule;
+import com.bumi.agropastura.engine.modules.harvest.TripModule;
 import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.harvest.HarvestJobs;
 import com.bumi.agropastura.mapper.FarmMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,7 +29,10 @@ import java.util.UUID;
  *   <li>hydraulics.capacity for today, for farms with plans today or a live capacity alert (to close passed days);</li>
  *   <li>hydraulics.line for yesterday, for lines with a flow meter (a day on which nothing ran is skipped);</li>
  *   <li>flora.salinity for yesterday, for active zones with a crop and a soil test or a tested irrigation water;</li>
- *   <li>flora.npk for yesterday, for every active zone.</li>
+ *   <li>flora.npk for yesterday, for every active zone;</li>
+ *   <li>harvest.block for today, for zones with harvest records since the start date or a live harvest alert;</li>
+ *   <li>harvest.trip for the load date, for loads with a live harvest alert, without a mill ticket, or not yet
+ *       calculated from their current records.</li>
  * </ul>
  */
 @Slf4j
@@ -40,14 +46,16 @@ public class FieldModuleScheduler {
     private final JobQueue queue;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final HarvestJobs harvest;
     private final boolean enabled;
 
     public FieldModuleScheduler(FarmMapper farms, JobQueue queue, JdbcTemplate jdbc, Clock clock,
-                                @Value("${bumi.jobs.enabled:true}") boolean enabled) {
+                                HarvestJobs harvest, @Value("${bumi.jobs.enabled:true}") boolean enabled) {
         this.farms = farms;
         this.queue = queue;
         this.jdbc = jdbc;
         this.clock = clock;
+        this.harvest = harvest;
         this.enabled = enabled;
     }
 
@@ -72,8 +80,21 @@ public class FieldModuleScheduler {
             count += once(farm, "flora.salinity", "zone", salinityZones(farm.getId(), Date.valueOf(yesterday)), yesterday,
                     todayStart);
             count += once(farm, "flora.npk", "zone", activeZones(farm.getId()), yesterday, todayStart);
+            count += harvestJobs(farm, local.toLocalDate(), todayStart);
         }
         if (count > 0) log.info("field modules: enqueued {} jobs", count);
+        return count;
+    }
+
+    /** A missing ticket or uncollected fruit shows up with time alone, so no saved record would trigger the run. */
+    private int harvestJobs(Farm farm, LocalDate today, Timestamp since) {
+        LocalDate start = harvest.startDate(farm.getId());
+        if (start == null) return 0;
+        int count = once(farm, BlockModule.KEY, "zone", List.copyOf(harvest.zonesToRun(farm.getId(), start)),
+                today, since);
+        for (var trips : harvest.tripsToRun(farm.getId(), start).entrySet()) {
+            count += once(farm, TripModule.KEY, "truck_load", trips.getValue(), trips.getKey(), since);
+        }
         return count;
     }
 

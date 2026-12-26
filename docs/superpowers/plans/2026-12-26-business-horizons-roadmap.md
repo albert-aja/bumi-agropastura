@@ -1,0 +1,142 @@
+# Business horizons roadmap (H2 to H6)
+
+Status: approved on 26 December 2026, with the proposed answers at the end. No code is started.
+
+This is a build order, not a task-by-task plan. Each slice below is one branch and gets its own short design and plan when its turn comes.
+
+## Goal
+
+Answer three questions for any farm, from real records:
+
+1. What did we produce, and where did it come from?
+2. What did it cost?
+3. What did we earn?
+
+H2 builds the records. H3 to H6 use them, so they cannot start first.
+
+## What exists today
+
+"Main" is `origin/main`. "Here" is `feat/new-web-menus`, which does not have all of main yet.
+
+| Area | Built | Missing |
+|---|---|---|
+| Crops (D2) | crop batches, growth stages, observations, palm harvest | plant age groups, nursery, hydroponic cycles, replanting |
+| Work (D5) | work orders, checklists, reports, equipment logs, service reminders | crews, attendance, piece rate, contractors, fuel cost |
+| Health (D8) | quarantine holds; pre-harvest and withdrawal locks (`040`, main only) | pest scouting, vet visits, audit evidence pack. Vaccination is planned separately |
+| Harvest (D4) | harvest reports, palm entries | link from harvest to a lot, grading, rejects, plan against actual |
+| Transfers | fertilizer to block, with cost, writes `internal_transfers` | residue to feed, by-product to feed, raw manure, shared resources, a general screen |
+| Lots | tables `trace_lots`, `trace_lot_edges`; fertilizer code writes both | harvest and livestock lots |
+| Money (D9) | cost on fertilizer batches and their transfers only | stock cost, labour cost, expenses, budgets, sales income |
+| Events | outbox table; publisher and consumer log (`039`, main only) | events from harvest, stock and work |
+| Switches | `post_production` and `commerce_b2b` exist | most switches turn nothing off, and there is no screen to change them |
+
+## Decisions already made
+
+- **No general ledger.** `about_project.md` says cost and margin only, with export to an external system. The older concept design (18 December, section 8) asks for double-entry books. This plan follows `about_project.md`.
+- H4 and H5 are off by default.
+- Health features advise. They never diagnose.
+- Corrections are new rows. Old rows are never edited.
+- Missing cost stays missing. A margin with missing cost is shown as incomplete, never as zero cost.
+
+## Build order
+
+### Gate 0: before any slice
+
+- Merge `origin/main` into the working branch, so `039`, `040` and `042` are present.
+- Finish the P0 item "Check permission scopes on every API". Money screens must not open on weak access checks.
+- Give the customer a way to create farms, blocks and batches without SQL (setup wizard).
+
+### H2: records and cost
+
+| # | Slice | Delivers | Needs |
+|---|---|---|---|
+| 1 | **Production lots** (D4) | every harvest, milk, egg, wool or liveweight record makes one lot, with grade, rejects and source; lot list and trace view | Gate 0 |
+| 2 | **Crews and attendance** (D5) | crews, contractors, daily attendance, piece-rate output, earnings export as CSV | Gate 0 |
+| 3 | **Stock and machine cost** (D5, D9) | unit cost on stock receipts, cost carried to issues, fuel and repair cost per machine | Gate 0 |
+| 4 | **Transfers** | residue to feed, manure to soil, by-product to feed; stock moves and lot link are written together | 1, 3 |
+| 5 | **Scouting and health records** (D8) | pest scouting, vet visits, treatment links to stock lots, audit evidence export | 1 |
+| 6 | **Plantation and nursery** (D2a) | plant age groups per block, palm count, nursery batches, replanting plan | Gate 0 |
+| 7 | **Garden and hydroponics** (D2b) | short crop cycles, growing medium, nutrient readings | 6 |
+| 8 | **Budgets and margin** (D9) | expenses, simple income entry, cost shared per hectare, head or kg, budget against actual, margin per batch, herd and farm | 1, 2, 3, 4 |
+
+Slices 1, 2, 3 and 6 do not depend on each other. They still share migrations, translations and `about_project.md`, so merge one at a time.
+
+### H3: insight
+
+| # | Slice | Delivers | Needs |
+|---|---|---|---|
+| 9 | **Role dashboards** | owner, manager and supervisor views built from H2 records | 8 |
+| 10 | **Forecasts and risk** | yield, milk, egg and forage forecast with a range; unusual-value flags | 1, and at least one full season of records |
+
+Pen heat stress is already on main, so only its dashboard part remains.
+
+### H4: after harvest (switch `post_production`)
+
+| # | Slice | Delivers | Needs |
+|---|---|---|---|
+| 11 | **Bulk storage and grading** | silo, tank and cold room stock with sensor history; grading and packing | 1 |
+| 12 | **Processing** | milling, drying, extraction; input must equal output plus loss | 11 |
+| 13 | **Quality papers and recall** | certificate of analysis, forward and backward recall, bulk handoff to PT Surya Boga Nusantara | 12 |
+
+### H5: selling (switch `commerce_b2b`)
+
+| # | Slice | Delivers | Needs |
+|---|---|---|---|
+| 14 | **Customers, suppliers, contracts** | contact records, price terms, quotes | 8 |
+| 15 | **Orders and dispatch** | purchase and sales orders, weighbridge tickets, lot dispatch | 1, 14 |
+| 16 | **Invoices and export** | optional invoices, repeat-safe export batches to outside accounting | 15 |
+
+The branch `feat/harvest-reconciliation` already holds trip and weight-gap work. Slice 15 should build on it.
+
+### H6: whole company
+
+| # | Slice | Delivers | Needs |
+|---|---|---|---|
+| 17 | **Season comparison** | cost, yield and margin across farms and seasons | 8, two seasons |
+| 18 | **What-if planning** | change water, feed or price and see the margin | 10, 17 |
+| 19 | **Machine failure warning** | risk from hours, repairs and downtime | 3, one year of logs |
+| 20 | **Sustainability report** | water, nutrients and reuse per tonne | 4, 8 |
+
+## First slice in more detail: production lots
+
+**Why first:** transfers, treatment locks, margin, recall and dispatch all point at a lot.
+
+- One harvest record makes one lot in `trace_lots`. The record and lot are saved in one transaction.
+- Reuse `trace_lots` and `trace_lot_edges`. Do not add the separate `production_lots` table named in the old todo.
+- A lot keeps its source zone and batch, or its herd. It also keeps quantity, unit, grade and rejected quantity.
+- Quantity and source never change. A correction voids the lot and makes a new one, linked to the old one.
+- A lot already used elsewhere cannot be voided until that use is reversed.
+- The pre-harvest and withdrawal checks from `040` run before a lot becomes active. A lot that fails starts as `quarantined`.
+- Old harvest records get lots only when a manager asks for it, per farm and date range.
+- Offline phone records keep their own id, so a resend makes no second lot.
+
+**Screens:** web lot list with filters, lot detail with a trace view; phone shows the lot code after harvest.
+
+**Done when:**
+
+- the same record sent twice makes one lot
+- a user from another farm gets a refusal
+- a harvest inside the waiting period gives a quarantined lot
+- a correction leaves both lots visible
+- all text exists in English and Bahasa Indonesia
+
+**Risk:** units such as `bunch` and `crate` have no fixed weight. The lot keeps the unit it was recorded in. Weight stays empty until someone weighs it.
+
+## Rules for every slice
+
+- Pick the migration number when merging. Plans already claim `050` to `052`: fertilizer wants all three and vaccination wants `050` and `051`.
+- Never put real changes in a `*_reserved.sql` file.
+- Every new API checks farm, role and scope, with one test for each refusal.
+- Every new write is safe to repeat, using the same key handling as inventory (section 2.43).
+- Web and phone text goes in the translation files.
+- Update `about_project.md` and remove the finished todo.
+
+## Questions to settle, with proposed answers
+
+| Question | Proposed answer | Needed by |
+|---|---|---|
+| Which farm type goes first? | Oil palm, because panen tracking is built | slice 1 |
+| How is stock cost worked out? | Actual cost of each lot, because stock is already kept by lot | slice 3 |
+| How is shared cost divided? | By area for crops and by head-days for livestock, set per company | slice 8 |
+| Who can see cost and margin? | Owner and manager only | slice 3 |
+| Which accounting system gets the export? | Plain CSV until one is named | slice 16 |

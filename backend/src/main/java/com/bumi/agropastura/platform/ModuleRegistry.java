@@ -100,19 +100,34 @@ public class ModuleRegistry {
             return new ModuleDescriptor("fauna.stocking", 1, "herd_pen", List.of(), Set.of());
         }
 
+        /** Per herd, nightly and on ledger or ration changes (FaunaRationTrigger); re-run after its pen's heat day. */
+        @Bean
+        ModuleDescriptor faunaRationV1() {
+            return new ModuleDescriptor("fauna.ration", 1, "herd", List.of("fauna.thi"), Set.of());
+        }
+
         /** Per zone, nightly: leaching requirement and soil salinity; re-run by soil tests and line attributes. */
         @Bean
         ModuleDescriptor floraSalinityV1() {
             return new ModuleDescriptor("flora.salinity", 1, "zone", List.of(), Set.of());
         }
 
-        /**
-         * Per zone, daily: soil N, P, K balance. Drainage comes from water_balance; late soil tests, applications and
-         * fertilizer credits re-run it (NutrientRecalcService) and each day carries into the next (NutrientCascade).
-         */
+        /** Per zone, nightly and on soil tests, ledger inputs and drainage changes: elemental N, P and K balance. */
         @Bean
         ModuleDescriptor floraNpkV1() {
             return new ModuleDescriptor("flora.npk", 1, "zone", List.of("water_balance"), Set.of());
+        }
+
+        /** Per truck load: mill weight against bunches loaded; re-run by loads, tickets, bunch weights and reports. */
+        @Bean
+        ModuleDescriptor harvestTripV1() {
+            return new ModuleDescriptor("harvest.trip", 1, "truck_load", List.of(), Set.of());
+        }
+
+        /** Per zone: bunches harvested against bunches loaded; re-run by loads, reports and the daily scheduler. */
+        @Bean
+        ModuleDescriptor harvestBlockV1() {
+            return new ModuleDescriptor("harvest.block", 1, "zone", List.of(), Set.of());
         }
     }
 }

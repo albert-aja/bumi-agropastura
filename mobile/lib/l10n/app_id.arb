@@ -219,7 +219,7 @@
   "opsInvalid": "Isi dengan nilai yang benar.",
   "opsNoChoices": "belum ada data. Sambungkan sekali.",
   "opsHeld": "Dalam karantina atau masa henti obat. Susu, telur, ternak, dan pemindahan keluar bisa ditolak.",
-  "opsReadingReplaces": "Menyimpan akan mengganti catatan zona pada hari itu. Isi semua nilai yang ada.",
+  "opsReadingReplaces": "Isi semua bacaan yang ada. Suhu minimum, kelembapan rata-rata, dan prakiraan ET0 yang kosong tidak mengubah nilai tersimpan.",
   "opsFieldZoneId": "Zona",
   "opsFieldLineId": "Jalur irigasi",
   "opsFieldGroupId": "Kelompok ternak",
@@ -229,9 +229,25 @@
   "opsFieldDate": "Tanggal",
   "opsFieldRainfallMm": "Curah hujan (mm)",
   "opsFieldTempMaxC": "Suhu maksimum (°C)",
+  "opsFieldTempMinC": "Suhu minimum (°C)",
+  "opsFieldRhMeanPct": "Kelembapan relatif rata-rata (%)",
+  "opsFieldEt0ForecastMm": "Prakiraan ET0 hari berikutnya (mm)",
   "opsFieldEt0Mm": "ET0 (mm)",
   "opsFieldSoilMoistureMm": "Kelembapan tanah (mm)",
   "opsFieldDurationMin": "Durasi (menit)",
+  "opsFieldStartTime": "Jam mulai (waktu kebun)",
+  "irrigationUpcoming": "Rencana irigasi mendatang",
+  "irrigationEmpty": "Tidak ada rencana mendatang.",
+  "irrigationCancelPlan": "Batalkan rencana",
+  "irrigationCancelReason": "Alasan pembatalan",
+  "irrigationCancelFailed": "Rencana tidak dapat dibatalkan. Muat ulang daftar sebelum mencoba lagi.",
+  "irrigationLoadFailed": "Rencana irigasi tidak dapat dimuat.",
+  "irrigationNeedsOnline": "Sambungkan ke internet untuk melihat atau membatalkan rencana irigasi.",
+  "irrigationNoAccess": "Anda tidak memiliki akses ke rencana irigasi ini.",
+  "irrigationNoLine": "Tidak ada jalur yang dipilih",
+  "irrigationNoTime": "Belum dijadwalkan",
+  "irrigationClearTime": "Hapus jam mulai dan durasi",
+  "irrigationClearActualTime": "Hapus jam mulai irigasi aktual",
   "opsFieldVolumeL": "Volume (L)",
   "opsFieldPlannedDepthMm": "Kedalaman rencana (mm)",
   "opsFieldProblem": "Hama atau penyakit",
@@ -275,6 +291,50 @@
   "equipmentUnderRepair": "Dalam perbaikan",
   "equipmentRetired": "Tidak dipakai",
   "equipmentHours": "{hours} jam",
+  "equipmentServiceSettings": "Interval servis",
+  "equipmentServiceInterval": "Jadwal servis",
+  "equipmentServiceHoursOption": "Jam mesin",
+  "equipmentServiceDaysOption": "Hari",
+  "equipmentServiceNoInterval": "Tanpa pengingat",
+  "equipmentServiceSave": "Simpan interval",
+  "equipmentServiceSaved": "Interval servis disimpan; akan disinkronkan saat online.",
+  "equipmentServiceInvalidInterval": "Masukkan angka lebih dari nol.",
+  "equipmentServiceConfiguredHours": "Servis setiap {hours} jam mesin",
+  "@equipmentServiceConfiguredHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceConfiguredDays": "Servis setiap {days} hari",
+  "@equipmentServiceConfiguredDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceDueTitle": "Servis jatuh tempo",
+  "equipmentServiceDueHours": "Meter: {current} jam · jatuh tempo pada {due} jam",
+  "@equipmentServiceDueHours": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceDueDate": "Jatuh tempo sejak {date}",
+  "@equipmentServiceDueDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "opsFieldEquipmentId": "Alat atau fasilitas",
   "opsFieldEngineHours": "Angka hour meter",
   "opsFieldFuelLitres": "Bahan bakar diisi (L)",
@@ -359,6 +419,7 @@
   "enumIrrigationDeviatesFromPlan": "Irigasi Menyimpang dari Rencana",
   "enumRecalcWindowExceeded": "Batas Hitung Ulang Terlewati",
   "enumFertilizerExpiry": "Pupuk Mendekati Kedaluwarsa",
+  "enumNutrientPlanShort": "Rencana Pupuk Kurang",
   "enumWaterLow": "Air Rendah",
   "enumFlowMeter": "Meter Aliran",
   "enumRainGauge": "Penakar Hujan",
@@ -549,6 +610,7 @@
   "alertTitleDataIncomplete": "Data Tidak Lengkap",
   "alertTitleEt0Hargreaves": "ET0 Diperkirakan",
   "alertTitleFertilizerExpiry": "Pupuk Mendekati Kedaluwarsa",
+  "alertTitleNutrientPlanShort": "Rencana Pupuk Kurang",
   "alertTitleHeatStress": "Cekaman Panas",
   "alertTitleIrrigationAfterCutoff": "Irigasi setelah Penghentian Air",
   "alertTitleIrrigationDeviatesFromPlan": "Irigasi Berbeda dari Rencana",
@@ -566,11 +628,13 @@
   "alertTitleSensorDrift": "Penyimpangan Sensor",
   "alertTitleSuspectClogOrLeak": "Kemungkinan Sumbatan atau Kebocoran",
   "alertTitleTelemetryStale": "Telemetri Basi",
+  "alertTitleVaccinationDue": "Vaksinasi jatuh tempo",
   "alertTitleWaterloggingRisk": "Risiko Genangan",
   "alertTitleWaterStress": "Cekaman Air",
   "alertMsgBatteryServiceDue": "Baterai mencapai tegangan minimum sekitar {runwayDays} hari lagi; jadwalkan servis baterai.",
   "alertMsgBelowWiltingPoint": "Air tanah {closingMm} mm di bawah titik layu {wiltingPointMm} mm.",
   "alertMsgCapacityUnchecked": "Rencana irigasi tidak dapat diperiksa sepenuhnya: {reasons}.",
+  "alertMsgNutrientPlanShort": "Blok {blockCode}, {season}: masih kurang {amounts}. Sisihkan lebih banyak pupuk untuk blok ini.",
   "alertMsgLineFault": "Saluran {lineCode}: aliran {flow} dari perkiraan (tekanan terhadap nominal: {pressure}).",
   "alertMsgCondensationRisk": "{riskHours} jam suhu udara berjarak {marginC} °C dari titik embun: risiko pengembunan.",
   "alertMsgCriticalDeficit": "Kekurangan air kritis: air tanah {closingMm} mm, titik layu {wiltingPointMm} mm, Ks {ks}.",
@@ -596,6 +660,7 @@
   "alertMsgZoneLeak": "Meter zona menunjukkan {flow} dari volume perkiraan: diduga bocor.",
   "alertMsgTelemetryStale": "Tidak ada telemetri selama {minutesSinceLastSeen} menit (batas {staleAfterMin} menit).",
   "alertMsgTelemetryNever": "Perangkat belum pernah mengirim telemetri.",
+  "alertMsgVaccinationDue": "Vaksinasi {disease} di {groupName}: {overdue} terlambat, {dueSoon} jatuh tempo dalam 14 hari, {partlyDone} belum selesai.",
   "alertMsgWaterloggingRisk": "Tanah penuh: {surplusMm} mm tidak dapat meresap dan mengalir keluar.",
   "alertPhrase0": "cadangan awal",
   "alertPhrase1": "irigasi aktual",
@@ -613,6 +678,9 @@
   "alertRetroactiveWithdrawal": "Hasil ternak keluar saat masa henti obat",
   "alertFaunaHeatMild": "Risiko cekaman panas ringan",
   "alertFaunaHeatCritical": "Risiko cekaman panas kritis",
+  "alertAppetiteDrop": "Nafsu makan turun",
+  "alertFeedLow": "Stok pakan menipis",
+  "alertFcrDegraded": "Konversi pakan memburuk",
   "alertOvercrowding": "Kandang mulai terlalu padat",
   "alertBatchSplitDue": "Kelompok ternak perlu dipecah",
   "opsPhiHold": "Masa tunggu panen sampai {date}. Panen ini akan ditahan untuk diperiksa.",
@@ -683,5 +751,53 @@
   "@alertMsgFireHotspot": {"placeholders": {"nearestKm": {"type": "String"}, "bearing": {"type": "String"}}},
   "alertMsgFirePatrolSmoke": "Patroli melaporkan asap atau api.",
   "alertMsgFirePatrolSmokeNote": "Patroli melaporkan asap atau api: {note}",
-  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}}
+  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}},
+  "actionPalmHarvest": "Panen Kelapa Sawit",
+  "opsFieldBlockId": "Blok",
+  "opsFieldBunchCount": "Jumlah tandan",
+  "opsFieldTotalWeightKg": "Total berat (kg)",
+  "opsFieldUnharvestedBunches": "Tandan tidak terpanen",
+  "opsFieldUncollectedBunches": "Tandan tertinggal",
+  "opsFieldLooseFruitLossKg": "Susut brondolan (kg)",
+  "opsFieldHarvesterName": "Nama pemanen",
+  "opsPalmHarvestHint": "Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.",
+  "opsFieldDisease": "Penyakit",
+  "opsFieldDose": "Dosis",
+  "opsFieldBatchNo": "Nomor batch",
+  "opsFieldVaccineExpiresOn": "Tanggal kedaluwarsa vaksin",
+  "opsFieldAnimalIds": "Hewan bertanda",
+  "opsFieldUntaggedHeads": "Jumlah ekor tanpa tanda",
+  "opsOptPmk": "PMK (penyakit mulut dan kuku)",
+  "opsOptLsd": "LSD (penyakit kulit berbenjol)",
+  "opsOptOtherDisease": "Penyakit lain",
+  "opsOptDoseFirst": "Pertama",
+  "opsOptDoseSecond": "Kedua",
+  "opsOptDoseRepeat": "Ulangan",
+  "opsVaccinationNeedsHeads": "Pilih minimal satu hewan bertanda, atau isi jumlah ekor tanpa tanda yang divaksin.",
+  "opsVaccinationHoldHint": "Masa henti obat berlaku untuk seluruh kelompok, bukan hanya hewan yang divaksin. Jika dikosongkan, tidak ada masa henti.",
+  "opsVaccineExpired": "Vaksin ini sudah kedaluwarsa pada tanggal disuntikkan. Vaksinasinya tetap bisa dicatat.",
+  "opsClearDate": "Hapus tanggal",
+  "vaccinationAsOf": "Daftar jatuh tempo per {date}",
+  "vaccinationNotDownloaded": "Daftar jatuh tempo belum diunduh. Sambungkan sekali untuk mengambilnya.",
+  "vaccinationNoSchedule": "Belum ada jadwal vaksin yang aktif, jadi tanggal jatuh tempo tidak dihitung. Manajer bisa mengaktifkannya di aplikasi web.",
+  "vaccinationNoAnimals": "Tidak ada ternak di kebun ini yang dicakup jadwal yang aktif.",
+  "vaccinationUntagged": "Hewan tanpa tanda",
+  "vaccinationDueOn": "Jatuh tempo",
+  "vaccinationHeads": "{covered} dari {needed} ekor sesuai jadwal",
+  "vaccinationQueued": "Sudah dicatat, belum terkirim",
+  "vaccinationOverdue": "Terlambat",
+  "vaccinationDueSoon": "Segera jatuh tempo",
+  "vaccinationPartlyDone": "Sebagian selesai",
+  "vaccinationUnknown": "Belum diketahui",
+  "vaccinationPostponed": "Ditunda",
+  "vaccinationPostponedUntil": "Ditunda sampai {date}",
+  "vaccinationUpToDate": "Sesuai jadwal",
+  "vaccinationNoBirthDate": "Tanggal lahir belum diisi",
+  "vaccinationNoDam": "Induk tidak diketahui, jadi dipakai umur dosis pertama yang lebih tua",
+  "vaccinationNoHistory": "Riwayat vaksinasi tidak diketahui",
+  "vaccinationSomeUnknown": "Riwayat vaksinasi sebagian ternak tidak diketahui",
+  "vaccinationFactsMissing": "Ada data yang belum lengkap",
+  "opsFieldGivenOn": "Tanggal disuntik",
+  "opsFieldGivenBy": "Disuntik oleh",
+  "opsVaccinationNoHold": "Masa henti obat kosong, jadi kelompok ini tidak akan ditahan dari penjualan daging."
 }

@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/states.dart';
+import '../../core/widgets/photo_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
@@ -105,7 +106,10 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> with WidgetsBindi
         child: ListView(
           padding: const EdgeInsets.all(AppSpace.screen),
           physics: const AlwaysScrollableScrollPhysics(),
-          children: _content(l10n),
+          children: [
+            const PhotoStrip(Photos.sensor),
+            ..._content(l10n),
+          ],
         ),
       ),
     );

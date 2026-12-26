@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/status_chip.dart';
+import '../../core/widgets/photo_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../farm_context/farm_context_provider.dart';
@@ -42,6 +43,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          const PhotoStrip(Photos.sacks),
           TextField(
             decoration: InputDecoration(
               labelText: l10n.stockSearch,

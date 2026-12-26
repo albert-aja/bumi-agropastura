@@ -37,6 +37,7 @@ public class FaunaAnalyticsService implements ModuleRunner {
     private final FaunaOccupancy occupancy;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final FaunaRationTrigger rations;
 
     @Override
     public String subjectType(String moduleKey) {
@@ -74,7 +75,9 @@ public class FaunaAnalyticsService implements ModuleRunner {
         }
         // heat: a running day can only raise. Stocking is a snapshot of who is in the pen, so any run may clear it.
         return new ModuleRunRecorder.Prepared(module, new ModuleRunRecorder.AlertScope(null, true, heat, false,
-                Set.of(), d -> withPen(d, penId, code), c -> SUBJECT + ":" + penId + ":" + c), null);
+                Set.of(), d -> withPen(d, penId, code), c -> SUBJECT + ":" + penId + ":" + c),
+                // a finished heat day changes what its herds were expected to eat
+                heat && day.closed() ? stored -> rations.penHeatDecided(farmId, penId, day.date()) : null);
     }
 
     private static AlertDraft withPen(AlertDraft d, UUID penId, String code) {

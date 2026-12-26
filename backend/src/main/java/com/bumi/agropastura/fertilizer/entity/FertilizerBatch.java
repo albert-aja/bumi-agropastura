@@ -38,4 +38,6 @@ public class FertilizerBatch extends BaseEntity {
     private String disposition;
     private UUID traceLotId;
     private UUID createdBy;
+    /** What P and K are counted as: element, oxide, or null when not known. */
+    private String pkUnit;
 }

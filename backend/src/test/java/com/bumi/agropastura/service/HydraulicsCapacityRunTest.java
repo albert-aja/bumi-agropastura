@@ -32,7 +32,7 @@ class HydraulicsCapacityRunTest extends FieldModulesTestBase {
 
     private void plan(UUID zone, UUID line, LocalDate d, String start, String minutes) {
         inputs.savePlan(zones.selectById(zone), new IrrigationPlanRequest(zone, line, d, bd("5"), null,
-                start == null ? null : LocalTime.parse(start), bd(minutes)), null);
+                start == null ? null : LocalTime.parse(start), bd(minutes)), null, false);
     }
 
     @Test

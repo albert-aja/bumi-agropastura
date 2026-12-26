@@ -11,6 +11,7 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
   DATA_INCOMPLETE: ["Incomplete Data", "Data Tidak Lengkap"],
   ET0_HARGREAVES: ["ET0 Estimated", "ET0 Diperkirakan"],
   FERTILIZER_EXPIRY: ["Fertilizer near Expiry", "Pupuk Mendekati Kedaluwarsa"],
+  NUTRIENT_PLAN_SHORT: ["Fertilizer Plan Short", "Rencana Pupuk Kurang"],
   FIRE_DRY_SPELL: ["Long Dry Spell", "Kemarau Panjang"],
   FIRE_HOTSPOT: ["Hot Spot Nearby", "Titik Panas di Dekat Kebun"],
   FIRE_PATROL_SMOKE: ["Smoke or Fire on Patrol", "Asap atau Api saat Patroli"],
@@ -79,7 +80,7 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
 }
 
 const ALERT_LABELS = ['PHI_HOLD_ACTIVE', ...COMPLIANCE_CODES,
-  'FAUNA_HEAT_MILD', 'FAUNA_HEAT_CRITICAL', 'OVERCROWDING_WARN', 'BATCH_SPLIT_DUE']
+  'FAUNA_HEAT_MILD', 'FAUNA_HEAT_CRITICAL', 'OVERCROWDING_WARN', 'BATCH_SPLIT_DUE', 'VACCINATION_DUE']
 
 export function formatEnumLabel(code: string | null | undefined, locale: 'en' | 'id' = 'en'): string {
   if (!code) return '—'

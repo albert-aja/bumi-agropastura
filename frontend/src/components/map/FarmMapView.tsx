@@ -79,6 +79,7 @@ interface FarmMapViewProps {
   roleOf: (farmId: string) => Role | undefined
   onOpenZoneFlora: (zoneId: string) => void
   onZoneAreaSynced: () => void
+  initialCenter?: [number, number] | null
 }
 
 const DEFAULT_CENTER: [number, number] = [107.606, -6.915]
@@ -107,6 +108,7 @@ export default function FarmMapView({
   roleOf,
   onOpenZoneFlora,
   onZoneAreaSynced,
+  initialCenter,
 }: FarmMapViewProps) {
   const [farmId, setFarmId] = useState<string>(() => farms[0]?.id ?? '')
   useEffect(() => {
@@ -199,6 +201,10 @@ export default function FarmMapView({
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
+  useEffect(() => {
+    const map = mapRef.current
+    if (map && mapReady && initialCenter) map.flyTo({ center: initialCenter, zoom: 17 })
+  }, [initialCenter, mapReady])
   const tokenRef = useRef<string | null>(null)
   const modeRef = useRef<MapToolMode>(mode)
   const drawGeomTypeRef = useRef<DrawGeomType>(drawGeomType)

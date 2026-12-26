@@ -219,7 +219,7 @@
   "opsInvalid": "Fill this in with a valid value.",
   "opsNoChoices": "nothing cached yet. Connect once.",
   "opsHeld": "On quarantine or withdrawal hold. Milk, eggs, animals and moves out may be refused.",
-  "opsReadingReplaces": "Saving replaces this zone's entry for that day. Fill in every value you have.",
+  "opsReadingReplaces": "Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.",
   "opsFieldZoneId": "Zone",
   "opsFieldLineId": "Irrigation line",
   "opsFieldGroupId": "Herd or flock",
@@ -229,9 +229,25 @@
   "opsFieldDate": "Date",
   "opsFieldRainfallMm": "Rainfall (mm)",
   "opsFieldTempMaxC": "Max temperature (°C)",
+  "opsFieldTempMinC": "Min temperature (°C)",
+  "opsFieldRhMeanPct": "Mean relative humidity (%)",
+  "opsFieldEt0ForecastMm": "Next-day forecast ET0 (mm)",
   "opsFieldEt0Mm": "ET0 (mm)",
   "opsFieldSoilMoistureMm": "Soil moisture (mm)",
   "opsFieldDurationMin": "Duration (minutes)",
+  "opsFieldStartTime": "Start time (farm local)",
+  "irrigationUpcoming": "Upcoming irrigation plans",
+  "irrigationEmpty": "No upcoming plans.",
+  "irrigationCancelPlan": "Cancel plan",
+  "irrigationCancelReason": "Cancellation reason",
+  "irrigationCancelFailed": "Could not cancel this plan. Refresh the list before trying again.",
+  "irrigationLoadFailed": "Could not load irrigation plans.",
+  "irrigationNeedsOnline": "Connect to view or cancel irrigation plans.",
+  "irrigationNoAccess": "You don't have access to these irrigation plans.",
+  "irrigationNoLine": "No line selected",
+  "irrigationNoTime": "Not scheduled",
+  "irrigationClearTime": "Clear start time and duration",
+  "irrigationClearActualTime": "Clear actual start time",
   "opsFieldVolumeL": "Volume (L)",
   "opsFieldPlannedDepthMm": "Planned depth (mm)",
   "opsFieldProblem": "Pest or disease seen",
@@ -275,6 +291,50 @@
   "equipmentUnderRepair": "Under repair",
   "equipmentRetired": "Retired",
   "equipmentHours": "{hours} h",
+  "equipmentServiceSettings": "Service interval",
+  "equipmentServiceInterval": "Service cadence",
+  "equipmentServiceHoursOption": "Engine hours",
+  "equipmentServiceDaysOption": "Days",
+  "equipmentServiceNoInterval": "No reminder",
+  "equipmentServiceSave": "Save interval",
+  "equipmentServiceSaved": "Service interval saved; sync will send it when online.",
+  "equipmentServiceInvalidInterval": "Enter a number greater than zero.",
+  "equipmentServiceConfiguredHours": "Service every {hours} engine hours",
+  "@equipmentServiceConfiguredHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceConfiguredDays": "Service every {days} days",
+  "@equipmentServiceConfiguredDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceDueTitle": "Service due",
+  "equipmentServiceDueHours": "Meter: {current} h · due at {due} h",
+  "@equipmentServiceDueHours": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "equipmentServiceDueDate": "Due since {date}",
+  "@equipmentServiceDueDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "opsFieldEquipmentId": "Equipment or facility",
   "opsFieldEngineHours": "Hour meter reading",
   "opsFieldFuelLitres": "Fuel added (L)",
@@ -407,6 +467,7 @@
   "enumIrrigationDeviatesFromPlan": "Irrigation Deviates from Plan",
   "enumRecalcWindowExceeded": "Recalculation Window Exceeded",
   "enumFertilizerExpiry": "Fertilizer Near Expiry",
+  "enumNutrientPlanShort": "Fertilizer Plan Short",
   "enumWaterLow": "Low Water",
   "enumFlowMeter": "Flow Meter",
   "enumRainGauge": "Rain Gauge",
@@ -634,6 +695,7 @@
   "alertTitleDataIncomplete": "Incomplete Data",
   "alertTitleEt0Hargreaves": "ET0 Estimated",
   "alertTitleFertilizerExpiry": "Fertilizer near Expiry",
+  "alertTitleNutrientPlanShort": "Fertilizer Plan Short",
   "alertTitleHeatStress": "Heat Stress",
   "alertTitleIrrigationAfterCutoff": "Irrigation after Cut-off",
   "alertTitleIrrigationDeviatesFromPlan": "Irrigation Differs from Plan",
@@ -651,6 +713,7 @@
   "alertTitleSensorDrift": "Sensor Drift",
   "alertTitleSuspectClogOrLeak": "Possible Clog or Leak",
   "alertTitleTelemetryStale": "Stale Telemetry",
+  "alertTitleVaccinationDue": "Vaccination due",
   "alertTitleWaterloggingRisk": "Waterlogging Risk",
   "alertTitleWaterStress": "Water Stress",
   "alertMsgBatteryServiceDue": "Battery reaches its minimum voltage in about {runwayDays} days; schedule a battery service.",
@@ -659,6 +722,8 @@
   "@alertMsgBelowWiltingPoint": {"placeholders": {"closingMm": {"type": "String"}, "wiltingPointMm": {"type": "String"}}},
   "alertMsgCapacityUnchecked": "Planned irrigation could not be fully checked: {reasons}.",
   "@alertMsgCapacityUnchecked": {"placeholders": {"reasons": {"type": "String"}}},
+  "alertMsgNutrientPlanShort": "Block {blockCode}, {season}: still short {amounts}. Hold more fertilizer for this block.",
+  "@alertMsgNutrientPlanShort": {"placeholders": {"blockCode": {"type": "String"}, "season": {"type": "String"}, "amounts": {"type": "String"}}},
   "alertMsgLineFault": "Line {lineCode}: flow is {flow} of expected (pressure against nominal: {pressure}).",
   "@alertMsgLineFault": {"placeholders": {"lineCode": {"type": "String"}, "flow": {"type": "String"}, "pressure": {"type": "String"}}},
   "alertMsgCondensationRisk": "{riskHours} h with air temperature within {marginC} °C of the dew point: condensation risk.",
@@ -708,6 +773,8 @@
   "alertMsgTelemetryStale": "No telemetry for {minutesSinceLastSeen} min (limit {staleAfterMin} min).",
   "@alertMsgTelemetryStale": {"placeholders": {"minutesSinceLastSeen": {"type": "String"}, "staleAfterMin": {"type": "String"}}},
   "alertMsgTelemetryNever": "Device has never sent telemetry.",
+  "alertMsgVaccinationDue": "{disease} vaccination in {groupName}: {overdue} overdue, {dueSoon} due within 14 days, {partlyDone} partly done.",
+  "@alertMsgVaccinationDue": {"placeholders": {"disease": {"type": "String"}, "groupName": {"type": "String"}, "overdue": {"type": "String"}, "dueSoon": {"type": "String"}, "partlyDone": {"type": "String"}}},
   "alertMsgWaterloggingRisk": "Soil full: {surplusMm} mm could not drain and ran off.",
   "@alertMsgWaterloggingRisk": {"placeholders": {"surplusMm": {"type": "String"}}},
   "alertPhrase0": "opening storage",
@@ -727,6 +794,9 @@
   "alertRetroactiveWithdrawal": "Produce left during withdrawal",
   "alertFaunaHeatMild": "Mild heat stress risk",
   "alertFaunaHeatCritical": "Critical heat stress risk",
+  "alertAppetiteDrop": "Feed intake dropped",
+  "alertFeedLow": "Feed stock running low",
+  "alertFcrDegraded": "Feed conversion worsened",
   "alertOvercrowding": "Pen getting crowded",
   "alertBatchSplitDue": "Batch split due",
   "opsPhiHold": "Pre-harvest interval until {date}. This harvest will be held for review.",
@@ -807,5 +877,56 @@
   "@alertMsgFireHotspot": {"placeholders": {"nearestKm": {"type": "String"}, "bearing": {"type": "String"}}},
   "alertMsgFirePatrolSmoke": "Patrol reports smoke or fire.",
   "alertMsgFirePatrolSmokeNote": "Patrol reports smoke or fire: {note}",
-  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}}
+  "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}},
+  "actionPalmHarvest": "Oil Palm Harvest",
+  "opsFieldBlockId": "Block",
+  "opsFieldBunchCount": "Bunch count",
+  "opsFieldTotalWeightKg": "Total weight (kg)",
+  "opsFieldUnharvestedBunches": "Unharvested bunches",
+  "opsFieldUncollectedBunches": "Uncollected bunches",
+  "opsFieldLooseFruitLossKg": "Loose fruit loss (kg)",
+  "opsFieldHarvesterName": "Harvester name",
+  "opsPalmHarvestHint": "Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.",
+  "opsFieldDisease": "Disease",
+  "opsFieldDose": "Dose",
+  "opsFieldBatchNo": "Batch number",
+  "opsFieldVaccineExpiresOn": "Vaccine expiry date",
+  "opsFieldAnimalIds": "Tagged animals",
+  "opsFieldUntaggedHeads": "Number of untagged animals",
+  "opsOptPmk": "PMK (foot and mouth disease)",
+  "opsOptLsd": "LSD (lumpy skin disease)",
+  "opsOptOtherDisease": "Other disease",
+  "opsOptDoseFirst": "First",
+  "opsOptDoseSecond": "Second",
+  "opsOptDoseRepeat": "Repeat",
+  "opsVaccinationNeedsHeads": "Pick at least one tagged animal, or enter how many untagged animals got the shot.",
+  "opsVaccinationHoldHint": "Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.",
+  "opsVaccineExpired": "This vaccine was past its expiry date on the day it was given. The shot can still be recorded.",
+  "opsClearDate": "Clear date",
+  "vaccinationAsOf": "Due list as of {date}",
+  "@vaccinationAsOf": {"placeholders": {"date": {"type": "String"}}},
+  "vaccinationNotDownloaded": "No due list downloaded yet. Connect once to get it.",
+  "vaccinationNoSchedule": "No vaccine schedule is turned on, so no due dates are worked out. A manager can turn one on in the web app.",
+  "vaccinationNoAnimals": "The schedules that are turned on cover no animals on this farm.",
+  "vaccinationUntagged": "Untagged animals",
+  "vaccinationDueOn": "Due",
+  "vaccinationHeads": "{covered} of {needed} animals on schedule",
+  "@vaccinationHeads": {"placeholders": {"covered": {"type": "String"}, "needed": {"type": "String"}}},
+  "vaccinationQueued": "Recorded, not sent",
+  "vaccinationOverdue": "Overdue",
+  "vaccinationDueSoon": "Due soon",
+  "vaccinationPartlyDone": "Partly done",
+  "vaccinationUnknown": "Unknown",
+  "vaccinationPostponed": "Postponed",
+  "vaccinationPostponedUntil": "Postponed until {date}",
+  "@vaccinationPostponedUntil": {"placeholders": {"date": {"type": "String"}}},
+  "vaccinationUpToDate": "Up to date",
+  "vaccinationNoBirthDate": "Birth date missing",
+  "vaccinationNoDam": "Mother unknown, so the later first-dose age was used",
+  "vaccinationNoHistory": "Shot history unknown",
+  "vaccinationSomeUnknown": "Shot history unknown for some animals",
+  "vaccinationFactsMissing": "Some facts are missing",
+  "opsFieldGivenOn": "Given on",
+  "opsFieldGivenBy": "Given by",
+  "opsVaccinationNoHold": "Withdrawal days are blank, so no meat hold will be set for this herd."
 }

@@ -1,5 +1,5 @@
 import '../../features/alerts/alert_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../widgets/status_chip.dart';
@@ -108,6 +108,16 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.inventory_2_outlined,
       tone: Tone.warning,
     ),
+    'NUTRIENT_PLAN_SHORT' => (
+      label: l10n.enumNutrientPlanShort,
+      icon: Icons.inventory_2_outlined,
+      tone: Tone.warning,
+    ),
+    'VACCINATION_DUE' => (
+      label: l10n.alertTitleVaccinationDue,
+      icon: Icons.vaccines_outlined,
+      tone: Tone.warning,
+    ),
     'WATER_LOW' => (
       label: l10n.enumWaterLow,
       icon: Icons.water_drop_outlined,
@@ -143,6 +153,21 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       label: l10n.alertFaunaHeatCritical,
       icon: Icons.thermostat_outlined,
       tone: Tone.critical,
+    ),
+    'APPETITE_DROP_ALERT' => (
+      label: l10n.alertAppetiteDrop,
+      icon: Icons.no_food_outlined,
+      tone: Tone.warning,
+    ),
+    'FEED_INVENTORY_LOW' => (
+      label: l10n.alertFeedLow,
+      icon: Icons.inventory_2_outlined,
+      tone: Tone.warning,
+    ),
+    'FCR_DEGRADED' => (
+      label: l10n.alertFcrDegraded,
+      icon: Icons.trending_down_outlined,
+      tone: Tone.warning,
     ),
     'OVERCROWDING_WARN' => (
       label: l10n.alertOvercrowding,

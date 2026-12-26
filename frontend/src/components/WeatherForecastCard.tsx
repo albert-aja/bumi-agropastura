@@ -3,6 +3,7 @@ import { Cloud, CloudFog, CloudLightning, CloudOff, CloudRain, CloudSnow, CloudS
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { hoursSince, isStale, lookAhead, weatherKind, type WeatherKind } from '../lib/weather'
+import rainClouds from '../assets/rain-clouds.jpg'
 import type { WeatherForecastResponseDto } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader } from './ui'
 
@@ -40,6 +41,7 @@ export function ForecastView({ farmName, data, now, locale, canRefresh, busy, on
   }
   return (
     <Card className="mb-4">
+      <img className="page-photo" src={rainClouds} alt="" />
       <SectionHeader title={title}
         description={data.fetchedAt ? t(locale, 'weather.updated', { hours: hoursSince(data.fetchedAt, now) }) : undefined}
         actions={

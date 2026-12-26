@@ -96,6 +96,8 @@ export interface Snapshot {
   activeFlags: Json
   trace: (TraceEntry | TraceStepV2)[]
   inputs: Json
+  moduleVersion: number
+  surfaceDepletionCloseMm: number | null
 }
 
 export interface InputRef {
@@ -200,6 +202,73 @@ export interface IrrigationPlanCancelRequest {
   reason?: string | null
 }
 
+export interface IrrigationPlan {
+  id: string
+  zoneId: string
+  irrigationLineId: string | null
+  planDate: string
+  plannedDepthMm: number
+  startTime: string | null
+  durationMin: number | null
+  status: string
+  note: string | null
+}
+
+export interface CropStageForecast {
+  stage: string
+  expectedOn: string
+}
+
+export interface CropStageTimeline {
+  zoneId: string
+  zoneCode: string
+  zoneName: string
+  cropProfileVersionId: string
+  cropCode: string
+  currentStage: string
+  batchStartDate: string
+  stageUpdatedOn: string | null
+  lifecycle: string[]
+  durationsDays: Record<string, number>
+  upcoming: CropStageForecast[]
+}
+
+export interface IrrigationEvent {
+  id: string
+  zoneId: string
+  irrigationLineId: string
+  planId: string | null
+  eventDate: string
+  durationMin: number
+  volumeL: number | null
+  source: string
+  quality: string
+  voided: boolean
+}
+
+export interface CropObservation {
+  id: string
+  zoneId: string
+  ecMsCm: number | null
+  ph: number | null
+  doMgL: number | null
+  waterTempC: number | null
+  problem: string | null
+  severity: string | null
+  note: string | null
+  observedAt: string
+}
+
+export interface HarvestReport {
+  id: string
+  zoneId: string
+  quantity: number
+  uom: string
+  grade: string | null
+  note: string | null
+  observedAt: string
+}
+
 export interface WeatherForecastDayDto {
   date: string
   rainMm: number | null
@@ -237,6 +306,15 @@ export interface ReadingRequest {
   soilMoistureMm: number | null
   soilMoistureSource: Source | null
   soilMoistureQuality: Quality | null
+  tempMinC?: number | null
+  tempMinSource?: Source | null
+  tempMinQuality?: Quality | null
+  rhMeanPct?: number | null
+  rhMeanSource?: Source | null
+  rhMeanQuality?: Quality | null
+  et0ForecastMm?: number | null
+  et0ForecastSource?: Source | null
+  et0ForecastQuality?: Quality | null
 }
 
 export interface Attachment {
@@ -1072,10 +1150,85 @@ export interface FertBatch {
   onHandBulk: number; reservedInternal: number; reservedCommercial: number; availableBulk: number
   unitCost: number | null; yieldPct: number | null
   estimatedNPct: number | null; estimatedPPct: number | null; estimatedKPct: number | null; expiresOn: string | null
+  pkUnit: string | null
 }
 export interface NutrientCredit {
   blockId: string; batchId: string; creditDate: string
   estimatedNKg: number | null; estimatedPKg: number | null; estimatedKKg: number | null; basis: string
+  pkUnit: string | null
+}
+export interface Npk {
+  n: number
+  p: number
+  k: number
+}
+export interface BlockBalance {
+  blockId: string
+  asOf: string
+  status: string
+  baselineDate: string | null
+  baseline: Npk | null
+  homemade: Npk
+  nitrogenLostKg: number
+  purchased: Npk
+  removed: Npk
+  closing: Npk | null
+}
+export interface NutrientEntry {
+  id: string
+  blockId: string
+  kind: string
+  entryDate: string
+  nKg: number
+  pKg: number
+  kKg: number
+  note: string | null
+  voided: boolean
+  pkUnit: string | null
+}
+export interface PlanCoverage {
+  id: string
+  blockId: string
+  season: string
+  startsOn: string
+  endsOn: string
+  status: string
+  planned: Npk
+  supplied: Npk
+  held: Npk
+  shortfall: Npk
+  covered: boolean
+}
+export interface FertPolicy {
+  id: string | null
+  version: number | null
+  effectiveFrom: string | null
+  minDaysSolid: number
+  minDaysLiquid: number
+  maxTemperatureC: number
+  maxMoisturePct: number
+  maxCnRatio: number
+  nLossPctSolid: number
+  nLossPctLiquid: number
+  reviewerName: string | null
+  reviewedOn: string | null
+  note: string | null
+  isDefault: boolean
+  reviewed: boolean
+}
+export interface FertPolicyOverview {
+  current: FertPolicy
+  history: FertPolicy[]
+  canEdit: boolean
+}
+export interface BlockHold {
+  id: string
+  batchId: string
+  batchCode: string
+  blockId: string
+  outstanding: number
+  uomCode: string
+  neededBy: string | null
 }
 export interface FertAvailability {
   batchId: string; batchCode: string; skuId: string | null; skuCode: string | null
@@ -1089,6 +1242,15 @@ export interface InvItem { id: string; code: string; name: string; category: str
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
 export interface InvLot { lotId: string; lotCode: string; expiresOn: string | null; expired: boolean; onHand: number }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
+export interface InvMovement {
+  id: string; itemId: string; itemCode: string; itemName: string; lotId: string; lotCode: string
+  binId: string; binCode: string; warehouseName: string; movementType: string; quantity: number
+  uomCode: string; referenceType: string | null; referenceId: string | null; reason: string | null; createdAt: string
+}
+export interface InvBinStock {
+  itemId: string; itemCode: string; itemName: string; binId: string; binCode: string
+  warehouseName: string; onHand: number; uomCode: string
+}
 
 export interface ChecklistItem {
   id: string
@@ -1208,6 +1370,19 @@ export interface PenAnalytics {
   stocking: FaunaStockingSummary | null
 }
 
+/** Latest fauna.ration@1 figures of a herd (null = not computed) and the codes of its open ration alerts. */
+export interface GroupAnalytics {
+  groupId: string
+  runId: string | null
+  date: string | null
+  status: string | null
+  expectedFeedKg: number | null
+  actualFeedKg: number | null
+  fcr: number | null
+  runwayDays: number | null
+  activeCodes: string[]
+}
+
 export interface AnimalGroup {
   id: string
   code: string
@@ -1217,6 +1392,149 @@ export interface AnimalGroup {
   headCount: number
   quarantined: boolean
   withdrawalUntil: string | null
+}
+
+export interface LivestockAnimal {
+  id: string
+  groupId: string
+  tag: string
+  rfid: string | null
+  sex: 'female' | 'male' | 'unknown'
+  birthDate: string | null
+  damId: string | null
+  sireId: string | null
+  status: 'active' | 'sold' | 'dead' | 'culled'
+}
+
+export type VaccineDisease = 'PMK' | 'LSD'
+export type VaccineDose = 'first' | 'second' | 'repeat'
+
+/** draft: starting values only, never saved. Turned off: saved values with active false and draft false. */
+export interface VaccineSchedule {
+  disease: VaccineDisease
+  active: boolean
+  species: string[]
+  firstAgeDays: number
+  firstAgeDamDays: number
+  dose2GapDays: number | null
+  repeatDays: number
+  withdrawalDays: number | null
+  vetName: string | null
+  confirmedOn: string | null
+  validFrom: string | null
+  draft: boolean
+  id: string | null
+  /** The earliest saved version that has not started yet. */
+  upcomingFrom: string | null
+}
+
+/** Turning off needs no values: the server keeps those of the version in force. */
+export type VaccineScheduleRequest = (Omit<VaccineSchedule, 'draft' | 'id' | 'upcomingFrom' | 'active'> & { active: true })
+  | { disease: VaccineDisease; active: false }
+
+export type VaccinationDueState = 'OVERDUE' | 'DUE_SOON' | 'PARTLY_DONE' | 'UNKNOWN' | 'POSTPONED' | 'UP_TO_DATE'
+
+/** One tagged animal, or the untagged heads of a herd when animalId is null. */
+export interface VaccinationDueRow {
+  disease: VaccineDisease
+  groupId: string
+  groupName: string
+  animalId: string | null
+  tag: string | null
+  dose: VaccineDose | null
+  dueOn: string | null
+  state: VaccinationDueState
+  covered: number | null
+  needed: number | null
+  missing: 'birthDate' | 'dam' | 'history' | null
+  postponedUntil: string | null
+}
+
+/** No activeDiseases means no schedule is turned on, not that every animal is up to date. */
+export interface VaccinationDue {
+  asOf: string
+  activeDiseases: VaccineDisease[]
+  rows: VaccinationDueRow[]
+  /** Meat waiting days per disease, from the schedules in force. */
+  withdrawalDays: Record<string, number>
+  /** Diseases whose schedule in force has no second dose. */
+  singleDose: VaccineDisease[]
+}
+
+export interface Vaccination {
+  id: string
+  eventId: string
+  groupId: string
+  disease: VaccineDisease
+  dose: VaccineDose
+  vaccine: string
+  batchNo: string | null
+  givenOn: string
+  elsewhere: boolean
+  untaggedHeads: number
+  animalIds: string[]
+  vaccineExpired: boolean
+  voidedAt: string | null
+  voidReason: string | null
+}
+
+export interface UnnamedShot {
+  eventId: string
+  groupId: string
+  item: string | null
+  givenOn: string
+  note: string | null
+}
+
+export interface VaccinationRequest {
+  id: string
+  groupId: string
+  disease: VaccineDisease
+  dose: VaccineDose
+  vaccine: string
+  batchNo: string | null
+  vaccineExpiresOn: string | null
+  givenAt: string
+  givenBy: string | null
+  withdrawalDays: number | null
+  elsewhere: boolean
+  animalIds: string[]
+  untaggedHeads: number
+  note: string | null
+}
+
+export type NameShotRequest = Pick<VaccinationRequest, 'disease' | 'dose' | 'animalIds' | 'untaggedHeads'>
+
+/** Exactly one of groupId (its untagged heads) and animalId. */
+export interface PostponeVaccinationRequest {
+  disease: VaccineDisease
+  groupId: string | null
+  animalId: string | null
+  untilOn: string
+  reason: string
+}
+
+export interface LivestockBlock {
+  id: string
+  code: string
+  name: string
+}
+
+export interface LivestockMating {
+  id: string
+  damId: string
+  sireId: string | null
+  bredOn: string
+  method: 'natural' | 'ai'
+  expectedDueOn: string | null
+}
+
+export interface LivestockGrazing {
+  id: string
+  groupId: string
+  blockId: string
+  enteredOn: string
+  exitedOn: string | null
 }
 
 export interface LivestockEvent {
@@ -1234,6 +1552,40 @@ export interface LivestockEvent {
   observedAt: string
   recordedBy: string
   animalId: string | null
+}
+
+export interface QurbanCandidate {
+  animalId: string
+  tag: string
+  sex: string
+  birthDate: string | null
+  ageMonths: number | null
+  weighedOn: string | null
+  currentWeightKg: number | null
+  projectedWeightKg: number | null
+  fit: boolean
+  reservationId: string | null
+  buyerName: string | null
+}
+
+export interface QurbanPlan {
+  id: string
+  name: string
+  targetDate: string
+  species: string
+  minAgeMonths: number
+  minWeightKg: number
+  adgKgDay: number
+  candidates: QurbanCandidate[]
+}
+
+export interface QurbanReservation {
+  id: string
+  planId: string
+  animalId: string
+  buyerName: string
+  buyerContact: string | null
+  status: string
 }
 
 export interface QuarantineHold {
@@ -1272,6 +1624,10 @@ export interface Equipment {
   location: string | null
   engineHours: number | null
   status: 'operational' | 'under_repair' | 'retired'
+  serviceIntervalHours: number | null
+  serviceIntervalDays: number | null
+  serviceBaselineAt: string | null
+  serviceBaselineHours: number | null
 }
 
 export interface EquipmentLog {
@@ -1323,3 +1679,165 @@ export interface FireStop {
   answers: Record<string, boolean>; note: string | null; photos: { id: string; fileName: string }[]
 }
 export interface FirePatrolDetail { patrol: FirePatrol; stops: FireStop[] }
+
+// ------------------------------------------------------------------ Oil Palm Harvest (Panen)
+
+export interface PalmBlock {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  areaM2: number | null
+  areaHa: number | null
+  plantingYear: number | null
+  targetRotationDays: number | null
+}
+
+export interface PalmHarvestEntry {
+  id: string
+  blockId: string
+  blockCode: string
+  blockName: string
+  zoneId: string | null
+  harvestDate: string
+  bunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  unharvestedBunches: number | null
+  uncollectedBunches: number | null
+  looseFruitLossKg: number | null
+  harvesterName: string | null
+  note: string | null
+  observedAt: string
+  recordedBy: string
+}
+
+export interface PalmBlockSummary {
+  blockId: string
+  blockCode: string
+  blockName: string
+  plantingYear: number | null
+  targetRotationDays: number | null
+  areaM2: number | null
+  areaHa: number | null
+  entryCount: number
+  bunchCount: number
+  weighedBunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  yieldTonPerHa: number | null
+  unharvestedBunches: number | null
+  uncollectedBunches: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+  lastHarvestDate: string | null
+  latestRotationDays: number | null
+  avgRotationDays: number | null
+  daysSinceLastHarvest: number | null
+  rotationOverdue: boolean
+}
+
+export interface PalmPlantingYearSummary {
+  plantingYear: number | null
+  blockCount: number
+  areaHa: number | null
+  bunchCount: number
+  weighedBunchCount: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  yieldTonPerHa: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+}
+
+export interface PalmHarvestSummary {
+  from: string
+  to: string
+  asOf: string
+  entryCount: number
+  totalBunches: number
+  weighedBunches: number
+  totalWeightKg: number | null
+  avgBunchWeightKg: number | null
+  totalAreaHa: number | null
+  yieldTonPerHa: number | null
+  totalBunchLosses: number | null
+  looseFruitLossKg: number | null
+  lossRatePct: number | null
+  blocks: PalmBlockSummary[]
+  byPlantingYear: PalmPlantingYearSummary[]
+}
+
+export interface PalmHarvestRequest {
+  id: string
+  blockId: string
+  zoneId?: string | null
+  harvestDate: string
+  bunchCount: number
+  totalWeightKg?: number | null
+  unharvestedBunches?: number | null
+  uncollectedBunches?: number | null
+  looseFruitLossKg?: number | null
+  harvesterName?: string | null
+  note?: string | null
+  observedAt: string
+}
+
+export interface PalmBlockProfileRequest {
+  plantingYear?: number | null
+  targetRotationDays?: number | null
+  areaM2?: number | null
+}
+
+export interface ManureLot {
+  id: string
+  traceLotId: string
+  lotCode: string
+  kind: 'manure' | 'digestate'
+  penId: string | null
+  digesterId: string | null
+  collectedOn: string
+  form: 'solid' | 'liquid'
+  uomCode: string
+  quantity: number
+  onHand: number
+  basis: 'measured' | 'estimated'
+  nPct: number | null
+  pPct: number | null
+  kPct: number | null
+  held: boolean
+  voided: boolean
+  note: string | null
+}
+
+export interface Digester {
+  id: string
+  code: string
+  name: string
+  volumeM3: number | null
+  retentionDays: number
+  retiredOn: string | null
+}
+
+export interface GasLog {
+  id: string
+  loggedOn: string
+  gasM3: number | null
+  electricityKwh: number | null
+  gasUse: string | null
+  note: string | null
+  voided: boolean
+}
+
+export interface BiogasSummary {
+  gasM3: number | null
+  electricityKwh: number | null
+  fedKg: number | null
+  fedL: number | null
+  digestateKg: number | null
+  digestateL: number | null
+  gasPerFedKg: number | null
+  daysLogged: number
+}

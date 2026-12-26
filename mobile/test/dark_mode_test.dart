@@ -2,7 +2,7 @@ import 'package:bumi_mobile/core/theme/app_colors.dart';
 import 'package:bumi_mobile/core/theme/app_theme.dart';
 import 'package:bumi_mobile/core/theme/theme_mode_provider.dart';
 import 'package:bumi_mobile/core/widgets/status_chip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _contrast(Color a, Color b) {

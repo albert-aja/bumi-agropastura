@@ -19,5 +19,6 @@ public class LotTransition extends BaseEntity {
     private String toDisposition;
     private String reason;
     private UUID qaLogId;
+    private UUID policyVersionId;
     private UUID changedBy;
 }

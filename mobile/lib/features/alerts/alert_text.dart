@@ -15,6 +15,7 @@ String? alertTitle(AppLocalizations l, String code) => switch (code) {
   'ET0_HARGREAVES' => l.alertTitleEt0Hargreaves,
   'FERTILIZER_EXPIRY' => l.alertTitleFertilizerExpiry,
   'HEAT_STRESS' => l.alertTitleHeatStress,
+  'NUTRIENT_PLAN_SHORT' => l.alertTitleNutrientPlanShort,
   'IRRIGATION_AFTER_CUTOFF' => l.alertTitleIrrigationAfterCutoff,
   'IRRIGATION_DEVIATES_FROM_PLAN' => l.alertTitleIrrigationDeviatesFromPlan,
   'KE_SINGLE_KC_FALLBACK' => l.alertTitleKeSingleKcFallback,
@@ -32,6 +33,7 @@ String? alertTitle(AppLocalizations l, String code) => switch (code) {
   'SENSOR_DRIFT' => l.alertTitleSensorDrift,
   'SUSPECT_CLOG_OR_LEAK' => l.alertTitleSuspectClogOrLeak,
   'TELEMETRY_STALE' => l.alertTitleTelemetryStale,
+  'VACCINATION_DUE' => l.alertTitleVaccinationDue,
   'WATERLOGGING_RISK' => l.alertTitleWaterloggingRisk,
   'WATER_STRESS' => l.alertTitleWaterStress,
   _ => null,
@@ -96,6 +98,19 @@ String alertText(AppLocalizations l, AlertItem alert) {
     key = 'FIRE_PATROL_SMOKE_NOTE';
   }
 
+  if (key == 'NUTRIENT_PLAN_SHORT') {
+    final short = [
+      for (final x in const ['N', 'P', 'K']) (x, d['short$x']),
+    ];
+    if (short.every((e) => e.$2 is num)) {
+      d['amounts'] = [
+        for (final (x, kg) in short)
+          if ((kg! as num) > 0)
+            '$x ${formatNumber(l.localeName, kg as num)} kg',
+      ].join(', ');
+    }
+  }
+
   String v(String name) {
     final value = d[name];
     if (value == null) throw _Missing();
@@ -119,6 +134,11 @@ String alertText(AppLocalizations l, AlertItem alert) {
         v('wiltingPointMm'),
       ),
       'CAPACITY_UNCHECKED' => l.alertMsgCapacityUnchecked(v('reasons')),
+      'NUTRIENT_PLAN_SHORT' => l.alertMsgNutrientPlanShort(
+        v('blockCode'),
+        v('season'),
+        v('amounts'),
+      ),
       'LINE_FAULT' => l.alertMsgLineFault(
         v('lineCode'),
         v('flow'),
@@ -198,6 +218,13 @@ String alertText(AppLocalizations l, AlertItem alert) {
         v('staleAfterMin'),
       ),
       'TELEMETRY_NEVER' => l.alertMsgTelemetryNever,
+      'VACCINATION_DUE' => l.alertMsgVaccinationDue(
+        v('disease'),
+        v('groupName'),
+        v('overdue'),
+        v('dueSoon'),
+        v('partlyDone'),
+      ),
       'WATERLOGGING_RISK' => l.alertMsgWaterloggingRisk(v('surplusMm')),
       _ => null,
     };

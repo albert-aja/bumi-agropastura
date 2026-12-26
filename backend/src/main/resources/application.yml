@@ -32,6 +32,12 @@ spring:
       pool:
         size: 15
 
+springdoc:
+  api-docs:
+    enabled: ${bumi.api-docs}
+  swagger-ui:
+    enabled: ${bumi.api-docs}
+
 mybatis-plus:
   type-handlers-package: com.bumi.agropastura.config
   configuration:
@@ -40,6 +46,8 @@ mybatis-plus:
     banner: false
 
 bumi:
+  # API description at /v3/api-docs and a page at /swagger-ui.html, both open without login. Off unless asked for.
+  api-docs: ${BUMI_API_DOCS:false}
   security:
     # Provide ONE of these. JWKS for asymmetric Supabase signing keys, secret for legacy HS256.
     jwks-uri: ${SUPABASE_JWKS_URI:}
