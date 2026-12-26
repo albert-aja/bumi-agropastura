@@ -10,6 +10,17 @@
 
 **Spec:** No separate spec. The source is `about_project.md`: the "UI gaps" line in §4, known issues D9, R4 and W1 in §3.3, and §2.69 for what exists. The todo items were first written under "High Priority — UI Gaps & F0/F1/H1 Hardening", a heading that no longer exists.
 
+## Status (stopped 2026-12-26, before Task 1)
+
+**No task is started. No app code is changed.** Resume at Task 1.
+
+- **Execution method chosen by the user:** native. One session builds all tasks, then one fresh review of the whole branch (`superpowers:executing-plans`).
+- **Done:** this plan, and a web baseline on `main` at `317dca3`: `npm ci` then `npx vitest run` in `frontend` gave 31 files and 167 tests, all passing.
+- **Not done:** backend baseline. No scratch database was started and `mvn` tests were not run. `tsc -b` was last checked before the latest merges.
+- **Setup when resuming:** create branch `feat/ui-gaps-hardening` in a new worktree from `main`, then run `npm ci` in `frontend` (about 5 minutes on this machine). Run the database commands below from the repository root.
+- **Shared interfaces, checked:** Task 1 (`toCsv`, `CsvRow`) feeds Task 5; Task 2 parameters feed Tasks 4 and 6; Task 3 parameters feed Task 5; Task 4 (`mergePage`, `fetchAll`, `AlertActionDialog`) feeds Tasks 5, 6, 7 and 9. No conflicts found.
+- **Migration number:** `064`. `054` to `062` are reserved in `about_project.md` §3.4, and the start-without-SQL plan uses `063`. `064` is **not yet in the register**: add it there first.
+
 ## What the code shows (2026-12-26, `a45f69a`)
 
 | Todo item | Already there | Really missing |
@@ -57,8 +68,8 @@ Also found on the way, and fixed here because the same lines change:
 ## Before starting
 
 - Branch `feat/ui-gaps-hardening` in a new worktree from `main`. Another session was changing the main checkout on 2026-12-26.
-- Migrations `050` to `053` are taken in other worktrees. This plan uses `054`; recheck and shift if taken.
-- Baseline: 160 web tests pass and `tsc -b` is clean.
+- This plan uses migration `064`. Add it to the register in `about_project.md` §3.4, and recheck it is free, before writing the file.
+- Baseline: 167 web tests pass (see Status).
 - `AppShell.tsx`, `App.tsx`, `style.css`, `en.ts` and `id.ts` are likely to conflict with the other open branches. Merge `main` before Tasks 8 and 9.
 - `mvn` is not on the PATH on this machine and the repo has no wrapper. Put the cached Maven 3.9.16 on it: `export PATH="$(ls -d ~/.m2/wrapper/dists/apache-maven-3.9.16/*/bin | head -1):$PATH"`.
 - DB tests skip silently without a database. Use your own container (Git Bash):
@@ -89,7 +100,7 @@ export BUMI_IT_DB_URL='jdbc:postgresql://localhost:55434/postgres?stringtype=uns
 | `frontend/src/components/InventoryMovements.tsx` (new) | movement tab with its own loading |
 | `frontend/src/components/AlertActionDialog.tsx` (new) | one confirm-with-reason dialog |
 | `frontend/src/components/QueueCard.tsx` (new) | one alert card for Today and Zones |
-| `supabase/migrations/054_list_indexes.sql` (new) | indexes for the paged lists |
+| `supabase/migrations/064_list_indexes.sql` (new) | indexes for the paged lists |
 | `AlertService`, `QueryService`, `ApiController`, `InventoryService`, `InventoryController` | filters and offset |
 | `App.tsx`, `AppShell.tsx`, `ZoneWorkspace.tsx`, `ZoneList.tsx`, `DevicesPanel.tsx`, `InventoryPanel.tsx`, `OperationsPages.tsx`, `AlertsPanel.tsx`, `ActionQueue.tsx`, `Dashboard.tsx` | use the above |
 
@@ -128,7 +139,7 @@ it('returns an empty string for no rows', () => expect(toCsv([])).toBe(''))
 ### Task 2: Filters and offset for alerts and snapshots
 
 **Files:**
-- Create: `supabase/migrations/054_list_indexes.sql`
+- Create: `supabase/migrations/064_list_indexes.sql`
 - Modify: `backend/src/main/java/com/bumi/agropastura/service/AlertService.java`, `service/QueryService.java`, `controller/ApiController.java`
 - Test: `backend/src/test/java/com/bumi/agropastura/ApiFlowTest.java`
 
