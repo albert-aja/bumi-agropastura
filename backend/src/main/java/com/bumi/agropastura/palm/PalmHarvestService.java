@@ -2,6 +2,8 @@ package com.bumi.agropastura.palm;
 
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.harvest.HarvestJobs;
+import com.bumi.agropastura.harvest.HarvestRecordService;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.palm.PalmHarvestDtos.*;
 import com.bumi.agropastura.palm.PalmHarvestMath.BlockCohortInput;
@@ -37,13 +39,32 @@ public class PalmHarvestService {
     private final JdbcTemplate jdbc;
     private final IdempotencyService idempotency;
     private final FarmMapper farms;
+    private final HarvestRecordService records;
+    private final HarvestJobs harvestJobs;
 
     public List<PalmBlockDto> blocks(UUID farmId) {
+        Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
         return jdbc.query(
                 "select id, farm_id, code, name, area_m2, planting_year, target_rotation_days"
                         + " from blocks where farm_id = ? order by code",
-                (rs, i) -> toBlockDto(rs),
+                (rs, i) -> toBlockDto(rs, zonesByBlock),
                 farmId);
+    }
+
+    private Map<UUID, List<PalmBlockZoneDto>> zonesByBlock(UUID farmId) {
+        Map<UUID, List<PalmBlockZoneDto>> map = new HashMap<>();
+        jdbc.query(
+                "select id, block_id, code, name from zones"
+                        + " where farm_id = ? and is_active = true and block_id is not null order by code",
+                rs -> {
+                    map.computeIfAbsent(rs.getObject("block_id", UUID.class), k -> new ArrayList<>())
+                            .add(new PalmBlockZoneDto(
+                                    rs.getObject("id", UUID.class),
+                                    rs.getString("code"),
+                                    rs.getString("name")));
+                },
+                farmId);
+        return map;
     }
 
     @Transactional
@@ -65,10 +86,11 @@ public class PalmHarvestService {
                             + " where id = ? and farm_id = ?",
                     r.plantingYear(), r.targetRotationDays(), blockId, farmId);
         }
+        Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
         return jdbc.queryForObject(
                 "select id, farm_id, code, name, area_m2, planting_year, target_rotation_days"
                         + " from blocks where id = ? and farm_id = ?",
-                (rs, i) -> toBlockDto(rs),
+                (rs, i) -> toBlockDto(rs, zonesByBlock),
                 blockId, farmId);
     }
 
@@ -89,13 +111,16 @@ public class PalmHarvestService {
     }
 
     private UUID insertEntry(UUID farmId, PalmHarvestRequest r, UUID user) {
+        records.lock(farmId);
+        if (records.isResend("palm_harvest_entries", r.id(), farmId, user)) return r.id();
+        boolean voided = records.requireCorrectable("palm_harvest_entries", r.correctsId(), r.voided(), farmId);
         String harvester = blank(r.harvesterName()) ? null : r.harvesterName().trim();
-        int inserted = jdbc.update(
+        jdbc.update(
                 "insert into palm_harvest_entries ("
                         + "id, farm_id, block_id, zone_id, harvest_date, bunch_count, total_weight_kg,"
                         + " unharvested_bunches, uncollected_bunches, loose_fruit_loss_kg,"
-                        + " harvester_name, note, observed_at, recorded_by"
-                        + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict (id) do nothing",
+                        + " harvester_name, note, observed_at, recorded_by, corrects_id, voided"
+                        + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(),
                 farmId,
                 r.blockId(),
@@ -109,15 +134,18 @@ public class PalmHarvestService {
                 harvester,
                 r.note(),
                 deviceTime(r.observedAt()),
-                user);
-        if (inserted == 0) {
-            Integer same = jdbc.queryForObject(
-                    "select count(*) from palm_harvest_entries"
-                            + " where id = ? and farm_id = ? and recorded_by = ?",
-                    Integer.class, r.id(), farmId, user);
-            if (same == null || same == 0) {
-                throw new ConflictException("record id already used");
-            }
+                user,
+                r.correctsId(),
+                voided);
+        harvestJobs.palmHarvest(farmId, r.blockId(), r.zoneId(), r.harvestDate());
+        if (r.correctsId() != null) {
+            jdbc.query("select block_id, zone_id, harvest_date from palm_harvest_entries where id = ?", rs -> {
+                harvestJobs.palmHarvest(
+                        farmId,
+                        rs.getObject("block_id", UUID.class),
+                        rs.getObject("zone_id", UUID.class),
+                        rs.getObject("harvest_date", LocalDate.class));
+            }, r.correctsId());
         }
         return r.id();
     }
@@ -129,7 +157,7 @@ public class PalmHarvestService {
                         + " e.harvest_date, e.bunch_count, e.total_weight_kg,"
                         + " e.unharvested_bunches, e.uncollected_bunches, e.loose_fruit_loss_kg,"
                         + " e.harvester_name, e.note, e.observed_at, e.recorded_by"
-                        + " from palm_harvest_entries e"
+                        + " from current_palm_harvest_entries e"
                         + " join blocks b on b.id = e.block_id and b.farm_id = e.farm_id"
                         + " where e.farm_id = ?");
         List<Object> params = new ArrayList<>();
@@ -189,7 +217,7 @@ public class PalmHarvestService {
         Map<UUID, LocalDate> lastDates = new HashMap<>();
         jdbc.query(
                 "select block_id, max(harvest_date) as last_date"
-                        + " from palm_harvest_entries"
+                        + " from current_palm_harvest_entries"
                         + " where farm_id = ? and harvest_date <= ?"
                         + " group by block_id",
                 rs -> {
@@ -203,7 +231,7 @@ public class PalmHarvestService {
         jdbc.query(
                 "select block_id, harvest_date, bunch_count, total_weight_kg,"
                         + " unharvested_bunches, uncollected_bunches, loose_fruit_loss_kg"
-                        + " from palm_harvest_entries"
+                        + " from current_palm_harvest_entries"
                         + " where farm_id = ? and harvest_date between ? and ?",
                 rs -> {
                     UUID bId = rs.getObject("block_id", UUID.class);
@@ -288,7 +316,8 @@ public class PalmHarvestService {
                     rot.latestRotationDays(),
                     rot.avgRotationDays(),
                     rot.daysSinceLastHarvest(),
-                    rot.rotationOverdue()));
+                    rot.rotationOverdue(),
+                    b.zones()));
 
             cohortInputs.add(new BlockCohortInput(
                     b.plantingYear(),
@@ -360,17 +389,19 @@ public class PalmHarvestService {
         }
     }
 
-    private static PalmBlockDto toBlockDto(ResultSet rs) throws SQLException {
+    private static PalmBlockDto toBlockDto(ResultSet rs, Map<UUID, List<PalmBlockZoneDto>> zonesByBlock) throws SQLException {
+        UUID id = rs.getObject("id", UUID.class);
         BigDecimal areaM2 = rs.getBigDecimal("area_m2");
         return new PalmBlockDto(
-                rs.getObject("id", UUID.class),
+                id,
                 rs.getObject("farm_id", UUID.class),
                 rs.getString("code"),
                 rs.getString("name"),
                 areaM2,
                 PalmHarvestMath.areaHa(areaM2),
                 (Integer) rs.getObject("planting_year"),
-                (Integer) rs.getObject("target_rotation_days"));
+                (Integer) rs.getObject("target_rotation_days"),
+                List.copyOf(zonesByBlock.getOrDefault(id, List.of())));
     }
 
     private static Timestamp deviceTime(OffsetDateTime at) {

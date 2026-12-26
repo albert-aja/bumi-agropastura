@@ -60,9 +60,9 @@ create table mill_tickets (
     mill_id       uuid not null,
     ticket_no     text not null,
     gross_kg      numeric(14,3) not null,
-    tare_kg       numeric(14,3) not null,
+    tare_kg       numeric(14,3) not null check (tare_kg >= 0),
     net_kg        numeric(14,3) generated always as (gross_kg - tare_kg) stored check (net_kg > 0),
-    deduction_kg  numeric(14,3) check (deduction_kg >= 0),
+    deduction_kg  numeric(14,3) check (deduction_kg >= 0 and deduction_kg <= gross_kg - tare_kg),
     weighed_at    timestamptz not null,
     corrects_id   uuid unique,
     voided        boolean not null default false,
@@ -118,6 +118,12 @@ alter table harvest_reports
     add column corrects_id uuid unique references harvest_reports(id),
     add column voided      boolean not null default false;
 
+alter table palm_harvest_entries
+    add constraint uq_palm_harvest_id_farm unique (id, farm_id),
+    add column corrects_id uuid unique,
+    add column voided      boolean not null default false,
+    add constraint fk_palm_harvest_corrects foreign key (corrects_id, farm_id) references palm_harvest_entries(id, farm_id);
+
 do $$
 declare
     t text;
@@ -141,23 +147,56 @@ create view current_mill_tickets with (security_invoker = true) as
 create view current_harvest_reports with (security_invoker = true) as
     select * from harvest_reports r
      where not r.voided and not exists (select 1 from harvest_reports c where c.corrects_id = r.id);
+create view current_palm_harvest_entries with (security_invoker = true) as
+    select * from palm_harvest_entries r
+     where not r.voided and not exists (select 1 from palm_harvest_entries c where c.corrects_id = r.id);
+
+create view placed_palm_harvests with (security_invoker = true) as
+    select e.*,
+           coalesce(e.zone_id, (select min(z.id::text)::uuid from zones z
+                                 where z.block_id = e.block_id having count(*) = 1)) as placed_zone_id
+      from current_palm_harvest_entries e;
+
+-- Oil palm entries and harvest reports combined. When both exist for the same zone and day, palm wins.
+create view current_harvest_counts with (security_invoker = true) as
+    select p.farm_id, p.placed_zone_id as zone_id, p.harvest_date,
+           p.bunch_count::numeric as bunches, 'palm'::text as source,
+           p.id as record_id, p.recorded_by
+      from placed_palm_harvests p
+     where p.placed_zone_id is not null
+    union all
+    select r.farm_id, r.zone_id, (r.observed_at at time zone f.timezone)::date as harvest_date,
+           r.quantity as bunches, 'report'::text as source,
+           r.id as record_id, r.recorded_by
+      from current_harvest_reports r
+      join farms f on f.id = r.farm_id
+     where r.uom = 'bunch'
+       and not exists (select 1 from placed_palm_harvests p
+                        where p.farm_id = r.farm_id
+                          and p.placed_zone_id = r.zone_id
+                          and p.harvest_date = (r.observed_at at time zone f.timezone)::date);
+
+create view unplaced_palm_harvests with (security_invoker = true) as
+    select p.farm_id, p.block_id, p.harvest_date, p.id as record_id
+      from placed_palm_harvests p
+     where p.placed_zone_id is null;
 
 -- =====================================================================
 -- 3. wider subject and lineage lists, calc config
 -- =====================================================================
 alter table calculation_runs drop constraint calculation_runs_subject_type_check;
 alter table calculation_runs add constraint calculation_runs_subject_type_check check (subject_type in (
-    'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','truck_load'));
+    'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','herd_pen','truck_load'));
 alter table calculation_results drop constraint ck_results_subject_type;
 alter table calculation_results add constraint ck_results_subject_type check (subject_type in (
-    'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','truck_load'));
+    'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','herd_pen','truck_load'));
 alter table calc_jobs drop constraint ck_calc_jobs_subject_type;
 alter table calc_jobs add constraint ck_calc_jobs_subject_type check (subject_type in (
-    'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','truck_load'));
+    'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','herd_pen','truck_load'));
 
 alter table attachments drop constraint attachments_subject_type_check;
 alter table attachments add constraint attachments_subject_type_check check (subject_type in (
-    'work_order', 'field_report', 'mill_ticket'));
+    'work_order', 'field_report', 'fire_stop', 'mill_ticket'));
 
 alter table run_input_refs drop constraint run_input_refs_ref_type_check;
 alter table run_input_refs add constraint run_input_refs_ref_type_check check (ref_type in (
@@ -228,4 +267,6 @@ begin
         execute format('grant select on %I to authenticated', t.tbl);
     end loop;
 end $$;
-grant select on current_truck_loads, current_mill_tickets, current_harvest_reports to authenticated;
+grant select on current_truck_loads, current_mill_tickets, current_harvest_reports,
+    current_palm_harvest_entries, placed_palm_harvests, current_harvest_counts,
+    unplaced_palm_harvests to authenticated;

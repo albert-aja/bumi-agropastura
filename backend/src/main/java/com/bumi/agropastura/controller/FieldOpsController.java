@@ -43,7 +43,7 @@ public class FieldOpsController {
 
     private Caller caller(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, min);
+        guard.requireScope(user, farmId, min, "field_ops");
         UUID org = guard.accessibleFarms(user).stream()
                 .filter(f -> f.getId().equals(farmId)).findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"))
@@ -140,7 +140,12 @@ public class FieldOpsController {
     @PostMapping("/farms/{farmId}/attachments/init")
     public AttachmentDto initUpload(Authentication auth, @PathVariable UUID farmId,
                                     @Valid @RequestBody AttachmentInitRequest r) {
-        return attachments.init(farmId, r, caller(auth, farmId, Role.FIELD_OPERATOR).user());
+        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        if ("mill_ticket".equals(r.subjectType())) {
+            guard.requireScope(c.user(), farmId, Role.FIELD_OPERATOR, "crop");
+            modules.requireEnabled(c.organizationId(), "crop_plantation");
+        }
+        return attachments.init(farmId, r, c.user());
     }
 
     @PutMapping(value = "/farms/{farmId}/attachments/{id}/chunks", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
@@ -159,7 +164,11 @@ public class FieldOpsController {
     @GetMapping("/farms/{farmId}/attachments/{id}/content")
     public ResponseEntity<InputStreamResource> content(Authentication auth, @PathVariable UUID farmId,
                                                        @PathVariable UUID id) {
-        caller(auth, farmId, Role.FIELD_OPERATOR);
+        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        if ("mill_ticket".equals(attachments.subjectType(farmId, id))) {
+            guard.requireScope(c.user(), farmId, Role.SUPERVISOR, "crop");
+            modules.requireEnabled(c.organizationId(), "crop_plantation");
+        }
         AttachmentService.Content file = attachments.content(farmId, id);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(file.contentType()))

@@ -62,6 +62,7 @@ public class AttachmentService {
         String table = switch (r.subjectType()) {
             case "work_order" -> "work_orders";
             case "fire_stop" -> "fire_patrol_stops";
+            case "mill_ticket" -> "mill_tickets";
             default -> "field_reports";
         };
         Integer subject = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?",
@@ -166,6 +167,13 @@ public class AttachmentService {
     }
 
     private record Stored(String status, String contentType, long byteSize, String provider, String key) {
+    }
+
+    public String subjectType(UUID farmId, UUID id) {
+        return jdbc.query("select subject_type from attachments where farm_id = ? and id = ?",
+                        (rs, i) -> rs.getString(1), farmId, id)
+                .stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
     }
 
     public Content content(UUID farmId, UUID id) {
