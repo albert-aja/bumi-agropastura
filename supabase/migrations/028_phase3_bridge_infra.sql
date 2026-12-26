@@ -1,5 +1,4 @@
 -- Phase 3 bridge infrastructure: hydraulic link uniqueness, outbox consumption ledger, org-scoped calc config.
--- 036 (weather), 037 (unify ops) and 038 (phase 1 hardening) are taken by other branches.
 
 -- 1. A pump, manifold, water source or zone appears at most once on the hydraulic network of a farm.
 --    hydraulic_edges.linked_irrigation_line_id stays non-unique: one line spans several edges.

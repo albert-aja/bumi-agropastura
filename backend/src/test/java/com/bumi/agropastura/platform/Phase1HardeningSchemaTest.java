@@ -17,7 +17,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** DB-gated schema test for 038_phase1_hardening.sql. The expected failure comes last: it aborts the transaction. */
+/** DB-gated schema test for 027_phase1_hardening.sql. The expected failure comes last: it aborts the transaction. */
 @SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional

@@ -4,7 +4,7 @@
 
 **Goal:** Before 1 January 2027, keep unconfirmed water limits from switching on by themselves, label unconfirmed numbers, close two permission holes, and repair two faults.
 
-**Architecture:** One migration (`065`) holds all database changes: company settings that keep water balance on version 1, a computed "placeholder" column, tighter access policies and a time zone check. The server isolates each farm in its scheduled jobs and reports which numbers are unconfirmed. The web shows that as a notice and in the trace drawer.
+**Architecture:** One migration (`053`) keeps water balance on version 1, adds a computed "placeholder" column, closes direct writes to irrigation plans, and holds the farm rules (who writes memberships, valid time zones). The server isolates each farm in its scheduled jobs and reports which numbers are unconfirmed. The web shows that as a notice and in the trace drawer.
 
 **Tech Stack:** Java 21 / Spring Boot 3.3, MyBatis-Plus + `JdbcTemplate`, PostgreSQL 16, React 18 + TypeScript + Vitest, Flutter.
 
@@ -18,7 +18,7 @@ Written 26 December 2026 from reading the code on `6d9cdec`. No task is started,
 
 1. **Water balance stays on version 1** until an agronomist confirms version 2. Every existing company gets a setting dated 2027-01-01 that names version 1 and copies its values in force on 2026-12-31. The global row stays, because stored settings are never edited.
 2. **Going live later is one row:** a new global setting with a later date and confirmed values replaces the company rows by itself (§2.66).
-3. **New companies are not covered.** A company made after migration `065` gets version 2 from 2027-01-01. The setup wizard (`063`) must add the same row; Task 6 writes that into its plan. Demo data is loaded after the migrations, so the demo company also runs version 2.
+3. **New companies are not covered.** A company made after migration `053` gets version 2 from 2027-01-01. The setup wizard (`054`) must add the same row; Task 6 writes that into its plan. Demo data is loaded after the migrations, so the demo company also runs version 2.
 4. **"Unconfirmed" is read from the note** of a setting or parameter row: it contains `placeholder` or `pending`. A confirmed row is a new row without those words. Nobody has to keep a second flag right.
 5. **The label is a notice per page plus one line in the trace drawer,** not a tag on every table cell.
 6. **The phone shows one fixed line on the alert list.** It has no other calculated values, and the line needs no download. Remove it when the limits are confirmed.
@@ -27,8 +27,8 @@ Written 26 December 2026 from reading the code on `6d9cdec`. No task is started,
 
 ## Global Constraints
 
-- Migration number `065`. `063` is the setup wizard and `064` is UI gaps. Add `064` and `065` to the register in `about_project.md` §3.4 first, and check open branches.
-- Migration `065` must be applied **before 2027-01-01 00:00 farm time**. If it is late, days already calculated with version 2 must be recalculated.
+- Migration number `053` (register in `about_project.md` §3.4). Check it again when merging.
+- Migration `053` must be applied **before 2027-01-01 00:00 farm time**. If it is late, days already calculated with version 2 must be recalculated.
 - Work in a new worktree from `main`, branch `feat/january-safety`. Other sessions use the main folder.
 - UI text only in `frontend/src/i18n/{en,id}.ts` and `mobile/lib/l10n/app_{en,id}.arb`, same keys in both languages.
 - Stored settings, parameters and runs are never updated or deleted.
@@ -46,10 +46,10 @@ Written 26 December 2026 from reading the code on `6d9cdec`. No task is started,
 
 ---
 
-### Task 1: Migration `065`
+### Task 1: Migration `053`
 
 **Files:**
-- Create: `supabase/migrations/065_january_safety.sql`
+- Create: `supabase/migrations/053_january_safety.sql`
 - Create: `test/platform/JanuarySafetySchemaTest.java`
 
 **Interfaces:**
@@ -72,7 +72,7 @@ Written 26 December 2026 from reading the code on `6d9cdec`. No task is started,
 
 - [ ] **Step 2:** Run `mvn test -Dtest=JanuarySafetySchemaTest`. Expected: FAIL (function and column do not exist).
 
-- [ ] **Step 3: Write the migration.**
+- [ ] **Step 3: Write the migration** `053_january_safety.sql`:
 
 ```sql
 -- 1. unconfirmed values, read from the note. A generated column does not fire the immutability triggers.
@@ -102,9 +102,9 @@ select pin_water_balance_v1(id) from organizations;
 ```
 
 Then, in the same file:
-- **S1:** drop policies `irrigation_plans_ins`, `irrigation_plans_upd` and `irrigation_plans_del`. Keep `irrigation_plans_sel`.
-- **S2:** replace policy `farmm_write` on `farm_memberships` with one of the same name whose `using` and `with check` are `exists (select 1 from farms f where f.id = farm_id and auth_has_org_role(f.organization_id, 'owner'))`.
-- **R1:** `check_farm_timezone()`, a `before insert or update of timezone on farms` trigger. A name is valid when it is `UTC`, or matches `^[A-Z][A-Za-z_]+/` and exists in `pg_timezone_names`. Otherwise raise `invalid farm timezone: %` with errcode `23514`. Before creating the trigger, a `do` block raises an exception that lists the codes of existing farms that fail the same rule.
+- **S1**: drop policies `irrigation_plans_ins`, `irrigation_plans_upd` and `irrigation_plans_del`. Keep `irrigation_plans_sel`.
+- **S2**: replace policy `farmm_write` on `farm_memberships` with one of the same name whose `using` and `with check` are `exists (select 1 from farms f where f.id = farm_id and auth_has_org_role(f.organization_id, 'owner'))`.
+- **R1**: `check_farm_timezone()`, a `before insert or update of timezone on farms` trigger. A name is valid when it is `UTC`, or matches `^[A-Z][A-Za-z_]+/` and exists in `pg_timezone_names`. Otherwise raise `invalid farm timezone: %` with errcode `23514`. Before creating the trigger, a `do` block raises an exception that lists the codes of existing farms that fail the same rule.
 
 - [ ] **Step 4:** Rebuild the scratch database and run the test again. Expected: PASS.
 - [ ] **Step 5:** Run `-Dtest=Phase1HardeningSchemaTest,H1FoundationSchemaTest,H1HardeningTest,SeedSmokeTest,ConfigResolverTest,CalcPlatformSchemaTest,IrrigationPlanCancelTest`. Expected: PASS.
@@ -113,6 +113,8 @@ Then, in the same file:
 ---
 
 ### Task 2: Service reminders can be saved (D11)
+
+The two casts of Step 3 were seen as an uncommitted change in the main folder on 2026-12-26. Check `main` first; if they are there, only do Steps 2, 4 and 5.
 
 **Files:**
 - Modify: `backend/service/EquipmentService.java` (`setServiceInterval`)

@@ -100,7 +100,7 @@ export BUMI_IT_DB_URL='jdbc:postgresql://localhost:55434/postgres?stringtype=uns
 | `frontend/src/components/InventoryMovements.tsx` (new) | movement tab with its own loading |
 | `frontend/src/components/AlertActionDialog.tsx` (new) | one confirm-with-reason dialog |
 | `frontend/src/components/QueueCard.tsx` (new) | one alert card for Today and Zones |
-| `supabase/migrations/064_list_indexes.sql` (new) | indexes for the paged lists |
+| `supabase/migrations/013_list_indexes.sql` (new) | indexes for the paged lists |
 | `AlertService`, `QueryService`, `ApiController`, `InventoryService`, `InventoryController` | filters and offset |
 | `App.tsx`, `AppShell.tsx`, `ZoneWorkspace.tsx`, `ZoneList.tsx`, `DevicesPanel.tsx`, `InventoryPanel.tsx`, `OperationsPages.tsx`, `AlertsPanel.tsx`, `ActionQueue.tsx`, `Dashboard.tsx` | use the above |
 
@@ -139,7 +139,7 @@ it('returns an empty string for no rows', () => expect(toCsv([])).toBe(''))
 ### Task 2: Filters and offset for alerts and snapshots
 
 **Files:**
-- Create: `supabase/migrations/064_list_indexes.sql`
+- Create: `supabase/migrations/013_list_indexes.sql`
 - Modify: `backend/src/main/java/com/bumi/agropastura/service/AlertService.java`, `service/QueryService.java`, `controller/ApiController.java`
 - Test: `backend/src/test/java/com/bumi/agropastura/ApiFlowTest.java`
 

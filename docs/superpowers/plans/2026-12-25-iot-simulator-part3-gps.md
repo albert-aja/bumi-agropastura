@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Work only in `C:\D\Project\bumi-gps`, branch `feat/iot-gps`. Never switch or commit in another folder. No push.
-- Migration is `041_iot_positions.sql`; before adding it, check every branch and `C:\D\Project\bumi-*` for a higher number.
+- Migration is `030_iot_positions.sql`; before adding it, check every branch and `C:\D\Project\bumi-*` for a higher number.
 - Advisory only: no commands to devices. HTTP only.
 - No user-visible text in code: web `frontend/src/i18n/{en,id}.ts`, phone `mobile/lib/l10n/app_{en,id}.arb`.
 - Existing scenarios other than `full_farm`, sensor screens, aggregation and irrigation numbers do not change.
@@ -35,7 +35,7 @@
 ### Task 1: Schema, device types, attach
 
 **Files:**
-- Create: `supabase/migrations/041_iot_positions.sql`
+- Create: `supabase/migrations/030_iot_positions.sql`
 - Modify: `backend/src/main/java/com/bumi/agropastura/iot/DeviceService.java` (`attach`, `TARGET_NAME`), `dto/IotDtos.java` (`AttachRequest` pattern), `iot/SensorViewService.java` (`sensors`)
 - Test: `backend/src/test/java/com/bumi/agropastura/iot/GpsAttachTest.java` (extends `SensorViewApiBase`)
 
@@ -49,7 +49,7 @@
   - `positionsAreAppendOnly`: update and delete on `device_positions` throw; `lat=91` insert throws; second `(device_id, ts)` violates the unique key.
   - `trackerIsNotASensorPlace`: `GET /farms/{id}/sensors` result is unchanged after attaching a collar.
 - [ ] **Step 2: Run** `mvn -q -f backend/pom.xml test -Dtest=GpsAttachTest` — expect FAIL.
-- [ ] **Step 3: Write the migration.** Follow `023_iot_devices.sql` (constraint swap, `device_types` + version 1 insert) and `021_equipment_operations.sql` (append-only trigger `forbid_mutation`, RLS `field_operator` select, grant). Checks: lat -90..90, lon -180..180, `accuracy_m >= 0`; unique `(device_id, ts)`; index `(farm_id, ts)`. Both types: channels = the hourly `battery_v` entry only, `sample_interval_s` 3600, `stale_after_min` 180, battery `{"v_min":3.3,"v_max":4.2}` (position timing lives in the simulator, so device health does not flag trackers between battery readings).
+- [ ] **Step 3: Write the migration.** Follow `018_iot_devices.sql` (constraint swap, `device_types` + version 1 insert) and `016_equipment_operations.sql` (append-only trigger `forbid_mutation`, RLS `field_operator` select, grant). Checks: lat -90..90, lon -180..180, `accuracy_m >= 0`; unique `(device_id, ts)`; index `(farm_id, ts)`. Both types: channels = the hourly `battery_v` entry only, `sample_interval_s` 3600, `stale_after_min` 180, battery `{"v_min":3.3,"v_max":4.2}` (position timing lives in the simulator, so device health does not flag trackers between battery readings).
 - [ ] **Step 4: Attach rules.** `attach(UUID, UUID, AttachRequest)` keeps its signature. Cases `animal` → `lvs_animals`, `equipment` → `equipment`. Pairing: `ANIMAL_COLLAR` only to `animal`; `TRACTOR_TRACKER` only to `equipment` with category `tractor` or `vehicle`; all other types to neither. `TARGET_NAME` gains `animal` → `tag`, `equipment` → `name`. `SensorViewService.sensors` excludes both target types.
 - [ ] **Step 5: Run** `mvn -q -f backend/pom.xml test -Dtest='GpsAttachTest,DeviceApiTest,SensorViewApiTest,DeviceHealthApiTest,IotSchemaTest,IotDeviceSchemaTest'` — expect PASS, 0 skipped.
 - [ ] **Step 6: Commit** `feat(iot): positions table, collar and tractor tracker types`

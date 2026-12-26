@@ -1,4 +1,4 @@
--- 046_qurban_planner.sql
+-- 035_qurban_planner.sql
 -- Idul Adha / Qurban planning for individual livestock.
 
 alter table lvs_animals add unique (id, farm_id);

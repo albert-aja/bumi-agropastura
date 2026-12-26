@@ -17,7 +17,7 @@
 2. The ledger's nitrogen loss rates apply (30 % solid, 15 % liquid by default). The 25 % in the brief and the code goes.
 3. P and K use `pk_unit` (`element` | `oxide` | NULL). Convert oxide on read: P = P2O5 x 0.4364, K = K2O x 0.8301. NULL rows stay **out** of the balance.
 4. Block totals are split across zones by zone area. Warn when a block has no zones.
-5. Migration number stays `043_flora_npk_balance.sql`. It is lower than what is applied already, so a lasting database needs an out-of-order migration. It must not reference ledger tables (058-060); anything that does needs a number after 060.
+5. Migration number stays `032_flora_npk_balance.sql`. Migration files were numbered again on 26 December 2026; it runs in its normal place.
 
 Earlier brief rulings, still in force: missing `drainageMm` never auto-resolves `NUTRIENT_DEFICIT` and skips `FERTILIZER_LEACH_LOSS`. No valve, pump or fertigation control endpoints.
 
@@ -30,7 +30,7 @@ Earlier brief rulings, still in force: missing `drainageMm` never auto-resolves 
 | Reading it | `service/FloraNpkService`, `service/NutrientService`, `dto/NutrientDtos`, `controller/NutrientController` | keep balance; drop applications |
 | Soil tests | `service/SoilTestService`, `ApiDtos`, `ApiController` edits | keep |
 | Own input tables | `fertilizer/CreditAllocationService`, `events/FertilizerCreditNutrientHandler`, BOM `pk_basis` edits in `Fertilizer*` and `BomLine` | drop |
-| Database | `supabase/migrations/043_flora_npk_balance.sql`, `supabase/seed/013_soil_npk_seed.sql` | keep soil test changes and `run_input_refs` check; drop the two new tables and `pk_basis` |
+| Database | `supabase/migrations/032_flora_npk_balance.sql`, `supabase/seed/013_soil_npk_seed.sql` | keep soil test changes and `run_input_refs` check; drop the two new tables and `pk_basis` |
 | Tests | `FloraNpkApiTest`, `engine/FloraNpkGoldenTest`, `service/FloraNpkServiceTest`, `FertilizerApiTest` edit | rework |
 
 Routes drafted: `POST /api/v1/farms/{farmId}/soil-tests`, `GET .../zones/{zoneId}/soil-tests`, `GET .../zones/{zoneId}/nutrient-balance` (keep), and `.../zones/{zoneId}/nutrient-applications` with void (drop).
@@ -48,7 +48,7 @@ Verify these against the code; they were reported by the session that built it.
 
 - [x] **1. Merge `main` into the branch.** Resolved `about_project.md`, `FertilizerDtos.java`, `ModuleRegistry.java`, `FieldModuleScheduler.java`.
 - [x] **2. Rename our `NutrientController`** → `controller/SoilNutrientController.java`.
-- [x] **3. Switch inputs to the ledger:** dropped `CreditAllocationService`, BOM `pk_basis`, `zone_nutrient_applications`, `fertilizer_credit_zone_allocations`, `organic_n_loss_factor`; added `066_flora_npk_ledger.sql`; area split, `pk_unit` oxide conversion (NULL P/K excluded), ledger N-loss policy rates. Only 1 `FERTILIZER_CREDIT_POSTED` handler.
+- [x] **3. Switch inputs to the ledger:** dropped `CreditAllocationService`, BOM `pk_basis`, `zone_nutrient_applications`, `fertilizer_credit_zone_allocations`, `organic_n_loss_factor`; added `047_flora_npk_ledger.sql`; area split, `pk_unit` oxide conversion (NULL P/K excluded), ledger N-loss policy rates. Only 1 `FERTILIZER_CREDIT_POSTED` handler.
 - [x] **4. Trigger recalculation from the ledger:** `FertilizerCreditNutrientHandler` + `NutrientBalanceService` add/void/confirm hooks via `NutrientRecalcService.lateBlockInput`; warns `UNALLOCATED_FERTILIZER_CREDIT` if block has no active zones.
 - [x] **5. Add a way to confirm the unit of old rows** (`pk_unit` NULL): `guard_pk_unit_confirm()` trigger in `066`, `POST .../nutrient-entries/{id}/confirm-pk-unit` and `POST .../nutrient-credits/{id}/confirm-pk-unit`, Confirm Element/Oxide buttons on web.
 - [x] **6. Run the backend tests** (scratch PostGIS, `mvn test -DexcludedGroups=e2e`) and fix. `bumi-pg-p4c` (`55433`) clean through `066`; `FloraNpkGoldenTest` 11/11, `FloraNpkServiceTest` 10/10, `FloraNpkApiTest` 6/6, `FertilizerApiTest` 17/17, `ContractTest#dtoFieldNames_matchTypescriptInterfaces` 1/1.

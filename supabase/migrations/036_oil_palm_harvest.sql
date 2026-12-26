@@ -1,5 +1,5 @@
 -- =====================================================================
--- 047_oil_palm_harvest.sql
+-- 036_oil_palm_harvest.sql
 -- Oil palm harvest (panen): block planting year & target rotation days,
 -- append-only harvest entries (bunch count, optional weight & losses).
 -- Blank optional measurements stay NULL (never coerced to 0).

@@ -26,7 +26,7 @@ cold rooms without touching the database.
 ## Current state
 
 - `tanks(farm_id, code, name, contents water|fuel, capacity_l)` and `cold_rooms(farm_id, code, name)` exist
-  (`023_iot_devices.sql`), select-only policies, no API.
+  (`018_iot_devices.sql`), select-only policies, no API.
 - Pens (`GET/POST /farms/{farmId}/pens`) and warehouses (`.../inventory/warehouses`) have APIs.
 - Raw readings: `telemetry_readings`. Summaries: `telemetry_features` per (target type, target id, channel, hour or
   day), with `quality = 'missing'` for gaps. A summary of a period appears after it closes.

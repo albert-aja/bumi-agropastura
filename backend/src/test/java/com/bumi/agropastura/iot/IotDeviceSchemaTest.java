@@ -14,7 +14,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** DB-gated schema test for 023_iot_devices.sql. One expected failure per method (a failed statement aborts the tx). */
+/** DB-gated schema test for 018_iot_devices.sql. One expected failure per method (a failed statement aborts the tx). */
 @SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional

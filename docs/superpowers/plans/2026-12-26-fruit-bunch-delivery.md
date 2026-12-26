@@ -64,7 +64,7 @@ Collect 3 to 5 real tickets, from every mill used. Stop and update the Decisions
 
 - Everything in HP "Global Constraints" still applies, except the migration number.
 - `merge/open-branches` is on `main` (checked 2026-12-26). Harvest reconciliation is still unfinished: Tasks 1 to 3 finish it.
-- Migration numbers: `052_harvest_reconciliation.sql` and `061_fruit_delivery.sql`, as listed in the number register in `about_project.md` §3.4. `053` belongs to the ration module. A database that already has a higher number needs Flyway out-of-order migrations.
+- Migration numbers: `041_harvest_reconciliation.sql` and `046_fruit_delivery.sql`, as listed in the number register in `about_project.md` §3.4. `053` belongs to the ration module. A database that already has a higher number needs Flyway out-of-order migrations.
 - Records are never updated or deleted. A correction is a new full record with `correctsId`.
 - UI text only in `en.ts`, `id.ts`, `app_en.arb`, `app_id.arb`, same keys in both.
 - API base `/api/v1/farms/{farmId}`. Dates are farm-local.
@@ -84,14 +84,14 @@ Collect 3 to 5 real tickets, from every mill used. Stop and update the Decisions
 ### Task 1: Bring the harvest branch up to date
 
 **Files:**
-- Already done in commit `60476b1`: the migration is `supabase/migrations/052_harvest_reconciliation.sql`
+- Already done in commit `60476b1`: the migration is `supabase/migrations/041_harvest_reconciliation.sql`
 - Modify: that file
 - Test: `test/harvest/HarvestSchemaTest.java`
 
 - [x] **Step 1** (done, commit `4bc0c2e`)**:** In `C:/D/Project/bumi-harvest`, first run `mvn test -Dtest=HarvestSetupApiTest` (HP Task 4 is written there but not committed). If it passes, commit it as HP Task 4 says; if not, finish HP Task 4 first.
 - [ ] **Step 2:** Merge `main` into `feat/harvest-reconciliation` (it was 122 commits behind at 09:40 on 2026-12-26).
 - [ ] **Step 3: Write failing tests** in `HarvestSchemaTest`:
-  - `keepsOlderSubjectTypes`: after all migrations, the `attachments` check accepts `work_order`, `field_report`, `fire_stop` and `mill_ticket`; the checks on `calculation_runs`, `calculation_results` and `calc_jobs` accept every value from `042_fauna_thi_stocking.sql` plus `truck_load`. Read the definitions with `pg_get_constraintdef`.
+  - `keepsOlderSubjectTypes`: after all migrations, the `attachments` check accepts `work_order`, `field_report`, `fire_stop` and `mill_ticket`; the checks on `calculation_runs`, `calculation_results` and `calc_jobs` accept every value from `031_fauna_thi_stocking.sql` plus `truck_load`. Read the definitions with `pg_get_constraintdef`.
   - `cutCannotExceedNet`: net 5000, deduction 5001 is refused; deduction 5000 is accepted.
 - [ ] **Step 4:** Run `-Dtest=HarvestSchemaTest`. Expected: both new tests FAIL.
 - [ ] **Step 5: Fix the migration.** Each widened check is the list in force on `main` plus the new value. Do the same for `run_input_refs_ref_type_check`. Add `check (deduction_kg <= gross_kg - tare_kg)` to `mill_tickets`. Before recreating the seven `_sel` policies, compare each with its newest definition on `main`, and change only the role.
@@ -105,7 +105,7 @@ Collect 3 to 5 real tickets, from every mill used. Stop and update the Decisions
 This was meant to come before HP Task 5. HP Tasks 5 and 6 are now committed, so change their code.
 
 **Files:**
-- Modify: `052_harvest_reconciliation.sql`; `backend/.../palm/{PalmHarvestDtos,PalmHarvestService,PalmHarvestController}.java`; `backend/.../harvest/HarvestJobs.java`; `frontend/src/components/PalmHarvestPanel.tsx`; `mobile/lib/features/ops/{ops_forms,ops_screen}.dart`; the four language files
+- Modify: `041_harvest_reconciliation.sql`; `backend/.../palm/{PalmHarvestDtos,PalmHarvestService,PalmHarvestController}.java`; `backend/.../harvest/HarvestJobs.java`; `frontend/src/components/PalmHarvestPanel.tsx`; `mobile/lib/features/ops/{ops_forms,ops_screen}.dart`; the four language files
 - Test: `test/harvest/HarvestCountsTest.java`, `test/palm/PalmHarvestApiTest.java`, `PalmHarvestPanel.test.tsx`, `mobile/test/palm_harvest_test.dart`
 
 **Interfaces — Produces:**
@@ -161,7 +161,7 @@ select e.*, coalesce(e.zone_id, (select min(z.id::text)::uuid from zones z
 ### Task 4: Grading rows on the ticket
 
 **Files:**
-- Create: `supabase/migrations/061_fruit_delivery.sql`
+- Create: `supabase/migrations/046_fruit_delivery.sql`
 - Modify: `backend/.../harvest/{HarvestDtos,HarvestRecordService,HarvestQueryService}.java`
 - Test: `test/harvest/TicketGradingTest.java`
 
@@ -195,7 +195,7 @@ record GradingLine(@NotBlank @Pattern(regexp = "unripe|rotten|long_stalk|dirt|wa
 
 **Files:**
 - Create: `backend/.../harvest/{DeliveryMath,DeliveryService,DeliveryController}.java`
-- Modify: `061_fruit_delivery.sql`, `HarvestDtos.java`
+- Modify: `046_fruit_delivery.sql`, `HarvestDtos.java`
 - Test: `test/harvest/DeliveryMathTest.java`, `test/harvest/DeliveryApiTest.java`
 
 **Interfaces — Produces:**

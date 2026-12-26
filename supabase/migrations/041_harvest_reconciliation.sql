@@ -1,5 +1,5 @@
 -- =====================================================================
--- 052_harvest_reconciliation.sql
+-- 041_harvest_reconciliation.sql
 -- Harvest reconciliation: field bunch counts against truck loads and mill weighbridge tickets.
 -- Records are append-only: a correction is a new row that names the one it replaces (corrects_id).
 -- Harvest gaps are for supervisors only, in the database too. All writes go through the Java API.

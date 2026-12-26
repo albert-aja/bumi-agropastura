@@ -21,7 +21,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Migration 043: fire watch tables, one row per hot spot, and read-only access for users. */
+/** Migration 034: fire watch tables, one row per hot spot, and read-only access for users. */
 @SpringBootTest(properties = {
         "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
         "bumi.gis.terrain-worker-enabled=false",

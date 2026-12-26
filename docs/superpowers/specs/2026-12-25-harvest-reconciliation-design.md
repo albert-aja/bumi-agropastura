@@ -43,7 +43,7 @@ A was recommended. B was chosen for the audit trail. C can be added later from t
 - Alerts may be farm-level (`zone_id` null) and already support acknowledge and resolve with a reason.
 - `attachments.subject_type` allows `work_order` and `field_report` only.
 
-## Data (migration `052_harvest_reconciliation.sql`)
+## Data (migration `041_harvest_reconciliation.sql`)
 
 039 to 041 are used by unmerged branches. All new tables: client-made UUID where the phone creates the row,
 `farm_id`, `recorded_by`, `created_at`, append-only (`forbid_mutation`), RLS as set out under "Who sees gaps".

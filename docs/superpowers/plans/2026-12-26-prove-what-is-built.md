@@ -14,6 +14,8 @@
 
 Written 26 December 2026. **Planning only:** the owner asked for plans, not building. No task is started, nothing was run. `main` was at `d36a286`.
 
+**Update, same day, `main` at `2438abf`:** the rest of harvest reconciliation, fruit bunch delivery, UI gaps, daily NPK, scope checks, NFC tags and pen QR labels came in too. Add them to the walk in Task 3, with a user of narrow scope for the scope checks. Other sessions were repairing the outdated server tests and the service reminder fault in the main folder, not committed yet. Look at `git log` before Task 1 and skip what is done.
+
 **Why this matters:** biogas, fertilizer follow-ups, vaccination, ration and the server part of harvest reconciliation all reached `main` in one day. No full test run has been done since. Three files were merged by hand: `FertilizerBatchService.java`, `client.ts`, `FertilizerPanel.tsx`.
 
 ## Decisions (please check these)
@@ -60,7 +62,7 @@ bash scripts/scratch-db.sh && source scripts/scratch-db.env
 export BUMI_IT_DB_URL='jdbc:postgresql://localhost:55450/postgres?stringtype=unspecified' BUMI_IT_SEEDED=1
 ```
 
-Expected: every migration up to `060` applies, including `050` to `053` and `058` to `060`. This is the first proof for `050`.
+Expected: every migration from `001` to `048` applies.
 
 - [ ] **Step 2:** Run at the same time, since they share nothing: `mvn -f backend/pom.xml test "-DexcludedGroups=e2e"`; `npx vitest run` and `npm run build` in `frontend`; `flutter analyze` and `flutter test` in `mobile`, with `C:/Users/Albert/flutter/bin/flutter`. Write the counts down.
 - [ ] **Step 3:** Compare the failures with this list. Each other failure is a new fault.

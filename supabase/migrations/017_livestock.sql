@@ -1,6 +1,6 @@
 -- =====================================================================
--- 022_livestock.sql
--- H2 / D3 Livestock Intelligence on top of 019.
+-- 017_livestock.sql
+-- H2 / D3 Livestock Intelligence on top of 014.
 -- One herd registry (animal_groups) and one append-only herd ledger (livestock_events), shared by
 -- the mobile field API and the livestock API. Adds individual animals, rations, matings and grazing.
 -- =====================================================================
@@ -77,7 +77,7 @@ create table lvs_matings (
 );
 create index ix_lvs_matings_dam on lvs_matings (farm_id, dam_id, bred_on desc);
 
--- A group occupies at most one paddock (block) at a time. Pens (019) are housing; blocks are pasture.
+-- A group occupies at most one paddock (block) at a time. Pens (014) are housing; blocks are pasture.
 create table lvs_grazing (
     id          uuid primary key default gen_random_uuid(),
     farm_id     uuid not null references farms(id),

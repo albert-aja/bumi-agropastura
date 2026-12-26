@@ -1,7 +1,7 @@
 -- =====================================================================
--- 061_fruit_delivery.sql
+-- 046_fruit_delivery.sql
 -- Fresh fruit bunch delivery: mill grading cuts on tickets and ticket prices.
--- Builds on 052_harvest_reconciliation.sql (foreign keys reference mill_tickets).
+-- Builds on 041_harvest_reconciliation.sql (foreign keys reference mill_tickets).
 -- Records are append-only: a correction is a new row naming corrects_id.
 -- Grading cuts are supervisor-only; prices require supervisor + commerce scope.
 -- =====================================================================

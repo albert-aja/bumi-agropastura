@@ -1,5 +1,5 @@
 -- =====================================================================
--- 051_manure_and_biogas.sql
+-- 040_manure_and_biogas.sql
 -- Manure per pen as traceable stock, biogas digesters and their gas / electricity log.
 -- On-hand is never stored: it is sum(manure_movements.quantity). Writes go through the Java API.
 -- =====================================================================

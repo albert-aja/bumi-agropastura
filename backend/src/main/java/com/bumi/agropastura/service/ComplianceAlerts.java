@@ -2,7 +2,7 @@ package com.bumi.agropastura.service;
 
 import java.util.Set;
 
-/** Alert codes that only a person may close, with a reason. The database enforces the same list (040). */
+/** Alert codes that only a person may close, with a reason. The database enforces the same list (029). */
 public final class ComplianceAlerts {
 
     public static final String PHI_ON_HARVEST = "PHI_CONFLICT_ON_HARVEST";

@@ -1,9 +1,9 @@
 -- =====================================================================
--- 042_fauna_thi_stocking.sql
--- Pen heat stress (fauna.thi@1) and stocking density (fauna.stocking@1). 041 belongs to feat/iot-gps.
+-- 031_fauna_thi_stocking.sql
+-- Pen heat stress (fauna.thi@1) and stocking density (fauna.stocking@1).
 -- =====================================================================
 
--- Pens are calculation subjects now. 'herd' stays for animal groups. The three subject lists move together (038).
+-- Pens are calculation subjects now. 'herd' stays for animal groups. The three subject lists move together (027).
 alter table calculation_runs drop constraint calculation_runs_subject_type_check;
 alter table calculation_runs add constraint calculation_runs_subject_type_check check (subject_type in (
     'zone','batch','herd','lot','cold_room','device','irrigation_line','pump','farm','herd_pen'));

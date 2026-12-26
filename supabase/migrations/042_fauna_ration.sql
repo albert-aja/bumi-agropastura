@@ -1,7 +1,6 @@
 -- =====================================================================
--- 053_fauna_ration.sql
+-- 042_fauna_ration.sql
 -- Herd ration and feed efficiency (fauna.ration@1). Config only: subject_type 'herd' is already allowed.
--- 043 belongs to Phase 4C (flora NPK), 046-049 to other branches.
 -- =====================================================================
 
 -- =====================================================================

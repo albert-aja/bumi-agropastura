@@ -41,7 +41,7 @@ Known and accepted: with `BUMI_FLYWAY_ENABLED=true`, if `037` is applied before 
 ### Task 1: Migration 037 and seed
 
 **Files:**
-- Create: `supabase/migrations/037_unify_ops.sql`
+- Create: `supabase/migrations/026_unify_ops.sql`
 - Modify: `supabase/seed/008_field_operations_seed.sql`
 - Test: `UnifyOpsSchemaTest.java`
 

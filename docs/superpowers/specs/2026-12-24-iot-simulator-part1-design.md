@@ -61,7 +61,7 @@ ones. It gives realism where devices depend on each other and keeps the other se
 
 ## Design
 
-### 1. Database (new migration `023_iot_devices.sql`)
+### 1. Database (new migration `018_iot_devices.sql`)
 
 - `tanks(id, farm_id, code, name, contents, capacity_l)` with `contents` `water` or `fuel`, and `cold_rooms(id, farm_id, code, name)`, unique `(farm_id, code)`,
   row level security and no-delete rules like the other farm tables.

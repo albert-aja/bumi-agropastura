@@ -29,9 +29,9 @@
 - Talk to the user in caveman style (short words, short sentences).
 
 **Before Task 1**
-1. Advice given, not answered yet: run part A once on a test database (migration `050`, then each vaccination screen). This plan builds on that code.
+1. Advice given, not answered yet: run part A once on a test database (migration `039`, then each vaccination screen). This plan builds on that code.
 2. Compare with `main` again: other branches change `LivestockService`, `HerdEventService`, `LivestockPanel.tsx` and the localization files often.
-3. Check that number `062` and section `2.73` are still free (`about_project.md` §3.4 and §2).
+3. Check that number `056` and section `2.73` are still free (`about_project.md` §3.4 and §2).
 
 **Worked well in part A**
 - Backend, web and phone tasks can run side by side: they touch different folders. Commit with explicit paths.
@@ -41,7 +41,7 @@
 ## Global Constraints
 
 - **USER RULING, "skip tests":** write, change and run no tests. Each task has "Behaviour" lines instead, which its reviewer checks by reading. Code must compile. Consequence: Task 4 makes existing tests fail that record a sale without a trip (at least `LivestockApiTest` and `CoreOpsApiTest`, perhaps `ComplianceLocksTest` and `mobile/test/ops_test.dart`). List them in the docs, do not touch them.
-- Migration number **062** (`supabase/migrations/062_movement_trips.sql`). Look at the register in `about_project.md` §3.4 again before starting.
+- Migration number **056** (`supabase/migrations/056_movement_trips.sql`). Look at the register in `about_project.md` §3.4 again before starting.
 - Routes are farm-scoped under `/api/v1/farms/{farmId}/livestock`. Read: `FIELD_OPERATOR`. Write: `SUPERVISOR` with scope `livestock`. Adding paper photos: `FIELD_OPERATOR`. The livestock module must be on.
 - Every query is scoped by farm; the only exceptions are the ones Task 5 names, inside one organization.
 - Lock order everywhere: trip row first, then herds in Java `UUID` order (`TreeSet<UUID>`), then animals.
@@ -70,7 +70,7 @@
 
 | File | Job |
 |---|---|
-| `supabase/migrations/062_movement_trips.sql` | tables, links, guards, RLS |
+| `supabase/migrations/056_movement_trips.sql` | tables, links, guards, RLS |
 | `backend/.../livestock/HerdLedger.java` | shared head-ledger writes and "may it leave" checks |
 | `backend/.../livestock/trip/TripDtos.java` | request and reply records |
 | `backend/.../livestock/trip/PaperRules.java` | pure: papers per route, validity |
@@ -86,7 +86,7 @@
 
 ### Task 1: Tables
 
-**Files:** Create `supabase/migrations/062_movement_trips.sql`
+**Files:** Create `supabase/migrations/056_movement_trips.sql`
 
 - [ ] **Step 1: Write the migration**
   - `lvs_trips`: `id` (from the client), `organization_id`, `farm_id`, `code` (`T-` + number, unique per farm), `purpose` in (`sale`, `slaughter`, `own_farm`, `there_and_back`), `route` in (`within_regency`, `between_regencies`, `between_provinces`, `between_islands`), `species`, `dest_farm_id` (set only for `own_farm`, then required, not the same farm), `dest_name`, `dest_address`, `dest_regency`, `dest_province`, `vehicle_type`, `vehicle_plate`, `driver`, `planned_on`, `note`, `status` in (`draft`, `left`, `closed`, `cancelled`) default `draft`, `left_on`, `left_by`, `left_warnings jsonb`, `closed_on`, `closed_by`, `created_by`, `created_at`. `left_on` is set exactly when the status is `left` or `closed`.
@@ -96,10 +96,10 @@
   - `livestock_events.trip_id uuid` referencing `lvs_trips`, with an index where it is not null.
   - `lvs_animals.previous_id uuid` referencing `lvs_animals`, unique; `status` also allows `moved`. Replace `unique (farm_id, tag)` and `unique (organization_id, rfid)` with unique indexes `where status = 'active'`.
   - Function `lvs_animal_line(uuid) returns setof uuid`: the animal and all its earlier records (recursive on `previous_id`).
-  - `attachments.subject_type` also allows `trip_paper` (same pattern as `045`).
+  - `attachments.subject_type` also allows `trip_paper` (same pattern as `034`).
   - Guards: a trip that is `closed` or `cancelled` takes no field change; a trip is never deleted; `left_on`, `left_by` and `left_warnings` never change once set. Animals, heads and papers can be removed only while the trip is a draft; outcomes and came-back counts may still be written after it closed.
-  - RLS select for `field_operator` of `farm_id`; for `lvs_trips`, `lvs_trip_animals` and `lvs_trip_heads` also of the trip's `dest_farm_id`. No write grants, as in `050`.
-- [ ] **Step 2: Read it against `010`, `019`, `022`, `045`, `046` and `050`**: constraint names being dropped, foreign key targets, data already there.
+  - RLS select for `field_operator` of `farm_id`; for `lvs_trips`, `lvs_trip_animals` and `lvs_trip_heads` also of the trip's `dest_farm_id`. No write grants, as in `039`.
+- [ ] **Step 2: Read it against `010`, `014`, `017`, `034`, `035` and `039`**: constraint names being dropped, foreign key targets, data already there.
 - [ ] **Step 3: Commit** `feat(trip): tables for movement trips and papers`
 
 **Behaviour:** existing animals and events stay valid; two active animals of one farm cannot share a tag, an active and a sold one can.

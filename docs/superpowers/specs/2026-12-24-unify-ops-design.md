@@ -45,7 +45,7 @@ Everything stays advisory and record-keeping only.
 
 ## Slice 1 — backend
 
-### Migration `037_unify_ops.sql`
+### Migration `026_unify_ops.sql`
 
 `036` is claimed by the Phase 2A weather design (`2026-12-24-weather-bundle-design.md`, awaiting review).
 If 2A has not landed, the gap is harmless because the scratch script applies files in name order.

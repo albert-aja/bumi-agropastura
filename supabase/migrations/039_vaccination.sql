@@ -1,4 +1,4 @@
--- 050_vaccination.sql
+-- 039_vaccination.sql
 -- PMK and LSD shots: schedules, one detail per vaccination ledger event, named animals, postponements.
 
 -- A saved schedule version never changes; the newest one started applies.

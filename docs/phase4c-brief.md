@@ -1,10 +1,10 @@
 # Phase 4C brief
 
-> Migration number: `043_flora_npk_balance.sql` (user, 2026-12-26: fill the numbering gap). This overrides the number written below.
+> Migration number: `032_flora_npk_balance.sql` (user, 2026-12-26: fill the numbering gap). This overrides the number written below.
 
 Implement **Phase 4C (v2) — Circular Soil Nutrient Balance (`flora.npk@1` + Soil Test N/P/K & Mineral Application Inputs)** for **Bumi Agropastura** (Java 21 + Spring Boot + MyBatis-Plus, PostgreSQL 16 / Supabase with RLS, React + TypeScript Web, and Flutter Mobile i18n).
 
-**Prerequisite:** Start from **`main` after Phase 4B is merged** (containing `FERTILIZER_CREDIT_POSTED` outbox support and `038`+ migrations). Check the highest migration number on `main` on the day you start and use the next free number (`046_flora_npk_balance.sql` or later).
+**Prerequisite:** Start from **`main` after Phase 4B is merged** (containing `FERTILIZER_CREDIT_POSTED` outbox support and `038`+ migrations). Check the highest migration number on `main` on the day you start and use the next free number (`032_flora_npk_balance.sql` or later).
 
 ### Non-Negotiable Guardrails
 - **Advisory Only & Non-Diagnostic:** Zero fertigation/valve/actuator control endpoints. Nutrient deficit and leaching alerts are strictly operational advisories.

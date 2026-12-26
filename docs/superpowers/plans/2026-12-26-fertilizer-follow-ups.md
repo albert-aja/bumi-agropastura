@@ -66,9 +66,9 @@ export BUMI_IT_DB_URL='jdbc:postgresql://localhost:55490/postgres?stringtype=uns
 
 | File | Role |
 |---|---|
-| `supabase/migrations/050_fertilizer_policies.sql` | policy versions, policy link on transitions |
-| `supabase/migrations/051_block_nutrient_entries.sql` | baseline, purchased, removal, void rows |
-| `supabase/migrations/052_block_nutrient_plans.sql` | season plans |
+| `supabase/migrations/043_fertilizer_policies.sql` | policy versions, policy link on transitions |
+| `supabase/migrations/044_block_nutrient_entries.sql` | baseline, purchased, removal, void rows |
+| `supabase/migrations/045_block_nutrient_plans.sql` | season plans |
 | `fertilizer/FertilizerPolicy.java` | value record with `DEFAULT` |
 | `fertilizer/FertilizerPolicyService.java` | read by date, list, create |
 | `fertilizer/NutrientBalanceService.java` | entries and balance |

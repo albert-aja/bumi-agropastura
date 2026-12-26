@@ -1,5 +1,5 @@
 -- =====================================================================
--- 059_block_nutrient_entries.sql
+-- 044_block_nutrient_entries.sql
 -- Block nutrient ledger entries typed in by hand (homemade fertilizer comes from 011 credits).
 -- Append-only: a wrong entry is cancelled by a 'void' row.
 -- =====================================================================

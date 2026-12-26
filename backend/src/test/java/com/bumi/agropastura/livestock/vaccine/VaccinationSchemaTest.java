@@ -21,7 +21,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Migration 050: vaccination shot, schedule and postponement tables, their guards and read access. */
+/** Migration 039: vaccination shot, schedule and postponement tables, their guards and read access. */
 @SpringBootTest(properties = {
         "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
         "bumi.gis.terrain-worker-enabled=false",

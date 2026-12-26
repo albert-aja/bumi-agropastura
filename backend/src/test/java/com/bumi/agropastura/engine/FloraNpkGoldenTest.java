@@ -18,7 +18,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** flora.npk@1 with the seeded placeholder numbers (043_flora_npk_balance.sql) and ledger N loss rates. */
+/** flora.npk@1 with the seeded placeholder numbers (032_flora_npk_balance.sql) and ledger N loss rates. */
 class FloraNpkGoldenTest {
 
     static final LocalDate D = LocalDate.of(2027, 1, 10);

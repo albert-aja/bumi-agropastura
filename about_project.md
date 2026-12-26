@@ -257,7 +257,7 @@ Companies own farms, farms hold blocks, and blocks hold zones. People sign in th
   - **Scope enforcement (Gate 0, S3):** `requireScope(user, farm, minRole, scope)` checks the role and then the scope; `requireAnyScope(...)` accepts any of several scopes (used where the route does not yet know the domain, such as fertilizer reservation release before the reservation type is loaded). Org owners and managers bypass scopes. A membership holding `all` is unrestricted. `scopes` cannot be empty in the database (`cardinality(scopes) > 0`); a null or empty array read by Java also counts as `all`.
   - **Route to scope map:** GIS → `map`; devices, sensors, positions, tanks and cold rooms → `sensors`; irrigation, water balance, hydraulics, pumps and weather → `water`; field operations, fire watch and the member picker → `field_ops`; crop, palm harvest, livestock, vaccination, manure, fertilizer and inventory routes keep their existing domain scope, and now also on reads. The farm list and bootstrap stay unscoped because they only list which farms a person may open.
   - **Decision:** four new tokens `water`, `sensors`, `map`, `field_ops`. Existing explicit scope lists were **not** widened; a member who held only `crop` still holds only `crop`, so an owner must grant the new scopes by hand.
-  - **Migration `067_scope_tokens.sql`:** widens the `ck_fm_scopes` check constraint to allow the four new tokens. Without it the database refuses to store them. It touches no rows.
+  - **Migration `048_scope_tokens.sql`:** widens the `ck_fm_scopes` check constraint to allow the four new tokens. Without it the database refuses to store them. It touches no rows.
   - **Tests:** one refusal-then-grant test per controller (water, field ops, members, GIS, devices and sensors, places, positions, weather, inventory, livestock, vaccination, manure, biogas, fertilizer, nutrient, palm harvest, fire) plus `FarmAccessGuardTest` for `requireAnyScope`. `backend/src/test/resources/application.properties` sets `mybatis-plus.configuration.local-cache-scope=statement` so a test that changes a membership by SQL inside its transaction is not served the old row from the MyBatis session cache.
 - **RLS Policies:** `SECURITY DEFINER` helpers `auth_farm_role_rank()`, `auth_has_farm_role()`, and `auth_has_org_role()` avoid recursive RLS evaluation. Calculated tables and IoT tables (`devices`, `device_attachments`, `telemetry_readings`, `telemetry_features`) are read-only to authenticated users via RLS; the backend is the sole writer. `aggregation_state` and `aggregation_requests` have RLS enabled with zero user policies (backend-only).
 
@@ -282,7 +282,7 @@ The groundwork that let the product grow beyond water: more plant types includin
   - **Extended GIS Spatial Taxonomy:** Extended `spatial_hierarchy_nodes.node_type` CHECK (`pasture`, `paddock`, `barn`, `pen`, `greenhouse`, `polyhouse`, `hydroponic_bay`, `nursery`, `processing_facility`) and `spatial_assets.asset_category` CHECK (`livestock_barn`, `milking_parlor`, `feedlot_pen`, `quarantine_pen`, `cold_room`, `silo`, `weighbridge`, `processing_plant`, `greenhouse_structure`, `nutrient_tank`).
   - **Tenant Module Feature Flags (`org_module_configs`):** Tracks 10 module keys per org (`crop_plantation`, `horticulture_hydroponics`, `livestock`, `water_iot`, `field_ops`, `inventory`, `health_biosecurity`, `ag_business` default `true`; `post_production` & `commerce_b2b` default `false`) via `trg_orgs_default_modules` + backfill.
   - **Org-Scoped Master Profiles:** Added nullable `organization_id` (`NULL` = global template) to `crop_profiles`, `soil_profiles`, `species_profiles`, `product_profiles`, and `calc_config_versions` with partial unique indexes (`ux_*_code_global`, `ux_*_code_org`) and updated SELECT RLS policies.
-  - **RBAC Domain Scopes:** Added `farm_memberships.scopes text[]` (`all`, `crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`, default `['all']`; `water`, `sensors`, `map`, `field_ops` added by `067`) and SQL helper `auth_has_farm_scope(p_farm_id, p_scope)`.
+  - **RBAC Domain Scopes:** Added `farm_memberships.scopes text[]` (`all`, `crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`, default `['all']`; `water`, `sensors`, `map`, `field_ops` added by `048`) and SQL helper `auth_has_farm_scope(p_farm_id, p_scope)`.
   - **Shared Kernel Hooks:** Added `uom_definitions` (seeded standard units), `trace_lots`, append-only `trace_lot_edges`, append-only `internal_transfers` (crop↔livestock residue/manure/by-product/shared-resource ledger), `domain_events_outbox` (backend-only), and `api_idempotency_keys` (backend-only). **RLS enabled on all 9 new tables** with explicit policies (`domain_events_outbox` and `api_idempotency_keys` intentionally deny-all for PostgREST).
 - **Backend Java Services & Mobile-Ready REST APIs:**
   - `StringArrayTypeHandler` (scoped outside global `config/` scan) bound to `FarmMembership.scopes`.
@@ -365,7 +365,7 @@ Rules that only lived in code are now also enforced by the database, and sensor 
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Database Hardening, Batch Ingest & Test Isolation (`038_phase1_hardening.sql`, `IngestService`, `AggregationTest`)*
+*First recorded as: Database Hardening, Batch Ingest & Test Isolation (`027_phase1_hardening.sql`, `IngestService`, `AggregationTest`)*
 
 - **Why:** the code relied on rules the database did not check, ingest sent one statement per reading, and some tests could leave rows behind for others.
 - **One config per start date:** `ux_calc_config_scope_effective` allows one `calc_config_versions` row per module, scope and `effective_from`. The scope is global, or one organization; an organization may start its own config on the same day as a global one.
@@ -373,8 +373,7 @@ Rules that only lived in code are now also enforced by the database, and sensor 
 - **Known subjects only:** `calculation_results` and `calc_jobs` accept the same `subject_type` list as `calculation_runs`: zone, batch, herd, lot, cold_room, device, irrigation_line, pump, farm. A device can also be attached to a tank, herd pen or warehouse; no module runs on those, so no job is made for them. A module that does must first extend all three lists.
 - **Missing means empty:** a `telemetry_features` row with `quality = 'missing'` cannot hold a min, max, mean, sum or time above. Sample count and completeness may still be filled.
 - **Late-data index:** `(received_at, id)` on `telemetry_readings` matches the order in which aggregation walks late readings.
-- **Old data:** `038` changes no rows. It fails if an old row breaks a rule (as a whole when it runs in one transaction, as Flyway does); the queries that find such rows are at the top of the file. The seeds have none.
-- **Migration order:** `036` and `037` are reserved by other branches. Flyway refuses to start if they appear after `038` is applied, unless out-of-order migrations are allowed; the Supabase CLI needs `db push --include-all`. The scratch database always applies all files in number order.
+- **Old data:** `027` changes no rows. It fails if an old row breaks a rule (as a whole when it runs in one transaction, as Flyway does); the queries that find such rows are at the top of the file. The seeds have none.
 - **Batch ingest:** a batch is written with one insert per 500 readings, still in one transaction of at most 30 seconds. A reading sent twice, earlier or in the same batch, is stored once (the first one) and counted in `duplicates`. `accepted`, `duplicates` and `rejected` mean the same as before.
 - **Test isolation:** the three `AggregationTest` tests that must commit now work in the year 2001, before any other attachment, so they write only for their own farm. Clean-up also runs when a test fails, puts the aggregation watermark back as it was, and checks that no rows are left, including the default map layers and module settings that triggers add for each new farm and organization. These tests refuse to start while `aggregation_requests` holds rows, because a pass in 2001 would delete them.
 - **Tests:** `Phase1HardeningSchemaTest` (each rule), `IngestBatchTest` (statements per batch), `IngestTest.mixedBatch_countsAreExact`.
@@ -455,7 +454,7 @@ People record rain, temperature, evaporation, soil moisture, irrigation and plan
 - **Tables:**
   - `field_readings`: revisioned daily readings (`rainfall_mm`, `temp_max_c`, `et0_mm`, optional `soil_moisture_mm`), each carrying `source` (`manual | weather_api | simulated | iot_sensor`) and `quality` (`measured | imported | estimated | carried_forward | missing`). Partial unique index `ux_field_readings_current` guarantees one current revision per `(zone_id, reading_date)`. SQL check constraints enforce `(quality = 'missing') = (value IS NULL)`.
   - `storage_baselines`: opening soil-water baseline as of a specific date (`source`, `quality`).
-  - `irrigation_plans`: advisory planned depth per zone/date (`status`: `planned | cancelled | superseded`; `044` adds `cancelled_by`, `cancelled_at`, `cancel_reason`).
+  - `irrigation_plans`: advisory planned depth per zone/date (`status`: `planned | cancelled | superseded`; `033` adds `cancelled_by`, `cancelled_at`, `cancel_reason`).
   - `irrigation_events`: logged actual irrigation with `duration_min`, optional `volume_l` (metered `volume_l` takes precedence over $\text{flow rate (L/min)} \times \text{duration (min)} \times \text{allocation fraction}$), `is_voided`, `source`, `quality`.
 - **Endpoints (`ApiController.java`):**
   - `POST /api/v1/farms/{farmId}/readings` (`field_operator+`)
@@ -622,7 +621,7 @@ The more exact water balance that starts on 1 January 2027. It separates plant u
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Water Balance v2 (`water_balance@2`, `032`, `WaterBalanceV2Module`)*
+*First recorded as: Water Balance v2 (`water_balance@2`, `021`, `WaterBalanceV2Module`)*
 
 The daily water calculation of the scientific layer (F2). Dates from **2027-01-01** run version 2; earlier dates keep version 1 unchanged.
 - **Crop water use:** FAO-56 dual crop coefficient. Plant transpiration (`Kcb`) and soil surface evaporation (`Ke`, with surface depletion carried from the day before) are worked out separately. A heat multiplier applies to transpiration only. Stress (`Ks`) lowers use on dry soil.
@@ -632,7 +631,7 @@ The daily water calculation of the scientific layer (F2). Dates from **2027-01-0
 - **Alerts:** `LOW_MOISTURE_WARN`, `CRITICAL_DEFICIT`, `SATURATION_RISK`, `SUSPECT_CLOG_OR_LEAK`, `MOISTURE_DROP_ANOMALY`, `ET0_HARGREAVES`, `KE_SINGLE_KC_FALLBACK`. Old version 1 alerts of a zone close on its first version 2 run.
 - **Missing inputs:** nothing is filled with zero. Without canopy cover (`f_cover`) or line wetted fraction (`f_w`) the module falls back to single Kc and marks the result `estimated`.
 - **API:** new fields `T_min`, RH and forecast ET0 on field readings; `POST /farms/{id}/irrigation-line-attributes`, `GET /farms/{id}/irrigation-lines/{lineId}/attributes`.
-- **Clients:** web and phone show F2 alert labels in English and Bahasa Indonesia. They can enter minimum temperature, mean relative humidity and next-day forecast ET0 ([§2.62](#s-2-62)). Crop, soil and threshold values in `032` remain placeholders pending agronomist review.
+- **Clients:** web and phone show F2 alert labels in English and Bahasa Indonesia. They can enter minimum temperature, mean relative humidity and next-day forecast ET0 ([§2.62](#s-2-62)). Crop, soil and threshold values in `021` remain placeholders pending agronomist review.
 
 </details>
 
@@ -645,7 +644,7 @@ Three daily checks: does salty soil need flushing, is a line clogged or leaking,
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Salinity and Hydraulics Checks (`033`-`035`, `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)*
+*First recorded as: Salinity and Hydraulics Checks (`022`-`024`, `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)*
 
 > **Verified:** all nine important review findings are fixed and each has a test. The backend suite and the simulator end-to-end tests pass (24 December 2026).
 - **Salinity (zone, daily):** soil tests are recorded (`POST /farms/{id}/soil-tests`); when soil salinity is above the crop limit, `SALINITY_LEACHING_REQUIRED` says how much extra water flushes salt.
@@ -666,7 +665,7 @@ A supervisor can cancel a wrong plan with a reason. The plan stays on record, an
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Cancel an Irrigation Plan (`044_irrigation_plan_cancel.sql`, `InputService.cancelPlan`)*
+*First recorded as: Cancel an Irrigation Plan (`033_irrigation_plan_cancel.sql`, `InputService.cancelPlan`)*
 
 - **Why:** a wrong plan stayed `planned` for good, so its pump or power alert stayed until the day had passed.
 - **Endpoint:** `POST /api/v1/farms/{farmId}/irrigation-plans/{planId}/cancel`, supervisor or higher, optional body `{"reason": "..."}` (up to 500 characters; blank is stored as empty). It returns the plan id.
@@ -710,7 +709,7 @@ Links between calculations and the rest: alerts drawn on the water network, a li
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Phase 3 Bridge Infrastructure (`039_phase3_bridge_infra.sql`)*
+*First recorded as: Phase 3 Bridge Infrastructure (`028_phase3_bridge_infra.sql`)*
 
 Advisory only: nothing here controls a pump or valve. Nothing stored is deleted or compacted.
 
@@ -914,7 +913,7 @@ A program that behaves like real devices: weather, soil, tanks, cold rooms, pens
 - 8 built-in YAML scenarios in `backend/src/main/resources/sim/scenarios/`: `normal_week`, `heatwave`, `clogged_line`, `pipe_burst`, `battery_drain`, `sensor_silent`, `sensor_bias`, `late_data`.
 
 ##### Farm engine and live mode (`simulator/farm/`)
-- **16 device types** (`023_iot_devices.sql` + `sim/types/<CODE>.yaml`; `DeviceTypeFilesTest` keeps the two equal): weather station, soil probe, flow meter, rain gauge, water quality, pump monitor, tank level, water meter, cold room, silo, pen climate, animal scale, wind, sunlight, fuel tank, egg counter. All sensors only read; nothing is controlled.
+- **16 device types** (`018_iot_devices.sql` + `sim/types/<CODE>.yaml`; `DeviceTypeFilesTest` keeps the two equal): weather station, soil probe, flow meter, rain gauge, water quality, pump monitor, tank level, water meter, cold room, silo, pen climate, animal scale, wind, sunlight, fuel tank, egg counter. All sensors only read; nothing is controlled.
 - **Where they sit:** zones, irrigation lines, pumps, and the new `tanks` (`contents` water or fuel) and `cold_rooms` records, livestock pens and inventory warehouses (new attachment target `warehouse`). `DeviceService.attach` checks every target belongs to the farm; `meterRole` stays limited to zones and lines. There is no screen or API to manage tanks and cold rooms yet.
 - **Three layers:** a shared `World` (sun, wind, temperature, humidity, rain, pump schedule; pure in seed and time), sensors (own code for linked ones, a YAML recipe for the others, so a simple new sensor is a type row plus a recipe file), and `VirtualDevice` (send interval, battery that drains, dies and is replaced a day later, lost connection with later delivery, stuck/spike/drift/silence faults).
 - **Linked behaviour:** rain wets soil and fills the water tank; the pump raises line flow and pump power and drains the tank; outside heat warms pens and silo; an open cold room door warms the room.
@@ -934,7 +933,7 @@ Tells whether the sensors themselves can be trusted: silent devices, batteries a
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: F3 Telemetry Analytics (`020_telemetry_analytics.sql`, `engine/modules/telemetry/`, `TelemetryAnalyticsService`)*
+*First recorded as: F3 Telemetry Analytics (`015_telemetry_analytics.sql`, `engine/modules/telemetry/`, `TelemetryAnalyticsService`)*
 
 Three advisory calculation modules that turn raw sensor data into device-health and sensor-trust signals. They are the first modules to write the generic `calculation_results` table and the first that are not `water_balance`. Results and alerts show in the alert screens; device health also has its own web screen ([§2.31](#s-2-31)).
 
@@ -959,7 +958,7 @@ Three advisory calculation modules that turn raw sensor data into device-health 
   - A run for an older day never updates, closes, re-opens or duplicates an alert last seen on a newer day, and does not override a code already decided by a newer fully closed day. Re-runs keep acknowledgements (the occurrence count goes up instead of a new alert opening).
   - Water-balance runs were changed to only supersede and auto-resolve `water_balance` runs/alerts, so they can no longer close telemetry alerts (and vice versa). Shared alert-writing code moved to `AlertPlanApplier`.
 - **Scheduling (`TelemetryAnalyticsScheduler`, every 15 min, off when `bumi.jobs.enabled=false`):** enqueues health for active devices (today), dewpoint for zones with temp + RH sensors attached now (today), and after 01:00 farm time the closed-day dewpoint and residual jobs for yesterday — once per zone and day, counting only jobs queued after that day ended. New job reason `scheduled`. `JobWorker` now dispatches by module key (`water_balance` → `RunService`, `telemetry.*` → `TelemetryAnalyticsService`).
-- **Config (migration `020`):** `telemetry.health` (`battery_window_days` 7, `battery_min_points` 24, `battery_service_days` 14), `telemetry.dewpoint` (`magnus_b`, `magnus_c`, `condensation_margin_c` 1.0, `min_valid_hours` 1), `telemetry.residual` (`window_days` 7, `min_days` 5, `bias_mm` 15, `persistence_k` 3). **Placeholder defaults — need agronomy / hardware review.** `stale_after_min` and `v_min` come from the device type. The migration is numbered `020` to leave room for the in-flight H2 migrations.
+- **Config (migration `015`):** `telemetry.health` (`battery_window_days` 7, `battery_min_points` 24, `battery_service_days` 14), `telemetry.dewpoint` (`magnus_b`, `magnus_c`, `condensation_margin_c` 1.0, `min_valid_hours` 1), `telemetry.residual` (`window_days` 7, `min_days` 5, `bias_mm` 15, `persistence_k` 3). **Placeholder defaults — need agronomy / hardware review.** `stale_after_min` and `v_min` come from the device type.
 - **Tests:** `TelemetryModulesGoldenTest` (22: Magnus reference 20 °C / 50 % → Td ≈ 9.26 °C, risk margin, discharge fit and runway, charging/flat/too-few points → no runway, bias vs noise, < 5 days incomplete, no NaN/Infinity), `TelemetryAnalyticsServiceTest` (20 DB tests: stale raised then auto-resolved, battery due, unattached device, two devices per zone, device moved/detached, dewpoint and residual end-to-end, older-vs-newer day in both orders, partial day never resolves, acknowledgement kept on re-run, water/telemetry isolation both ways, JobWorker dispatch, scheduler exact job counts). Full backend suite (excluding e2e): **368 run, 0 failures**.
 - **Known limits:** health and today's dewpoint re-run every 15 minutes, about 96 stored rows per device/zone per day (no retention yet); `ConfigResolver` ignores organization-specific configs (pre-existing, affects water balance too); whole-hour UTC offsets assumed for farm-local day bounds.
 
@@ -1054,7 +1053,7 @@ The farm map now shows where the cows and the tractor are, and warns when a cow 
 
 - **Devices:** two new types, `ANIMAL_COLLAR` (fix every 60 s) and `TRACTOR_TRACKER` (every 30 s). Both also report battery once an hour. A collar is attached to one animal, a tracker to one tractor or vehicle in the equipment list. Trackers do not appear on the Sensors screens.
 - **New door for positions:** `POST /api/v1/ingest/positions` with the same device key header and size limit as readings. Each fix has serial, time, latitude, longitude and accuracy. A fix is refused (with a reason) when the serial does not match the key, the device is not a tracker, time or position is missing or out of range, or the time is in the future. Sending the same fix twice is counted as a duplicate, not stored twice.
-- **Storage:** table `device_positions` (migration `041_iot_positions.sql`), append-only: rows cannot be changed or deleted, one row per device and time.
+- **Storage:** table `device_positions` (migration `030_iot_positions.sql`), append-only: rows cannot be changed or deleted, one row per device and time.
 - **Reading:** `GET /api/v1/farms/{farmId}/positions` gives each tracker's name, latest fix, battery, a "stale" mark (no fix for 15 minutes) and an "outside" mark. `GET .../positions/{deviceId}/track` gives today's path.
 - **Paddock alarm:** alert `PADDOCK_EXIT`. A cow must be seen inside the paddock before the alarm can arm; three fixes in a row outside raise it, three fixes back inside resolve it, and all three must be from the last 15 minutes. A fix with accuracy worse than 100 m is ignored. A person can resolve it by hand. It is checked when fixes arrive and by a sweep every 5 minutes. A failure in the alarm never loses the positions.
 - **Web map:** cow and tractor markers (grey when stale, warning colour when outside). Tap one for name, last seen, battery, paddock warning and today's trail. A checkbox hides them. Updates every 15 s while the page is visible. The alert sentence is in English or Indonesian.
@@ -1392,7 +1391,7 @@ A 7-day forecast per farm, and yesterday's weather filled in where nobody measur
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Weather Bundle (`036_weather_bundle.sql`, `backend/.../weather/`, web, mobile)*
+*First recorded as: Weather Bundle (`025_weather_bundle.sql`, `backend/.../weather/`, web, mobile)*
 
 A 7-day Open-Meteo forecast for planning, and an automatic import of yesterday's weather into the zones' daily readings. Advisory only; nothing is switched.
 - **Forecast is not observation:** forecasts live in `weather_forecasts` (one row per farm and day, newest fetch wins) and are never copied into `field_readings` or read by a calculation. `weather_sync_status` keeps one row per farm (`ok`, `failed`, `skipped_no_coords`, last successful fetch, last imported day). Users may only read both tables (RLS); the backend is the only writer.
@@ -1416,7 +1415,7 @@ Counts days without rain, watches for satellite hot spots near the farm and guid
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Fire Watch (`045_fire_watch.sql`, `backend/.../fire/`, web, mobile)*
+*First recorded as: Fire Watch (`034_fire_watch.sql`, `backend/.../fire/`, web, mobile)*
 
 > **Update:** on 26 December 2026 the whole server suite ran ([§3.6](#s-3-6)). The fire tests that exist, `RainSyncTest` included, passed. Hot spots, patrols and the read routes still have no tests.
 
@@ -1430,7 +1429,7 @@ Early warning for dry-season fire: nearby satellite hot spots, days without rain
 - **Web.** New "Fire watch" menu (one farm at a time): dry days, risk level, hot spot count and last update, map and table of hot spots, patrol list, and a patrol's stops with map, answers, notes and photos. The web does not create patrols.
 - **API** (`/api/v1/farms/{farmId}/fire`, field operator and above, needs the field operations module): `GET summary`, `GET patrols`, `GET patrols/{id}`, `POST patrols`, `POST patrols/{id}/stops`, `POST patrols/{id}/finish`. Photos use the existing upload with subject `fire_stop`. Users can only read the new tables (RLS); the backend writes.
 - **Settings:** `BUMI_FIRE_ENABLED` (default true), `BUMI_FIRMS_MAP_KEY`, `BUMI_FIRMS_URL`. Open-Meteo's free tier is for non-commercial use.
-- **Migration:** numbered 045, after `044_irrigation_plan_cancel.sql`.
+- **Migration:** numbered 034, after `033_irrigation_plan_cancel.sql`.
 - **Map colours:** the fire map marker colours are kept in `frontend/src/theme/colors.ts`, like every other colour in the web app.
 
 </details>
@@ -1452,7 +1451,7 @@ Offline forms for scouting, harvest, feeding, weighing, treatment, births, death
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Mobile Phase 3 — Core Agricultural Operations (`019_core_operations.sql`, `mobile/lib/features/ops/`)*
+*First recorded as: Mobile Phase 3 — Core Agricultural Operations (`014_core_operations.sql`, `mobile/lib/features/ops/`)*
 
 **Data**
 - Append-only `crop_observations` (EC, pH, dissolved oxygen, water temperature, pest/disease, severity), `harvest_reports` (kg, t, bunch, crate, piece; grade) and `livestock_events`.
@@ -1483,9 +1482,9 @@ Oil palm harvest per block: bunches, average bunch weight, yield per hectare, lo
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Oil Palm Harvest (Panen) (`047_oil_palm_harvest.sql`, `backend/.../palm/`, web, mobile)*
+*First recorded as: Oil Palm Harvest (Panen) (`036_oil_palm_harvest.sql`, `backend/.../palm/`, web, mobile)*
 
-- **Database (`supabase/migrations/047_oil_palm_harvest.sql`):**
+- **Database (`supabase/migrations/036_oil_palm_harvest.sql`):**
   - Added nullable `planting_year` (`1950..2100`) and `target_rotation_days` (`1..60`) on `blocks` (mapped in `Block.java`).
   - Added append-only `palm_harvest_entries` (`forbid_mutation()` trigger, RLS read-only `field_operator+`, composite `(block_id, farm_id)` and `(zone_id, farm_id)` FKs, indexes on `(farm_id, harvest_date desc)` and `(farm_id, block_id, harvest_date desc)`).
   - Client-generated `id` enables safe offline idempotent retries. Optional `total_weight_kg`, `unharvested_bunches`, `uncollected_bunches`, `loose_fruit_loss_kg`, `harvester_name`, and `note` stay `NULL` when unrecorded — never coerced to `0`. Observed `0` bunches or `0` losses are valid.
@@ -1527,7 +1526,7 @@ After spraying, the zone is on hold until the waiting days are over. A harvest i
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Compliance Locks: Pre-Harvest Interval and Late-Recorded Withdrawal (`040_compliance_locks.sql`)*
+*First recorded as: Compliance Locks: Pre-Harvest Interval and Late-Recorded Withdrawal (`029_compliance_locks.sql`)*
 
 Advisory and record gates only. No treatment, harvest or livestock event is ever changed or deleted. All day checks use the farm's calendar (`farms.timezone`), both ends included.
 
@@ -1559,16 +1558,16 @@ Advisory and record gates only. No treatment, harvest or livestock event is ever
 
 #### ✅ 2.75 Harvest Reconciliation
 
-Compares what the crew counted in the field (both oil palm harvest entries and general harvest reports), what went on each truck, and what the mill weighed, to show where fruit goes missing. Built end to end across database (`052_harvest_reconciliation.sql`), calculation engine, API, web page, and offline phone forms.
+Compares what the crew counted in the field (both oil palm harvest entries and general harvest reports), what went on each truck, and what the mill weighed, to show where fruit goes missing. Built end to end across database (`041_harvest_reconciliation.sql`), calculation engine, API, web page, and offline phone forms.
 
 <details>
 <summary>Technical detail</summary>
 
-*`052_harvest_reconciliation.sql`, `backend/.../harvest/`, `backend/.../palm/`, `engine/modules/harvest/`, `frontend/src/components/HarvestPanel.tsx`, `mobile/lib/features/harvest/`. Plan: `docs/superpowers/plans/2026-12-25-harvest-reconciliation.md`.*
+*`041_harvest_reconciliation.sql`, `backend/.../harvest/`, `backend/.../palm/`, `engine/modules/harvest/`, `frontend/src/components/HarvestPanel.tsx`, `mobile/lib/features/harvest/`. Plan: `docs/superpowers/plans/2026-12-25-harvest-reconciliation.md`.*
 
 **Records & views** (append-only: a correction is a new row with `corrects_id`, a cancellation sets `voided = true`; `root_id` stays fixed for the whole chain)
 - `mills`, `bunch_weights`, `harvest_settings` (latest `created_at` wins), `truck_loads`, `truck_load_lines`, `mill_tickets` (enforcing `tare_kg >= 0`, `net_kg = gross_kg - tare_kg > 0`, and `deduction_kg <= gross_kg - tare_kg`), and `harvest_write_offs`.
-- `052` preserves older subject types (`herd_pen` from `042` on `calculation_runs`, `calculation_results`, `calc_jobs`; `fire_stop` from `045` on `attachments`) and adds `truck_load`, `mill_ticket`, and lineage refs (`truck_load`, `mill_ticket`, `bunch_weight`).
+- `041` preserves older subject types (`herd_pen` from `031` on `calculation_runs`, `calculation_results`, `calc_jobs`; `fire_stop` from `034` on `attachments`) and adds `truck_load`, `mill_ticket`, and lineage refs (`truck_load`, `mill_ticket`, `bunch_weight`).
 - `palm_harvest_entries` gained `corrects_id`, `voided`, and same-farm FK `(corrects_id, farm_id)` plus `current_palm_harvest_entries`. `PalmBlockDto` and `PalmBlockSummaryDto` expose each block's active `zones` so web and phone auto-fill single-zone blocks and require a zone on multi-zone blocks.
 - Combined count views (`security_invoker = true`): `placed_palm_harvests` fills null `zone_id` when a block has exactly one zone; `current_harvest_counts` unions placed palm entries with `bunch` harvest reports (palm wins when both exist for the same zone and day); `unplaced_palm_harvests` collects palm entries on multi-zone blocks without a zone so `HarvestRunner.block` marks `harvest_date .. harvest_date + uncollected_days` as `notComparedDays` instead of raising false `HARVEST_OVERLOADED`.
 
@@ -1603,11 +1602,11 @@ Records mill grading cuts and ticket prices on weighbridge tickets and calculate
 <details>
 <summary>Technical detail</summary>
 
-*`061_fruit_delivery.sql`, `backend/.../harvest/{DeliveryMath,DeliveryService,DeliveryController}.java`, `frontend/src/components/DeliveryPanel.tsx`, `frontend/src/lib/delivery.ts`, `mobile/lib/features/harvest/`. Plan: `docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md`.*
+*`046_fruit_delivery.sql`, `backend/.../harvest/{DeliveryMath,DeliveryService,DeliveryController}.java`, `frontend/src/components/DeliveryPanel.tsx`, `frontend/src/lib/delivery.ts`, `mobile/lib/features/harvest/`. Plan: `docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md`.*
 
-**Note on migration numbering:** `061_fruit_delivery.sql` must run after `052_harvest_reconciliation.sql` because both tables hold foreign keys referencing `mill_tickets(id, farm_id)`; earlier reserved placeholders (`013`–`018`, `024`–`029`) cannot be used.
+**Note on migration numbering:** `046_fruit_delivery.sql` must run after `041_harvest_reconciliation.sql` because both tables hold foreign keys referencing `mill_tickets(id, farm_id)`.
 
-**Data (`061_fruit_delivery.sql`, append-only)**
+**Data (`046_fruit_delivery.sql`, append-only)**
 - `mill_ticket_gradings(ticket_id, farm_id, reason, kg, percent, recorded_by, created_at)`: keyed to the exact ticket version (`ticket_id`), PK `(ticket_id, reason)`. Six allowed reasons: `unripe`, `rotten`, `long_stalk`, `dirt`, `water`, `other`. `kg > 0`, optional `percent` in `(0, 100]`. When provided on `POST /mill-tickets`, duplicate reasons are refused (400) and `sum(kg)` must equal `deductionKg` exactly via `BigDecimal.compareTo` (400: `grading rows must add up to the deduction`). RLS: `supervisor`+.
 - `ticket_prices(id, farm_id, ticket_root_id, price_per_kg, currency='IDR', priced_on, note, corrects_id, voided, recorded_by, created_at)` with `created_at default clock_timestamp()` and view `current_ticket_prices`. Linked to `ticket_root_id` so correcting a ticket keeps its price (and flags `changedSincePriced = true` when `ticket.created_at > price.created_at`), while cancelling and entering a brand-new ticket loses the old price (`no_price`). RLS: `supervisor`+ AND scope `commerce`.
 
@@ -1650,7 +1649,7 @@ Animals with ear tags, parents, matings and births; weights and daily gain; rati
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: H2 / D3 Livestock Intelligence (`022_livestock.sql`, `backend/.../livestock/`)*
+*First recorded as: H2 / D3 Livestock Intelligence (`017_livestock.sql`, `backend/.../livestock/`)*
 
 Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breeding and grazing. The web screens are in [§2.69](#s-2-69).
 - **One herd registry and one ledger:** herds are the `animal_groups` of [§2.26](#s-2-26), created and listed through `/animal-groups`. Every head change, weighing and feeding is a `livestock_events` row, so the mobile app and the livestock API see the same head count.
@@ -1669,7 +1668,7 @@ Individual animals, head changes, weighing and ADG/FCR, rations, feeding, breedi
 - **Safety of retries:** head events, movements, births, weighings and feedings accept an `Idempotency-Key` header.
 - **API (`/api/v1/farms/{farmId}/livestock`):** `animals`, `head-events`, `movements`, `matings`, `births`, `weighings`, `rations`, `feedings`, `grazing` (and `grazing/{id}/exit`), `groups/{groupId}/ration`, `groups/{groupId}/performance`. Reads need `field_operator`; writes need the `livestock` scope and module; feeding also needs `inventory`. Registry, rations, matings and purchase/sale/cull/adjustment need `supervisor`.
 - **Tests:** `LivestockMathTest` (pure) and `LivestockApiTest` (DB-backed), including shared head count between both APIs and the quarantine and withdrawal locks.
-- **Changed from the first D3 design:** species are those of [§2.26](#s-2-26) (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that ran the old `013` migration must be rebuilt.
+- **Changed from the first D3 design:** species are those of [§2.26](#s-2-26) (chickens, ducks and quail are `poultry`; no shrimp) and herds have no purpose field. A local database that was made with the first draft must be rebuilt.
 - **Not done:** phone screens for registry, breeding, rations and grazing, herd purpose (meat, dairy, ...), vet records other than vaccination ([§2.72](#s-2-72)) (D8), milk/egg/wool output lots (D4), and grazing capacity rules.
 
 </details>
@@ -1683,7 +1682,7 @@ For Idul Adha: which animals will be old and heavy enough on the date, and which
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Qurban Planner (`046_qurban_planner.sql`, livestock API, web Livestock page)*
+*First recorded as: Qurban Planner (`035_qurban_planner.sql`, livestock API, web Livestock page)*
 
 Planners can set an Idul Adha target date and species, then compare active registered animals against required age and projected weight.
 
@@ -1704,7 +1703,7 @@ Two checks per pen: heat stress from temperature and humidity, and crowding from
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Pen Heat Stress and Stocking Density (`042_fauna_thi_stocking.sql`, `fauna.thi@1`, `fauna.stocking@1`)*
+*First recorded as: Pen Heat Stress and Stocking Density (`031_fauna_thi_stocking.sql`, `fauna.thi@1`, `fauna.stocking@1`)*
 
 Two advisory checks per livestock pen. They never control fans or misters and are not a veterinary diagnosis. **Every threshold is a placeholder pending veterinary and husbandry review.**
 
@@ -1745,7 +1744,7 @@ Which animal needs which PMK or LSD shot, and when. The crew records shots per e
 <details>
 <summary>Technical detail</summary>
 
-*`050_vaccination.sql`, `backend/.../livestock/vaccine/`. Design: [vaccination and movement](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), part A. Part B (trips and papers) is not built, see [§4.3](#s-4-3).*
+*`039_vaccination.sql`, `backend/.../livestock/vaccine/`. Design: [vaccination and movement](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), part A. Part B (trips and papers) is not built, see [§4.3](#s-4-3).*
 
 **Schedules**
 - One schedule per farm and disease. Saved versions never change; the newest one that has started applies. Turning a schedule off also cancels versions saved for a later date. Turning it on again replaces planned "off" days after the new start date; later versions that are on stay. A start date older than the version in force is refused with `409`.
@@ -1807,7 +1806,7 @@ All limits are **placeholders until a veterinarian or nutritionist has reviewed 
 <details>
 <summary>Technical detail</summary>
 
-*Merged into `main` on 2026-12-26, not pushed. Module `fauna.ration@1` (subject `herd`, trace v2), migration `053_fauna_ration.sql`, demo data `seed/014_fauna_ration_seed.sql`.*
+*Merged into `main` on 2026-12-26, not pushed. Module `fauna.ration@1` (subject `herd`, trace v2), migration `042_fauna_ration.sql`, demo data `seed/014_fauna_ration_seed.sql`.*
 
 - **Expected feed:** head count of that day × sum of the ration plan in force, × a heat factor from the pen's `fauna.thi@1` result of the same day (mild 0.90, critical 0.75, else 1.0). The result used is recorded in `run_input_refs` as `prior_result`; the migration adds that type to the constraint without restating the list.
 - **Missing is never zero:** a day without a logged feeding stays empty. A day with a feeding in `l` or `piece` stays empty too, never a partial sum. Missing data never closes an open warning.
@@ -1843,7 +1842,7 @@ Energy is only logged and reported. It does not change the cost of a batch.
 <details>
 <summary>Technical detail</summary>
 
-*Migration `051_manure_and_biogas.sql`, server code in `backend/.../manure/`. Plan: `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`.*
+*Migration `040_manure_and_biogas.sql`, server code in `backend/.../manure/`. Plan: `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`.*
 
 Tasks 1 to 4 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded
 as stock that can be traced, and fertilizer batches take from that stock. API, database and web screen; no phone screen yet.
@@ -2076,7 +2075,7 @@ Tractors, pumps, generators and buildings with hours, fuel, maintenance, breakdo
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Mobile Phase 4 (part 1) — Equipment & Facilities (`021_equipment_operations.sql`)*
+*First recorded as: Mobile Phase 4 (part 1) — Equipment & Facilities (`016_equipment_operations.sql`)*
 
 **Data and API**
 - `equipment` (tractor, vehicle, pump, generator, implement, facility, other) and append-only `equipment_logs`. Seed `010_equipment_seed.sql`.
@@ -2100,11 +2099,11 @@ The server side of the web work screens: member names, photo viewing, cancelling
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Unify Ops, slice 1: backend (`037_unify_ops.sql`, `backend/.../storage/`)*
+*First recorded as: Unify Ops, slice 1: backend (`026_unify_ops.sql`, `backend/.../storage/`)*
 
 Everything the web and phone screens for field work, livestock and equipment need. Records only; nothing commands a machine.
 
-**Database (`037`):** `livestock_pens.capacity` (optional, above 0, display only); `work_orders.equipment_id` and `group_id` (a work order has at most one of zone, equipment, herd); `attachments.storage_provider` and `storage_key`; `user_profiles` (display names, backend only). Number `036` is reserved for the weather bundle.
+**Database (`026`):** `livestock_pens.capacity` (optional, above 0, display only); `work_orders.equipment_id` and `group_id` (a work order has at most one of zone, equipment, herd); `attachments.storage_provider` and `storage_key`; `user_profiles` (display names, backend only).
 
 **Endpoints** (under `/api/v1/farms/{farmId}`, same module, scope and role gates as their neighbours):
 - `GET /members` (`field_operator+`): farm members and org owners and managers with role and display name.
@@ -2125,7 +2124,7 @@ Everything the web and phone screens for field work, livestock and equipment nee
 
 **Web contract:** types and client calls are in `types/api.ts` and `api/client.ts`, checked by `ContractTest`.
 
-**Limits:** the web screens are in [§2.69](#s-2-69), the phone ones are still missing; a real S3 or Supabase Storage service has not been tried; upload staging is per server instance; with `BUMI_FLYWAY_ENABLED=true`, `036` added after `037` was applied would be rejected as out of order.
+**Limits:** the web screens are in [§2.69](#s-2-69), the phone ones are still missing; a real S3 or Supabase Storage service has not been tried; upload staging is per server instance.
 **Design and plan:** `docs/superpowers/specs/2026-12-24-unify-ops-design.md`, `docs/superpowers/plans/2026-12-25-unify-ops-backend.md`.
 
 </details>
@@ -2139,7 +2138,7 @@ Service reminders by engine hours or days. The phone works out what is due, also
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Equipment Service Reminders (`049_equipment_service_intervals.sql`, equipment API, phone)*
+*First recorded as: Equipment Service Reminders (`038_equipment_service_intervals.sql`, equipment API, phone)*
 
 > **Update:** the server tests ran on 26 December 2026 ([§3.6](#s-3-6)) and found that saving failed on a real database, because `case when … then ? else null end` gave the date no type. Fixed in `EquipmentService`; `EquipmentApiTest.serviceInterval…` passes.
 
@@ -2296,7 +2295,7 @@ Ships sold fertilizer and warns 30 days before a batch expires. Shipping has no 
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Fertilizer Sale Dispatch and Expiry Alerts (`030`, `031`, `backend/.../fertilizer/`)*
+*First recorded as: Fertilizer Sale Dispatch and Expiry Alerts (`019`, `020`, `backend/.../fertilizer/`)*
 
 Ships sold fertilizer and warns before stock goes past its shelf life. Backend and database only.
 
@@ -2310,7 +2309,7 @@ Ships sold fertilizer and warns before stock goes past its shelf life. Backend a
 **Expiry alerts**
 - **What it does:** raises a `FERTILIZER_EXPIRY` alert for a batch that still has stock and whose latest QA log expiry is 30 days away or less (`bumi.fertilizer.expiry-warning-days`). `WARNING` first, `CRITICAL` in the last 7 days and after expiry.
 - **How:** an hourly job (off with `bumi.jobs.enabled=false`) uses the shared alert lifecycle: one live alert per batch, no repeat count inflation within a day, an acknowledged alert reopens when it escalates, and it resolves when the stock is gone or the date moves out.
-- **Farm-level alerts:** batches have no zone, so `031` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`. The mobile app's `AlertItem.zoneId` is optional, so it lists them like any other alert. On the web, the `farmId` the client adds for the cross-farm action queue lives in `QueueAlert`, so `Alert` stays equal to the backend DTO (`ContractTest`).
+- **Farm-level alerts:** batches have no zone, so `020` lets `anomaly_alerts.zone_id` be empty. They are returned by `GET /farms/{farmId}/alerts`. The mobile app's `AlertItem.zoneId` is optional, so it lists them like any other alert. On the web, the `farmId` the client adds for the cross-farm action queue lives in `QueueAlert`, so `Alert` stays equal to the backend DTO (`ContractTest`).
 - **Tests:** dispatch and expiry cases in `FertilizerApiTest`.
 - **Not done:** web screens for dispatch. The web action queue lists these under the farm's name; there is no screen to open from them. Alert wording: [§2.55](#s-2-55).
 
@@ -2327,25 +2326,25 @@ Each company sets its own release limits and nitrogen loss. Each block has a nit
 <details>
 <summary>Technical detail</summary>
 
-*`058_fertilizer_policies.sql`, `059_block_nutrient_entries.sql`, `060_block_nutrient_plans.sql`, `backend/.../fertilizer/`. [Plan](docs/superpowers/plans/2026-12-26-fertilizer-follow-ups.md).*
+*`043_fertilizer_policies.sql`, `044_block_nutrient_entries.sql`, `045_block_nutrient_plans.sql`, `backend/.../fertilizer/`. [Plan](docs/superpowers/plans/2026-12-26-fertilizer-follow-ups.md).*
 
 > **Status:** the last changes (review fixes and the P/K unit label) compile but were merged without running the tests.
 
-Migrations are `058` to `060`, as the number register suggests. Run them by hand on an existing database.
+Migrations are `043` to `045`.
 
-**Policy per organization (`058_fertilizer_policies.sql`)**
+**Policy per organization (`043_fertilizer_policies.sql`)**
 - **What it does:** each organization sets its own QA release limits (curing days, temperature, moisture, C:N) and the nitrogen lost from solid and liquid batches. Without a policy the built-in values apply: 21 / 14 days, 40 C, 50 %, 25, 30 % and 15 % loss. **These are starting values, not sourced figures.**
 - **Versions:** append-only, each with an effective date (past dates allowed) and optionally the reviewer's name and date. QA release uses the policy in force today, and the release transition stores which one.
 - **API:** `GET` / `POST /api/v1/farms/{farmId}/fertilizer/policy`. Anyone on the farm reads; only a manager adds a version.
 
-**Block nutrient balance (`059_block_nutrient_entries.sql`, `NutrientBalanceService`)**
+**Block nutrient balance (`044_block_nutrient_entries.sql`, `NutrientBalanceService`)**
 - **What it does:** keeps a kg N/P/K ledger per block: closing = soil baseline + homemade fertilizer (nitrogen after loss) + purchased fertilizer - crop removal. Only inputs are stored; the balance is computed on read.
 - **Baseline:** the newest soil baseline on or before the asked date. Movements of that day count. Without one the status is `NO_BASELINE` and there is no closing figure. A closing below zero is shown as it is: it points to a missing entry.
 - **Nitrogen loss:** taken from the policy in force on the day of each transfer, so a corrected, backdated policy also corrects old estimates. The stored credits are never changed. P and K keep the form used in the batch recipe (see the agronomist sheet).
 - **Entries:** soil baseline, purchased fertilizer and crop removal are typed in as kg. They are append-only; a wrong one is voided once. Retries with the same `Idempotency-Key` post once.
 - **API:** `GET .../fertilizer/nutrient-balances?asOf=`, `GET` / `POST .../fertilizer/nutrient-entries`, `POST .../nutrient-entries/{id}/void`. Entries need supervisor or higher.
 
-**Season plan and coverage (`060_block_nutrient_plans.sql`, `NutrientPlanService`)**
+**Season plan and coverage (`045_block_nutrient_plans.sql`, `NutrientPlanService`)**
 - **What it does:** a manager plans kg N/P/K for a block between two dates. The app shows what already reached the block in those dates (homemade, nitrogen after loss, plus purchased), what is still held for it, and the shortfall.
 - **Which holds count:** active block holds, what is not yet shipped, on batches that are not used up and not past shelf life. Batches still curing or on QA hold count. A hold with a needed-by date counts for the season containing that date; without one it counts only for the block's earliest plan that is not over.
 - **Rules:** plans are made or cancelled, never edited. Active plans of one block may not overlap (`409`).
@@ -2384,9 +2383,9 @@ Daily advisory balance of elemental N, P and K (kg/ha) per zone, fed by laborato
 <details>
 <summary>Technical detail</summary>
 
-**Database (`043_flora_npk_balance.sql`, `066_flora_npk_ledger.sql`, seed `013_soil_npk_seed.sql`)**
-- `043` (independent of ledger tables `058-060`; needs out-of-order apply on lasting DBs): makes `soil_tests.ec_e_ds_m` nullable, adds `available_n_kg_ha`, `available_p_kg_ha`, `available_k_kg_ha`, `organic_n_kg_ha`, `sample_depth_cm`, `bulk_density_g_cm3`, `input_unit` (`kg_ha` | `mg_kg`), `pk_basis` (`elemental` | `oxide`), `raw_input`, and `ck_soil_tests_has_measurement`; dynamically appends `prior_result`, `water_balance_snapshot`, `fertilizer_nutrient_credit`, `block_nutrient_entry` to `run_input_refs_ref_type_check`; seeds placeholder `calc_config_versions` for `flora.npk@1` (`organic_n_release_rate`, `organic_p_availability`, `organic_k_availability`, `k_leach`, `leach_warn_kg_ha`, `min_n/p/k_kg_ha`, `daily_uptake_kg_ha`). Nitrogen loss is NOT in `calc_config_versions`; it comes from `fertilizer_policy_versions`.
-- `066`: re-appends the 4 ref types to `run_input_refs_ref_type_check` (fresh DBs run `052` after `043`, which overwrites the constraint) and replaces the append-only trigger on `block_nutrient_entries` and `fertilizer_nutrient_credits` with `guard_pk_unit_confirm()` (permits only one-time `UPDATE` of `pk_unit` from `NULL` to `'element'` or `'oxide'`; all deletes and other updates remain rejected with `'append-only'`).
+**Database (`032_flora_npk_balance.sql`, `047_flora_npk_ledger.sql`, seed `013_soil_npk_seed.sql`)**
+- `032` (independent of ledger tables `043` to `045`): makes `soil_tests.ec_e_ds_m` nullable, adds `available_n_kg_ha`, `available_p_kg_ha`, `available_k_kg_ha`, `organic_n_kg_ha`, `sample_depth_cm`, `bulk_density_g_cm3`, `input_unit` (`kg_ha` | `mg_kg`), `pk_basis` (`elemental` | `oxide`), `raw_input`, and `ck_soil_tests_has_measurement`; dynamically appends `prior_result`, `water_balance_snapshot`, `fertilizer_nutrient_credit`, `block_nutrient_entry` to `run_input_refs_ref_type_check`; seeds placeholder `calc_config_versions` for `flora.npk@1` (`organic_n_release_rate`, `organic_p_availability`, `organic_k_availability`, `k_leach`, `leach_warn_kg_ha`, `min_n/p/k_kg_ha`, `daily_uptake_kg_ha`). Nitrogen loss is NOT in `calc_config_versions`; it comes from `fertilizer_policy_versions`.
+- `047`: re-appends the 4 ref types to `run_input_refs_ref_type_check` (fresh DBs run `041` after `032`, which overwrites the constraint) and replaces the append-only trigger on `block_nutrient_entries` and `fertilizer_nutrient_credits` with `guard_pk_unit_confirm()` (permits only one-time `UPDATE` of `pk_unit` from `NULL` to `'element'` or `'oxide'`; all deletes and other updates remain rejected with `'append-only'`).
 - Critical salinity fix: `SoilTestService.resolve` and `FieldModuleScheduler.salinityZones` filter `ec_e_ds_m IS NOT NULL` so NPK-only soil tests never hide EC from `flora.salinity@1`.
 
 **Pure Engine & Ledger Integration**
@@ -2407,7 +2406,7 @@ Daily advisory balance of elemental N, P and K (kg/ha) per zone, fed by laborato
 - Mobile: EN/ID alert titles, enum labels, and formatted messages for `NUTRIENT_DEFICIT`, `FERTILIZER_LEACH_LOSS`, and `UNALLOCATED_FERTILIZER_CREDIT` (`app_en.arb`, `app_id.arb`, `enum_formatter.dart`, `alert_text.dart`).
 
 **Verification on `feat/flora-npk` (2026-12-26)**
-- Scratch DB (`scripts/scratch-db.sh` on `bumi-pg-p4c:55433`): all migrations through `066_flora_npk_ledger.sql` + seed `013_soil_npk_seed.sql` applied cleanly.
+- Scratch DB (`scripts/scratch-db.sh` on `bumi-pg-p4c:55433`): all migrations through `047_flora_npk_ledger.sql` + seed `013_soil_npk_seed.sql` applied cleanly.
 - Backend: `FloraNpkGoldenTest` 11/11, `FloraNpkServiceTest` 10/10, `FloraNpkApiTest` 6/6, `FertilizerApiTest` 17/17, `ContractTest#dtoFieldNames_matchTypescriptInterfaces` 1/1 (0 failures, 0 errors).
 - Frontend: Vitest 34/34 files (179/179 tests), `tsc -b && vite build` passed.
 - Mobile: `flutter gen-l10n` passed, `flutter analyze` 0 errors (1 pre-existing deprecation info in `test/crop_treatment_test.dart`), `l10n_parity_test.dart` + `alerts_look_test.dart` 4/4 passed.
@@ -2477,8 +2476,8 @@ The largest web extension: Today, Alerts, Irrigation, Crops, Livestock, Work, Re
 - **Livestock and work:** Livestock view now combines animal registry, breeding records, individual/group weighings, ration planning, feed issue through inventory, grazing entry/exit, and performance metrics; existing pen, group, and quarantine workflows remain in Work, and Qurban planning stays available. Work supports creating, assigning, starting, completing, and cancelling orders, plus equipment logs. Reports view publishes bilingual templates, reads submitted reports, and loads authenticated photo attachments.
 - **Morning round and navigation:** Morning round uses farm-local dates/time zone, submits zone readings, reports partial failures and incomplete calculations, and prints a one-zone daily sheet. Ctrl/Cmd+K searches zones, devices, inventory items, and map places; query/hash deep links preserve selected records from search, alerts, and QR targets.
 - **Analysis and inventory:** Added side-by-side moisture comparison for up to four zones and localized plain-language explanations for field terms. Inventory now displays movement history and stock by bin and exports CSV with formula-injection escaping. Zone, device, alert, and snapshot lists support filters/pagination; snapshot history highlights stale periods associated with `RECALC_WINDOW_EXCEEDED`.
-- **UI gaps hardening (`018_list_indexes.sql`, server paging, web polish):**
-  - **Database indexes:** Replaced placeholder `018_reserved.sql` with `018_list_indexes.sql`, adding `ix_alerts_farm_seen` on `anomaly_alerts (farm_id, last_seen_date desc, created_at desc, id desc)` and `ix_inv_ledger_farm_created` on `inv_ledger (farm_id, created_at desc, id desc)`.
+- **UI gaps hardening (`013_list_indexes.sql`, server paging, web polish):**
+  - **Database indexes:** `013_list_indexes.sql` adds `ix_alerts_farm_seen` on `anomaly_alerts (farm_id, last_seen_date desc, created_at desc, id desc)` and `ix_inv_ledger_farm_created` on `inv_ledger (farm_id, created_at desc, id desc)`.
   - **Server filters and offset paging:** `GET /farms/{farmId}/alerts` adds optional `status`, `severity`, `from`, `to`, `limit` (1–200), and `offset` with `id desc` tie-breaking (`status` overrides `includeResolved`; unknown `status`/`severity` returns `400`). `GET /farms/{farmId}/zones/{zoneId}/snapshots` adds optional `offset` with `id desc` tie-breaking. `GET /farms/{farmId}/inventory/movements` adds optional `q` (literal `position(lower(?))` match on item code, item name, or lot code so `%` and `_` are plain text), `category`, `type`, farm-timezone `from`/`to` dates (`(l.created_at at time zone f.timezone)::date`), `limit` (1–500), and `offset`.
   - **Complete alert access & compliance reasons:** Shared `lib/paging.ts` (`PAGE_LIMIT = 200`, `mergePage`, `fetchAll`) prevents duplicate rows when records shift between pages. `App.loadAll` fetches all open alerts per farm so Today and staleness markers never miss rows past 200. `AlertsPage` applies server-side filters, queries farms via `Promise.allSettled` with a partial-failure notice (`alerts.farmsFailed`), provides "Load more" (`ui.loadMore`), warns when text search only covers loaded rows (`alerts.searchLoadedOnly`), displays translated alert labels via `formatEnumLabel`, and shares `AlertActionDialog` with `AlertsPanel` and `ActionQueue` to enforce reasons for `PHI_CONFLICT_ON_HARVEST`, `RETROACTIVE_PHI_CONFLICT`, and `RETROACTIVE_WITHDRAWAL_CONFLICT`.
   - **CSV & inventory movements:** Extracted `lib/csv.ts` (`toCsv`, `downloadCsv`) so numeric quantities stay unquoted (e.g. `-5` exports as `-5`, not `'-5`) while strings starting with formula characters (`=`, `+`, `-`, `@`, `\t`, `\r`) remain escaped. Split movements into a lazy `InventoryMovements` tab with 300 ms debounced search, type and date filters, localized `inv.movementType.*` labels, "Load more", and full filtered CSV export via `fetchAll` (showing `inv.exportCut` if capped). Bin Stock now filters by the shared search query and category (`filterBinStock`).
@@ -2487,8 +2486,8 @@ The largest web extension: Today, Alerts, Irrigation, Crops, Livestock, Work, Re
   - **Phone & tablet layout:** `AppShell` renders a 280 px fixed left drawer at `<= 900 px` with backdrop, `Escape` close, focus movement/return, and `visibility: hidden` when closed; `.collapse-btn` hides on narrow screens while `.menu-btn`, quick search, and the status dot (with visually hidden text) stay visible. Moved `<= 640 px` rules from `style.css` into `@layer components` of `theme/theme.css` so they win over legacy specificity, added `100dvh` height and `@media (pointer: coarse)` 44 px / 16 px touch sizing, and auto-scrolls `.right` into view when opening a zone on narrow viewports.
   - **Queue cards & real CSS colour check:** Added `QueueCard` (text severity badge, zone pill/button suppressed for farm-level alerts, translated title, message, last-seen date) and `queueCounts` on `Dashboard` with a `dash.viewAllAlerts` button when more than 6 items are open. Replaced literal `#222` and `rgb(...)` values in `style.css` with theme variables (`printInk`/`printBg` in `theme/colors.ts` keep printed daily sheets dark on white in dark mode), and updated `theme.test.ts` to read `style.css` and `theme/theme.css` via `readFileSync`.
 - **Responsive Today queue:** KPI cards and action groups use theme tokens, wrapping links, and single-column touch targets on narrow screens; queue labels remain readable without horizontal overflow.
-- **Data contracts and localization:** `048_web_menu_operations.sql` adds irrigation approval state and configured crop-stage durations. Livestock block lookup is farm-scoped and guarded by the livestock module; web forms use existing livestock APIs for animal, mating, weight, ration, feeding, grazing, and performance data. New UI labels exist in English and Bahasa Indonesia; farm-local date formatting avoids UTC-day drift.
-- **Validation:** Verified on branch `feat/ui-gaps-hardening` against scratch DB `bumi-pg-ui` (port `55434`, all migrations including `018_list_indexes.sql` applied cleanly): frontend `npx vitest run` passed (**203/203**), `npx tsc -b` passed with 0 errors, and `npm run build` succeeded. Targeted backend checks passed for `H1HardeningTest` (Flyway discovery with `018_list_indexes.sql`), `InventoryApiTest` (**18/18**, 0 skipped), and all 5 new `ApiFlowTest` paging/filter tests (0 skipped). Full backend suite (`mvn test -Dtest=!SimulatorE2ETest`): **1124 run, 33 failures, 10 errors, 0 skipped** — zero failures in UI-gaps changes; all failures/errors were pre-existing or unrelated (`ApiFlowTest.http_roleBoundaries`, `ContractTest`, `OpenApiTest`, `EquipmentApiTest` D11, `ComplianceLocksTest`/`CoreOpsApiTest`/`LivestockApiTest` 422s, `NutrientApiTest`, `FireSchemaTest`, `FaunaAnalyticsServiceTest`/`FaunaRationServiceTest` `ck_calc_jobs_subject_type`, `HarvestRunTest`). Live browser checks at `375×812`, `768×1024`, and `1280×800` were not run because `chrome_devtools` MCP is unavailable in this session and no local Supabase `.env` credentials exist for signed-in views.
+- **Data contracts and localization:** `037_web_menu_operations.sql` adds irrigation approval state and configured crop-stage durations. Livestock block lookup is farm-scoped and guarded by the livestock module; web forms use existing livestock APIs for animal, mating, weight, ration, feeding, grazing, and performance data. New UI labels exist in English and Bahasa Indonesia; farm-local date formatting avoids UTC-day drift.
+- **Validation:** Verified on branch `feat/ui-gaps-hardening` against scratch DB `bumi-pg-ui` (port `55434`, all migrations including `013_list_indexes.sql` applied cleanly): frontend `npx vitest run` passed (**203/203**), `npx tsc -b` passed with 0 errors, and `npm run build` succeeded. Targeted backend checks passed for `H1HardeningTest` (Flyway discovery with `013_list_indexes.sql`), `InventoryApiTest` (**18/18**, 0 skipped), and all 5 new `ApiFlowTest` paging/filter tests (0 skipped). Full backend suite (`mvn test -Dtest=!SimulatorE2ETest`): **1124 run, 33 failures, 10 errors, 0 skipped** — zero failures in UI-gaps changes; all failures/errors were pre-existing or unrelated (`ApiFlowTest.http_roleBoundaries`, `ContractTest`, `OpenApiTest`, `EquipmentApiTest` D11, `ComplianceLocksTest`/`CoreOpsApiTest`/`LivestockApiTest` 422s, `NutrientApiTest`, `FireSchemaTest`, `FaunaAnalyticsServiceTest`/`FaunaRationServiceTest` `ck_calc_jobs_subject_type`, `HarvestRunTest`). Live browser checks at `375×812`, `768×1024`, and `1280×800` were not run because `chrome_devtools` MCP is unavailable in this session and no local Supabase `.env` credentials exist for signed-in views.
 
 </details>
 
@@ -2908,28 +2907,28 @@ All background jobs, calculation modules, API routes and tables in one place.
 | `010_field_operations.sql` | `work_orders`, `work_order_checklist_items`, `field_report_templates`, `field_reports`, `attachments` |
 | `011_fertilizer_dual_track.sql` | `fertilizer_batches`, `fertilizer_bom_lines`, `fertilizer_qa_logs`, `fertilizer_lot_transitions`, `fertilizer_skus`, `fertilizer_packaging_boms`, `fertilizer_packing_runs`, `fertilizer_reservations`, `fertilizer_stock_movements`, `fertilizer_nutrient_credits` |
 | `012_inventory_ledger.sql` | `inv_warehouses`, `inv_bins`, `inv_items`, `inv_lots`, `inv_ledger`, `inv_reservations` |
-| `019_core_operations.sql` | `crop_observations`, `harvest_reports`, `livestock_pens`, `animal_groups`, `livestock_events`, `quarantine_holds` |
-| `021_equipment_operations.sql` | `equipment`, `equipment_logs` |
-| `022_livestock.sql` | `lvs_animals`, `lvs_ration_plans`, `lvs_matings`, `lvs_grazing` |
-| `023_iot_devices.sql` | `tanks`, `cold_rooms` |
-| `030_fertilizer_sale_dispatch.sql` | `fertilizer_dispatches` |
-| `032_water_balance_v2.sql` | `irrigation_line_attribute_versions`, `crop_water_param_versions`, `soil_water_param_versions` |
-| `033_flora_salinity.sql` | `soil_tests` |
-| `035_hydraulics_capacity.sql` | `power_supplies`, `power_supply_versions`, `pump_power_versions` |
-| `036_weather_bundle.sql` | `weather_forecasts`, `weather_sync_status` |
-| `037_unify_ops.sql` | `user_profiles` |
-| `039_phase3_bridge_infra.sql` | `domain_event_consumptions` |
-| `040_compliance_locks.sql` | `crop_treatments`, `compliance_conflicts` |
-| `041_iot_positions.sql` | `device_positions` |
-| `045_fire_watch.sql` | `fire_rain_days`, `fire_hotspots`, `fire_sync_status`, `fire_patrols`, `fire_patrol_stops` |
-| `046_qurban_planner.sql` | `lvs_qurban_plans`, `lvs_qurban_reservations` |
-| `047_oil_palm_harvest.sql` | `palm_harvest_entries` |
-| `048_web_menu_operations.sql` | `farm_crop_stage_durations` |
-| `052_harvest_reconciliation.sql` | `mills`, `bunch_weights`, `harvest_settings`, `truck_loads`, `truck_load_lines`, `mill_tickets`, `harvest_write_offs` |
-| `061_fruit_delivery.sql` | `mill_ticket_gradings`, `ticket_prices` |
-| `050_vaccination.sql` | `lvs_vaccine_schedules`, `lvs_vaccinations`, `lvs_vaccination_animals`, `lvs_vaccine_postponements` |
+| `014_core_operations.sql` | `crop_observations`, `harvest_reports`, `livestock_pens`, `animal_groups`, `livestock_events`, `quarantine_holds` |
+| `016_equipment_operations.sql` | `equipment`, `equipment_logs` |
+| `017_livestock.sql` | `lvs_animals`, `lvs_ration_plans`, `lvs_matings`, `lvs_grazing` |
+| `018_iot_devices.sql` | `tanks`, `cold_rooms` |
+| `019_fertilizer_sale_dispatch.sql` | `fertilizer_dispatches` |
+| `021_water_balance_v2.sql` | `irrigation_line_attribute_versions`, `crop_water_param_versions`, `soil_water_param_versions` |
+| `022_flora_salinity.sql` | `soil_tests` |
+| `024_hydraulics_capacity.sql` | `power_supplies`, `power_supply_versions`, `pump_power_versions` |
+| `025_weather_bundle.sql` | `weather_forecasts`, `weather_sync_status` |
+| `026_unify_ops.sql` | `user_profiles` |
+| `028_phase3_bridge_infra.sql` | `domain_event_consumptions` |
+| `029_compliance_locks.sql` | `crop_treatments`, `compliance_conflicts` |
+| `030_iot_positions.sql` | `device_positions` |
+| `034_fire_watch.sql` | `fire_rain_days`, `fire_hotspots`, `fire_sync_status`, `fire_patrols`, `fire_patrol_stops` |
+| `035_qurban_planner.sql` | `lvs_qurban_plans`, `lvs_qurban_reservations` |
+| `036_oil_palm_harvest.sql` | `palm_harvest_entries` |
+| `037_web_menu_operations.sql` | `farm_crop_stage_durations` |
+| `041_harvest_reconciliation.sql` | `mills`, `bunch_weights`, `harvest_settings`, `truck_loads`, `truck_load_lines`, `mill_tickets`, `harvest_write_offs` |
+| `046_fruit_delivery.sql` | `mill_ticket_gradings`, `ticket_prices` |
+| `039_vaccination.sql` | `lvs_vaccine_schedules`, `lvs_vaccinations`, `lvs_vaccination_animals`, `lvs_vaccine_postponements` |
 
-`038`, `042`, `044` and `049` change existing tables only; `018` adds list indexes only. `013` to `017` and `024` to `029` are empty placeholders. There is no `043` on `main`.
+`027`, `031`, `033` and `038` change existing tables only; `013` adds list indexes only.
 
 </details>
 
@@ -2999,13 +2998,13 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| A1 | 🔴 | Placeholder values. `water_balance@2` starts on 2027-01-01 with placeholder thresholds. Salinity, pipe, battery, and crop and soil water values are placeholders **already in force**. Pen heat and crowding limits and fertilizer quality limits also wait for review | `032` to `034`, `020`, `042` |
+| A1 | 🔴 | Placeholder values. `water_balance@2` starts on 2027-01-01 with placeholder thresholds. Salinity, pipe, battery, and crop and soil water values are placeholders **already in force**. Pen heat and crowding limits and fertilizer quality limits also wait for review | `021` to `023`, `015`, `031` |
 
 **Security**
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| S1 | 🔴 | A field operator may insert a row in `irrigation_plans` directly through Supabase, with any status, so approval can be skipped | `048_web_menu_operations.sql:9` |
+| S1 | 🔴 | A field operator may insert a row in `irrigation_plans` directly through Supabase, with any status, so approval can be skipped | `037_web_menu_operations.sql:9` |
 | S2 | 🔴 | A farm manager may write any `farm_memberships` row of the farm, including their own `scopes` | `001_v1_schema.sql:613` |
 | S4 | 🟠 | The server uses a privileged database role and the restricted role is off by default, so one forgotten Java check exposes data | `application.yml` |
 | S5 | 🟠 | Operators may insert readings and irrigation events directly, which skips validation, retry protection and possibly recalculation | `001_v1_schema.sql:640` |
@@ -3019,7 +3018,8 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| D1 | 🔴 | Queued phone records do not store who made them. After a restart and another person's sign-in, they are sent as that person | `local_database.dart`, `sync_engine.dart` |
+| D1 | 🔴 | Queued phone records do not store who made them. After a restart and another person's sign-in, they are sent as that person. A sync still running during a change of person does the same | `local_database.dart`, `sync_engine.dart` |
+| D11 | 🔴 | Saving an equipment service reminder always fails on a real database: the date is sent without a type and PostgreSQL refuses it. **Reproduced** by `EquipmentApiTest` | `EquipmentService.java:88` |
 | D2 | 🟠 | Two retries at the same moment can write a reading, irrigation event, plan or baseline twice, because the key is saved after the work | `ApiController` |
 | D3 | 🟠 | In web forms other than Inventory, editing an entry after a lost reply makes a new key, so it can be saved twice | `ApiForm.tsx:52` |
 | D4 | 🟠 | A partly filled daily reading on the phone still blanks some earlier manual values of that day | `ops_forms.dart:369` |
@@ -3036,11 +3036,11 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 |---|---|---|---|
 | R1 | 🔴 | A misspelled farm time zone stops sensor summaries for **every** farm and breaks four schedulers. The database accepts any text | `AggregationService`, schedulers |
 | R2 | 🟠 | A database error or crash in a terrain or satellite run undoes its attempt count, so it can block the queue forever *(inferred)* | `TerrainWorker`, `SatelliteWorker` |
-| R3 | 🟠 | Sensor readings and positions are kept forever and cannot be deleted by design | `003`, `041` |
+| R3 | 🟠 | Sensor readings and positions are kept forever and cannot be deleted by design | `003`, `030` |
 | R4 | 🟠 | Alerts, zone snapshots, and stock movements now support offset paging. Harvests (500) and reports (100) still have no way to reach older rows; plans, events, work orders, and animals have no limit at all | list routes |
 | R5 | 🟡 | The refusal reason is lost for 23 kinds of error, so users see only a status such as `Conflict` | `ApiExceptionHandler` |
 | R6 | 🟡 | Sign-in runs several queries per farm; work order lists load photo references for the whole farm; Today sends two requests per zone | several |
-| R7 | 🟡 | A second index on sensor arrival time costs every write and helps nothing | `003`, `038` |
+| R7 | 🟡 | A second index on sensor arrival time costs every write and helps nothing | `003`, `027` |
 | R8 | 🟠 | No health page (allowed in the security rules, library not installed), no monitoring, CI, deployment files or backup plan | operations |
 
 **Web experience**
@@ -3059,9 +3059,9 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | ID | | Issue |
 |---|---|---|
 | M1 | 🔴 | The Android release build is signed with the debug key and still named `bumi_mobile` |
-| M2 | 🟠 | Alerts download only at online sign-in and for the first farm; alerts closed elsewhere never leave the list |
+| M2 | 🟠 | Alerts download only at online sign-in and for the first farm; alerts closed elsewhere never leave the list. The download asks for changes since the phone's own clock, so a clock that runs ahead misses alerts |
 | M3 | 🟠 | Nothing retries by itself: no timer, no sync when the app is opened again. One failed download stops the later ones and marks the app offline |
-| M4 | 🟠 | A phone without signal past the PIN window (12 hours) is locked out |
+| M4 | 🟠 | A phone without signal past the PIN window (12 hours) is locked out. The window counts from the last password sign-in; a successful sync does not extend it |
 | M5 | 🟠 | Discarding a refused record takes one tap, without a question |
 | M6 | 🟠 | Failed alert actions say nothing. Every sign-in failure says "invalid credentials", even without a server |
 | M7 | 🟡 | Language and chosen farm are forgotten after a restart |
@@ -3075,9 +3075,9 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
 | Branch | Adds | State | Migration | Conflicts with `main` |
 |---|---|---|---|---|
-| `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `051` | none, merged |
-| `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `052`, `061` | merged |
-| `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `043`, `066` | merged |
+| `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `040` | none, merged |
+| `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
+| `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
 
 **⚠️ Settle before merging**
 
@@ -3090,24 +3090,32 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | Purchased fertilizer is stored in | `zone_nutrient_applications` | `block_nutrient_entries` |
 
    Merged as they are, the same P and K figures would mean two different things, users would type purchased fertilizer twice, and the server would not start: both add a Spring controller class named `NutrientController`. **Decided 2026-12-26:** the ledger owns inputs, loss settings and one stored unit; `flora.npk@1` reads from it. Also agreed: the ledger's loss rates apply, each entry gets a P/K unit label (element or oxide; unlabelled entries stay out of the balance), and block totals are split across zones by area. Not built yet; `feat/flora-npk` waits until the ledger is merged.
-2. **Number register.** Take the next free number and add it here first.
+2. **Number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
+
+   **Rules.** A new file takes the next free number after the highest one. Its final number is chosen when the branch is merged, not before; the planned numbers below are only a proposal. **Once a lasting database has run these files, never rename, reorder or edit one again.** From then on every change is a new file. Throwaway databases made before this change must be built again with `scripts/scratch-db.sh`.
 
    | Number | Owner |
    |---|---|
-   | `013` to `017`, `024` to `029` | placeholders. Use these numbers first to close the gaps |
-   | `018` | UI gaps (list indexes) |
-   | `043` | `feat/flora-npk`. Lower than what is applied already, so it needs out-of-order migrations (no ledger table refs) |
-   | `050` / `051` / `052` / `053` | vaccination / manure / harvest reconciliation / ration |
-   | `054` to `057` | fire watch follow-ups (planned) |
-   | `058` to `060` | fertilizer follow-ups (in `main`) |
-   | `061` | fruit bunch delivery (in `main`) |
-   | `062` | movement trips and papers (vaccination part B) |
-   | `063` | setup codes (setup wizard, planned) |
-   | `065` | January safety (planned) |
-   | `066` | `feat/flora-npk` ledger link (`run_input_refs` re-append + `guard_pk_unit_confirm()`) |
-   | `067` | scope tokens (`water`, `sensors`, `map`, `field_ops`), in `main` |
+   | `001` to `048` | in `main` |
+   | `049` to `052` | fire watch follow-ups. The branches still call them `054` to `057`; rename them when merging |
+   | `053` | January safety (planned) |
+   | `054` | setup codes, setup wizard (planned) |
+   | `055` | security: database role for the API (planned) |
+   | `056` | movement trips and papers, vaccination part B (planned) |
 
-   A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
+   **Old numbers.** Commit messages, open branches and finished plans may still use them:
+
+   | Old | New |
+   |---|---|
+   | `001` to `012` | the same |
+   | `013` to `017`, `024` to `029` | removed, they were empty |
+   | `018` | `013` |
+   | `019` to `023` | `014` to `018` (minus 5) |
+   | `030` to `053` | `019` to `042` (minus 11) |
+   | `054` to `057` | `049` to `052` |
+   | `058` to `061` | `043` to `046` (minus 15) |
+   | `066`, `067` | `047`, `048` (minus 19) |
+
 3. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
 4. **Suggested merge order:** manure, harvest reconciliation, then NPK on top of the fertilizer ledger.
 
@@ -3169,15 +3177,16 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🔴 4.1 Now: before 1 January 2027
 
-The first six items have one plan: [January safety](docs/superpowers/plans/2026-12-26-january-safety.md) (`065`, waiting for review).
+The first six items have one plan: [January safety](docs/superpowers/plans/2026-12-26-january-safety.md) (`014` and `053`, waiting for review).
 
 - [ ] **Decide what happens to `water_balance@2`** `S` (A1): get the values confirmed, or stay on version 1. Per [§2.66](#s-2-66), a company setting dated 2027-01-01 that names version 1 wins over the global one; try it on a test database first.
 - [ ] **Show "placeholder values" on screen** `S` (A1): a clear label on every result that uses unconfirmed numbers.
 - [ ] **Close the approval bypass** `S` (S1): remove the direct insert and update rights on `irrigation_plans`.
 - [ ] **Stop self-made scopes** `S` (S2): only the server or an organization owner may write `farm_memberships`.
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
+- [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
 - [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
-- [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `043_flora_npk_balance.sql`. *Needs a person: agronomist.*
+- [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `032_flora_npk_balance.sql`. *Needs a person: agronomist.*
 - [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
 - [ ] 💡 **P/K unit label on season nutrient plans** `S`: `block_nutrient_plans` targets currently carry no `pk_unit` and `NutrientBalanceService` sums mixed units without conversion.
 
@@ -3186,6 +3195,10 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 ### 🟠 4.2 Before a real customer
 
 **Security**
+
+Items S4 to S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (`055`, waiting for review).
+
+- [ ] **Repair red tests found during the scope check** `S`: `ApiFlowTest.http_roleBoundaries_operatorCannotRunPlanOrAck` (an operator gets 201 on `/storage-baselines`; fails on the original `0b3def6` too), `ContractTest` (the `LogDto` vs `EquipmentLog` fields, `crop-stage-durations` route, and the fire `/patrols` path check that ignores the class-level mapping), `EquipmentApiTest.serviceInterval…` (`service_baseline_at` typed as text), `NutrientApiTest` (`policyStartsOnTheFarmsCalendar` deletes append-only rows; `activeBlockHoldsAreListed…`), `OpenApiTest` (saved `docs/api/openapi.json` is stale), `HotspotSyncTest`, `JobQueueTest`, `OpenMeteoParserTest`.
 - [ ] 💡 **Team page to set scopes** `S`: no screen edits `farm_memberships.scopes` yet, so all ten tokens (including the new `water`, `sensors`, `map`, `field_ops`) are set by SQL only.
 - [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
 - [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.
@@ -3198,7 +3211,7 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.
 
 **Data**
-- [ ] **Phone queue ownership** `M` (D1): store the user on every record, never send another user's records, offer an export before a sign-out that would delete them.
+- [ ] **Phone queue ownership** `M` (D1): store the user on every record, never send another user's records, keep unsent records on the phone after sign-out.
 - [ ] **Claim the key first everywhere** `M` (D2): readings, irrigation events, plans, baselines, livestock and fertilizer.
 - [ ] **Edited retries in the other web forms** `S` (D3): use `sendOnce` as in Inventory.
 - [ ] **Safe daily reading** `S` (D4): send only the filled fields, or show the current values first.
@@ -3207,6 +3220,9 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] **Farm date for fertilizer expiry** `S` (D8).
 
 **Phone**
+
+All items here except the real-phone test of older features, plus D1, D4 and D7 above, have one plan: [Phone safety](docs/superpowers/plans/2026-12-26-phone-safety.md) (no migration, waiting for review).
+
 - [ ] **Release signing, app name and server address** `S` (M1).
 - [ ] **Keep phone data fresh** `M` (M2, M3): alerts for every farm on every sync, remove closed ones, retry on a timer and on opening the app, one failed download does not stop the others, show "data as of".
 - [ ] **Honest messages** `S` (M5, M6): confirm before discarding; say "server not reachable" when it is not.
@@ -3230,9 +3246,9 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 
 ### 🏗️ 4.3 Finish what is in progress
 
-- [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `050` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
+- [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `039` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
 - [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
-- [ ] **Movement trips and papers (part B)** `L` ([plan with status](docs/superpowers/plans/2026-12-26-movement-trips-part-b.md), [design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
+- [ ] **Movement trips and papers (part B)** `L` ([plan with status](docs/superpowers/plans/2026-12-26-movement-trips-part-b.md), [design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `056`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
 - [ ] **Biogas and manure** `L` ([§2.73](#s-2-73)): on `main`. Left: finish the review of the web screen, run its tests and `ContractTest`, try it in a browser, offline phone entry (task 5), a full server test run. Start at "Resume here" in [the plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md).
@@ -3241,10 +3257,10 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 
 **Fire watch** ([plan](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), waiting for review, in build order)
 - [ ] **1. Verify before use** (tasks 1 to 3): write the missing tests, try a real FIRMS key, walk one offline patrol on a real phone, fix the nearest-distance fault (D10). *Needs a person: FIRMS key, Android phone.*
-- [ ] **2. Settings per organization** (task 4, `054`): radius 1 to 50 km, watch and high dry-day levels; owner or manager only.
-- [ ] **3. Push on smoke and nearby hot spots** (tasks 5 to 7, `055`): smoke to everyone on the farm except the reporter, hot spots to supervisors and above, nothing older than 24 hours. *Needs a person: Firebase project.*
-- [ ] **4. Fixed patrol points** and a "not visited today" list (tasks 8 and 9, `056`); works offline.
-- [ ] **5. Fire weather index** from temperature, humidity and wind (tasks 10 and 11, `057`): Canadian FWI, 92 days of history. No low-to-extreme class until someone confirms Indonesian limits. *Needs a person: agronomist or BMKG source.*
+- [ ] **2. Settings per organization** (task 4, `049`): radius 1 to 50 km, watch and high dry-day levels; owner or manager only.
+- [ ] **3. Push on smoke and nearby hot spots** (tasks 5 to 7, `050`): smoke to everyone on the farm except the reporter, hot spots to supervisors and above, nothing older than 24 hours. *Needs a person: Firebase project.*
+- [ ] **4. Fixed patrol points** and a "not visited today" list (tasks 8 and 9, `051`); works offline.
+- [ ] **5. Fire weather index** from temperature, humidity and wind (tasks 10 and 11, `052`): Canadian FWI, 92 days of history. No low-to-extreme class until someone confirms Indonesian limits. *Needs a person: agronomist or BMKG source.*
 - [ ] 💡 **Missed-point reminder** to the supervisor in the late afternoon; needs steps 3 and 4.
 
 <a id="s-4-4"></a>
@@ -3253,7 +3269,7 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 
 Built in four slices: **A** setup wizard and getting-started list, **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
 
-- [ ] **Setup wizard** `L` (slice A, [design](docs/superpowers/specs/2026-12-26-start-without-sql-design.md), [plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md), `063`): a one-time code makes the company and its owner; then farm (time zone, location), blocks, zones (typed, drawn or imported), crop batches, pumps and lines.
+- [ ] **Setup wizard** `L` (slice A, [design](docs/superpowers/specs/2026-12-26-start-without-sql-design.md), [plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md), `053`): a one-time code makes the company and its owner; then farm (time zone, location), blocks, zones (typed, drawn or imported), crop batches, pumps and lines.
 - [ ] **Team page** `L`: invite by email or phone number, set role, farms and scopes, switch modules, block a lost phone.
 - [ ] **Getting-started checklist** `S` (slice A) on Today until the first location, baseline, device and reading exist.
 - [ ] **Audit log page** `M`: who changed what and when, with filters and CSV.
@@ -3339,7 +3355,7 @@ Built in four slices: **A** setup wizard and getting-started list, **B** team pa
 - [ ] **Confirm the P/K unit of older entries and batches** `S`, and stop the balance adding element to oxide.
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
-- [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `020`, `032` to `034` and `042`, and the fertilizer limits. Poultry and pigs need their own heat index.
+- [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
 - [ ] **F4 crops** `L`: `flora.gdd@1` (heat units), `flora.vpd@1` (dry air), `flora.disease@1`, `flora.yield@1` (FAO-33), nutrient solution for hydroponics.
 - [ ] **F5 animals** `L`: `aqua.water_quality@1` (ammonia, behind a switch). Heat and crowding are done ([§2.68](#s-2-68)); ration is done ([§2.71](#s-2-71)).
 - [ ] **F6 cold chain** `L`: `meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`, with simple lot entry.

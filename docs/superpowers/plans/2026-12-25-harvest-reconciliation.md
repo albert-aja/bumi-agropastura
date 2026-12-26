@@ -66,7 +66,7 @@ A PostgreSQL 16 with PostGIS scratch database is needed. Point `scripts/scratch-
 ## Global Constraints
 
 - **Start only after `feat/unify-ops` is merged to `main`.** Tasks 8 and 10 need its `GET /attachments/{id}/content`, `AttachmentService.refs` and `api.attachmentContent`. Work on branch `feat/harvest-reconciliation`.
-- Migration is `052_harvest_reconciliation.sql`. 036 to 051 are taken by main and other branches.
+- Migration is `041_harvest_reconciliation.sql`. 036 to 051 are taken by main and other branches.
 - Advisory only. App text says "gap" or "not collected", never "theft", except the reason a supervisor picks.
 - A blank number stays missing or is refused. It never becomes `0`.
 - Records are never updated or deleted.
@@ -90,7 +90,7 @@ A PostgreSQL 16 with PostGIS scratch database is needed. Point `scripts/scratch-
 
 | File | Responsibility |
 |---|---|
-| `supabase/migrations/052_harvest_reconciliation.sql` | tables, current-record views, config, constraints, RLS |
+| `supabase/migrations/041_harvest_reconciliation.sql` | tables, current-record views, config, constraints, RLS |
 | `backend/.../harvest/HarvestDtos.java` | request and response records |
 | `backend/.../harvest/HarvestSetupService.java` | mills, bunch weights, start date |
 | `backend/.../harvest/HarvestRecordService.java` | loads, tickets, harvest corrections |
@@ -110,7 +110,7 @@ A PostgreSQL 16 with PostGIS scratch database is needed. Point `scripts/scratch-
 ### Task 1: Migration and database access rules
 
 **Files:**
-- Create: `supabase/migrations/052_harvest_reconciliation.sql`
+- Create: `supabase/migrations/041_harvest_reconciliation.sql`
 - Test: `test/harvest/HarvestSchemaTest.java` (set-up as `CoreOpsApiTest`; act as a user as in `FertilizerApiTest:297-301`)
 
 **Interfaces — Produces:**

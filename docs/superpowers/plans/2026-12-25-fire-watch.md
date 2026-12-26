@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - All user text in `frontend/src/i18n/{en,id}.ts` and `mobile/lib/l10n/app_{en,id}.arb`. Never literal text in components or Dart widgets.
-- Migration is `supabase/migrations/043_fire_watch.sql`; re-check the number across branches before merge. RLS as in `036`: users select only.
+- Migration is `supabase/migrations/034_fire_watch.sql`; re-check the number across branches before merge. RLS as in `036`: users select only.
 - Tests never call NASA or Open-Meteo (`bumi.fire.enabled=false` and base URLs `http://127.0.0.1:1` in test properties).
 - The FIRMS key never appears in logs, `last_error`, exceptions or responses.
 - Never call a hot spot a confirmed fire. Never count missing rain data as dry.
@@ -47,7 +47,7 @@
 
 ### Task 1: Schema and dry-day rule
 
-**Files:** Create `supabase/migrations/043_fire_watch.sql`, `backend/src/main/java/com/bumi/agropastura/fire/DryDayCounter.java`; Test `backend/src/test/java/com/bumi/agropastura/fire/DryDayCounterTest.java`, `.../fire/FireSchemaTest.java` (follow `UnifyOpsSchemaTest`).
+**Files:** Create `supabase/migrations/034_fire_watch.sql`, `backend/src/main/java/com/bumi/agropastura/fire/DryDayCounter.java`; Test `backend/src/test/java/com/bumi/agropastura/fire/DryDayCounterTest.java`, `.../fire/FireSchemaTest.java` (follow `UnifyOpsSchemaTest`).
 
 **Produces:**
 - Tables: `fire_rain_days(farm_id, rain_date, rain_mm not null, fetched_at, pk(farm_id,rain_date))`; `fire_hotspots(id, farm_id, source, acquired_at, latitude, longitude, confidence, frp, distance_km, bearing, created_at, unique(farm_id,source,acquired_at,latitude,longitude))`; `fire_sync_status(farm_id pk, last_fetched_at, last_status check in ('ok','failed','skipped_no_coords','skipped_no_key'), last_error)`; `fire_patrols(id, farm_id, started_by, started_at, finished_at, unique(id,farm_id))`; `fire_patrol_stops(id, patrol_id, farm_id, at, latitude, longitude, accuracy_m, answers jsonb, note, created_at, fk(patrol_id,farm_id))`.

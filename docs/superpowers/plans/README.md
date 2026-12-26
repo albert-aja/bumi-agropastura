@@ -1,6 +1,8 @@
 # Plan index and build order
 
-Snapshot of 26 December 2026. This file maps the todo list in [about_project.md §4](../../../about_project.md) to the plan files, and gives a proposed order. Details stay in §4 and in each plan. The order is a **proposal**; the product owner has not approved it.
+Snapshot of 26 December 2026, `main` at `2438abf`. This file maps the todo list in [about_project.md §4](../../../about_project.md) to the plan files, and gives a proposed order. Details stay in §4 and in each plan. The order is a **proposal**; the product owner has not approved it.
+
+Migration files run from `001` to `048` without gaps since 26 December 2026. A new file takes the next free number when its branch is merged. The register and the list of old numbers are in about_project.md §3.4.
 
 Plans live in this folder. Designs live in [../specs](../specs/). All of them are in the main folder.
 
@@ -10,17 +12,15 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 
 | Plan | Done | Left | Migration | Waits for |
 |---|---|---|---|---|
-| [January safety](2026-12-26-january-safety.md) | 0 of 6 | all, **before 1 January 2027** | `065` | owner's review |
+| [January safety](2026-12-26-january-safety.md) | 0 of 6 | all, **before 1 January 2027** | `053` | owner's review |
 | [Prove what is built](2026-12-26-prove-what-is-built.md) | 0 of 7 | all; task 1 (tests on `main`) first | none | owner's review; a phone for task 6 |
-| [Biogas and manure](2026-12-26-biogas-and-manure.md) | tasks 1 to 3 of 5; 4 (web) built, not reviewed or tested; all in `main` | review and test 4, build 5 (phone) | `051` | a full test run on `main` |
-| [Harvest reconciliation](2026-12-25-harvest-reconciliation.md) | tasks 1 to 6 of 12, in `main` | 7 to 12; hiding its alerts from field operators (task 8) is **needed before any deploy** | `052` | a full test run on `main` |
-| [Daily NPK, `flora.npk@1`](2026-12-26-flora-npk-phase4c.md) | backend draft on `feat/flora-npk`, never tested; paused | read inputs from the fertilizer ledger, screens, review | `043` | owner's go; the ledger is now in `main` |
-| [UI gaps](2026-12-26-ui-gaps-hardening.md) | 0 of 10 | all | `064` | nothing |
-| [Start without SQL, slice A](2026-12-26-start-without-sql-a.md) | 0 of 8 | all | `063` | owner's review |
-| [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | 0 of 11 | all | `054` to `057` | owner's review; key, phone and Firebase project for tasks 3 and 7 |
-| [Movement trips, part B](2026-12-26-movement-trips-part-b.md) | 0 of 9 | all | `062` | a real run of vaccination part A (advised) |
-| [Fruit bunch delivery](2026-12-26-fruit-bunch-delivery.md) | 0 of 7 | all | `061` | harvest reconciliation, 3 to 5 real mill tickets |
-| [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | 0 of 20 slices | all; each slice needs its own plan | none yet | its "Gate 0": scope checks and the setup wizard |
+| [Biogas and manure](2026-12-26-biogas-and-manure.md) | tasks 1 to 3 of 5; 4 (web) built, not reviewed or tested; all in `main` | review and test 4, build 5 (phone) | `040` | a full test run on `main` |
+| [Phone safety](2026-12-26-phone-safety.md) | 0 of 8 | all; before tasks 4 and 5 of the security plan | none | owner's review; a phone for task 8 |
+| [Security before a customer](2026-12-26-security-before-customer.md) | 0 of 8 | all | `055` | owner's review; January safety first; a phone for task 5 |
+| [Start without SQL, slice A](2026-12-26-start-without-sql-a.md) | 0 of 8 | all | `054` | owner's review |
+| [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | started on branches `feat/fire-watch-follow-ups` and `feat/fire-watch-and-nfc`, paused; not in `main` | see the branches; the plan file still says "not started" | `049` to `052` | key, phone and Firebase project for tasks 3 and 7 |
+| [Movement trips, part B](2026-12-26-movement-trips-part-b.md) | 0 of 9 | all | `056` | a real run of vaccination part A (advised) |
+| [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | 0 of 20 slices; scope checks of "Gate 0" done (`048`) | all; each slice needs its own plan | none yet | the setup wizard |
 
 ## 2. Plans already built
 
@@ -33,6 +33,7 @@ Code is in `main`; leftovers are in §4.
 - [Unify ops](2026-12-25-unify-ops-backend.md), [fire watch](2026-12-25-fire-watch.md)
 - [Fertilizer follow-ups](2026-12-26-fertilizer-follow-ups.md): last tests were written but never run
 - [Vaccination part A](2026-12-26-vaccination-part-a.md): never run on a database
+- [Harvest reconciliation](2026-12-25-harvest-reconciliation.md) (`041`), [fruit bunch delivery](2026-12-26-fruit-bunch-delivery.md) (`046`), [UI gaps](2026-12-26-ui-gaps-hardening.md) (`013`), [daily NPK](2026-12-26-flora-npk-phase4c.md) (`032`, `047`): state of testing in about_project.md §2
 
 ## 3. Proposed order
 
@@ -41,7 +42,7 @@ Code is in `main`; leftovers are in §4.
 ### Wave 0: close what is open
 
 1. Biogas and manure is merged, but `main` was not tested after that merge. Run the full server and web tests on `main` first, then review task 4 and build task 5.
-2. Harvest reconciliation is merged up to task 6. Finish tasks 7 to 12, with task 8 first or before any deploy.
+2. Fire watch follow-ups are half built on two branches. Finish and merge them, or say they wait; the longer they sit, the harder the merge.
 
 ### Wave 1: before 1 January 2027 (§4.1)
 
@@ -69,17 +70,14 @@ Code is in `main`; leftovers are in §4.
 | Track | Todo items | Plan |
 |---|---|---|
 | A. Setup | §4.4 slice A, then B (team), C and D | slice A ready; B, C and D have none |
-| B. Security | §4.2 Security; scope checks (S3) first, then direct writes (S5), then the restricted role (S4) | none |
-| C. Data and phone | §4.2 Data and Phone; queue ownership (D1) first | none |
+| B. Security | §4.2 Security: uploads and limits, seeds, phone, then the database role | [ready](2026-12-26-security-before-customer.md) |
+| C. Data and phone | §4.2 Phone, with queue ownership (D1) first; then §4.2 Data for server and web | phone [ready](2026-12-26-phone-safety.md); server and web none |
 | D. Running it | §4.2 Running it; CI first, because it protects every later wave | none |
-| E. Web lists and small screens | §4.3 UI gaps | ready |
 
 ### Wave 4: features with a plan
 
 1. Movement trips and papers (part B)
-2. Fire watch tasks 4 to 11
-3. Daily NPK on the fertilizer ledger
-4. Fruit bunch delivery tasks 4 to 7
+2. Fire watch tasks 4 to 11, from where the branches stopped
 
 ### Wave 5: polish and calculations (no plan)
 
@@ -96,9 +94,9 @@ H2 slices 1, 2, 3 and 6 first (they do not depend on each other), then 4, 5 and 
 
 | Overlap | Proposal |
 |---|---|
-| Fruit bunch tasks 2 and 3 **change** harvest code that is already in `main` | its handover note covers this: do fruit bunch task 2 before harvest tasks 9 to 11, so the screens show the right counts |
+| Security task 6 closes tables to direct writers | every later migration with a new table ends with `call apply_api_policies();` |
 | Phone "Push messages" (§4.6) and fire tasks 5 to 7 | build push once, in the fire plan; other alerts reuse it |
-| "Pages for long lists" (R4) and UI gaps | UI gaps covers alerts, snapshots and movements; R4 keeps the rest |
+| "Pages for long lists" (R4) and UI gaps | UI gaps did alerts, snapshots and movements; R4 keeps the rest |
 | "Palms per hectare" (§4.11) and H2.6 | add `palm_count` once, in H2.6 or earlier |
 | "Module switches" (§4.4) and "Grouped menu" (§4.5) | one rule decides which pages show; build it with the menu |
 | "Spraying records" and "Evidence folder" (§4.11), and H2.5 | plan them together |
@@ -112,8 +110,8 @@ H2 slices 1, 2, 3 and 6 first (they do not depend on each other), then 4, 5 and 
 | Who | What | Blocks |
 |---|---|---|
 | Owner | `water_balance@2` decision | wave 1 |
-| Owner | review of the slice A and fire watch decisions | waves 3 and 4 |
-| Owner | 3 to 5 real mill tickets | fruit bunch task 4 |
+| Owner | review of the January, phone, security, slice A and fire watch decisions | waves 1, 3 and 4 |
+| Owner | 3 to 5 real mill tickets | trust in the fruit bunch figures |
 | Owner | Firebase project, FIRMS key | fire tasks 3 and 7 |
 | Agronomist | placeholder water, crop and fertilizer values; fire class limits | trust in results |
 | Vet | PMK and LSD schedules | real use of vaccination |

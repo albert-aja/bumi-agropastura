@@ -1,5 +1,4 @@
--- 038_phase1_hardening.sql: constraints and an index that the code already relies on.
--- 036 and 037 are reserved by other branches; nothing here depends on them.
+-- 027_phase1_hardening.sql: constraints and an index that the code already relies on.
 -- No row is rewritten. Every constraint is added validated, so the migration fails if an old row breaks one
 -- (as a whole when it runs in one transaction, as Flyway does; psql without --single-transaction keeps earlier statements).
 -- To find such rows first:

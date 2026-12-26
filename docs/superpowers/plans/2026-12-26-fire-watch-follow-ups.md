@@ -57,8 +57,8 @@ Each row ships on its own. Task 1 blocks everything: later tasks change code tha
 ## Global Constraints
 
 - All user text in `frontend/src/i18n/{en,id}.ts`, `mobile/lib/l10n/app_{en,id}.arb`, and for push text `backend/src/main/resources/notifications_{en,id}.properties`. Never literal text in components, Dart widgets or Java.
-- Migrations start at `054`: `050` (vaccination) and `053` (ration) are on `main`; `051` (biogas) and `052` (harvest reconciliation) are used on open branches. `054` to `057` are reserved for this plan in §3.4. Re-check across branches before merging.
-- RLS as in `045`: users select only what their farm role allows; only the backend writes. `push_tokens` and `notification_deliveries` are not readable by users.
+- Migrations are `049` to `052`. The files on `main` were numbered again on 26 December 2026; the fire branches still use the old `054` to `057`, so rename those four files when merging (§3.4). Re-check across branches before merging.
+- RLS as in `034`: users select only what their farm role allows; only the backend writes. `push_tokens` and `notification_deliveries` are not readable by users.
 - Tests never call NASA, Open-Meteo or Firebase. Jobs and outbox stay off in test properties.
 - Secrets (FIRMS key, Firebase service account) never appear in git, logs, errors, responses or chat.
 - Never call a hot spot a confirmed fire. Never count missing weather as dry or as zero.
@@ -122,7 +122,7 @@ Done by a person, with the agent reading the results. Record date, device and ou
 ### Task 4: Fire settings
 
 **Files:**
-- Create: `supabase/migrations/054_fire_settings.sql`, `fire/FireSettingsService.java`, test `FireSettingsTest.java`, `frontend/src/components/FireSettingsCard.tsx` with test
+- Create: `supabase/migrations/049_fire_settings.sql`, `fire/FireSettingsService.java`, test `FireSettingsTest.java`, `frontend/src/components/FireSettingsCard.tsx` with test
 - Modify: `DryDayCounter`, `RainSyncService`, `HotspotSyncService`, `FireQueryService`, `FireController`, `FireDtos`, `FireWatchPage.tsx`, `client.ts`, `types/api.ts`, `application.yml`, both i18n files
 
 **Interfaces:**
@@ -142,7 +142,7 @@ Done by a person, with the agent reading the results. Record date, device and ou
 ### Task 5: Events, recipients and delivery rows
 
 **Files:**
-- Create: `supabase/migrations/055_notifications.sql`; package `backend/.../notify/`: `FireNotificationHandler.java`, `RecipientQuery.java`, `NotificationController.java`; `notifications_en.properties`, `notifications_id.properties`; tests `FireNotificationTest.java`, `RecipientQueryTest.java`
+- Create: `supabase/migrations/050_notifications.sql`; package `backend/.../notify/`: `FireNotificationHandler.java`, `RecipientQuery.java`, `NotificationController.java`; `notifications_en.properties`, `notifications_id.properties`; tests `FireNotificationTest.java`, `RecipientQueryTest.java`
 - Modify: `DomainEventPublisher` (two constants), `PatrolService.raiseSmoke`, `HotspotSyncService.alert`
 
 **Interfaces:**
@@ -180,7 +180,7 @@ Done by a person, with the agent reading the results. Record date, device and ou
 
 ### Task 8: Points and visits on the server
 
-**Files:** Create `supabase/migrations/056_fire_patrol_points.sql`, `fire/PatrolPointService.java`, `PatrolPointTest.java`; modify `PatrolService`, `FireDtos`, `FireController`, `FireQueryService`.
+**Files:** Create `supabase/migrations/051_fire_patrol_points.sql`, `fire/PatrolPointService.java`, `PatrolPointTest.java`; modify `PatrolService`, `FireDtos`, `FireController`, `FireQueryService`.
 
 **Interfaces:**
 - Table `fire_patrol_points`: `id`, `farm_id`, `name` (1 to 100 characters, unique per farm among active ones), `latitude`, `longitude`, `radius_m int default 50` check 10 to 500, `note`, `created_by`, `created_at`, `retired_at`. `fire_patrol_stops` gains `point_id` (same farm enforced by a composite foreign key) and `point_distance_m`.
@@ -205,7 +205,7 @@ Done by a person, with the agent reading the results. Record date, device and ou
 
 ### Task 10: Index and daily weather
 
-**Files:** Create `supabase/migrations/057_fire_weather.sql`, `fire/FireWeatherIndex.java`, `fire/FireWeatherClient.java`, `fire/OpenMeteoFireWeatherClient.java`, `fire/FireWeatherSyncService.java`, tests `FireWeatherIndexTest.java`, `FireWeatherSyncTest.java`; modify `FireConfig`, `FireSyncWorker`, `FireTestBase`.
+**Files:** Create `supabase/migrations/052_fire_weather.sql`, `fire/FireWeatherIndex.java`, `fire/FireWeatherClient.java`, `fire/OpenMeteoFireWeatherClient.java`, `fire/FireWeatherSyncService.java`, tests `FireWeatherIndexTest.java`, `FireWeatherSyncTest.java`; modify `FireConfig`, `FireSyncWorker`, `FireTestBase`.
 
 **Interfaces:**
 - `record Weather(double tempC, double rhPct, double windKmh, double rain24Mm)`, `record Codes(double ffmc, double dmc, double dc)`, `record Index(Codes codes, double isi, double bui, double fwi)`; `static Index FireWeatherIndex.next(Codes yesterday, Weather noon, int month, double latitude)`; `START = new Codes(85, 6, 15)`.

@@ -24,7 +24,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class HerdEventService {
 
-    /** Opening head plus every ledger event; the SQL function (022) is the only definition of the sign. */
+    /** Opening head plus every ledger event; the SQL function (017) is the only definition of the sign. */
     private static final String HEAD_COUNT = "g.initial_head + coalesce((select sum(livestock_head_delta(e))"
             + " from livestock_events e where e.group_id = g.id), 0)";
 

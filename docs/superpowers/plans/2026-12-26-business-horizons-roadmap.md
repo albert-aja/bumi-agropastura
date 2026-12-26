@@ -4,8 +4,8 @@ Status: approved on 26 December 2026, with the proposed answers at the end. Gate
 
 ## Resume checkpoint
 
-- Current checkout is `main`, synced with `origin/main`; migrations `039`, `040` and `042` are present. Merge prerequisite is satisfied.
-- Scope enforcement is **done**. Policy: `water`, `sensors`, `map` and `field_ops` added (migration `067`); `all` is unrestricted; existing explicit scope lists gain no new permissions.
+- Current checkout is `main`, synced with `origin/main`; migrations `028`, `029` and `031` are present. Merge prerequisite is satisfied.
+- Scope enforcement is **done**. Policy: `water`, `sensors`, `map` and `field_ops` added (migration `048`); `all` is unrestricted; existing explicit scope lists gain no new permissions.
 - Verified against a scratch Postgres: every refusal-then-grant scope test passes. Four failures in the touched test classes and three in `ContractTest` fail for reasons outside this work (the `ApiFlowTest` role-boundary case also fails on the original `0b3def6`).
 - Next: setup wizard (Gate 0, last item). Slice A has a separate plan at [start without SQL](2026-12-26-start-without-sql-a.md). H2 slices wait for it.
 
@@ -29,12 +29,12 @@ The initial review was made on `feat/new-web-menus`; the current resume checkout
 |---|---|---|
 | Crops (D2) | crop batches, growth stages, observations, palm harvest | plant age groups, nursery, hydroponic cycles, replanting |
 | Work (D5) | work orders, checklists, reports, equipment logs, service reminders | crews, attendance, piece rate, contractors, fuel cost |
-| Health (D8) | quarantine holds; pre-harvest and withdrawal locks (`040`, main only) | pest scouting, vet visits, audit evidence pack. Vaccination is planned separately |
+| Health (D8) | quarantine holds; pre-harvest and withdrawal locks (`029`, main only) | pest scouting, vet visits, audit evidence pack. Vaccination is planned separately |
 | Harvest (D4) | harvest reports, palm entries | link from harvest to a lot, grading, rejects, plan against actual |
 | Transfers | fertilizer to block, with cost, writes `internal_transfers` | residue to feed, by-product to feed, raw manure, shared resources, a general screen |
 | Lots | tables `trace_lots`, `trace_lot_edges`; fertilizer code writes both | harvest and livestock lots |
 | Money (D9) | cost on fertilizer batches and their transfers only | stock cost, labour cost, expenses, budgets, sales income |
-| Events | outbox table; publisher and consumer log (`039`, main only) | events from harvest, stock and work |
+| Events | outbox table; publisher and consumer log (`028`, main only) | events from harvest, stock and work |
 | Switches | `post_production` and `commerce_b2b` exist | most switches turn nothing off, and there is no screen to change them |
 
 ## Decisions already made
@@ -50,7 +50,7 @@ The initial review was made on `feat/new-web-menus`; the current resume checkout
 
 ### Gate 0: before any slice
 
-- Merge `origin/main` into the working branch, so `039`, `040` and `042` are present.
+- Merge `origin/main` into the working branch, so `028`, `029` and `031` are present.
 - Finish the P0 item "Check permission scopes on every API". Money screens must not open on weak access checks.
 - Give the customer a way to create farms, blocks and batches without SQL (setup wizard).
 
@@ -114,7 +114,7 @@ The branch `feat/harvest-reconciliation` already holds trip and weight-gap work.
 - A lot keeps its source zone and batch, or its herd. It also keeps quantity, unit, grade and rejected quantity.
 - Quantity and source never change. A correction voids the lot and makes a new one, linked to the old one.
 - A lot already used elsewhere cannot be voided until that use is reversed.
-- The pre-harvest and withdrawal checks from `040` run before a lot becomes active. A lot that fails starts as `quarantined`.
+- The pre-harvest and withdrawal checks from `029` run before a lot becomes active. A lot that fails starts as `quarantined`.
 - Old harvest records get lots only when a manager asks for it, per farm and date range.
 - Offline phone records keep their own id, so a resend makes no second lot.
 
@@ -132,8 +132,7 @@ The branch `feat/harvest-reconciliation` already holds trip and weight-gap work.
 
 ## Rules for every slice
 
-- Pick the migration number when merging. Plans already claim `050` to `052`: fertilizer wants all three and vaccination wants `050` and `051`.
-- Never put real changes in a `*_reserved.sql` file.
+- Pick the migration number when merging. See the register in `about_project.md` §3.4.
 - Every new API checks farm, role and scope, with one test for each refusal.
 - Every new write is safe to repeat, using the same key handling as inventory (section 2.43).
 - Web and phone text goes in the translation files.

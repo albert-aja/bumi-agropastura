@@ -35,7 +35,7 @@ Paths below: `SIM` = `backend/src/main/java/com/bumi/agropastura/simulator`, `TE
 
 ### Task 1: Migration
 
-**Files:** Create `supabase/migrations/023_iot_devices.sql`; Test `TEST/iot/IotDeviceSchemaTest.java` (same DB setup and gating as `TEST/iot/IotSchemaTest.java`).
+**Files:** Create `supabase/migrations/018_iot_devices.sql`; Test `TEST/iot/IotDeviceSchemaTest.java` (same DB setup and gating as `TEST/iot/IotSchemaTest.java`).
 
 **Interfaces — Produces:** tables `tanks(id, farm_id, code, name, contents, capacity_l)`, `cold_rooms(id, farm_id, code, name)`; 13 `device_types` codes with version 1.
 
@@ -46,7 +46,7 @@ Paths below: `SIM` = `backend/src/main/java/com/bumi/agropastura/simulator`, `TE
   - `tanksAndColdRoomsCannotBeDeleted`: delete raises.
   - `newTablesHaveRlsPolicies`: `pg_policies` has a row for each of `tanks`, `cold_rooms`.
 - [ ] Run; expect FAIL (relation does not exist).
-- [ ] Write the migration. Both tables: `unique (farm_id, code)`, `unique (id, farm_id)`, `capacity_l numeric(12,2) check (capacity_l > 0)`, RLS select policy and grant copied from the loop at the end of `022_livestock.sql`, a delete-blocking trigger (updates stay allowed). Replace the `device_attachments_target_type_check` constraint to add `warehouse`. Device types follow the insert shape in `003_iot.sql`: `agg` = `["sum"]` for `gauge_rain_mm`, `volume_l`, `egg_count`; `["mean","time_above"]` with `threshold` 0.5 for `running`, `door_open`; `["min","max","mean"]` otherwise; `battery_v` as in 003; `sample_interval_s` from the spec; `stale_after_min` = 3 × interval in minutes, at least 15; battery `{"v_min":3.3,"v_max":4.2}`. Limits (min..max): `gauge_rain_mm` 0..200, `water_ph` 0..14, `water_ec_ds_m` 0..20, `water_temp_c` 0..60, `power_kw` 0..500, `vibration_mm_s` 0..50, `motor_temp_c` -20..150, flags 0..1, `level_pct`/`fill_pct`/`fuel_level_pct`/`rh_pct` 0..100, `temp_c` -30..60, `flow_l_min` 0..5000, `volume_l` 0..1000000, `nh3_ppm` 0..100, `co2_ppm` 0..10000, `last_weight_kg` 0..2000, `wind_speed_m_s` 0..60, `wind_dir_deg` 0..360, `solar_w_m2` 0..1400, `egg_count` 0..100000.
+- [ ] Write the migration. Both tables: `unique (farm_id, code)`, `unique (id, farm_id)`, `capacity_l numeric(12,2) check (capacity_l > 0)`, RLS select policy and grant copied from the loop at the end of `017_livestock.sql`, a delete-blocking trigger (updates stay allowed). Replace the `device_attachments_target_type_check` constraint to add `warehouse`. Device types follow the insert shape in `003_iot.sql`: `agg` = `["sum"]` for `gauge_rain_mm`, `volume_l`, `egg_count`; `["mean","time_above"]` with `threshold` 0.5 for `running`, `door_open`; `["min","max","mean"]` otherwise; `battery_v` as in 003; `sample_interval_s` from the spec; `stale_after_min` = 3 × interval in minutes, at least 15; battery `{"v_min":3.3,"v_max":4.2}`. Limits (min..max): `gauge_rain_mm` 0..200, `water_ph` 0..14, `water_ec_ds_m` 0..20, `water_temp_c` 0..60, `power_kw` 0..500, `vibration_mm_s` 0..50, `motor_temp_c` -20..150, flags 0..1, `level_pct`/`fill_pct`/`fuel_level_pct`/`rh_pct` 0..100, `temp_c` -30..60, `flow_l_min` 0..5000, `volume_l` 0..1000000, `nh3_ppm` 0..100, `co2_ppm` 0..10000, `last_weight_kg` 0..2000, `wind_speed_m_s` 0..60, `wind_dir_deg` 0..360, `solar_w_m2` 0..1400, `egg_count` 0..100000.
 - [ ] Run; expect PASS. Commit `feat(iot): add tank, cold room and 13 device types`.
 
 ### Task 2: Attach to the new targets

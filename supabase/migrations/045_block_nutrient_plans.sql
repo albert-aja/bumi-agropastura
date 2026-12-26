@@ -1,5 +1,5 @@
 -- =====================================================================
--- 060_block_nutrient_plans.sql
+-- 045_block_nutrient_plans.sql
 -- Planned kg N/P/K per block and season. Plans are made or cancelled, never edited.
 -- =====================================================================
 create table block_nutrient_plans (

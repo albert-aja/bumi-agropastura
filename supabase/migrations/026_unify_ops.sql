@@ -1,8 +1,7 @@
 -- =====================================================================
--- 037_unify_ops.sql
+-- 026_unify_ops.sql
 -- Web field operations, livestock and equipment screens: pen capacity,
 -- work order targets, attachment storage location and display names.
--- 036 is reserved for the weather bundle.
 -- =====================================================================
 
 alter table livestock_pens add column capacity int check (capacity > 0);

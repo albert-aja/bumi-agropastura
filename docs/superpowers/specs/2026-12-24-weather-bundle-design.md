@@ -5,7 +5,7 @@ The requirements are the user's Phase 2A brief; this file holds what the repo au
 
 ## Audit facts
 
-- Next migration: `036_weather_bundle.sql` (highest on all branches: 035).
+- Next migration: `025_weather_bundle.sql` (highest on all branches: 035).
 - `farms` already has `latitude`, `longitude`, `elevation_m` (002) and `timezone` (001). Dev seed `003_gis_dev_seed.sql` sets coordinates.
 - `field_readings` allows `weather_api` / `imported` already. It also has `temp_min`, `rh_mean`, `et0_forecast` (water_balance@2 inputs).
 - `InputService.saveReading` writes revisions and queues `late_data`. It keeps unsent temp_min / rh / et0_forecast, but not soil moisture.

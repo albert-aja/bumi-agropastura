@@ -1,6 +1,5 @@
 -- Bumi Agropastura Phase 4C - flora.npk@1: circular soil nutrient balance. Advisory only.
--- Depends on nothing above 042 (must NOT reference ledger tables 058-060).
--- A lasting database already past 043 has to apply this out of order.
+-- Depends on nothing above 031 (must NOT reference ledger tables 043-045).
 
 -- =====================================================================
 -- 1. soil tests: optional N/P/K (elemental kg/ha) and optional EC_e. raw_input keeps what was typed in.
@@ -22,7 +21,7 @@ alter table soil_tests add constraint ck_soil_tests_has_measurement check (
 
 -- =====================================================================
 -- 2. lineage: append flora.npk ref types without clobbering types added by other migrations.
---    Note: on a fresh DB, 052 replaces this check with a hardcoded list; 061 appends them again.
+--    Note: on a fresh DB, 041 replaces this check with a hardcoded list; 047 appends them again.
 -- =====================================================================
 do $$
 declare

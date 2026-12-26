@@ -1,6 +1,6 @@
 # Mobile Phase 3: Core Agricultural Operations
 
-## Data (`019_core_operations.sql`)
+## Data (`014_core_operations.sql`)
 - `crop_observations` (scouting, EC/pH/DO/water temperature) and `harvest_reports`: append-only.
 - `livestock_pens`, `animal_groups`, `livestock_events` (append-only; head count is derived), `quarantine_holds`.
 

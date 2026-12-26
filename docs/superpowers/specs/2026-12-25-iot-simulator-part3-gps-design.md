@@ -44,7 +44,7 @@ Builds on part 1 (`2026-12-24-iot-simulator-part1-design.md`) and part 2 (`...-p
 
 Choices below are the writer's unless said otherwise.
 
-### 1. Database (migration `041_iot_positions.sql`)
+### 1. Database (migration `030_iot_positions.sql`)
 
 Numbers up to `040` are taken on other branches. Check all branches again before adding the file.
 

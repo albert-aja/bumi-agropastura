@@ -66,7 +66,7 @@ For a browser try without a Supabase project: start the API with `SUPABASE_JWT_S
 - A feed that arrives after its digestate was recorded still adds the origin link.
 - Origin links from a digester carry no quantity. Lock order is digester first, then lot.
 - Gas m³ and kWh round half up to 3 decimals, gas per fed kg to 4.
-- Manure is §2.73 in `about_project.md`. The migration is `051`.
+- Manure is §2.73 in `about_project.md`. The migration is `040`.
 
 ## How it flows
 
@@ -81,7 +81,7 @@ Pen ──collect──> Manure lot ──────────────re
 ## What exists today
 
 - Recipe lines already have source kind `internal_manure` and an optional `sourceTraceLotId`. The server only checks that the lot is on the farm. It takes no stock, and the web form never sends the field.
-- Pens, herds and quarantine holds exist (`019`, `022`). Nothing records manure.
+- Pens, herds and quarantine holds exist (`014`, `017`). Nothing records manure.
 - There is no digester, gas or kWh record anywhere.
 - `trace_lots.lot_kind` already allows `livestock_output`; `trace_lot_edges` already links lots to batches.
 
@@ -117,7 +117,7 @@ Gas meters over IoT, energy price and savings, methane or carbon credits, low-ga
 
 - `feat/new-web-menus` had many uncommitted files on 2026-12-26, including `en.ts`, `id.ts`, `api.ts`, `client.ts`, `about_project.md` and the phone language files. Land that first, then branch `feat/biogas-manure` in a new worktree.
 - **Order with other plans:** the fertilizer follow-ups plan also edits `FertilizerBatchService` and `FertilizerController`; the vaccination plan also edits the Livestock page. Start Task 2 after the first and Task 4 after the second, or expect merge conflicts.
-- **Migration number:** `051`. Agreed on 2026-12-26: `050` vaccination, `052` harvest reconciliation, `053` ration. The fertilizer follow-ups plan still names `050`-`052` and should start at `054`. Recheck across all worktrees before merging.
+- **Migration number:** `040`. In `main`.
 - DB tests skip silently without a database. `scripts/scratch-db.sh` **deletes and recreates** its container, so use your own (Git Bash), and rerun it after changing the migration:
 
 ```bash
@@ -139,7 +139,7 @@ export BUMI_IT_DB_URL='jdbc:postgresql://localhost:55434/postgres?stringtype=uns
 
 | File | Role |
 |---|---|
-| `supabase/migrations/051_manure_and_biogas.sql` | all four tables, guards, RLS |
+| `supabase/migrations/040_manure_and_biogas.sql` | all four tables, guards, RLS |
 | `manure/ManureDtos.java` | requests and responses |
 | `manure/ManureLotService.java` | lots, stock, holds, void |
 | `manure/BiogasService.java` | digesters, digestate, gas log, summary |
@@ -155,7 +155,7 @@ Java paths are under `backend/src/main/java/com/bumi/agropastura/`, tests under 
 ### Task 1: Manure lots and stock
 
 **Files:**
-- Create: `supabase/migrations/051_manure_and_biogas.sql`, `manure/ManureDtos.java`, `manure/ManureLotService.java`, `manure/ManureController.java`
+- Create: `supabase/migrations/040_manure_and_biogas.sql`, `manure/ManureDtos.java`, `manure/ManureLotService.java`, `manure/ManureController.java`
 - Test: `manure/ManureApiTest.java` (same setup as `FertilizerApiTest`: `@Transactional`, `BUMI_IT_DB_URL`, farm ALPHA users)
 
 **Interfaces:**

@@ -34,7 +34,7 @@
 - `docs/api/openapi.json` lacks the 9 new routes, so `OpenApiTest` will fail.
 - The scheduler pool (15 threads) does not count the new hourly job.
 
-**Next step:** run migration `050` on a fresh test database and walk through: turn on PMK, register an animal, record its shot, see it leave the due list and the alert close. A database that already has `053` needs `050` added out of order.
+**Next step:** run migration `039` on a fresh test database and walk through: turn on PMK, register an animal, record its shot, see it leave the due list and the alert close. A database that already has `053` needs `050` added out of order.
 
 **Decisions made while building (each can be changed)**
 
@@ -60,7 +60,7 @@
 ## Global Constraints
 
 - Phase 4 is on `origin/main` since 2026-12-26 (`8a46c5a`); local `main` is behind it. Start only when the work on `feat/new-web-menus` is committed and merged there too. Build in a new worktree from `origin/main`.
-- Migration is `050_vaccination.sql`. Before Task 1, list migrations on all branches; if 050 is taken, use the next free number everywhere below.
+- Migration is `039_vaccination.sql`. Before Task 1, list migrations on all branches; if 050 is taken, use the next free number everywhere below.
 - Livestock module and `livestock` scope needed for writes. Roles: record = `field_operator`; void, postpone, name an old shot, register an animal = `supervisor`; schedules = `manager`.
 - "The app never states a due date worked out from a guess": missing facts give `UNKNOWN` or a `missing` marker.
 - Days are the farm's calendar days (`farms.timezone`, SQL `livestock_day`).
@@ -89,7 +89,7 @@ Rerun the script after any edit to the migration.
 
 | File | Job |
 |---|---|
-| `supabase/migrations/050_vaccination.sql` | tables, guards, RLS |
+| `supabase/migrations/039_vaccination.sql` | tables, guards, RLS |
 | `backend/.../livestock/vaccine/VaccineRules.java` | pure due rules |
 | `backend/.../livestock/vaccine/VaccinationDtos.java` | request and reply records |
 | `backend/.../livestock/vaccine/VaccinationService.java` | writes, history, due list |
@@ -106,7 +106,7 @@ Rerun the script after any edit to the migration.
 
 ### Task 1: Tables
 
-**Files:** Create `supabase/migrations/050_vaccination.sql`; Test `backend/.../livestock/vaccine/VaccinationSchemaTest.java`
+**Files:** Create `supabase/migrations/039_vaccination.sql`; Test `backend/.../livestock/vaccine/VaccinationSchemaTest.java`
 
 **Interfaces, produces:**
 
@@ -119,7 +119,7 @@ Rerun the script after any edit to the migration.
 
 `untagged_total` = all untagged heads in the herd on that day, kept at write time (>= `untagged_heads`). `from_untagged` = the head got its tag after the shot.
 
-Rules in SQL: ages and `withdrawal_days` >= 0; `dose2_gap_days` and `repeat_days` > 0; `untagged_heads` >= 0; unique `event_id` where `voided_at is null`; schedules, animals rows and postponements use `forbid_mutation()`; `lvs_vaccinations` has a guard like `guard_lvs_grazing` that allows only setting the three void columns, once. `group_id` and `animal_id` use the `(id, farm_id)` foreign keys. RLS select policy and grant as at the end of `022_livestock.sql`; `lvs_vaccination_animals` checks the farm through its parent row.
+Rules in SQL: ages and `withdrawal_days` >= 0; `dose2_gap_days` and `repeat_days` > 0; `untagged_heads` >= 0; unique `event_id` where `voided_at is null`; schedules, animals rows and postponements use `forbid_mutation()`; `lvs_vaccinations` has a guard like `guard_lvs_grazing` that allows only setting the three void columns, once. `group_id` and `animal_id` use the `(id, farm_id)` foreign keys. RLS select policy and grant as at the end of `017_livestock.sql`; `lvs_vaccination_animals` checks the farm through its parent row.
 
 - [ ] **Step 1: Write failing tests** (setup copied from `LivestockApiTest`):
   - `detailCanOnlyBeVoidedOnce`: update `dose` throws; first void works; second void throws.

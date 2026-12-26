@@ -18,7 +18,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Migration 052: harvest reconciliation tables, current-record views and supervisor-only access. */
+/** Migration 041: harvest reconciliation tables, current-record views and supervisor-only access. */
 @SpringBootTest(properties = {
         "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
         "bumi.gis.terrain-worker-enabled=false",

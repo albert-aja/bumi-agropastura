@@ -22,7 +22,7 @@
 
 **To begin:**
 1. Work in an own worktree from `main`; other sessions use the main folder.
-2. Check that `063` is still free: `about_project.md` §3.4 and `supabase/migrations` on every open branch. `062` was taken by another session while this plan was written.
+2. The migration is `054`. Check that `054` is still free: `about_project.md` §3.4 and `supabase/migrations` on every open branch.
 3. Start at Task 1. Do Tasks 1 to 4 in order, then 5, then 6 and 7, then 8.
 
 **Checked in the code on 2026-12-26** (look again if `main` has moved):
@@ -39,7 +39,7 @@
 
 ## Global Constraints
 
-- Branch `feat/setup-wizard` from `main`. Migration number `063` (register in `about_project.md` §3.4).
+- Branch `feat/setup-wizard` from `main`. Migration number `054` (register in `about_project.md` §3.4).
 - `backend/...` means `backend/src/main/java/com/bumi/agropastura/...`; `test/...` means `backend/src/test/java/com/bumi/agropastura/...`.
 - Web text only in `frontend/src/i18n/en.ts` and `id.ts`, same keys in both.
 - Check the caller's role first, then that every id in the body belongs to that farm. Unknown and foreign ids both give 403.
@@ -62,7 +62,7 @@
 ### Task 1: One-time code and company
 
 **Files:**
-- Create: `supabase/migrations/063_setup_codes.sql`
+- Create: `supabase/migrations/054_setup_codes.sql`
 - Create: `backend/setup/SetupCodes.java`, `SetupCodeMain.java`, `SetupException.java`, `SetupDtos.java`, `CompanyService.java`, `SetupController.java`
 - Modify: `backend/controller/ApiExceptionHandler.java`, `test/ContractTest.java`, `README.md`
 - Test: `test/setup/SetupCodesTest.java`, `test/setup/CompanyApiTest.java`
@@ -395,7 +395,7 @@ Use a local Supabase stack with all migrations and **no** seeds, and one new use
 
 - [ ] **Step 2: Update `about_project.md`**
 
-New section in §2 (next free number) in the usual form: plain explanation, then technical detail (routes, `063`, codes, limits from the spec). Take the wizard and the getting-started list out of §4.4. Update the Setup row in the page table, §3.4 (branch and number), and the three rows for `ContractTest` and `OpenApiTest` in §3.6. The "Make the server tests green" item in §4.2 then only has `ApiFlowTest` left.
+New section in §2 (next free number) in the usual form: plain explanation, then technical detail (routes, `054`, codes, limits from the spec). Take the wizard and the getting-started list out of §4.4. Update the Setup row in the page table, §3.4 (branch and number), and the three rows for `ContractTest` and `OpenApiTest` in §3.6. The "Make the server tests green" item in §4.2 then only has `ApiFlowTest` left.
 
 - [ ] **Step 3: Commit** — `docs: record the setup wizard`
 
