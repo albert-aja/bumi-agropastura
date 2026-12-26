@@ -4,10 +4,9 @@ import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { t, type Locale } from '../i18n'
 import type { Farm, QurbanCandidate, QurbanPlan } from '../types/api'
-import { farmLocalDate } from '../lib/dates'
 import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import LivestockOperations from './LivestockOperations'
-import VaccineSchedules from './livestock/VaccineSchedules'
+import VaccinationPanel from './livestock/VaccinationPanel'
 
 type LivestockTab = 'vaccination' | 'operations' | 'qurban'
 
@@ -96,7 +95,7 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
         { id: 'qurban', label: t(locale, 'qurban.heading') },
       ]} />
     </div>
-    {tab === 'vaccination' ? <section className="page"><VaccineSchedules farm={farm} locale={locale} today={farmLocalDate(farm.timezone)} /></section>
+    {tab === 'vaccination' ? <VaccinationPanel farm={farm} locale={locale} />
       : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
       <h2>{t(locale, 'qurban.heading')}</h2>
       <p className="muted">{t(locale, 'qurban.help')}</p>

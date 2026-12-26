@@ -1337,10 +1337,12 @@ export interface VaccineSchedule {
   draft: boolean
   id: string | null
   /** The earliest saved version that has not started yet. */
-  upcomingFrom?: string | null
+  upcomingFrom: string | null
 }
 
-export type VaccineScheduleRequest = Omit<VaccineSchedule, 'draft' | 'id' | 'upcomingFrom'>
+/** Turning off needs no values: the server keeps those of the version in force. */
+export type VaccineScheduleRequest = (Omit<VaccineSchedule, 'draft' | 'id' | 'upcomingFrom' | 'active'> & { active: true })
+  | { disease: VaccineDisease; active: false }
 
 export type VaccinationDueState = 'OVERDUE' | 'DUE_SOON' | 'PARTLY_DONE' | 'UNKNOWN' | 'POSTPONED' | 'UP_TO_DATE'
 

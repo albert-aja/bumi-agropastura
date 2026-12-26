@@ -269,6 +269,8 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
               : selectedHerd.quarantined ? <Button onClick={() => void action(() => api.releaseQuarantine(farm.id, selectedHerd.id, { at: now() }))}>{t(locale, 'livestock.release')}</Button>
                 : undefined
           } />
+          <p className="muted mb-3">{t(locale, 'vaccine.movedHint')}{' '}
+            <a href={`#/livestock?farm=${encodeURIComponent(farm.id)}`}>{t(locale, 'vaccine.openTab')}</a></p>
           {canManage && <form className="filter-row mb-3" onSubmit={(e) => {
             e.preventDefault()
             void action(async () => {
@@ -281,7 +283,7 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
             })
           }}>
             <label>{t(locale, 'livestock.eventType')}<select value={values.eventType ?? 'feeding'} onChange={(e) => setValues((v) => ({ ...v, eventType: e.target.value }))}>
-              {['feeding', 'weighing', 'health', 'treatment', 'vaccination', 'birth', 'mortality', 'movement', 'output'].map((type) => <option key={type} value={type}>{formatEnumLabel(type, locale)}</option>)}
+              {['feeding', 'weighing', 'health', 'treatment', 'birth', 'mortality', 'movement', 'output'].map((type) => <option key={type} value={type}>{formatEnumLabel(type, locale)}</option>)}
             </select></label>
             <label>{t(locale, 'livestock.quantity')}<input type="number" min="0" step="any" value={values.eventQuantity ?? ''} onChange={(e) => setValues((v) => ({ ...v, eventQuantity: e.target.value }))} /></label>
             <label>{t(locale, 'livestock.unit')}<input value={values.eventUom ?? ''} onChange={(e) => setValues((v) => ({ ...v, eventUom: e.target.value }))} /></label>

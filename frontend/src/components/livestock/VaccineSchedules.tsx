@@ -11,8 +11,8 @@ const text = (value: number | null) => value == null ? '' : String(value)
 const optional = (value: string) => value.trim() === '' ? null : Number(value)
 
 /** One card per disease. `today` is the farm's day. */
-export default function VaccineSchedules({ farm, locale, today, onChanged }: {
-  farm: Farm; locale: Locale; today: string; onChanged?: () => void
+export default function VaccineSchedules({ farm, locale, today }: {
+  farm: Farm; locale: Locale; today: string
 }) {
   const [schedules, setSchedules] = useState<VaccineSchedule[]>([])
   const [error, setError] = useState('')
@@ -35,7 +35,6 @@ export default function VaccineSchedules({ farm, locale, today, onChanged }: {
     await api.saveVaccineSchedule(farm.id, body)
     setSaved(true)
     setRevision((n) => n + 1)
-    onChanged?.()
   }
 
   return (
@@ -103,8 +102,7 @@ function ScheduleCard({ schedule, locale, today, canEdit, onSave }: {
 
   const turnOff = () => {
     if (!window.confirm(t(locale, 'vaccine.schedule.confirmOff', { disease }))) return
-    const { draft: _draft, id: _id, upcomingFrom: _upcomingFrom, ...saved } = schedule
-    void send({ ...saved, active: false, validFrom: null })
+    void send({ disease, active: false })
   }
 
   const field = (key: keyof typeof values, label: string, props: Record<string, string | number | boolean>) => (
@@ -151,7 +149,7 @@ function ScheduleCard({ schedule, locale, today, canEdit, onSave }: {
             <Button type="submit" variant="primary" disabled={busy}>
               {t(locale, schedule.active ? 'vaccine.schedule.saveVersion' : 'vaccine.schedule.turnOn')}
             </Button>
-            {schedule.active && <Button disabled={busy} onClick={turnOff}>{t(locale, 'vaccine.schedule.turnOff')}</Button>}
+            {(schedule.active || schedule.upcomingFrom) && <Button disabled={busy} onClick={turnOff}>{t(locale, 'vaccine.schedule.turnOff')}</Button>}
           </div>
         </>}
       </form>
