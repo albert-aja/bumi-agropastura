@@ -216,6 +216,12 @@
   "actionMovement": "Pindahkan kelompok",
   "opsSave": "Simpan",
   "opsSaved": "Tersimpan. Akan disinkronkan.",
+  "opsSavedWithLot": "Tersimpan (lot {code}). Akan disinkronkan.",
+  "@opsSavedWithLot": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
   "opsInvalid": "Isi dengan nilai yang benar.",
   "opsNoChoices": "belum ada data. Sambungkan sekali.",
   "opsHeld": "Dalam karantina atau masa henti obat. Susu, telur, ternak, dan pemindahan keluar bisa ditolak.",
