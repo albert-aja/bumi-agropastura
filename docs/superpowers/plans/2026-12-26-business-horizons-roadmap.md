@@ -106,9 +106,9 @@ Pen heat stress is already on main, so only its dashboard part remains.
 
 | # | Slice | Delivers | Needs |
 |---|---|---|---|
-| 14 | **Customers, suppliers, contracts** | contact records, price terms, quotes | 8 |
-| 15 | **Orders and dispatch** | purchase and sales orders, weighbridge tickets, lot dispatch | 1, 14 |
-| 16 | **Invoices and export** | optional invoices, repeat-safe export batches to outside accounting | 15 |
+| 14 | **Customers, suppliers, contracts** | contact records, price terms, quotes — **built on `feat/h5-commerce` (`068`; `ContractTest` 4/4, `CommerceMathTest` 6/6, web 62/62 / 276/276 + build pass; DB test & OpenAPI pending Docker)** | 8 |
+| 15 | **Orders and dispatch** | purchase and sales orders, weighbridge tickets, lot dispatch — **built on `feat/h5-commerce` (`069`, builds on `041` `truck_loads`/`mill_tickets`; offline pass; DB test pending Docker)** | 1, 14 |
+| 16 | **Invoices and export** | optional invoices, repeat-safe export batches to outside accounting — **built on `feat/h5-commerce` (`070`, plain CSV; offline pass; DB test pending Docker)** | 15 |
 
 The branch `feat/harvest-reconciliation` already holds trip and weight-gap work. Slice 15 should build on it.
 
