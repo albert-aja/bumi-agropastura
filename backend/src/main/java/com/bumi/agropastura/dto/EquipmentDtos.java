@@ -3,7 +3,9 @@ package com.bumi.agropastura.dto;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public final class EquipmentDtos {
@@ -37,10 +39,52 @@ public final class EquipmentDtos {
                              @DecimalMin("0") BigDecimal engineHours,
                              @DecimalMin(value = "0", inclusive = false) BigDecimal fuelLitres,
                              @Size(max = 2000) String description, boolean backInService,
-                             @NotNull OffsetDateTime observedAt) {
+                             @NotNull OffsetDateTime observedAt,
+                             @DecimalMin("0") BigDecimal costIdr,
+                             @DecimalMin("0") BigDecimal unitFuelPriceIdr,
+                             @Size(max = 120) String vendorName,
+                             UUID invLedgerId) {
+        public LogRequest(UUID id, String type, BigDecimal engineHours, BigDecimal fuelLitres,
+                          String description, boolean backInService, OffsetDateTime observedAt) {
+            this(id, type, engineHours, fuelLitres, description, backInService, observedAt,
+                    null, null, null, null);
+        }
     }
 
     public record LogDto(UUID id, String type, BigDecimal engineHours, BigDecimal fuelLitres, String description,
-                         boolean backInService, OffsetDateTime observedAt) {
+                         boolean backInService, OffsetDateTime observedAt,
+                         BigDecimal costIdr, BigDecimal unitFuelPriceIdr, String currency,
+                         String vendorName, UUID invLedgerId) {
+    }
+
+    public record EquipmentUnitCostDto(
+            UUID equipmentId,
+            String code,
+            String name,
+            String category,
+            BigDecimal totalFuelLitres,
+            BigDecimal hoursLogged,
+            BigDecimal knownFuelCostIdr,
+            BigDecimal knownMaintenanceRepairCostIdr,
+            BigDecimal knownPartsCostIdr,
+            BigDecimal knownTotalCostIdr,
+            BigDecimal totalCostIdr,
+            BigDecimal costPerHourIdr,
+            int unpricedLogCount,
+            int unpricedIssueCount,
+            boolean incomplete) {
+    }
+
+    public record EquipmentCostSummaryDto(
+            LocalDate from,
+            LocalDate to,
+            String currency,
+            int equipmentCount,
+            int incompleteCount,
+            BigDecimal knownFuelCostIdr,
+            BigDecimal knownRepairCostIdr,
+            BigDecimal knownPartsCostIdr,
+            BigDecimal knownTotalCostIdr,
+            List<EquipmentUnitCostDto> units) {
     }
 }
