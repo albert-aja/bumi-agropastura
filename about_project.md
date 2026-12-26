@@ -3929,6 +3929,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` (DB tests pending Docker) |
 | `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (DB tests pending Docker) |
 | `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.91](#s-2-91)) |
+| `072` to `075` | planned, nothing built: feeding stock, lot holds, species traits, herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4073,6 +4074,21 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 - [ ] **Biogas and manure** `L` ([§2.73](#s-2-73)): on `main`. Left: finish the review of the web screen, run its tests and `ContractTest`, try it in a browser, offline phone entry (task 5), a full server test run. Start at "Resume here" in [the plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md).
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).
+
+**Feeding, feed holds and species profiles** ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md), approved, nothing built; one pull request at a time, in this order)
+
+*Why:* a feeding logged on the phone or in the web event form counts toward feed conversion but draws no stock; a pesticide hold does not reach corn already in stock; and a layer hen is judged by the same limits as a broiler.
+
+- [ ] **0. Check `main` with aquaculture in it** `S`: the merge is done (`071`). Left: the full server, web and phone test runs, with every failure marked old or new.
+- [ ] **1. One feeding service** `M` (`072`): web and phone feedings take the same path. It draws the stock there is and always saves the feeding. A shortfall, a typed feed name from an old phone, or a farm without the inventory module is flagged, never refused and never counted as cost 0. A supervisor settles it: draw the rest, link a stock issue already made, or state why no stock was used. Also stops finance from counting a feed transfer to a herd twice.
+- [ ] **2. Pick feed from the stock list** `M`: on web and phone, with a "not in the list" choice, so feeding is never blocked. New list of unsettled feedings for supervisors.
+- [ ] **3. Held lots are never issued** `M` (`073`): hold and release a stock lot with a reason. A hold on a harvest lot also blocks the stock made from it, even after drying or mixing. If only held feed was there, the feeding is saved and shown first.
+- [ ] **4. Species traits and private profiles** `M` (`074`): purpose, tracking unit, harvest mode and outputs on species profile versions; beef, dairy, broiler and layer profiles as unconfirmed values. Closes a leak: any signed-in user can read every company's crop, soil and species profile versions through the database. Also fixes zones without soil, which look able to break the zone list (seen in the code, not run).
+- [ ] **5. Dated herd profiles** `M` (`075`): give a herd a profile from a date; earlier days keep the old one. Herds without a profile get the same results as today. Weight-gain feed conversion is skipped for layers and dairy. New fish herds are refused, since fish belong to aquaculture.
+- [ ] **Later, phase 2** `L`: feed nutrient values, automatic quality hold on home-grown feed, `fauna.ration@2` on dry matter, feed mixing on top of processing runs.
+- [ ] **Later, phase 3** `L`: aquaculture feedings that draw stock, then maggots (BSF) and mushrooms.
+
+*Set aside on purpose:* stacked crops in one zone, a parent field on herds (trace links do this), pasture biomass limits, and partner farms (these will use the H5 contacts).
 
 **Fire watch** ([plan](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), in build order)
 - [ ] **1. Real-world check** (task 3; tests and D10 are done, see [§2.59](#s-2-59)): one real FIRMS fetch with a key, one offline patrol walked on an Android phone. *Needs a person: FIRMS key, Android phone.*
