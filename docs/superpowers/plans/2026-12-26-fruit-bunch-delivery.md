@@ -10,6 +10,34 @@
 
 **Spec:** The "Decisions" section below, plus `docs/superpowers/specs/2026-12-25-harvest-reconciliation-design.md` on the harvest branch. The harvest plan is `docs/superpowers/plans/2026-12-25-harvest-reconciliation.md` on the same branch ("HP" below).
 
+## Handover (2026-12-26, 09:40)
+
+**Where this stands:** the feature was reviewed and this plan written. No product code for this plan has been written and no test has been run. No execution method (subagent-driven or native) has been chosen.
+
+**What the review found** (read from code, not run), and which task covers it:
+
+| Finding | Covered by | State on the harvest branch |
+|---|---|---|
+| No plan existed; trucks, mills and tickets were already designed on `feat/harvest-reconciliation`, so build on them | whole plan | |
+| The `052` migration rebuilds the `attachments` check without `fire_stop`, which breaks fire patrol photos | Task 1 | still open |
+| Its subject type lists predate the fauna `042` migration | Task 1 | still open |
+| Nothing stops a cut larger than the net weight | Tasks 1 and 3 | still open |
+| Reconciliation does not read `palm_harvest_entries`, and the panen forms never send a zone | Task 2 | still open |
+| Ticket photos need a supervisor-only read and a phone upload hold | Task 3 (HP Tasks 8 and 11) | not built yet |
+
+**Harvest branch progress.** Another session ("Harvest reconciliation plan") is building it in `C:/D/Project/bumi-harvest`:
+
+- HP Tasks 1 to 6 are committed, up to `52bbc3d`. The migration is already `052`.
+- Four files had uncommitted edits at 09:40: `HarvestJobs.java`, `HarvestRunner.java`, `FieldModuleScheduler.java`, `HarvestRunTest.java`. Whether they pass is unknown.
+- The branch was 122 commits behind `main` and was not on `origin`.
+
+**Do this first when resuming:**
+
+1. Check `git log` on `feat/harvest-reconciliation`. It has probably moved on; skip what is done.
+2. Do not edit that branch while the other session is still working on it.
+3. HP Tasks 5 and 6 are already committed, so Task 2 now changes existing code, and the Task 3 table rows for HP 5 and 6 are follow-up changes.
+4. **On another computer:** push `main` and `feat/harvest-reconciliation` from this one first, after its uncommitted work is committed. The harvest spec and plan ("HP") exist only on that branch.
+
 ## Decisions
 
 Items marked *(my call)* were not discussed with the product owner.
@@ -60,8 +88,8 @@ Collect 3 to 5 real tickets, from every mill used. Stop and update the Decisions
 - Modify: that file
 - Test: `test/harvest/HarvestSchemaTest.java`
 
-- [ ] **Step 1:** In `C:/D/Project/bumi-harvest`, first run `mvn test -Dtest=HarvestSetupApiTest` (HP Task 4 is written there but not committed). If it passes, commit it as HP Task 4 says; if not, finish HP Task 4 first.
-- [ ] **Step 2:** Merge `main` into `feat/harvest-reconciliation` (it was 88 commits behind on 2026-12-26).
+- [x] **Step 1** (done, commit `4bc0c2e`)**:** In `C:/D/Project/bumi-harvest`, first run `mvn test -Dtest=HarvestSetupApiTest` (HP Task 4 is written there but not committed). If it passes, commit it as HP Task 4 says; if not, finish HP Task 4 first.
+- [ ] **Step 2:** Merge `main` into `feat/harvest-reconciliation` (it was 122 commits behind at 09:40 on 2026-12-26).
 - [ ] **Step 3: Write failing tests** in `HarvestSchemaTest`:
   - `keepsOlderSubjectTypes`: after all migrations, the `attachments` check accepts `work_order`, `field_report`, `fire_stop` and `mill_ticket`; the checks on `calculation_runs`, `calculation_results` and `calc_jobs` accept every value from `042_fauna_thi_stocking.sql` plus `truck_load`. Read the definitions with `pg_get_constraintdef`.
   - `cutCannotExceedNet`: net 5000, deduction 5001 is refused; deduction 5000 is accepted.
@@ -74,7 +102,7 @@ Collect 3 to 5 real tickets, from every mill used. Stop and update the Decisions
 
 ### Task 2: Count oil palm entries in reconciliation
 
-Do this before HP Task 5.
+This was meant to come before HP Task 5. HP Tasks 5 and 6 are now committed, so change their code.
 
 **Files:**
 - Modify: `052_harvest_reconciliation.sql`; `backend/.../palm/{PalmHarvestDtos,PalmHarvestService,PalmHarvestController}.java`; `backend/.../harvest/HarvestJobs.java`; `frontend/src/components/PalmHarvestPanel.tsx`; `mobile/lib/features/ops/{ops_forms,ops_screen}.dart`; the four language files
