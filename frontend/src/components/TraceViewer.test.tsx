@@ -11,6 +11,7 @@ const skipped = (seq: number, step: string) => ({
 const incomplete: Snapshot = {
   id: 's1', runId: 'r1', zoneId: 'z1', snapshotDate: '2026-03-03', acceptanceStatus: 'incomplete',
   latestAccepted: false, openingMm: 147.275, closingMm: null, waterStatus: null,
+  moduleVersion: 1, surfaceDepletionCloseMm: null,
   plannedIrrigationMm: null, actualIrrigationMm: null, effectiveIrrigationMm: null,
   outputs: {}, inputs: { rainfallMm: null, et0Mm: 5 },
   completeness: { complete: false, missing: ['rainfall_mm'], optionalMissing: [], nonMeasured: {} },

@@ -80,7 +80,7 @@ class HarvestRunTest extends FieldModulesTestBase {
 
     UUID harvest(LocalDate day, UUID zone, String quantity, String uom, UUID user, UUID corrects) {
         return cropOps.harvest(FARM, new HarvestRequest(UUID.randomUUID(), zone, bd(quantity), uom, null, null,
-                local(day, "08:00").atOffset(ZoneOffset.UTC), corrects, false), user);
+                local(day, "08:00").atOffset(ZoneOffset.UTC), corrects, false), user, false);
     }
 
     List<AnomalyAlert> liveAlerts(String code) {

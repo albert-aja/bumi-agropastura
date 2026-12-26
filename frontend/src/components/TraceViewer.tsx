@@ -1,27 +1,29 @@
+import { noteText } from '../lib/traceNotes'
+import { fmtDate, fmtNum } from '../lib/locale'
 import { useState } from 'react'
 import { t, type Locale } from '../i18n'
 import type { Json, Snapshot, TraceEntry, TraceStepV2, TraceValue } from '../types/api'
 import { Badge, KpiCard, Notice } from './ui'
 import { formatEnumLabel } from '../lib/format'
 
-const fmt = (v: unknown, unit: string) => (typeof v === 'number' ? `${v} ${unit}` : '—')
+const fmt = (v: unknown, unit: string, locale: Locale) => (typeof v === 'number' ? `${fmtNum(v, locale, 3)} ${unit}` : '—')
 
 export const isTraceV2 = (e: TraceEntry | TraceStepV2): e is TraceStepV2 => 'outputValue' in e
 
-const num = (v: number | null | undefined, unit: string | null | undefined) =>
-  typeof v === 'number' && Number.isFinite(v) ? `${v}${unit ? ` ${unit}` : ''}` : '—'
+const num = (v: number | null | undefined, unit: string | null | undefined, locale: Locale) =>
+  typeof v === 'number' && Number.isFinite(v) ? `${fmtNum(v, locale, 3)}${unit ? ` ${unit}` : ''}` : '—'
 
-function InputValue({ name, v }: { name: string; v: TraceValue }) {
+function InputValue({ name, v, locale }: { name: string; v: TraceValue; locale: Locale }) {
   return (
     <div>
-      <span className="muted">{name}:</span> {num(v.value, v.unit)}
+      <span className="muted">{name}:</span> {num(v.value, v.unit, locale)}
       {v.source && <Badge>{formatEnumLabel(v.source)}</Badge>}
       {v.quality && <Badge>{formatEnumLabel(v.quality)}</Badge>}
     </div>
   )
 }
 
-function Flags({ flags, locale }: { flags: Json; locale: Locale }) {
+export function Flags({ flags, locale }: { flags: Json; locale: Locale }) {
   const badges: string[] = []
   for (const [k, v] of Object.entries(flags)) {
     if (v === true) badges.push(formatEnumLabel(k, locale))
@@ -32,18 +34,15 @@ function Flags({ flags, locale }: { flags: Json; locale: Locale }) {
 }
 
 export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Snapshot; locale?: Locale }) {
-  const [open, setOpen] = useState<Set<number>>(new Set())
   const o = snapshot.outputs
   const missing = (snapshot.completeness.missing as string[] | undefined) ?? []
   const optionalMissing = (snapshot.completeness.optionalMissing as string[] | undefined) ?? []
   const nonMeasured = (snapshot.completeness.nonMeasured as Record<string, string> | undefined) ?? {}
-  const toggle = (n: number) =>
-    setOpen((p) => { const x = new Set(p); if (x.has(n)) x.delete(n); else x.add(n); return x })
 
   return (
     <div className="card">
       <h3 className="mt-0">
-        {snapshot.snapshotDate}{' '}
+        {fmtDate(snapshot.snapshotDate, locale)}{' '}
         <Badge tone={snapshot.acceptanceStatus}>{formatEnumLabel(snapshot.acceptanceStatus, locale)}</Badge>
         {snapshot.waterStatus && <Badge tone={snapshot.waterStatus}>{formatEnumLabel(snapshot.waterStatus, locale)}</Badge>}
         {snapshot.latestAccepted && <Badge>{t(locale, 'trace.latestAccepted')}</Badge>}
@@ -70,21 +69,33 @@ export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Sna
       <Flags flags={snapshot.activeFlags} locale={locale} />
 
       <div className="three">
-        <div className="metric">{t(locale, 'trace.plannedIrrigation')}<strong>{fmt(snapshot.plannedIrrigationMm, 'mm')}</strong></div>
-        <div className="metric">{t(locale, 'trace.actualIrrigation')}<strong>{fmt(snapshot.actualIrrigationMm, 'mm')}</strong></div>
-        <div className="metric">{t(locale, 'trace.effectiveIrrigation')}<strong>{fmt(snapshot.effectiveIrrigationMm, 'mm')}</strong></div>
+        <div className="metric">{t(locale, 'trace.plannedIrrigation')}<strong>{fmt(snapshot.plannedIrrigationMm, 'mm', locale)}</strong></div>
+        <div className="metric">{t(locale, 'trace.actualIrrigation')}<strong>{fmt(snapshot.actualIrrigationMm, 'mm', locale)}</strong></div>
+        <div className="metric">{t(locale, 'trace.effectiveIrrigation')}<strong>{fmt(snapshot.effectiveIrrigationMm, 'mm', locale)}</strong></div>
       </div>
 
       <div className="kpi-grid">
         {([
           ['trace.opening', snapshot.openingMm], ['trace.etc', o.etcMm], ['trace.rEff', o.effectiveRainMm],
           ['trace.drainage', o.drainageMm], ['trace.advisoryRefill', o.recommendedIrrigationMm], ['trace.closing', snapshot.closingMm],
-        ] as [string, unknown][]).map(([key, value]) => <KpiCard key={key} label={t(locale, key)} value={fmt(value, 'mm')} />)}
+        ] as [string, unknown][]).map(([key, value]) => <KpiCard key={key} label={t(locale, key)} value={fmt(value, 'mm', locale)} />)}
       </div>
       <p className="muted">{t(locale, 'trace.advisoryNote')}</p>
 
       <h4>{t(locale, 'trace.heading')}</h4>
-      {snapshot.trace.map((step) => {
+      <TraceSteps steps={snapshot.trace} locale={locale} />
+    </div>
+  )
+}
+
+/** The formula steps of a calculation, each expandable to its formula and inputs. */
+export function TraceSteps({ steps, locale }: { steps: (TraceEntry | TraceStepV2)[]; locale: Locale }) {
+  const [open, setOpen] = useState<Set<number>>(new Set())
+  const toggle = (n: number) =>
+    setOpen((p) => { const x = new Set(p); if (x.has(n)) x.delete(n); else x.add(n); return x })
+  return (
+    <>
+      {steps.map((step) => {
         if (isTraceV2(step)) {
           const note = step.note ?? ''
           const skipped = note.startsWith('skipped')
@@ -93,15 +104,15 @@ export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Sna
           return (
             <div key={step.seq} className={`step ${skipped ? 'skipped' : ''}`}>
               <button className="step-head" onClick={() => toggle(step.seq)}>
-                {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {formatEnumLabel(step.step, locale)}: <strong>{num(step.outputValue, step.unit)}</strong>{' '}
-                {note && <span className="muted">— {note}</span>}
+                {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {formatEnumLabel(step.step, locale)}: <strong>{num(step.outputValue, step.unit, locale)}</strong>{' '}
+                {note && <span className="muted">— {noteText(note, locale)}</span>}
               </button>
               {flagsApplied.map((f) => <Badge key={f}>{formatEnumLabel(f, locale)}</Badge>)}
               {open.has(step.seq) && (
                 <div className="step-body">
                   <div><span className="muted">{t(locale, 'trace.formula')}</span> <code>{step.formula}</code></div>
                   <div className="muted">{t(locale, 'trace.inputs')}</div>
-                  {Object.entries(inputs).map(([k, v]) => <InputValue key={k} name={k} v={v} />)}
+                  {Object.entries(inputs).map(([k, v]) => <InputValue key={k} name={k} v={v} locale={locale} />)}
                 </div>
               )}
             </div>
@@ -111,7 +122,7 @@ export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Sna
         return (
           <div key={step.seq} className={`step ${skipped ? 'skipped' : ''}`}>
             <button className="step-head" onClick={() => toggle(step.seq)}>
-              {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {step.step} {step.note && <span className="muted">— {step.note}</span>}
+              {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {step.step} {step.note && <span className="muted">— {noteText(step.note, locale)}</span>}
             </button>
             {open.has(step.seq) && (
               <div className="step-body">
@@ -123,6 +134,6 @@ export default function TraceViewer({ snapshot, locale = 'en' }: { snapshot: Sna
           </div>
         )
       })}
-    </div>
+    </>
   )
 }

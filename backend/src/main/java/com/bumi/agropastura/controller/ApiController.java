@@ -1,5 +1,9 @@
 package com.bumi.agropastura.controller;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+import com.bumi.agropastura.entity.FieldReading;
 import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.entity.Farm;
@@ -96,12 +100,49 @@ public class ApiController {
         return queries.zoneSnapshots(zoneId, limit);
     }
 
+    /** The day's current reading with the source and quality of every value; 204 when nothing was recorded. */
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/readings/{date}")
+    public ResponseEntity<ReadingRequest> reading(Authentication auth, @PathVariable UUID farmId,
+                                                  @PathVariable UUID zoneId,
+                                                  @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        FieldReading r = inputs.current(zoneId, date);
+        if (r == null) return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(new ReadingRequest(zoneId, date,
+                r.getRainfallMm(), r.getRainfallSource(), r.getRainfallQuality(),
+                r.getTempMaxC(), r.getTempMaxSource(), r.getTempMaxQuality(),
+                r.getEt0Mm(), r.getEt0Source(), r.getEt0Quality(),
+                r.getSoilMoistureMm(), r.getSoilMoistureSource(), r.getSoilMoistureQuality(),
+                r.getTempMinC(), r.getTempMinSource(), r.getTempMinQuality(),
+                r.getRhMeanPct(), r.getRhMeanSource(), r.getRhMeanQuality(),
+                r.getEt0ForecastMm(), r.getEt0ForecastSource(), r.getEt0ForecastQuality()));
+    }
+
+    @GetMapping("/farms/{farmId}/irrigation-plans")
+    public List<IrrigationPlanDto> irrigationPlans(Authentication auth, @PathVariable UUID farmId,
+                                                  @RequestParam(defaultValue = "false") boolean upcoming) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return inputs.plans(farmId, upcoming);
+    }
+
+    @GetMapping("/farms/{farmId}/irrigation-events")
+    public List<IrrigationEventDto> irrigationEvents(Authentication auth, @PathVariable UUID farmId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return inputs.events(farmId);
+    }
+
     @GetMapping("/farms/{farmId}/snapshots/{id}")
     public SnapshotDto snapshot(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
         WaterBalanceSnapshot s = queries.snapshot(id);
         if (!farmId.equals(s.getFarmId())) throw new AccessDeniedException("access denied");
         return RunService.toDto(s);
+    }
+
+    @GetMapping("/farms/{farmId}/calculations/runs/{runId}")
+    public RunDetailDto runDetail(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID runId) {
+        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return queries.runDetail(farmId, runId);
     }
 
     @GetMapping("/farms/{farmId}/alerts")
@@ -157,9 +198,28 @@ public class ApiController {
                           @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                           @Valid @RequestBody IrrigationPlanRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR);
+        Role role = guard.require(user, farmId, Role.FIELD_OPERATOR);
+        var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
         return idempotency.execute(farmId, user, "POST /irrigation-plans", idempotencyKey, r, 201,
-                () -> new IdDto(inputs.savePlan(zone, r, user)), IdDto.class);
+                () -> new IdDto(inputs.savePlan(zone, r, user, !role.atLeast(Role.SUPERVISOR))), IdDto.class);
+    }
+
+    @PostMapping("/farms/{farmId}/irrigation-plans/{planId}/approve")
+    public IdDto approvePlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID planId) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.SUPERVISOR);
+        inputs.approvePlan(farmId, planId, user);
+        return new IdDto(planId);
+    }
+
+    /** planned -> cancelled, once: a second request gets 409. The plan row stays. */
+    @PostMapping("/farms/{farmId}/irrigation-plans/{planId}/cancel")
+    public IdDto cancelPlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID planId,
+                            @Valid @RequestBody(required = false) IrrigationPlanCancelRequest body) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.SUPERVISOR);
+        inputs.cancelPlan(farmId, planId, body == null ? null : body.reason(), user);
+        return new IdDto(planId);
     }
 
     @PostMapping("/farms/{farmId}/storage-baselines")

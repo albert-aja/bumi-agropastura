@@ -93,6 +93,8 @@ public class DeviceService {
             case "cold_room" -> "cold_rooms";
             case "herd_pen" -> "livestock_pens";
             case "warehouse" -> "inv_warehouses";
+            case "animal" -> "lvs_animals";
+            case "equipment" -> "equipment";
             default -> throw new IllegalArgumentException("unknown attachment target");
         };
         if (r.meterRole() != null && !r.targetType().equals("zone") && !r.targetType().equals("irrigation_line")) {
@@ -101,6 +103,8 @@ public class DeviceService {
         // not found and foreign farm look identical, so tenants cannot probe ids
         Integer n = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?", Integer.class, r.targetId(), farmId);
         if (n == null || n == 0) throw new AccessDeniedException("access denied");
+
+        requirePairing(d, r);
 
         Timestamp from = Timestamp.from(r.from().toInstant());
         Map<String, Object> open = jdbc.queryForList(
@@ -144,23 +148,46 @@ public class DeviceService {
     // ------------------------------------------------------------------ helpers
 
     /**
-     * A move starting before {@code aggregation_state.last_hour_end} changes the attribution of already aggregated
-     * hours: record [from, last_hour_end) for every subject the device was attached to in that range and for the new
+     * A move starting before the end of what is already summarised changes the attribution of already aggregated
+     * hours: record [from, that end) for every subject the device was attached to in that range and for the new
      * subject; the next aggregation pass recomputes them (AggregationService (d)). The share lock waits for a running
      * aggregation chunk, so its last_hour_end is the one this move is compared against.
      */
     private void requestReaggregation(UUID farmId, UUID deviceId, AttachRequest r, Timestamp from) {
         Timestamp lastHourEnd = jdbc.queryForObject(
                 "select last_hour_end from aggregation_state where id = 1 for share", Timestamp.class);
-        if (lastHourEnd == null || !from.before(lastHourEnd)) return;
+        // during a backlog the recent hours are summarised ahead of last_hour_end, so look at what really exists
+        Timestamp summarised = jdbc.queryForObject("""
+                select greatest(?::timestamptz, (select max(period_end) from telemetry_features
+                where farm_id = ? and period_type = 'hour'))""", Timestamp.class, lastHourEnd, farmId);
+        if (summarised == null || !from.before(summarised)) return;
         jdbc.update("""
                 insert into aggregation_requests (farm_id, subject_type, subject_id, from_ts, to_ts)
                 select distinct farm_id, target_type, target_id, ?::timestamptz, ?::timestamptz from device_attachments
                 where device_id = ? and valid_during && tstzrange(?, ?)""",
-                from, lastHourEnd, deviceId, from, lastHourEnd);
+                from, summarised, deviceId, from, summarised);
         jdbc.update("""
                 insert into aggregation_requests (farm_id, subject_type, subject_id, from_ts, to_ts)
-                values (?, ?, ?, ?, ?)""", farmId, r.targetType(), r.targetId(), from, lastHourEnd);
+                values (?, ?, ?, ?, ?)""", farmId, r.targetType(), r.targetId(), from, summarised);
+    }
+
+    /** A collar goes on an animal, a tractor tracker on a tractor or vehicle, every other sensor on a place. */
+    private void requirePairing(Device d, AttachRequest r) {
+        String type = jdbc.queryForObject("select t.code from device_type_versions v join device_types t"
+                + " on t.id = v.device_type_id where v.id = ?", String.class, d.getDeviceTypeVersionId());
+        String wanted = switch (type) {
+            case "ANIMAL_COLLAR" -> "animal";
+            case "TRACTOR_TRACKER" -> "equipment";
+            default -> null;
+        };
+        boolean tracked = r.targetType().equals("animal") || r.targetType().equals("equipment");
+        if (wanted == null ? tracked : !wanted.equals(r.targetType())) {
+            throw new IllegalArgumentException(type + " cannot be attached to " + r.targetType());
+        }
+        if ("equipment".equals(wanted) && jdbc.queryForObject("select count(*) from equipment where id = ?"
+                + " and category in ('tractor', 'vehicle')", Integer.class, r.targetId()) == 0) {
+            throw new IllegalArgumentException("a tracker needs a tractor or vehicle");
+        }
     }
 
     private Device inFarm(UUID farmId, UUID deviceId) {
@@ -177,7 +204,9 @@ public class DeviceService {
               when 'tank' then (select name from tanks where id = a.target_id)
               when 'cold_room' then (select name from cold_rooms where id = a.target_id)
               when 'herd_pen' then (select name from livestock_pens where id = a.target_id)
-              when 'warehouse' then (select name from inv_warehouses where id = a.target_id) end""";
+              when 'warehouse' then (select name from inv_warehouses where id = a.target_id)
+              when 'animal' then (select tag from lvs_animals where id = a.target_id)
+              when 'equipment' then (select name from equipment where id = a.target_id) end""";
 
     private static AttachmentDto attachment(ResultSet rs) throws SQLException {
         return new AttachmentDto(rs.getString("target_type"), rs.getObject("target_id", UUID.class),

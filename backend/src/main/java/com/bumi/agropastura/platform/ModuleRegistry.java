@@ -88,6 +88,24 @@ public class ModuleRegistry {
             return new ModuleDescriptor("hydraulics.capacity", 1, "farm", List.of(), Set.of());
         }
 
+        /** Per pen with a climate sensor: heat stress of the animals in it; late pen temp/RH re-runs it. */
+        @Bean
+        ModuleDescriptor faunaThiV1() {
+            return new ModuleDescriptor("fauna.thi", 1, "herd_pen", List.of(), Set.of("temp_c", "rh_pct"));
+        }
+
+        /** Per pen, nightly and on herd or pen changes (FaunaRecalcService): floor space against head or biomass. */
+        @Bean
+        ModuleDescriptor faunaStockingV1() {
+            return new ModuleDescriptor("fauna.stocking", 1, "herd_pen", List.of(), Set.of());
+        }
+
+        /** Per herd, nightly and on ledger or ration changes (FaunaRationTrigger); re-run after its pen's heat day. */
+        @Bean
+        ModuleDescriptor faunaRationV1() {
+            return new ModuleDescriptor("fauna.ration", 1, "herd", List.of("fauna.thi"), Set.of());
+        }
+
         /** Per zone, nightly: leaching requirement and soil salinity; re-run by soil tests and line attributes. */
         @Bean
         ModuleDescriptor floraSalinityV1() {

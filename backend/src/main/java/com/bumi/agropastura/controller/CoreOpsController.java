@@ -26,7 +26,10 @@ public class CoreOpsController {
     private final FarmAccessGuard guard;
     private final ModuleConfigService modules;
     private final CropOpsService crops;
+    private final com.bumi.agropastura.service.CropTreatmentService treatments;
     private final HerdEventService livestock;
+    private final com.bumi.agropastura.service.FaunaAnalyticsService fauna;
+    private final com.bumi.agropastura.service.FaunaRationService rations;
 
     private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -60,12 +63,55 @@ public class CoreOpsController {
 
     @PostMapping("/farms/{farmId}/harvest-reports")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto harvest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody HarvestRequest r) {
+    public IdDto harvest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody HarvestRequest r,
+                         @RequestHeader(value = "X-Client-Platform", required = false) String clientPlatform) {
         // anyone in the field records; only a supervisor corrects or voids
         Role min = r.correctsId() == null ? Role.FIELD_OPERATOR : Role.SUPERVISOR;
         UUID user = require(auth, farmId, min, "crop", "crop_plantation", "horticulture_hydroponics");
         guard.requireZoneInFarm(user, farmId, r.zoneId(), min);
-        return new IdDto(crops.harvest(farmId, r, user));
+        return new IdDto(crops.harvest(farmId, r, user, "mobile".equalsIgnoreCase(clientPlatform)));
+    }
+
+    @PostMapping("/farms/{farmId}/zones/{zoneId}/treatments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TreatmentDto treat(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId,
+                              @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                              @Valid @RequestBody TreatmentRequest r) {
+        UUID user = crop(auth, farmId);
+        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
+        return treatments.record(farmId, zoneId, r, user, key);
+    }
+
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/treatments")
+    public TreatmentListDto treatments(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
+        UUID user = crop(auth, farmId);
+        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
+        return treatments.list(farmId, zoneId);
+    }
+
+    @GetMapping("/farms/{farmId}/crop-observations")
+    public List<CropObservationDto> observations(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.observations(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/harvest-reports")
+    public List<HarvestReportDto> harvests(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.harvests(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/crop-stage-timeline")
+    public List<CropStageTimelineDto> cropStageTimeline(Authentication auth, @PathVariable UUID farmId) {
+        crop(auth, farmId);
+        return crops.stageTimelines(farmId);
+    }
+
+    @PutMapping("/farms/{farmId}/crop-stage-durations")
+    public void updateCropStageDuration(Authentication auth, @PathVariable UUID farmId,
+                                        @Valid @RequestBody CropStageDurationRequest r) {
+        UUID user = require(auth, farmId, Role.MANAGER, "crop", "crop_plantation", "horticulture_hydroponics");
+        crops.setStageDuration(farmId, r.cropProfileVersionId(), r.stage(), r.durationDays(), user);
     }
 
     @GetMapping("/farms/{farmId}/irrigation-lines")
@@ -88,10 +134,29 @@ public class CoreOpsController {
         return new IdDto(livestock.createPen(farmId, r));
     }
 
+    @PatchMapping("/farms/{farmId}/pens/{penId}")
+    public void setPenArea(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID penId,
+                           @Valid @RequestBody PenAreaRequest r) {
+        stock(auth, farmId, Role.SUPERVISOR);
+        livestock.setPenArea(farmId, penId, r.areaM2());
+    }
+
+    @GetMapping("/farms/{farmId}/pens/analytics")
+    public List<PenAnalyticsDto> penAnalytics(Authentication auth, @PathVariable UUID farmId) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return fauna.analytics(farmId);
+    }
+
     @GetMapping("/farms/{farmId}/animal-groups")
     public List<GroupDto> groups(Authentication auth, @PathVariable UUID farmId) {
         stock(auth, farmId, Role.FIELD_OPERATOR);
         return livestock.groups(farmId);
+    }
+
+    @GetMapping("/farms/{farmId}/animal-groups/analytics")
+    public List<GroupAnalyticsDto> groupAnalytics(Authentication auth, @PathVariable UUID farmId) {
+        stock(auth, farmId, Role.FIELD_OPERATOR);
+        return rations.analytics(farmId);
     }
 
     @PostMapping("/farms/{farmId}/animal-groups")

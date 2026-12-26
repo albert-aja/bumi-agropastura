@@ -1,3 +1,4 @@
+import { fmtFixed } from '../../lib/locale'
 import { t, type Locale } from '../../i18n'
 import type { DigitalTwinBenchmark } from '../../types/api'
 
@@ -22,14 +23,14 @@ const PERCENT_KPIS = new Set([
 const DASH = '—'
 
 /** Display one benchmark cell: value plus rank ("0.25 (#1)"); unknown values (null/undefined/NaN) are an em dash. */
-export function formatBenchmarkCell(kpi: string, value: number | null | undefined, rank: number | null | undefined): string {
+export function formatBenchmarkCell(kpi: string, value: number | null | undefined, rank: number | null | undefined, locale: Locale = 'en'): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return DASH
   const digits = DECIMALS[kpi] ?? 2
   const text = PERCENT_KPIS.has(kpi)
-    ? `${(value * 100).toFixed(2)}%`
+    ? `${fmtFixed(value * 100, locale, 2)}%`
     : kpi === 'zones' && !Number.isInteger(value)
-      ? value.toFixed(1)
-      : value.toFixed(digits)
+      ? fmtFixed(value, locale, 1)
+      : fmtFixed(value, locale, digits)
   return rank !== null && rank !== undefined && Number.isFinite(rank) ? `${text} (#${rank})` : text
 }
 
@@ -72,14 +73,14 @@ export default function DigitalTwinBenchmarkTable({ locale, benchmark }: Digital
                 </div>
               </td>
               {kpis.map((k) => (
-                <td key={k}>{formatBenchmarkCell(k, f.kpis[k], f.ranks[k])}</td>
+                <td key={k}>{formatBenchmarkCell(k, f.kpis[k], f.ranks[k], locale)}</td>
               ))}
             </tr>
           ))}
           <tr className="bench-median">
             <td>{t(locale, 'gis.twin.bench.median')}</td>
             {kpis.map((k) => (
-              <td key={k}>{formatBenchmarkCell(k, benchmark.medians[k], null)}</td>
+              <td key={k}>{formatBenchmarkCell(k, benchmark.medians[k], null, locale)}</td>
             ))}
           </tr>
         </tbody>

@@ -1,5 +1,7 @@
 package com.bumi.agropastura.livestock;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -116,6 +118,50 @@ class LivestockApiTest {
     // ------------------------------------------------------------------ tests
 
     @Test
+    void qurbanProjectsFromIndividualWeighingAndReleasesCancelledReservation() throws Exception {
+        LocalDate target = TODAY.plusDays(10);
+        String group = group("goat", 2);
+        String eligible = idOf(send(SUPERVISOR, BASE + "/animals", "{'groupId':'" + group
+                + "','tag':'T-" + suffix() + "','sex':'male','birthDate':'" + target.minusMonths(12) + "'}"));
+        String unknownAge = animal(group, "female");
+        idOf(send(OPERATOR, BASE + "/weighings", "{'groupId':'" + group + "','animalId':'" + eligible
+                + "','weighedOn':'" + TODAY.minusDays(10) + "','headCount':1,'totalWeightKg':20}"));
+        idOf(send(OPERATOR, BASE + "/weighings", "{'groupId':'" + group + "','weighedOn':'"
+                + TODAY.minusDays(1) + "','headCount':2,'totalWeightKg':200}"));
+
+        String qurban = BASE + "/qurban";
+        String plan = idOf(send(SUPERVISOR, qurban + "/plans", "{'name':'Idul Adha','targetDate':'" + target
+                + "','species':'goat','minAgeMonths':12,'minWeightKg':22,'adgKgDay':0.1}"));
+        String fit = "$[0].candidates[?(@.animalId == '" + eligible + "')]";
+        String unknown = "$[0].candidates[?(@.animalId == '" + unknownAge + "')]";
+        read(qurban + "/plans")
+                .andExpect(jsonPath(fit + ".fit").value(true))
+                .andExpect(jsonPath(fit + ".projectedWeightKg").value(22.0))
+                .andExpect(jsonPath(unknown + ".fit").value(false));
+
+        String reservationBody = "{'planId':'" + plan + "','animalId':'" + eligible + "','buyerName':'Buyer'}";
+        String reservation = idOf(send(SUPERVISOR, qurban + "/reservations", reservationBody));
+        read(qurban + "/plans").andExpect(jsonPath(fit + ".reservationId").value(reservation));
+        send(SUPERVISOR, qurban + "/reservations/" + reservation + "/cancel", "{}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("cancelled"));
+        String replacement = idOf(send(SUPERVISOR, qurban + "/reservations", reservationBody));
+        read(qurban + "/plans").andExpect(jsonPath(fit + ".reservationId").value(replacement));
+        send(SUPERVISOR, qurban + "/reservations", reservationBody).andExpect(status().isConflict());
+    }
+
+    @Test
+    void qurbanRejectsReservationWithMissingIndividualData() throws Exception {
+        String group = group("goat", 1);
+        String animal = animal(group, "male");
+        String qurban = BASE + "/qurban";
+        String plan = idOf(send(SUPERVISOR, qurban + "/plans", "{'name':'Idul Adha','targetDate':'" + TODAY.plusDays(10)
+                + "','species':'goat','minAgeMonths':0,'minWeightKg':22,'adgKgDay':0.1}"));
+        String body = "{'planId':'" + plan + "','animalId':'" + animal + "','buyerName':'Buyer'}";
+        send(OPERATOR, qurban + "/reservations", body).andExpect(status().isForbidden());
+        send(SUPERVISOR, qurban + "/reservations", body).andExpect(status().isConflict());
+    }
+
+    @Test
     void movementKeepsTotalHeads() throws Exception {
         String a = group("cattle", 10);
         String b = group("cattle", 0);
@@ -190,6 +236,13 @@ class LivestockApiTest {
                     .andExpect(status().isCreated());
         }
         expectHeads(a, 3);
+        everyEventPublishedOnce(a);
+    }
+
+    private void everyEventPublishedOnce(String a) {
+        assertEquals(0, jdbc.queryForObject("select count(*) from livestock_events e where e.farm_id = ?::uuid "
+                + "and e.group_id = ?::uuid and (select count(*) from domain_events_outbox o where o.aggregate_id = e.id "
+                + "and o.event_type = 'LIVESTOCK_EVENT_RECORDED') <> 1", Integer.class, FARM, a));
     }
 
     @Test
@@ -250,6 +303,7 @@ class LivestockApiTest {
         idOf(headEvent(SUPERVISOR, a, "sale", 3, TODAY));
         expectHeads(a, 5);
         fieldEvent(a, "mortality", "'head':6").andExpect(status().isConflict());
+        everyEventPublishedOnce(a);
     }
 
     @Test

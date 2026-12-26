@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import '../../features/alerts/alert_text.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../widgets/status_chip.dart';
@@ -12,6 +13,14 @@ HumanizedEnum describeEnum(AppLocalizations l10n, String? code) {
     return (label: '—', icon: Icons.help_outline, tone: Tone.neutral);
   }
   final upper = code.trim().toUpperCase();
+  final known = _describe(l10n, code, upper);
+  final title = alertTitle(l10n, upper);
+  return title == null
+      ? known
+      : (label: title, icon: known.icon, tone: known.tone);
+}
+
+HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
   return switch (upper) {
     // Alerts & calculation codes
     'TELEMETRY_STALE' => (
@@ -74,9 +83,39 @@ HumanizedEnum describeEnum(AppLocalizations l10n, String? code) {
       icon: Icons.update_disabled_outlined,
       tone: Tone.critical,
     ),
+    'PADDOCK_EXIT' => (
+      label: l10n.enumPaddockExit,
+      icon: Icons.fence_outlined,
+      tone: Tone.warning,
+    ),
+    'FIRE_HOTSPOT' => (
+      label: l10n.enumFireHotspot,
+      icon: Icons.local_fire_department_outlined,
+      tone: Tone.critical,
+    ),
+    'FIRE_PATROL_SMOKE' => (
+      label: l10n.enumFirePatrolSmoke,
+      icon: Icons.local_fire_department_outlined,
+      tone: Tone.critical,
+    ),
+    'FIRE_DRY_SPELL' => (
+      label: l10n.enumFireDrySpell,
+      icon: Icons.wb_sunny_outlined,
+      tone: Tone.warning,
+    ),
     'FERTILIZER_EXPIRY' => (
       label: l10n.enumFertilizerExpiry,
       icon: Icons.inventory_2_outlined,
+      tone: Tone.warning,
+    ),
+    'NUTRIENT_PLAN_SHORT' => (
+      label: l10n.enumNutrientPlanShort,
+      icon: Icons.inventory_2_outlined,
+      tone: Tone.warning,
+    ),
+    'VACCINATION_DUE' => (
+      label: l10n.alertTitleVaccinationDue,
+      icon: Icons.vaccines_outlined,
       tone: Tone.warning,
     ),
     'WATER_LOW' => (
@@ -85,6 +124,61 @@ HumanizedEnum describeEnum(AppLocalizations l10n, String? code) {
       tone: Tone.critical,
     ),
 
+    'PHI_HOLD_ACTIVE' => (
+      label: l10n.alertPhiHoldActive,
+      icon: Icons.block,
+      tone: Tone.critical,
+    ),
+    'PHI_CONFLICT_ON_HARVEST' => (
+      label: l10n.alertPhiConflictOnHarvest,
+      icon: Icons.report_outlined,
+      tone: Tone.critical,
+    ),
+    'RETROACTIVE_PHI_CONFLICT' => (
+      label: l10n.alertRetroactivePhi,
+      icon: Icons.history_outlined,
+      tone: Tone.critical,
+    ),
+    'RETROACTIVE_WITHDRAWAL_CONFLICT' => (
+      label: l10n.alertRetroactiveWithdrawal,
+      icon: Icons.history_outlined,
+      tone: Tone.critical,
+    ),
+    'FAUNA_HEAT_MILD' => (
+      label: l10n.alertFaunaHeatMild,
+      icon: Icons.thermostat_outlined,
+      tone: Tone.warning,
+    ),
+    'FAUNA_HEAT_CRITICAL' => (
+      label: l10n.alertFaunaHeatCritical,
+      icon: Icons.thermostat_outlined,
+      tone: Tone.critical,
+    ),
+    'APPETITE_DROP_ALERT' => (
+      label: l10n.alertAppetiteDrop,
+      icon: Icons.no_food_outlined,
+      tone: Tone.warning,
+    ),
+    'FEED_INVENTORY_LOW' => (
+      label: l10n.alertFeedLow,
+      icon: Icons.inventory_2_outlined,
+      tone: Tone.warning,
+    ),
+    'FCR_DEGRADED' => (
+      label: l10n.alertFcrDegraded,
+      icon: Icons.trending_down_outlined,
+      tone: Tone.warning,
+    ),
+    'OVERCROWDING_WARN' => (
+      label: l10n.alertOvercrowding,
+      icon: Icons.groups_outlined,
+      tone: Tone.warning,
+    ),
+    'BATCH_SPLIT_DUE' => (
+      label: l10n.alertBatchSplitDue,
+      icon: Icons.call_split_outlined,
+      tone: Tone.critical,
+    ),
     // Devices & sensors
     'FLOW_METER' => (
       label: l10n.enumFlowMeter,

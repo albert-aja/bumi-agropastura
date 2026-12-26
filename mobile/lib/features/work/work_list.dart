@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/list_row_card.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
@@ -114,6 +116,75 @@ class WorkOrderTile extends ConsumerWidget {
                 ? context.colors.ok
                 : context.colors.muted,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class EquipmentServiceReminderTile extends StatelessWidget {
+  const EquipmentServiceReminderTile({
+    required this.unit,
+    required this.onTap,
+    super.key,
+  });
+
+  final Map<String, Object?> unit;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final hours = num.tryParse('${unit['serviceIntervalHours'] ?? ''}');
+    final baselineHours = num.tryParse('${unit['serviceBaselineHours'] ?? ''}');
+    final currentHours = num.tryParse('${unit['engineHours'] ?? ''}');
+    final days = int.tryParse('${unit['serviceIntervalDays'] ?? ''}');
+    final baselineAt = DateTime.tryParse('${unit['serviceBaselineAt'] ?? ''}');
+    final dueDetail =
+        hours != null && baselineHours != null && currentHours != null
+        ? l10n.equipmentServiceDueHours(
+            formatNumber(l10n.localeName, currentHours),
+            formatNumber(l10n.localeName, baselineHours + hours),
+          )
+        : days != null && baselineAt != null
+        ? l10n.equipmentServiceDueDate(
+            MaterialLocalizations.of(
+              context,
+            ).formatShortDate(baselineAt.add(Duration(days: days))),
+          )
+        : l10n.equipmentServiceDueTitle;
+
+    return BumiCard(
+      accentColor: context.colors.warning,
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          IconBadge(Icons.build_outlined, tone: Tone.warning),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${unit['code']} · ${unit['name']}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  dueDetail,
+                  style: TextStyle(color: context.colors.secondary),
+                ),
+                const SizedBox(height: 6),
+                BumiStatusBadge(
+                  label: l10n.equipmentServiceDueTitle,
+                  tone: Tone.warning,
+                  showDot: true,
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: context.colors.muted),
         ],
       ),
     );

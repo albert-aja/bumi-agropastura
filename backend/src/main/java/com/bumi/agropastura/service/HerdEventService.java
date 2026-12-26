@@ -1,5 +1,7 @@
 package com.bumi.agropastura.service;
 
+import java.util.Map;
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +29,10 @@ public class HerdEventService {
             + " from livestock_events e where e.group_id = g.id), 0)";
 
     private final JdbcTemplate jdbc;
+    private final DomainEventPublisher events;
+    private final WithdrawalAuditService audit;
+    private final FaunaRecalcService fauna;
+    private final java.time.Clock clock;
 
     @Value("${bumi.livestock.aquaculture-enabled:false}")
     private boolean aquacultureEnabled;
@@ -34,25 +40,37 @@ public class HerdEventService {
     public List<PenDto> pens(UUID farmId) {
         return jdbc.query("select * from livestock_pens where farm_id = ? order by code",
                 (rs, i) -> new PenDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
-                        rs.getBoolean("is_quarantine"), (Integer) rs.getObject("capacity")),
+                        rs.getBoolean("is_quarantine"), (Integer) rs.getObject("capacity"), rs.getBigDecimal("area_m2")),
                 farmId);
     }
 
+    @Transactional
     public UUID createPen(UUID farmId, PenRequest r) {
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into livestock_pens (id, farm_id, code, name, is_quarantine, capacity)"
-                + " values (?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.quarantine(), r.capacity());
+        jdbc.update("insert into livestock_pens (id, farm_id, code, name, is_quarantine, capacity, area_m2)"
+                + " values (?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.quarantine(), r.capacity(), r.areaM2());
+        if (r.areaM2() != null) fauna.penChanged(farmId, id, true);
         return id;
     }
 
+    @Transactional
+    public void setPenArea(UUID farmId, UUID penId, java.math.BigDecimal areaM2) {
+        requirePen(farmId, penId);
+        jdbc.update("update livestock_pens set area_m2 = ? where id = ?", areaM2, penId);
+        fauna.penChanged(farmId, penId, true);
+    }
+
+    @Transactional
     public UUID createGroup(UUID farmId, GroupRequest r) {
         if (r.species().equals("fish") && !aquacultureEnabled) {
             throw new AccessDeniedException("aquaculture is not enabled");
         }
         requirePen(farmId, r.penId());
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head)"
-                + " values (?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.species(), r.penId(), r.initialHead());
+        jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head, created_at)"
+                + " values (?,?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.species(), r.penId(), r.initialHead(),
+                Timestamp.from(clock.instant())); // the day it joined, on the same clock the pen runs use
+        fauna.penChanged(farmId, r.penId(), false);
         return id;
     }
 
@@ -143,12 +161,38 @@ public class HerdEventService {
                         + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(), farmId, groupId, r.type(), r.head(), r.quantity(), r.uom(), r.item(), r.product(),
                 toPen == null ? null : pen, toPen, r.withdrawalDays(), r.note(), at, user, r.animalId());
+        events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", r.id(),
+                Map.of("groupId", groupId, "type", r.type()));
+        if (r.withdrawalDays() != null && r.withdrawalDays() > 0) audit.onTreatment(farmId, r.id());
+        else if (r.type().equals("output")) audit.onLedgerEvent(farmId, at);
         if (r.animalId() != null) {
             jdbc.update("update lvs_animals set status = ? where id = ?",
                     r.type().equals("mortality") ? "dead" : "sold", r.animalId());
         }
         if (toPen != null) jdbc.update("update animal_groups set pen_id = ? where id = ?", toPen, groupId);
         return r.id();
+    }
+
+    /**
+     * Writes one vaccination to the ledger, with the same event and audit as {@link #record}. Call with the group
+     * locked, inside the caller's transaction. {@code reference} is the first event when this one only holds
+     * another herd for the same shot; it is not audited, since the first event's audit follows moved animals.
+     */
+    public void insertVaccination(UUID farmId, UUID groupId, UUID id, String vaccine, Integer withdrawalDays,
+                                  String note, Timestamp at, UUID user, UUID reference) {
+        jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, item, withdrawal_days, note,"
+                        + " observed_at, recorded_by, reference_id) values (?,?,?,'vaccination',?,?,?,?,?,?)",
+                id, farmId, groupId, vaccine, withdrawalDays, note, at, user, reference);
+        events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", id,
+                Map.of("groupId", groupId, "type", "vaccination"));
+        if (reference == null && withdrawalDays != null && withdrawalDays > 0) audit.onTreatment(farmId, id);
+    }
+
+    public String species(UUID farmId, UUID groupId) {
+        return jdbc.queryForList("select species from animal_groups where id = ? and farm_id = ?",
+                        String.class, groupId, farmId)
+                .stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
     }
 
     @Transactional

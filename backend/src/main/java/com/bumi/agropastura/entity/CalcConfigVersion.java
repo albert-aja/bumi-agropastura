@@ -17,6 +17,7 @@ import java.util.UUID;
 @EqualsAndHashCode(callSuper = true)
 @TableName(value = "calc_config_versions", autoResultMap = true)
 public class CalcConfigVersion extends BaseEntity {
+    private UUID organizationId;   // null = global default
     private String module;
     private Integer version;
     private LocalDate effectiveFrom;

@@ -1,5 +1,8 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -511,7 +514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsReadingReplaces =>
-      'Saving replaces this zone\'s entry for that day. Fill in every value you have.';
+      'Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.';
 
   @override
   String get opsFieldZoneId => 'Zone';
@@ -541,6 +544,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldTempMaxC => 'Max temperature (°C)';
 
   @override
+  String get opsFieldTempMinC => 'Min temperature (°C)';
+
+  @override
+  String get opsFieldRhMeanPct => 'Mean relative humidity (%)';
+
+  @override
+  String get opsFieldEt0ForecastMm => 'Next-day forecast ET0 (mm)';
+
+  @override
   String get opsFieldEt0Mm => 'ET0 (mm)';
 
   @override
@@ -548,6 +560,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsFieldDurationMin => 'Duration (minutes)';
+
+  @override
+  String get opsFieldStartTime => 'Start time (farm local)';
+
+  @override
+  String get irrigationUpcoming => 'Upcoming irrigation plans';
+
+  @override
+  String get irrigationEmpty => 'No upcoming plans.';
+
+  @override
+  String get irrigationCancelPlan => 'Cancel plan';
+
+  @override
+  String get irrigationCancelReason => 'Cancellation reason';
+
+  @override
+  String get irrigationCancelFailed =>
+      'Could not cancel this plan. Refresh the list before trying again.';
+
+  @override
+  String get irrigationLoadFailed => 'Could not load irrigation plans.';
+
+  @override
+  String get irrigationNeedsOnline =>
+      'Connect to view or cancel irrigation plans.';
+
+  @override
+  String get irrigationNoAccess =>
+      'You don\'t have access to these irrigation plans.';
+
+  @override
+  String get irrigationNoLine => 'No line selected';
+
+  @override
+  String get irrigationNoTime => 'Not scheduled';
+
+  @override
+  String get irrigationClearTime => 'Clear start time and duration';
+
+  @override
+  String get irrigationClearActualTime => 'Clear actual start time';
 
   @override
   String get opsFieldVolumeL => 'Volume (L)';
@@ -678,6 +732,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String equipmentHours(String hours) {
     return '$hours h';
+  }
+
+  @override
+  String get equipmentServiceSettings => 'Service interval';
+
+  @override
+  String get equipmentServiceInterval => 'Service cadence';
+
+  @override
+  String get equipmentServiceHoursOption => 'Engine hours';
+
+  @override
+  String get equipmentServiceDaysOption => 'Days';
+
+  @override
+  String get equipmentServiceNoInterval => 'No reminder';
+
+  @override
+  String get equipmentServiceSave => 'Save interval';
+
+  @override
+  String get equipmentServiceSaved =>
+      'Service interval saved; sync will send it when online.';
+
+  @override
+  String get equipmentServiceInvalidInterval =>
+      'Enter a number greater than zero.';
+
+  @override
+  String equipmentServiceConfiguredHours(String hours) {
+    return 'Service every $hours engine hours';
+  }
+
+  @override
+  String equipmentServiceConfiguredDays(String days) {
+    return 'Service every $days days';
+  }
+
+  @override
+  String get equipmentServiceDueTitle => 'Service due';
+
+  @override
+  String equipmentServiceDueHours(String current, String due) {
+    return 'Meter: $current h · due at $due h';
+  }
+
+  @override
+  String equipmentServiceDueDate(String date) {
+    return 'Due since $date';
   }
 
   @override
@@ -887,6 +990,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enumFertilizerExpiry => 'Fertilizer Near Expiry';
+
+  @override
+  String get enumNutrientPlanShort => 'Fertilizer Plan Short';
 
   @override
   String get enumWaterLow => 'Low Water';
@@ -1412,6 +1518,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sensorSignInAgain => 'Your sign-in has expired. Sign in again.';
 
   @override
+  String get weatherTitle => 'Weather forecast';
+
+  @override
+  String get weatherBadge => 'Forecast · Open-Meteo';
+
+  @override
+  String get weatherNoLocation => 'Location not set';
+
+  @override
+  String get weatherShowWeek => 'Show 7 days';
+
+  @override
+  String get weatherShowLess => 'Show 3 days';
+
+  @override
+  String weatherLastSynced(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
   String get themeLabel => 'Theme';
 
   @override
@@ -1424,6 +1550,314 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
+  String get pinNotSet =>
+      'No shift PIN yet. Sign in with email, then set one in Profile.';
+
+  @override
+  String get pinLockedOut =>
+      'Too many wrong tries. The PIN was removed. Sign in with email.';
+
+  @override
+  String get pinUseEmail => 'Sign in with email instead';
+
+  @override
+  String get pinSet => 'Set PIN';
+
+  @override
+  String get pinChange => 'Change PIN';
+
+  @override
+  String get alertTitleBatteryServiceDue => 'Battery Service Due';
+
+  @override
+  String get alertTitleBelowWiltingPoint => 'Below Wilting Point';
+
+  @override
+  String get alertTitleCapacityUnchecked => 'Capacity Not Checked';
+
+  @override
+  String get alertTitleCloggedLine => 'Clogged Line';
+
+  @override
+  String get alertTitleCondensationRisk => 'Condensation Risk';
+
+  @override
+  String get alertTitleCriticalDeficit => 'Critical Water Deficit';
+
+  @override
+  String get alertTitleDataIncomplete => 'Incomplete Data';
+
+  @override
+  String get alertTitleEt0Hargreaves => 'ET0 Estimated';
+
+  @override
+  String get alertTitleFertilizerExpiry => 'Fertilizer near Expiry';
+
+  @override
+  String get alertTitleNutrientPlanShort => 'Fertilizer Plan Short';
+
+  @override
+  String get alertTitleHeatStress => 'Heat Stress';
+
+  @override
+  String get alertTitleIrrigationAfterCutoff => 'Irrigation after Cut-off';
+
+  @override
+  String get alertTitleIrrigationDeviatesFromPlan =>
+      'Irrigation Differs from Plan';
+
+  @override
+  String get alertTitleKeSingleKcFallback => 'Single Crop Coefficient Used';
+
+  @override
+  String get alertTitleLowMoistureWarn => 'Low Soil Moisture';
+
+  @override
+  String get alertTitleMoistureDropAnomaly => 'Unusual Moisture Drop';
+
+  @override
+  String get alertTitleOpeningStale => 'Stale Opening Storage';
+
+  @override
+  String get alertTitlePipeBurstLeak => 'Burst Pipe or Leak';
+
+  @override
+  String get alertTitlePowerCapExceeded => 'Power Limit Exceeded';
+
+  @override
+  String get alertTitlePumpCapacityExceeded => 'Pump Capacity Exceeded';
+
+  @override
+  String get alertTitleRecalcWindowExceeded => 'Recalculation Window Exceeded';
+
+  @override
+  String get alertTitleSalinityLeachingRequired => 'Leaching Required';
+
+  @override
+  String get alertTitleSaturationRisk => 'Saturation Risk';
+
+  @override
+  String get alertTitleSensorBiasSuspect => 'Sensor May be Biased';
+
+  @override
+  String get alertTitleSensorDrift => 'Sensor Drift';
+
+  @override
+  String get alertTitleSuspectClogOrLeak => 'Possible Clog or Leak';
+
+  @override
+  String get alertTitleTelemetryStale => 'Stale Telemetry';
+
+  @override
+  String get alertTitleVaccinationDue => 'Vaccination due';
+
+  @override
+  String get alertTitleWaterloggingRisk => 'Waterlogging Risk';
+
+  @override
+  String get alertTitleWaterStress => 'Water Stress';
+
+  @override
+  String alertMsgBatteryServiceDue(String runwayDays) {
+    return 'Battery reaches its minimum voltage in about $runwayDays days; schedule a battery service.';
+  }
+
+  @override
+  String alertMsgBelowWiltingPoint(String closingMm, String wiltingPointMm) {
+    return 'Soil water $closingMm mm is below wilting point $wiltingPointMm mm.';
+  }
+
+  @override
+  String alertMsgCapacityUnchecked(String reasons) {
+    return 'Planned irrigation could not be fully checked: $reasons.';
+  }
+
+  @override
+  String alertMsgNutrientPlanShort(
+    String blockCode,
+    String season,
+    String amounts,
+  ) {
+    return 'Block $blockCode, $season: still short $amounts. Hold more fertilizer for this block.';
+  }
+
+  @override
+  String alertMsgLineFault(String lineCode, String flow, String pressure) {
+    return 'Line $lineCode: flow is $flow of expected (pressure against nominal: $pressure).';
+  }
+
+  @override
+  String alertMsgCondensationRisk(String riskHours, String marginC) {
+    return '$riskHours h with air temperature within $marginC °C of the dew point: condensation risk.';
+  }
+
+  @override
+  String alertMsgCriticalDeficit(
+    String closingMm,
+    String wiltingPointMm,
+    String ks,
+  ) {
+    return 'Critical water deficit: soil water $closingMm mm, wilting point $wiltingPointMm mm, Ks $ks.';
+  }
+
+  @override
+  String alertMsgDataIncomplete(String missing) {
+    return 'Calculation incomplete, missing: $missing.';
+  }
+
+  @override
+  String alertMsgEt0Hargreaves(String et0Mm) {
+    return 'ET0 was missing; it was estimated from temperature (Hargreaves): $et0Mm mm.';
+  }
+
+  @override
+  String alertMsgFertilizerSoon(String batchCode, String expiresOn) {
+    return 'Fertilizer batch $batchCode reaches the end of its shelf life on $expiresOn; stock is still on hand.';
+  }
+
+  @override
+  String alertMsgFertilizerPast(String batchCode, String expiresOn) {
+    return 'Fertilizer batch $batchCode is past its shelf life ($expiresOn); stock is still on hand.';
+  }
+
+  @override
+  String alertMsgHeatStress(String tempMaxC, String thresholdC) {
+    return 'Max temperature $tempMaxC °C is above the crop threshold of $thresholdC °C.';
+  }
+
+  @override
+  String alertMsgIrrigationAfterCutoff(String stage, String ignoredMm) {
+    return 'Irrigation recorded at stage \'$stage\' where water is cut off; $ignoredMm mm not counted.';
+  }
+
+  @override
+  String alertMsgIrrigationDeviatesFromPlan(String actualMm, String plannedMm) {
+    return 'Actual irrigation $actualMm mm differs from plan $plannedMm mm.';
+  }
+
+  @override
+  String alertMsgKeSingleKcFallback(String reason) {
+    return 'Soil evaporation taken from the single crop coefficient: $reason.';
+  }
+
+  @override
+  String alertMsgLowMoisture(String closingMm, String thresholdMm) {
+    return 'Soil water $closingMm mm is below the stress threshold $thresholdMm mm.';
+  }
+
+  @override
+  String alertMsgMoistureDropAnomaly(String excessMm) {
+    return 'Soil moisture fell $excessMm mm more than the water balance explains: check for a leak path or a sensor fault.';
+  }
+
+  @override
+  String alertMsgOpeningStale(String gapDays, String limitDays) {
+    return 'Opening storage is $gapDays day(s) old, above the limit of $limitDays.';
+  }
+
+  @override
+  String alertMsgPowerCapExceeded(
+    String need,
+    String supply,
+    String window,
+    String max,
+  ) {
+    return 'Planned irrigation needs $need W from supply $supply at $window; the limit is $max W.';
+  }
+
+  @override
+  String alertMsgPumpCapacityExceeded(
+    String need,
+    String pumps,
+    String window,
+    String max,
+  ) {
+    return 'Planned irrigation needs $need L/min from $pumps at $window; the rated flow is $max L/min.';
+  }
+
+  @override
+  String alertMsgRecalcWindowExceeded(
+    String originDate,
+    String maxCascadeDays,
+    String staleFrom,
+  ) {
+    return 'Late data from $originDate needs recalculation beyond the $maxCascadeDays-day window; results from $staleFrom onward may be stale.';
+  }
+
+  @override
+  String alertMsgSalinityLeachingRequired(
+    String soilEcDsM,
+    String ecThresholdDsM,
+  ) {
+    return 'Soil salinity $soilEcDsM dS/m is above the crop threshold of $ecThresholdDsM dS/m: leaching is required.';
+  }
+
+  @override
+  String alertMsgSaturationRisk(String surfaceExcessMm) {
+    return 'Soil full: $surfaceExcessMm mm could not drain and stays on or runs off the surface.';
+  }
+
+  @override
+  String alertMsgSensorBiasSuspect(String biasMm, String pairedDays) {
+    return 'Soil-moisture sensor reads $biasMm mm off the water balance on average over $pairedDays days: check the probe calibration or placement.';
+  }
+
+  @override
+  String alertMsgSensorDrift(String measuredMm, String modelMm) {
+    return 'Sensor $measuredMm mm differs from model $modelMm mm.';
+  }
+
+  @override
+  String alertMsgZoneClog(String flow) {
+    return 'Zone meter shows $flow of the expected volume: suspect a clog.';
+  }
+
+  @override
+  String alertMsgZoneLeak(String flow) {
+    return 'Zone meter shows $flow of the expected volume: suspect a leak.';
+  }
+
+  @override
+  String alertMsgTelemetryStale(
+    String minutesSinceLastSeen,
+    String staleAfterMin,
+  ) {
+    return 'No telemetry for $minutesSinceLastSeen min (limit $staleAfterMin min).';
+  }
+
+  @override
+  String get alertMsgTelemetryNever => 'Device has never sent telemetry.';
+
+  @override
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  ) {
+    return '$disease vaccination in $groupName: $overdue overdue, $dueSoon due within 14 days, $partlyDone partly done.';
+  }
+
+  @override
+  String alertMsgWaterloggingRisk(String surplusMm) {
+    return 'Soil full: $surplusMm mm could not drain and ran off.';
+  }
+
+  @override
+  String get alertPhrase0 => 'opening storage';
+
+  @override
+  String get alertPhrase1 => 'actual irrigation';
+
+  @override
+  String get alertPhrase2 =>
+      'single_kc: the crop has no dual-Kc parameters for this stage';
+
+  @override
+  String get alertPhrase3 => 'De_open unknown';
+
+  @override
   String sensorsUpdating(String time) {
     return 'Saved $time. Updating…';
   }
@@ -1433,4 +1867,430 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sensorMinutesOpen => 'minutes open';
+
+  @override
+  String get actionCropTreatment => 'Crop Treatment (Spray)';
+
+  @override
+  String get opsFieldProductName => 'Product name';
+
+  @override
+  String get opsFieldPhiDays => 'Days before harvest is allowed (PHI)';
+
+  @override
+  String get alertPhiHoldActive => 'Pre-harvest interval running';
+
+  @override
+  String get alertPhiConflictOnHarvest => 'Harvest inside pre-harvest interval';
+
+  @override
+  String get alertRetroactivePhi => 'Spray recorded after harvest';
+
+  @override
+  String get alertRetroactiveWithdrawal => 'Produce left during withdrawal';
+
+  @override
+  String get alertFaunaHeatMild => 'Mild heat stress risk';
+
+  @override
+  String get alertFaunaHeatCritical => 'Critical heat stress risk';
+
+  @override
+  String get alertAppetiteDrop => 'Feed intake dropped';
+
+  @override
+  String get alertFeedLow => 'Feed stock running low';
+
+  @override
+  String get alertFcrDegraded => 'Feed conversion worsened';
+
+  @override
+  String get alertOvercrowding => 'Pen getting crowded';
+
+  @override
+  String get alertBatchSplitDue => 'Batch split due';
+
+  @override
+  String opsPhiHold(String date) {
+    return 'Pre-harvest interval until $date. This harvest will be held for review.';
+  }
+
+  @override
+  String get alertTitlePaddockExit => 'Left Paddock';
+
+  @override
+  String alertMsgPaddockExit(String animalTag, String paddockName) {
+    return 'Animal $animalTag has left paddock $paddockName';
+  }
+
+  @override
+  String get enumPaddockExit => 'Left Paddock';
+
+  @override
+  String get mapTrackersLayer => 'Animals & tractors';
+
+  @override
+  String get mapTrackerAnimal => 'Animal';
+
+  @override
+  String get mapTrackerTractor => 'Tractor';
+
+  @override
+  String mapTrackerLastSeen(String time) {
+    return 'Last seen $time';
+  }
+
+  @override
+  String get mapTrackerNever => 'No position yet';
+
+  @override
+  String mapTrackerBattery(String volts) {
+    return 'Battery $volts V';
+  }
+
+  @override
+  String get mapTrackerOutside => 'Outside its paddock';
+
+  @override
+  String get mapTrackerStale => 'No signal for over 15 minutes';
+
+  @override
+  String get mapTrackersOffline => 'Positions need a connection';
+
+  @override
+  String get fireTitle => 'Fire watch';
+
+  @override
+  String get fireNotSynced => 'Sync once to see fire watch.';
+
+  @override
+  String get fireLevelNormal => 'Normal risk';
+
+  @override
+  String get fireLevelWatch => 'Watch';
+
+  @override
+  String get fireLevelHigh => 'High risk';
+
+  @override
+  String get fireLevelUnknown => 'Risk unknown';
+
+  @override
+  String get fireDryDaysUnknown => 'Days without rain: unknown';
+
+  @override
+  String fireDryDaysAtLeast(int n) {
+    return 'At least $n days without rain';
+  }
+
+  @override
+  String fireDryDays(int n) {
+    return '$n days without rain';
+  }
+
+  @override
+  String get fireNoKey => 'Hot spot feed is not set up yet.';
+
+  @override
+  String get fireNoLocation => 'This farm has no location.';
+
+  @override
+  String fireHotspotCount(int n) {
+    return '$n hot spots nearby in 7 days';
+  }
+
+  @override
+  String fireFetched(String time) {
+    return 'Hot spots updated $time';
+  }
+
+  @override
+  String get fireDisclaimer =>
+      'A hot spot is a satellite heat signal, not a confirmed fire. Risk levels are our own defaults, not an official standard.';
+
+  @override
+  String get firePatrol => 'Patrol';
+
+  @override
+  String get fireStop => 'Patrol stop';
+
+  @override
+  String get fireStartPatrol => 'Start patrol';
+
+  @override
+  String firePatrolStarted(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String fireStopCount(int n) {
+    return '$n stops recorded';
+  }
+
+  @override
+  String get fireAddStop => 'Add stop';
+
+  @override
+  String get fireFinishPatrol => 'Finish patrol';
+
+  @override
+  String get fireSaveStop => 'Save stop';
+
+  @override
+  String get fireAddPhoto => 'Add photo';
+
+  @override
+  String get fireNote => 'Note';
+
+  @override
+  String get fireYes => 'Yes';
+
+  @override
+  String get fireNo => 'No';
+
+  @override
+  String get fireLocating => 'Finding your location…';
+
+  @override
+  String get fireNoGps => 'No location; the stop is saved without it.';
+
+  @override
+  String get fireSmokeNeedsProof => 'Smoke or fire needs a photo or a note.';
+
+  @override
+  String get fireQSmoke => 'Smoke or fire seen?';
+
+  @override
+  String get fireQDryFuel => 'Dry fuel piled up?';
+
+  @override
+  String get fireQFirebreak => 'Is the fire break clear?';
+
+  @override
+  String get fireQWater => 'Is the water source usable?';
+
+  @override
+  String get fireQBurning => 'People burning nearby?';
+
+  @override
+  String get fireHotspotsTitle => 'Hot spots';
+
+  @override
+  String get fireDirN => 'north';
+
+  @override
+  String get fireDirNE => 'north-east';
+
+  @override
+  String get fireDirE => 'east';
+
+  @override
+  String get fireDirSE => 'south-east';
+
+  @override
+  String get fireDirS => 'south';
+
+  @override
+  String get fireDirSW => 'south-west';
+
+  @override
+  String get fireDirW => 'west';
+
+  @override
+  String get fireDirNW => 'north-west';
+
+  @override
+  String get fireNotChecked => 'Hot spots not checked yet';
+
+  @override
+  String get fireFailed => 'The last hot spot update failed.';
+
+  @override
+  String get fireSaving => 'Saving…';
+
+  @override
+  String get enumFireHotspot => 'Hot spot nearby';
+
+  @override
+  String get enumFireDrySpell => 'Long dry spell';
+
+  @override
+  String get enumFirePatrolSmoke => 'Smoke or fire on patrol';
+
+  @override
+  String alertMsgFireDrySpell(String days) {
+    return 'No rain for $days days: high fire risk.';
+  }
+
+  @override
+  String alertMsgFireHotspot(String nearestKm, String bearing) {
+    return 'Satellite hot spot $nearestKm km $bearing of the farm (not a confirmed fire).';
+  }
+
+  @override
+  String get alertMsgFirePatrolSmoke => 'Patrol reports smoke or fire.';
+
+  @override
+  String alertMsgFirePatrolSmokeNote(String note) {
+    return 'Patrol reports smoke or fire: $note';
+  }
+
+  @override
+  String get actionPalmHarvest => 'Oil Palm Harvest';
+
+  @override
+  String get opsFieldBlockId => 'Block';
+
+  @override
+  String get opsFieldBunchCount => 'Bunch count';
+
+  @override
+  String get opsFieldTotalWeightKg => 'Total weight (kg)';
+
+  @override
+  String get opsFieldUnharvestedBunches => 'Unharvested bunches';
+
+  @override
+  String get opsFieldUncollectedBunches => 'Uncollected bunches';
+
+  @override
+  String get opsFieldLooseFruitLossKg => 'Loose fruit loss (kg)';
+
+  @override
+  String get opsFieldHarvesterName => 'Harvester name';
+
+  @override
+  String get opsPalmHarvestHint =>
+      'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
+
+  @override
+  String get opsFieldDisease => 'Disease';
+
+  @override
+  String get opsFieldDose => 'Dose';
+
+  @override
+  String get opsFieldBatchNo => 'Batch number';
+
+  @override
+  String get opsFieldVaccineExpiresOn => 'Vaccine expiry date';
+
+  @override
+  String get opsFieldAnimalIds => 'Tagged animals';
+
+  @override
+  String get opsFieldUntaggedHeads => 'Number of untagged animals';
+
+  @override
+  String get opsOptPmk => 'PMK (foot and mouth disease)';
+
+  @override
+  String get opsOptLsd => 'LSD (lumpy skin disease)';
+
+  @override
+  String get opsOptOtherDisease => 'Other disease';
+
+  @override
+  String get opsOptDoseFirst => 'First';
+
+  @override
+  String get opsOptDoseSecond => 'Second';
+
+  @override
+  String get opsOptDoseRepeat => 'Repeat';
+
+  @override
+  String get opsVaccinationNeedsHeads =>
+      'Pick at least one tagged animal, or enter how many untagged animals got the shot.';
+
+  @override
+  String get opsVaccinationHoldHint =>
+      'Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.';
+
+  @override
+  String get opsVaccineExpired =>
+      'This vaccine was past its expiry date on the day it was given. The shot can still be recorded.';
+
+  @override
+  String get opsClearDate => 'Clear date';
+
+  @override
+  String vaccinationAsOf(String date) {
+    return 'Due list as of $date';
+  }
+
+  @override
+  String get vaccinationNotDownloaded =>
+      'No due list downloaded yet. Connect once to get it.';
+
+  @override
+  String get vaccinationNoSchedule =>
+      'No vaccine schedule is turned on, so no due dates are worked out. A manager can turn one on in the web app.';
+
+  @override
+  String get vaccinationNoAnimals =>
+      'The schedules that are turned on cover no animals on this farm.';
+
+  @override
+  String get vaccinationUntagged => 'Untagged animals';
+
+  @override
+  String get vaccinationDueOn => 'Due';
+
+  @override
+  String vaccinationHeads(String covered, String needed) {
+    return '$covered of $needed animals on schedule';
+  }
+
+  @override
+  String get vaccinationQueued => 'Recorded, not sent';
+
+  @override
+  String get vaccinationOverdue => 'Overdue';
+
+  @override
+  String get vaccinationDueSoon => 'Due soon';
+
+  @override
+  String get vaccinationPartlyDone => 'Partly done';
+
+  @override
+  String get vaccinationUnknown => 'Unknown';
+
+  @override
+  String get vaccinationPostponed => 'Postponed';
+
+  @override
+  String vaccinationPostponedUntil(String date) {
+    return 'Postponed until $date';
+  }
+
+  @override
+  String get vaccinationUpToDate => 'Up to date';
+
+  @override
+  String get vaccinationNoBirthDate => 'Birth date missing';
+
+  @override
+  String get vaccinationNoDam =>
+      'Mother unknown, so the later first-dose age was used';
+
+  @override
+  String get vaccinationNoHistory => 'Shot history unknown';
+
+  @override
+  String get vaccinationSomeUnknown => 'Shot history unknown for some animals';
+
+  @override
+  String get vaccinationFactsMissing => 'Some facts are missing';
+
+  @override
+  String get opsFieldGivenOn => 'Given on';
+
+  @override
+  String get opsFieldGivenBy => 'Given by';
+
+  @override
+  String get opsVaccinationNoHold =>
+      'Withdrawal days are blank, so no meat hold will be set for this herd.';
 }

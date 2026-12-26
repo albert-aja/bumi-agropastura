@@ -1,5 +1,8 @@
 package com.bumi.agropastura.security;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import java.util.Arrays;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -29,7 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * Every /api request needs a valid Supabase JWT (signature, expiry, aud=authenticated), except POST /api/v1/ingest,
+ * Every /api request needs a valid Supabase JWT (signature, expiry, aud=authenticated), except POST /api/v1/ingest and /api/v1/ingest/positions,
  * which authenticates devices by key (iot.ingest.DeviceAuthService).
  * Per-farm authorization is NOT done here: controllers call FarmAccessGuard, so access never depends on frontend menus.
  */
@@ -38,13 +41,18 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, @Value("${bumi.api-docs:false}") boolean apiDocs)
+            throws Exception {
+        String[] docs = apiDocs
+                ? new String[]{"/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"} : new String[0];
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
                         // device ingest: authenticated by DeviceAuthService from X-Device-* headers, not by a user JWT
-                        .requestMatchers(HttpMethod.POST, "/api/v1/ingest").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ingest", "/api/v1/ingest/positions").permitAll()
+                        .requestMatchers(request -> Arrays.stream(docs)
+                                .anyMatch(d -> new AntPathRequestMatcher(d).matches(request))).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .addFilterAfter(new TenantContextFilter(), BearerTokenAuthenticationFilter.class);

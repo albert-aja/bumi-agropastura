@@ -124,6 +124,21 @@ class JobQueueTest {
 
     @Test
     @Transactional
+    void unregisteredModuleVersion_failsOnTheFirstAttempt() {
+        LocalDate d = LocalDate.of(2026, 3, 5);
+        jdbc.update("insert into calc_config_versions (module, version, module_version, effective_from, config) "
+                + "values ('water_balance', 98, 9, ?, '{}'::jsonb)", java.sql.Date.valueOf(d));
+        assertTrue(queue.enqueue(water(CORN01, d)));
+        worker.runOnce(50);
+        CalcJob j = job(CORN01, d);
+        assertEquals("failed", j.getStatus());
+        assertEquals(1, j.getAttempts());
+        assertTrue(j.getLastError().contains("unregistered module version: water_balance@9"), j.getLastError());
+        assertNotNull(j.getFinishedAt());
+    }
+
+    @Test
+    @Transactional
     void failingJob_retriesThenFails() {
         // no batch on this date: RunService records a failed run -> that is a result, job is done
         LocalDate noBatch = LocalDate.of(2025, 12, 1);

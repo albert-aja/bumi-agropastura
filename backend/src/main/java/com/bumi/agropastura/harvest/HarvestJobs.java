@@ -43,7 +43,7 @@ public class HarvestJobs {
     public void harvestReport(UUID farmId, UUID zoneId, Instant observedAt) {
         String timezone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
         LocalDate day = LocalDate.ofInstant(observedAt, ZoneId.of(timezone));
-        Number days = (Number) configs.resolve(TripModule.KEY, day).getConfig().get("independence_days");
+        Number days = (Number) configs.resolveForFarm(TripModule.KEY, day, farmId).getConfig().get("independence_days");
         block(farmId, zoneId);
         tripsWithZone(farmId, zoneId, day, day.plusDays(days.longValue()));
     }

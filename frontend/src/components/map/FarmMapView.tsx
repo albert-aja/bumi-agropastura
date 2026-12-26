@@ -1,7 +1,10 @@
+import { fmtFixed } from '../../lib/locale'
 import { palette } from '../../theme/colors'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import TrackerCard from './TrackerCard'
+import { useTrackerLayer } from './useTrackerLayer'
 import {
   Boxes, Download, Droplets, Layers, Map as MapIcon, Maximize, MousePointer2, Mountain, PenLine, Ruler,
   Satellite, Square, Upload, type LucideIcon,
@@ -51,6 +54,7 @@ import {
   buildDraftGeometry,
   buildDigitalTwinChoroplethGeoJson,
   buildFloraChoroplethGeoJson,
+  buildHydraulicAlertGeoJson,
   buildHydraulicTraceGeoJson,
   buildMapStyle,
   DEFAULT_BASEMAP,
@@ -75,6 +79,7 @@ interface FarmMapViewProps {
   roleOf: (farmId: string) => Role | undefined
   onOpenZoneFlora: (zoneId: string) => void
   onZoneAreaSynced: () => void
+  initialCenter?: [number, number] | null
 }
 
 const DEFAULT_CENTER: [number, number] = [107.606, -6.915]
@@ -85,6 +90,7 @@ const TERRAIN_SRC = 'bumi-terrain-choropleth'
 const SATELLITE_SRC = 'bumi-satellite-choropleth'
 const TWIN_SRC = 'bumi-twin-choropleth'
 const TRACE_SRC = 'bumi-hydraulic-trace'
+const ALERT_SRC = 'bumi-hydraulic-alerts'
 
 function mapLayerIds(code: string) {
   return {
@@ -102,6 +108,7 @@ export default function FarmMapView({
   roleOf,
   onOpenZoneFlora,
   onZoneAreaSynced,
+  initialCenter,
 }: FarmMapViewProps) {
   const [farmId, setFarmId] = useState<string>(() => farms[0]?.id ?? '')
   useEffect(() => {
@@ -194,6 +201,10 @@ export default function FarmMapView({
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
+  useEffect(() => {
+    const map = mapRef.current
+    if (map && mapReady && initialCenter) map.flyTo({ center: initialCenter, zoom: 17 })
+  }, [initialCenter, mapReady])
   const tokenRef = useRef<string | null>(null)
   const modeRef = useRef<MapToolMode>(mode)
   const drawGeomTypeRef = useRef<DrawGeomType>(drawGeomType)
@@ -202,6 +213,8 @@ export default function FarmMapView({
   const benchmarkFarmRef = useRef<string>('')
   benchmarkFarmRef.current = farmId
   const benchmarkRequestRef = useRef(0)
+
+  const trackerLayer = useTrackerLayer(mapReady ? mapRef.current : null, farmId, styleSeq, mode === 'inspect')
 
   modeRef.current = mode
   drawGeomTypeRef.current = drawGeomType
@@ -631,6 +644,27 @@ export default function FarmMapView({
       })
     }
 
+    if (!map.getSource(ALERT_SRC)) {
+      map.addSource(ALERT_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    }
+    if (!map.getLayer('bumi-hydraulic-alert-line')) {
+      map.addLayer({
+        id: 'bumi-hydraulic-alert-line',
+        type: 'line',
+        source: ALERT_SRC,
+        paint: { 'line-color': ['get', 'color'], 'line-width': 5 },
+      })
+    }
+    if (!map.getLayer('bumi-hydraulic-alert-point')) {
+      map.addLayer({
+        id: 'bumi-hydraulic-alert-point',
+        type: 'circle',
+        source: ALERT_SRC,
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: { 'circle-color': ['get', 'color'], 'circle-radius': 8, 'circle-stroke-color': palette.white, 'circle-stroke-width': 2 },
+      })
+    }
+
     if (!map.getSource(TRACE_SRC)) {
       map.addSource(TRACE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     }
@@ -853,6 +887,15 @@ export default function FarmMapView({
     if (!src) return
     src.setData(buildDigitalTwinChoroplethGeoJson(twinState?.zones ?? [], twinOverlay) as never)
   }, [twinState, twinOverlay, mapReady, styleSeq])
+
+  // Live hydraulic alerts, shown while the hydraulics panel is open
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const src = map.getSource(ALERT_SRC) as GeoJSONSource | undefined
+    if (!src) return
+    src.setData(buildHydraulicAlertGeoJson(showHydraulics ? hydNetwork : null) as never)
+  }, [hydNetwork, showHydraulics, mapReady, styleSeq])
 
   // Sync hydraulic trace highlight GeoJSON overlay
   useEffect(() => {
@@ -1111,7 +1154,7 @@ export default function FarmMapView({
             <>
               <span>{t(locale, 'gis.hud.coords', { lat: hud.lat.toFixed(5), lon: hud.lon.toFixed(5) })}</span>
               <span>·</span>
-              <span>{t(locale, 'gis.hud.zoom', { z: hud.zoom.toFixed(1) })}</span>
+              <span>{t(locale, 'gis.hud.zoom', { z: fmtFixed(hud.zoom, locale, 1) })}</span>
             </>
           ) : (
             <span>{t(locale, 'gis.hud.hint')}</span>
@@ -1124,6 +1167,10 @@ export default function FarmMapView({
           )}
         </div>
       </div>
+
+      {trackerLayer.selected && (
+        <TrackerCard tracker={trackerLayer.selected} locale={locale} onClose={trackerLayer.clear} />
+      )}
 
       <div className="map-overlay">
         <div className="map-toolbar" role="toolbar" aria-label={t(locale, 'gis.toolbar.label')}>
@@ -1171,6 +1218,13 @@ export default function FarmMapView({
             )}
             {tool(false, Maximize, 'gis.fitFarm', () => fitToFarm(summary?.bbox), false)}
           </div>
+
+          {trackerLayer.trackers.length > 0 && (
+            <label className="map-trackers-toggle">
+              <input type="checkbox" checked={trackerLayer.visible} onChange={(e) => trackerLayer.setVisible(e.target.checked)} />
+              {t(locale, 'map.trackers.toggle')}
+            </label>
+          )}
 
           <div className="map-toolbar-group">
             {tool(showLayers, Layers, 'gis.toggleLayers', () => setShowLayers((v) => !v))}

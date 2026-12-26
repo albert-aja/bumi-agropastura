@@ -1,13 +1,15 @@
+import { phrase } from '../lib/traceNotes'
 import { t, type Locale } from '../i18n'
 import type { AlertTransition } from '../types/api'
 import { Badge, Button, Notice } from './ui'
 import { formatEnumLabel } from '../lib/format'
 
-export default function AlertHistory({ code, transitions, currentUserId, error, onClose, locale = 'en' }: {
+export default function AlertHistory({ code, transitions, currentUserId, actorNames = {}, error, onClose, locale = 'en' }: {
   code: string
   /** null while loading */
   transitions: AlertTransition[] | null
   currentUserId: string | null
+  actorNames?: Record<string, string>
   error?: string
   onClose: () => void
   locale?: Locale
@@ -15,7 +17,7 @@ export default function AlertHistory({ code, transitions, currentUserId, error, 
   const actor = (id: string | null) =>
     id === null ? t(locale, 'alerts.actorSystem')
       : id === currentUserId ? t(locale, 'alerts.actorYou')
-        : t(locale, 'alerts.actorUser', { id: id.slice(0, 8) })
+        : actorNames[id] ?? t(locale, 'alerts.actorUser', { id: id.slice(0, 8) })
   const when = (iso: string) => new Date(iso).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB')
   const title = t(locale, 'alerts.historyTitle', { code })
 
@@ -37,7 +39,7 @@ export default function AlertHistory({ code, transitions, currentUserId, error, 
                       {x.fromStatus && <><Badge tone={x.fromStatus}>{formatEnumLabel(x.fromStatus, locale)}</Badge> → </>}
                       <Badge tone={x.toStatus}>{formatEnumLabel(x.toStatus, locale)}</Badge>
                       <div className="muted">{when(x.createdAt)} · {actor(x.actorUserId)}</div>
-                      {x.reason && <div>{x.reason}</div>}
+                      {x.reason && <div>{phrase(x.reason, locale)}</div>}
                     </li>
                   ))}
                 </ol>

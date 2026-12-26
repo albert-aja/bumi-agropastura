@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/local_database.dart';
@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_lang_toggle.dart';
 import '../../widgets/ui/bumi_sync_banner.dart';
+import '../auth/offline_pin_tile.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../shell/mobile_shell.dart';
 import '../work/conflict_compare.dart';
@@ -36,11 +37,14 @@ class ProfileScreen extends ConsumerWidget {
     'work_order_checklist' => l10n.syncItemChecklist,
     'work_order_complete' => l10n.syncItemComplete,
     'field_report' => l10n.syncItemReport,
+    'fire_patrol' || 'fire_finish' => l10n.firePatrol,
+    'fire_stop' => l10n.fireStop,
     'field_reading' => l10n.actionDailyReading,
     'irrigation_event' => l10n.actionActualIrrigation,
     'irrigation_plan' => l10n.actionIrrigationPlan,
     'crop_observation' => l10n.actionScouting,
     'harvest_report' => l10n.actionHarvest,
+    'palm_harvest' => l10n.actionPalmHarvest,
     'livestock_event' => l10n.fieldOpsLivestockSection,
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,
@@ -540,19 +544,7 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              FutureBuilder<bool>(
-                future: ref.read(offlineSessionManagerProvider).hasPin(),
-                builder: (_, snap) {
-                  final ready = snap.data ?? false;
-                  return StatusChip(
-                    label: ready
-                        ? l10n.profileOfflinePinReady
-                        : l10n.profileOfflinePinNotSet,
-                    tone: ready ? Tone.ok : Tone.neutral,
-                    icon: ready ? Icons.lock_outline : Icons.lock_open_outlined,
-                  );
-                },
-              ),
+              const OfflinePinTile(),
             ],
           ),
         ),

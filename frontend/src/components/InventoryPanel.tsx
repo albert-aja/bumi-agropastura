@@ -1,10 +1,11 @@
+import { fmtDate, fmtNum } from '../lib/locale'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { sendOnce, type Held } from '../lib/idempotency'
 import { atLeast } from '../lib/roles'
 import { buildBody, CATEGORIES, CONSUMERS, FORMS, OPERATOR_ACTIONS, UNITS, type Action, type Field } from '../lib/inventory'
-import type { Farm, InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
+import type { Farm, InvBin, InvBinStock, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
 import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-react'
 import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
 
@@ -14,9 +15,27 @@ interface Data {
   warehouses: InvWarehouse[]
   bins: InvBin[]
   reservations: InvReservation[]
+  movements: InvMovement[]
+  binStock: InvBinStock[]
 }
-const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservations: [] }
+const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservations: [], movements: [], binStock: [] }
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+type InventoryView = 'stock' | 'movements' | 'bins'
+
+function downloadCsv(filename: string, rows: Array<Record<string, string | number | null>>) {
+  if (rows.length === 0) return
+  const columns = Object.keys(rows[0])
+  const escape = (value: string | number | null) => {
+    const raw = String(value ?? '')
+    const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw
+    return `"${safe.replace(/"/g, '""')}"`
+  }
+  const csv = [columns.map(escape).join(','), ...rows.map((row) => columns.map((key) => escape(row[key])).join(','))].join('\r\n')
+  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }))
+  const anchor = document.createElement('a')
+  anchor.href = url; anchor.download = filename; anchor.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 
 export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; locale: Locale; onPick?: (itemId: string) => void }) {
   if (stock.length === 0) return <EmptyState icon={Package}>{t(locale, 'inv.noStock')}</EmptyState>
@@ -33,10 +52,10 @@ export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; local
                   {s.code} · {s.name}
                 </button>
               </td>
-              <td>{s.onHand} {s.uomCode}</td>
+              <td>{fmtNum(s.onHand, locale)} {s.uomCode}</td>
               <td className={s.expired > 0 ? 'inv-warn' : ''}>{s.expired}</td>
-              <td>{s.reserved}</td>
-              <td><strong>{s.available}</strong></td>
+              <td>{fmtNum(s.reserved, locale)}</td>
+              <td><strong>{fmtNum(s.available, locale)}</strong></td>
               <td className="w-40"><Progress label={t(locale, 'inv.level')} tone="ok" value={s.onHand > 0 ? s.available / s.onHand : null} /></td>
             </tr>
           ))}
@@ -45,7 +64,9 @@ export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; local
   )
 }
 
-export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]; zones: ZoneSummary[]; locale: Locale }) {
+export default function InventoryPanel({ farms, zones, locale, selectedItemId }: {
+  farms: Farm[]; zones: ZoneSummary[]; locale: Locale; selectedItemId?: string
+}) {
   const [farmId, setFarmId] = useState('')
   const [data, setData] = useState<Data>(EMPTY)
   const [action, setAction] = useState<Action>('receipts')
@@ -62,14 +83,16 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
   const [entry, setEntry] = useState(false)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
+  const [inventoryView, setInventoryView] = useState<InventoryView>('stock')
   const farm = farms.find((f) => f.id === (farmId || farms[0]?.id))
   const id = farm?.id ?? ''
 
   const reload = useCallback(async (farmId: string) => {
-    const [stock, items, warehouses, bins, reservations] = await Promise.all([
+    const [stock, items, warehouses, bins, reservations, movements, binStock] = await Promise.all([
       api.invStock(farmId), api.invItems(farmId), api.invWarehouses(farmId), api.invBins(farmId), api.invReservations(farmId),
+      api.invMovements(farmId), api.invBinStock(farmId),
     ])
-    return { stock, items, warehouses, bins, reservations }
+    return { stock, items, warehouses, bins, reservations, movements, binStock }
   }, [])
 
   // everything picked belongs to one farm, so a farm change clears it
@@ -84,7 +107,8 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
   useEffect(() => {
     let current = true
     setLots([])
-    if (id && itemId) api.invLots(id, itemId).then((l) => { if (current) setLots(l) }).catch(() => {})
+    if (id && itemId) api.invLots(id, itemId).then((l) => { if (current) setLots(l) })
+      .catch((e) => { if (current) setErr(message(e)) })
     return () => { current = false }
   }, [id, itemId, data])
 
@@ -94,6 +118,10 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
     if (id && shown) api.invLots(id, shown).then((l) => { if (current) setShownLots(l) }).catch((e) => setErr(message(e)))
     return () => { current = false }
   }, [id, shown, data])
+
+  useEffect(() => {
+    if (selectedItemId && data.items.some((item) => item.id === selectedItemId)) setShown(selectedItemId)
+  }, [data.items, selectedItemId])
 
   const consumerType = values.referenceType ?? ''
   useEffect(() => {
@@ -156,7 +184,7 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
       case 'item': return data.items.map((i) => [i.id, `${i.code} · ${i.name} (${i.uomCode})`])
       case 'bin': return data.bins.map((b) => [b.id, binName(b)])
       case 'warehouse': return data.warehouses.map((w) => [w.id, `${w.code} · ${w.name}`])
-      case 'lot': return lots.map((l) => [l.lotId, `${l.lotCode} (${l.onHand})`])
+      case 'lot': return lots.map((l) => [l.lotId, `${l.lotCode} (${fmtNum(l.onHand, locale)})`])
       case 'category': return CATEGORIES.map((c) => [c, t(locale, `inv.category.${c}`)])
       case 'unit': return UNITS.map((u) => [u, u])
       case 'consumerType': return CONSUMERS.map((c) => [c, t(locale, `inv.consumer.${c}`)])
@@ -169,6 +197,14 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
   const visible = data.stock.filter((s) =>
     (!needle || `${s.code} ${s.name}`.toLowerCase().includes(needle)) &&
     (!category || data.items.find((i) => i.id === s.itemId)?.category === category))
+  const exportRows = inventoryView === 'stock' ? visible.map((row) => ({
+    code: row.code, name: row.name, onHand: row.onHand, expired: row.expired, reserved: row.reserved, available: row.available, unit: row.uomCode,
+  })) : inventoryView === 'movements' ? data.movements.map((row) => ({
+    date: row.createdAt, itemCode: row.itemCode, itemName: row.itemName, type: row.movementType, quantity: row.quantity,
+    unit: row.uomCode, warehouse: row.warehouseName, bin: row.binCode, lot: row.lotCode, reference: row.referenceId, reason: row.reason,
+  })) : data.binStock.map((row) => ({
+    itemCode: row.itemCode, itemName: row.itemName, warehouse: row.warehouseName, bin: row.binCode, onHand: row.onHand, unit: row.uomCode,
+  }))
 
   return (
     <section className="page">
@@ -198,15 +234,39 @@ export default function InventoryPanel({ farms, zones, locale }: { farms: Farm[]
           {CATEGORIES.map((c) => <option key={c} value={c}>{t(locale, `inv.category.${c}`)}</option>)}
         </select>
       </div>
-      <StockTable stock={visible} locale={locale} onPick={setShown} />
+      <div className="inventory-followups">
+        <SegmentedTabs<InventoryView> label={t(locale, 'inv.heading')} value={inventoryView} onChange={setInventoryView}
+          tabs={[
+            { id: 'stock', label: t(locale, 'inv.stockSummary') },
+            { id: 'movements', label: t(locale, 'inv.movements') },
+            { id: 'bins', label: t(locale, 'inv.binStock') },
+          ]} />
+        <Button className="mb-2" disabled={exportRows.length === 0} onClick={() => downloadCsv(`inventory-${inventoryView}.csv`, exportRows)}>
+          {t(locale, 'inv.exportCsv')}
+        </Button>
+      </div>
+      {inventoryView === 'stock' && <StockTable stock={visible} locale={locale} onPick={setShown} />}
+      {inventoryView === 'movements' && (data.movements.length === 0 ? <EmptyState>{t(locale, 'inv.noMovements')}</EmptyState> : (
+        <TableCard><thead><tr>{['date', 'item', 'type', 'quantity', 'warehouse', 'bin', 'lot', 'reason'].map((key) => <th key={key}>{t(locale, `inv.${key}`)}</th>)}</tr></thead>
+          <tbody>{data.movements.map((row) => <tr key={row.id}><td>{fmtDate(row.createdAt, locale)}</td>
+            <td>{row.itemCode} · {row.itemName}</td><td>{row.movementType}</td><td>{fmtNum(row.quantity, locale)} {row.uomCode}</td>
+            <td>{row.warehouseName}</td><td>{row.binCode}</td><td>{row.lotCode}</td><td>{row.reason ?? '—'}</td></tr>)}</tbody>
+        </TableCard>
+      ))}
+      {inventoryView === 'bins' && (data.binStock.length === 0 ? <EmptyState>{t(locale, 'inv.noBinStock')}</EmptyState> : (
+        <TableCard><thead><tr>{['item', 'warehouse', 'bin', 'onHand'].map((key) => <th key={key}>{t(locale, `inv.${key}`)}</th>)}</tr></thead>
+          <tbody>{data.binStock.map((row) => <tr key={`${row.itemId}-${row.binId}`}><td>{row.itemCode} · {row.itemName}</td>
+            <td>{row.warehouseName}</td><td>{row.binCode}</td><td>{fmtNum(row.onHand, locale)} {row.uomCode}</td></tr>)}</tbody>
+        </TableCard>
+      ))}
       {shown && (
         <div>
           <h3>{t(locale, 'inv.lots', { item: itemName(shown) })}</h3>
           <ul className="lot-list">
             {shownLots.map((l) => (
               <li key={l.lotId} className={l.expired ? 'lot-tag inv-warn' : 'lot-tag'}>
-                {l.lotCode}: {l.onHand}
-                {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: l.expiresOn })}`}
+                {l.lotCode}: {fmtNum(l.onHand, locale)}
+                {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: fmtDate(l.expiresOn, locale) })}`}
               </li>
             ))}
           </ul>

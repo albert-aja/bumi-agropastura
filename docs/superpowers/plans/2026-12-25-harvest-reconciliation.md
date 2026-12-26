@@ -10,6 +10,59 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-25-harvest-reconciliation-design.md`
 
+## Handover (2026-12-26, stopped by the user)
+
+Read this before any task below. Where it differs from a task, this section wins.
+
+### State
+
+| Task | State |
+|---|---|
+| 1 Migration and access rules | done, reviewed (`f4e6967`; renumbered to 052 in `60476b1`) |
+| 2 Trip calculation | done, reviewed (`2256313`, `268c486`) |
+| 3 Block calculation | done, reviewed (`abe72ac`, `ecfcd16`) |
+| 4 Set-up API | done, reviewed (`4bc0c2e`) |
+| 5 Loads, tickets, corrections | done, reviewed (`20e7fe9`, `64b1bf0`) |
+| 6 Run the calculations | built and reviewed (`52bbc3d`); **the fix for the review's one Important finding (`1b4cc34`) is not reviewed** |
+| 7 to 12 | not started |
+
+`main` was merged into the branch afterwards. Conflicts were in `CoreOpsController.harvest` and `CropOpsService.harvest`, which now joins corrections (this plan) with the pre-harvest-interval hold and `HARVEST_RECORDED` event (main). That join is **not reviewed**: a void skips the hold, a correction goes through it, and the event is published for new records only. `HarvestJobs` now uses `ConfigResolver.resolveForFarm`.
+
+### Do first
+
+1. **Do not deploy yet.** Until Task 8, field operators can see `HARVEST_*` alerts in the Java alert list (`SpatialQueryDao`, `AttachmentService` and alert readers need role checks).
+2. Review `1b4cc34` (daily run retries lost trip calculations) and the merge commit's two harvest methods.
+3. Read "Changes to the harvest plan" in `2026-12-26-fruit-bunch-delivery.md`: it changes Tasks 6 and 8 to 12 (palm entries in the harvested count through `current_harvest_counts`, `unplaced_palm_harvests`, ticket photo upload order). Task 6 is already built without them.
+
+### Carried into later tasks
+
+- Task 7: the database accepts any write-off reason text; validate the five values.
+- Task 8: `AttachmentService.init` needs the `mill_ticket` case, gated by the crop module and scope.
+- Task 9: filter out records before the start date (an excluded load is stored as `comparison: "voided"`; `provenance.excluded` tells them apart). Show `provenance.weighedBeforeLoaded` (a sign of a reused ticket).
+- Tasks 9 to 11: `GET /harvest-reports` and the web and phone lists still read `harvest_reports`, so corrected and cancelled rows show. Read `current_harvest_reports`.
+
+### Decisions for the owner
+
+- Fruit cut before the start date but loaded after it raises a false `HARVEST_OVERLOADED` at rollout. Accept and document, or add a grace period.
+- A load backdated to before the start date gets no check at all.
+- `HARVEST_TICKET_MISSING` arrives 24 to about 48 hours after loading, because the run is daily.
+
+### Small findings left open
+
+- `avgKg` lacks `@Digits(integer = 5, fraction = 3)`; values like 0.0001 give a vague 422.
+- Resending a bunch weight id with changed values returns 201 and keeps the old ones.
+- No check `tare_kg >= 0` in the database (the API checks); a deduction above net weight is accepted.
+- `harvest_reports.corrects_id` is not farm-scoped in the database (the service checks it).
+- Truck load list reads loads and lines in two statements; a voided ticket stores the request's fields.
+- `NOT_INDEPENDENT` stores only true or false, not which report caused it.
+- Missing tests: second start-date `PUT`, `sampleBunches <= 0`, bunch weight order, cross-farm id reuse, the 30-day list boundary, uniqueness and composite foreign keys in the schema.
+
+### Running the tests
+
+**The full test suite was not run after merging `main`** (skipped by the user); the merged code only compiles. Run it first.
+
+A PostgreSQL 16 with PostGIS scratch database is needed. Point `scripts/scratch-db.sh` at your own container (`BUMI_PG_NAME`, `BUMI_PG_PORT`; it deletes the container of that name first), then set `BUMI_IT_DB_URL`, `BUMI_IT_DB_USER`, `BUMI_IT_DB_PASSWORD` and `BUMI_IT_SEEDED=1` and run `mvn test` in `backend/`.
+
 ## Global Constraints
 
 - **Start only after `feat/unify-ops` is merged to `main`.** Tasks 8 and 10 need its `GET /attachments/{id}/content`, `AttachmentService.refs` and `api.attachmentContent`. Work on branch `feat/harvest-reconciliation`.
@@ -73,14 +126,14 @@
 - Views, `with (security_invoker = true)`: `current_truck_loads`, `current_mill_tickets`, `current_harvest_reports`. Each keeps rows that are not voided and that no row corrects.
 - `root_id` is the first record of a correction chain (its own id for an original). **The trip's subject id everywhere is the load's `root_id`.**
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `recordsAreAppendOnly`: update and delete on each new table except `mills` raise an error.
   - `currentViews_hideCorrectedAndVoided`: original → correction gives one current row, the correction; a voided correction gives none.
   - `netMustBePositive`: gross 5000, tare 5000 is refused.
   - `operatorCannotReadHarvestResults`: with one `harvest.trip` and one `water_balance` run, result, input ref, job and alert with a transition, role `authenticated` as OPERATOR sees only the water rows in `calculation_runs`, `calculation_results`, `run_input_refs`, `calc_jobs`, `anomaly_alerts`, `alert_transitions`; SUPERVISOR sees both.
   - `operatorCannotReadTicketTables`: OPERATOR counts 0 in `mill_tickets`, `bunch_weights`, `harvest_write_offs`, `harvest_settings` and in `attachments` of a `mill_ticket`; sees `truck_loads`, `truck_load_lines`, `mills`.
-- [ ] **Step 2:** `bash scripts/scratch-db.sh && cd backend && mvn test -Dtest=HarvestSchemaTest`. Expected: FAIL, relation does not exist.
-- [ ] **Step 3: Write the migration**
+- [x] **Step 2:** `bash scripts/scratch-db.sh && cd backend && mvn test -Dtest=HarvestSchemaTest`. Expected: FAIL, relation does not exist.
+- [x] **Step 3: Write the migration**
   - `forbid_mutation` triggers as in `019`. Composite foreign keys `(zone_id, farm_id)` to `zones`.
   - Add `truck_load` to the subject type checks on `calculation_runs`, `calculation_results` (`ck_results_subject_type`) and `calc_jobs` (`ck_calc_jobs_subject_type`). Start from the list in force on `main` at that time; other branches may have extended it.
   - Add `mill_ticket` to the `attachments.subject_type` check.
@@ -94,8 +147,8 @@ auth_has_farm_role(farm_id, case when module like 'harvest.%' then 'supervisor' 
 ```
 
   - RLS select on the new tables: supervisor for `mill_tickets`, `bunch_weights`, `harvest_write_offs`, `harvest_settings`; field_operator for `mills`, `truck_loads`, `truck_load_lines`. Grant select to `authenticated`. No write policies.
-- [ ] **Step 4:** Rerun Step 2. Expected: PASS. Also `-Dtest=H1FoundationSchemaTest,SeedSmokeTest,GisSchemaTest`: PASS.
-- [ ] **Step 5:** `git commit -m "feat(harvest): reconciliation tables and supervisor-only access"`
+- [x] **Step 4:** Rerun Step 2. Expected: PASS. Also `-Dtest=H1FoundationSchemaTest,SeedSmokeTest,GisSchemaTest`: PASS.
+- [x] **Step 5:** `git commit -m "feat(harvest): reconciliation tables and supervisor-only access"`
 
 ---
 
@@ -118,7 +171,7 @@ public static Set<String> signature(String code, Input in)   // what a superviso
 
 Outputs: `comparison` (`compared|no_ticket|no_bunch_weight|voided`), `bunches`, and only when compared `expectedKg`, `netKg`, `gapKg`, `gapPct`. Alert details carry the same figures plus `signature` (sorted list).
 
-- [ ] **Step 1: Write failing tests**, using the config from Global Constraints:
+- [x] **Step 1: Write failing tests**, using the config from Global Constraints:
 
 | Test | Input | Expect |
 |---|---|---|
@@ -133,10 +186,10 @@ Outputs: `comparison` (`compared|no_ticket|no_bunch_weight|voided`), `bunches`, 
 | `sameRecorder_isInfo` | sameRecorder true | `HARVEST_NOT_INDEPENDENT` INFO |
 | `voided_clearsEverything` | voided true | no alerts, all three codes evaluated |
 
-- [ ] **Step 2:** `mvn test -Dtest=HarvestTripGoldenTest`. Expected: FAIL to compile.
-- [ ] **Step 3: Implement** with steps `input_completeness`, `expected_weight`, `weight_gap`, `ticket`, `independence`. The result is always `accepted`: "no ticket" and "no bunch weight" are valid states, and an incomplete run could never close an alert. Signatures: gap `{"expected|net"}` rounded to 0.1 kg; ticket `{"no_ticket"}`; independence `{"same_recorder"}`.
-- [ ] **Step 4:** Rerun. Expected: PASS.
-- [ ] **Step 5:** `git commit -m "feat(harvest): trip weight gap calculation"`
+- [x] **Step 2:** `mvn test -Dtest=HarvestTripGoldenTest`. Expected: FAIL to compile.
+- [x] **Step 3: Implement** with steps `input_completeness`, `expected_weight`, `weight_gap`, `ticket`, `independence`. The result is always `accepted`: "no ticket" and "no bunch weight" are valid states, and an incomplete run could never close an alert. Signatures: gap `{"expected|net"}` rounded to 0.1 kg; ticket `{"no_ticket"}`; independence `{"same_recorder"}`.
+- [x] **Step 4:** Rerun. Expected: PASS.
+- [x] **Step 5:** `git commit -m "feat(harvest): trip weight gap calculation"`
 
 ---
 
@@ -159,7 +212,7 @@ public static Set<String> signature(String code, Input in)
 
 Outputs: `harvested`, `loaded`, `writtenOff`, `waiting`, `overdueBunches`, `oldestWaitingDate` (null if none), `surplus` (map date → bunches), `notComparedDays`.
 
-- [ ] **Step 1: Write failing tests** (as of 10 Jan, `uncollected_days` 2):
+- [x] **Step 1: Write failing tests** (as of 10 Jan, `uncollected_days` 2):
 
 | Test | Input | Expect |
 |---|---|---|
@@ -172,8 +225,8 @@ Outputs: `harvested`, `loaded`, `writtenOff`, `waiting`, `overdueBunches`, `olde
 | `writeOffRemovesOldest` | harvest 5 Jan 30, write-off 9 Jan 30 | waiting 0, no alert |
 | `writeOffIsNeverSurplus` | harvest 5 Jan 10, write-off 9 Jan 30 | surplus empty, waiting 0 |
 
-- [ ] **Step 2:** `mvn test -Dtest=HarvestBlockGoldenTest`. Expected: FAIL to compile.
-- [ ] **Step 3: Implement.** Day by day in date order, over all dates up to `asOf`:
+- [x] **Step 2:** `mvn test -Dtest=HarvestBlockGoldenTest`. Expected: FAIL to compile.
+- [x] **Step 3: Implement.** Day by day in date order, over all dates up to `asOf`:
 
 ```text
 waiting[d] += harvested[d]
@@ -184,8 +237,8 @@ overdue = sum of waiting[d] where d < asOf - uncollected_days
 ```
 
   Both codes are always evaluated; result always `accepted`. Overloaded signature: one entry `"date=bunches"` per surplus day. Not-collected signature: empty set (the write-off removes the fruit instead).
-- [ ] **Step 4:** Rerun. Expected: PASS.
-- [ ] **Step 5:** `git commit -m "feat(harvest): uncollected and overloaded block calculation"`
+- [x] **Step 4:** Rerun. Expected: PASS.
+- [x] **Step 5:** `git commit -m "feat(harvest): uncollected and overloaded block calculation"`
 
 ---
 
@@ -216,16 +269,16 @@ class HarvestJobs {   // reason "late_data"; every method enqueues through JobQu
 
 The trip's period stays on the original load's date, so correcting `loaded_at` cannot leave an alert behind on another day.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `rolesAreEnforced`: OPERATOR may `GET /mills`; `POST /mills`, `GET|POST /bunch-weights`, `GET|PUT /harvest-settings` give 403; SUPERVISOR succeeds on all.
   - `millNameIsUnique_ignoringCase`: "Mill A" then "mill a" gives 409.
   - `firstWeightMayBeBackdated_laterOnesMayNot`: first with a past date 201; second with yesterday 400; second with today 201.
   - `weightQueuesTrips`: a current load of that zone on or after `effectiveFrom` gets a pending `harvest.trip` job; an earlier one does not.
   - `startDateChange_queuesEverything`; a start date in the future gives 400.
-- [ ] **Step 2:** `mvn test -Dtest=HarvestSetupApiTest`. Expected: FAIL (404).
-- [ ] **Step 3: Implement.** Role, scope and module check as `CoreOpsController.require`. Zones through `guard.requireZoneInFarm`. Take `LockMapper.lock(farmId + ":harvest")` before the "first weight" check.
-- [ ] **Step 4:** Rerun. Expected: PASS.
-- [ ] **Step 5:** `git commit -m "feat(harvest): mills, bunch weights and start date"`
+- [x] **Step 2:** `mvn test -Dtest=HarvestSetupApiTest`. Expected: FAIL (404).
+- [x] **Step 3: Implement.** Role, scope and module check as `CoreOpsController.require`. Zones through `guard.requireZoneInFarm`. Take `LockMapper.lock(farmId + ":harvest")` before the "first weight" check.
+- [x] **Step 4:** Rerun. Expected: PASS.
+- [x] **Step 5:** `git commit -m "feat(harvest): mills, bunch weights and start date"`
 
 ---
 
@@ -251,7 +304,7 @@ record TruckLoadDto(UUID id, UUID rootId, String plate, String driverName, Offse
 `POST /truck-loads`, `POST /mill-tickets` return `IdDto`. `GET /truck-loads?open=true` returns current loads without a ticket; without the flag, the last 30 days. `HarvestRequest` gains nullable `UUID correctsId, Boolean voided` at the end.
 A correction, including a void, sends the full record.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `sameIdTwice_isOneRecord`: load and ticket posted twice by the same user give 201 twice, one row; same id by another user gives 409.
   - `ticketRules`: second ticket on a load 409; same mill and `" t-1 "` after `"T-1"` 409 (compare trimmed, case-insensitive); same number at another mill 201; after voiding the first ticket the number is free again.
   - `grossMustExceedTare`: gross 3000, tare 8000 gives 400, detail `gross weight must be more than empty weight`.
@@ -263,10 +316,10 @@ A correction, including a void, sends the full record.
   - `operatorListHasNoWeights`: JSON of `GET /truck-loads` contains no `Kg` key.
   - `otherFarm_isForbidden`: zone, load, mill or corrected record of another farm gives 403.
   - `writesQueueJobs`: load → its trip and each zone's block, including zones removed by the correction; ticket → trip; harvest report → block, plus trips with that zone loaded within `independence_days` after it.
-- [ ] **Step 2:** `mvn test -Dtest=HarvestRecordApiTest`. Expected: FAIL.
-- [ ] **Step 3: Implement.** One transaction per write, under `LockMapper.lock(farmId + ":harvest")`. Times through `WorkOrderService.deviceTime` (make it public). `ticket.loadId` may be any id in the load's chain; store its `root_id`. A ticket counts for uniqueness only while its load is current. Conflicts throw `ConflictException` with the reason.
-- [ ] **Step 4:** Rerun, plus `-Dtest=CoreOpsApiTest`. Expected: PASS.
-- [ ] **Step 5:** `git commit -m "feat(harvest): truck loads, mill tickets and corrections"`
+- [x] **Step 2:** `mvn test -Dtest=HarvestRecordApiTest`. Expected: FAIL.
+- [x] **Step 3: Implement.** One transaction per write, under `LockMapper.lock(farmId + ":harvest")`. Times through `WorkOrderService.deviceTime` (make it public). `ticket.loadId` may be any id in the load's chain; store its `root_id`. A ticket counts for uniqueness only while its load is current. Conflicts throw `ConflictException` with the reason.
+- [x] **Step 4:** Rerun, plus `-Dtest=CoreOpsApiTest`. Expected: PASS.
+- [x] **Step 5:** `git commit -m "feat(harvest): truck loads, mill tickets and corrections"`
 
 ---
 
@@ -279,7 +332,7 @@ A correction, including a void, sends the full record.
 
 **Interfaces — Consumes:** Tasks 2, 3, 5. **Produces:** `HarvestRunner implements ModuleRunner`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `gapIsStoredAndAlerted`: weight 15, load 410, ticket net 5720, drain → latest result gapPct -6.992, 5 or more trace steps, one live farm-level `HARVEST_WEIGHT_GAP`.
   - `weightEnteredLate_comparesByItself`: ticket first → `no_bunch_weight`, no alert; then first weight, drain → compared.
   - `lateHarvestReport_clearsOverload`: load yesterday with no harvest → live overloaded alert; post the harvest for yesterday, drain → resolved.
@@ -290,16 +343,16 @@ A correction, including a void, sends the full record.
   - `beforeStartDate_isIgnored`, and no start date set means no run (outcome `skipped`).
   - `independence`: same user records harvest and load of a zone 1 day apart → INFO; 3 days apart → none.
   - `scheduler_enqueuesOncePerDay`: zones with records since the start date (today) and current loads without a ticket (their date); a second tick adds 0.
-- [ ] **Step 2:** `mvn test -Dtest=HarvestRunTest`. Expected: FAIL, no executor for `harvest.trip`.
-- [ ] **Step 3: Implement**
+- [x] **Step 2:** `mvn test -Dtest=HarvestRunTest`. Expected: FAIL, no executor for `harvest.trip`.
+- [x] **Step 3: Implement**
   - Read only the `current_*` views; a load root with no current row is `voided`.
   - `hoursSinceLoading` uses the injected `Clock`, not `day.evalAt()`, which stops at the end of the load's day.
   - Bunch weight: latest `effective_from <=` the current load date, newest `created_at` first.
   - Trip alert scope: `zoneId` null, `raise` true, `closedDayOnly` false, `perDay` false. Block: the zone, otherwise the same.
   - `day.ref(...)` for the load, ticket and each bunch weight.
   - The scheduler uses the existing `once(...)` helper.
-- [ ] **Step 4:** Rerun, plus `-Dtest=SalinityRunTest,HydraulicsLineRunTest,HydraulicsCapacityRunTest`. Expected: PASS.
-- [ ] **Step 5:** `git commit -m "feat(harvest): run reconciliation through the calculation engine"`
+- [x] **Step 4:** Rerun, plus `-Dtest=SalinityRunTest,HydraulicsLineRunTest,HydraulicsCapacityRunTest`. Expected: PASS.
+- [x] **Step 5:** `git commit -m "feat(harvest): run reconciliation through the calculation engine"`
 
 ---
 

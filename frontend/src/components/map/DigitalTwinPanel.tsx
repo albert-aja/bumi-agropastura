@@ -1,3 +1,4 @@
+import { fmtFixed } from '../../lib/locale'
 import { useState } from 'react'
 import { t, type Locale } from '../../i18n'
 import { Bell, Boxes, Cpu, Leaf, Link2, MapPinned, Satellite } from 'lucide-react'
@@ -12,6 +13,7 @@ import type {
   DigitalTwinTimeline,
   DigitalTwinZone,
 } from '../../types/api'
+import { Traceable } from '../TraceDrawer'
 
 interface DigitalTwinPanelProps {
   locale: Locale
@@ -162,8 +164,8 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                         </span>
                       </td>
                       <td>{formatEnumLabel(z.cropCode, locale)}</td>
-                      <td>{formatEnumLabel(z.waterStatus, locale)}</td>
-                      <td>{z.ndviMean !== null ? z.ndviMean.toFixed(2) : '—'}</td>
+                      <td><Traceable farmId={state.farmId} runId={z.runId} locale={locale}>{formatEnumLabel(z.waterStatus, locale)}</Traceable></td>
+                      <td>{z.ndviMean !== null ? fmtFixed(z.ndviMean, locale, 2) : '—'}</td>
                       <td>{z.attachedDeviceCount}</td>
                     </tr>
                   ))}
@@ -250,8 +252,8 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                         </span>
                       </td>
                       <td>{formatEnumLabel(d.cropStageA, locale)} → {formatEnumLabel(d.cropStageB, locale)}</td>
-                      <td>{d.closingDeltaMm !== null ? `${d.closingDeltaMm >= 0 ? '+' : ''}${d.closingDeltaMm.toFixed(1)}` : '—'}</td>
-                      <td>{d.ndviDelta !== null ? `${d.ndviDelta >= 0 ? '+' : ''}${d.ndviDelta.toFixed(2)}` : '—'}</td>
+                      <td>{d.closingDeltaMm !== null ? `${d.closingDeltaMm >= 0 ? '+' : ''}${fmtFixed(d.closingDeltaMm, locale, 1)}` : '—'}</td>
+                      <td>{d.ndviDelta !== null ? `${d.ndviDelta >= 0 ? '+' : ''}${fmtFixed(d.ndviDelta, locale, 2)}` : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

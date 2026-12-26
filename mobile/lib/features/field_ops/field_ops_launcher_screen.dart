@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -50,7 +50,13 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
           open(Icons.qr_code_scanner, l10n.actionScan, '/scan'),
         ]),
         if (showCrop) ...[
-          _section(context, l10n.fieldOpsCropSection, Photos.paddy),
+          _section(
+            context,
+            l10n.fieldOpsCropSection,
+            farm.isModuleEnabled('crop_plantation')
+                ? Photos.seedlings
+                : Photos.vegetables,
+          ),
           _grid(context, [
             open(
               Icons.water_drop_outlined,
@@ -68,16 +74,29 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
                 l10n.actionIrrigationPlan,
                 '/ops/irrigationPlan',
               ),
+            open(
+              Icons.calendar_month_outlined,
+              l10n.irrigationUpcoming,
+              '/irrigation-plans',
+            ),
             open(Icons.eco_outlined, l10n.actionScouting, '/ops/scouting'),
             open(
               Icons.inventory_2_outlined,
               l10n.actionHarvest,
               '/ops/harvest',
             ),
+            if (farm.isModuleEnabled('crop_plantation'))
+              open(
+                Icons.eco,
+                l10n.actionPalmHarvest,
+                '/ops/palmHarvest',
+              ),
+            if (farm.isModuleEnabled('crop_plantation'))
+              open(Icons.sanitizer_outlined, l10n.actionCropTreatment, '/ops/cropTreatment'),
           ]),
         ],
         if (showLivestock) ...[
-          _section(context, l10n.fieldOpsLivestockSection, Photos.cattle),
+          _section(context, l10n.fieldOpsLivestockSection, Photos.holstein),
           _grid(context, [
             open(Icons.grass_outlined, l10n.actionFeedLog, '/ops/feed'),
             open(
@@ -89,6 +108,11 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
               Icons.medical_services_outlined,
               l10n.actionHealth,
               '/ops/health',
+            ),
+            open(
+              Icons.vaccines_outlined,
+              l10n.alertTitleVaccinationDue,
+              '/vaccination-due',
             ),
             open(
               Icons.local_drink_outlined,

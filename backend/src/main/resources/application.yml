@@ -26,10 +26,17 @@ spring:
     validate-on-migrate: true
   task:
     scheduling:
-      # 5 @Scheduled workers (JobWorker, NightlyScheduler, AggregationService, TerrainWorker, SatelliteWorker)
-      # plus headroom so heavy catch-up or raster runs never starve calc jobs or schedulers.
+      # One thread per @Scheduled method (jobs, nightly, field modules, analytics, fauna, aggregation, terrain,
+      # satellite, weather forecasts and actuals, outbox, fertilizer expiry) so heavy catch-up or raster runs
+      # never starve calc jobs or schedulers.
       pool:
-        size: 6
+        size: 15
+
+springdoc:
+  api-docs:
+    enabled: ${bumi.api-docs}
+  swagger-ui:
+    enabled: ${bumi.api-docs}
 
 mybatis-plus:
   type-handlers-package: com.bumi.agropastura.config
@@ -39,6 +46,8 @@ mybatis-plus:
     banner: false
 
 bumi:
+  # API description at /v3/api-docs and a page at /swagger-ui.html, both open without login. Off unless asked for.
+  api-docs: ${BUMI_API_DOCS:false}
   security:
     # Provide ONE of these. JWKS for asymmetric Supabase signing keys, secret for legacy HS256.
     jwks-uri: ${SUPABASE_JWKS_URI:}
@@ -52,6 +61,14 @@ bumi:
     max-cascade-days: 60
     # A job 'running' longer than this is assumed orphaned (worker died) and is reclaimed.
     lease: PT15M
+  fire:
+    enabled: ${BUMI_FIRE_ENABLED:true}
+    radius-km: 10
+    hotspot-interval: PT3H
+    firms:
+      # free key from https://firms.modaps.eosdis.nasa.gov/api/map_key/ ; without it the hot spot feed is off
+      map-key: ${BUMI_FIRMS_MAP_KEY:}
+      base-url: ${BUMI_FIRMS_URL:https://firms.modaps.eosdis.nasa.gov}
   attachments:
     # where chunks are staged, and where photos stay when storage is local
     dir: ${BUMI_ATTACHMENTS_DIR:data/attachments}
@@ -63,6 +80,13 @@ bumi:
       bucket: ${BUMI_S3_BUCKET:}
       access-key: ${BUMI_S3_ACCESS_KEY:}
       secret-key: ${BUMI_S3_SECRET_KEY:}
+  weather:
+    enabled: ${BUMI_WEATHER_ENABLED:true}
+    forecast-interval: PT6H
+    open-meteo:
+      # A commercial plan needs both its key and its own host (https://customer-api.open-meteo.com/v1/forecast).
+      base-url: ${BUMI_OPEN_METEO_URL:https://api.open-meteo.com/v1/forecast}
+      api-key: ${BUMI_OPEN_METEO_API_KEY:}
   aggregation:
     # one scheduled aggregation run processes 72-hour chunks (one transaction each) until caught up or this is spent
     time-budget: PT60S

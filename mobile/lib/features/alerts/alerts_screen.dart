@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'alert_text.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../core/format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -265,7 +267,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                       if (alert.lastSeenDate != null)
                         BumiStatusBadge(
                           label: l10n.alertsLastSeen(
-                            alert.lastSeenDate!.split('T').first,
+                            formatDay(l10n.localeName, alert.lastSeenDate!),
                           ),
                           tone: Tone.neutral,
                           icon: Icons.schedule,
@@ -274,7 +276,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    alert.message,
+                    alertText(l10n, alert),
                     style: TextStyle(color: context.colors.secondary),
                   ),
                   const SizedBox(height: AppSpace.gap),

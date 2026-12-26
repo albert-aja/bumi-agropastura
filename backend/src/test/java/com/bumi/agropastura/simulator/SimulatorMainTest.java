@@ -212,4 +212,21 @@ class SimulatorMainTest {
             assertEquals(2, code, String.join(" ", args));
         }
     }
+
+    @Test
+    void escape_needsLiveModeAndACollar() {
+        String farm = "--scenario=sim/scenarios/full_farm.yaml";
+        for (String[] args : new String[][]{{"needs --mode=live", farm, "--escape=SIM-COL-01"},
+                {"serial of a collar", farm, "--mode=live", "--escape=SIM-TRK-TR01"},
+                {"serial of a collar", farm, "--mode=live", "--escape=NOPE"}}) {
+            String why = args[0];
+            args = java.util.Arrays.copyOfRange(args, 1, args.length);
+            var bytes = new java.io.ByteArrayOutputStream();
+            int code = SimulatorMain.exec(args, url -> {
+                throw new AssertionError("must not connect");
+            }, new java.io.PrintStream(bytes));
+            assertEquals(2, code, String.join(" ", args));
+            org.junit.jupiter.api.Assertions.assertTrue(bytes.toString().contains(why), bytes.toString());
+        }
+    }
 }

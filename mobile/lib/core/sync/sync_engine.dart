@@ -15,7 +15,12 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'livestock_observation' ||
   'equipment_log' ||
   'harvest_report' ||
-  'field_report' => ConflictPolicy.appendOnly,
+  'palm_harvest' ||
+  'crop_treatment' ||
+  'field_report' ||
+  'fire_patrol' ||
+  'fire_stop' ||
+  'fire_finish' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
   'consumption_intent' => ConflictPolicy.stockLedger,
   'animal_movement' || 'harvest_release' => ConflictPolicy.biosecurityGate,

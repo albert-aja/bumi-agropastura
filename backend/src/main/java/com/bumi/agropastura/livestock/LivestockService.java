@@ -1,9 +1,11 @@
 package com.bumi.agropastura.livestock;
 
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.inventory.InventoryDtos.IssueRequest;
 import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.livestock.LivestockDtos.*;
+import com.bumi.agropastura.livestock.vaccine.VaccinationService;
 import com.bumi.agropastura.service.HerdEventService;
 import com.bumi.agropastura.service.IdempotencyService;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -36,6 +39,7 @@ import java.util.function.Supplier;
 public class LivestockService {
 
     private static final Set<String> SEXES = Set.of("female", "male", "unknown");
+    private static final Set<String> QURBAN_SPECIES = Set.of("cattle", "buffalo", "goat", "sheep");
     /** Events a caller may post directly; births and transfers have their own calls. */
     static final Set<String> HEAD_EVENTS = Set.of("purchase", "sale", "death", "cull", "adjustment");
     private static final Map<String, String> ANIMAL_STATUS = Map.of("sale", "sold", "death", "dead", "cull", "culled");
@@ -43,9 +47,13 @@ public class LivestockService {
     private static final Map<String, String> LEDGER_TYPE = Map.of("death", "mortality");
 
     private final JdbcTemplate jdbc;
+    private final DomainEventPublisher events;
     private final InventoryService inventory;
     private final IdempotencyService idempotency;
     private final HerdEventService herds;
+    private final com.bumi.agropastura.service.WithdrawalAuditService audit;
+    private final VaccinationService vaccinations;
+    private final com.bumi.agropastura.service.FaunaRationTrigger rations;
 
     private record Group(UUID id, String species) {
     }
@@ -63,8 +71,12 @@ public class LivestockService {
         }
         requireParent(farmId, r.damId(), "female");
         requireParent(farmId, r.sireId(), "male");
-        return insertAnimal(farmId, orgId, user, group.id(), r.tag(), r.rfid(), r.sex(), r.birthDate(),
+        UUID animal = insertAnimal(farmId, orgId, user, group.id(), r.tag(), r.rfid(), r.sex(), r.birthDate(),
                 r.damId(), r.sireId());
+        if (r.vaccinationIds() != null) {
+            vaccinations.carryOver(farmId, group.id(), animal, r.vaccinationIds());
+        }
+        return animal;
     }
 
     public List<AnimalDto> animals(UUID farmId, UUID groupId) {
@@ -77,6 +89,12 @@ public class LivestockService {
         return groupId == null
                 ? jdbc.query(sql + " order by tag", mapper, farmId)
                 : jdbc.query(sql + " and group_id = ? order by tag", mapper, farmId, groupId);
+    }
+
+    public List<BlockDto> blocks(UUID farmId) {
+        return jdbc.query("select id, code, name from blocks where farm_id = ? order by code",
+                (rs, n) -> new BlockDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name")),
+                farmId);
     }
 
     // ------------------------------------------------------------------ head ledger
@@ -115,6 +133,9 @@ public class LivestockService {
             UUID id = insertEvent(farmId, group.id(), LEDGER_TYPE.getOrDefault(r.eventType(), r.eventType()),
                     r.heads(), r.animalId(), null, r.reason(), r.eventDate(), user);
             herds.checkBalance(group.id());
+            if ("sale".equals(r.eventType()) || "cull".equals(r.eventType())) {
+                audit.onLedgerEvent(farmId, at(farmId, r.eventDate()));
+            }
             return new IdDto(id);
         });
     }
@@ -152,6 +173,7 @@ public class LivestockService {
                     r.eventDate(), user);
             herds.checkBalance(r.fromGroupId());
             herds.checkBalance(r.toGroupId());
+            audit.onLedgerEvent(farmId, at(farmId, r.eventDate()));
             return new IdDto(movement);
         });
     }
@@ -221,11 +243,13 @@ public class LivestockService {
             }
             // the ledger stores the average per head, as the mobile weighing form does
             BigDecimal average = r.totalWeightKg().divide(BigDecimal.valueOf(r.headCount()), 3, RoundingMode.HALF_UP);
-            return new IdDto(jdbc.queryForObject(
+            UUID eventId = jdbc.queryForObject(
                     "insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom,"
                             + " animal_id, observed_at, recorded_by)"
                             + " values (gen_random_uuid(),?,?,'weighing',?,?,'kg',?,?,?) returning id",
-                    UUID.class, farmId, group.id(), r.headCount(), average, r.animalId(), at(farmId, r.weighedOn()), user));
+                    UUID.class, farmId, group.id(), r.headCount(), average, r.animalId(), at(farmId, r.weighedOn()), user);
+            published(farmId, eventId, group.id(), "weighing");
+            return new IdDto(eventId);
         });
     }
 
@@ -233,10 +257,12 @@ public class LivestockService {
     public UUID planRation(UUID farmId, UUID orgId, UUID user, RationRequest r) {
         Group group = lockGroup(farmId, r.groupId());
         kgFactor(orgId, r.itemId());
-        return jdbc.queryForObject(
+        UUID plan = jdbc.queryForObject(
                 "insert into lvs_ration_plans (farm_id, group_id, item_id, kg_per_head_day, valid_from, created_by)"
                         + " values (?,?,?,?,?,?) returning id",
                 UUID.class, farmId, group.id(), r.itemId(), r.kgPerHeadDay(), r.validFrom(), user);
+        rations.planChanged(farmId, group.id());
+        return plan;
     }
 
     /** The plan in force today, one line per feed item. */
@@ -268,11 +294,13 @@ public class LivestockService {
             BigDecimal kg = r.quantity().multiply(kgFactor(orgId, r.itemId())).setScale(4, RoundingMode.HALF_UP);
             inventory.issue(farmId, orgId, user,
                     new IssueRequest(r.itemId(), r.quantity(), "herd", group.id(), null));
-            return new IdDto(jdbc.queryForObject(
+            UUID eventId = jdbc.queryForObject(
                     "insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item,"
                             + " item_id, observed_at, recorded_by) values (gen_random_uuid(),?,?,'feeding',?,?,'kg',"
                             + " (select name from inv_items where id = ?),?,?,?) returning id",
-                    UUID.class, farmId, group.id(), heads, kg, r.itemId(), r.itemId(), at(farmId, r.fedOn()), user));
+                    UUID.class, farmId, group.id(), heads, kg, r.itemId(), r.itemId(), at(farmId, r.fedOn()), user);
+            published(farmId, eventId, group.id(), "feeding");
+            return new IdDto(eventId);
         });
     }
 
@@ -358,6 +386,120 @@ public class LivestockService {
                 + " where farm_id = ? order by entered_on desc", grazingRow(), farmId);
     }
 
+    // ------------------------------------------------------------------ qurban planner
+
+    @Transactional
+    public QurbanPlanDto createQurbanPlan(UUID farmId, UUID user, QurbanPlanRequest r) {
+        ZoneId zone = zone(farmId);
+        if (r.targetDate().isBefore(LocalDate.now(zone))) {
+            throw bad("target date cannot be in the past");
+        }
+        String species = r.species().trim().toLowerCase(Locale.ROOT);
+        requireOneOf(QURBAN_SPECIES, species, "Qurban species");
+        QurbanPlanDto plan = jdbc.queryForObject("""
+                insert into lvs_qurban_plans
+                    (farm_id, name, target_date, species, min_age_months, min_weight_kg, adg_kg_day, created_by)
+                values (?, ?, ?, ?, ?, ?, ?, ?) returning *
+                """, qurbanPlanRow(), farmId, r.name().trim(), r.targetDate(), species,
+                r.minAgeMonths(), r.minWeightKg(), r.adgKgDay(), user);
+        return withQurbanCandidates(farmId, plan, zone);
+    }
+
+    public List<QurbanPlanDto> qurbanPlans(UUID farmId) {
+        ZoneId zone = zone(farmId);
+        return jdbc.query("select * from lvs_qurban_plans where farm_id = ? order by target_date desc, created_at desc, id",
+                        qurbanPlanRow(), farmId)
+                .stream().map(p -> withQurbanCandidates(farmId, p, zone)).toList();
+    }
+
+    private static RowMapper<QurbanPlanDto> qurbanPlanRow() {
+        return (rs, n) -> new QurbanPlanDto(rs.getObject("id", UUID.class), rs.getString("name"),
+                rs.getObject("target_date", LocalDate.class), rs.getString("species"),
+                rs.getInt("min_age_months"), rs.getBigDecimal("min_weight_kg"), rs.getBigDecimal("adg_kg_day"), List.of());
+    }
+
+    private QurbanPlanDto withQurbanCandidates(UUID farmId, QurbanPlanDto p, ZoneId zone) {
+        return new QurbanPlanDto(p.id(), p.name(), p.targetDate(), p.species(), p.minAgeMonths(),
+                p.minWeightKg(), p.adgKgDay(), qurbanCandidates(farmId, p, zone, null));
+    }
+
+    private List<QurbanCandidateDto> qurbanCandidates(UUID farmId, QurbanPlanDto p, ZoneId zone, UUID animalId) {
+        LocalDate today = LocalDate.now(zone);
+        LocalDate asOf = p.targetDate().isBefore(today) ? p.targetDate() : today;
+        Timestamp cutoff = Timestamp.from(asOf.plusDays(1).atStartOfDay(zone).toInstant());
+        String sql = """
+                select a.id, a.tag, a.sex, a.birth_date, a.status, w.weighed_on, w.quantity,
+                    r.id reservation_id, r.buyer_name
+                from lvs_animals a join animal_groups g on g.id = a.group_id and g.farm_id = a.farm_id
+                left join lateral (
+                    select livestock_day(e.farm_id, e.observed_at) weighed_on, e.quantity
+                    from livestock_events e
+                    where e.farm_id = a.farm_id and e.animal_id = a.id and e.event_type = 'weighing'
+                        and e.uom = 'kg' and e.quantity > 0 and e.observed_at < ?
+                    order by e.observed_at desc, e.created_at desc, e.id desc limit 1
+                ) w on true
+                left join lvs_qurban_reservations r
+                    on r.plan_id = ? and r.farm_id = a.farm_id and r.animal_id = a.id and r.status = 'reserved'
+                where a.farm_id = ? and g.species = ? and (a.status = 'active' or r.id is not null)
+                """;
+        return jdbc.query(sql + (animalId == null ? " order by a.tag" : " and a.id = ? for update of a"),
+                (rs, n) -> {
+                    LocalDate birthDate = rs.getObject("birth_date", LocalDate.class);
+                    Integer ageMonths = LivestockMath.ageMonths(birthDate, p.targetDate());
+                    LocalDate weighedOn = rs.getObject("weighed_on", LocalDate.class);
+                    BigDecimal current = rs.getBigDecimal("quantity");
+                    BigDecimal projected = LivestockMath.projectedWeight(current, p.adgKgDay(), weighedOn, p.targetDate());
+                    boolean fit = "active".equals(rs.getString("status")) && ageMonths != null && ageMonths >= p.minAgeMonths()
+                            && projected != null && projected.compareTo(p.minWeightKg()) >= 0;
+                    return new QurbanCandidateDto(rs.getObject("id", UUID.class), rs.getString("tag"),
+                            rs.getString("sex"), birthDate, ageMonths, weighedOn, current, projected, fit,
+                            rs.getObject("reservation_id", UUID.class),
+                            rs.getString("buyer_name"));
+                }, animalId == null ? new Object[]{cutoff, p.id(), farmId, p.species()}
+                        : new Object[]{cutoff, p.id(), farmId, p.species(), animalId});
+    }
+
+    @Transactional
+    public QurbanReservationDto reserveQurbanAnimal(UUID farmId, UUID user, QurbanReservationRequest r) {
+        QurbanPlanDto plan = jdbc.query("select * from lvs_qurban_plans where id = ? and farm_id = ?",
+                        qurbanPlanRow(), r.planId(), farmId).stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+        ZoneId zone = zone(farmId);
+        if (plan.targetDate().isBefore(LocalDate.now(zone))) {
+            throw conflict("the Qurban target date has passed");
+        }
+        QurbanCandidateDto candidate = qurbanCandidates(farmId, plan, zone, r.animalId()).stream().findFirst()
+                .orElseThrow(() -> conflict("animal is not eligible for this Qurban plan species"));
+        if (!candidate.fit()) {
+            throw conflict("animal does not meet the Qurban plan age or projected weight");
+        }
+        if (candidate.reservationId() != null) {
+            throw conflict("animal already reserved");
+        }
+        return jdbc.query("""
+                insert into lvs_qurban_reservations (farm_id, plan_id, animal_id, buyer_name, buyer_contact, created_by)
+                values (?, ?, ?, ?, ?, ?)
+                on conflict (plan_id, animal_id) where status = 'reserved' do nothing returning *
+                """, qurbanReservationRow(), farmId, r.planId(), r.animalId(), r.buyerName().trim(),
+                r.buyerContact() == null || r.buyerContact().isBlank() ? null : r.buyerContact().trim(), user)
+                .stream().findFirst().orElseThrow(() -> conflict("animal already reserved"));
+    }
+
+    @Transactional
+    public QurbanReservationDto cancelQurbanReservation(UUID farmId, UUID id) {
+        return jdbc.query("""
+                update lvs_qurban_reservations set status = 'cancelled'
+                where id = ? and farm_id = ? and status = 'reserved' returning *
+                """, qurbanReservationRow(), id, farmId).stream().findFirst()
+                .orElseThrow(() -> conflict("reservation is not active on this farm"));
+    }
+
+    private static RowMapper<QurbanReservationDto> qurbanReservationRow() {
+        return (rs, n) -> new QurbanReservationDto(rs.getObject("id", UUID.class),
+                rs.getObject("plan_id", UUID.class), rs.getObject("animal_id", UUID.class),
+                rs.getString("buyer_name"), rs.getString("buyer_contact"), rs.getString("status"));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static RowMapper<GrazingDto> grazingRow() {
@@ -424,10 +566,17 @@ public class LivestockService {
 
     private UUID insertEvent(UUID farmId, UUID groupId, String type, int head, UUID animalId, UUID reference,
                              String note, LocalDate date, UUID user) {
-        return jdbc.queryForObject(
+        UUID eventId = jdbc.queryForObject(
                 "insert into livestock_events (id, farm_id, group_id, event_type, head, animal_id, reference_id,"
                         + " note, observed_at, recorded_by) values (gen_random_uuid(),?,?,?,?,?,?,?,?,?) returning id",
                 UUID.class, farmId, groupId, type, head, animalId, reference, note, at(farmId, date), user);
+        published(farmId, eventId, groupId, type);
+        return eventId;
+    }
+
+    private void published(UUID farmId, UUID eventId, UUID groupId, String type) {
+        events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", eventId,
+                Map.of("groupId", groupId, "type", type));
     }
 
     private record Window(Timestamp from, Timestamp to) {

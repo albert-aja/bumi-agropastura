@@ -16,6 +16,8 @@
     <name>bumi-agropastura</name>
 
     <properties>
+        <!-- what exec:java runs; -Dexec.mainClass=... picks another -->
+        <exec.mainClass>com.bumi.agropastura.simulator.SimulatorMain</exec.mainClass>
         <java.version>21</java.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
     </properties>
@@ -24,6 +26,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.6.0</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -96,6 +103,11 @@
             <version>3.46.1.3</version>
         </dependency>
         <dependency>
+            <groupId>org.eclipse.paho</groupId>
+            <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
+            <version>1.2.5</version>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
@@ -132,7 +144,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.5.0</version>
                 <configuration>
-                    <mainClass>com.bumi.agropastura.simulator.SimulatorMain</mainClass>
+                    <mainClass>${exec.mainClass}</mainClass>
                 </configuration>
             </plugin>
         </plugins>

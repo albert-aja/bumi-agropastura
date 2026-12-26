@@ -1,8 +1,9 @@
 import 'package:bumi_mobile/core/widgets/buttons.dart';
+import 'package:bumi_mobile/core/widgets/photo_banner.dart';
 import 'package:bumi_mobile/features/field_ops/field_ops_launcher_screen.dart';
 import 'package:bumi_mobile/features/ops/ops_forms.dart';
 import 'package:bumi_mobile/features/ops/ops_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -39,6 +40,16 @@ void main() {
     await _open(tester, modules: const {'field_ops': true});
     expect(find.text('Livestock Operations'), findsNothing);
     expect(find.text('Feed Log'), findsNothing);
+  });
+
+  testWidgets('crop and livestock sections carry their photos', (tester) async {
+    Finder photo(String asset) => find.byWidgetPredicate((w) => w is PhotoBanner && w.photo == asset);
+    await _open(tester);
+    expect(photo(Photos.seedlings), findsOneWidget);
+    expect(photo(Photos.holstein), findsOneWidget);
+    await _open(tester, modules: const {'horticulture_hydroponics': true});
+    expect(photo(Photos.vegetables), findsOneWidget);
+    expect(photo(Photos.seedlings), findsNothing);
   });
 
   testWidgets('equipment tile needs the module and the scope', (tester) async {

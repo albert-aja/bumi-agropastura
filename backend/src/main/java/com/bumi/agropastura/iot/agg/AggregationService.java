@@ -77,6 +77,10 @@ import java.util.*;
  * {@code time-budget} is spent (shared with (b)), so a long backlog never holds one huge transaction or the scheduler
  * thread for long.
  *
+ * <p>Recent hours first: while the backlog is longer than one chunk (new farm with old attachments, long outage), each
+ * run also aggregates the last {@link #MAX_CHUNK} before the oldest-first chunks, so current charts are not empty until
+ * catch-up finishes. It does not move {@code last_hour_end}; the chunks reach those hours later and find them unchanged.
+ *
  * <p>(d) Re-aggregation requests ({@code aggregation_requests}, recorded by a back-dated attachment change): each chunk
  * recomputes up to {@link #MAX_CHUNK} of requested closed hours (and the closed local days touching them) for the
  * request's subject, advancing or deleting the request in the same transaction. A channel that has a current feature
@@ -177,8 +181,14 @@ public class AggregationService {
      * @return number of feature rows written
      */
     public int runOnce(Instant now, Duration budget) {
-        long deadline = System.nanoTime() + budget.toNanos();
         int[] late = {0};
+        try {
+            late[0] += tx.execute(status -> recentFirst(now));
+        } catch (RuntimeException e) {
+            log.error("aggregation: recent hours failed; running late data and chunks anyway", e);
+        }
+        // after the recent hours, so repeating them does not slow down catching up
+        long deadline = System.nanoTime() + budget.toNanos();
         try {
             lateData(now, deadline, late);
         } catch (RuntimeException e) {
@@ -209,6 +219,20 @@ public class AggregationService {
     /** Row lock on the watermark row: serialises chunks and late batches of concurrent runs (several instances). */
     private Map<String, Object> lockState() {
         return jdbc.queryForMap("select last_received_at, last_hour_end from aggregation_state where id = 1 for update");
+    }
+
+    /** @return rows written for the last {@link #MAX_CHUNK}; 0 when the next chunk reaches them anyway */
+    private int recentFirst(Instant now) {
+        Instant lastHourEnd = instant(lockState().get("last_hour_end"));
+        Instant hourEnd = now.truncatedTo(ChronoUnit.HOURS);
+        Instant recent = hourEnd.minus(MAX_CHUNK);
+        Instant from = lastHourEnd != null ? lastHourEnd : firstStart(hourEnd);
+        if (!from.isBefore(recent)) return 0;
+        Map<UUID, ZoneId> zones = zones();
+        Set<Target> targets = new LinkedHashSet<>();
+        closedHours(recent, hourEnd, zones, targets);
+        closedDays(recent, hourEnd, zones, targets);
+        return aggregateAll(targets, Set.of());
     }
 
     private Chunk pass(Instant now) {
@@ -242,11 +266,11 @@ public class AggregationService {
     }
 
     private int aggregateAll(Collection<Target> targets, Set<Target> reattributed) {
-        Map<LocalDate, Double> minCompleteness = new HashMap<>();
+        Map<List<Object>, Double> minCompleteness = new HashMap<>();   // (farm, day): orgs may differ
         Map<UUID, DeviceTypeVersion> versions = new HashMap<>();
         int written = 0;
         for (Target t : targets) {
-            double minC = minCompleteness.computeIfAbsent(t.localDate(), d -> ((Number) configs.resolve(CONFIG, d)
+            double minC = minCompleteness.computeIfAbsent(List.of(t.farmId(), t.localDate()), k -> ((Number) configs.resolveForFarm(CONFIG, t.localDate(), t.farmId())
                     .getConfig().get("min_completeness")).doubleValue());
             written += aggregate(t, minC, versions, reattributed.contains(t));
         }
@@ -660,7 +684,7 @@ public class AggregationService {
                         m.key(), m.version(), channel, m.subjectType(), t.subjectType(), t.subjectId());
                 continue;
             }
-            if (registry.isVersioned(m.key()) && configs.resolve(m.key(), t.localDate()).getModuleVersion() != m.version())
+            if (registry.isVersioned(m.key()) && configs.resolveForFarm(m.key(), t.localDate(), t.farmId()).getModuleVersion() != m.version())
                 continue;
             if ("water_balance".equals(m.key()) && !waterCalculatedFrom(t.subjectId(), t.localDate())) continue;
             queue.enqueue(new JobRequest(t.farmId(), m.key(), t.subjectType(), t.subjectId(), t.localDate(),

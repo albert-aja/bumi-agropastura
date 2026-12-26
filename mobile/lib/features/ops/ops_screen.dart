@@ -1,12 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/photo_banner.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../work/field_work_controller.dart';
 import 'ops_forms.dart';
@@ -29,19 +31,104 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   bool _busy = false;
   bool _showErrors = false;
 
+  /// How often the form itself changed an answer; each time the field is rebuilt to show it.
+  final Map<String, int> _resets = {};
+
+  /// False while the dose is empty or only suggested.
+  bool _doseChosen = false;
+
+  /// True while the herd's species left no other disease to pick.
+  bool _diseaseForced = false;
+
   @override
   void initState() {
     super.initState();
     for (final key in const ['zoneId', 'groupId', 'equipmentId']) {
       if (widget.initial[key] != null) _values[key] = widget.initial[key];
     }
-    if (opsFields[widget.action]!.any((f) => f.kind == FieldKind.date)) {
-      _values['date'] = _day(DateTime.now());
+    for (final key in const ['date', 'givenOn']) {
+      if (opsFields[widget.action]!.any((f) => f.key == key)) {
+        _values[key] = isoDay(DateTime.now());
+      }
     }
   }
 
-  String _day(DateTime d) =>
-      '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+  /// Withdrawal days of the picked disease's schedule, from the last downloaded due list.
+  String? _scheduledDays(FieldWorkState work) {
+    final days = work.vaccinationDue?['withdrawalDays'] as Map?;
+    return days?[_values['disease']]?.toString();
+  }
+
+  /// Changes an answer from code and makes its field show it.
+  void _reset(String key, [String? value]) {
+    if (_values[key] == value) return;
+    _values[key] = value;
+    _resets[key] = (_resets[key] ?? 0) + 1;
+  }
+
+  /// Withdrawal days belong to one medicine: a shot and a treatment never share them.
+  void _onTypePicked(FieldWorkState work, String? before) {
+    final isShot = isVaccination(_values);
+    if (isShot == (before == 'vaccination')) return;
+    _reset('withdrawalDays', isShot ? _scheduledDays(work) : null);
+  }
+
+  /// Another disease means another vaccine: what was entered for the old one is dropped.
+  void _onDiseasePicked(FieldWorkState work, String? before) {
+    if (before == _values['disease']) return;
+    if (before == null) {
+      if (!isAnswered(_values['withdrawalDays'])) {
+        _reset('withdrawalDays', _scheduledDays(work));
+      }
+      return;
+    }
+    _reset('withdrawalDays', _scheduledDays(work));
+    _reset('item');
+    _reset('batchNo');
+    _reset('vaccineExpiresOn');
+    _doseChosen = false;
+    _reset('dose');
+  }
+
+  List<String> _options(FieldWorkState work, OpsField field) => choiceOptions(
+    field,
+    _values,
+    species: work.groups
+        .where((g) => g['id'] == _values['groupId'])
+        .firstOrNull?['species'] as String?,
+    singleDose: work.vaccinationDue?['singleDose'] as List? ?? const [],
+  );
+
+  /// Drops answers of a vaccination that are no longer offered, after a pick or a sync, and preselects the disease
+  /// when only one is left. Runs before the fields are built, so they never hold an answer that is not in the list.
+  void _settleShot(FieldWorkState work) {
+    if (widget.action != OpsAction.health || !isVaccination(_values)) return;
+    List<String> offered(String key) =>
+        _options(work, opsFields[widget.action]!.firstWhere((f) => f.key == key));
+
+    final diseases = offered('disease');
+    final forced = diseases.length == 1;
+    final gone = _values['disease'] != null && !diseases.contains(_values['disease']);
+    if (forced || _diseaseForced || gone) {
+      final before = _values['disease'] as String?;
+      // back at a herd with a choice, the user picks again
+      _reset('disease', forced ? diseases.single : null);
+      _onDiseasePicked(work, before);
+    }
+    _diseaseForced = forced;
+
+    if (_values['dose'] != null && !offered('dose').contains(_values['dose'])) {
+      _doseChosen = false;
+      _reset('dose');
+    }
+  }
+
+  /// Keeps the dose in step with the server's next dose until the user picks one.
+  void _suggestDose() {
+    if (!isVaccination(_values) || _doseChosen) return;
+    final work = ref.read(fieldWorkProvider);
+    _reset('dose', suggestedDose(work.vaccinationDue, work.records, _values));
+  }
 
   Future<void> _submit() async {
     if (_busy) return;
@@ -64,10 +151,21 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final work = ref.watch(fieldWorkProvider);
+    _settleShot(work);
     final errors = _showErrors
         ? invalidFields(widget.action, _values)
         : const <String>[];
     final held = work.isHeld(_values['groupId'] as String?);
+    final zoneId = _values['zoneId'] as String?;
+    final phiUntil = widget.action == OpsAction.harvest && zoneId != null
+        ? phiHoldUntil(zones: work.zones, records: work.records, zoneId: zoneId, now: DateTime.now())
+        : null;
+    final isShot = widget.action == OpsAction.health && isNamedShot(_values);
+    final vaccineExpiry = _values['vaccineExpiresOn'] as String?;
+    final vaccineExpired =
+        isShot &&
+        vaccineExpiry != null &&
+        vaccineExpiry.compareTo(_values['givenOn']! as String) < 0;
 
     final fields = opsFields[widget.action]!
         .where((f) => isVisible(f, _values))
@@ -90,8 +188,21 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              l10n.opsInvalid,
+              field.key == 'untaggedHeads' && shotNeedsHeads(_values)
+                  ? l10n.opsVaccinationNeedsHeads
+                  : l10n.opsInvalid,
               style: TextStyle(color: context.colors.critical, fontSize: 13),
+            ),
+          ),
+        if (field.key == 'withdrawalDays' &&
+            isShot &&
+            _scheduledDays(work) != null &&
+            !isAnswered(_values['withdrawalDays']))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ErrorBanner(
+              message: l10n.opsVaccinationNoHold,
+              tone: Tone.warning,
             ),
           ),
       ],
@@ -102,11 +213,18 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          if (_photo(widget.action) case final photo?) PhotoStrip(photo),
           if (widget.action == OpsAction.reading)
             BumiCard(
               tone: Tone.info,
               accentColor: context.colors.water,
               child: Text(l10n.opsReadingReplaces),
+            ),
+          if (widget.action == OpsAction.palmHarvest)
+            BumiCard(
+              tone: Tone.brand,
+              accentColor: context.colors.sage,
+              child: Text(l10n.opsPalmHarvestHint),
             ),
           if (widget.action == OpsAction.irrigation)
             BumiCard(
@@ -149,6 +267,16 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               ),
             ),
           if (held) ErrorBanner(message: l10n.opsHeld, icon: Icons.block),
+          if (phiUntil != null)
+            ErrorBanner(message: l10n.opsPhiHold(phiUntil), tone: Tone.warning),
+          if (isShot)
+            BumiCard(
+              tone: Tone.info,
+              accentColor: context.colors.water,
+              child: Text(l10n.opsVaccinationHoldHint),
+            ),
+          if (vaccineExpired)
+            ErrorBanner(message: l10n.opsVaccineExpired, tone: Tone.warning),
           if (contextFields.isNotEmpty)
             BumiCard(
               padding: const EdgeInsets.all(14),
@@ -174,13 +302,61 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
     );
   }
 
+  ButtonStyle get _pickerStyle => OutlinedButton.styleFrom(
+    alignment: AlignmentDirectional.centerStart,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.input),
+    ),
+  );
+
+  void _pickAnimals(
+    String key,
+    String title,
+    List<Map<String, Object?>> animals,
+  ) {
+    showBumiSheet<void>(
+      context,
+      builder: (_) => StatefulBuilder(
+        builder: (_, setSheetState) {
+          final picked = _values[key] as List<String>? ?? const [];
+          return BumiBottomSheet(
+            title: title,
+            child: Column(
+              children: [
+                for (final a in animals)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(a['tag']! as String),
+                    value: picked.contains(a['id']),
+                    onChanged: (on) {
+                      final id = a['id']! as String;
+                      setState(() {
+                        _values[key] = [
+                          ...picked.where((p) => p != id),
+                          if (on == true) id,
+                        ];
+                        _suggestDose();
+                      });
+                      setSheetState(() {});
+                    },
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _input(AppLocalizations l10n, FieldWorkState work, OpsField field) {
     final name = opsFieldLabel(l10n, widget.action, field.key);
     final label = field.required ? '$name *' : name;
 
+    // onPicked gets the answer from before
     Widget pick(Map<String, String> items, {ValueChanged<String?>? onPicked}) {
       if (items.isEmpty) return Text('$label: ${l10n.opsNoChoices}');
       return DropdownButtonFormField<String>(
+        key: ValueKey(_resets[field.key]),
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
         initialValue: items.containsKey(_values[field.key])
@@ -191,8 +367,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
             DropdownMenuItem(value: e.key, child: Text(e.value)),
         ],
         onChanged: (v) => setState(() {
+          final before = _values[field.key] as String?;
           _values[field.key] = v;
-          onPicked?.call(v);
+          onPicked?.call(before);
+          _suggestDose();
         }),
       );
     }
@@ -203,10 +381,16 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           for (final z in work.zones)
             z['id']! as String: '${z['code']} · ${z['name']}',
         }, onPicked: (_) => _values.remove('lineId'));
+      case FieldKind.block:
+        return pick({
+          for (final b in work.blocks)
+            b['id']! as String: '${b['code']} · ${b['name']}',
+        });
       case FieldKind.line:
         return KeyedSubtree(
           key: ValueKey('line:${_values['zoneId']}'),
           child: pick({
+            if (!field.required) '': l10n.irrigationNoLine,
             for (final l in work.lines)
               if (l['zoneId'] == _values['zoneId'])
                 l['lineId']! as String: '${l['code']} · ${l['name']}',
@@ -216,7 +400,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         return pick({
           for (final g in work.groups)
             g['id']! as String: '${g['name']} (${g['headCount']})',
-        }, onPicked: (_) => _values.remove('animalId'));
+        }, onPicked: (before) {
+          if (before == _values['groupId']) return;
+          _values.remove('animalId');
+          _values.remove('animalIds');
+          _reset('untaggedHeads');
+        });
       case FieldKind.animal:
         final tagged = work.taggedAnimals(_values['groupId'] as String?);
         if (tagged.isEmpty) return const SizedBox.shrink();
@@ -226,6 +415,24 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
             '': l10n.opsNoTag,
             for (final a in tagged) a['id']! as String: a['tag']! as String,
           }),
+        );
+      case FieldKind.animals:
+        final picked = _values[field.key] as List<String>? ?? const [];
+        final tagged = {
+          for (final a in work.taggedAnimals(_values['groupId'] as String?))
+            a['id'],
+        };
+        // a picked animal stays listed if a sync takes it out of the herd
+        final animals = [
+          for (final a in work.animals)
+            if (tagged.contains(a['id']) || picked.contains(a['id'])) a,
+        ];
+        if (animals.isEmpty) return const SizedBox.shrink();
+        return OutlinedButton.icon(
+          style: _pickerStyle,
+          icon: const Icon(Icons.sell_outlined),
+          label: Text(picked.isEmpty ? label : '$label: ${picked.length}'),
+          onPressed: () => _pickAnimals(field.key, label, animals),
         );
       case FieldKind.equipment:
         return pick({
@@ -241,31 +448,51 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           for (final p in work.pens) p['id']! as String: p['name']! as String,
         });
       case FieldKind.choice:
-        return pick({
-          for (final o in field.options) o: opsOptionLabel(l10n, o),
-        });
+        return pick(
+          {for (final o in _options(work, field)) o: opsOptionLabel(l10n, o)},
+          onPicked: (before) {
+            if (field.key == 'type') _onTypePicked(work, before);
+            if (field.key == 'disease') _onDiseasePicked(work, before);
+            if (field.key == 'dose') _doseChosen = true;
+          },
+        );
       case FieldKind.date:
-        return OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            alignment: AlignmentDirectional.centerStart,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.input),
-            ),
-          ),
+        final isExpiry = field.key == 'vaccineExpiresOn';
+        final isGivenOn = field.key == 'givenOn';
+        final day = _values[field.key] as String?;
+        final button = OutlinedButton.icon(
+          style: _pickerStyle,
           icon: const Icon(Icons.event),
-          label: Text('$name: ${_values[field.key]}'),
+          label: Text(day == null ? name : '$name: $day'),
           onPressed: () async {
             final now = DateTime.now();
             final picked = await showDatePicker(
               context: context,
-              initialDate: DateTime.parse(_values[field.key]! as String),
-              firstDate: now.subtract(const Duration(days: 60)),
-              lastDate: now.add(const Duration(days: 60)),
+              initialDate: day == null ? now : DateTime.parse(day),
+              firstDate: isExpiry || isGivenOn
+                  ? DateTime(now.year - 5)
+                  : now.subtract(const Duration(days: 60)),
+              lastDate: isExpiry
+                  ? DateTime(now.year + 10, 12, 31)
+                  : isGivenOn
+                  ? now
+                  : now.add(const Duration(days: 60)),
             );
             if (picked != null && mounted) {
-              setState(() => _values[field.key] = _day(picked));
+              setState(() => _values[field.key] = isoDay(picked));
             }
           },
+        );
+        if (!isExpiry || day == null) return button;
+        return Row(
+          children: [
+            Expanded(child: button),
+            IconButton(
+              tooltip: l10n.opsClearDate,
+              icon: const Icon(Icons.clear),
+              onPressed: () => setState(() => _values.remove(field.key)),
+            ),
+          ],
         );
       case FieldKind.measure:
         return TriStateNumberField(
@@ -276,25 +503,95 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
               const TriStateReadingValue.missing(),
           onChanged: (v) => setState(() => _values[field.key] = v),
         );
+      case FieldKind.time:
+        final value = _values[field.key] as String?;
+        return Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.schedule),
+                label: Text(value == null ? label : '$label: $value'),
+                onPressed: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: value == null
+                        ? TimeOfDay.now()
+                        : TimeOfDay(
+                            hour: int.parse(value.substring(0, 2)),
+                            minute: int.parse(value.substring(3, 5)),
+                          ),
+                  );
+                  if (picked != null && mounted) {
+                    setState(() => _values[field.key] =
+                        '${picked.hour.toString().padLeft(2, '0')}:'
+                        '${picked.minute.toString().padLeft(2, '0')}');
+                  }
+                },
+              ),
+            ),
+            if (value != null)
+              IconButton(
+                tooltip: widget.action == OpsAction.irrigationPlan
+                    ? l10n.irrigationClearTime
+                    : l10n.irrigationClearActualTime,
+                icon: const Icon(Icons.clear),
+                onPressed: () => setState(() {
+                  _values.remove(field.key);
+                  if (widget.action == OpsAction.irrigationPlan) {
+                    _values.remove('durationMin');
+                  }
+                }),
+              ),
+          ],
+        );
       case FieldKind.number || FieldKind.whole:
         return TextFormField(
+          key: field.key == 'durationMin' && widget.action == OpsAction.irrigationPlan
+              ? ValueKey(_values.containsKey('startTime'))
+              : ValueKey(_resets[field.key]),
+          initialValue: _values[field.key] as String?,
           decoration: InputDecoration(labelText: label),
           keyboardType: const TextInputType.numberWithOptions(
             decimal: true,
             signed: true,
           ),
-          onChanged: (v) => setState(
-            () => _values[field.key] = v.trim().replaceAll(',', '.'),
-          ),
+          onChanged: (v) => setState(() {
+            _values[field.key] = v.trim().replaceAll(',', '.');
+            _suggestDose();
+          }),
         );
       case FieldKind.text:
         return TextFormField(
+          key: ValueKey(_resets[field.key]),
+          // the field is rebuilt when another answer adds fields above it
+          initialValue: _values[field.key] as String?,
           decoration: InputDecoration(labelText: label),
-          maxLength: field.key == 'note' ? 2000 : 200,
+          maxLength: switch (field.key) {
+            'note' || 'notes' => 2000,
+            'batchNo' => 100,
+            'givenBy' => 120,
+            _ => 200,
+          },
           minLines: 1,
-          maxLines: field.key == 'note' ? 4 : 1,
+          maxLines: field.key.startsWith('note') ? 4 : 1,
           onChanged: (v) => setState(() => _values[field.key] = v),
         );
     }
   }
 }
+
+/// The farm photo above a form. Maintenance and fault forms also serve
+/// facilities, so they have none.
+String? _photo(OpsAction action) => switch (action) {
+  OpsAction.reading => Photos.soil,
+  OpsAction.irrigation => Photos.sprinkler,
+  OpsAction.irrigationPlan => Photos.dripLine,
+  OpsAction.palmHarvest => Photos.palmFruit,
+  OpsAction.engineHours || OpsAction.fuel => Photos.tractor,
+  OpsAction.scouting => Photos.seedlings,
+  OpsAction.harvest => Photos.vegetables,
+  OpsAction.feed || OpsAction.movement => Photos.holstein,
+  OpsAction.weight || OpsAction.health => Photos.jersey,
+  OpsAction.output || OpsAction.birthDeath => Photos.chickens,
+  _ => null,
+};

@@ -37,6 +37,9 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, lines, i
 
   const set = (key: string, value: string) => {
     const next = { ...values, [key]: value }
+    for (const field of fields) {
+      if (field.dependsOn === key) delete next[field.key]
+    }
     setValues(next)
     setDone(false)
     onValues?.(next)
@@ -89,6 +92,7 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, lines, i
                 step={f.kind === 'number' ? 'any' : undefined}
                 min={f.min}
                 max={f.max}
+                maxLength={f.maxLength}
                 value={current[f.key] ?? ''}
                 onChange={(e) => change(f.key, e.target.value)}
               />

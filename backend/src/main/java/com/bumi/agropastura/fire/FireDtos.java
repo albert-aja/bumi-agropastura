@@ -1,0 +1,50 @@
+package com.bumi.agropastura.fire;
+
+import com.bumi.agropastura.dto.FieldOpsDtos.AttachmentRefDto;
+import jakarta.validation.constraints.*;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public final class FireDtos {
+
+    private FireDtos() {
+    }
+
+    public record StartPatrolRequest(@NotNull UUID id, @NotNull OffsetDateTime startedAt) {
+    }
+
+    public record StopRequest(@NotNull UUID id, @NotNull OffsetDateTime at,
+                              @DecimalMin("-90") @DecimalMax("90") Double lat,
+                              @DecimalMin("-180") @DecimalMax("180") Double lon,
+                              @PositiveOrZero @Max(100000) Double accuracyM,
+                              @NotNull Map<String, Boolean> answers, @Size(max = 2000) String note,
+                              @Min(0) @Max(3) int photoCount) {
+    }
+
+    public record FinishRequest(@NotNull OffsetDateTime at) {
+    }
+
+    public record HotspotDto(UUID id, String source, OffsetDateTime acquiredAt, double lat, double lon,
+                             String confidence, Double frp, double distanceKm, String bearing) {
+    }
+
+    public record FireSummaryDto(int dryDays, boolean atLeast, String level, LocalDate asOf,
+                                 boolean hasCoordinates, boolean hotspotsConfigured, Double lat, Double lon,
+                                 OffsetDateTime lastFetchedAt, String lastStatus, List<HotspotDto> hotspots) {
+    }
+
+    public record PatrolDto(UUID id, UUID startedBy, String startedByName, OffsetDateTime startedAt,
+                            OffsetDateTime finishedAt, int stopCount, boolean smokeSeen) {
+    }
+
+    public record StopDto(UUID id, OffsetDateTime at, Double lat, Double lon, Double accuracyM,
+                          Map<String, Boolean> answers, String note, List<AttachmentRefDto> photos) {
+    }
+
+    public record PatrolDetailDto(PatrolDto patrol, List<StopDto> stops) {
+    }
+}

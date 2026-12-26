@@ -8,3 +8,6 @@ scripts/*.local
 
 # uploaded photos (local dev storage)
 backend/data/
+
+# MQTT bridge device keys
+mqtt-keys.properties

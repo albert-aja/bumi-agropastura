@@ -162,7 +162,8 @@ public class SensorViewService {
                 from device_attachments a
                 join devices d on d.id = a.device_id and d.status <> 'retired'
                 join device_type_versions v on v.id = d.device_type_version_id
-                where a.farm_id = ? and a.valid_during @> ?::timestamptz""", rs -> {
+                where a.farm_id = ? and a.valid_during @> ?::timestamptz
+                and a.target_type not in ('animal', 'equipment')""", rs -> {
             out.put(rs.getObject(1, UUID.class), new Sensor(new Key(rs.getString(2), rs.getObject(3, UUID.class)),
                     rs.getInt(4), channels(rs.getString(5))));
         }, farmId, now.toString());

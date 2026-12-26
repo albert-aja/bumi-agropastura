@@ -1,0 +1,136 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/auth/offline_session_manager.dart';
+import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
+import '../farm_context/farm_context_provider.dart';
+
+/// Shows whether the offline shift PIN exists and lets the user set it.
+class OfflinePinTile extends ConsumerStatefulWidget {
+  const OfflinePinTile({super.key});
+
+  @override
+  ConsumerState<OfflinePinTile> createState() => _OfflinePinTileState();
+}
+
+class _OfflinePinTileState extends ConsumerState<OfflinePinTile> {
+  late Future<bool> _hasPin = _load();
+
+  Future<bool> _load() => ref.read(offlineSessionManagerProvider).hasPin();
+
+  Future<void> _set() async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _PinSetupDialog(),
+    );
+    if (saved == true && mounted) {
+      setState(() {
+        _hasPin = _load();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return FutureBuilder<bool>(
+      future: _hasPin,
+      builder: (_, snap) {
+        final has = snap.data == true;
+        return Row(
+          children: [
+            Icon(
+              has ? Icons.lock_outline : Icons.lock_open_outlined,
+              color: has ? context.colors.ok : context.colors.muted,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                has
+                    ? l10n.profileOfflinePinReady
+                    : l10n.profileOfflinePinNotSet,
+              ),
+            ),
+            TextButton(
+              onPressed: _set,
+              child: Text(has ? l10n.pinChange : l10n.pinSet),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PinSetupDialog extends ConsumerStatefulWidget {
+  const _PinSetupDialog();
+
+  @override
+  ConsumerState<_PinSetupDialog> createState() => _PinSetupDialogState();
+}
+
+class _PinSetupDialogState extends ConsumerState<_PinSetupDialog> {
+  final _pin = TextEditingController();
+  final _confirm = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    final pin = _pin.text.trim();
+    if (!OfflineSessionManager.isValidPin(pin)) {
+      setState(() => _error = l10n.pinInvalidLength);
+      return;
+    }
+    if (pin != _confirm.text.trim()) {
+      setState(() => _error = l10n.pinMismatch);
+      return;
+    }
+    await ref.read(offlineSessionManagerProvider).setPin(pin);
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+  Widget _field(TextEditingController controller, String label) => TextField(
+    controller: controller,
+    keyboardType: TextInputType.number,
+    obscureText: true,
+    maxLength: 6,
+    decoration: InputDecoration(labelText: label),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.pinSetupTitle),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.pinSetupSubtitle),
+          const SizedBox(height: 12),
+          _field(_pin, l10n.pinLabel),
+          _field(_confirm, l10n.pinConfirmLabel),
+          if (_error != null)
+            Text(_error!, style: TextStyle(color: context.colors.criticalDark)),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.logoutCancel),
+        ),
+        FilledButton(onPressed: _save, child: Text(l10n.pinSaveButton)),
+      ],
+    );
+  }
+}

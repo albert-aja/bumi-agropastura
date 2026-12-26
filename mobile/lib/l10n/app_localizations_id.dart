@@ -1,5 +1,8 @@
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -513,7 +516,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsReadingReplaces =>
-      'Menyimpan akan mengganti catatan zona pada hari itu. Isi semua nilai yang ada.';
+      'Isi semua bacaan yang ada. Suhu minimum, kelembapan rata-rata, dan prakiraan ET0 yang kosong tidak mengubah nilai tersimpan.';
 
   @override
   String get opsFieldZoneId => 'Zona';
@@ -543,6 +546,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsFieldTempMaxC => 'Suhu maksimum (°C)';
 
   @override
+  String get opsFieldTempMinC => 'Suhu minimum (°C)';
+
+  @override
+  String get opsFieldRhMeanPct => 'Kelembapan relatif rata-rata (%)';
+
+  @override
+  String get opsFieldEt0ForecastMm => 'Prakiraan ET0 hari berikutnya (mm)';
+
+  @override
   String get opsFieldEt0Mm => 'ET0 (mm)';
 
   @override
@@ -550,6 +562,48 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsFieldDurationMin => 'Durasi (menit)';
+
+  @override
+  String get opsFieldStartTime => 'Jam mulai (waktu kebun)';
+
+  @override
+  String get irrigationUpcoming => 'Rencana irigasi mendatang';
+
+  @override
+  String get irrigationEmpty => 'Tidak ada rencana mendatang.';
+
+  @override
+  String get irrigationCancelPlan => 'Batalkan rencana';
+
+  @override
+  String get irrigationCancelReason => 'Alasan pembatalan';
+
+  @override
+  String get irrigationCancelFailed =>
+      'Rencana tidak dapat dibatalkan. Muat ulang daftar sebelum mencoba lagi.';
+
+  @override
+  String get irrigationLoadFailed => 'Rencana irigasi tidak dapat dimuat.';
+
+  @override
+  String get irrigationNeedsOnline =>
+      'Sambungkan ke internet untuk melihat atau membatalkan rencana irigasi.';
+
+  @override
+  String get irrigationNoAccess =>
+      'Anda tidak memiliki akses ke rencana irigasi ini.';
+
+  @override
+  String get irrigationNoLine => 'Tidak ada jalur yang dipilih';
+
+  @override
+  String get irrigationNoTime => 'Belum dijadwalkan';
+
+  @override
+  String get irrigationClearTime => 'Hapus jam mulai dan durasi';
+
+  @override
+  String get irrigationClearActualTime => 'Hapus jam mulai irigasi aktual';
 
   @override
   String get opsFieldVolumeL => 'Volume (L)';
@@ -682,6 +736,55 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String equipmentHours(String hours) {
     return '$hours jam';
+  }
+
+  @override
+  String get equipmentServiceSettings => 'Interval servis';
+
+  @override
+  String get equipmentServiceInterval => 'Jadwal servis';
+
+  @override
+  String get equipmentServiceHoursOption => 'Jam mesin';
+
+  @override
+  String get equipmentServiceDaysOption => 'Hari';
+
+  @override
+  String get equipmentServiceNoInterval => 'Tanpa pengingat';
+
+  @override
+  String get equipmentServiceSave => 'Simpan interval';
+
+  @override
+  String get equipmentServiceSaved =>
+      'Interval servis disimpan; akan disinkronkan saat online.';
+
+  @override
+  String get equipmentServiceInvalidInterval =>
+      'Masukkan angka lebih dari nol.';
+
+  @override
+  String equipmentServiceConfiguredHours(String hours) {
+    return 'Servis setiap $hours jam mesin';
+  }
+
+  @override
+  String equipmentServiceConfiguredDays(String days) {
+    return 'Servis setiap $days hari';
+  }
+
+  @override
+  String get equipmentServiceDueTitle => 'Servis jatuh tempo';
+
+  @override
+  String equipmentServiceDueHours(String current, String due) {
+    return 'Meter: $current jam · jatuh tempo pada $due jam';
+  }
+
+  @override
+  String equipmentServiceDueDate(String date) {
+    return 'Jatuh tempo sejak $date';
   }
 
   @override
@@ -894,6 +997,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get enumFertilizerExpiry => 'Pupuk Mendekati Kedaluwarsa';
+
+  @override
+  String get enumNutrientPlanShort => 'Rencana Pupuk Kurang';
 
   @override
   String get enumWaterLow => 'Air Rendah';
@@ -1420,6 +1526,26 @@ class AppLocalizationsId extends AppLocalizations {
       'Sesi masuk sudah berakhir. Silakan masuk lagi.';
 
   @override
+  String get weatherTitle => 'Prakiraan cuaca';
+
+  @override
+  String get weatherBadge => 'Prakiraan · Open-Meteo';
+
+  @override
+  String get weatherNoLocation => 'Lokasi belum diatur';
+
+  @override
+  String get weatherShowWeek => 'Tampilkan 7 hari';
+
+  @override
+  String get weatherShowLess => 'Tampilkan 3 hari';
+
+  @override
+  String weatherLastSynced(String time) {
+    return 'Terakhir sinkron $time';
+  }
+
+  @override
   String get themeLabel => 'Tema';
 
   @override
@@ -1432,6 +1558,320 @@ class AppLocalizationsId extends AppLocalizations {
   String get themeDark => 'Gelap';
 
   @override
+  String get pinNotSet =>
+      'Belum ada PIN shift. Masuk dengan email, lalu buat di Profil.';
+
+  @override
+  String get pinLockedOut =>
+      'Terlalu banyak salah. PIN dihapus. Masuk dengan email.';
+
+  @override
+  String get pinUseEmail => 'Masuk dengan email saja';
+
+  @override
+  String get pinSet => 'Buat PIN';
+
+  @override
+  String get pinChange => 'Ganti PIN';
+
+  @override
+  String get alertTitleBatteryServiceDue => 'Baterai Perlu Diservis';
+
+  @override
+  String get alertTitleBelowWiltingPoint => 'Di Bawah Titik Layu';
+
+  @override
+  String get alertTitleCapacityUnchecked => 'Kapasitas Belum Diperiksa';
+
+  @override
+  String get alertTitleCloggedLine => 'Saluran Tersumbat';
+
+  @override
+  String get alertTitleCondensationRisk => 'Risiko Pengembunan';
+
+  @override
+  String get alertTitleCriticalDeficit => 'Kekurangan Air Kritis';
+
+  @override
+  String get alertTitleDataIncomplete => 'Data Tidak Lengkap';
+
+  @override
+  String get alertTitleEt0Hargreaves => 'ET0 Diperkirakan';
+
+  @override
+  String get alertTitleFertilizerExpiry => 'Pupuk Mendekati Kedaluwarsa';
+
+  @override
+  String get alertTitleNutrientPlanShort => 'Rencana Pupuk Kurang';
+
+  @override
+  String get alertTitleHeatStress => 'Cekaman Panas';
+
+  @override
+  String get alertTitleIrrigationAfterCutoff =>
+      'Irigasi setelah Penghentian Air';
+
+  @override
+  String get alertTitleIrrigationDeviatesFromPlan =>
+      'Irigasi Berbeda dari Rencana';
+
+  @override
+  String get alertTitleKeSingleKcFallback =>
+      'Memakai Koefisien Tanaman Tunggal';
+
+  @override
+  String get alertTitleLowMoistureWarn => 'Kelembapan Tanah Rendah';
+
+  @override
+  String get alertTitleMoistureDropAnomaly =>
+      'Penurunan Kelembapan Tidak Wajar';
+
+  @override
+  String get alertTitleOpeningStale => 'Cadangan Awal Basi';
+
+  @override
+  String get alertTitlePipeBurstLeak => 'Pipa Pecah atau Bocor';
+
+  @override
+  String get alertTitlePowerCapExceeded => 'Batas Daya Terlampaui';
+
+  @override
+  String get alertTitlePumpCapacityExceeded => 'Kapasitas Pompa Terlampaui';
+
+  @override
+  String get alertTitleRecalcWindowExceeded =>
+      'Jendela Hitung Ulang Terlampaui';
+
+  @override
+  String get alertTitleSalinityLeachingRequired => 'Perlu Pencucian Garam';
+
+  @override
+  String get alertTitleSaturationRisk => 'Risiko Tanah Jenuh';
+
+  @override
+  String get alertTitleSensorBiasSuspect => 'Sensor Mungkin Bias';
+
+  @override
+  String get alertTitleSensorDrift => 'Penyimpangan Sensor';
+
+  @override
+  String get alertTitleSuspectClogOrLeak =>
+      'Kemungkinan Sumbatan atau Kebocoran';
+
+  @override
+  String get alertTitleTelemetryStale => 'Telemetri Basi';
+
+  @override
+  String get alertTitleVaccinationDue => 'Vaksinasi jatuh tempo';
+
+  @override
+  String get alertTitleWaterloggingRisk => 'Risiko Genangan';
+
+  @override
+  String get alertTitleWaterStress => 'Cekaman Air';
+
+  @override
+  String alertMsgBatteryServiceDue(String runwayDays) {
+    return 'Baterai mencapai tegangan minimum sekitar $runwayDays hari lagi; jadwalkan servis baterai.';
+  }
+
+  @override
+  String alertMsgBelowWiltingPoint(String closingMm, String wiltingPointMm) {
+    return 'Air tanah $closingMm mm di bawah titik layu $wiltingPointMm mm.';
+  }
+
+  @override
+  String alertMsgCapacityUnchecked(String reasons) {
+    return 'Rencana irigasi tidak dapat diperiksa sepenuhnya: $reasons.';
+  }
+
+  @override
+  String alertMsgNutrientPlanShort(
+    String blockCode,
+    String season,
+    String amounts,
+  ) {
+    return 'Blok $blockCode, $season: masih kurang $amounts. Sisihkan lebih banyak pupuk untuk blok ini.';
+  }
+
+  @override
+  String alertMsgLineFault(String lineCode, String flow, String pressure) {
+    return 'Saluran $lineCode: aliran $flow dari perkiraan (tekanan terhadap nominal: $pressure).';
+  }
+
+  @override
+  String alertMsgCondensationRisk(String riskHours, String marginC) {
+    return '$riskHours jam suhu udara berjarak $marginC °C dari titik embun: risiko pengembunan.';
+  }
+
+  @override
+  String alertMsgCriticalDeficit(
+    String closingMm,
+    String wiltingPointMm,
+    String ks,
+  ) {
+    return 'Kekurangan air kritis: air tanah $closingMm mm, titik layu $wiltingPointMm mm, Ks $ks.';
+  }
+
+  @override
+  String alertMsgDataIncomplete(String missing) {
+    return 'Perhitungan belum lengkap, data kurang: $missing.';
+  }
+
+  @override
+  String alertMsgEt0Hargreaves(String et0Mm) {
+    return 'ET0 tidak ada; diperkirakan dari suhu (Hargreaves): $et0Mm mm.';
+  }
+
+  @override
+  String alertMsgFertilizerSoon(String batchCode, String expiresOn) {
+    return 'Masa simpan batch pupuk $batchCode berakhir pada $expiresOn; stok masih ada.';
+  }
+
+  @override
+  String alertMsgFertilizerPast(String batchCode, String expiresOn) {
+    return 'Batch pupuk $batchCode sudah lewat masa simpan ($expiresOn); stok masih ada.';
+  }
+
+  @override
+  String alertMsgHeatStress(String tempMaxC, String thresholdC) {
+    return 'Suhu maksimum $tempMaxC °C melebihi ambang tanaman $thresholdC °C.';
+  }
+
+  @override
+  String alertMsgIrrigationAfterCutoff(String stage, String ignoredMm) {
+    return 'Irigasi dicatat pada fase \'$stage\' saat air dihentikan; $ignoredMm mm tidak dihitung.';
+  }
+
+  @override
+  String alertMsgIrrigationDeviatesFromPlan(String actualMm, String plannedMm) {
+    return 'Irigasi aktual $actualMm mm berbeda dari rencana $plannedMm mm.';
+  }
+
+  @override
+  String alertMsgKeSingleKcFallback(String reason) {
+    return 'Evaporasi tanah diambil dari koefisien tanaman tunggal: $reason.';
+  }
+
+  @override
+  String alertMsgLowMoisture(String closingMm, String thresholdMm) {
+    return 'Air tanah $closingMm mm di bawah ambang cekaman $thresholdMm mm.';
+  }
+
+  @override
+  String alertMsgMoistureDropAnomaly(String excessMm) {
+    return 'Kelembapan tanah turun $excessMm mm lebih banyak dari neraca air: periksa jalur bocor atau sensor rusak.';
+  }
+
+  @override
+  String alertMsgOpeningStale(String gapDays, String limitDays) {
+    return 'Cadangan awal berumur $gapDays hari, melebihi batas $limitDays hari.';
+  }
+
+  @override
+  String alertMsgPowerCapExceeded(
+    String need,
+    String supply,
+    String window,
+    String max,
+  ) {
+    return 'Rencana irigasi butuh $need W dari sumber daya $supply pada $window; batasnya $max W.';
+  }
+
+  @override
+  String alertMsgPumpCapacityExceeded(
+    String need,
+    String pumps,
+    String window,
+    String max,
+  ) {
+    return 'Rencana irigasi butuh $need L/menit dari $pumps pada $window; debit maksimum $max L/menit.';
+  }
+
+  @override
+  String alertMsgRecalcWindowExceeded(
+    String originDate,
+    String maxCascadeDays,
+    String staleFrom,
+  ) {
+    return 'Data terlambat tanggal $originDate perlu hitung ulang melebihi jendela $maxCascadeDays hari; hasil sejak $staleFrom mungkin basi.';
+  }
+
+  @override
+  String alertMsgSalinityLeachingRequired(
+    String soilEcDsM,
+    String ecThresholdDsM,
+  ) {
+    return 'Salinitas tanah $soilEcDsM dS/m melebihi ambang tanaman $ecThresholdDsM dS/m: perlu pencucian garam.';
+  }
+
+  @override
+  String alertMsgSaturationRisk(String surfaceExcessMm) {
+    return 'Tanah penuh: $surfaceExcessMm mm tidak dapat meresap, tergenang atau mengalir di permukaan.';
+  }
+
+  @override
+  String alertMsgSensorBiasSuspect(String biasMm, String pairedDays) {
+    return 'Sensor kelembapan tanah rata-rata meleset $biasMm mm dari neraca air selama $pairedDays hari: periksa kalibrasi atau posisi sensor.';
+  }
+
+  @override
+  String alertMsgSensorDrift(String measuredMm, String modelMm) {
+    return 'Sensor $measuredMm mm berbeda dari model $modelMm mm.';
+  }
+
+  @override
+  String alertMsgZoneClog(String flow) {
+    return 'Meter zona menunjukkan $flow dari volume perkiraan: diduga tersumbat.';
+  }
+
+  @override
+  String alertMsgZoneLeak(String flow) {
+    return 'Meter zona menunjukkan $flow dari volume perkiraan: diduga bocor.';
+  }
+
+  @override
+  String alertMsgTelemetryStale(
+    String minutesSinceLastSeen,
+    String staleAfterMin,
+  ) {
+    return 'Tidak ada telemetri selama $minutesSinceLastSeen menit (batas $staleAfterMin menit).';
+  }
+
+  @override
+  String get alertMsgTelemetryNever =>
+      'Perangkat belum pernah mengirim telemetri.';
+
+  @override
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  ) {
+    return 'Vaksinasi $disease di $groupName: $overdue terlambat, $dueSoon jatuh tempo dalam 14 hari, $partlyDone belum selesai.';
+  }
+
+  @override
+  String alertMsgWaterloggingRisk(String surplusMm) {
+    return 'Tanah penuh: $surplusMm mm tidak dapat meresap dan mengalir keluar.';
+  }
+
+  @override
+  String get alertPhrase0 => 'cadangan awal';
+
+  @override
+  String get alertPhrase1 => 'irigasi aktual';
+
+  @override
+  String get alertPhrase2 =>
+      'tanaman tidak punya parameter Kc ganda untuk fase ini';
+
+  @override
+  String get alertPhrase3 => 'deplesi permukaan awal tidak diketahui';
+
+  @override
   String sensorsUpdating(String time) {
     return 'Disimpan $time. Memperbarui…';
   }
@@ -1441,4 +1881,432 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sensorMinutesOpen => 'menit terbuka';
+
+  @override
+  String get actionCropTreatment => 'Perlakuan Tanaman (Semprot)';
+
+  @override
+  String get opsFieldProductName => 'Nama produk';
+
+  @override
+  String get opsFieldPhiDays => 'Hari tunggu sebelum panen (PHI)';
+
+  @override
+  String get alertPhiHoldActive => 'Masa tunggu panen berlaku';
+
+  @override
+  String get alertPhiConflictOnHarvest => 'Panen dalam masa tunggu';
+
+  @override
+  String get alertRetroactivePhi => 'Semprot dicatat setelah panen';
+
+  @override
+  String get alertRetroactiveWithdrawal =>
+      'Hasil ternak keluar saat masa henti obat';
+
+  @override
+  String get alertFaunaHeatMild => 'Risiko cekaman panas ringan';
+
+  @override
+  String get alertFaunaHeatCritical => 'Risiko cekaman panas kritis';
+
+  @override
+  String get alertAppetiteDrop => 'Nafsu makan turun';
+
+  @override
+  String get alertFeedLow => 'Stok pakan menipis';
+
+  @override
+  String get alertFcrDegraded => 'Konversi pakan memburuk';
+
+  @override
+  String get alertOvercrowding => 'Kandang mulai terlalu padat';
+
+  @override
+  String get alertBatchSplitDue => 'Kelompok ternak perlu dipecah';
+
+  @override
+  String opsPhiHold(String date) {
+    return 'Masa tunggu panen sampai $date. Panen ini akan ditahan untuk diperiksa.';
+  }
+
+  @override
+  String get alertTitlePaddockExit => 'Keluar Padang';
+
+  @override
+  String alertMsgPaddockExit(String animalTag, String paddockName) {
+    return 'Hewan $animalTag keluar dari padang $paddockName';
+  }
+
+  @override
+  String get enumPaddockExit => 'Keluar Padang';
+
+  @override
+  String get mapTrackersLayer => 'Hewan & traktor';
+
+  @override
+  String get mapTrackerAnimal => 'Hewan';
+
+  @override
+  String get mapTrackerTractor => 'Traktor';
+
+  @override
+  String mapTrackerLastSeen(String time) {
+    return 'Terakhir terlihat $time';
+  }
+
+  @override
+  String get mapTrackerNever => 'Belum ada posisi';
+
+  @override
+  String mapTrackerBattery(String volts) {
+    return 'Baterai $volts V';
+  }
+
+  @override
+  String get mapTrackerOutside => 'Di luar padang';
+
+  @override
+  String get mapTrackerStale => 'Tanpa sinyal lebih dari 15 menit';
+
+  @override
+  String get mapTrackersOffline => 'Posisi memerlukan koneksi';
+
+  @override
+  String get fireTitle => 'Siaga api';
+
+  @override
+  String get fireNotSynced => 'Sinkronkan sekali untuk melihat siaga api.';
+
+  @override
+  String get fireLevelNormal => 'Risiko normal';
+
+  @override
+  String get fireLevelWatch => 'Waspada';
+
+  @override
+  String get fireLevelHigh => 'Risiko tinggi';
+
+  @override
+  String get fireLevelUnknown => 'Risiko tidak diketahui';
+
+  @override
+  String get fireDryDaysUnknown => 'Hari tanpa hujan: tidak diketahui';
+
+  @override
+  String fireDryDaysAtLeast(int n) {
+    return 'Minimal $n hari tanpa hujan';
+  }
+
+  @override
+  String fireDryDays(int n) {
+    return '$n hari tanpa hujan';
+  }
+
+  @override
+  String get fireNoKey => 'Sumber titik panas belum diatur.';
+
+  @override
+  String get fireNoLocation => 'Kebun ini belum punya lokasi.';
+
+  @override
+  String fireHotspotCount(int n) {
+    return '$n titik panas di sekitar dalam 7 hari';
+  }
+
+  @override
+  String fireFetched(String time) {
+    return 'Titik panas diperbarui $time';
+  }
+
+  @override
+  String get fireDisclaimer =>
+      'Titik panas adalah sinyal panas satelit, bukan kebakaran yang sudah dipastikan. Tingkat risiko adalah batas bawaan kami, bukan standar resmi.';
+
+  @override
+  String get firePatrol => 'Patroli';
+
+  @override
+  String get fireStop => 'Titik henti patroli';
+
+  @override
+  String get fireStartPatrol => 'Mulai patroli';
+
+  @override
+  String firePatrolStarted(String time) {
+    return 'Dimulai $time';
+  }
+
+  @override
+  String fireStopCount(int n) {
+    return '$n titik henti dicatat';
+  }
+
+  @override
+  String get fireAddStop => 'Tambah titik henti';
+
+  @override
+  String get fireFinishPatrol => 'Selesaikan patroli';
+
+  @override
+  String get fireSaveStop => 'Simpan titik henti';
+
+  @override
+  String get fireAddPhoto => 'Tambah foto';
+
+  @override
+  String get fireNote => 'Catatan';
+
+  @override
+  String get fireYes => 'Ya';
+
+  @override
+  String get fireNo => 'Tidak';
+
+  @override
+  String get fireLocating => 'Mencari lokasi…';
+
+  @override
+  String get fireNoGps => 'Tanpa lokasi; titik henti disimpan tanpa lokasi.';
+
+  @override
+  String get fireSmokeNeedsProof => 'Asap atau api perlu foto atau catatan.';
+
+  @override
+  String get fireQSmoke => 'Terlihat asap atau api?';
+
+  @override
+  String get fireQDryFuel => 'Bahan kering menumpuk?';
+
+  @override
+  String get fireQFirebreak => 'Sekat bakar bersih?';
+
+  @override
+  String get fireQWater => 'Sumber air bisa dipakai?';
+
+  @override
+  String get fireQBurning => 'Ada orang membakar di sekitar?';
+
+  @override
+  String get fireHotspotsTitle => 'Titik panas';
+
+  @override
+  String get fireDirN => 'utara';
+
+  @override
+  String get fireDirNE => 'timur laut';
+
+  @override
+  String get fireDirE => 'timur';
+
+  @override
+  String get fireDirSE => 'tenggara';
+
+  @override
+  String get fireDirS => 'selatan';
+
+  @override
+  String get fireDirSW => 'barat daya';
+
+  @override
+  String get fireDirW => 'barat';
+
+  @override
+  String get fireDirNW => 'barat laut';
+
+  @override
+  String get fireNotChecked => 'Titik panas belum diperiksa';
+
+  @override
+  String get fireFailed => 'Pembaruan titik panas terakhir gagal.';
+
+  @override
+  String get fireSaving => 'Menyimpan…';
+
+  @override
+  String get enumFireHotspot => 'Titik panas di dekat kebun';
+
+  @override
+  String get enumFireDrySpell => 'Kemarau panjang';
+
+  @override
+  String get enumFirePatrolSmoke => 'Asap atau api saat patroli';
+
+  @override
+  String alertMsgFireDrySpell(String days) {
+    return 'Tidak ada hujan selama $days hari: risiko kebakaran tinggi.';
+  }
+
+  @override
+  String alertMsgFireHotspot(String nearestKm, String bearing) {
+    return 'Titik panas satelit $nearestKm km arah $bearing dari kebun (belum dipastikan kebakaran).';
+  }
+
+  @override
+  String get alertMsgFirePatrolSmoke => 'Patroli melaporkan asap atau api.';
+
+  @override
+  String alertMsgFirePatrolSmokeNote(String note) {
+    return 'Patroli melaporkan asap atau api: $note';
+  }
+
+  @override
+  String get actionPalmHarvest => 'Panen Kelapa Sawit';
+
+  @override
+  String get opsFieldBlockId => 'Blok';
+
+  @override
+  String get opsFieldBunchCount => 'Jumlah tandan';
+
+  @override
+  String get opsFieldTotalWeightKg => 'Total berat (kg)';
+
+  @override
+  String get opsFieldUnharvestedBunches => 'Tandan tidak terpanen';
+
+  @override
+  String get opsFieldUncollectedBunches => 'Tandan tertinggal';
+
+  @override
+  String get opsFieldLooseFruitLossKg => 'Susut brondolan (kg)';
+
+  @override
+  String get opsFieldHarvesterName => 'Nama pemanen';
+
+  @override
+  String get opsPalmHarvestHint =>
+      'Berat atau susut yang kosong tetap dianggap hilang (tidak pernah dicatat sebagai 0). Angka 0 disimpan sebagai 0.';
+
+  @override
+  String get opsFieldDisease => 'Penyakit';
+
+  @override
+  String get opsFieldDose => 'Dosis';
+
+  @override
+  String get opsFieldBatchNo => 'Nomor batch';
+
+  @override
+  String get opsFieldVaccineExpiresOn => 'Tanggal kedaluwarsa vaksin';
+
+  @override
+  String get opsFieldAnimalIds => 'Hewan bertanda';
+
+  @override
+  String get opsFieldUntaggedHeads => 'Jumlah ekor tanpa tanda';
+
+  @override
+  String get opsOptPmk => 'PMK (penyakit mulut dan kuku)';
+
+  @override
+  String get opsOptLsd => 'LSD (penyakit kulit berbenjol)';
+
+  @override
+  String get opsOptOtherDisease => 'Penyakit lain';
+
+  @override
+  String get opsOptDoseFirst => 'Pertama';
+
+  @override
+  String get opsOptDoseSecond => 'Kedua';
+
+  @override
+  String get opsOptDoseRepeat => 'Ulangan';
+
+  @override
+  String get opsVaccinationNeedsHeads =>
+      'Pilih minimal satu hewan bertanda, atau isi jumlah ekor tanpa tanda yang divaksin.';
+
+  @override
+  String get opsVaccinationHoldHint =>
+      'Masa henti obat berlaku untuk seluruh kelompok, bukan hanya hewan yang divaksin. Jika dikosongkan, tidak ada masa henti.';
+
+  @override
+  String get opsVaccineExpired =>
+      'Vaksin ini sudah kedaluwarsa pada tanggal disuntikkan. Vaksinasinya tetap bisa dicatat.';
+
+  @override
+  String get opsClearDate => 'Hapus tanggal';
+
+  @override
+  String vaccinationAsOf(String date) {
+    return 'Daftar jatuh tempo per $date';
+  }
+
+  @override
+  String get vaccinationNotDownloaded =>
+      'Daftar jatuh tempo belum diunduh. Sambungkan sekali untuk mengambilnya.';
+
+  @override
+  String get vaccinationNoSchedule =>
+      'Belum ada jadwal vaksin yang aktif, jadi tanggal jatuh tempo tidak dihitung. Manajer bisa mengaktifkannya di aplikasi web.';
+
+  @override
+  String get vaccinationNoAnimals =>
+      'Tidak ada ternak di kebun ini yang dicakup jadwal yang aktif.';
+
+  @override
+  String get vaccinationUntagged => 'Hewan tanpa tanda';
+
+  @override
+  String get vaccinationDueOn => 'Jatuh tempo';
+
+  @override
+  String vaccinationHeads(String covered, String needed) {
+    return '$covered dari $needed ekor sesuai jadwal';
+  }
+
+  @override
+  String get vaccinationQueued => 'Sudah dicatat, belum terkirim';
+
+  @override
+  String get vaccinationOverdue => 'Terlambat';
+
+  @override
+  String get vaccinationDueSoon => 'Segera jatuh tempo';
+
+  @override
+  String get vaccinationPartlyDone => 'Sebagian selesai';
+
+  @override
+  String get vaccinationUnknown => 'Belum diketahui';
+
+  @override
+  String get vaccinationPostponed => 'Ditunda';
+
+  @override
+  String vaccinationPostponedUntil(String date) {
+    return 'Ditunda sampai $date';
+  }
+
+  @override
+  String get vaccinationUpToDate => 'Sesuai jadwal';
+
+  @override
+  String get vaccinationNoBirthDate => 'Tanggal lahir belum diisi';
+
+  @override
+  String get vaccinationNoDam =>
+      'Induk tidak diketahui, jadi dipakai umur dosis pertama yang lebih tua';
+
+  @override
+  String get vaccinationNoHistory => 'Riwayat vaksinasi tidak diketahui';
+
+  @override
+  String get vaccinationSomeUnknown =>
+      'Riwayat vaksinasi sebagian ternak tidak diketahui';
+
+  @override
+  String get vaccinationFactsMissing => 'Ada data yang belum lengkap';
+
+  @override
+  String get opsFieldGivenOn => 'Tanggal disuntik';
+
+  @override
+  String get opsFieldGivenBy => 'Disuntik oleh';
+
+  @override
+  String get opsVaccinationNoHold =>
+      'Masa henti obat kosong, jadi kelompok ini tidak akan ditahan dari penjualan daging.';
 }

@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
 import { Inbox, type LucideIcon } from 'lucide-react'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import { t, type Locale } from '../../i18n'
 
 export const cn = (...classes: ClassValue[]) => twMerge(clsx(classes))
 
@@ -108,6 +109,19 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, label }
         </button>
       ))}
     </div>
+  )
+}
+
+export function Pagination({ page, pages, onChange, locale }: {
+  page: number; pages: number; onChange: (page: number) => void; locale: Locale
+}) {
+  if (pages < 2) return null
+  return (
+    <nav className="flex items-center justify-end gap-2 py-3" aria-label={t(locale, 'ui.pagination')}>
+      <Button disabled={page <= 1} onClick={() => onChange(page - 1)}>{t(locale, 'ui.previous')}</Button>
+      <span className="muted">{t(locale, 'ui.pageOf', { page, pages })}</span>
+      <Button disabled={page >= pages} onClick={() => onChange(page + 1)}>{t(locale, 'ui.next')}</Button>
+    </nav>
   )
 }
 

@@ -39,4 +39,22 @@ public final class LivestockMath {
         }
         return feedKg.divide(gainKg, 3, RoundingMode.HALF_UP);
     }
+
+    /** Whole age months between birth and target date. */
+    public static Integer ageMonths(LocalDate birthDate, LocalDate targetDate) {
+        if (birthDate == null || targetDate.isBefore(birthDate)) {
+            return null;
+        }
+        long months = ChronoUnit.MONTHS.between(birthDate, targetDate);
+        return (int) (birthDate.plusMonths(months + 1).isAfter(targetDate) ? months : months + 1);
+    }
+
+    /** Adds configured/observed daily gain over the remaining days. */
+    public static BigDecimal projectedWeight(BigDecimal currentKg, BigDecimal adgKgDay, LocalDate weighedOn, LocalDate target) {
+        if (currentKg == null || weighedOn == null || target.isBefore(weighedOn)) {
+            return null;
+        }
+        long days = ChronoUnit.DAYS.between(weighedOn, target);
+        return currentKg.add(adgKgDay.multiply(BigDecimal.valueOf(days))).setScale(3, RoundingMode.HALF_UP);
+    }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,9 +19,12 @@ import '../../widgets/ui/bumi_quick_action_button.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../alerts/alert_summary_card.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../fire/fire_card.dart';
+import '../fire/fire_screen.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
 import '../work/work_models.dart';
+import 'weather_strip.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -107,6 +110,9 @@ class HomeScreen extends ConsumerWidget {
         farm.hasScope('crop');
     final fieldOps = farm.isModuleEnabled('field_ops');
     final mine = myWork(work.orders, state.userId, DateTime.now());
+    final serviceDue = farm.hasScope('equipment') && fieldOps
+        ? dueEquipmentServices(work.equipment, DateTime.now())
+        : const <Map<String, Object?>>[];
     const side = EdgeInsets.symmetric(horizontal: AppSpace.screen);
 
     final quickActions =
@@ -279,13 +285,34 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (state.weather case final weather?
+                  when weather.farmId == farm.id) ...[
+                SectionHeader(l10n.weatherTitle),
+                WeatherStrip(cache: weather),
+              ],
+              if (farm.isModuleEnabled('field_ops')) ...[
+                SectionHeader(l10n.fireTitle),
+                FireCard(
+                  summary: ref.watch(fieldWorkProvider.select((s) => s.fire)),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const FireScreen()),
+                  ),
+                ),
+              ],
               SectionHeader(
                 l10n.myWorkTitle,
                 actionLabel: l10n.seeAll,
                 onAction: () => context.go('/tasks'),
               ),
-              if (mine.isEmpty) AppCard(child: Text(l10n.myWorkEmpty)),
+              if (mine.isEmpty && serviceDue.isEmpty)
+                AppCard(child: Text(l10n.myWorkEmpty)),
               ...mine.map(WorkOrderTile.new),
+              ...serviceDue.map(
+                (unit) => EquipmentServiceReminderTile(
+                  unit: unit,
+                  onTap: () => context.push('/equipment'),
+                ),
+              ),
               SectionHeader(l10n.homeQuickCapture),
               for (var i = 0; i < quickActions.length; i += quickPerRow)
                 IntrinsicHeight(

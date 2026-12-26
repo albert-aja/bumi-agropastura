@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -1037,7 +1038,7 @@ abstract class AppLocalizations {
   /// No description provided for @opsReadingReplaces.
   ///
   /// In en, this message translates to:
-  /// **'Saving replaces this zone\'s entry for that day. Fill in every value you have.'**
+  /// **'Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.'**
   String get opsReadingReplaces;
 
   /// No description provided for @opsFieldZoneId.
@@ -1094,6 +1095,24 @@ abstract class AppLocalizations {
   /// **'Max temperature (°C)'**
   String get opsFieldTempMaxC;
 
+  /// No description provided for @opsFieldTempMinC.
+  ///
+  /// In en, this message translates to:
+  /// **'Min temperature (°C)'**
+  String get opsFieldTempMinC;
+
+  /// No description provided for @opsFieldRhMeanPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Mean relative humidity (%)'**
+  String get opsFieldRhMeanPct;
+
+  /// No description provided for @opsFieldEt0ForecastMm.
+  ///
+  /// In en, this message translates to:
+  /// **'Next-day forecast ET0 (mm)'**
+  String get opsFieldEt0ForecastMm;
+
   /// No description provided for @opsFieldEt0Mm.
   ///
   /// In en, this message translates to:
@@ -1111,6 +1130,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Duration (minutes)'**
   String get opsFieldDurationMin;
+
+  /// No description provided for @opsFieldStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time (farm local)'**
+  String get opsFieldStartTime;
+
+  /// No description provided for @irrigationUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming irrigation plans'**
+  String get irrigationUpcoming;
+
+  /// No description provided for @irrigationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming plans.'**
+  String get irrigationEmpty;
+
+  /// No description provided for @irrigationCancelPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel plan'**
+  String get irrigationCancelPlan;
+
+  /// No description provided for @irrigationCancelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation reason'**
+  String get irrigationCancelReason;
+
+  /// No description provided for @irrigationCancelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not cancel this plan. Refresh the list before trying again.'**
+  String get irrigationCancelFailed;
+
+  /// No description provided for @irrigationLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load irrigation plans.'**
+  String get irrigationLoadFailed;
+
+  /// No description provided for @irrigationNeedsOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to view or cancel irrigation plans.'**
+  String get irrigationNeedsOnline;
+
+  /// No description provided for @irrigationNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have access to these irrigation plans.'**
+  String get irrigationNoAccess;
+
+  /// No description provided for @irrigationNoLine.
+  ///
+  /// In en, this message translates to:
+  /// **'No line selected'**
+  String get irrigationNoLine;
+
+  /// No description provided for @irrigationNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scheduled'**
+  String get irrigationNoTime;
+
+  /// No description provided for @irrigationClearTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear start time and duration'**
+  String get irrigationClearTime;
+
+  /// No description provided for @irrigationClearActualTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear actual start time'**
+  String get irrigationClearActualTime;
 
   /// No description provided for @opsFieldVolumeL.
   ///
@@ -1369,6 +1466,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{hours} h'**
   String equipmentHours(String hours);
+
+  /// No description provided for @equipmentServiceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Service interval'**
+  String get equipmentServiceSettings;
+
+  /// No description provided for @equipmentServiceInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Service cadence'**
+  String get equipmentServiceInterval;
+
+  /// No description provided for @equipmentServiceHoursOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine hours'**
+  String get equipmentServiceHoursOption;
+
+  /// No description provided for @equipmentServiceDaysOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get equipmentServiceDaysOption;
+
+  /// No description provided for @equipmentServiceNoInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder'**
+  String get equipmentServiceNoInterval;
+
+  /// No description provided for @equipmentServiceSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save interval'**
+  String get equipmentServiceSave;
+
+  /// No description provided for @equipmentServiceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Service interval saved; sync will send it when online.'**
+  String get equipmentServiceSaved;
+
+  /// No description provided for @equipmentServiceInvalidInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number greater than zero.'**
+  String get equipmentServiceInvalidInterval;
+
+  /// No description provided for @equipmentServiceConfiguredHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Service every {hours} engine hours'**
+  String equipmentServiceConfiguredHours(String hours);
+
+  /// No description provided for @equipmentServiceConfiguredDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Service every {days} days'**
+  String equipmentServiceConfiguredDays(String days);
+
+  /// No description provided for @equipmentServiceDueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service due'**
+  String get equipmentServiceDueTitle;
+
+  /// No description provided for @equipmentServiceDueHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter: {current} h · due at {due} h'**
+  String equipmentServiceDueHours(String current, String due);
+
+  /// No description provided for @equipmentServiceDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due since {date}'**
+  String equipmentServiceDueDate(String date);
 
   /// No description provided for @opsFieldEquipmentId.
   ///
@@ -1747,6 +1922,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fertilizer Near Expiry'**
   String get enumFertilizerExpiry;
+
+  /// No description provided for @enumNutrientPlanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer Plan Short'**
+  String get enumNutrientPlanShort;
 
   /// No description provided for @enumWaterLow.
   ///
@@ -2738,6 +2919,42 @@ abstract class AppLocalizations {
   /// **'Your sign-in has expired. Sign in again.'**
   String get sensorSignInAgain;
 
+  /// No description provided for @weatherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather forecast'**
+  String get weatherTitle;
+
+  /// No description provided for @weatherBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Forecast · Open-Meteo'**
+  String get weatherBadge;
+
+  /// No description provided for @weatherNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location not set'**
+  String get weatherNoLocation;
+
+  /// No description provided for @weatherShowWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Show 7 days'**
+  String get weatherShowWeek;
+
+  /// No description provided for @weatherShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show 3 days'**
+  String get weatherShowLess;
+
+  /// No description provided for @weatherLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {time}'**
+  String weatherLastSynced(String time);
+
   /// No description provided for @themeLabel.
   ///
   /// In en, this message translates to:
@@ -2762,6 +2979,460 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
+  /// No description provided for @pinNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift PIN yet. Sign in with email, then set one in Profile.'**
+  String get pinNotSet;
+
+  /// No description provided for @pinLockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong tries. The PIN was removed. Sign in with email.'**
+  String get pinLockedOut;
+
+  /// No description provided for @pinUseEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email instead'**
+  String get pinUseEmail;
+
+  /// No description provided for @pinSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set PIN'**
+  String get pinSet;
+
+  /// No description provided for @pinChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get pinChange;
+
+  /// No description provided for @alertTitleBatteryServiceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery Service Due'**
+  String get alertTitleBatteryServiceDue;
+
+  /// No description provided for @alertTitleBelowWiltingPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Below Wilting Point'**
+  String get alertTitleBelowWiltingPoint;
+
+  /// No description provided for @alertTitleCapacityUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity Not Checked'**
+  String get alertTitleCapacityUnchecked;
+
+  /// No description provided for @alertTitleCloggedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Clogged Line'**
+  String get alertTitleCloggedLine;
+
+  /// No description provided for @alertTitleCondensationRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Condensation Risk'**
+  String get alertTitleCondensationRisk;
+
+  /// No description provided for @alertTitleCriticalDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical Water Deficit'**
+  String get alertTitleCriticalDeficit;
+
+  /// No description provided for @alertTitleDataIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete Data'**
+  String get alertTitleDataIncomplete;
+
+  /// No description provided for @alertTitleEt0Hargreaves.
+  ///
+  /// In en, this message translates to:
+  /// **'ET0 Estimated'**
+  String get alertTitleEt0Hargreaves;
+
+  /// No description provided for @alertTitleFertilizerExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer near Expiry'**
+  String get alertTitleFertilizerExpiry;
+
+  /// No description provided for @alertTitleNutrientPlanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer Plan Short'**
+  String get alertTitleNutrientPlanShort;
+
+  /// No description provided for @alertTitleHeatStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Heat Stress'**
+  String get alertTitleHeatStress;
+
+  /// No description provided for @alertTitleIrrigationAfterCutoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation after Cut-off'**
+  String get alertTitleIrrigationAfterCutoff;
+
+  /// No description provided for @alertTitleIrrigationDeviatesFromPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation Differs from Plan'**
+  String get alertTitleIrrigationDeviatesFromPlan;
+
+  /// No description provided for @alertTitleKeSingleKcFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Crop Coefficient Used'**
+  String get alertTitleKeSingleKcFallback;
+
+  /// No description provided for @alertTitleLowMoistureWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Low Soil Moisture'**
+  String get alertTitleLowMoistureWarn;
+
+  /// No description provided for @alertTitleMoistureDropAnomaly.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual Moisture Drop'**
+  String get alertTitleMoistureDropAnomaly;
+
+  /// No description provided for @alertTitleOpeningStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale Opening Storage'**
+  String get alertTitleOpeningStale;
+
+  /// No description provided for @alertTitlePipeBurstLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Burst Pipe or Leak'**
+  String get alertTitlePipeBurstLeak;
+
+  /// No description provided for @alertTitlePowerCapExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Power Limit Exceeded'**
+  String get alertTitlePowerCapExceeded;
+
+  /// No description provided for @alertTitlePumpCapacityExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump Capacity Exceeded'**
+  String get alertTitlePumpCapacityExceeded;
+
+  /// No description provided for @alertTitleRecalcWindowExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalculation Window Exceeded'**
+  String get alertTitleRecalcWindowExceeded;
+
+  /// No description provided for @alertTitleSalinityLeachingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaching Required'**
+  String get alertTitleSalinityLeachingRequired;
+
+  /// No description provided for @alertTitleSaturationRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation Risk'**
+  String get alertTitleSaturationRisk;
+
+  /// No description provided for @alertTitleSensorBiasSuspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor May be Biased'**
+  String get alertTitleSensorBiasSuspect;
+
+  /// No description provided for @alertTitleSensorDrift.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor Drift'**
+  String get alertTitleSensorDrift;
+
+  /// No description provided for @alertTitleSuspectClogOrLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible Clog or Leak'**
+  String get alertTitleSuspectClogOrLeak;
+
+  /// No description provided for @alertTitleTelemetryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale Telemetry'**
+  String get alertTitleTelemetryStale;
+
+  /// No description provided for @alertTitleVaccinationDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccination due'**
+  String get alertTitleVaccinationDue;
+
+  /// No description provided for @alertTitleWaterloggingRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Waterlogging Risk'**
+  String get alertTitleWaterloggingRisk;
+
+  /// No description provided for @alertTitleWaterStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Water Stress'**
+  String get alertTitleWaterStress;
+
+  /// No description provided for @alertMsgBatteryServiceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery reaches its minimum voltage in about {runwayDays} days; schedule a battery service.'**
+  String alertMsgBatteryServiceDue(String runwayDays);
+
+  /// No description provided for @alertMsgBelowWiltingPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil water {closingMm} mm is below wilting point {wiltingPointMm} mm.'**
+  String alertMsgBelowWiltingPoint(String closingMm, String wiltingPointMm);
+
+  /// No description provided for @alertMsgCapacityUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned irrigation could not be fully checked: {reasons}.'**
+  String alertMsgCapacityUnchecked(String reasons);
+
+  /// No description provided for @alertMsgNutrientPlanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {blockCode}, {season}: still short {amounts}. Hold more fertilizer for this block.'**
+  String alertMsgNutrientPlanShort(
+    String blockCode,
+    String season,
+    String amounts,
+  );
+
+  /// No description provided for @alertMsgLineFault.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {lineCode}: flow is {flow} of expected (pressure against nominal: {pressure}).'**
+  String alertMsgLineFault(String lineCode, String flow, String pressure);
+
+  /// No description provided for @alertMsgCondensationRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'{riskHours} h with air temperature within {marginC} °C of the dew point: condensation risk.'**
+  String alertMsgCondensationRisk(String riskHours, String marginC);
+
+  /// No description provided for @alertMsgCriticalDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical water deficit: soil water {closingMm} mm, wilting point {wiltingPointMm} mm, Ks {ks}.'**
+  String alertMsgCriticalDeficit(
+    String closingMm,
+    String wiltingPointMm,
+    String ks,
+  );
+
+  /// No description provided for @alertMsgDataIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation incomplete, missing: {missing}.'**
+  String alertMsgDataIncomplete(String missing);
+
+  /// No description provided for @alertMsgEt0Hargreaves.
+  ///
+  /// In en, this message translates to:
+  /// **'ET0 was missing; it was estimated from temperature (Hargreaves): {et0Mm} mm.'**
+  String alertMsgEt0Hargreaves(String et0Mm);
+
+  /// No description provided for @alertMsgFertilizerSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer batch {batchCode} reaches the end of its shelf life on {expiresOn}; stock is still on hand.'**
+  String alertMsgFertilizerSoon(String batchCode, String expiresOn);
+
+  /// No description provided for @alertMsgFertilizerPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizer batch {batchCode} is past its shelf life ({expiresOn}); stock is still on hand.'**
+  String alertMsgFertilizerPast(String batchCode, String expiresOn);
+
+  /// No description provided for @alertMsgHeatStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Max temperature {tempMaxC} °C is above the crop threshold of {thresholdC} °C.'**
+  String alertMsgHeatStress(String tempMaxC, String thresholdC);
+
+  /// No description provided for @alertMsgIrrigationAfterCutoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation recorded at stage \'{stage}\' where water is cut off; {ignoredMm} mm not counted.'**
+  String alertMsgIrrigationAfterCutoff(String stage, String ignoredMm);
+
+  /// No description provided for @alertMsgIrrigationDeviatesFromPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual irrigation {actualMm} mm differs from plan {plannedMm} mm.'**
+  String alertMsgIrrigationDeviatesFromPlan(String actualMm, String plannedMm);
+
+  /// No description provided for @alertMsgKeSingleKcFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil evaporation taken from the single crop coefficient: {reason}.'**
+  String alertMsgKeSingleKcFallback(String reason);
+
+  /// No description provided for @alertMsgLowMoisture.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil water {closingMm} mm is below the stress threshold {thresholdMm} mm.'**
+  String alertMsgLowMoisture(String closingMm, String thresholdMm);
+
+  /// No description provided for @alertMsgMoistureDropAnomaly.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil moisture fell {excessMm} mm more than the water balance explains: check for a leak path or a sensor fault.'**
+  String alertMsgMoistureDropAnomaly(String excessMm);
+
+  /// No description provided for @alertMsgOpeningStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening storage is {gapDays} day(s) old, above the limit of {limitDays}.'**
+  String alertMsgOpeningStale(String gapDays, String limitDays);
+
+  /// No description provided for @alertMsgPowerCapExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned irrigation needs {need} W from supply {supply} at {window}; the limit is {max} W.'**
+  String alertMsgPowerCapExceeded(
+    String need,
+    String supply,
+    String window,
+    String max,
+  );
+
+  /// No description provided for @alertMsgPumpCapacityExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned irrigation needs {need} L/min from {pumps} at {window}; the rated flow is {max} L/min.'**
+  String alertMsgPumpCapacityExceeded(
+    String need,
+    String pumps,
+    String window,
+    String max,
+  );
+
+  /// No description provided for @alertMsgRecalcWindowExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Late data from {originDate} needs recalculation beyond the {maxCascadeDays}-day window; results from {staleFrom} onward may be stale.'**
+  String alertMsgRecalcWindowExceeded(
+    String originDate,
+    String maxCascadeDays,
+    String staleFrom,
+  );
+
+  /// No description provided for @alertMsgSalinityLeachingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil salinity {soilEcDsM} dS/m is above the crop threshold of {ecThresholdDsM} dS/m: leaching is required.'**
+  String alertMsgSalinityLeachingRequired(
+    String soilEcDsM,
+    String ecThresholdDsM,
+  );
+
+  /// No description provided for @alertMsgSaturationRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil full: {surfaceExcessMm} mm could not drain and stays on or runs off the surface.'**
+  String alertMsgSaturationRisk(String surfaceExcessMm);
+
+  /// No description provided for @alertMsgSensorBiasSuspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil-moisture sensor reads {biasMm} mm off the water balance on average over {pairedDays} days: check the probe calibration or placement.'**
+  String alertMsgSensorBiasSuspect(String biasMm, String pairedDays);
+
+  /// No description provided for @alertMsgSensorDrift.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor {measuredMm} mm differs from model {modelMm} mm.'**
+  String alertMsgSensorDrift(String measuredMm, String modelMm);
+
+  /// No description provided for @alertMsgZoneClog.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone meter shows {flow} of the expected volume: suspect a clog.'**
+  String alertMsgZoneClog(String flow);
+
+  /// No description provided for @alertMsgZoneLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone meter shows {flow} of the expected volume: suspect a leak.'**
+  String alertMsgZoneLeak(String flow);
+
+  /// No description provided for @alertMsgTelemetryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'No telemetry for {minutesSinceLastSeen} min (limit {staleAfterMin} min).'**
+  String alertMsgTelemetryStale(
+    String minutesSinceLastSeen,
+    String staleAfterMin,
+  );
+
+  /// No description provided for @alertMsgTelemetryNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Device has never sent telemetry.'**
+  String get alertMsgTelemetryNever;
+
+  /// No description provided for @alertMsgVaccinationDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{disease} vaccination in {groupName}: {overdue} overdue, {dueSoon} due within 14 days, {partlyDone} partly done.'**
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  );
+
+  /// No description provided for @alertMsgWaterloggingRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil full: {surplusMm} mm could not drain and ran off.'**
+  String alertMsgWaterloggingRisk(String surplusMm);
+
+  /// No description provided for @alertPhrase0.
+  ///
+  /// In en, this message translates to:
+  /// **'opening storage'**
+  String get alertPhrase0;
+
+  /// No description provided for @alertPhrase1.
+  ///
+  /// In en, this message translates to:
+  /// **'actual irrigation'**
+  String get alertPhrase1;
+
+  /// No description provided for @alertPhrase2.
+  ///
+  /// In en, this message translates to:
+  /// **'single_kc: the crop has no dual-Kc parameters for this stage'**
+  String get alertPhrase2;
+
+  /// No description provided for @alertPhrase3.
+  ///
+  /// In en, this message translates to:
+  /// **'De_open unknown'**
+  String get alertPhrase3;
+
   /// No description provided for @sensorsUpdating.
   ///
   /// In en, this message translates to:
@@ -2779,6 +3450,774 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'minutes open'**
   String get sensorMinutesOpen;
+
+  /// No description provided for @actionCropTreatment.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Treatment (Spray)'**
+  String get actionCropTreatment;
+
+  /// No description provided for @opsFieldProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get opsFieldProductName;
+
+  /// No description provided for @opsFieldPhiDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days before harvest is allowed (PHI)'**
+  String get opsFieldPhiDays;
+
+  /// No description provided for @alertPhiHoldActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-harvest interval running'**
+  String get alertPhiHoldActive;
+
+  /// No description provided for @alertPhiConflictOnHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest inside pre-harvest interval'**
+  String get alertPhiConflictOnHarvest;
+
+  /// No description provided for @alertRetroactivePhi.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray recorded after harvest'**
+  String get alertRetroactivePhi;
+
+  /// No description provided for @alertRetroactiveWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Produce left during withdrawal'**
+  String get alertRetroactiveWithdrawal;
+
+  /// No description provided for @alertFaunaHeatMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Mild heat stress risk'**
+  String get alertFaunaHeatMild;
+
+  /// No description provided for @alertFaunaHeatCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical heat stress risk'**
+  String get alertFaunaHeatCritical;
+
+  /// No description provided for @alertAppetiteDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed intake dropped'**
+  String get alertAppetiteDrop;
+
+  /// No description provided for @alertFeedLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed stock running low'**
+  String get alertFeedLow;
+
+  /// No description provided for @alertFcrDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed conversion worsened'**
+  String get alertFcrDegraded;
+
+  /// No description provided for @alertOvercrowding.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen getting crowded'**
+  String get alertOvercrowding;
+
+  /// No description provided for @alertBatchSplitDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch split due'**
+  String get alertBatchSplitDue;
+
+  /// No description provided for @opsPhiHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-harvest interval until {date}. This harvest will be held for review.'**
+  String opsPhiHold(String date);
+
+  /// No description provided for @alertTitlePaddockExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Left Paddock'**
+  String get alertTitlePaddockExit;
+
+  /// No description provided for @alertMsgPaddockExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal {animalTag} has left paddock {paddockName}'**
+  String alertMsgPaddockExit(String animalTag, String paddockName);
+
+  /// No description provided for @enumPaddockExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Left Paddock'**
+  String get enumPaddockExit;
+
+  /// No description provided for @mapTrackersLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Animals & tractors'**
+  String get mapTrackersLayer;
+
+  /// No description provided for @mapTrackerAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal'**
+  String get mapTrackerAnimal;
+
+  /// No description provided for @mapTrackerTractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tractor'**
+  String get mapTrackerTractor;
+
+  /// No description provided for @mapTrackerLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {time}'**
+  String mapTrackerLastSeen(String time);
+
+  /// No description provided for @mapTrackerNever.
+  ///
+  /// In en, this message translates to:
+  /// **'No position yet'**
+  String get mapTrackerNever;
+
+  /// No description provided for @mapTrackerBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery {volts} V'**
+  String mapTrackerBattery(String volts);
+
+  /// No description provided for @mapTrackerOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside its paddock'**
+  String get mapTrackerOutside;
+
+  /// No description provided for @mapTrackerStale.
+  ///
+  /// In en, this message translates to:
+  /// **'No signal for over 15 minutes'**
+  String get mapTrackerStale;
+
+  /// No description provided for @mapTrackersOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions need a connection'**
+  String get mapTrackersOffline;
+
+  /// No description provided for @fireTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire watch'**
+  String get fireTitle;
+
+  /// No description provided for @fireNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync once to see fire watch.'**
+  String get fireNotSynced;
+
+  /// No description provided for @fireLevelNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal risk'**
+  String get fireLevelNormal;
+
+  /// No description provided for @fireLevelWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get fireLevelWatch;
+
+  /// No description provided for @fireLevelHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High risk'**
+  String get fireLevelHigh;
+
+  /// No description provided for @fireLevelUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk unknown'**
+  String get fireLevelUnknown;
+
+  /// No description provided for @fireDryDaysUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Days without rain: unknown'**
+  String get fireDryDaysUnknown;
+
+  /// No description provided for @fireDryDaysAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {n} days without rain'**
+  String fireDryDaysAtLeast(int n);
+
+  /// No description provided for @fireDryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days without rain'**
+  String fireDryDays(int n);
+
+  /// No description provided for @fireNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spot feed is not set up yet.'**
+  String get fireNoKey;
+
+  /// No description provided for @fireNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'This farm has no location.'**
+  String get fireNoLocation;
+
+  /// No description provided for @fireHotspotCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} hot spots nearby in 7 days'**
+  String fireHotspotCount(int n);
+
+  /// No description provided for @fireFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spots updated {time}'**
+  String fireFetched(String time);
+
+  /// No description provided for @fireDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'A hot spot is a satellite heat signal, not a confirmed fire. Risk levels are our own defaults, not an official standard.'**
+  String get fireDisclaimer;
+
+  /// No description provided for @firePatrol.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol'**
+  String get firePatrol;
+
+  /// No description provided for @fireStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol stop'**
+  String get fireStop;
+
+  /// No description provided for @fireStartPatrol.
+  ///
+  /// In en, this message translates to:
+  /// **'Start patrol'**
+  String get fireStartPatrol;
+
+  /// No description provided for @firePatrolStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String firePatrolStarted(String time);
+
+  /// No description provided for @fireStopCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} stops recorded'**
+  String fireStopCount(int n);
+
+  /// No description provided for @fireAddStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add stop'**
+  String get fireAddStop;
+
+  /// No description provided for @fireFinishPatrol.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish patrol'**
+  String get fireFinishPatrol;
+
+  /// No description provided for @fireSaveStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Save stop'**
+  String get fireSaveStop;
+
+  /// No description provided for @fireAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get fireAddPhoto;
+
+  /// No description provided for @fireNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get fireNote;
+
+  /// No description provided for @fireYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get fireYes;
+
+  /// No description provided for @fireNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get fireNo;
+
+  /// No description provided for @fireLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your location…'**
+  String get fireLocating;
+
+  /// No description provided for @fireNoGps.
+  ///
+  /// In en, this message translates to:
+  /// **'No location; the stop is saved without it.'**
+  String get fireNoGps;
+
+  /// No description provided for @fireSmokeNeedsProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoke or fire needs a photo or a note.'**
+  String get fireSmokeNeedsProof;
+
+  /// No description provided for @fireQSmoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoke or fire seen?'**
+  String get fireQSmoke;
+
+  /// No description provided for @fireQDryFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry fuel piled up?'**
+  String get fireQDryFuel;
+
+  /// No description provided for @fireQFirebreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the fire break clear?'**
+  String get fireQFirebreak;
+
+  /// No description provided for @fireQWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the water source usable?'**
+  String get fireQWater;
+
+  /// No description provided for @fireQBurning.
+  ///
+  /// In en, this message translates to:
+  /// **'People burning nearby?'**
+  String get fireQBurning;
+
+  /// No description provided for @fireHotspotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spots'**
+  String get fireHotspotsTitle;
+
+  /// No description provided for @fireDirN.
+  ///
+  /// In en, this message translates to:
+  /// **'north'**
+  String get fireDirN;
+
+  /// No description provided for @fireDirNE.
+  ///
+  /// In en, this message translates to:
+  /// **'north-east'**
+  String get fireDirNE;
+
+  /// No description provided for @fireDirE.
+  ///
+  /// In en, this message translates to:
+  /// **'east'**
+  String get fireDirE;
+
+  /// No description provided for @fireDirSE.
+  ///
+  /// In en, this message translates to:
+  /// **'south-east'**
+  String get fireDirSE;
+
+  /// No description provided for @fireDirS.
+  ///
+  /// In en, this message translates to:
+  /// **'south'**
+  String get fireDirS;
+
+  /// No description provided for @fireDirSW.
+  ///
+  /// In en, this message translates to:
+  /// **'south-west'**
+  String get fireDirSW;
+
+  /// No description provided for @fireDirW.
+  ///
+  /// In en, this message translates to:
+  /// **'west'**
+  String get fireDirW;
+
+  /// No description provided for @fireDirNW.
+  ///
+  /// In en, this message translates to:
+  /// **'north-west'**
+  String get fireDirNW;
+
+  /// No description provided for @fireNotChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spots not checked yet'**
+  String get fireNotChecked;
+
+  /// No description provided for @fireFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The last hot spot update failed.'**
+  String get fireFailed;
+
+  /// No description provided for @fireSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get fireSaving;
+
+  /// No description provided for @enumFireHotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot spot nearby'**
+  String get enumFireHotspot;
+
+  /// No description provided for @enumFireDrySpell.
+  ///
+  /// In en, this message translates to:
+  /// **'Long dry spell'**
+  String get enumFireDrySpell;
+
+  /// No description provided for @enumFirePatrolSmoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoke or fire on patrol'**
+  String get enumFirePatrolSmoke;
+
+  /// No description provided for @alertMsgFireDrySpell.
+  ///
+  /// In en, this message translates to:
+  /// **'No rain for {days} days: high fire risk.'**
+  String alertMsgFireDrySpell(String days);
+
+  /// No description provided for @alertMsgFireHotspot.
+  ///
+  /// In en, this message translates to:
+  /// **'Satellite hot spot {nearestKm} km {bearing} of the farm (not a confirmed fire).'**
+  String alertMsgFireHotspot(String nearestKm, String bearing);
+
+  /// No description provided for @alertMsgFirePatrolSmoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol reports smoke or fire.'**
+  String get alertMsgFirePatrolSmoke;
+
+  /// No description provided for @alertMsgFirePatrolSmokeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol reports smoke or fire: {note}'**
+  String alertMsgFirePatrolSmokeNote(String note);
+
+  /// No description provided for @actionPalmHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil Palm Harvest'**
+  String get actionPalmHarvest;
+
+  /// No description provided for @opsFieldBlockId.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get opsFieldBlockId;
+
+  /// No description provided for @opsFieldBunchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunch count'**
+  String get opsFieldBunchCount;
+
+  /// No description provided for @opsFieldTotalWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Total weight (kg)'**
+  String get opsFieldTotalWeightKg;
+
+  /// No description provided for @opsFieldUnharvestedBunches.
+  ///
+  /// In en, this message translates to:
+  /// **'Unharvested bunches'**
+  String get opsFieldUnharvestedBunches;
+
+  /// No description provided for @opsFieldUncollectedBunches.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncollected bunches'**
+  String get opsFieldUncollectedBunches;
+
+  /// No description provided for @opsFieldLooseFruitLossKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Loose fruit loss (kg)'**
+  String get opsFieldLooseFruitLossKg;
+
+  /// No description provided for @opsFieldHarvesterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvester name'**
+  String get opsFieldHarvesterName;
+
+  /// No description provided for @opsPalmHarvestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.'**
+  String get opsPalmHarvestHint;
+
+  /// No description provided for @opsFieldDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Disease'**
+  String get opsFieldDisease;
+
+  /// No description provided for @opsFieldDose.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose'**
+  String get opsFieldDose;
+
+  /// No description provided for @opsFieldBatchNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch number'**
+  String get opsFieldBatchNo;
+
+  /// No description provided for @opsFieldVaccineExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaccine expiry date'**
+  String get opsFieldVaccineExpiresOn;
+
+  /// No description provided for @opsFieldAnimalIds.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged animals'**
+  String get opsFieldAnimalIds;
+
+  /// No description provided for @opsFieldUntaggedHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of untagged animals'**
+  String get opsFieldUntaggedHeads;
+
+  /// No description provided for @opsOptPmk.
+  ///
+  /// In en, this message translates to:
+  /// **'PMK (foot and mouth disease)'**
+  String get opsOptPmk;
+
+  /// No description provided for @opsOptLsd.
+  ///
+  /// In en, this message translates to:
+  /// **'LSD (lumpy skin disease)'**
+  String get opsOptLsd;
+
+  /// No description provided for @opsOptOtherDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Other disease'**
+  String get opsOptOtherDisease;
+
+  /// No description provided for @opsOptDoseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First'**
+  String get opsOptDoseFirst;
+
+  /// No description provided for @opsOptDoseSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Second'**
+  String get opsOptDoseSecond;
+
+  /// No description provided for @opsOptDoseRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get opsOptDoseRepeat;
+
+  /// No description provided for @opsVaccinationNeedsHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one tagged animal, or enter how many untagged animals got the shot.'**
+  String get opsVaccinationNeedsHeads;
+
+  /// No description provided for @opsVaccinationHoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.'**
+  String get opsVaccinationHoldHint;
+
+  /// No description provided for @opsVaccineExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This vaccine was past its expiry date on the day it was given. The shot can still be recorded.'**
+  String get opsVaccineExpired;
+
+  /// No description provided for @opsClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get opsClearDate;
+
+  /// No description provided for @vaccinationAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Due list as of {date}'**
+  String vaccinationAsOf(String date);
+
+  /// No description provided for @vaccinationNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No due list downloaded yet. Connect once to get it.'**
+  String get vaccinationNotDownloaded;
+
+  /// No description provided for @vaccinationNoSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'No vaccine schedule is turned on, so no due dates are worked out. A manager can turn one on in the web app.'**
+  String get vaccinationNoSchedule;
+
+  /// No description provided for @vaccinationNoAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'The schedules that are turned on cover no animals on this farm.'**
+  String get vaccinationNoAnimals;
+
+  /// No description provided for @vaccinationUntagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Untagged animals'**
+  String get vaccinationUntagged;
+
+  /// No description provided for @vaccinationDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get vaccinationDueOn;
+
+  /// No description provided for @vaccinationHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'{covered} of {needed} animals on schedule'**
+  String vaccinationHeads(String covered, String needed);
+
+  /// No description provided for @vaccinationQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded, not sent'**
+  String get vaccinationQueued;
+
+  /// No description provided for @vaccinationOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get vaccinationOverdue;
+
+  /// No description provided for @vaccinationDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get vaccinationDueSoon;
+
+  /// No description provided for @vaccinationPartlyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly done'**
+  String get vaccinationPartlyDone;
+
+  /// No description provided for @vaccinationUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get vaccinationUnknown;
+
+  /// No description provided for @vaccinationPostponed.
+  ///
+  /// In en, this message translates to:
+  /// **'Postponed'**
+  String get vaccinationPostponed;
+
+  /// No description provided for @vaccinationPostponedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Postponed until {date}'**
+  String vaccinationPostponedUntil(String date);
+
+  /// No description provided for @vaccinationUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get vaccinationUpToDate;
+
+  /// No description provided for @vaccinationNoBirthDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth date missing'**
+  String get vaccinationNoBirthDate;
+
+  /// No description provided for @vaccinationNoDam.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother unknown, so the later first-dose age was used'**
+  String get vaccinationNoDam;
+
+  /// No description provided for @vaccinationNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Shot history unknown'**
+  String get vaccinationNoHistory;
+
+  /// No description provided for @vaccinationSomeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shot history unknown for some animals'**
+  String get vaccinationSomeUnknown;
+
+  /// No description provided for @vaccinationFactsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Some facts are missing'**
+  String get vaccinationFactsMissing;
+
+  /// No description provided for @opsFieldGivenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Given on'**
+  String get opsFieldGivenOn;
+
+  /// No description provided for @opsFieldGivenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Given by'**
+  String get opsFieldGivenBy;
+
+  /// No description provided for @opsVaccinationNoHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days are blank, so no meat hold will be set for this herd.'**
+  String get opsVaccinationNoHold;
 }
 
 class _AppLocalizationsDelegate

@@ -1,13 +1,45 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// The bundled farm photos (see assets/photos/CREDITS.md).
 abstract final class Photos {
   static const paddy = 'assets/photos/paddy.jpg';
   static const harvest = 'assets/photos/harvest.jpg';
   static const fields = 'assets/photos/fields.jpg';
-  static const cattle = 'assets/photos/cattle.jpg';
+  static const holstein = 'assets/photos/cattle-holstein-feeding.jpg';
+  static const jersey = 'assets/photos/cattle-jersey-feeding.jpg';
+  static const chickens = 'assets/photos/poultry-chickens.jpg';
+  static const soil = 'assets/photos/soil-in-hands.jpg';
+  static const vegetables = 'assets/photos/vegetable-beds.jpg';
+  static const seedlings = 'assets/photos/corn-seedlings.jpg';
+  static const palmFruit = 'assets/photos/oil-palm-loose-fruit.jpg';
+  static const sprinkler = 'assets/photos/irrigation-sprinkler.jpg';
+  static const dripLine = 'assets/photos/irrigation-drip-line.jpg';
+  static const tractor = 'assets/photos/oil-palm-tractor.jpg';
+  static const landFire = 'assets/photos/land-fire.jpg';
+  static const sacks = 'assets/photos/warehouse-sacks.jpg';
+  static const sensor = 'assets/photos/field-sensor.jpg';
+}
+
+/// A short decorative photo at the top of a screen.
+class PhotoStrip extends StatelessWidget {
+  const PhotoStrip(this.photo, {super.key});
+
+  final String photo;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.gap),
+    child: PhotoBanner(
+      photo: photo,
+      radius: BorderRadius.circular(12),
+      top: .1,
+      bottom: .35,
+      child: const SizedBox(height: 96, width: double.infinity),
+    ),
+  );
 }
 
 /// A photo with a dark wash so white text on it stays readable. The photo takes

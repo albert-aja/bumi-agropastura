@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { renderToString } from 'react-dom/server'
+import { ForecastView, LookAheadView } from './WeatherForecastCard'
+import type { WeatherForecastResponseDto } from '../types/api'
+
+const now = new Date('2026-03-10T12:00:00Z')
+const data = (over: Partial<WeatherForecastResponseDto> = {}): WeatherForecastResponseDto => ({
+  farmId: 'f1', hasCoordinates: true, provider: 'open_meteo', fetchedAt: '2026-03-10T09:00:00Z', lastStatus: 'ok',
+  lastError: null,
+  days: [{ date: '2026-03-10', rainMm: 0, rainProbPct: null, tempMaxC: 31, tempMinC: 22, rhMeanPct: 80,
+    windMaxKmh: 12, et0FaoMm: null, weatherCode: 61 }],
+  ...over,
+})
+const html = (d: WeatherForecastResponseDto, canRefresh = false, locale: 'en' | 'id' = 'en') =>
+  renderToString(<ForecastView farmName="Alpha" data={d} now={now} locale={locale} canRefresh={canRefresh}
+    busy={false} onRefresh={() => {}} onSetLocation={() => {}} />).replace(/<!-- -->/g, '')
+
+describe('WeatherForecastCard', () => {
+  it('labels the card as a forecast and says how old it is', () => {
+    const h = html(data())
+    expect(h).toContain('Forecast · Open-Meteo')
+    expect(h).toContain('Updated 3h ago')
+    expect(h).not.toContain('Out of date')
+  })
+  it('shows a zero as zero and a missing value as a dash', () => {
+    const h = html(data())
+    expect(h).toContain('0 mm')
+    expect(h).toContain('ET0 —')
+    expect(h).not.toContain('NaN')
+    expect(h).not.toContain('null')
+  })
+  it('flags a forecast older than 12 hours', () => {
+    expect(html(data({ fetchedAt: '2026-03-09T12:00:00Z' }))).toContain('Out of date')
+  })
+  it('offers refresh to managers only', () => {
+    expect(html(data())).not.toContain('Refresh')
+    expect(html(data(), true)).toContain('Refresh')
+  })
+  it('asks for the farm location instead of showing an empty forecast', () => {
+    const h = html(data({ hasCoordinates: false, days: [], fetchedAt: null }))
+    expect(h).toContain('Farm location')
+    expect(h).not.toContain('Updated')
+  })
+  it('says when the last refresh failed', () => {
+    expect(html(data({ lastStatus: 'failed', lastError: 'weather service timed out' })))
+      .toContain('weather service timed out')
+  })
+  it('speaks Indonesian', () => {
+    expect(html(data(), false, 'id')).toContain('Prakiraan · Open-Meteo')
+  })
+  it('marks the two-day look-ahead as a forecast', () => {
+    const d = data({ days: [data().days[0], { ...data().days[0], date: '2026-03-11', rainMm: 24 }] })
+    const h = renderToString(<LookAheadView data={d} locale="en" />).replace(/<!-- -->/g, '')
+    expect(h).toContain('24 mm rain')
+    expect(h).toContain('— mm ET0')
+    expect(h).toContain('border-dashed')
+  })
+})

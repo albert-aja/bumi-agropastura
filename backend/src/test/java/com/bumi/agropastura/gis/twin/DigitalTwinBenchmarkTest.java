@@ -23,7 +23,7 @@ class DigitalTwinBenchmarkTest {
                 areaM2, gisAreaM2, UUID.randomUUID(), 1,
                 BigDecimal.valueOf(107.6), BigDecimal.valueOf(-6.9), null,
                 "CORN", "growing", "active",
-                AS_OF, waterStatus, null, null, null, null, null, null, null, null,
+                null, AS_OF, waterStatus, null, null, null, null, null, null, null, null,
                 0, true, 1,
                 null, null, null, null, null,
                 AS_OF, satQuality, ndvi, null, null, null,

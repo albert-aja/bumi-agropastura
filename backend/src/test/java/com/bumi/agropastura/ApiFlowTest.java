@@ -218,7 +218,7 @@ class ApiFlowTest {
     @Test
     void plannedButUnloggedIrrigation_leavesRunIncomplete_untilEventLogged() {
         reading(D1, 0.0, 5);
-        inputs.savePlan(zone, new IrrigationPlanRequest(zone.getId(), null, D1, new BigDecimal("10"), null), supervisor);
+        inputs.savePlan(zone, new IrrigationPlanRequest(zone.getId(), null, D1, new BigDecimal("10"), null), supervisor, false);
         assertEquals("incomplete", run(D1, "p1").status());
         // metered 10 000 L on 1000 m2 = 10 mm
         IrrigationLine line = new IrrigationLine();
@@ -520,6 +520,45 @@ class ApiFlowTest {
         assertTrue(e.getMessage().contains("water_balance@99"), e.getMessage());
         assertEquals(0, jdbc.queryForObject("select count(*) from calculation_runs where zone_id = ?",
                 Integer.class, zone.getId()));
+    }
+
+    @Test
+    void http_unregisteredModuleVersion_is409WithACode() throws Exception {
+        jdbc.update("""
+                insert into calc_config_versions (module, version, config, effective_from, module_version)
+                select module, 99, config, date '2026-03-01', 99 from calc_config_versions
+                where module = 'water_balance' and version = 1""");
+        mvc.perform(post(farmUrl(farm, "/runs")).with(as(supervisor)).header("Idempotency-Key", "unreg")
+                        .contentType(MediaType.APPLICATION_JSON).content(runBody(zone)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("UNREGISTERED_MODULE_VERSION"));
+    }
+
+    @Test
+    void http_runDetail_servesTheTraceBehindASnapshot_insideTheFarmOnly() throws Exception {
+        reading(D1, 0.0, 5);
+        RunResultDto r = run(D1, "detail");
+
+        mvc.perform(get(farmUrl(farm, "/calculations/runs/" + r.runId())).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.moduleKey").value("water_balance"))
+                .andExpect(jsonPath("$.moduleVersion").value(1))
+                .andExpect(jsonPath("$.subjectType").value("zone"))
+                .andExpect(jsonPath("$.subjectId").value(zone.getId().toString()))
+                .andExpect(jsonPath("$.calcDate").value(D1.toString()))
+                .andExpect(jsonPath("$.status").value("completed"))
+                .andExpect(jsonPath("$.outputs.closingMm").isNumber())
+                .andExpect(jsonPath("$.traceVersion").value(1))
+                .andExpect(jsonPath("$.traceSteps[0].step").isNotEmpty())
+                .andExpect(jsonPath("$.inputRefs[0].refType").isNotEmpty());
+        mvc.perform(get(farmUrl(farm, "/zones")).with(as(operator)))
+                .andExpect(jsonPath("$[0].latestRunId").value(r.runId().toString()));
+
+        // another farm's run is not visible through mine, and neither is mine to them
+        mvc.perform(get(farmUrl(farm2, "/calculations/runs/" + r.runId())).with(as(otherSupervisor)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(farmUrl(farm, "/calculations/runs/" + r.runId())).with(as(stranger)))
+                .andExpect(status().isForbidden());
     }
 
     @Test

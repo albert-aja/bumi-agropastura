@@ -1,10 +1,15 @@
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
-import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, QuarantineHold, Ration, ReportTemplate, WorkOrder } from '../types/api'
-import type { FertAvailability, FertBatch, IrrigationLine, NutrientCredit, ZoneAttribute } from '../types/api'
+import type { Body } from '../lib/forms'
+import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
+  FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
+  NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
+  VaccineSchedule, VaccineScheduleRequest,
+} from '../types/api'
+import type { CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
+  InvBin, InvBinStock, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse,
   Alert,
   AlertTransition,
   DeviceHealth,
@@ -12,7 +17,7 @@ import type {
   Pump,
   Tank,
   SensorHistory,
-  SensorPlace,
+  Fix, Tracker, SensorPlace,
   DigitalTwinBenchmark,
   DigitalTwinComparison,
   DigitalTwinState,
@@ -36,12 +41,18 @@ import type {
   ImportSummary,
   MeasureRequest,
   MeasureResult,
+  PalmBlock,
+  PalmBlockProfileRequest,
+  PalmHarvestEntry,
+  PalmHarvestRequest,
+  PalmHarvestSummary,
   ReadingRequest,
   RunResult,
   SatelliteComparison,
   SatelliteObservation,
   SatelliteObservationCreateRequest,
   SatelliteRunCreateRequest,
+  RunDetail,
   Snapshot,
   SpatialAsset,
   SpatialAssetCreateRequest,
@@ -53,6 +64,7 @@ import type {
   TerrainRunCreateRequest,
   VegetationIndexResult,
   WaterSource,
+  WeatherForecastResponseDto,
   WaterSourceCreateRequest,
   ZoneAreaSyncResult,
   ZoneSummary,
@@ -137,17 +149,55 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
 type LabelRow = { id: string; code?: string; name?: string; title?: string; status?: string }
 
 export const api = {
+  fireSummary: (farmId: string) => request<FireSummary>(`/farms/${farmId}/fire/summary`),
+  firePatrols: (farmId: string) => request<FirePatrol[]>(`/farms/${farmId}/fire/patrols`),
+  firePatrol: (farmId: string, id: string) => request<FirePatrolDetail>(`/farms/${farmId}/fire/patrols/${id}`),
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
+  irrigationPlans: (farmId: string, upcoming = false) => request<IrrigationPlan[]>(
+    `/farms/${farmId}/irrigation-plans?upcoming=${upcoming}`),
+  irrigationEvents: (farmId: string) => request<IrrigationEvent[]>(`/farms/${farmId}/irrigation-events`),
+  cropObservations: (farmId: string) => request<CropObservation[]>(`/farms/${farmId}/crop-observations`),
+  harvestReports: (farmId: string) => request<HarvestReport[]>(`/farms/${farmId}/harvest-reports`),
+  createCropObservation: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/crop-observations`, body),
+  createHarvestReport: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/harvest-reports`, body),
+  cropStageTimeline: (farmId: string) => request<CropStageTimeline[]>(`/farms/${farmId}/crop-stage-timeline`),
+  setCropStageDuration: (farmId: string, body: unknown) =>
+    request<void>(`/farms/${farmId}/crop-stage-durations`, { method: 'PUT', body: JSON.stringify(body) }),
+  createIrrigationPlan: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
+  approveIrrigationPlan: (farmId: string, planId: string) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/approve`),
   zoneAttributes: (farmId: string, zoneId: string) => request<ZoneAttribute[]>(`/farms/${farmId}/zones/${zoneId}/attributes`),
-  setup: (farmId: string, action: SetupAction, body: unknown, key: string) => ({
-    event: () => post<unknown>(`/farms/${farmId}/irrigation-events`, body, { 'Idempotency-Key': key }),
-    plan: () => post<unknown>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
-    baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
-    attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
-    location: () => post<unknown>(`/farms/${farmId}/location`, body),
-  })[action](),
+  powerSupplies: (farmId: string) => request<{ id: string; code: string; name: string }[]>(`/farms/${farmId}/power-supplies`),
+  setup: (farmId: string, action: SetupAction, body: Body, key: string) => {
+    if (action === 'powerLimit' || action === 'powerLoad') {
+      const { supplyId, ...payload } = body
+      if (typeof supplyId !== 'string' || !supplyId) throw new Error('Missing power supply ID')
+      return action === 'powerLimit'
+        ? post<unknown>(`/farms/${farmId}/power-supplies/${encodeURIComponent(supplyId)}/limits`, payload)
+        : post<unknown>(`/farms/${farmId}/power-supplies/${encodeURIComponent(supplyId)}/loads`, payload)
+    }
+    return ({
+      event: () => post<unknown>(`/farms/${farmId}/irrigation-events`, body, { 'Idempotency-Key': key }),
+      plan: () => post<unknown>(`/farms/${farmId}/irrigation-plans`, body, { 'Idempotency-Key': key }),
+      baseline: () => post<unknown>(`/farms/${farmId}/storage-baselines`, body, { 'Idempotency-Key': key }),
+      attributes: () => post<unknown>(`/farms/${farmId}/zone-attributes`, body),
+      location: () => post<unknown>(`/farms/${farmId}/location`, body),
+      soilTest: () => post<unknown>(`/farms/${farmId}/soil-tests`, body),
+      lineAttributes: () => post<unknown>(`/farms/${farmId}/irrigation-line-attributes`, body),
+      powerSupply: () => post<unknown>(`/farms/${farmId}/power-supplies`, body),
+      treatment: () => {
+        const { zoneId, ...treatment } = body
+        if (typeof zoneId !== 'string' || !zoneId) throw new Error('Missing zone ID')
+        return post<unknown>(`/farms/${farmId}/zones/${encodeURIComponent(zoneId)}/treatments`, treatment, { 'Idempotency-Key': key })
+      },
+    })[action]()
+  },
+  cancelIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanCancelRequest = {}) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/cancel`, body),
   registerDevice: (farmId: string, body: unknown) =>
     post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),
   rotateKey: (farmId: string, id: string) => post<{ apiKey: string }>(`/farms/${farmId}/devices/${id}/rotate-key`),
@@ -155,6 +205,17 @@ export const api = {
   retireDevice: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/devices/${id}/retire`),
   fertBatches: (farmId: string) => request<FertBatch[]>(`/farms/${farmId}/fertilizer/batches`),
   nutrientCredits: (farmId: string) => request<NutrientCredit[]>(`/farms/${farmId}/fertilizer/nutrient-credits`),
+  fertHolds: (farmId: string) => request<BlockHold[]>(`/farms/${farmId}/fertilizer/reservations`),
+  nutrientBalances: (farmId: string) => request<BlockBalance[]>(`/farms/${farmId}/fertilizer/nutrient-balances`),
+  nutrientEntries: (farmId: string) => request<NutrientEntry[]>(`/farms/${farmId}/fertilizer/nutrient-entries`),
+  nutrientAddEntry: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries`, body, { 'Idempotency-Key': key }),
+  nutrientVoid: (farmId: string, id: string) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries/${id}/void`),
+  nutrientPlans: (farmId: string) => request<PlanCoverage[]>(`/farms/${farmId}/fertilizer/nutrient-plans`),
+  nutrientCreatePlan: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-plans`, body),
+  nutrientCancelPlan: (farmId: string, id: string) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-plans/${id}/cancel`),
+  fertPolicy: (farmId: string) => request<FertPolicyOverview>(`/farms/${farmId}/fertilizer/policy`),
+  fertSetPolicy: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/policy`, body),
   fertAvailability: (farmId: string) => request<FertAvailability[]>(`/farms/${farmId}/fertilizer/commercial/availability`),
   fertCreateBatch: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/batches`, body),
   fertQaLog: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/fertilizer/batches/${id}/qa-logs`, body),
@@ -175,6 +236,8 @@ export const api = {
   invBins: (farmId: string) => request<InvBin[]>(`/farms/${farmId}/inventory/bins`),
   invLots: (farmId: string, itemId: string) => request<InvLot[]>(`/farms/${farmId}/inventory/items/${itemId}/lots`),
   invReservations: (farmId: string) => request<InvReservation[]>(`/farms/${farmId}/inventory/reservations`),
+  invMovements: (farmId: string, limit = 200) => request<InvMovement[]>(`/farms/${farmId}/inventory/movements?limit=${limit}`),
+  invBinStock: (farmId: string) => request<InvBinStock[]>(`/farms/${farmId}/inventory/bin-stock`),
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),
@@ -200,7 +263,49 @@ export const api = {
   createPen: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/pens`, body),
   animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
+  groupAnalytics: (farmId: string) => request<GroupAnalytics[]>(`/farms/${farmId}/animal-groups/analytics`),
+  setPenArea: (farmId: string, penId: string, body: { areaM2: number }) => patch(`/farms/${farmId}/pens/${penId}`, body),
+  livestockAnimals: (farmId: string) => request<LivestockAnimal[]>(`/farms/${farmId}/livestock/animals`),
+  registerLivestockAnimal: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/animals`, body),
+  vaccinationDue: (farmId: string) => request<VaccinationDue>(`/farms/${farmId}/livestock/vaccinations/due`),
+  vaccinations: (farmId: string, groupId: string) =>
+    request<Vaccination[]>(`/farms/${farmId}/livestock/vaccinations?groupId=${encodeURIComponent(groupId)}`),
+  unnamedShots: (farmId: string) => request<UnnamedShot[]>(`/farms/${farmId}/livestock/vaccinations/unnamed`),
+  recordVaccination: (farmId: string, body: VaccinationRequest) =>
+    post<Vaccination>(`/farms/${farmId}/livestock/vaccinations`, body),
+  nameOldShot: (farmId: string, eventId: string, body: NameShotRequest) =>
+    post<Vaccination>(`/farms/${farmId}/livestock/vaccinations/unnamed/${eventId}`, body),
+  voidVaccination: (farmId: string, id: string, reason: string) =>
+    post<Vaccination>(`/farms/${farmId}/livestock/vaccinations/${id}/void`, { reason }),
+  postponeVaccination: (farmId: string, body: PostponeVaccinationRequest) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/vaccinations/postpone`, body),
+  vaccineSchedules: (farmId: string) => request<VaccineSchedule[]>(`/farms/${farmId}/livestock/vaccine-schedules`),
+  saveVaccineSchedule: (farmId: string, body: VaccineScheduleRequest) =>
+    post<VaccineSchedule>(`/farms/${farmId}/livestock/vaccine-schedules`, body),
+  livestockBlocks: (farmId: string) => request<LivestockBlock[]>(`/farms/${farmId}/livestock/blocks`),
+  livestockMatings: (farmId: string) => request<LivestockMating[]>(`/farms/${farmId}/livestock/matings`),
+  recordLivestockMating: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/matings`, body),
+  recordLivestockWeighing: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/weighings`, body),
+  planLivestockRation: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/rations`, body),
+  recordLivestockFeeding: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/feedings`, body),
+  livestockGrazing: (farmId: string) => request<LivestockGrazing[]>(`/farms/${farmId}/livestock/grazing`),
+  enterLivestockGrazing: (farmId: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/grazing`, body),
+  exitLivestockGrazing: (farmId: string, id: string, exitedOn: string) =>
+    post<LivestockGrazing>(`/farms/${farmId}/livestock/grazing/${id}/exit`, { exitedOn }),
+  qurbanPlans: (farmId: string) => request<QurbanPlan[]>(`/farms/${farmId}/livestock/qurban/plans`),
+  createQurbanPlan: (farmId: string, body: unknown) => post<QurbanPlan>(`/farms/${farmId}/livestock/qurban/plans`, body),
+  reserveQurban: (farmId: string, body: unknown) => post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations`, body),
+  cancelQurban: (farmId: string, id: string) =>
+    post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations/${id}/cancel`, {}),
   groupEvents: (farmId: string, id: string) => request<LivestockEvent[]>(`/farms/${farmId}/animal-groups/${id}/events`),
+  recordGroupEvent: (farmId: string, id: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/animal-groups/${id}/events`, body),
   groupHolds: (farmId: string, id: string) => request<QuarantineHold[]>(`/farms/${farmId}/animal-groups/${id}/quarantine`),
   quarantine: (farmId: string, id: string, body: unknown) => post<void>(`/farms/${farmId}/animal-groups/${id}/quarantine`, body),
   releaseQuarantine: (farmId: string, id: string, body: unknown) =>
@@ -210,6 +315,10 @@ export const api = {
     request<HerdPerformance>(`/farms/${farmId}/livestock/groups/${id}/performance`),
   workOrders: (farmId: string) => request<WorkOrder[]>(`/farms/${farmId}/work-orders`),
   createWorkOrder: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/work-orders`, body),
+  beginWorkOrder: (farmId: string, id: string, at: string) =>
+    post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/begin`, { at }),
+  completeWorkOrder: (farmId: string, id: string, at: string, note?: string) =>
+    post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/complete`, { at, note }),
   cancelWorkOrder: (farmId: string, id: string) => post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/cancel`),
   members: (farmId: string) => request<Member[]>(`/farms/${farmId}/members`),
   fieldReports: (farmId: string) => request<FieldReport[]>(`/farms/${farmId}/field-reports`),
@@ -233,15 +342,23 @@ export const api = {
   sensors: (farmId: string) => request<SensorPlace[]>(`/farms/${farmId}/sensors`, { signal: AbortSignal.timeout(30_000) }),
   sensorHistory: (farmId: string, targetType: string, targetId: string, channel: string, range: string) =>
     request<SensorHistory>(`/farms/${farmId}/sensors/${targetType}/${targetId}/history?channel=${channel}&range=${range}`),
+  positions: (farmId: string) => request<Tracker[]>(`/farms/${farmId}/positions`, { signal: AbortSignal.timeout(30_000) }),
+  track: (farmId: string, deviceId: string) =>
+    request<Fix[]>(`/farms/${farmId}/positions/${deviceId}/track`, { signal: AbortSignal.timeout(30_000) }),
   deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
-  zoneSnapshots: (farmId: string, zoneId: string) =>
-    request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots`),
+  zoneSnapshots: (farmId: string, zoneId: string, limit = 30) =>
+    request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots?limit=${limit}`),
   alerts: (farmId: string, zoneId?: string, includeResolved = false) => {
     const q = new URLSearchParams({ includeResolved: String(includeResolved) })
     if (zoneId) q.set('zoneId', zoneId)
     return request<Alert[]>(`/farms/${farmId}/alerts?${q}`)
   },
   saveReading: (farmId: string, r: ReadingRequest) => post<{ id: string }>(`/farms/${farmId}/readings`, r),
+  /** Nothing comes back (204) when the day has no reading yet. */
+  currentReading: (farmId: string, zoneId: string, date: string) =>
+    request<ReadingRequest | undefined>(`/farms/${farmId}/zones/${zoneId}/readings/${date}`),
+  getWeatherForecast: (farmId: string) => request<WeatherForecastResponseDto>(`/farms/${farmId}/weather/forecast`),
+  syncWeather: (farmId: string) => post<WeatherForecastResponseDto>(`/farms/${farmId}/weather/sync`),
   /** Reuse the same key when retrying the same click so a retry cannot create a second run. */
   run: (farmId: string, zoneId: string, date: string, idempotencyKey: string) =>
     post<RunResult>(`/farms/${farmId}/runs`, { zoneId, date }, { 'Idempotency-Key': idempotencyKey }),
@@ -312,6 +429,7 @@ export const api = {
   gisWaterSources: (farmId: string) => request<WaterSource[]>(`/farms/${farmId}/gis/water-sources`),
   gisCreateWaterSource: (farmId: string, body: WaterSourceCreateRequest) =>
     post<WaterSource>(`/farms/${farmId}/gis/water-sources`, body),
+  runDetail: (farmId: string, runId: string) => request<RunDetail>(`/farms/${farmId}/calculations/runs/${runId}`),
   gisHydraulicNetwork: (farmId: string) => request<HydraulicNetwork>(`/farms/${farmId}/gis/hydraulics/network`),
   gisCreateHydraulicNode: (farmId: string, body: HydraulicNodeCreateRequest) =>
     post<HydraulicNode>(`/farms/${farmId}/gis/hydraulics/nodes`, body),
@@ -412,5 +530,31 @@ export const api = {
     const q = new URLSearchParams()
     if (asOf) q.set('asOf', asOf)
     return request<DigitalTwinBenchmark>(`/farms/${farmId}/gis/digital-twin/benchmark?${q}`)
+  },
+
+  // Oil palm harvest (panen)
+  palmBlocks: (farmId: string) => request<PalmBlock[]>(`/farms/${farmId}/palm-harvest/blocks`),
+  updatePalmBlockProfile: (farmId: string, blockId: string, body: PalmBlockProfileRequest) =>
+    post<PalmBlock>(`/farms/${farmId}/palm-harvest/blocks/${blockId}/profile`, body),
+  palmHarvestEntries: (farmId: string, from?: string, to?: string, blockId?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    if (blockId) q.set('blockId', blockId)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<PalmHarvestEntry[]>(`/farms/${farmId}/palm-harvest/entries${suffix}`)
+  },
+  createPalmHarvestEntry: (farmId: string, body: PalmHarvestRequest, idempotencyKey?: string) =>
+    post<{ id: string }>(
+      `/farms/${farmId}/palm-harvest/entries`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  palmHarvestSummary: (farmId: string, from?: string, to?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<PalmHarvestSummary>(`/farms/${farmId}/palm-harvest/summary${suffix}`)
   },
 }

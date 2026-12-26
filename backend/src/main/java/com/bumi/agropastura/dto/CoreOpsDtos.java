@@ -3,7 +3,11 @@ package com.bumi.agropastura.dto;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class CoreOpsDtos {
@@ -32,11 +36,54 @@ public final class CoreOpsDtos {
     public record IrrigationLineDto(String id, UUID zoneId, UUID lineId, String code, String name) {
     }
 
-    public record PenRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
-                             boolean quarantine, @Positive Integer capacity) {
+    public record CropObservationDto(UUID id, UUID zoneId, BigDecimal ecMsCm, BigDecimal ph, BigDecimal doMgL,
+                                     BigDecimal waterTempC, String problem, String severity, String note,
+                                     OffsetDateTime observedAt) {
     }
 
-    public record PenDto(UUID id, String code, String name, boolean quarantine, Integer capacity) {
+    public record HarvestReportDto(UUID id, UUID zoneId, BigDecimal quantity, String uom, String grade, String note,
+                                   OffsetDateTime observedAt) {
+    }
+
+    public record CropStageForecastDto(String stage, LocalDate expectedOn) {
+    }
+
+    public record CropStageTimelineDto(UUID zoneId, String zoneCode, String zoneName, UUID cropProfileVersionId,
+                                       String cropCode, String currentStage, LocalDate batchStartDate,
+                                       LocalDate stageUpdatedOn, List<String> lifecycle,
+                                       Map<String, Integer> durationsDays, List<CropStageForecastDto> upcoming) {
+    }
+
+    public record CropStageDurationRequest(@NotNull UUID cropProfileVersionId, @NotBlank String stage,
+                                           @NotNull @Min(1) @Max(730) Integer durationDays) {
+    }
+
+    public record PenRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
+                             boolean quarantine, @Positive Integer capacity,
+                             @Positive BigDecimal areaM2) {
+    }
+
+    public record PenDto(UUID id, String code, String name, boolean quarantine, Integer capacity, BigDecimal areaM2) {
+    }
+
+    public record PenAreaRequest(@NotNull @Positive BigDecimal areaM2) {
+    }
+
+    public record FaunaThiSummary(UUID runId, LocalDate date, String status, Double maxThi, Double meanThi,
+                                  Integer hoursMild, Integer hoursCritical) {
+    }
+
+    public record FaunaStockingSummary(UUID runId, LocalDate date, String status, Integer totalHeads,
+                                       Double utilizationRatio) {
+    }
+
+    /** Latest fauna.ration@1 figures of a herd (null = not computed) and the codes of its open ration alerts. */
+    public record GroupAnalyticsDto(UUID groupId, UUID runId, LocalDate date, String status, Double expectedFeedKg,
+                                    Double actualFeedKg, Double fcr, Double runwayDays, List<String> activeCodes) {
+    }
+
+    public record PenAnalyticsDto(UUID penId, String code, String name, BigDecimal areaM2, FaunaThiSummary thi,
+                                  FaunaStockingSummary stocking) {
     }
 
     public record GroupRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
@@ -66,6 +113,21 @@ public final class CoreOpsDtos {
     }
 
     public record ReleaseRequest(@NotNull OffsetDateTime at) {
+    }
+
+    public record TreatmentRequest(@NotBlank @Size(max = 200) String productName, UUID inventoryItemId,
+                                   @NotNull OffsetDateTime appliedAt,
+                                   @NotNull @jakarta.validation.constraints.Min(0)
+                                   @jakarta.validation.constraints.Max(3650) Integer phiDays,
+                                   @Size(max = 2000) String notes) {
+    }
+
+    public record TreatmentDto(UUID id, UUID zoneId, String productName, OffsetDateTime appliedAt,
+                               java.time.LocalDate appliedDate, int phiDays, java.time.LocalDate phiUntilDate,
+                               String notes) {
+    }
+
+    public record TreatmentListDto(java.time.LocalDate activePhiUntilDate, List<TreatmentDto> treatments) {
     }
 
     public record LivestockEventDto(UUID id, String type, Integer head, BigDecimal quantity, String uom, String item,

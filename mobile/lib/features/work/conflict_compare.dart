@@ -1,4 +1,5 @@
 import '../../core/db/local_database.dart';
+import '../../core/format.dart';
 import '../../l10n/app_localizations.dart';
 import '../ops/ops_forms.dart';
 import '../ops/ops_labels.dart';
@@ -8,7 +9,7 @@ import 'work_list.dart';
 
 /// Keys that are bookkeeping, not something the user typed.
 const _hidden = {
-  'id', 'observedAt', 'at', 'templateId', 'workOrderId', 'latitude', 'longitude', 'accuracyM',
+  'id', 'observedAt', 'elsewhere', 'at', 'templateId', 'workOrderId', 'latitude', 'longitude', 'accuracyM',
 };
 
 /// What the user sent, as label/value rows with names instead of ids.
@@ -25,7 +26,7 @@ List<(String, String)> sentRows(AppLocalizations l10n, SyncRecord record, FieldW
     };
     return [
       (l10n.stockItem, '${item?['name'] ?? body['itemId']}'),
-      (l10n.opsFieldQuantity, formatQuantity(body['quantity'])),
+      (l10n.opsFieldQuantity, formatQuantity(l10n.localeName, body['quantity'])),
       (l10n.stockUsedFor, target ?? '${body['referenceId']}'),
     ];
   }
@@ -57,9 +58,18 @@ List<(String, String)> sentRows(AppLocalizations l10n, SyncRecord record, FieldW
             },
             'zoneId' => named(work.zones, e.value),
             'toPenId' => named(work.pens, e.value),
+            'groupId' => named(work.groups, e.value),
+            'animalIds' => [
+              for (final id in e.value! as List)
+                '${work.animals.where((a) => a['id'] == id).firstOrNull?['tag'] ?? id}',
+            ].join(', '),
+            'givenAt' => formatDay(
+              l10n.localeName, DateTime.parse('${e.value}').toLocal().toIso8601String()),
             'animalId' =>
               '${work.animals.where((a) => a['id'] == e.value).firstOrNull?['tag'] ?? e.value}',
             'done' || 'backInService' => e.value == true ? l10n.reportYes : l10n.reportNo,
+            _ when e.value is num => formatNumber(l10n.localeName, e.value! as num, digits: 4),
+            _ when e.key.endsWith('Date') || e.key == 'vaccineExpiresOn' => formatDay(l10n.localeName, '${e.value}'),
             _ => e.value is Map
                 ? (e.value! as Map).values.join(', ')
                 : opsOptionLabel(l10n, '${e.value}'),
@@ -80,7 +90,8 @@ List<(String, String)> serverRows(AppLocalizations l10n, SyncRecord record, Fiel
       (
         '${item['name']}',
         l10n.stockBalance(
-            formatQuantity(item['available']), formatQuantity(item['onHand']), uom),
+            formatQuantity(l10n.localeName, item['available']),
+            formatQuantity(l10n.localeName, item['onHand']), uom),
       ),
     ];
   }
@@ -95,17 +106,17 @@ List<(String, String)> serverRows(AppLocalizations l10n, SyncRecord record, Fiel
   if (herd != null) {
     return [
       (l10n.opsFieldGroupId, '${herd['name']}'),
-      (l10n.opsFieldHead, '${herd['headCount']}'),
+      (l10n.opsFieldHead, formatQuantity(l10n.localeName, herd['headCount'])),
       if (herd['quarantined'] == true) (l10n.compareHold, l10n.compareQuarantine),
       if (herd['withdrawalUntil'] != null)
-        (l10n.compareHold, l10n.compareWithdrawal('${herd['withdrawalUntil']}'.split('T').first)),
+        (l10n.compareHold, l10n.compareWithdrawal(formatDay(l10n.localeName, '${herd['withdrawalUntil']}'))),
     ];
   }
   final unit = find(work.equipment);
   if (unit != null) {
     return [
       (l10n.opsFieldEquipmentId, '${unit['name']}'),
-      if (unit['engineHours'] != null) (l10n.opsFieldEngineHours, '${unit['engineHours']}'),
+      if (unit['engineHours'] != null) (l10n.opsFieldEngineHours, formatQuantity(l10n.localeName, unit['engineHours'])),
     ];
   }
   return const [];
