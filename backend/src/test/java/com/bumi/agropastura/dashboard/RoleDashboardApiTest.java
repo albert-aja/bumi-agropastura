@@ -56,7 +56,7 @@ class RoleDashboardApiTest {
         outsiderB = UUID.randomUUID();
 
         for (UUID u : new UUID[]{ownerA, managerA, supervisorA, sensorsOnlyA, operatorA, outsiderB}) {
-            jdbc.update("insert into auth.users (id, email) values (?, ?)", u, u + "@test.local");
+            jdbc.update("insert into auth.users (id) values (?)", u);
         }
         jdbc.update("insert into organizations (id, name) values (?, 'Org A'), (?, 'Org B')", orgA, orgB);
         jdbc.update("insert into farms (id, organization_id, code, name) values (?, ?, 'F1', 'Farm 1'), (?, ?, 'F2', 'Farm 2')",

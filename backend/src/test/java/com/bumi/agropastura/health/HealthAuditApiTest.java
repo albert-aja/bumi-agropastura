@@ -78,8 +78,8 @@ class HealthAuditApiTest {
                 UUID.class, otherOrgId, "FO-" + UUID.randomUUID().toString().substring(0, 6));
 
         jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'manager', array['all'])", farmId, manager);
-        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'supervisor', array['crop','livestock','compliance','inventory'])", farmId, supervisor);
-        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'field_operator', array['crop','livestock','compliance','inventory'])", farmId, operator);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'supervisor', array['crop','livestock','inventory'])", farmId, supervisor);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'field_operator', array['crop','livestock','inventory'])", farmId, operator);
         jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'manager', array['all'])", otherFarmId, stranger);
 
         blockId = jdbc.queryForObject("insert into blocks (farm_id, code, name) values (?, 'B1', 'Block 1') returning id", UUID.class, farmId);
