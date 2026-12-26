@@ -3086,7 +3086,7 @@ Statistical range projections for **crop yield** (`kg`), **forage** (`kg`), **mi
 
 #### 🧪 2.89 Post-Production: Bulk Storage, Processing, Quality & Recall
 
-Complete **H4 (Slices 11–13)** behind organization module switch **`post_production` (OFF by default)** and scope **`post_production`**: bulk storage units (silos, tanks, cold rooms, warehouse bays) with advisory sensor history, grading/packing splits, mass-balanced processing runs (`input = output + loss`), append-only Certificates of Analysis (CoA), forward/backward recall trace with downstream quarantine cascade, and bulk handoff defaulting to **PT Surya Boga Nusantara**. Records and CSV export only — no banking or payment disbursement; sensor alerts advise only. *(On branch `feat/h4-post-production`, awaiting DB tests and merge approval; not tried in a browser.)*
+Complete **H4 (Slices 11–13)** behind organization module switch **`post_production` (OFF by default)** and scope **`post_production`**: bulk storage units (silos, tanks, cold rooms, warehouse bays) with advisory sensor history, grading/packing splits, mass-balanced processing runs (`input = output + loss`), append-only Certificates of Analysis (CoA), forward/backward recall trace with downstream quarantine cascade, and bulk handoff defaulting to **PT Surya Boga Nusantara**. Records and CSV export only — no banking or payment disbursement; sensor alerts advise only. *(Merged into `main`; DB tests & OpenAPI pending Docker; not tried in a browser.)*
 
 <details>
 <summary>Technical detail</summary>
@@ -3111,6 +3111,38 @@ Complete **H4 (Slices 11–13)** behind organization module switch **`post_produ
 - **Verified offline (26 December 2026):** backend 484 main + 170 test Java compiled, `ContractTest` **4/4**, `PostProductionMathTest` **3/3**; frontend `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **62/62 files (275/275 tests)** (after `'80.0%'` → `'80%'` test assertion fix), `npm run build` pass (51.18s).
 - **Pending verification:** migrations `065`–`067`, `PostProductionApiTest`, and `docs/api/openapi.json` regen (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h4-post-production-design.md`, `docs/superpowers/plans/2026-12-26-h4-post-production.md`.
+
+</details>
+
+<a id="s-2-90"></a>
+
+#### 🧪 2.90 Horizon 5 — Selling (`commerce_b2b`, Slices 14–16)
+
+B2B commercial records and repeat-safe plain CSV accounting export, strictly gated by org module switch `commerce_b2b` (**OFF by default** in `009_h1_foundation_hooks.sql`) and scope token `commerce` (`048_scope_tokens.sql`). **Commercial record management and CSV export only — NO banking, NO payment processing or disbursement, NO double-entry general ledger.** Missing prices stay `null` (`Unpriced` in UI), never coerced to `0`. *(Merged into `main`; DB tests & OpenAPI pending Docker; not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H5 Selling (`068`–`070`, `backend/.../commerce/`, web **Commerce** page `CommercePanel.tsx`)*
+
+- **Database (`supabase/migrations/068`–`070`):**
+  - `068_commerce_contacts_contracts.sql` (Slice 14): `com_counterparties` (`customer | supplier | both`, code, name, tax ID, contact, payment terms days, active; RLS `field_operator` select, API write `manager`), `com_contracts` (`sale | purchase`, nullable `unit_price_idr`, min/max qty, validity dates, status; `manager`-only RLS), `com_quotes` (optional contract link, auto-calculated `total_amount_idr` when priced; `manager`-only RLS).
+  - `069_commerce_orders_dispatch.sql` (Slice 15): `com_orders` and `com_order_lines` (composite tenant FKs; `supervisor` select with prices masked by API), append-only `com_weighbridge_tickets` (`forbid_mutation()` trigger, generated `net_kg = gross_kg - tare_kg`, `deduction_kg <= net_kg`, `corrects_id` correction chain, optional FKs to `truck_loads(id, farm_id)` and `mill_tickets(id, farm_id)` from `041_harvest_reconciliation.sql`, `current_com_weighbridge_tickets` view with `security_invoker = true`), and append-only `com_lot_dispatches` (links orders, active `trace_lots`, and optional weighbridge tickets).
+  - `070_commerce_invoices_export.sql` (Slice 16): `com_invoices` (commercial record with `total_idr = subtotal_idr + tax_idr`, `currency = 'IDR'`, `guard_com_invoice_core()` trigger restricting edits to valid status transitions `draft -> issued|voided`, `issued -> exported|voided`, `exported -> voided` and forbidding delete), append-only `com_export_batches` (`target_system = 'plain_csv'`, partial unique `ux_com_export_batches_idem` on `(farm_id, idempotency_key)`), and append-only `com_export_batch_items` (`unique (farm_id, invoice_id)` guarantees **no invoice can ever be exported twice**). Manager-only RLS.
+- **Backend (`backend/src/main/java/com/bumi/agropastura/commerce/`, `DomainEventPublisher`):**
+  - Outbox constants: `COMMERCE_ORDER_CONFIRMED`, `COMMERCE_LOT_DISPATCHED`, `COMMERCE_EXPORT_BATCH_CREATED`.
+  - Base path `/api/v1/farms/{farmId}/commerce` (no actuator-word segments). Every endpoint enforces `guard.requireScope(user, farmId, minRole, "commerce")` AND `modules.requireEnabled(orgId, "commerce_b2b")`.
+  - Price masking: `summary` and `orders` mask money totals/prices to `null` for supervisors (`pricesMasked: true`); `contracts`, `quotes`, `invoices`, and `export-batches` require `Role.MANAGER`.
+  - Quarantined/voided/already-dispatched `trace_lots` are blocked (`409 Conflict`); active lot dispatch marks `trace_lots.status = 'dispatched'` and emits `COMMERCE_LOT_DISPATCHED`.
+  - Export batches support idempotent replay by `Idempotency-Key` and deduplicated snapshot rows; re-exporting an already-exported invoice returns `409 Conflict`.
+  - Pure math validators (`computeWeighbridgeNet`, `computeOrderLineTotal`, `computeInvoiceTotals`, `selectExportableInvoiceIds`) tested offline in `CommerceMathTest`. Registers 11 DTO pairs in `ContractTest`; adds DB integration test `CommerceApiTest`.
+- **Web UI (`frontend/src/components/CommercePanel.tsx`, `AppShell.tsx`, `App.tsx`, `types/api.ts`, `api/client.ts`, `en.ts`, `id.ts`):**
+  - **Commerce** nav view (`ShoppingBag` icon) hidden and redirected to `Dashboard` unless `modulesByFarm[farmId].commerce_b2b === true`.
+  - 5 role-aware tabs: **Contacts & Contracts**, **Orders & Dispatch**, **Weighbridge**, **Invoices**, **Accounting Export** (one-click formula-safe plain CSV download via `downloadCsv`), plus explicit `Notice tone="warn"` non-banking/no-payment disclaimer.
+  - Pure `CommerceView` SSR tests (`CommercePanel.test.tsx`) and full EN/ID localization (`nav.commerce`, `com.*`).
+- **Verified offline (26 December 2026):** backend 484 main + 170 test Java compiled, `CommerceMathTest` **6/6**, `ContractTest` **4/4**; frontend `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` 62/62 files (**276/276** tests), `npm run build` pass (24.88s).
+- **Pending verification:** migrations `068`–`070`, `CommerceApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-26-h5-commerce-design.md`, `docs/superpowers/plans/2026-12-26-h5-commerce.md`.
 
 </details>
 
@@ -3831,7 +3863,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h2-budgets-margin` | H2 slice 8: expenses, income, budgets vs actual, allocation policy, batch/herd/farm margin rollup, CSV export ([§2.86](#s-2-86)) | 🧪 integrated (DB tests & OpenAPI pending Docker) | `064` | merged |
 | `feat/h3-role-dashboards` | H3 slice 9: Owner, Manager, and Supervisor role dashboards with advisory pen heat stress ([§2.87](#s-2-87)) | 🧪 merged into local `main` (DB test & OpenAPI pending Docker) | none | merged |
 | `merge/h2-h3-slices-5-10` | H3 slice 10: yield/forage/milk/egg range forecasts & unusual-value risk flags ([§2.88](#s-2-88)) + H2/H3 integration | 🧪 merged into local `main` (DB tests & OpenAPI pending Docker) | none | merged |
-| `feat/h4-post-production` | H4 slices 11–13: bulk storage, grading, mass-balanced processing, CoA, recall, PT Surya Boga Nusantara handoff (switch `post_production`, off by default) ([§2.89](#s-2-89)) | 🧪 built on branch (`ContractTest` 4/4, `PostProductionMathTest` 3/3, web 62/62 files / 275/275 tests + build pass; DB tests & OpenAPI pending Docker) | `065`–`067` | branched from `main` (`ad95efc`) |
+| `feat/h4-post-production` | H4 slices 11–13: bulk storage, grading, mass-balanced processing, CoA, recall, PT Surya Boga Nusantara handoff (switch `post_production`, off by default) ([§2.89](#s-2-89)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `065`–`067` | merged |
+| `feat/h5-commerce` | H5 slices 14–16: contacts, contracts, quotes, orders, weighbridge tickets, lot dispatch, commercial invoices, repeat-safe CSV export (switch `commerce_b2b`, off by default) ([§2.90](#s-2-90)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `068`–`070` | merged |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3854,9 +3887,12 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `062` | plantation and nursery, in `main` (DB tests pending Docker) |
 | `063` | garden and hydroponics, in `main` (DB tests pending Docker) |
 | `064` | budgets and margin, in `main` (DB tests pending Docker) |
-| `065` | post-production bulk storage & grading (`feat/h4-post-production`, pending merge) |
-| `066` | post-production processing mass balance (`feat/h4-post-production`, pending merge) |
-| `067` | post-production CoA, recall & bulk handoff (`feat/h4-post-production`, pending merge) |
+| `065` | post-production bulk storage & grading, in `main` (DB tests pending Docker; note `feat/aquaculture-foundation` will renumber on merge) |
+| `066` | post-production processing mass balance, in `main` (DB tests pending Docker) |
+| `067` | post-production CoA, recall & bulk handoff, in `main` (DB tests pending Docker) |
+| `068` | H5 commerce contacts, contracts & quotes, in `main` (DB tests pending Docker) |
+| `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` (DB tests pending Docker) |
+| `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (DB tests pending Docker) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4148,9 +4184,8 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **all of H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), and **all of H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)) are merged into local `main`. **H4 (Slices 11–13, [§2.89](#s-2-89))** is built on `feat/h4-post-production` (off by default). DB tests & `openapi.json` regen for Slices 4–13 pending Docker Desktop.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **all of H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), **all of H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)), **all of H4** ([§2.89](#s-2-89)), and **all of H5** ([§2.90](#s-2-90)) are merged into `main`. DB tests & `openapi.json` regen for Slices 4–16 pending Docker Desktop.
 
-- [ ] **H5 Selling** `L` (off by default): customers, suppliers, contracts, orders, weighbridge, invoices, export to accounting.
 - [ ] **H6 Whole company** `L`: season comparison, what-if planning, machine failure warning, sustainability report.
 
 <a id="s-4-11"></a>
@@ -4169,6 +4204,10 @@ Nobody has scheduled these. Check any outside data source or regulation before b
 - [ ] **Stale bunch weight sample reminder** `S`: flag blocks whose latest `bunch_weights` sample is outdated.
 - [ ] **Field review of placeholder harvest thresholds & real-ticket check** `S`: validate the 3% / 10% gap, 24 h ticket delay, 2-day uncollected limits, and 3–5 real mill tickets from every mill used.
 - [ ] **Palms per hectare and yield per palm** `S`: add `palm_count` to blocks.
+
+**Commerce (`commerce_b2b`)**
+- [ ] **Contract & quote create forms in UI** `S`: add inline creation forms for contracts/quotes and multi-line order builder in `CommercePanel`.
+- [ ] **Weighbridge link pickers** `S`: dropdown selectors to link `truck_loads`, `mill_tickets`, and active `trace_lots` (instead of pasting lot UUID).
 - [ ] **Overdue harvest round alert** `S`, using the rotation already calculated.
 - [ ] **Peat water table** `M`: readings per block with limits.
 - [ ] 💡 **Harvest round planner** `M`: next blocks to cut, crew and trucks needed, from rotation and crop forecast.
