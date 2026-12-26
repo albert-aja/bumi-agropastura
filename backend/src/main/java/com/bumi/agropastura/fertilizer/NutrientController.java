@@ -26,6 +26,7 @@ public class NutrientController {
     private final FertilizerAccess access;
     private final FertilizerPolicyService policies;
     private final NutrientBalanceService balances;
+    private final NutrientPlanService plans;
 
     @GetMapping("/policy")
     public PolicyOverview policy(Authentication auth, @PathVariable UUID farmId) {
@@ -68,5 +69,26 @@ public class NutrientController {
                            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
         return balances.voidEntry(farmId, id, key, c.user());
+    }
+
+    @GetMapping("/nutrient-plans")
+    public List<PlanCoverageDto> plans(Authentication auth, @PathVariable UUID farmId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        Caller c = access.reader(auth, farmId);
+        return plans.plans(farmId, c.organizationId(), asOf == null ? LocalDate.now() : asOf);
+    }
+
+    @PostMapping("/nutrient-plans")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createPlan(Authentication auth, @PathVariable UUID farmId,
+                            @Valid @RequestBody NutrientPlanRequest r) {
+        Caller c = access.writer(auth, farmId, Role.MANAGER, INVENTORY);
+        return plans.create(farmId, r, c.user());
+    }
+
+    @PostMapping("/nutrient-plans/{id}/cancel")
+    public IdDto cancelPlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        access.writer(auth, farmId, Role.MANAGER, INVENTORY);
+        return plans.cancel(farmId, id);
     }
 }

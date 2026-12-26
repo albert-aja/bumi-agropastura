@@ -189,4 +189,19 @@ public final class FertilizerDtos {
     public record BlockBalanceDto(UUID blockId, LocalDate asOf, String status, LocalDate baselineDate, Npk baseline,
                                   Npk homemade, BigDecimal nitrogenLostKg, Npk purchased, Npk removed, Npk closing) {
     }
+
+    public record NutrientPlanRequest(
+            @NotNull UUID blockId,
+            @NotBlank @Size(max = 80) String season,
+            @NotNull LocalDate startsOn,
+            @NotNull LocalDate endsOn,
+            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal nKg,
+            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal pKg,
+            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal kKg) {
+    }
+
+    public record PlanCoverageDto(UUID id, UUID blockId, String season, LocalDate startsOn, LocalDate endsOn,
+                                  String status, Npk planned, Npk supplied, Npk held, Npk shortfall,
+                                  boolean covered) {
+    }
 }

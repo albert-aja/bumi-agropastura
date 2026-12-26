@@ -1176,6 +1176,12 @@ Migrations are `058` to `060`, as the number register suggests. Run them by hand
 - **Entries:** soil baseline, purchased fertilizer and crop removal are typed in as kg. They are append-only; a wrong one is voided once. Retries with the same `Idempotency-Key` post once.
 - **API:** `GET .../fertilizer/nutrient-balances?asOf=`, `GET` / `POST .../fertilizer/nutrient-entries`, `POST .../nutrient-entries/{id}/void`. Entries need supervisor or higher.
 
+**Season plan and coverage (`060_block_nutrient_plans.sql`, `NutrientPlanService`)**
+- **What it does:** a manager plans kg N/P/K for a block between two dates. The app shows what already reached the block in those dates (homemade, nitrogen after loss, plus purchased), what is still held for it, and the shortfall.
+- **Which holds count:** active block holds, what is not yet shipped, on batches that are not used up and not past shelf life. Batches still curing or on QA hold count. A hold with a needed-by date counts for the season containing that date; without one it counts only for the block's earliest plan that is not over.
+- **Rules:** plans are made or cancelled, never edited. Active plans of one block may not overlap (`409`).
+- **API:** `GET .../fertilizer/nutrient-plans`, `POST .../nutrient-plans`, `POST .../nutrient-plans/{id}/cancel`.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.

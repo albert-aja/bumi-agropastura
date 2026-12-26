@@ -295,4 +295,135 @@ class NutrientApiTest {
         }
         read(OPERATOR, ENTRIES + "?blockId=" + BLOCK).andExpect(jsonPath("$.length()").value(1));
     }
+
+    // ------------------------------------------------------------------ season plans
+    static final String PLANS = BASE + "/nutrient-plans";
+
+    static String planBody(LocalDate from, LocalDate to, String n, String p, String k) {
+        return """
+                {"blockId":"%s","season":"2027 A","startsOn":"%s","endsOn":"%s","nKg":%s,"pKg":%s,"kKg":%s}
+                """.formatted(BLOCK, from, to, n, p, k);
+    }
+
+    /** A season around today. */
+    String plan(String n, String p, String k) throws Exception {
+        return idOf(send(MANAGER, PLANS,
+                planBody(LocalDate.now().minusDays(10), LocalDate.now().plusDays(30), n, p, k)));
+    }
+
+    String hold(String batch, int quantity, LocalDate neededBy) throws Exception {
+        String dated = neededBy == null ? "" : ",\"neededBy\":\"" + neededBy + "\"";
+        return idOf(send(SUPERVISOR, BASE + "/reservations",
+                "{\"type\":\"internal_block\",\"batchId\":\"%s\",\"quantity\":%d,\"blockId\":\"%s\"%s}"
+                        .formatted(batch, quantity, BLOCK, dated)));
+    }
+
+    static String row(String id) {
+        return "$[?(@.id=='" + id + "')]";
+    }
+
+    ResultActions plans() throws Exception {
+        return read(OPERATOR, PLANS).andExpect(status().isOk());
+    }
+
+    @Test
+    void holdCoversThePlan() throws Exception {
+        String small = plan("1", "3", "1");
+        hold(released("INTERNAL_READY"), 100, null);
+        plans().andExpect(jsonPath(row(small) + ".covered").value(true))
+                .andExpect(jsonPath(row(small) + ".held.n").value(1.1813));
+    }
+
+    @Test
+    void shortHoldShowsTheShortfall() throws Exception {
+        String big = plan("2", "3", "1");
+        hold(released("INTERNAL_READY"), 100, null);
+        plans().andExpect(jsonPath(row(big) + ".covered").value(false))
+                .andExpect(jsonPath(row(big) + ".shortfall.n").value(0.8187))
+                .andExpect(jsonPath(row(big) + ".shortfall.p").value(0));
+    }
+
+    @Test
+    void partlyTransferredHoldIsNotCountedTwice() throws Exception {
+        String id = plan("10", "10", "10");
+        String batch = released("INTERNAL_READY");
+        String held = hold(batch, 100, null);
+        String move = transfer(batch, 40).strip();
+        send(SUPERVISOR, BASE + "/internal-transfers",
+                move.substring(0, move.length() - 1) + ",\"reservationId\":\"" + held + "\"}")
+                .andExpect(status().isCreated());
+        plans().andExpect(jsonPath(row(id) + ".supplied.p").value(1.45))
+                .andExpect(jsonPath(row(id) + ".held.p").value(2.175));
+    }
+
+    @Test
+    void transferBeforeThePlanWasMadeCounts() throws Exception {
+        moveToBlock(100);
+        String id = plan("10", "10", "10");
+        plans().andExpect(jsonPath(row(id) + ".supplied.p").value(3.625));
+    }
+
+    @Test
+    void expiredBatchHoldDoesNotCount() throws Exception {
+        String id = plan("1", "1", "1");
+        String batch = released("INTERNAL_READY");
+        hold(batch, 100, null);
+        // the API only takes a future date, so the passed shelf life is written directly
+        jdbc.update("insert into fertilizer_qa_logs (batch_id, farm_id, logged_on, curing_days, expires_on, logged_by)"
+                        + " values (?::uuid, ?::uuid, current_date, 40, ?, ?::uuid)",
+                batch, FARM, LocalDate.now().minusDays(1), SUPERVISOR);
+        plans().andExpect(jsonPath(row(id) + ".held.p").value(0));
+    }
+
+    @Test
+    void releasedHoldDoesNotCount() throws Exception {
+        String id = plan("1", "1", "1");
+        String held = hold(released("INTERNAL_READY"), 100, null);
+        send(SUPERVISOR, BASE + "/reservations/" + held + "/release", "{}").andExpect(status().isOk());
+        plans().andExpect(jsonPath(row(id) + ".held.p").value(0));
+    }
+
+    @Test
+    void undatedHoldCountsForOnePlanOnly() throws Exception {
+        String current = plan("10", "10", "10");
+        String next = idOf(send(MANAGER, PLANS,
+                planBody(LocalDate.now().plusDays(31), LocalDate.now().plusDays(120), "10", "10", "10")));
+        hold(released("INTERNAL_READY"), 100, null);
+        plans().andExpect(jsonPath(row(current) + ".held.p").value(3.625))
+                .andExpect(jsonPath(row(next) + ".held.p").value(0));
+    }
+
+    @Test
+    void datedHoldCountsForItsSeason() throws Exception {
+        String current = plan("10", "10", "10");
+        String next = idOf(send(MANAGER, PLANS,
+                planBody(LocalDate.now().plusDays(31), LocalDate.now().plusDays(120), "10", "10", "10")));
+        hold(released("INTERNAL_READY"), 100, LocalDate.now().plusDays(60));
+        plans().andExpect(jsonPath(row(current) + ".held.p").value(0))
+                .andExpect(jsonPath(row(next) + ".held.p").value(3.625));
+    }
+
+    @Test
+    void overlappingPlanIsRefused() throws Exception {
+        String first = plan("1", "1", "1");
+        String body = planBody(LocalDate.now().plusDays(30), LocalDate.now().plusDays(60), "1", "1", "1");
+        send(MANAGER, PLANS, body).andExpect(status().isConflict());
+        send(MANAGER, PLANS + "/" + first + "/cancel", "{}").andExpect(status().isOk());
+        send(MANAGER, PLANS, body).andExpect(status().isCreated());
+    }
+
+    @Test
+    void badPlansAreRefused() throws Exception {
+        send(MANAGER, PLANS, planBody(LocalDate.now(), LocalDate.now().minusDays(1), "1", "1", "1"))
+                .andExpect(status().isBadRequest());
+        send(MANAGER, PLANS, planBody(LocalDate.now(), LocalDate.now(), "0", "0", "0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void onlyManagersPlan() throws Exception {
+        String body = planBody(LocalDate.now(), LocalDate.now().plusDays(5), "1", "1", "1");
+        send(SUPERVISOR, PLANS, body).andExpect(status().isForbidden());
+        send(MANAGER, PLANS, body.replace(BLOCK, OTHER_FARM_BLOCK)).andExpect(status().isForbidden());
+    }
 }
