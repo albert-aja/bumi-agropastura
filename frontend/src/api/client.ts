@@ -4,6 +4,8 @@ import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
 import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
+  NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
+  VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
 import type { CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
 import type {
@@ -253,6 +255,21 @@ export const api = {
   livestockAnimals: (farmId: string) => request<LivestockAnimal[]>(`/farms/${farmId}/livestock/animals`),
   registerLivestockAnimal: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/animals`, body),
+  vaccinationDue: (farmId: string) => request<VaccinationDue>(`/farms/${farmId}/livestock/vaccinations/due`),
+  vaccinations: (farmId: string, groupId: string) =>
+    request<Vaccination[]>(`/farms/${farmId}/livestock/vaccinations?groupId=${encodeURIComponent(groupId)}`),
+  unnamedShots: (farmId: string) => request<UnnamedShot[]>(`/farms/${farmId}/livestock/vaccinations/unnamed`),
+  recordVaccination: (farmId: string, body: VaccinationRequest) =>
+    post<Vaccination>(`/farms/${farmId}/livestock/vaccinations`, body),
+  nameOldShot: (farmId: string, eventId: string, body: NameShotRequest) =>
+    post<Vaccination>(`/farms/${farmId}/livestock/vaccinations/unnamed/${eventId}`, body),
+  voidVaccination: (farmId: string, id: string, reason: string) =>
+    post<Vaccination>(`/farms/${farmId}/livestock/vaccinations/${id}/void`, { reason }),
+  postponeVaccination: (farmId: string, body: PostponeVaccinationRequest) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/vaccinations/postpone`, body),
+  vaccineSchedules: (farmId: string) => request<VaccineSchedule[]>(`/farms/${farmId}/livestock/vaccine-schedules`),
+  saveVaccineSchedule: (farmId: string, body: VaccineScheduleRequest) =>
+    post<VaccineSchedule>(`/farms/${farmId}/livestock/vaccine-schedules`, body),
   livestockBlocks: (farmId: string) => request<LivestockBlock[]>(`/farms/${farmId}/livestock/blocks`),
   livestockMatings: (farmId: string) => request<LivestockMating[]>(`/farms/${farmId}/livestock/matings`),
   recordLivestockMating: (farmId: string, body: unknown) =>

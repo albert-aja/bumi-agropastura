@@ -4,8 +4,12 @@ import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { t, type Locale } from '../i18n'
 import type { Farm, QurbanCandidate, QurbanPlan } from '../types/api'
-import { Badge, Button, Card, EmptyState, Notice, TableCard } from './ui'
+import { farmLocalDate } from '../lib/dates'
+import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import LivestockOperations from './LivestockOperations'
+import VaccineSchedules from './livestock/VaccineSchedules'
+
+type LivestockTab = 'vaccination' | 'operations' | 'qurban'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -24,7 +28,7 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
   const [minAge, setMinAge] = useState('12')
   const [minWeight, setMinWeight] = useState('25')
   const [adg, setAdg] = useState('0.1')
-  const [tab, setTab] = useState<'operations' | 'qurban'>('operations')
+  const [tab, setTab] = useState<LivestockTab>('vaccination')
   const id = farm.id
   const canManage = atLeast(farm.role, 'supervisor')
   const selected = plans.find((p) => p.id === selectedId) ?? plans[0]
@@ -86,14 +90,14 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
   return (
     <>
     <div className="page">
-      <div className="segmented mb-4" role="group" aria-label={t(locale, 'nav.livestock')}>
-        <button type="button" className={tab === 'operations' ? 'on' : ''} aria-pressed={tab === 'operations'}
-          onClick={() => setTab('operations')}>{t(locale, 'livestock.operations')}</button>
-        <button type="button" className={tab === 'qurban' ? 'on' : ''} aria-pressed={tab === 'qurban'}
-          onClick={() => setTab('qurban')}>{t(locale, 'qurban.heading')}</button>
-      </div>
+      <SegmentedTabs<LivestockTab> label={t(locale, 'nav.livestock')} value={tab} onChange={setTab} tabs={[
+        { id: 'vaccination', label: t(locale, 'vaccine.heading') },
+        { id: 'operations', label: t(locale, 'livestock.operations') },
+        { id: 'qurban', label: t(locale, 'qurban.heading') },
+      ]} />
     </div>
-    {tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
+    {tab === 'vaccination' ? <section className="page"><VaccineSchedules farm={farm} locale={locale} today={farmLocalDate(farm.timezone)} /></section>
+      : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
       <h2>{t(locale, 'qurban.heading')}</h2>
       <p className="muted">{t(locale, 'qurban.help')}</p>
       {err && <Notice tone="error">{err} <Button disabled={loading || saving} onClick={() => setReload((n) => n + 1)}>{t(locale, 'sensors.retry')}</Button></Notice>}

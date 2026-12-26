@@ -6,7 +6,7 @@ import { atLeast } from '../lib/roles'
 import { t, type Locale } from '../i18n'
 import type {
   AnimalGroup, Farm, HerdPerformance, InvItem, LivestockAnimal, LivestockBlock,
-  LivestockGrazing, LivestockMating, Ration,
+  LivestockGrazing, LivestockMating, Ration, Vaccination,
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } from './ui'
 
@@ -22,6 +22,10 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
   const [ration, setRation] = useState<Ration[]>([])
   const [performance, setPerformance] = useState<HerdPerformance | null>(null)
   const [groupId, setGroupId] = useState('')
+  const [shots, setShots] = useState<Vaccination[] | null>(null)
+  const [shotsError, setShotsError] = useState('')
+  const [shotsReload, setShotsReload] = useState(0)
+  const [tickedShots, setTickedShots] = useState<string[]>([])
   const [form, setForm] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [itemsError, setItemsError] = useState('')
@@ -74,6 +78,20 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
     return () => { current = false }
   }, [farm.id, groupId, revision])
 
+  // null until loaded: an animal registered before the answer could never get its herd shots added later
+  const registerGroupId = value('registerGroup', groupId)
+  useEffect(() => {
+    setShots(null)
+    setShotsError('')
+    setTickedShots([])
+    if (!canManage || !registerGroupId) return
+    let current = true
+    api.vaccinations(farm.id, registerGroupId).then((rows) => {
+      if (current) setShots(rows.filter((shot) => !shot.voidedAt && shot.untaggedHeads > 0))
+    }).catch((e: unknown) => { if (current) setShotsError(failure(e)) })
+    return () => { current = false }
+  }, [farm.id, registerGroupId, canManage, revision, shotsReload])
+
   const submit = async (event: FormEvent, run: () => Promise<unknown>) => {
     event.preventDefault()
     setBusy(true)
@@ -90,7 +108,9 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
   const select = (key: string, label: string, children: ReactNode, fallback = '') => (
     <label>{label}<select value={value(key, fallback)} onChange={(e) => setValue(key, e.target.value)}>{children}</select></label>
   )
-  const registerableGroup = groups.find((group) => group.id === value('registerGroup', groupId))
+  const registerableGroup = groups.find((group) => group.id === registerGroupId)
+  // a shot from before the birth cannot be this animal's; the server refuses it
+  const possibleShots = (shots ?? []).filter((shot) => !value('birthDate') || shot.givenOn >= value('birthDate'))
   const mothers = animals.filter((animal) => animal.sex === 'female' && animal.status === 'active')
   const sires = animals.filter((animal) => animal.sex === 'male' && animal.status === 'active')
   const activeVisits = grazing.filter((entry) => !entry.exitedOn)
@@ -104,13 +124,14 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
       <Card>
         <SectionHeader title={t(locale, 'livestock.animals')} />
         {canManage && groups.length > 0 && <form className="form-grid" onSubmit={(e) => void submit(e, () => api.registerLivestockAnimal(farm.id, {
-          groupId: value('registerGroup', groupId),
+          groupId: registerGroupId,
           tag: value('tag').trim(),
           rfid: value('rfid').trim() || null,
           sex: value('sex', 'unknown'),
           birthDate: value('birthDate') || null,
           damId: value('damId') || null,
           sireId: value('sireId') || null,
+          vaccinationIds: possibleShots.filter((shot) => tickedShots.includes(shot.id)).map((shot) => shot.id),
         }))}>
           {select('registerGroup', t(locale, 'livestock.groups'), groups.map((group) =>
             <option key={group.id} value={group.id}>{group.code} · {group.name}</option>), groupId)}
@@ -130,7 +151,18 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
             <option value="">{t(locale, 'common.none')}</option>
             {sires.map((animal) => <option key={animal.id} value={animal.id}>{animal.tag}</option>)}
           </>)}
-          <Button type="submit" variant="primary" disabled={busy || !registerableGroup || registerableGroup.headCount <= animals.filter((animal) => animal.groupId === registerableGroup.id && animal.status === 'active').length}>
+          {possibleShots.length > 0 && <fieldset className="form-line m-0 min-w-0">
+            <legend>{t(locale, 'livestock.whichShots')}</legend>
+            <p className="muted col-span-full">{t(locale, 'livestock.whichShotsHelp')}</p>
+            {possibleShots.map((shot) => <label key={shot.id} className="map-inline-check">
+              <input type="checkbox" checked={tickedShots.includes(shot.id)} onChange={(e) => setTickedShots((old) =>
+                e.target.checked ? [...old, shot.id] : old.filter((id) => id !== shot.id))} />
+              {fmtDate(shot.givenOn, locale)} · {shot.disease} · {t(locale, `vaccine.dose.${shot.dose}`)} · {shot.vaccine}
+            </label>)}
+          </fieldset>}
+          {shotsError && <div className="col-span-full"><Notice tone="error">{t(locale, 'livestock.shotsFailed')} {shotsError}{' '}
+            <Button onClick={() => setShotsReload((n) => n + 1)}>{t(locale, 'sensors.retry')}</Button></Notice></div>}
+          <Button type="submit" variant="primary" disabled={busy || shots === null || !registerableGroup || registerableGroup.headCount <= animals.filter((animal) => animal.groupId === registerableGroup.id && animal.status === 'active').length}>
             {t(locale, 'livestock.registerAnimal')}
           </Button>
           {registerableGroup && registerableGroup.headCount <= animals.filter((animal) => animal.groupId === registerableGroup.id && animal.status === 'active').length &&
