@@ -71,7 +71,7 @@ class FireNotificationTest extends FireTestBase {
 
     private void smoke(UUID patrol, UUID stop, Instant at, UUID user, String note) {
         patrols.addStop(farm.getId(), patrol, new StopRequest(stop, at.atOffset(ZoneOffset.UTC), 1.5, 102.1, 8.0,
-                new java.util.HashMap<>(Map.of("smoke_or_fire", true)), note, 0), user, Role.FIELD_OPERATOR);
+                new java.util.HashMap<>(Map.of("smoke_or_fire", true)), note, 0, null), user, Role.FIELD_OPERATOR);
     }
 
     private UUID patrol(UUID user) {

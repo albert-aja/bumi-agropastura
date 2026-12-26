@@ -90,6 +90,8 @@ class FieldWorkState {
     this.mapFeatures,
     this.vaccinationDue,
     this.fire,
+    this.firePoints,
+    this.activeFarmTimezone,
     this.activePatrol,
   });
 
@@ -162,8 +164,33 @@ class FieldWorkState {
   /// Last synced fire watch summary.
   final FireSummary? fire;
 
+  /// Last synced fixed patrol points and today's visit status.
+  final FirePointsCache? firePoints;
+
+  /// Timezone of the active farm for midnight rollover of patrol points.
+  final String? activeFarmTimezone;
+
   /// The patrol being walked: id, startedAt, stops. Kept on the phone until finished.
   final Map<String, Object?>? activePatrol;
+
+  /// Patrol point visits merged with stops still queued on the phone.
+  List<PatrolPointVisit> patrolPointVisits({DateTime? now, GpsFix? gps}) {
+    final cache = firePoints;
+    if (cache == null) return const [];
+    final pendingStops = [
+      for (final r in records)
+        if (r.recordType == 'fire_stop' && r.syncStatus != 'conflict' && r.payload['body'] is Map)
+          Map<String, Object?>.from(r.payload['body']! as Map),
+    ];
+    return mergePointVisits(
+      cache: cache,
+      pendingStopBodies: pendingStops,
+      now: now ?? DateTime.now(),
+      timezone: activeFarmTimezone ?? 'UTC',
+      gpsLat: gps?.latitude,
+      gpsLon: gps?.longitude,
+    );
+  }
 
   WorkOrder? order(String id) => orders.where((o) => o.id == id).firstOrNull;
 
@@ -213,6 +240,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final stock = await db.readDocs(farm.id, 'stock');
     final vaccinationDue = await db.readDocs(farm.id, 'vaccination_due');
     final fire = await db.readDocs(farm.id, 'fire_summary');
+    final firePoints = await db.readDocs(farm.id, 'fire_points');
     final patrol = await db.readDocs(farm.id, 'fire_patrol');
     if (!mounted) return;
     state = FieldWorkState(
@@ -233,6 +261,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       mapFeatures: map.firstOrNull,
       vaccinationDue: vaccinationDue.firstOrNull,
       fire: fire.isEmpty ? null : FireSummary.fromJson(fire.first),
+      firePoints: firePoints.isEmpty ? null : FirePointsCache.fromJson(firePoints.first),
+      activeFarmTimezone: farm.timezone,
       activePatrol: patrol.firstOrNull,
     );
   }
@@ -353,6 +383,18 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             ]);
           } catch (_) {
             // fire watch is extra: an older server or a failure must not fail the sync
+          }
+          try {
+            final visits = await api.firePointVisits(farm.id);
+            await db.cacheDocs(farm.id, 'fire_points', [
+              {
+                'id': 'points',
+                'date': farmLocalDate(DateTime.now(), farm.timezone),
+                'visits': visits,
+              },
+            ]);
+          } catch (_) {
+            // older server without patrol points
           }
         }
         _session.recordSyncResult(success: true);
@@ -561,6 +603,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     String note = '',
     GpsFix? gps,
     List<CapturedPhoto> photos = const [],
+    String? pointId,
   }) async {
     final farm = _sessionState.activeFarm!;
     final db = await _db;
@@ -583,6 +626,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         'answers': answers,
         if (note.trim().isNotEmpty) 'note': note.trim(),
         'photoCount': photos.take(3).length,
+        'pointId': ?pointId,
       },
       extra: {'holdOnRefusal': false},
       recordId: id,

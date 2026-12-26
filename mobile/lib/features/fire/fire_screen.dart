@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../notifications/push_widgets.dart';
 import '../work/field_work_controller.dart';
 import 'fire_card.dart';
+import 'point_list.dart';
 import 'stop_form.dart';
 
 class FireScreen extends ConsumerWidget {
@@ -76,6 +77,7 @@ class FireScreen extends ConsumerWidget {
                 ],
               ),
             ),
+          const PointList(),
           if (state.fire case final fire? when fire.hotspots.isNotEmpty) ...[
             SectionHeader(l10n.fireHotspotsTitle),
             for (final h in fire.hotspots)

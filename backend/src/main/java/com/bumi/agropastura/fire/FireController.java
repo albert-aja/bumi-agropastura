@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +23,7 @@ public class FireController {
     private final FarmAccessGuard guard;
     private final ModuleConfigService modules;
     private final PatrolService patrols;
+    private final PatrolPointService points;
     private final FireQueryService query;
     private final FireSettingsService settings;
 
@@ -37,6 +39,14 @@ public class FireController {
                 .getOrganizationId();
         modules.requireEnabled(org, "field_ops");
         return new Caller(user, guard.effectiveRole(user, farmId).orElse(Role.FIELD_OPERATOR));
+    }
+
+    private Caller supervisor(Authentication auth, UUID farmId) {
+        Caller c = caller(auth, farmId);
+        if (!c.role().atLeast(Role.SUPERVISOR)) {
+            throw new AccessDeniedException("access denied");
+        }
+        return c;
     }
 
     @GetMapping("/summary")
@@ -90,5 +100,38 @@ public class FireController {
                        @Valid @RequestBody FinishRequest r) {
         Caller c = caller(auth, farmId);
         patrols.finish(farmId, id, r, c.user(), c.role());
+    }
+
+    @GetMapping("/points")
+    public List<PatrolPointDto> points(Authentication auth, @PathVariable UUID farmId) {
+        caller(auth, farmId);
+        return points.list(farmId);
+    }
+
+    @PostMapping("/points")
+    public PatrolPointDto createPoint(Authentication auth, @PathVariable UUID farmId,
+                                      @Valid @RequestBody PatrolPointRequest r) {
+        return points.create(farmId, supervisor(auth, farmId).user(), r);
+    }
+
+    @PutMapping("/points/{id}")
+    public PatrolPointDto updatePoint(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                      @Valid @RequestBody PatrolPointRequest r) {
+        supervisor(auth, farmId);
+        return points.update(farmId, id, r);
+    }
+
+    @PostMapping("/points/{id}/retire")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retirePoint(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        supervisor(auth, farmId);
+        points.retire(farmId, id);
+    }
+
+    @GetMapping("/points/visits")
+    public List<PatrolPointVisitDto> pointVisits(Authentication auth, @PathVariable UUID farmId,
+                                                 @RequestParam(required = false) LocalDate date) {
+        caller(auth, farmId);
+        return points.visits(farmId, date);
     }
 }

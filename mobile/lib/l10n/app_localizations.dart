@@ -4468,6 +4468,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New fire watch message'**
   String get pushFireBanner;
+
+  /// No description provided for @firePointsNotVisited.
+  ///
+  /// In en, this message translates to:
+  /// **'Not visited today ({n})'**
+  String firePointsNotVisited(int n);
+
+  /// No description provided for @firePointsVisited.
+  ///
+  /// In en, this message translates to:
+  /// **'Visited today ({n})'**
+  String firePointsVisited(int n);
+
+  /// No description provided for @firePointProven.
+  ///
+  /// In en, this message translates to:
+  /// **'Place proven'**
+  String get firePointProven;
+
+  /// No description provided for @firePointNotProven.
+  ///
+  /// In en, this message translates to:
+  /// **'Place not proven'**
+  String get firePointNotProven;
+
+  /// No description provided for @firePointDistanceM.
+  ///
+  /// In en, this message translates to:
+  /// **'{m} m away'**
+  String firePointDistanceM(int m);
+
+  /// No description provided for @firePointPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Patrol point'**
+  String get firePointPicker;
+
+  /// No description provided for @firePointNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No fixed point'**
+  String get firePointNone;
+
+  /// No description provided for @fireFwiUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire weather index: –'**
+  String get fireFwiUnknown;
+
+  /// No description provided for @fireFwiLine.
+  ///
+  /// In en, this message translates to:
+  /// **'FWI {value} ({date})'**
+  String fireFwiLine(String value, String date);
+
+  /// No description provided for @fireFwiSettling.
+  ///
+  /// In en, this message translates to:
+  /// **'still settling'**
+  String get fireFwiSettling;
+
+  /// No description provided for @fireFwiOld.
+  ///
+  /// In en, this message translates to:
+  /// **'old data'**
+  String get fireFwiOld;
 }
 
 class _AppLocalizationsDelegate

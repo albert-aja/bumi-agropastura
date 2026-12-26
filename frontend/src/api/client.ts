@@ -3,7 +3,7 @@ import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
 import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, Member, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, WorkOrder,
-  FirePatrol, FirePatrolDetail, FireSettings, FireSummary, QurbanPlan, QurbanReservation,
+  FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
@@ -203,6 +203,17 @@ export const api = {
     request<FireSettings>(`/farms/${farmId}/fire/settings`, { method: 'PUT', body: JSON.stringify(body) }),
   firePatrols: (farmId: string) => request<FirePatrol[]>(`/farms/${farmId}/fire/patrols`),
   firePatrol: (farmId: string, id: string) => request<FirePatrolDetail>(`/farms/${farmId}/fire/patrols/${id}`),
+  firePoints: (farmId: string) => request<PatrolPoint[]>(`/farms/${farmId}/fire/points`),
+  firePointVisits: (farmId: string, date?: string) => {
+    const suffix = date ? `?date=${encodeURIComponent(date)}` : ''
+    return request<PatrolPointVisit[]>(`/farms/${farmId}/fire/points/visits${suffix}`)
+  },
+  createFirePoint: (farmId: string, body: PatrolPointRequest) =>
+    request<PatrolPoint>(`/farms/${farmId}/fire/points`, { method: 'POST', body: JSON.stringify(body) }),
+  updateFirePoint: (farmId: string, id: string, body: PatrolPointRequest) =>
+    request<PatrolPoint>(`/farms/${farmId}/fire/points/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  retireFirePoint: (farmId: string, id: string) =>
+    request<void>(`/farms/${farmId}/fire/points/${id}/retire`, { method: 'POST' }),
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
   penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),

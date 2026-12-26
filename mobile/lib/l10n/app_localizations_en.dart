@@ -2439,4 +2439,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushFireBanner => 'New fire watch message';
+
+  @override
+  String firePointsNotVisited(int n) {
+    return 'Not visited today ($n)';
+  }
+
+  @override
+  String firePointsVisited(int n) {
+    return 'Visited today ($n)';
+  }
+
+  @override
+  String get firePointProven => 'Place proven';
+
+  @override
+  String get firePointNotProven => 'Place not proven';
+
+  @override
+  String firePointDistanceM(int m) {
+    return '$m m away';
+  }
+
+  @override
+  String get firePointPicker => 'Patrol point';
+
+  @override
+  String get firePointNone => 'No fixed point';
+
+  @override
+  String get fireFwiUnknown => 'Fire weather index: –';
+
+  @override
+  String fireFwiLine(String value, String date) {
+    return 'FWI $value ($date)';
+  }
+
+  @override
+  String get fireFwiSettling => 'still settling';
+
+  @override
+  String get fireFwiOld => 'old data';
 }

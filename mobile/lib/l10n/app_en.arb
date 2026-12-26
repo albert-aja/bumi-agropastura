@@ -971,5 +971,20 @@
   "pushAllow": "Allow",
   "pushSaveFailed": "Could not save. Check the connection.",
   "pushOpen": "Open",
-  "pushFireBanner": "New fire watch message"
+  "pushFireBanner": "New fire watch message",
+  "firePointsNotVisited": "Not visited today ({n})",
+  "@firePointsNotVisited": {"placeholders": {"n": {"type": "int"}}},
+  "firePointsVisited": "Visited today ({n})",
+  "@firePointsVisited": {"placeholders": {"n": {"type": "int"}}},
+  "firePointProven": "Place proven",
+  "firePointNotProven": "Place not proven",
+  "firePointDistanceM": "{m} m away",
+  "@firePointDistanceM": {"placeholders": {"m": {"type": "int"}}},
+  "firePointPicker": "Patrol point",
+  "firePointNone": "No fixed point",
+  "fireFwiUnknown": "Fire weather index: –",
+  "fireFwiLine": "FWI {value} ({date})",
+  "@fireFwiLine": {"placeholders": {"value": {"type": "String"}, "date": {"type": "String"}}},
+  "fireFwiSettling": "still settling",
+  "fireFwiOld": "old data"
 }

@@ -58,4 +58,32 @@ describe('FireWatchPage', () => {
     await new Promise((r) => setTimeout(r, 0))
     expect(errors).toEqual([])
   })
+
+  it('shows a dash and never zero when fire weather is missing', () => {
+    const h = html(summary({ fireWeather: null }))
+    expect(h).toContain('Fire weather index (FWI)')
+    expect(h).toContain('No fire weather data yet.')
+    expect(h).not.toContain('Still settling')
+  })
+
+  it('shows all six FWI codes, settling notice and stale warning without a danger class', () => {
+    const h = html(summary({
+      asOf: '2026-09-10',
+      fireWeather: {
+        date: '2026-09-05', fwi: 12.3, ffmc: 88.1, dmc: 15.2, dc: 45.0, isi: 8.4, bui: 16.7,
+        tempC: 32.5, rhPct: 54, windKmh: 14.2, rain24Mm: 0.0, settling: true,
+        history: [{ date: '2026-09-05', fwi: 12.3 }],
+      },
+    }))
+    expect(h).toContain('12.3')
+    expect(h).toContain('88.1')
+    expect(h).toContain('15.2')
+    expect(h).toContain('45.0')
+    expect(h).toContain('8.4')
+    expect(h).toContain('16.7')
+    expect(h).toContain('Still settling')
+    expect(h).toContain('Old data (2026-09-05)')
+    expect(h).toContain('No danger class is shown until Indonesian limits are confirmed.')
+    expect(h).not.toContain('Extreme')
+  })
 })

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/network/fire_models.dart';
 import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
 
@@ -21,12 +22,24 @@ class _StopFormState extends ConsumerState<StopForm> {
   final _note = TextEditingController();
   final _photos = <CapturedPhoto>[];
   late final Future<GpsFix?> _gps = ref.read(gpsReaderProvider)();
+  String? _selectedPointId;
+  bool _userPickedPoint = false;
+  GpsFix? _resolvedGps;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    _gps; // start reading the position while the form is filled in
+    _gps.then((fix) {
+      if (!mounted) return;
+      final points = ref.read(fieldWorkProvider).patrolPointVisits(gps: fix);
+      setState(() {
+        _resolvedGps = fix;
+        if (!_userPickedPoint && fix != null) {
+          _selectedPointId = nearestPointWithinRadius(points, fix.latitude, fix.longitude);
+        }
+      });
+    });
   }
 
   @override
@@ -50,7 +63,13 @@ class _StopFormState extends ConsumerState<StopForm> {
     setState(() => _saving = true);
     final work = ref.read(fieldWorkProvider.notifier);
     final gps = await _gps;
-    await work.addPatrolStop(answers: _answers, note: _note.text, gps: gps, photos: _photos);
+    await work.addPatrolStop(
+      answers: _answers,
+      note: _note.text,
+      gps: gps,
+      photos: _photos,
+      pointId: _selectedPointId,
+    );
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -58,6 +77,7 @@ class _StopFormState extends ConsumerState<StopForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final questions = fireQuestions(l10n);
+    final points = ref.watch(fieldWorkProvider).patrolPointVisits(gps: _resolvedGps);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.fireAddStop)),
       body: ListView(
@@ -73,6 +93,22 @@ class _StopFormState extends ConsumerState<StopForm> {
                   : '${fix.data!.latitude.toStringAsFixed(5)}, ${fix.data!.longitude.toStringAsFixed(5)}',
             ),
           ),
+          if (points.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              initialValue: points.any((p) => p.pointId == _selectedPointId) ? _selectedPointId : null,
+              decoration: InputDecoration(labelText: l10n.firePointPicker),
+              items: [
+                DropdownMenuItem<String?>(value: null, child: Text(l10n.firePointNone)),
+                for (final p in points)
+                  DropdownMenuItem<String?>(value: p.pointId, child: Text(p.name)),
+              ],
+              onChanged: (v) => setState(() {
+                _userPickedPoint = true;
+                _selectedPointId = v;
+              }),
+            ),
+          ],
           for (final q in questions.entries)
             Padding(
               padding: const EdgeInsets.only(top: 16),

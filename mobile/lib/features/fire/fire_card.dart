@@ -18,12 +18,13 @@ Tone fireLevelTone(String level) => switch (level) {
   _ => Tone.neutral,
 };
 
-/// Dry days, risk level and hot spot count; opens the fire watch screen.
+/// Dry days, risk level, FWI line and hot spot count; opens the fire watch screen.
 class FireCard extends StatelessWidget {
-  const FireCard({super.key, required this.summary, this.onTap});
+  const FireCard({super.key, required this.summary, this.onTap, this.now});
 
   final FireSummary? summary;
   final VoidCallback? onTap;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +33,9 @@ class FireCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final s = summary;
     final fetched = s?.lastFetchedAt?.toLocal();
+    final fw = s?.fireWeather;
+    final fwDate = fw == null ? null : DateTime.tryParse(fw.date);
+    final fwStale = fwDate != null && (now ?? DateTime.now()).difference(fwDate).inDays > 2;
     return AppCard(
       onTap: onTap,
       child: Column(
@@ -61,6 +65,16 @@ class FireCard extends StatelessWidget {
                   : fetched == null
                   ? l10n.fireNotChecked
                   : l10n.fireHotspotCount(s.hotspots.length),
+            ),
+            Text(
+              fw == null
+                  ? l10n.fireFwiUnknown
+                  : [
+                      l10n.fireFwiLine(fw.fwi.toStringAsFixed(1), fw.date),
+                      if (fw.settling) l10n.fireFwiSettling,
+                      if (fwStale) l10n.fireFwiOld,
+                    ].join(' · '),
+              style: text.bodySmall,
             ),
             if (s.lastStatus == 'failed') Text(l10n.fireFailed),
             if (fetched != null)

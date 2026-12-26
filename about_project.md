@@ -3,12 +3,12 @@
 **An advisory-only farm operations platform for plantation and livestock companies in Indonesia.**
 It collects what happens in the field (by hand, from a phone without signal, or from sensors), runs versioned scientific calculations on it, and tells people what needs attention. It never controls equipment and it is not an accounting system.
 
-> **Snapshot:** `main` at `a45f69a`, reviewed 26 December 2026 by reading the code. What was and was not run is in [§3.6](#s-3-6).
+> **Snapshot:** `main` at `ce88a57`, reviewed 26 December 2026 by reading the code. What was and was not run is in [§3.6](#s-3-6).
 > Work on unmerged branches is described in [§3.4](#s-3-4) and is **not** counted as built.
 
 | Part | What you find there |
 |---|---|
-| [**1. Overview**](#s-1) | what the product is, who uses it, how it works, how the code is laid out |
+| [**1. Overview**](#s-1) | what the product is, who uses it, how it works, how the code is laid out, and [all scientific formulas](#s-1-10) |
 | [**2. Features**](#s-2) | every feature by area: a short explanation first, full technical detail folded underneath |
 | [**3. State of the project**](#s-3) | what is unfinished, known issues by severity, work in progress on branches |
 | [**4. Todo list**](#s-4) | what to do next, from urgent to ideas |
@@ -21,15 +21,14 @@ It collects what happens in the field (by hand, from a phone without signal, or 
 | 2 | **Irrigation approval can be bypassed in the database** | a field operator may insert an already approved plan through Supabase's own API | [§3.3 S1](#s-3-3) |
 | 3 | **A farm manager can widen their own permission scopes** in the database | the scope limits do not hold against a manager | [§3.3 S2](#s-3-3) |
 | 4 | **Unsent phone records can be sent under another person's name** | wrong person in the audit trail | [§3.3 D1](#s-3-3) |
-| 5 | **Two branches build a nutrient balance in conflicting ways** | design decided (the fertilizer ledger owns the inputs), not yet built | [§3.4](#s-3-4) |
 
 ### 📊 The project in numbers
 
 | Server | Web | Phone | Data |
 |---|---|---|---|
-| 202 API routes in 17 controllers | 20 menu pages | 17 kinds of offline entry form | 123 tables |
-| 10 calculation modules | 1,489 texts, each in English and Indonesian | 634 texts, each in English and Indonesian | 48 migration files, 12 of them empty placeholders |
-| 15 background jobs, 904 tests | 160 tests in 30 files | about 158 tests in 30 files | 18 sensor and tracker types |
+| 258 API routes in 24 controllers | 20 menu pages | 17 kinds of offline entry form | 147 tables |
+| 14 calculation modules | 1,489 texts, each in English and Indonesian | 721 texts, each in English and Indonesian | 50 migration files |
+| 15 background jobs, 904 tests (tested on `a45f69a`) | 160 tests in 30 files (tested on `a45f69a`) | about 158 tests in 30 files (tested on `a45f69a`) | 18 sensor and tracker types |
 
 ---
 
@@ -131,7 +130,7 @@ flowchart LR
   T --> U
 ```
 
-**Worked example (version 1, made-up numbers).** A zone can hold 120 mm (field capacity) and plants wilt at 60 mm. With half of that range easy to use, the warning line is `120 − 0.5 × (120 − 60) = 90 mm`. The day opens at 92 mm, no rain, no irrigation, and the crop uses `ET0 5.0 × Kc 1.1 = 5.5 mm`. The day closes at 86.5 mm, which is below 90, so the zone shows `STRESS` and the advice is to refill `120 − 86.5 = 33.5 mm`. On one hectare that is 335 m³. If the ET0 reading were missing, the run would say `incomplete` and give no advice.
+**Worked example (version 1, made-up numbers).** A zone can hold 120 mm (field capacity) and plants wilt at 60 mm. With half of that range easy to use, the warning line is $120 - 0.5 \times (120 - 60) = 90\text{ mm}$. The day opens at 92 mm, no rain, no irrigation, and the crop uses $ET_0\ 5.0 \times K_c\ 1.1 = 5.5\text{ mm}$. The day closes at 86.5 mm, which is below 90, so the zone shows `STRESS` and the advice is to refill $120 - 86.5 = 33.5\text{ mm}$. On one hectare that is 335 m³. If the ET0 reading were missing, the run would say `incomplete` and give no advice.
 
 ### 1.6 Technology
 
@@ -190,13 +189,171 @@ How to start everything is in [README.md](README.md).
 | **Trace** | the step-by-step record of a calculation |
 | **PMK / LSD** | foot and mouth disease / lumpy skin disease |
 
+<a id="s-1-10"></a>
+
+### 1.10 Formula Reference
+
+All core scientific and operational formulas in one visible place (outside the folded technical details in Part 2). Every equation reflects the current code on `main`.
+
+#### Water balance v1 (`water_balance@1`, [§2.4](#s-2-4))
+
+$$
+R_{\text{runoff}} = R \times f_{\text{runoff}}, \qquad R_{\text{eff}} = R - R_{\text{runoff}}, \qquad ET_c = ET_0 \times K_c
+$$
+
+$$
+W_{\text{avail}} = S_{\text{open}} + R_{\text{eff}} + I_{\text{eff}} - ET_c
+$$
+
+$$
+E = \max(0,\ W_{\text{avail}} - FC), \qquad D = \min(E,\ D_{\max}), \qquad W_{\text{surplus}} = E - D
+$$
+
+$$
+S_{\text{close}} = \max(0,\ W_{\text{avail}} - D - W_{\text{surplus}}) \in [0, FC], \qquad T = FC - RAF \times (FC - WP)
+$$
+
+$$
+\text{SENSOR\_DRIFT when } |\theta_{\text{measured}} - S_{\text{close}}| > \text{sensor\_drift\_mm}
+$$
+
+#### Water balance v2 (`water_balance@2`, [§2.40](#s-2-40))
+
+Hargreaves fallback (when $ET_0$ is missing) and heat/exposure multiplier (heat term skipped when $ET_0$ uses Hargreaves):
+
+$$
+ET_0 = \max\!\left(0,\ 0.0023\,R_a \left(\frac{T_{\max}+T_{\min}}{2} + 17.8\right)\sqrt{T_{\max}-T_{\min}}\right)
+$$
+
+$$
+HM = \max\!\left(0,\ 1 + \alpha_{\text{heat}}\max(0,\ T_{\max}-T_{\text{thresh}}) + \alpha_{\text{exp}}(\text{ExposureIndex}-1)\right)
+$$
+
+FAO-56 dual crop coefficient ($K_e = \max(0,\ K_c - K_{cb})$ fallback when dual parameters are absent; $RAW = p \cdot TAW$):
+
+$$
+K_r = \begin{cases} 1 & D_{e,\text{open}} \le REW \\ \dfrac{TEW - D_{e,\text{open}}}{TEW - REW} & \text{otherwise} \end{cases}, \qquad K_e = \max\!\left(0,\ \min\!\big(K_r(K_{c,\max}-K_{cb}),\ f_{ew}K_{c,\max}\big)\right)
+$$
+
+$$
+K_s = \begin{cases} 1 & D_r \le RAW \\ \operatorname{clamp}_{[0,1]}\!\left(\dfrac{TAW - D_r}{(1-p)\,TAW}\right) & \text{otherwise} \end{cases}
+$$
+
+$$
+T_{\text{act}} = ET_0\,K_s\,K_{cb}\,HM, \qquad ET_c = ET_0 \cdot \min(K_s\,K_{cb}\,HM + K_e,\ K_{c,\max})
+$$
+
+Surface depletion close (FAO-56 eq. 77; reset to $0$ when wetting $\ge TEW$) and recommended run time per line:
+
+$$
+D_e = \min\!\left(TEW,\ \max\!\left(0,\ D_{e,\text{open}} - R_{\text{eff}} - \frac{I_{\text{applied}}}{f_w}\right) + \frac{E}{f_{ew}}\right), \qquad \text{minutes} = \frac{I_{\text{rec}} \cdot \text{Area}}{Q_{\text{line}} \cdot \eta}
+$$
+
+#### Salinity & hydraulics (`flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`, [§2.41](#s-2-41))
+
+Leaching requirement (impossible when $5\,EC_{e,\text{thresh}} - EC_w \le 0$ or $LR \ge 1$) and soil salinity excess:
+
+$$
+LR = \frac{EC_w}{5\,EC_{e,\text{thresh}} - EC_w}, \qquad \text{excess} = EC_e - EC_{e,\text{thresh}}
+$$
+
+Line flow/pressure checks and farm pump/power capacity checks:
+
+$$
+V_{\text{exp}} = Q_{\text{line}} \cdot t_{\text{run}}, \qquad V_{\text{act}} = \overline{Q}_{\text{metered}} \cdot t_{\text{metered}}, \qquad Q_{\text{ratio}} = \frac{V_{\text{act}}}{V_{\text{exp}}}, \qquad P_{\text{ratio}} = \frac{P_{\text{actual}}}{P_{\text{nominal}}}
+$$
+
+$$
+\text{flow\_ratio} = \frac{\sum Q_{\text{lines}}}{\sum Q_{\max}}, \qquad \text{power\_ratio} = \frac{\sum P_{\text{pumps}}}{P_{\max}}
+$$
+
+#### Soil & block nutrient balance (`flora.npk@1` & ledger, [§2.74](#s-2-74), [§2.77](#s-2-77))
+
+Oxide-to-element conversion and `flora.npk@1` nitrogen leaching, uptake and closing:
+
+$$
+P = 0.4364 \times \text{P}_2\text{O}_5, \qquad K = 0.8301 \times \text{K}_2\text{O}
+$$
+
+$$
+N_{\text{leached}} = N_{\text{mineral,avail}} \cdot \min\!\left(1,\ \max\!\left(0,\ \frac{k_{\text{leach}} \cdot D}{W_{\text{close}} + D}\right)\right)
+$$
+
+$$
+\text{uptake} = \min(\text{available},\ \text{demand}), \qquad \text{shortfall} = \max(0,\ \text{demand} - \text{available}), \qquad \text{close} = \text{available} - \text{uptake}
+$$
+
+Block fertilizer ledger balance ([§2.74](#s-2-74)):
+
+$$
+\text{closing} = \text{baseline} + \text{homemade}_{\text{after loss}} + \text{purchased} - \text{crop removal}
+$$
+
+#### Sensor trust, terrain & farm benchmark ([§2.25](#s-2-25), [§2.15](#s-2-15), [§2.23](#s-2-23))
+
+Battery runway (slope $< 0$, $n \ge 24$), Magnus dew point ($b = 17.62$, $c = 243.12\,^\circ\text{C}$; condensation risk when $T_{\min} - T_d \le 1.0\,^\circ\text{C}$):
+
+$$
+\text{Runway days} = \frac{V_{\text{latest}} - V_{\min}}{\text{discharge rate}}, \qquad T_d = \frac{c\gamma}{b - \gamma}, \qquad \gamma = \ln\!\left(\frac{RH}{100}\right) + \frac{bT}{c + T}
+$$
+
+Soil sensor residual and persistent bias (suspect when $|\overline{r}| > 15\text{ mm}$ and $|\overline{r}| > 3\dfrac{s}{\sqrt{n}}$), Topographic Wetness Index, and benchmark KPIs:
+
+$$
+r_d = \overline{\theta}_d - S_{\text{close},d}, \qquad TWI = \ln\!\left(\frac{a}{\tan(\max(\beta,\ 0.005))}\right)
+$$
+
+$$
+\text{mappedAreaHa} = \frac{\sum \text{zone area}}{10000}, \qquad \text{alertsPer100Ha} = \frac{\text{active alerts}}{\text{mappedAreaHa}} \times 100
+$$
+
+#### Livestock, ration & biogas (`fauna.*@1`, [§2.30](#s-2-30), [§2.68](#s-2-68), [§2.71](#s-2-71), [§2.73](#s-2-73))
+
+Heat stress ($THI$), pen stocking utilization (head or biomass kg), expected feed, stock runway, and feed conversion ratio ($FCR$):
+
+$$
+THI = (1.8T + 32) - (0.55 - 0.0055\,RH)(1.8T - 26), \qquad U_{\text{pen}} = \sum_g \frac{\text{load}_g}{A_{\text{pen}} \cdot \rho_{\max,g}}
+$$
+
+$$
+F_{\text{expected}} = \text{heads} \cdot \left(\sum_i r_i\right) \cdot f_{\text{temp}}, \qquad \text{runwayDays} = \frac{\max(0,\ \text{available\_kg})}{\text{farm\_daily\_need\_kg}}
+$$
+
+$$
+FCR = \frac{\text{feed (kg)}}{(W_{\text{last}} - W_{\text{first}}) \times \overline{\text{heads}}}
+$$
+
+Biogas yield and manure batch draw share:
+
+$$
+\text{gasPerFedKg} = \frac{\text{gas m}^3}{\text{kg fed}}, \qquad \text{line \%} = \frac{\text{drawQuantity} \times \text{lot \%}}{\text{quantity}}
+$$
+
+#### Harvest, FFB delivery, inventory & homemade fertilizer ([§2.75](#s-2-75), [§2.76](#s-2-76), [§2.29](#s-2-29), [§2.21](#s-2-21))
+
+Trip weight gap (`harvest.trip@1`) and FFB expected pay (`DeliveryMath`, rounded `HALF_UP` to 2 decimals):
+
+$$
+W_{\text{exp}} = \sum (\text{bunches} \times \text{avg\_kg}), \qquad \text{gap\_pct} = \frac{W_{\text{net}} - W_{\text{exp}}}{W_{\text{exp}}} \times 100
+$$
+
+$$
+\text{payable\_kg} = \text{net\_kg} - \text{deduction\_kg}, \qquad \text{amount} = \text{payable\_kg} \times \text{price\_per\_kg}
+$$
+
+Inventory ledger and homemade fertilizer batch cost/packaging:
+
+$$
+\text{on hand} = \sum \text{ledger}, \qquad \text{unit cost} = \frac{\text{inputs} + \text{labor} + \text{freight}}{\text{output}}, \qquad \text{bulk draw} = \frac{\text{packs} \times \text{net}}{1 - \text{loss}}
+$$
+
 ---
 
 <a id="s-2"></a>
 
 ## 2. Features
 
-Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.75**.
+Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.78**.
 
 | Mark | Meaning |
 |---|---|
@@ -565,7 +722,7 @@ The first water balance. It takes yesterday's soil water, adds useful rain and i
   8. `closing_storage`: $S_{\text{close}} = \max(0,\ W_{\text{avail}} - D - W_{\text{surplus}})$ (clamped within $[0, FC]$).
   9. `stress_check`: $T = FC - RAF \times (FC - WP)$; $S_{\text{close}} < WP$ → `CRITICAL` (`BELOW_WILTING_POINT`), $S_{\text{close}} < T$ → `STRESS` (`WATER_STRESS`), else `OK`.
   10. `irrigation_recommendation`: advisory refill to `FC` when stressed and not at cutoff; else `0`.
-  11. `sensor_reconcile`: compares end-of-day sensor moisture against model `closing`; raises `SENSOR_DRIFT` when `|measured - closing| > sensor_drift_mm` (default `20`).
+  11. `sensor_reconcile`: compares end-of-day sensor moisture against model `closing`; raises `SENSOR_DRIFT` when $|\theta_{\text{measured}} - S_{\text{close}}| > \text{sensor\_drift\_mm}$ (default `20`).
 - **Persistence & Idempotency (`RunService.java`):**
   - Endpoint: `POST /api/v1/farms/{farmId}/runs` (`supervisor+`, mandatory `Idempotency-Key` header, 1–128 chars). Replays identical `(farm_id, idempotency_key)` requests without creating new rows.
   - Serializes concurrent runs per zone via PostgreSQL advisory lock (`LockMapper`).
@@ -624,10 +781,10 @@ The more exact water balance that starts on 1 January 2027. It separates plant u
 *First recorded as: Water Balance v2 (`water_balance@2`, `021`, `WaterBalanceV2Module`)*
 
 The daily water calculation of the scientific layer (F2). Dates from **2027-01-01** run version 2; earlier dates keep version 1 unchanged.
-- **Crop water use:** FAO-56 dual crop coefficient. Plant transpiration (`Kcb`) and soil surface evaporation (`Ke`, with surface depletion carried from the day before) are worked out separately. A heat multiplier applies to transpiration only. Stress (`Ks`) lowers use on dry soil.
-- **Weather:** uses entered ET0, else Hargreaves from min/max temperature and farm latitude (without counting heat twice). Canopy interception reduces effective rain.
+- **Crop water use:** FAO-56 dual crop coefficient. Plant transpiration ($T_{\text{act}} = ET_0\,K_s\,K_{cb}\,HM$, $K_{cb}$) and soil surface evaporation ($K_e = \max(0,\ \min(K_r(K_{c,\max}-K_{cb}),\ f_{ew}K_{c,\max}))$, with $K_r = 1$ if $D_{e,\text{open}} \le REW$ else $\dfrac{TEW - D_{e,\text{open}}}{TEW - REW}$, and surface depletion carried via FAO-56 eq. 77: $D_e = \min(TEW,\ \max(0,\ D_{e,\text{open}} - R_{\text{eff}} - I_{\text{applied}}/f_w) + E/f_{ew})$) are worked out separately, giving $ET_c = ET_0 \cdot \min(K_s\,K_{cb}\,HM + K_e,\ K_{c,\max})$. Heat multiplier $HM = \max(0,\ 1 + \alpha_{\text{heat}}\max(0,\ T_{\max}-T_{\text{thresh}}) + \alpha_{\text{exp}}(\text{ExposureIndex}-1))$ applies to transpiration only. Stress $K_s = \operatorname{clamp}_{[0,1]}\!\left(\dfrac{TAW - D_r}{(1-p)\,TAW}\right)$ for $D_r > RAW = p \cdot TAW$ lowers use on dry soil.
+- **Weather:** uses entered $ET_0$, else Hargreaves $ET_0 = \max\!\left(0,\ 0.0023\,R_a\left(\dfrac{T_{\max}+T_{\min}}{2}+17.8\right)\sqrt{T_{\max}-T_{\min}}\right)$ from min/max temperature and farm latitude (heat term skipped so heat is not counted twice). Canopy interception reduces effective rain.
 - **Irrigation:** zone meter first, then logged events. A broken meter leaves the day incomplete instead of recording zero water. A zone running alone on a shared line gets the full line flow; zones running together split it by their share among those running. Without a start time the full flow counts only if no other zone used the line that day, else the fixed share.
-- **Output:** tomorrow's recommended irrigation as millimetres and minutes per line, leaching requirement for salty water, and a comparison with the soil moisture sensor.
+- **Output:** tomorrow's recommended irrigation as millimetres and minutes per line ($\text{minutes} = \dfrac{I_{\text{rec}} \cdot \text{Area}}{Q_{\text{line}} \cdot \eta}$), leaching requirement ($LR = \dfrac{EC_w}{5\,EC_{e,\text{thresh}} - EC_w}$) for salty water, and a comparison with the soil moisture sensor.
 - **Alerts:** `LOW_MOISTURE_WARN`, `CRITICAL_DEFICIT`, `SATURATION_RISK`, `SUSPECT_CLOG_OR_LEAK`, `MOISTURE_DROP_ANOMALY`, `ET0_HARGREAVES`, `KE_SINGLE_KC_FALLBACK`. Old version 1 alerts of a zone close on its first version 2 run.
 - **Missing inputs:** nothing is filled with zero. Without canopy cover (`f_cover`) or line wetted fraction (`f_w`) the module falls back to single Kc and marks the result `estimated`.
 - **API:** new fields `T_min`, RH and forecast ET0 on field readings; `POST /farms/{id}/irrigation-line-attributes`, `GET /farms/{id}/irrigation-lines/{lineId}/attributes`.
@@ -647,9 +804,9 @@ Three daily checks: does salty soil need flushing, is a line clogged or leaking,
 *First recorded as: Salinity and Hydraulics Checks (`022`-`024`, `flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)*
 
 > **Verified:** all nine important review findings are fixed and each has a test. The backend suite and the simulator end-to-end tests pass (24 December 2026).
-- **Salinity (zone, daily):** soil tests are recorded (`POST /farms/{id}/soil-tests`); when soil salinity is above the crop limit, `SALINITY_LEACHING_REQUIRED` says how much extra water flushes salt.
-- **Line check (line, daily):** compares metered flow and pressure with the expected values. The full line flow is expected whenever at least one linked zone runs, however many run together. Low flow with high pressure raises `CLOGGED_LINE`; high flow with low pressure raises `PIPE_BURST_LEAK` (critical). It takes over the clog/leak check from water balance where the line meter covers the event.
-- **Capacity check (farm, planned day):** adds up planned irrigation per time window (the full flow of every line in use) against pump flow and power supply limits: `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan lacks data).
+- **Salinity (zone, daily):** soil tests are recorded (`POST /farms/{id}/soil-tests`); computes $LR = \dfrac{EC_w}{5\,EC_{e,\text{thresh}} - EC_w}$ (impossible when denominator $\le 0$ or $LR \ge 1$) and soil excess $= EC_e - EC_{e,\text{thresh}}$. When soil salinity is above the crop limit, `SALINITY_LEACHING_REQUIRED` says how much extra water flushes salt.
+- **Line check (line, daily):** compares metered flow and pressure with expected values ($V_{\text{exp}} = Q_{\text{line}} \cdot t_{\text{run}}$, $V_{\text{act}} = \overline{Q}_{\text{metered}} \cdot t_{\text{metered}}$, $Q_{\text{ratio}} = \dfrac{V_{\text{act}}}{V_{\text{exp}}}$, $P_{\text{ratio}} = \dfrac{P_{\text{actual}}}{P_{\text{nominal}}}$). The full line flow is expected whenever at least one linked zone runs, however many run together. Low flow with high pressure raises `CLOGGED_LINE`; high flow with low pressure raises `PIPE_BURST_LEAK` (critical). It takes over the clog/leak check from water balance where the line meter covers the event.
+- **Capacity check (farm, planned day):** adds up planned irrigation per time window (the full flow of every line in use) against pump flow and power supply limits ($\text{flow\_ratio} = \dfrac{\sum Q_{\text{lines}}}{\sum Q_{\max}}$, $\text{power\_ratio} = \dfrac{\sum P_{\text{pumps}}}{P_{\max}}$): `PUMP_CAPACITY_EXCEEDED`, `POWER_CAP_EXCEEDED`, `CAPACITY_UNCHECKED` (plan lacks data).
 - **New records:** irrigation event start time, plan start time and duration, line nominal pressure, power supplies and their limits and loads.
 - **Schedule:** runs nightly and again after late or back-dated data.
 - **Limits:** advisory only; no screen or read endpoint for results, alerts only; thresholds are placeholders.
@@ -944,7 +1101,7 @@ Three advisory calculation modules that turn raw sensor data into device-health 
   - Alerts go on the zone the device is attached to **right now**, keyed per device (`zone:code:device`), so two devices on one zone never close each other's alerts. An unattached device gets a stored result but no alert. When a device moves zone, its alerts follow it.
 - **`telemetry.dewpoint@1` (subject: zone with an air temperature + humidity sensor):**
   - Per hour of the day: Magnus dew point $T_d = \dfrac{c \cdot \gamma}{b - \gamma}$, $\gamma = \ln\left(\dfrac{RH}{100}\right) + \dfrac{b \cdot T}{c + T}$, $b = 17.62$, $c = 243.12$ °C, from the hour's mean temperature and mean RH.
-  - `CONDENSATION_RISK` when an hour's **minimum** air temperature $- \ T_d \le 1.0$ °C. No leaf/surface temperature sensor exists, so minimum air temperature stands in for surface temperature (may under-warn on clear cold nights).
+  - `CONDENSATION_RISK` when an hour's **minimum** air temperature $T_{\min}$ satisfies $T_{\min} - T_d \le 1.0\ ^\circ\text{C}$. No leaf/surface temperature sensor exists, so minimum air temperature stands in for surface temperature (may under-warn on clear cold nights).
   - Outputs: hourly Td series, smallest depression, number of risk hours, hours skipped for missing data.
   - Runs for "today" every 15 minutes (partial day) and once for yesterday after 01:00 farm time (full day). **A partial-day run can raise or update an alert but never close it** — only a full closed day can show the risk has passed.
 - **`telemetry.residual@1` (subject: zone with a soil moisture probe):**
@@ -1451,6 +1608,25 @@ Counts days without rain, watches for satellite hot spots near the farm and guid
 > - **Clean-up:** a user's tokens and preferences are removed with the user (`on delete cascade` to `auth.users`).
 > - **Tests:** `DeliveryWorkerTest` (8: sent once; retry waits 30/60/120/240 s and fails after 5; dead token deleted; past expiry → expired and not sent; without Firebase rows wait and then expire; a second worker during a send takes nothing; one crashing row does not stop the next; a hot spot goes all the way from the FIRMS feed to a phone of an organization owner), `FcmPushClientTest` (Firebase answer sorting). Fire and notification tests 70 of 70. A real send needs the Firebase project (task 7 step 1).
 
+> **Update (follow-ups plan, tasks 8 and 9): fixed patrol points and daily visits** (`051_fire_patrol_points.sql`, `PatrolPointService`, `PatrolPointsCard.tsx`, `point_list.dart`).
+> - **Data model:** `fire_patrol_points` stores farm checkpoints (`name` 1–100 chars, unique per farm among active points, `latitude`, `longitude`, `radius_m` default 50 checked 10–500, optional `note`, `created_by`, `created_at`, `retired_at`). Points are **retired, never deleted**, so historical patrol rounds keep their checkpoint names. `fire_patrol_stops` gains nullable `point_id` (composite FK `(point_id, farm_id)` prevents cross-farm links) and server-computed `point_distance_m`. RLS: field operators and above can read; only the server writes.
+> - **Proof rule:** a stop counts as visiting a point when linked by `pointId`, even without GPS. Location is marked **proven** when `point_distance_m <= radius_m + min(accuracy_m, 50)`; stops farther away or without GPS still count as visited but show **"Place not proven"**. Multiple stops on the same day count as proven if any one of them is proven.
+> - **Day & visibility rules:** visits are grouped by the **stop's own timestamp (`at`) in the farm's time zone**, not sync time, so a stop walked at 23:50 and synced after midnight still counts for the earlier day. A point created on day D is absent from day D−1; a point retired on day D remains on day D and disappears from day D+1 onward; an offline stop referencing a point retired before sync is still accepted and retains the point's name.
+> - **API** (under `/api/v1/farms/{farmId}/fire`): `GET /points` (active points), `POST /points`, `PUT /points/{id}`, `POST /points/{id}/retire` (supervisor and above), `GET /points/visits?date=` (defaults to farm today; unvisited sorted first, then by name). `StopRequest` gains optional `pointId`, and `StopDto` returns optional `pointId`, `pointName`, `pointDistanceM`, `pointProven` so older phones stay compatible.
+> - **Web:** `PatrolPointsCard` on the Fire watch page shows a date picker, unsynced-phones disclaimer, empty-farm guidance, "Not visited (n)" first then "Visited (n)" with "Place proven" / "Place not proven" badges, and add/edit/retire controls. `FireMap` supports `pointUnvisited` / `pointVisited` marker colours (`theme/colors.ts`) and click-to-place coordinates (`onPick`) when the form is open. Patrol stop cards show the checkpoint badge, distance in metres, and proof status.
+> - **Phone:** caches visits in `fire_points` with the farm's date (`farmLocalDate`). `mergePointVisits` rolls over at the farm's midnight and merges unsynced local `fire_stop` mutations so a visited point leaves the unvisited list immediately while offline. `PointList` sorts unvisited first and nearest-first when GPS resolves; `StopForm` adds a point picker that preselects the nearest point within its radius while keeping "No fixed point" available. Older servers without the endpoint leave the screen unchanged.
+> - **Small bug fixed during testing:** `PatrolService.addStop` replaced `r.answers().containsValue(null)` with `values().stream().anyMatch(Objects::isNull)` so immutable `Map.of(...)` inputs never throw `NullPointerException`.
+> - **Tests:** `PatrolPointTest` (8: unvisited, 30 m proven / 400 m & no-GPS unvisited, two stops with one proven, sort order, 23:50 farm-time stop synced next day, created/retired date bounds & offline stop to retired point, foreign farm & operator write refusals, 50 m accuracy allowance cap), `FireSchemaTest` RLS check, `PatrolPointsCard.test.tsx` (3), and mobile tests in `mobile/test/fire_test.dart` (offline point merge, farm-midnight rollover, nearest-in-radius helper, older-server screen render).
+
+> **Update (follow-ups plan, tasks 10 and 11 step 1): Canadian FWI fire weather index** (`052_fire_weather.sql`, `FireWeatherIndex`, `OpenMeteoFireWeatherClient`, `FireWeatherSyncService`, `FireWeatherCard`).
+> - **Equations & equatorial factors:** pure Java `FireWeatherIndex` implements the six Canadian FWI outputs (`FFMC`, `DMC`, `DC`, `ISI`, `BUI`, `FWI`) from Van Wagner & Pickett (1985) / Van Wagner (1987), using latitude-adjusted day-length factors from `cffdrs` / Lawson & Armitage (2008) so equatorial latitudes (10°S–10°N) hold constant `Le = 9.0` and `Lf = 1.4` instead of Canadian seasonal values.
+> - **Daily weather sync:** `OpenMeteoFireWeatherClient` requests hourly `temperature_2m`, `relative_humidity_2m`, `wind_speed_10m` (km/h) and `precipitation` in the farm's time zone. Noon inputs are taken at 12:00 local time and `rain_24_mm` sums the 24 hourly values ending at noon. Any day with a missing/null value is omitted; today is kept only from 13:00 local time onward so forecasts are never stored as observed.
+> - **Chain & settling rules:** `FireWeatherSyncService` fetches outside any DB transaction (92 days on first run, at least 3 days on later runs) and recomputes forward from the first changed day. A missing day **never** gets guessed — it restarts the chain from `START (85, 6, 15)` with a new `chain_start`, flagged `settling = true` for 52 days (the drought code time lag). Runs hourly inside `FireSyncWorker.scheduledRain` wrapped in `try/catch`, so a weather-index error never blocks rain sync.
+> - **API & storage:** `fire_weather_days` (PK `(farm_id, weather_date)`, RLS read for `field_operator`, backend writes only). `FireSummaryDto` gains nullable `fireWeather` (latest row, 6 codes, 4 noon inputs, `settling`, chronological `history` up to 14 days).
+> - **Screens:** Web adds an FWI KPI tile (`–` when missing, never `0`) and `FireWeatherCard` showing all 6 codes, noon weather inputs, plain driver explanation, "Still settling" notice, "Old data" warning (>2 days behind `asOf`), and a Recharts 14-day line chart styled with CSS variables. Phone `FireCard` shows one concise FWI line with `–` when absent, `still settling`, and `old data` notices. **No low/moderate/high/extreme danger class is shown** until Indonesian limits are confirmed (task 11 step 2).
+> - **Tests:** `FireWeatherIndexTest` (3: published April test row ±0.1, constant equatorial `Le`/`Lf`, finite non-negative extremes at 100% RH / 0 wind / 200 mm rain), `FireWeatherSyncTest` (5: parser noon/24h/missing/13:00 cutoff, 92-day backfill & forward recompute, gap restarts chain & 52-day settling flag, no-coords skip, worker failure isolation), `FireSchemaTest` RLS check, `FireApiTest` (`fireWeather` null and chronological history), `FireWatchPage.test.tsx` (null shows `–`, 6 codes + settling + stale without class), and `FireCard` widget test in `mobile/test/fire_test.dart`.
+> - **Still needs a person (task 11 steps 2–3):** confirm Indonesian class limits with an agronomist or BMKG source and compare one farm's values against BMKG's public FWI map.
+
 > **Update (follow-ups plan, task 7 code): fire messages on the phone** (`mobile/lib/core/push/push_service.dart`, `features/notifications/push_widgets.dart`).
 > - **Firebase on the phone:** packages `firebase_core` and `firebase_messaging`. Android asks for `POST_NOTIFICATIONS` (Android 13+). The Google services Gradle plugin is applied **only when `android/app/google-services.json` exists**, and Firebase start-up errors are caught, so without the file the app builds and runs with push off (desktop, web and tests are always off). The phone uses Firebase registration tokens, because the server sends by token; the newer installation-id API in `firebase_messaging` 17 needs a manifest opt-in and turns tokens off, so it is not used yet.
 > - **When the phone asks:** never at app start. The first time the **Fire watch** screen opens the app asks once for permission (remembered in the secure store; asked again after sign-out because the store is wiped). Later the user can tap **Allow** in Profile → Preferences.
@@ -1612,7 +1788,7 @@ Compares what the crew counted in the field (both oil palm harvest entries and g
 - Combined count views (`security_invoker = true`): `placed_palm_harvests` fills null `zone_id` when a block has exactly one zone; `current_harvest_counts` unions placed palm entries with `bunch` harvest reports (palm wins when both exist for the same zone and day); `unplaced_palm_harvests` collects palm entries on multi-zone blocks without a zone so `HarvestRunner.block` marks `harvest_date .. harvest_date + uncollected_days` as `notComparedDays` instead of raising false `HARVEST_OVERLOADED`.
 
 **Calculations & review**
-- `harvest.trip@1`: expected weight = sum of `bunches × avg_kg`; `gap_pct = (net_kg - expected_kg) / expected_kg × 100`. Alerts: `HARVEST_WEIGHT_GAP` (> 3% WARNING, > 10% CRITICAL, exclusive), `HARVEST_TICKET_MISSING` (> 24 h), `HARVEST_NOT_INDEPENDENT` (same original recorder across loads and either palm entries or harvest reports, tracing `corrects_id` back to the root row). Thresholds are placeholder rows in `calc_config_versions`.
+- `harvest.trip@1`: $W_{\text{exp}} = \sum (\text{bunches} \times \text{avg\_kg})$; $\text{gap\_pct} = \dfrac{W_{\text{net}} - W_{\text{exp}}}{W_{\text{exp}}} \times 100$. Alerts: `HARVEST_WEIGHT_GAP` (> 3% WARNING, > 10% CRITICAL, exclusive), `HARVEST_TICKET_MISSING` (> 24 h), `HARVEST_NOT_INDEPENDENT` (same original recorder across loads and either palm entries or harvest reports, tracing `corrects_id` back to the root row). Thresholds are placeholder rows in `calc_config_versions`.
 - `harvest.block@1`: FIFO comparison of `current_harvest_counts` against loaded bunches and `harvest_write_offs`. Alerts: `HARVEST_NOT_COLLECTED` (> 2 days overdue) and `HARVEST_OVERLOADED`.
 - **Review & write-off (`HarvestReviewService`):** closing any `HARVEST_*` alert requires a reason (`miscount`, `spill`, `rotten`, `theft_suspected`, `other`; free text is stored as `other: <text>`). Reviewed gap/overload signatures stay closed (`AlertScope.blocked`) until facts change; live alerts are never blocked so their numbers stay current. Resolving `HARVEST_NOT_COLLECTED` inserts a `harvest_write_offs` row from `details.overdueBunches` in the same transaction and re-queues `harvest.block`.
 
@@ -1651,8 +1827,8 @@ Records mill grading cuts and ticket prices on weighbridge tickets and calculate
 - `ticket_prices(id, farm_id, ticket_root_id, price_per_kg, currency='IDR', priced_on, note, corrects_id, voided, recorded_by, created_at)` with `created_at default clock_timestamp()` and view `current_ticket_prices`. Linked to `ticket_root_id` so correcting a ticket keeps its price (and flags `changedSincePriced = true` when `ticket.created_at > price.created_at`), while cancelling and entering a brand-new ticket loses the old price (`no_price`). RLS: `supervisor`+ AND scope `commerce`.
 
 **Formulas & statuses (`DeliveryMath`)**
-- `payable_kg = net_kg - deduction_kg` (null if either is null).
-- `amount = payable_kg × price_per_kg`, rounded `HALF_UP` to 2 decimals (null if either is null).
+- $\text{payable\_kg} = \text{net\_kg} - \text{deduction\_kg}$ (null if either is null).
+- $\text{amount} = \text{payable\_kg} \times \text{price\_per\_kg}$, rounded `HALF_UP` to 2 decimals (null if either is null).
 - Pay status priority (lowercase JSON): `no_ticket` → `no_deduction` ("Cut not entered") → `no_price` ("Not priced") → `priced`. Missing deduction is never treated as zero; explicit `0` is known.
 - Totals in `GET /fruit-deliveries`: `netKg` covers all trips with a ticket; `deductionKg` / `deductionPct` cover only trips with a known cut; `payableKg` / `amount` / `avgPricePerKg` cover only priced trips. Empty backing sets return `null`, never `0`.
 
@@ -1757,7 +1933,7 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 - `fish`, `other`, or no valid hour: the run is incomplete and decides nothing. An emptied pen clears its heat alerts.
 
 **Stocking (`fauna.stocking@1`)**
-- Each group uses a share of the floor: head against head/m², or (poultry) head x average weight against kg/m². The shares of all groups add up.
+- Each group uses a share of the floor: head against head/m², or (poultry) head × average weight against kg/m². The shares of all groups add up: $U_{\text{pen}} = \sum_g \dfrac{\text{load}_g}{A_{\text{pen}} \cdot \rho_{\max,g}}$.
 - From 0.90 it warns (`OVERCROWDING_WARN`), from 1.05 it also asks to split (`BATCH_SPLIT_DUE`).
 - Defaults: cattle 0.25 head/m², buffalo 0.20, goat and sheep 0.67, pig 1.0, poultry 30 kg/m².
 - A group's weight is its latest group weighing. Single-animal weighings are not used.
@@ -1848,11 +2024,11 @@ All limits are **placeholders until a veterinarian or nutritionist has reviewed 
 
 *Merged into `main` on 2026-12-26, not pushed. Module `fauna.ration@1` (subject `herd`, trace v2), migration `042_fauna_ration.sql`, demo data `seed/014_fauna_ration_seed.sql`.*
 
-- **Expected feed:** head count of that day × sum of the ration plan in force, × a heat factor from the pen's `fauna.thi@1` result of the same day (mild 0.90, critical 0.75, else 1.0). The result used is recorded in `run_input_refs` as `prior_result`; the migration adds that type to the constraint without restating the list.
+- **Expected feed:** $F_{\text{expected}} = \text{heads} \cdot \left(\sum_i r_i\right) \cdot f_{\text{temp}}$, i.e. head count of that day × sum of the ration plan in force × heat factor from the pen's `fauna.thi@1` result of the same day (mild 0.90, critical 0.75, else 1.0). The result used is recorded in `run_input_refs` as `prior_result`; the migration adds that type to the constraint without restating the list.
 - **Missing is never zero:** a day without a logged feeding stays empty. A day with a feeding in `l` or `piece` stays empty too, never a partial sum. Missing data never closes an open warning.
 - **Unfinished day:** today's run judges stock only, not intake or conversion.
-- **Stock:** ledger balance minus expired lots and active reservations, in kg, over the daily need of all herds using the item. Judged only for today and yesterday, and only with the inventory module on. One warning per herd lists every low item in `items[]`.
-- **Conversion:** group weighings only, within 30 days, at least 14 days apart, with a gain and logged feed. With gaps in the feed log it may still raise, but does not clear.
+- **Stock:** ledger balance minus expired lots and active reservations, in kg, over the daily need of all herds using the item: $\text{runwayDays} = \dfrac{\max(0,\ \text{available\_kg})}{\text{farm\_daily\_need\_kg}}$. Judged only for today and yesterday, and only with the inventory module on. One warning per herd lists every low item in `items[]`.
+- **Conversion:** $FCR = \dfrac{\text{feed\_kg}}{(W_{\text{last}} - W_{\text{first}}) \cdot \overline{\text{heads}}}$; group weighings only, within 30 days, at least 14 days apart, with a gain and logged feed. With gaps in the feed log it may still raise, but does not clear.
 - **Emptied or sold herd:** expects nothing and closes its warnings; the nightly run keeps visiting it until then. `fish`, `other` and herds without a plan are reported incomplete.
 - **When it runs:** nightly after 01:00 farm time for yesterday; on ledger events (from the event date, limited by `bumi.jobs.max-cascade-days`); when a ration plan is saved; after a pen's finished heat day.
 - **API:** `GET /api/v1/farms/{farmId}/animal-groups/analytics` (field operator or higher, livestock module).
@@ -2378,7 +2554,7 @@ Migrations are `043` to `045`.
 - **API:** `GET` / `POST /api/v1/farms/{farmId}/fertilizer/policy`. Anyone on the farm reads; only a manager adds a version.
 
 **Block nutrient balance (`044_block_nutrient_entries.sql`, `NutrientBalanceService`)**
-- **What it does:** keeps a kg N/P/K ledger per block: closing = soil baseline + homemade fertilizer (nitrogen after loss) + purchased fertilizer - crop removal. Only inputs are stored; the balance is computed on read.
+- **What it does:** keeps a kg N/P/K ledger per block: $\text{closing} = \text{soil baseline} + \text{homemade}_{\text{after loss}} + \text{purchased} - \text{crop removal}$. Only inputs are stored; the balance is computed on read.
 - **Baseline:** the newest soil baseline on or before the asked date. Movements of that day count. Without one the status is `NO_BASELINE` and there is no closing figure. A closing below zero is shown as it is: it points to a missing entry.
 - **Nitrogen loss:** taken from the policy in force on the day of each transfer, so a corrected, backdated policy also corrects old estimates. The stored credits are never changed. P and K keep the form used in the batch recipe (see the agronomist sheet).
 - **Entries:** soil baseline, purchased fertilizer and crop removal are typed in as kg. They are append-only; a wrong one is voided once. Retries with the same `Idempotency-Key` post once.
@@ -2429,9 +2605,9 @@ Daily advisory balance of elemental N, P and K (kg/ha) per zone, fed by laborato
 - Critical salinity fix: `SoilTestService.resolve` and `FieldModuleScheduler.salinityZones` filter `ec_e_ds_m IS NOT NULL` so NPK-only soil tests never hide EC from `flora.salinity@1`.
 
 **Pure Engine & Ledger Integration**
-- `NutrientUnitConverter`: converts `oxide` to elemental (`P = P2O5 × 0.4364`, `K = K2O × 0.8301`), accepts both `'element'` (ledger) and `'elemental'` (soil tests), and converts `mg_kg` → `kg_ha` (`mg/kg × depth_cm × bulk_density × 0.1`).
-- `FloraNpkModule` (`flora.npk@1`, subject `zone`, Trace v2): independent per-nutrient anchoring from newest of prior accepted closing or latest soil test (partial tests keep unmeasured nutrients and `organic_n` carries forward or stays `null` if unknown). Reads homemade `fertilizer_nutrient_credits` (using `FertilizerPolicyService.nLossFraction` on `credit_date` for batch `form`: default 30% solid / 15% liquid) and `block_nutrient_entries` (`kind = 'purchased_input'`, skipping voids/voided; `soil_baseline` and `crop_removal` ignored). Block totals split proportionally across active zones (`area_m2 / block_total_active_area_m2`). Rows with `pk_unit IS NULL` keep N and exclude P/K (`unconfirmedPkRows` flag).
-- Leaching & uptake: bounded `k_leach * D / (W_close + D)` using accepted `water_balance` `drainageMm` and closing water. Missing drainage skips leaching, sets `nLeachedKgHa = null`, and never closes `NUTRIENT_DEFICIT`. Separates `actualUptake` and `shortfall`. Raises `NUTRIENT_DEFICIT` and `FERTILIZER_LEACH_LOSS`.
+- `NutrientUnitConverter`: converts `oxide` to elemental ($P = 0.4364 \times \text{P}_2\text{O}_5$, $K = 0.8301 \times \text{K}_2\text{O}$), accepts both `'element'` (ledger) and `'elemental'` (soil tests), and converts `mg_kg` → `kg_ha` ($\text{mg/kg} \times \text{depth\_cm} \times \text{bulk\_density} \times 0.1$).
+- `FloraNpkModule` (`flora.npk@1`, subject `zone`, Trace v2): independent per-nutrient anchoring from newest of prior accepted closing or latest soil test (partial tests keep unmeasured nutrients and `organic_n` carries forward or stays `null` if unknown). Reads homemade `fertilizer_nutrient_credits` (using `FertilizerPolicyService.nLossFraction` on `credit_date` for batch `form`: default 30% solid / 15% liquid) and `block_nutrient_entries` (`kind = 'purchased_input'`, skipping voids/voided; `soil_baseline` and `crop_removal` ignored). Block totals split proportionally across active zones ($\text{area\_m}^2 / \text{block\_total\_active\_area\_m}^2$). Rows with `pk_unit IS NULL` keep N and exclude P/K (`unconfirmedPkRows` flag).
+- Leaching & uptake: $N_{\text{leached}} = N_{\text{mineral,avail}} \cdot \min\!\left(1,\ \max\!\left(0,\ \dfrac{k_{\text{leach}} \cdot D}{W_{\text{close}} + D}\right)\right)$ using accepted `water_balance` `drainageMm` and closing water. Missing drainage skips leaching, sets `nLeachedKgHa = null`, and never closes `NUTRIENT_DEFICIT`. Separates $\text{uptake} = \min(\text{available},\ \text{demand})$, $\text{shortfall} = \max(0,\ \text{demand} - \text{available})$, and $\text{close} = \text{available} - \text{uptake}$. Raises `NUTRIENT_DEFICIT` and `FERTILIZER_LEACH_LOSS`.
 - Registration & cascade: registered in `ModuleRegistry` depending on `water_balance`; nightly enqueue via `FieldModuleScheduler` for active zones; `NutrientCascade` forwards changes day-by-day up to yesterday (`bumi.jobs.max-cascade-days`, raising `RECALC_WINDOW_EXCEEDED` beyond cap). Single `FERTILIZER_CREDIT_POSTED` handler (`FertilizerCreditNutrientHandler`) plus `NutrientBalanceService` add/void/confirm hooks enqueue affected block zones via `NutrientRecalcService.lateBlockInput` and raise `UNALLOCATED_FERTILIZER_CREDIT` WARNING when a block has no active zones.
 
 **API (`SoilNutrientController`, `fertilizer/NutrientController`)**
@@ -2908,6 +3084,10 @@ All background jobs, calculation modules, API routes and tables in one place.
 | `telemetry.residual@1` | zone | does the soil sensor drift from the model ([§2.25](#s-2-25)) |
 | `fauna.thi@1` | pen | heat stress ([§2.68](#s-2-68)) |
 | `fauna.stocking@1` | pen | crowding ([§2.68](#s-2-68)) |
+| `fauna.ration@1` | herd | expected feed, feed stock runway, feed conversion ([§2.71](#s-2-71)) |
+| `flora.npk@1` | zone, day | elemental N/P/K balance, leaching and shortfall ([§2.77](#s-2-77)) |
+| `harvest.trip@1` | truck load | expected vs weighbridge weight gap ([§2.75](#s-2-75)) |
+| `harvest.block@1` | zone | uncollected and overloaded bunches ([§2.75](#s-2-75)) |
 
 **API routes.** Read from the controllers; `…` stands for `/api/v1/farms/{farmId}`. All need sign-in except the two device ingest routes. The saved OpenAPI file ([§2.70](#s-2-70)) lists 181 operations and is behind this list.
 
@@ -2964,6 +3144,8 @@ All background jobs, calculation modules, API routes and tables in one place.
 | `034_fire_watch.sql` | `fire_rain_days`, `fire_hotspots`, `fire_sync_status`, `fire_patrols`, `fire_patrol_stops` |
 | `049_fire_settings.sql` | `fire_settings` (one row per organization; no row = defaults) |
 | `050_notifications.sql` | `push_tokens`, `notification_prefs`, `notification_deliveries` (fire messages per phone) |
+| `051_fire_patrol_points.sql` | `fire_patrol_points`, plus `point_id` and `point_distance_m` on `fire_patrol_stops` |
+| `052_fire_weather.sql` | `fire_weather_days` (daily Canadian FWI inputs, 6 codes, `chain_start`) |
 | `035_qurban_planner.sql` | `lvs_qurban_plans`, `lvs_qurban_reservations` |
 | `036_oil_palm_harvest.sql` | `palm_harvest_entries` |
 | `037_web_menu_operations.sql` | `farm_crop_stage_durations` |
@@ -3120,50 +3302,36 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
 
-**⚠️ Settle before merging**
+**Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
-1. **Two nutrient balances.** `feat/flora-npk` (daily, per zone) and `feat/fertilizer-follow-ups` (ledger, per block) overlap:
+**Rules.** A new file takes the next free number after the highest one. Its final number is chosen when the branch is merged, not before; the planned numbers below are only a proposal. **Once a lasting database has run these files, never rename, reorder or edit one again.** From then on every change is a new file. Throwaway databases made before this change must be built again with `scripts/scratch-db.sh`.
 
-   | | `flora-npk` | `fertilizer-follow-ups` |
-   |---|---|---|
-   | Nitrogen lost from homemade fertilizer | 25 % | 30 % solid, 15 % liquid |
-   | P and K | converted to pure element when the credit is written | kept as in the recipe, never converted |
-   | Purchased fertilizer is stored in | `zone_nutrient_applications` | `block_nutrient_entries` |
+| Number | Owner |
+|---|---|
+| `001` to `048` | in `main` |
+| `049`, `050` | fire watch follow-ups, in `main` (settings, notifications) |
+| `051`, `052` | fire watch follow-ups, in `main` (patrol points, fire weather) |
+| `053` | January safety (planned) |
+| `054` | setup codes, setup wizard (planned) |
+| `055` | security: database role for the API (planned) |
+| `056` | movement trips and papers, vaccination part B (planned) |
 
-   Merged as they are, the same P and K figures would mean two different things, users would type purchased fertilizer twice, and the server would not start: both add a Spring controller class named `NutrientController`. **Decided 2026-12-26:** the ledger owns inputs, loss settings and one stored unit; `flora.npk@1` reads from it. Also agreed: the ledger's loss rates apply, each entry gets a P/K unit label (element or oxide; unlabelled entries stay out of the balance), and block totals are split across zones by area. Not built yet; `feat/flora-npk` waits until the ledger is merged.
-2. **Number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
+**Old numbers.** Commit messages, open branches and finished plans may still use them:
 
-   **Rules.** A new file takes the next free number after the highest one. Its final number is chosen when the branch is merged, not before; the planned numbers below are only a proposal. **Once a lasting database has run these files, never rename, reorder or edit one again.** From then on every change is a new file. Throwaway databases made before this change must be built again with `scripts/scratch-db.sh`.
+| Old | New |
+|---|---|
+| `001` to `012` | the same |
+| `013` to `017`, `024` to `029` | removed, they were empty |
+| `018` | `013` |
+| `019` to `023` | `014` to `018` (minus 5) |
+| `030` to `053` | `019` to `042` (minus 11) |
+| `054` to `057` | `049` to `052` |
+| `058` to `061` | `043` to `046` (minus 15) |
+| `066`, `067` | `047`, `048` (minus 19) |
 
-   | Number | Owner |
-   |---|---|
-   | `001` to `048` | in `main` |
-   | `049`, `050` | fire watch follow-ups, in `main` (settings, notifications) |
-   | `051`, `052` | fire watch follow-ups, reserved (patrol points, fire weather) |
-   | `053` | January safety (planned) |
-   | `054` | setup codes, setup wizard (planned) |
-   | `055` | security: database role for the API (planned) |
-   | `056` | movement trips and papers, vaccination part B (planned) |
+**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [setup wizard](docs/superpowers/plans/2026-12-26-start-without-sql-a.md) (waiting for review).
 
-   **Old numbers.** Commit messages, open branches and finished plans may still use them:
-
-   | Old | New |
-   |---|---|
-   | `001` to `012` | the same |
-   | `013` to `017`, `024` to `029` | removed, they were empty |
-   | `018` | `013` |
-   | `019` to `023` | `014` to `018` (minus 5) |
-   | `030` to `053` | `019` to `042` (minus 11) |
-   | `054` to `057` | `049` to `052` |
-   | `058` to `061` | `043` to `046` (minus 15) |
-   | `066`, `067` | `047`, `048` (minus 19) |
-
-3. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
-4. **Suggested merge order:** manure, harvest reconciliation, then NPK on top of the fertilizer ledger.
-
-**Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md), [setup wizard](docs/superpowers/plans/2026-12-26-start-without-sql-a.md) (waiting for review).
-
-**Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`.
+**Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`, `feat/biogas-manure`, `feat/fertilizer-follow-ups`, `feat/harvest-reconciliation`, `feat/flora-npk`, `feat/nfc-and-pen-qr`.
 
 <a id="s-3-5"></a>
 
@@ -3295,12 +3463,13 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).
 
-**Fire watch** ([plan](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), waiting for review, in build order)
+**Fire watch** ([plan](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), in build order)
 - [ ] **1. Real-world check** (task 3; tests and D10 are done, see [§2.59](#s-2-59)): one real FIRMS fetch with a key, one offline patrol walked on an Android phone. *Needs a person: FIRMS key, Android phone.*
 - [ ] **3. Push on smoke and nearby hot spots** (code done: server tasks 5–6 and phone task 7, see [§2.59](#s-2-59)). *Needs a person:* create the Firebase project, add the Android app `com.bumi.agropastura.bumi_mobile`, put `google-services.json` in `mobile/android/app/`, set `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` on the server, then check on real phones (app closed, screen locked) that a smoke stop from phone A reaches phone B in under a minute after sync, and write down the time. Later: iOS (APNs key, `GoogleService-Info.plist`).
-- [ ] **4. Fixed patrol points** and a "not visited today" list (tasks 8 and 9, `051`); works offline.
-- [ ] **5. Fire weather index** from temperature, humidity and wind (tasks 10 and 11, `052`): Canadian FWI, 92 days of history. No low-to-extreme class until someone confirms Indonesian limits. *Needs a person: agronomist or BMKG source.*
-- [ ] 💡 **Missed-point reminder** to the supervisor in the late afternoon; needs steps 3 and 4.
+- [ ] **5. Fire weather class limits & BMKG check** (code done: tasks 10 and 11 step 1, see [§2.59](#s-2-59)): confirm Indonesian low-to-extreme class limits and compare one farm against BMKG's public FWI map. *Needs a person: agronomist or BMKG source.*
+- [ ] 💡 **Missed-point reminder** to the supervisor in the late afternoon; needs step 3 live on phones.
+- [ ] 💡 **QR/NFC checkpoint proof** for fixed patrol points under dense canopy where GPS accuracy is weak.
+- [ ] 💡 **CSV export of daily FWI history** on the Fire watch page so agronomists can compare values directly with BMKG records.
 
 <a id="s-4-4"></a>
 
