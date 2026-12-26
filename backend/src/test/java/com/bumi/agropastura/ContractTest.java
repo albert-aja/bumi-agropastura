@@ -161,6 +161,14 @@ class ContractTest {
         pairs.put("EquipmentLog", com.bumi.agropastura.dto.EquipmentDtos.LogDto.class);
         pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
+        pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);
+        pairs.put("SetupProgress", com.bumi.agropastura.setup.SetupDtos.SetupProgressDto.class);
+        pairs.put("SetupBlock", com.bumi.agropastura.setup.SetupDtos.BlockDto.class);
+        pairs.put("SoilOption", com.bumi.agropastura.setup.SetupDtos.SoilOption.class);
+        pairs.put("CropOption", com.bumi.agropastura.setup.SetupDtos.CropOption.class);
+        pairs.put("SetupOptions", com.bumi.agropastura.setup.SetupDtos.SetupOptionsDto.class);
+        pairs.put("Manifold", com.bumi.agropastura.setup.SetupDtos.ManifoldDto.class);
+        pairs.put("WaterNetwork", com.bumi.agropastura.setup.SetupDtos.WaterNetworkDto.class);
         pairs.put("Ration", com.bumi.agropastura.livestock.LivestockDtos.RationDto.class);
         pairs.put("HerdPerformance", com.bumi.agropastura.livestock.LivestockDtos.PerformanceDto.class);
         pairs.put("PalmBlock", com.bumi.agropastura.palm.PalmHarvestDtos.PalmBlockDto.class);
@@ -284,7 +292,11 @@ class ContractTest {
                 if (m.getAnnotation(GetMapping.class) != null) path = classPrefix(cls) + first(m.getAnnotation(GetMapping.class).value());
                 if (m.getAnnotation(PostMapping.class) != null) path = classPrefix(cls) + first(m.getAnnotation(PostMapping.class).value());
                 if (path == null) continue;
-                assertTrue(path.equals("/farms") || path.equals("/me/bootstrap") || path.startsWith("/farms/{farmId}/"),
+                assertTrue(path.equals("/farms") || path.equals("/me/bootstrap")
+                                || path.equals("/me/notification-prefs")
+                                || path.equals("/setup-codes/redeem")
+                                || path.equals("/organizations/{organizationId}/farms")
+                                || path.startsWith("/farms/{farmId}/"),
                         "not farm-scoped: " + cls.getSimpleName() + " " + path);
                 // the one exception is a read-only list, so a sensor can be attached to a pump; nothing can command one
                 boolean pumpList = path.equals("/farms/{farmId}/pumps") && m.getAnnotation(GetMapping.class) != null;

@@ -10,6 +10,8 @@ import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
 import { supabase } from './lib/supabase'
 import { atLeast } from './lib/roles'
+import type { SetupAction } from './lib/setup'
+import { startScreen } from './lib/wizard'
 import { mergeFarm, watchDeviceHealth, type FarmDevices } from './lib/deviceHealth'
 import { defaultLocaleForRole, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
 import { fetchAll, mergePage, PAGE_LIMIT } from './lib/paging'
@@ -32,6 +34,9 @@ import { viewsFor } from './lib/harvest'
 import HarvestPanel from './components/HarvestPanel'
 import PalmHarvestPanel from './components/PalmHarvestPanel'
 import SetupPanel from './components/SetupPanel'
+import CodeStep from './components/setup/CodeStep'
+import SetupWizard from './components/setup/SetupWizard'
+import GettingStarted, { type ChecklistTarget } from './components/GettingStarted'
 import { LookAhead } from './components/WeatherForecastCard'
 import LabelsPanel from './components/LabelsPanel'
 import FireWatchPage from './components/FireWatchPage'
@@ -43,7 +48,7 @@ import QuickSearch, { type SearchHit } from './components/QuickSearch'
 import { AlertsPage, CropsPage, IrrigationPage } from './components/OperationsPages'
 import { ReportsPage, WorkPage } from './components/FieldDataPages'
 import { FieldGuide, IncompleteQueue, MorningRound, ZoneComparison } from './components/DailyAndComparison'
-import type { Farm, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
+import type { Farm, OrganizationInfo, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
 const FARM_KEY = 'bumi.farm'
@@ -97,6 +102,12 @@ export default function App() {
 
 function Workspace({ email }: { email: string }) {
   const [farms, setFarms] = useState<Farm[]>([])
+  const [organizations, setOrganizations] = useState<OrganizationInfo[]>([])
+  const [bootstrapLoaded, setBootstrapLoaded] = useState(false)
+  const [bootstrapOk, setBootstrapOk] = useState(false)
+  const [farmsOk, setFarmsOk] = useState(false)
+  const [wizardState, setWizardState] = useState<{ open: boolean; farmId: string | null; orgId?: string }>({ open: false, farmId: null })
+  const [checklistRev, setChecklistRev] = useState(0)
   const [modulesByFarm, setModulesByFarm] = useState<Record<string, Record<string, boolean>>>({})
   const [scopesByFarm, setScopesByFarm] = useState<Record<string, string[]>>({})
   const [zones, setZones] = useState<ZoneSummary[]>([])
@@ -111,7 +122,7 @@ function Workspace({ email }: { email: string }) {
   const [alertKey, setAlertKey] = useState(0)
   const [err, setErr] = useState('')
   const [view, setViewState] = useState<View>(viewFromHash)
-  const [setupStart, setSetupStart] = useState<{ farmId: string; action: 'location' }>()
+  const [setupStart, setSetupStart] = useState<{ farmId: string; action: SetupAction }>()
   const [farmChoice, setFarmChoice] = useState(() => {
     const linkedFarm = routeFromHash().farmId
     if (linkedFarm) return linkedFarm
@@ -181,11 +192,25 @@ function Workspace({ email }: { email: string }) {
   // a server error can arrive with no message; it must still show
   const fail = (e: unknown) => setErr((e instanceof Error ? e.message : String(e)) || t(locale, 'ui.offline'))
 
-  /** Farms, then zones + open alerts for each farm. The queue is built from this, not from the selected zone. */
+  /** Farms, bootstrap, then zones + open alerts for each farm. The queue is built from this, not from the selected zone. */
   const loadAll = useCallback(async () => {
+    const bootPromise = api.bootstrap()
+      .then((b) => {
+        setModulesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.enabledModules])))
+        setScopesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.scopes ?? []])))
+        setOrganizations(b.organizations ?? [])
+        setBootstrapOk(true)
+      })
+      .catch(() => {
+        setModulesByFarm({})
+        setScopesByFarm({})
+        setBootstrapOk(false)
+      })
+      .finally(() => setBootstrapLoaded(true))
     try {
-      const fs = await api.farms()
+      const [fs] = await Promise.all([api.farms(), bootPromise])
       setFarms(fs)
+      setFarmsOk(true)
       if (!localeSeeded && fs.length > 0) {
         setLocale(defaultLocaleForRole(fs[0].role))
         setLocaleSeeded(true)
@@ -198,20 +223,11 @@ function Workspace({ email }: { email: string }) {
       setZones(zs)
       setAlerts(perFarm.flatMap((p) => p.alerts))
       setZoneId((cur) => cur ?? zs[0]?.id ?? null)
+      setChecklistRev((n) => n + 1)
       setErr('')
-    } catch (e) { fail(e) } finally { setLoaded(true) }
+    } catch (e) { setFarmsOk(false); fail(e) } finally { setLoaded(true) }
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
-  useEffect(() => {
-    // unknown modules hide nothing; unknown scopes hide Payment tab until loaded
-    api.bootstrap().then((b) => {
-      setModulesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.enabledModules])))
-      setScopesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.scopes ?? []])))
-    }).catch(() => {
-      setModulesByFarm({})
-      setScopesByFarm({})
-    })
-  }, [])
 
   useEffect(() => {
     if ((view !== 'Devices' && view !== 'Dashboard') || farms.length === 0) return
@@ -281,6 +297,27 @@ function Workspace({ email }: { email: string }) {
   }
 
   const openLocation = (farmId: string) => { setSetupStart({ farmId, action: 'location' }); setView('Setup') }
+  const handleChecklistGo = (farmId: string, to: ChecklistTarget) => {
+    chooseFarm(farmId)
+    if (to === 'wizard') {
+      const f = farms.find((item) => item.id === farmId)
+      setWizardState({ open: true, farmId, orgId: f?.organizationId })
+      return
+    }
+    if (to === 'location' || to === 'baseline') {
+      setSetupStart({ farmId, action: to })
+      setView('Setup')
+      return
+    }
+    if (to === 'device') {
+      setView('Devices')
+      return
+    }
+    const targetZone = zones.find((z) => z.farmId === farmId)
+    if (targetZone) setZoneId(targetZone.id)
+    setTab('Daily input')
+    setView('Zones')
+  }
   const openZone = (id: string) => {
     if (!id) return
     const target = zones.find((item) => item.id === id)
@@ -315,6 +352,49 @@ function Workspace({ email }: { email: string }) {
     }
   }, [view, loaded, activeRole])
 
+  const ownerOrg = organizations.find((o) => o.role === 'owner')
+  const gate = loaded && bootstrapLoaded && farmsOk && bootstrapOk
+    ? startScreen(farms.length, organizations)
+    : 'app'
+  if (gate === 'code') {
+    return (
+      <CodeStep
+        locale={locale}
+        onDone={() => void loadAll()}
+        onSignOut={() => void supabase.auth.signOut()}
+      />
+    )
+  }
+  if (gate === 'askOwner') {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-lg items-center px-6 py-10">
+        <Notice tone="warn">{t(locale, 'wizard.askOwner')}</Notice>
+      </main>
+    )
+  }
+  const activeWizardFarm = wizardState.farmId ? farms.find((f) => f.id === wizardState.farmId) ?? null : null
+  const wizardOrgId = wizardState.orgId ?? activeWizardFarm?.organizationId ?? ownerOrg?.id ?? ''
+  if (gate === 'farm' || wizardState.open) {
+    return (
+      <SetupWizard
+        organizationId={wizardOrgId}
+        farm={gate === 'farm' ? null : activeWizardFarm}
+        locale={locale}
+        onChanged={(newFarmId) => {
+          if (newFarmId) {
+            chooseFarm(newFarmId)
+            setWizardState((cur) => ({ ...cur, open: true, farmId: newFarmId }))
+          }
+          void loadAll()
+        }}
+        onFinish={() => {
+          setWizardState({ open: false, farmId: null })
+          setView('Dashboard')
+        }}
+      />
+    )
+  }
+
   return (
     <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} role={activeRole}
@@ -328,6 +408,7 @@ function Workspace({ email }: { email: string }) {
         <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
       ) : err && farms.length === 0 ? null : view === 'Dashboard' ? (
         <>
+          <GettingStarted farms={shownFarms} locale={locale} revision={checklistRev} onGo={handleChecklistGo} />
           <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
             onOpenZone={openZone} onSetLocation={openLocation} onOpenAlerts={() => setView('Alerts')} />
           <section className="page"><IncompleteQueue farms={shownFarms} zones={shownZones} locale={locale} onOpenZone={openZone}
@@ -375,7 +456,16 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Fire' ? (
         active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} />
       ) : view === 'Setup' ? (
-        <SetupPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} onSaved={() => void loadAll()} start={setupStart} />
+        <SetupPanel
+          key={active?.id}
+          farms={shownFarms}
+          zones={zones}
+          locale={locale}
+          onSaved={() => void loadAll()}
+          start={setupStart}
+          onOpenWizard={(f) => setWizardState({ open: true, farmId: f.id, orgId: f.organizationId })}
+          onAddFarm={() => setWizardState({ open: true, farmId: null, orgId: active?.organizationId ?? ownerOrg?.id })}
+        />
       ) : view === 'Sensors' ? (
         <SensorsPage key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Labels' ? (
