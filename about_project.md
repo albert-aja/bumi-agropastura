@@ -1664,7 +1664,7 @@ Which animal needs which PMK or LSD shot, and when. The crew records shots per e
 *`050_vaccination.sql`, `backend/.../livestock/vaccine/`. Design: [vaccination and movement](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), part A. Part B (trips and papers) is not built, see [§4.3](#s-4-3).*
 
 **Schedules**
-- One schedule per farm and disease. Saved versions never change; the newest one that has started applies. Turning a schedule off also cancels versions saved for a later date. A start date older than the version in force is refused with `409`.
+- One schedule per farm and disease. Saved versions never change; the newest one that has started applies. Turning a schedule off also cancels versions saved for a later date. Turning it on again replaces planned "off" days after the new start date; later versions that are on stay. A start date older than the version in force is refused with `409`.
 - The app offers two **drafts**. A draft gives no due dates and no alerts. A manager checks the numbers with a vet, enters the vet's name and the date, and turns it on.
 
   | | PMK draft | LSD draft |
@@ -1684,20 +1684,21 @@ Which animal needs which PMK or LSD shot, and when. The crew records shots per e
 - An animal that moved, was sold or died **after** the shot day is still accepted. If it stands in another herd now, that herd gets the meat waiting period too.
 - Waiting days are filled in from the schedule and can be changed. The whole herd is held, as for any treatment. An expired vaccine is saved with a warning.
 - "Given elsewhere" is for shots from before the animal came here. They count for due dates and hold no herd.
-- Old shots without a disease show as "disease unknown"; a supervisor can name them once. A supervisor can void a mistake with a reason. The ledger row and its waiting period stay, to be safe.
+- **Other diseases** are recorded in the general herd form on the web, or with "Other disease" on the phone, for any species. They are plain herd events with the vaccine name and a note, and get no due dates.
+- Shots without a disease show as "disease unknown", only for herds that PMK or LSD covers. A supervisor can name them once; a shot for another disease needs no naming. A supervisor can void a mistake with a reason. The ledger row and its waiting period stay, to be safe.
 
 **Due dates** (farm calendar days, shots that are not voided)
 - **Tagged animal:** first shot by age, second shot after the gap, then repeats. No birth date and no shot: "unknown", never a guess. If the mother is not recorded, or has no shot on record before the birth, the later first age is used and the row says "mother unknown".
 - **Untagged heads:** one row per herd and disease. The app keeps groups of heads with their next dose and date. When heads leave, they are taken from the group with the latest date, so a late group never shrinks by a guess.
 - **States:** overdue, due soon (14 days), partly done, unknown, postponed, up to date. A supervisor can postpone a row to a date with a reason; it comes back by itself.
-- **Limits:** the second dose of an untagged newborn is not followed. If heads leave and as many others arrive between two shots, the app cannot see it.
+- **Limits:** the second dose of an untagged newborn is not followed. If heads leave and as many others arrive between two shots, the app cannot see it. Tagging a calf that was born untagged after the herd's last shots can leave a "partly done" row until it is postponed or the next full round is given.
 
 **Alert `VACCINATION_DUE`**
 - Checked every hour, one per herd and disease. Critical when something is overdue, a warning when something is due within 14 days or partly done. It closes when nothing is due or the schedule is turned off. Unknown and postponed rows stay silent. If the livestock module is turned off, an open alert stays open.
 
 **Screens**
-- **Web**, Livestock page, tab "Vaccination": counters, filters, tick rows and "Record shots", schedules, old shots to name, and history per herd with void. The form to register an animal asks which herd shots it got; nothing is ticked beforehand. Vaccination left the general herd event form.
-- **Phone:** choose "vaccination" in the health form, also offline. "Vaccination due" shows the server's list from the last sync, with its time. Animals in a shot not sent yet are marked "recorded, not sent". The phone works out no dates itself. The dose is suggested from that list, and waiting days come from the schedule; both can be changed. A refused shot can only be discarded and entered again. Two limits: the shot day follows the phone's time zone, not the farm's, and a late entry cannot name an animal that has been sold or died since.
+- **Web**, Livestock page, tab "Vaccination": counters, filters, tick rows and "Record shots", schedules, old shots to name, and history per herd with void. The form to register an animal asks which herd shots it got; nothing is ticked beforehand. The general herd event form keeps "vaccination" for other diseases, with a hint that PMK and LSD shots belong in this tab.
+- **Phone:** choose "vaccination" in the health form, also offline. "Vaccination due" shows the server's list from the last sync, with its time. Animals in a shot not sent yet are marked "recorded, not sent". The phone works out no dates itself. The dose is suggested from that list, and waiting days come from the schedule; both can be changed. "Second" is not offered when the schedule has one dose only. For a herd that PMK and LSD do not cover, only "Other disease" is offered. A shot of an earlier day is stamped 21:00, so the meat hold does not end too early. A refused shot can only be discarded and entered again. Two limits: the shot day follows the phone's time zone, not the farm's, and a late entry cannot name an animal that has been sold or died since.
 
 **Who may do what:** everyone on the farm reads; an operator with the `livestock` scope records shots; a supervisor names, voids and postpones; a manager saves schedules. The livestock module must be on. The routes are in [§2.48](#s-2-48).
 
@@ -2786,7 +2787,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🏗️ 4.3 Finish what is in progress
 
-- [ ] **Vaccination: try it for real** `M` ([§2.71](#s-2-71)): run migration `050` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages.
+- [ ] **Vaccination: try it for real** `M` ([§2.71](#s-2-71)): run migration `050` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
 - [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
 - [ ] **Movement trips and papers (part B)** `L` ([design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.

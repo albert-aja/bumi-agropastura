@@ -2179,6 +2179,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsOptLsd => 'LSD (penyakit kulit berbenjol)';
 
   @override
+  String get opsOptOtherDisease => 'Penyakit lain';
+
+  @override
   String get opsOptDoseFirst => 'Pertama';
 
   @override

@@ -43,6 +43,8 @@ public class VaccinationService {
     static final Map<String, Set<String>> DISEASE_SPECIES = Map.of(
             "PMK", Set.of("cattle", "buffalo", "goat", "sheep", "pig"),
             "LSD", Set.of("cattle", "buffalo"));
+    private static final Set<String> COVERED_SPECIES = DISEASE_SPECIES.values().stream()
+            .flatMap(Set::stream).collect(Collectors.toUnmodifiableSet());
     private static final Set<String> DOSES = Set.of("first", "second", "repeat");
     /** The order of the due list, most urgent first. */
     private static final List<State> URGENCY = List.of(State.OVERDUE, State.PARTLY_DONE, State.DUE_SOON,
@@ -217,16 +219,23 @@ public class VaccinationService {
                 VaccinationService::shotRow, farmId, groupId);
     }
 
-    /** Ledger shots that never got a detail, newest first. */
+    /**
+     * Ledger shots that never got a detail, newest first. A herd of a species that neither disease covers is left
+     * out: its shots are for other diseases and can never be named.
+     */
     public List<UnnamedShotDto> unnamed(UUID farmId) {
         return jdbc.query("select e.id, e.group_id, e.item, e.note,"
                         + " livestock_day(e.farm_id, e.observed_at) as given_on from livestock_events e"
+                        + " join animal_groups g on g.id = e.group_id and g.species = any(?)"
                         + " where e.farm_id = ? and e.event_type = 'vaccination' and e.reference_id is null"
                         + " and not exists (select 1 from lvs_vaccinations v where v.event_id = e.id)"
                         + " order by e.observed_at desc, e.id",
+                ps -> {
+                    ps.setArray(1, ps.getConnection().createArrayOf("text", COVERED_SPECIES.toArray()));
+                    ps.setObject(2, farmId);
+                },
                 (rs, i) -> new UnnamedShotDto(rs.getObject("id", UUID.class), rs.getObject("group_id", UUID.class),
-                        rs.getString("item"), rs.getObject("given_on", LocalDate.class), rs.getString("note")),
-                farmId);
+                        rs.getString("item"), rs.getObject("given_on", LocalDate.class), rs.getString("note")));
     }
 
     // ------------------------------------------------------------------ due list
@@ -244,7 +253,7 @@ public class VaccinationService {
     @Transactional(readOnly = true)
     public DueListDto due(UUID farmId, LocalDate today) {
         List<Schedule> active = schedules.active(farmId, today);
-        if (active.isEmpty()) return new DueListDto(today, List.of(), List.of(), Map.of());
+        if (active.isEmpty()) return new DueListDto(today, List.of(), List.of(), Map.of(), List.of());
 
         List<Herd> farmHerds = farmHerds(farmId);
         Map<UUID, List<Tagged>> animals = activeAnimals(farmId);
@@ -279,7 +288,8 @@ public class VaccinationService {
                 .thenComparing(DueRowDto::groupName));
         Map<String, Integer> withdrawalDays = active.stream().filter(s -> s.withdrawalDays() != null)
                 .collect(Collectors.toMap(Schedule::disease, Schedule::withdrawalDays));
-        return new DueListDto(today, active.stream().map(Schedule::disease).toList(), rows, withdrawalDays);
+        List<String> singleDose = active.stream().filter(s -> s.dose2GapDays() == null).map(Schedule::disease).toList();
+        return new DueListDto(today, active.stream().map(Schedule::disease).toList(), rows, withdrawalDays, singleDose);
     }
 
     private static DueRowDto dueRow(Schedule s, Herd herd, Tagged a, LocalDate postponedUntil, Due due) {

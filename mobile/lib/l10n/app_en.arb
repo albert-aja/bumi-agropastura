@@ -888,6 +888,7 @@
   "opsFieldUntaggedHeads": "Number of untagged animals",
   "opsOptPmk": "PMK (foot and mouth disease)",
   "opsOptLsd": "LSD (lumpy skin disease)",
+  "opsOptOtherDisease": "Other disease",
   "opsOptDoseFirst": "First",
   "opsOptDoseSecond": "Second",
   "opsOptDoseRepeat": "Repeat",

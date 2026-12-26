@@ -2164,6 +2164,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsOptLsd => 'LSD (lumpy skin disease)';
 
   @override
+  String get opsOptOtherDisease => 'Other disease';
+
+  @override
   String get opsOptDoseFirst => 'First';
 
   @override

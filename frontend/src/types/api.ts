@@ -1369,6 +1369,8 @@ export interface VaccinationDue {
   rows: VaccinationDueRow[]
   /** Meat waiting days per disease, from the schedules in force. */
   withdrawalDays: Record<string, number>
+  /** Diseases whose schedule in force has no second dose. */
+  singleDose: VaccineDisease[]
 }
 
 export interface Vaccination {

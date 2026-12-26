@@ -37,6 +37,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   /// False while the dose is empty or only suggested.
   bool _doseChosen = false;
 
+  /// True while the herd's species left no other disease to pick.
+  bool _diseaseForced = false;
+
   @override
   void initState() {
     super.initState();
@@ -80,10 +83,43 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       return;
     }
     _reset('withdrawalDays', _scheduledDays(work));
+    _reset('item');
     _reset('batchNo');
     _reset('vaccineExpiresOn');
     _doseChosen = false;
     _reset('dose');
+  }
+
+  List<String> _options(FieldWorkState work, OpsField field) => choiceOptions(
+    field,
+    _values,
+    species: work.groups
+        .where((g) => g['id'] == _values['groupId'])
+        .firstOrNull?['species'] as String?,
+    singleDose: work.vaccinationDue?['singleDose'] as List? ?? const [],
+  );
+
+  /// Drops answers of a vaccination that are no longer offered, after a pick or a sync, and preselects the disease
+  /// when only one is left. Runs before the fields are built, so they never hold an answer that is not in the list.
+  void _settleShot(FieldWorkState work) {
+    if (widget.action != OpsAction.health || !isVaccination(_values)) return;
+    List<String> offered(String key) =>
+        _options(work, opsFields[widget.action]!.firstWhere((f) => f.key == key));
+
+    final diseases = offered('disease');
+    final forced = diseases.length == 1;
+    if (forced || _diseaseForced) {
+      final before = _values['disease'] as String?;
+      // back at a herd with a choice, the user picks again
+      _reset('disease', forced ? diseases.single : null);
+      _onDiseasePicked(work, before);
+    }
+    _diseaseForced = forced;
+
+    if (_values['dose'] != null && !offered('dose').contains(_values['dose'])) {
+      _doseChosen = false;
+      _reset('dose');
+    }
   }
 
   /// Keeps the dose in step with the server's next dose until the user picks one.
@@ -114,6 +150,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final work = ref.watch(fieldWorkProvider);
+    _settleShot(work);
     final errors = _showErrors
         ? invalidFields(widget.action, _values)
         : const <String>[];
@@ -122,7 +159,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
     final phiUntil = widget.action == OpsAction.harvest && zoneId != null
         ? phiHoldUntil(zones: work.zones, records: work.records, zoneId: zoneId, now: DateTime.now())
         : null;
-    final isShot = widget.action == OpsAction.health && isVaccination(_values);
+    final isShot = widget.action == OpsAction.health && isNamedShot(_values);
     final vaccineExpiry = _values['vaccineExpiresOn'] as String?;
     final vaccineExpired =
         isShot &&
@@ -411,7 +448,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         });
       case FieldKind.choice:
         return pick(
-          {for (final o in field.options) o: opsOptionLabel(l10n, o)},
+          {for (final o in _options(work, field)) o: opsOptionLabel(l10n, o)},
           onPicked: (before) {
             if (field.key == 'type') _onTypePicked(work, before);
             if (field.key == 'disease') _onDiseasePicked(work, before);

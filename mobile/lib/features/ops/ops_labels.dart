@@ -91,6 +91,7 @@ String opsOptionLabel(AppLocalizations l10n, String option) => switch (option) {
   'vaccination' => l10n.opsOptVaccination,
   'PMK' => l10n.opsOptPmk,
   'LSD' => l10n.opsOptLsd,
+  otherDisease => l10n.opsOptOtherDisease,
   'first' => l10n.opsOptDoseFirst,
   'second' => l10n.opsOptDoseSecond,
   'repeat' => l10n.opsOptDoseRepeat,

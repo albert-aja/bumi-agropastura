@@ -62,6 +62,15 @@ const _work = OpsField('description', FieldKind.text, required: true);
 
 bool _isTreatment(Map<String, Object?> v) => v['type'] == 'treatment';
 bool isVaccination(Map<String, Object?> v) => v['type'] == 'vaccination';
+
+/// Disease choice for a shot that is neither PMK nor LSD. It is a plain herd event: no dose, heads or due dates.
+const otherDisease = 'other_disease';
+
+/// Species that PMK or LSD covers, as on the server.
+const _coveredSpecies = {'cattle', 'buffalo', 'goat', 'sheep', 'pig'};
+
+/// A PMK or LSD shot, also while the disease is not picked yet.
+bool isNamedShot(Map<String, Object?> v) => isVaccination(v) && v['disease'] != otherDisease;
 bool _isDrug(Map<String, Object?> v) => _isTreatment(v) || isVaccination(v);
 bool _isRepair(Map<String, Object?> v) => v['type'] == 'repair';
 bool _isLive(Map<String, Object?> v) => v['product'] == 'live_animal';
@@ -149,17 +158,17 @@ final Map<OpsAction, List<OpsField>> opsFields = {
   OpsAction.health: const [
     _group,
     OpsField('type', FieldKind.choice, required: true, options: ['health', 'treatment', 'vaccination']),
-    OpsField('disease', FieldKind.choice, required: true, options: ['PMK', 'LSD'], when: isVaccination),
-    OpsField('dose', FieldKind.choice, required: true, options: ['first', 'second', 'repeat'], when: isVaccination),
+    OpsField('disease', FieldKind.choice, required: true, options: ['PMK', 'LSD', otherDisease], when: isVaccination),
+    OpsField('dose', FieldKind.choice, required: true, options: ['first', 'second', 'repeat'], when: isNamedShot),
     OpsField('item', FieldKind.text, required: true, when: _isDrug),
-    OpsField('batchNo', FieldKind.text, when: isVaccination),
-    OpsField('vaccineExpiresOn', FieldKind.date, when: isVaccination),
-    OpsField('givenOn', FieldKind.date, when: isVaccination),
-    OpsField('givenBy', FieldKind.text, when: isVaccination),
-    OpsField('animalIds', FieldKind.animals, when: isVaccination),
-    OpsField('untaggedHeads', FieldKind.whole, when: isVaccination),
+    OpsField('batchNo', FieldKind.text, when: isNamedShot),
+    OpsField('vaccineExpiresOn', FieldKind.date, when: isNamedShot),
+    OpsField('givenOn', FieldKind.date, when: isNamedShot),
+    OpsField('givenBy', FieldKind.text, when: isNamedShot),
+    OpsField('animalIds', FieldKind.animals, when: isNamedShot),
+    OpsField('untaggedHeads', FieldKind.whole, when: isNamedShot),
     OpsField('withdrawalDays', FieldKind.whole, required: true, when: _isTreatment),
-    OpsField('withdrawalDays', FieldKind.whole, when: isVaccination),
+    OpsField('withdrawalDays', FieldKind.whole, when: isNamedShot),
     _note,
   ],
   OpsAction.output: const [
@@ -212,10 +221,26 @@ bool isAnswered(Object? v) => switch (v) {
   _ => true,
 };
 
-/// A shot must name at least one animal or one untagged head.
+/// The answers a choice field offers. [species] is the picked herd's, null when unknown; [singleDose] holds the
+/// diseases without a second dose.
+List<String> choiceOptions(
+  OpsField field,
+  Map<String, Object?> values, {
+  String? species,
+  List<Object?> singleDose = const [],
+}) => switch (field.key) {
+  'disease' when species != null && !_coveredSpecies.contains(species) => const [otherDisease],
+  'dose' when singleDose.contains(values['disease']) => [
+    for (final o in field.options)
+      if (o != 'second') o,
+  ],
+  _ => field.options,
+};
+
+/// A PMK or LSD shot must name at least one animal or one untagged head.
 bool shotNeedsHeads(Map<String, Object?> values) {
   final untagged = values['untaggedHeads'];
-  return isVaccination(values) &&
+  return isNamedShot(values) &&
       !isAnswered(values['animalIds']) &&
       (!isAnswered(untagged) || num.tryParse('$untagged') == 0);
 }
@@ -232,7 +257,7 @@ List<String> invalidFields(OpsAction action, Map<String, Object?> values) => [
     ] else if (isAnswered(values['durationMin']))
       'startTime',
   ],
-  if (action == OpsAction.health && isVaccination(values)) ...[
+  if (action == OpsAction.health && isNamedShot(values)) ...[
     if (shotNeedsHeads(values)) 'untaggedHeads',
     if ((num.tryParse('${values['withdrawalDays']}') ?? 0) > 3650) 'withdrawalDays',
   ],
@@ -291,10 +316,12 @@ class OpsRequest {
 String isoDay(DateTime d) =>
     '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
-/// A shot of today is stamped with the moment of saving, one of an earlier day with noon of that day.
+/// A shot of today is stamped with the moment of saving, one of an earlier day with 21:00 of that
+/// day: late, so that a meat hold does not end too early, but still the same farm day when phone and farm are in
+/// different time zones of Indonesia (at most two hours apart).
 String _givenAt(String? day, DateTime now) {
   final earlier = day != null && day != isoDay(now.toLocal());
-  final at = earlier ? DateTime.parse('${day}T12:00:00') : now;
+  final at = earlier ? DateTime.parse('${day}T21:00:00') : now;
   return at.toUtc().toIso8601String();
 }
 
@@ -327,7 +354,8 @@ OpsRequest buildRequest(
       OpsAction.movement => 'movement',
       _ => given.remove('type')! as String,
     };
-    if (type == 'vaccination') {
+    final disease = given.remove('disease');
+    if (type == 'vaccination' && disease != otherDisease) {
       return OpsRequest(
         recordType: 'livestock_event',
         group: groupId,
@@ -335,7 +363,7 @@ OpsRequest buildRequest(
         body: {
           'id': id,
           'groupId': groupId,
-          'disease': given['disease'],
+          'disease': disease,
           'dose': given['dose'],
           'vaccine': given['item'],
           'batchNo': ?given['batchNo'],

@@ -3993,6 +3993,12 @@ abstract class AppLocalizations {
   /// **'LSD (lumpy skin disease)'**
   String get opsOptLsd;
 
+  /// No description provided for @opsOptOtherDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Other disease'**
+  String get opsOptOtherDisease;
+
   /// No description provided for @opsOptDoseFirst.
   ///
   /// In en, this message translates to:

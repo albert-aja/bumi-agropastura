@@ -763,6 +763,7 @@
   "opsFieldUntaggedHeads": "Jumlah ekor tanpa tanda",
   "opsOptPmk": "PMK (penyakit mulut dan kuku)",
   "opsOptLsd": "LSD (penyakit kulit berbenjol)",
+  "opsOptOtherDisease": "Penyakit lain",
   "opsOptDoseFirst": "Pertama",
   "opsOptDoseSecond": "Kedua",
   "opsOptDoseRepeat": "Ulangan",

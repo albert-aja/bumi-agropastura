@@ -119,8 +119,9 @@ public final class VaccinationDtos {
     /**
      * No {@code activeDiseases} means no schedule is turned on, not that every animal is up to date.
      * {@code withdrawalDays}: meat waiting days per disease; a schedule without them is left out.
+     * {@code singleDose}: diseases whose schedule in force has no second dose.
      */
     public record DueListDto(LocalDate asOf, List<String> activeDiseases, List<DueRowDto> rows,
-                             Map<String, Integer> withdrawalDays) {
+                             Map<String, Integer> withdrawalDays, List<String> singleDose) {
     }
 }
