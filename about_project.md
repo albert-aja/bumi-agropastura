@@ -1188,6 +1188,13 @@ Migrations are `058` to `060`, as the number register suggests. Run them by hand
 - **Clears:** when the plan is covered, cancelled or over. Runs daily at 05:40 (off with `bumi.jobs.enabled=false`).
 - **Wording:** web and phone, English and Bahasa Indonesia, naming only the nutrients that are short.
 
+**Web screens (`NutrientPanel.tsx`, on the Fertilizer page, English and Bahasa Indonesia)**
+- **Balance table:** per block, baseline date, homemade (estimated), nitrogen lost, purchased, removed and balance. Without a baseline it says so instead of showing zero.
+- **Season plans:** planned, given, held, still needed, and Covered / Short in words. A manager can cancel a plan.
+- **Forms:** entries (supervisor and up), plans and policy (manager). The policy form starts from the values in force. Typed entries are listed, filtered by block, and can be voided.
+- **Warning:** shown until the policy has a reviewer: the QA limits and nitrogen loss are starting values.
+- **Not checked:** not yet tried in a real browser against a running server (sign-in needs a Supabase project). No phone screens; the phone only shows the alert.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.

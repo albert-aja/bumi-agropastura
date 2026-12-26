@@ -1024,6 +1024,68 @@ export interface NutrientCredit {
   blockId: string; batchId: string; creditDate: string
   estimatedNKg: number | null; estimatedPKg: number | null; estimatedKKg: number | null; basis: string
 }
+export interface Npk {
+  n: number
+  p: number
+  k: number
+}
+export interface BlockBalance {
+  blockId: string
+  asOf: string
+  status: string
+  baselineDate: string | null
+  baseline: Npk | null
+  homemade: Npk
+  nitrogenLostKg: number
+  purchased: Npk
+  removed: Npk
+  closing: Npk | null
+}
+export interface NutrientEntry {
+  id: string
+  blockId: string
+  kind: string
+  entryDate: string
+  nKg: number
+  pKg: number
+  kKg: number
+  note: string | null
+  voided: boolean
+}
+export interface PlanCoverage {
+  id: string
+  blockId: string
+  season: string
+  startsOn: string
+  endsOn: string
+  status: string
+  planned: Npk
+  supplied: Npk
+  held: Npk
+  shortfall: Npk
+  covered: boolean
+}
+export interface FertPolicy {
+  id: string | null
+  version: number | null
+  effectiveFrom: string | null
+  minDaysSolid: number
+  minDaysLiquid: number
+  maxTemperatureC: number
+  maxMoisturePct: number
+  maxCnRatio: number
+  nLossPctSolid: number
+  nLossPctLiquid: number
+  reviewerName: string | null
+  reviewedOn: string | null
+  note: string | null
+  isDefault: boolean
+  reviewed: boolean
+}
+export interface FertPolicyOverview {
+  current: FertPolicy
+  history: FertPolicy[]
+}
 export interface FertAvailability {
   batchId: string; batchCode: string; skuId: string | null; skuCode: string | null
   availableBulk: number | null; availablePacks: number | null; uomCode: string; unitCost: number | null

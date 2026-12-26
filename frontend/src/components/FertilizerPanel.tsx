@@ -7,6 +7,7 @@ import { atLeast } from '../lib/roles'
 import type { Farm, FertAvailability, FertBatch, NutrientCredit } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
+import NutrientPanel from './NutrientPanel'
 
 interface Hold { id: string; batchId: string; internal: boolean; label: string }
 type Options = [string, string][]
@@ -222,6 +223,8 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
           </TableCard>
         </>
       )}
+
+      {farm && <NutrientPanel farm={farm} blocks={blocks} locale={locale} reload={reload} />}
     </section>
   )
 }

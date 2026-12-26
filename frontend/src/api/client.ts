@@ -4,7 +4,7 @@ import type { SetupAction } from '../lib/setup'
 import type { AnimalGroup, Bootstrap, Equipment, EquipmentLog, FieldReport, HerdPerformance, LivestockEvent, Member, Pen, QuarantineHold, Ration, ReportTemplate, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSummary, QurbanPlan, QurbanReservation,
 } from '../types/api'
-import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute } from '../types/api'
+import type { FertAvailability, FertBatch, IrrigationLine, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
   InvBin, InvItem, InvLot, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -168,6 +168,16 @@ export const api = {
   retireDevice: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/devices/${id}/retire`),
   fertBatches: (farmId: string) => request<FertBatch[]>(`/farms/${farmId}/fertilizer/batches`),
   nutrientCredits: (farmId: string) => request<NutrientCredit[]>(`/farms/${farmId}/fertilizer/nutrient-credits`),
+  nutrientBalances: (farmId: string) => request<BlockBalance[]>(`/farms/${farmId}/fertilizer/nutrient-balances`),
+  nutrientEntries: (farmId: string) => request<NutrientEntry[]>(`/farms/${farmId}/fertilizer/nutrient-entries`),
+  nutrientAddEntry: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries`, body, { 'Idempotency-Key': key }),
+  nutrientVoid: (farmId: string, id: string) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries/${id}/void`),
+  nutrientPlans: (farmId: string) => request<PlanCoverage[]>(`/farms/${farmId}/fertilizer/nutrient-plans`),
+  nutrientCreatePlan: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-plans`, body),
+  nutrientCancelPlan: (farmId: string, id: string) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-plans/${id}/cancel`),
+  fertPolicy: (farmId: string) => request<FertPolicyOverview>(`/farms/${farmId}/fertilizer/policy`),
+  fertSetPolicy: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/policy`, body),
   fertAvailability: (farmId: string) => request<FertAvailability[]>(`/farms/${farmId}/fertilizer/commercial/availability`),
   fertCreateBatch: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/batches`, body),
   fertQaLog: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/fertilizer/batches/${id}/qa-logs`, body),
