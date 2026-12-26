@@ -197,7 +197,7 @@ How to start everything is in [README.md](README.md).
 
 ## 2. Features
 
-Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.75** (2.73 is used on `feat/biogas-manure`).
+Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.75**.
 
 | Mark | Meaning |
 |---|---|
@@ -218,7 +218,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · 🟡 [2.75](#s-2-75) Harvest Reconciliation |
-| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots |
+| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · 🟡 [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
@@ -506,6 +506,8 @@ Web forms for backend APIs that until now could only be called directly. No back
 - No list of blocks: only blocks drawn on the map can be chosen.
 - No list of pumps: devices cannot be attached to a pump from the web.
 - No list of quality checks or trace lots: past checks are not shown, and a batch ingredient cannot be linked to a source lot.
+
+> **Update:** a batch ingredient line can now name a manure lot and, when the units differ, the quantity taken from it ([§2.73](#s-2-73)).
 
 </details>
 
@@ -1768,6 +1770,209 @@ All limits are **placeholders until a veterinarian or nutritionist has reviewed 
 
 </details>
 
+<a id="s-2-73"></a>
+
+#### 🟡 2.73 Manure, Digesters and Gas
+
+Manure collected from a pen becomes stock with a known origin. It goes straight into a fertilizer batch, or through a biogas digester first. What comes out of the digester (digestate) is stock again, and gas and electricity are logged per digester. Manure from quarantined animals stays blocked until a manager releases it.
+
+```
+Pen -> manure lot ------------------> fertilizer batch -> block
+           |                             ^
+           +-> digester -> digestate ----+
+                   |
+                   +-> gas and electricity log
+```
+
+Energy is only logged and reported. It does not change the cost of a batch.
+
+<details>
+<summary>Technical detail</summary>
+
+*Migration `051_manure_and_biogas.sql`, server code in `backend/.../manure/`. Plan: `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`.*
+
+Tasks 1 to 4 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded
+as stock that can be traced, and fertilizer batches take from that stock. API, database and web screen; no phone screen yet.
+
+**One collection is one lot.** A lot is one pen, one date and one form: `solid` in kg or `liquid` in L. The amount is
+marked `measured` or `estimated` by the person; the app never guesses kg per head. N, P and K percent are optional and
+stay empty when unknown. Every lot also gets a trace lot (`livestock_output`, origin `livestock`) coded
+`M-<pen code>-<yyyyMMdd>-<first 8 characters of the id>`.
+
+**Tables:**
+- `manure_lots`: the lot. `kind` is `manure` (from a pen) or `digestate` (from a digester). Only the release and void
+  columns may change, each set once; rows cannot be deleted.
+- `manure_movements`: append-only ledger (`collected`, `to_fertilizer`, `to_digester`, `discarded`, `voided`). Stock on
+  hand is the sum of a lot's movements and is never stored.
+- `biogas_digesters`: code, name, volume, retention days; only `retired_on` may be set, once.
+- `biogas_logs`: gas m3 and/or electricity kWh per digester and day; only the void columns may be set, once.
+- Row-level security gives `authenticated` users `select` only, for field operators of the farm. All writes go through
+  the Java API.
+
+**Endpoints** (`/api/v1/farms/{farmId}`, module `livestock`; writes need the `livestock` scope):
+
+| Endpoint | Role | Result |
+|---|---|---|
+| `POST /manure/lots` `{id, penId, collectedOn, form, quantity, basis, nPct?, pPct?, kPct?, note?}` | field operator | 201 `{id}` |
+| `GET /manure/lots?available=true\|false` | field operator | lots, newest collection first, with `onHand`, `held`, `voided` |
+| `POST /manure/lots/{id}/discard` `{id, quantity, movedOn, reason}` | supervisor | 200 `{onHand}` |
+| `POST /manure/lots/{id}/void` `{reason}` | supervisor | 200 |
+| `POST /manure/lots/{id}/release` `{reason}` | manager | 200 |
+
+`available=true` returns lots that are not voided and have something left; held lots are included with `held: true`.
+
+**Rules:**
+- "Today" is the farm's day (`farms.timezone`), so an early-morning record in Indonesia is accepted while the server
+  is still on yesterday in UTC. A collection date after today is refused (400).
+- Records carry a client UUID. Sending the same collection again returns the same lot (also when both arrive at the
+  same moment); the same id with other content is 409. The same holds for a discard: same id, lot, quantity and date
+  returns the amount left without taking more. A movement id reused for another batch or digester is 409.
+- The release columns (when, who, why) are all empty or all filled, and so are the void columns of lots and gas logs.
+  A discard or void movement cannot be stored without a reason. The database enforces both.
+- Amounts and N/P/K are rounded half up at 4 decimals.
+- A lot can never go below zero; users of one lot are served one at a time by a row lock (409 when not enough is left).
+- A movement date must be between the collection date and today (400).
+- **Quarantine hold:** manure is held when it comes from a quarantine pen, or from a pen holding a herd with a
+  quarantine hold that covers the collection day. A hold entered later also holds the lot. A held lot cannot be drawn
+  for a batch or digester (409) but may be discarded. A manager releases it with a reason; releasing a lot that is not
+  held is 409.
+- **Void** fixes a mistake: only while nothing has been taken from the lot (else 409). It posts the whole quantity back
+  out as `voided`.
+- Trace lot status: `quarantined` while held at collection, `active` after release, `consumed` when nothing is left,
+  `voided` when voided.
+- `ManureLotService.draw` is the one way to take stock; the fertilizer recipe line and the digester feed both use it.
+
+**Drawing into a fertilizer batch** (`POST /fertilizer/batches`, §2.21; role supervisor, module and scope `inventory`
+as before). A recipe line takes from stock when its `sourceTraceLotId` is the trace lot of a manure lot. The line's
+`quantity` stays the amount in the recipe, in the batch unit (kg for solid, L for liquid). The new optional
+`drawQuantity` (above zero, at most 4 decimals) is the amount that leaves the lot, in the lot's unit.
+
+| Case | Result |
+|---|---|
+| `sourceKind` is not `internal_manure` | 400 |
+| Lot and batch unit are the same | `drawQuantity` defaults to `quantity`; a different value is 400 |
+| Units differ (solid manure into a liquid batch) | `drawQuantity` is required, else 400 |
+| `drawQuantity` on a line without a manure lot | 400 |
+| Lot collected after the batch's `startedOn`, or `startedOn` after today on the farm | 400 |
+| Lot held for quarantine, voided, or without enough left | 409 |
+| Lot of another farm | 403 |
+
+- **N/P/K:** a blank value on the line is filled from the lot, rounded half up at 4 decimals:
+  $\text{line \%} = \dfrac{\text{drawQuantity} \times \text{lot \%}}{\text{quantity}}$. For example 50 kg of 2 % N
+  manure in a 200 L line gives 0.5 % N. A filled value above 100 is 400. A typed value wins, also a typed 0. When the
+  lot's value is unknown the line is stored as 0, as before.
+- The batch's estimated N/P/K (`est_n_pct`, `est_p_pct`, `est_k_pct`) counts the filled values.
+- The batch and all its draws are one transaction: if one line is refused, no batch is made and no lot changes. Lots are
+  drawn in lot id order, so two batches that share lots cannot deadlock. Two lines on the same lot are two draws.
+- Each draw posts a `to_fertilizer` movement dated `startedOn` with the batch id as reference. The trace edge stores the
+  drawn amount in the lot's unit (lines without a manure lot still store the recipe amount in the batch unit).
+
+**Limits:**
+- `startedOn` is also checked against the server's day (`@PastOrPresent`, older than this feature). On a UTC server a batch dated today is refused before 07:00 WIB.
+- No web or phone field for choosing a lot yet; only the API sends `sourceTraceLotId` and `drawQuantity` (Task 4).
+- A batch cannot be cancelled, so a wrong draw cannot be put back into the lot.
+- Lots carry no cost; the line's `unitCost` is still typed, and is applied to `quantity`, not to `drawQuantity`.
+- `drawQuantity` is not kept on the recipe line, only on the movement and the trace edge.
+- The app does not check that the recipe amount makes sense against the drawn amount when the units differ.
+
+**Digesters, digestate and the gas log** (`manure/BiogasService`, same controller, module and scope as above). A lot is
+either fed straight into a batch or goes through a digester first; what comes out (digestate) is a lot again, and the
+digester's gas and electricity are logged by day. Energy is logged only: it does not change the cost of a batch.
+
+| Endpoint (under `/biogas`) | Role | Result |
+|---|---|---|
+| `POST /digesters` `{code, name, volumeM3?, retentionDays}` | supervisor | 201 `{id}`; code already used on the farm is 409 |
+| `GET /digesters` | field operator | digesters by code, with `retiredOn` |
+| `POST /digesters/{id}/retire` `{retiredOn}` | supervisor | 200; a second time is 409 |
+| `POST /digesters/{id}/feeds` `{id, lotId, quantity, fedOn}` | field operator | 201 `{onHand}` of the lot |
+| `POST /digesters/{id}/digestate` `{id, collectedOn, form, quantity, basis, nPct?, pPct?, kPct?, note?}` | field operator | 201 `{id}` of the new lot |
+| `POST /digesters/{id}/logs` `{id, loggedOn, gasM3?, electricityKwh?, gasUse?, note?}` | field operator | 201 `{id}` |
+| `GET /digesters/{id}/logs?from&to` | field operator | entries, newest day first, voided ones with `voided: true` |
+| `GET /digesters/{id}/summary?from&to` | field operator | `gasM3`, `electricityKwh`, `fedKg`, `fedL`, `digestateKg`, `digestateL`, `gasPerFedKg`, `daysLogged` |
+| `POST /logs/{id}/void` `{reason}` | supervisor | 200; a second time is 409 |
+
+- **Digesters:** `retentionDays` is 1 to 365. Volume is optional. An unknown digester, or one of another farm, is 403.
+  Retiring needs a date that is not after today. A retired digester refuses feeds, digestate and log entries dated
+  after `retiredOn` (409); late records from on or before that day are still accepted.
+- **Days:** feeds, digestate, log entries and the retirement date are checked against the farm's day; later is 400.
+- **Feed:** a `to_digester` movement on the lot with the digester as its reference; there is no separate feed table. All
+  lot rules apply (held, voided or not enough left is 409). The record id is the movement id: the same feed again takes
+  nothing more, also after the digester was retired; the same id with other content is 409.
+- **Digestate:** an ordinary lot of kind `digestate`, coded `D-<digester code>-<yyyyMMdd>-<first 8 characters of the
+  id>`, never held. It can go into a fertilizer batch, be discarded or be voided like any lot (void uses the lot
+  endpoint). The same id again returns the same lot.
+- **Trace:** a digestate lot gets one `processed_into` edge (source domain `livestock`, no quantity or unit) from each
+  lot fed into that digester between `collectedOn - retentionDays` and `collectedOn`, both days included. No feed in
+  that window: the lot is saved without edges. Phone records arrive late, so a feed saved after the digestate also adds
+  the missing edge to every digestate lot of that digester, not voided, collected between `fedOn` and
+  `fedOn + retentionDays`.
+- **Gas log:** at least one of gas and electricity. 0 is a real value, empty means unknown. Both are rounded half up at
+  3 decimals. `gasUse` is optional: `cooking`, `generator`, `heating`, `flared` or `other`. The same id with the same
+  content returns the same entry, also after it was voided; other content is 409. Entries are never edited, only voided
+  with a reason.
+- **Period:** `from` and `to` are both required, both days included, at most 366 days (else 400).
+- **Summary:** voided entries and voided digestate lots are left out. Fed amounts are the `to_digester` movements in the
+  period, by the lot's unit. A sum with nothing in it is `null`, not 0. `daysLogged` counts days with an entry that is
+  not voided. Gas per kg fed is rounded half up at 4 decimals:
+
+  $\text{gasPerFedKg} = \dfrac{\text{gas m}^3 \text{ in the period}}{\text{kg fed in the period}}$
+
+  It is `null` when gas is unknown, when nothing was fed in kg, or when anything was fed in L in the period.
+
+**Limits of the biogas part:**
+- A digester mixes its content, so a trace edge means the digestate "may contain" that lot, not that it holds a share.
+- Digestate fed back into the digester it came from is not traced (no edge either way), so the trace cannot loop there.
+  Two digesters that feed each other's digestate on one same day could still record a loop.
+- Gas lags behind feeding: gas per kg fed is "in this period" only and misleads for short periods.
+- A retirement date earlier than records already saved is accepted; those records stay.
+- No web or phone screen yet (Tasks 4 and 5).
+
+**Known limits:**
+- A late quarantine hold on a herd that has already moved out of the pen is not seen.
+- A hold entered late shows the lot as `held`, but its trace lot status stays `active`.
+- A movement id that was already used on another lot is refused (409).
+
+**Tests:** `manure/ManureApiTest` (28): stock and trace lot, repeated and simultaneous posts, farm day, liquid lots,
+N/P/K and rounding, quarantine at collection and late, release, discard limits and repeats, void, draws, another farm,
+disabled module, missing scope, RLS, database checks and guard triggers. The
+simultaneous-post test commits one small lot to the test database, because an append-only ledger cannot be cleaned up.
+
+`manure/ManureToBatchTest` (16): draws in the same and in different units, filled N/P/K and the batch estimate, trace edges,
+refused draws, one lot on two lines, real rollback, and two batches on one lot. The lot lock order is not tested.
+
+`manure/BiogasApiTest` (21): digesters, feeds and repeats, held lots, trace window, late and repeated feeds, recirculated
+digestate, digestate into a batch, gas log rules, period limits, summary sums and rounding, retirement, farm day,
+another farm, roles, missing scope and disabled module. Simultaneous requests on one digester are not tested.
+
+**Web screen** (`ManurePanel.tsx`, `lib/manure.ts`): Livestock page, tab **Manure & biogas**, in English and Bahasa
+Indonesia. Unknown values show as `—`.
+- **Manure in stock:** lot code and note, pen or digester it came from, date, left of collected, measured or estimated,
+  N / P / K, and badges for digestate, held and voided. "Show used up" off lists lots not voided with something left;
+  on lists every lot.
+- **Digesters and gas:** pick a digester (retired ones stay listed and are marked) and a period, by default the last 30
+  days including the farm's today. Totals: gas m³, electricity kWh, fed kg and L, digestate kg and L, gas per kg fed,
+  days logged. Below them the gas log: date, gas, kWh, use, note, voided. Supervisors can void an entry (reason
+  required) and retire a digester (date).
+- **Actions:** collect, feed, take out digestate, gas log (field operator); new digester, discard, void a lot
+  (supervisor); release a held lot (manager). A button the role cannot use is not shown. A missing `livestock` scope
+  shows the server's error on save.
+- **Which lots are offered:** feeding takes lots not held, not voided, with something left. Release takes held lots.
+  Void takes lots nothing was taken from. Discard takes lots with stock, held ones included.
+- **Forms:** dates start at the farm's today. Blank numbers are not sent. Gas log saves once gas or kWh is filled; 0 is
+  a value. The record id is the form's retry key, so saving again after a lost answer repeats the same record.
+- **Fertilizer page:** each ingredient line can pick a manure lot (code, left, unit) and a "taken from lot" quantity,
+  needed only when the lot's unit differs from the batch's. A lot needs source "Own manure". Blank N, P and K use the
+  lot's values; unknown counts as 0. If the lot list is refused, the page works without the picker.
+
+**Limits of the web screen:** leaving the tab clears a half-filled form and its retry key. The lot list and pickers are
+not paged or searchable. The gas log period is at most 366 days. Not checked in a browser.
+
+**Web tests:** none were written for this screen and none were run for this task (skipped on the user's request). Only
+the type check and production build (`npm --prefix frontend run build`) passed. The four new `ContractTest.java` pairs
+(`ManureLot`, `Digester`, `GasLog`, `BiogasSummary`) have never been run.
+
+</details>
+
 <a id="area-j"></a>
 
 ### 🛠️ Work & Equipment
@@ -2013,6 +2218,7 @@ The migration is `011` because `002` was already taken.
 
 - **Two tracks:** an internal circular loop (manure/residue -> fertilizer -> estate block) and an optional surplus sale track (B2B/retail). The internal loop needs module `inventory`; anything touching a customer also needs module `commerce_b2b` (off by default) and the `commerce` farm scope.
 - **Batches and BOM:** a batch lists its inputs (`internal_manure`, `internal_residue`, `purchased_booster`) with quantity, cost and N/P/K %, plus output quantity, labor and inbound freight. Yield % is stored. $\text{Unit cost} = \dfrac{\text{inputs} + \text{labor} + \text{freight}}{\text{output}}$. The batch is also a `trace_lots` row, linked to source lots when given. Solid batches are in kg, liquid in L.
+- **Manure from stock:** a BOM line whose `sourceTraceLotId` is a manure lot takes that amount from the lot (rules in [§2.73](#s-2-73)). Its blank N/P/K are filled from the lot, and the batch estimate uses the filled values.
 - **Lot states:** `CURING`, `QA_HOLD`, `INTERNAL_READY`, `SELLABLE`, `DEPLETED`, enforced in Java and by a database trigger, each change audited in `fertilizer_lot_transitions`. A batch becomes `DEPLETED` by itself when nothing is left.
 - **QA release rules (`QaPolicy`, outside the calculation engine):** judged on the latest QA log. Solid: cured >= 21 days, temperature <= 40 C, moisture <= 50 %, C:N <= 25. Liquid: cured >= 14 days. Sale also needs a lab certificate, lab N-P-K and a future expiry date. **These thresholds are starting defaults; an agronomist must confirm them.** An optional weighed quantity on release posts curing loss and raises the unit cost.
 - **Estimated vs lab NPK:** block nutrient credits (`fertilizer_nutrient_credits`, always `ESTIMATED`) come from the BOM; buyers only ever see lab values. The estimate assumes no nutrient is lost during curing, so nitrogen is likely overstated.
@@ -2152,10 +2358,10 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Devices** (`devices`) | online, stale and simulated counts, battery and days left | register, attach, change key, retire: manager |
 | **Inventory** (`inventory`) | stock, lots, bins, movements, holds | issue, move: everyone; receive, hold, correct: supervisor |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
-| **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans | weigh, feed, graze: everyone; the rest: supervisor |
+| **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas | weigh, feed, graze: everyone; the rest: supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
 | **Setup** (`setup`) | eleven forms: irrigation done, plan, treatment, soil water start, soil test, zone values, farm location, line values, power | by form, from field operator to manager |
-| **Fertilizer** (`fertilizer`) | batches, quality checks, packs, credits, stock for sale | most actions: supervisor; release and pack types: manager |
+| **Fertilizer** (`fertilizer`) | batches, quality checks, packs, credits, stock for sale (a batch line can take from a manure lot) | most actions: supervisor; release and pack types: manager |
 | **Fire watch** (`fire`) | dry days, risk level, hot spots, patrols with photos | view only |
 
 </details>
@@ -2762,7 +2968,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
 | Branch | Adds | State | Migration | Conflicts with `main` |
 |---|---|---|---|---|
-| `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient | 🟢 active; manure stock committed, tests being edited | `051` | this file, 1 document |
+| `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `051` | none, merged |
 | `feat/harvest-reconciliation` | trucks, mills, tickets; compares field count, truck load and weighbridge | 🟡 tasks 1 to 6 of 12 merged into `main`; rest not built | `052` | none found |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone | ⏸️ paused; **nothing committed**, never tested | `043` | not tested |
 
@@ -2910,7 +3116,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Movement trips and papers (part B)** `L` ([plan with status](docs/superpowers/plans/2026-12-26-movement-trips-part-b.md), [design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `062`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
-- [ ] **Biogas and manure** `L` (`feat/biogas-manure`).
+- [ ] **Biogas and manure** `L` ([§2.73](#s-2-73)): on `main`. Left: finish the review of the web screen, run its tests and `ContractTest`, try it in a browser, offline phone entry (task 5), a full server test run. Start at "Resume here" in [the plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md).
 - [ ] **Harvest reconciliation** `L` (`feat/harvest-reconciliation`): field count against truck load against weighbridge, to spot losses and theft. Done: records, calculations and API ([§2.75](#s-2-75)). Left: review and write-off, hide alerts from field operators (**needed before deploy**), ticket photos, web page, phone forms ([plan](docs/superpowers/plans/2026-12-25-harvest-reconciliation.md), "Handover").
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).

@@ -7,7 +7,7 @@ import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentLog, F
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
-import type { CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
+import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
   InvBin, InvBinStock, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse,
   Alert,
@@ -230,6 +230,26 @@ export const api = {
   fertReserve: (farmId: string, body: unknown) =>
     post<{ id: string; landedUnitCost: number | null }>(`/farms/${farmId}/fertilizer/reservations`, body),
   fertRelease: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/fertilizer/reservations/${id}/release`),
+  manureLots: (farmId: string, available: boolean) =>
+    request<ManureLot[]>(`/farms/${farmId}/manure/lots?available=${available}`),
+  manureCollect: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/manure/lots`, body),
+  manureRelease: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/manure/lots/${id}/release`, body),
+  manureVoid: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/manure/lots/${id}/void`, body),
+  manureDiscard: (farmId: string, id: string, body: unknown) =>
+    post<{ onHand: number }>(`/farms/${farmId}/manure/lots/${id}/discard`, body),
+  digesters: (farmId: string) => request<Digester[]>(`/farms/${farmId}/biogas/digesters`),
+  createDigester: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/biogas/digesters`, body),
+  retireDigester: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/biogas/digesters/${id}/retire`, body),
+  feedDigester: (farmId: string, id: string, body: unknown) =>
+    post<{ onHand: number }>(`/farms/${farmId}/biogas/digesters/${id}/feeds`, body),
+  takeDigestate: (farmId: string, id: string, body: unknown) =>
+    post<{ id: string }>(`/farms/${farmId}/biogas/digesters/${id}/digestate`, body),
+  logGas: (farmId: string, id: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/biogas/digesters/${id}/logs`, body),
+  gasLogs: (farmId: string, id: string, from: string, to: string) =>
+    request<GasLog[]>(`/farms/${farmId}/biogas/digesters/${id}/logs?from=${from}&to=${to}`),
+  voidGasLog: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/biogas/logs/${id}/void`, body),
+  biogasSummary: (farmId: string, id: string, from: string, to: string) =>
+    request<BiogasSummary>(`/farms/${farmId}/biogas/digesters/${id}/summary?from=${from}&to=${to}`),
   invStock: (farmId: string) => request<InvStock[]>(`/farms/${farmId}/inventory/stock`),
   invItems: (farmId: string) => request<InvItem[]>(`/farms/${farmId}/inventory/items`),
   invWarehouses: (farmId: string) => request<InvWarehouse[]>(`/farms/${farmId}/inventory/warehouses`),

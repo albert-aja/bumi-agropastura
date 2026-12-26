@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.fertilizer.FertilizerDtos.*;
 import com.bumi.agropastura.fertilizer.entity.*;
 import com.bumi.agropastura.fertilizer.mapper.*;
+import com.bumi.agropastura.manure.ManureLotService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -39,6 +41,7 @@ public class FertilizerBatchService {
     private final StockMovementMapper movements;
     private final ReservationMapper reservations;
     private final JdbcTemplate jdbc;
+    private final ManureLotService manureLots;
     private final FertilizerPolicyService policies;
     private final FertilizerAccess access;
 
@@ -56,19 +59,23 @@ public class FertilizerBatchService {
             }
         }
 
+        String uom = r.form().equals("solid") ? "kg" : "L";
+        // from here on each line has its final N/P/K, so the batch estimate counts what came from the lots
+        List<Line> lines = r.lines().stream().map(l -> resolve(farmId, uom, l)).toList();
+
         FertilizerBatch b = new FertilizerBatch();
         b.setOrganizationId(organizationId);
         b.setFarmId(farmId);
         b.setBatchCode(r.batchCode().trim());
         b.setForm(r.form());
         b.setPkUnit(r.pkUnit());
-        b.setUomCode(r.form().equals("solid") ? "kg" : "L");
+        b.setUomCode(uom);
         b.setStartedOn(r.startedOn());
         b.setInputQuantity(input);
         b.setOutputQuantity(r.outputQuantity());
-        b.setEstNPct(estimate(r, BomLineRequest::nPct));
-        b.setEstPPct(estimate(r, BomLineRequest::pPct));
-        b.setEstKPct(estimate(r, BomLineRequest::kPct));
+        b.setEstNPct(estimate(lines, r.outputQuantity(), BomLineRequest::nPct));
+        b.setEstPPct(estimate(lines, r.outputQuantity(), BomLineRequest::pPct));
+        b.setEstKPct(estimate(lines, r.outputQuantity(), BomLineRequest::kPct));
         b.setInputCost(sum(r.lines(), l -> l.quantity().multiply(nz(l.unitCost()))));
         b.setLaborCost(nz(r.laborCost()));
         b.setFreightCost(nz(r.freightCost()));
@@ -84,7 +91,8 @@ public class FertilizerBatchService {
                 b.getOutputQuantity(), b.getUomCode(), user);
         batches.insert(b);
 
-        for (BomLineRequest l : r.lines()) {
+        for (Line resolved : lines) {
+            BomLineRequest l = resolved.request();
             BomLine line = new BomLine();
             line.setBatchId(b.getId());
             line.setFarmId(farmId);
@@ -102,12 +110,71 @@ public class FertilizerBatchService {
                                 + " relation_type, source_domain, source_event_id, quantity, uom_code)"
                                 + " values (?,?,?,?,'processed_into','fertilizer',?,?,?)",
                         organizationId, farmId, l.sourceTraceLotId(), b.getTraceLotId(), line.getId(),
-                        l.quantity(), b.getUomCode());
+                        resolved.draw() == null ? l.quantity() : resolved.draw().quantity(),
+                        resolved.draw() == null ? uom : resolved.draw().uom());
             }
+        }
+        // one lock order for every batch, so two batches sharing lots cannot deadlock
+        for (Draw d : lines.stream().map(Line::draw).filter(Objects::nonNull)
+                .sorted(Comparator.comparing(Draw::lotId)).toList()) {
+            manureLots.draw(farmId, d.lotId(), UUID.randomUUID(), "to_fertilizer", d.quantity(), b.getId(),
+                    r.startedOn(), null, user);
         }
         move(b, "produced", b.getOutputQuantity(), b.getId(), user);
         record(b, null, "CURING", "batch created", null, null, user);
         return b.getId();
+    }
+
+    /** A recipe line as it will be stored; {@code draw} is set when it takes from a manure lot. */
+    private record Line(BomLineRequest request, Draw draw) {
+    }
+
+    private record Draw(UUID lotId, BigDecimal quantity, String uom) {
+    }
+
+    private record Manure(UUID id, String uom, BigDecimal nPct, BigDecimal pPct, BigDecimal kPct) {
+    }
+
+    /** Checks a line against the manure lot it names, if any, and fills its blank N/P/K from that lot. */
+    private Line resolve(UUID farmId, String batchUom, BomLineRequest l) {
+        Manure lot = l.sourceTraceLotId() == null ? null : jdbc.query(
+                        "select id, uom_code, n_pct, p_pct, k_pct from manure_lots where trace_lot_id = ?"
+                                + " and farm_id = ?",
+                        (rs, i) -> new Manure(rs.getObject("id", UUID.class), rs.getString("uom_code"),
+                                rs.getBigDecimal("n_pct"), rs.getBigDecimal("p_pct"), rs.getBigDecimal("k_pct")),
+                        l.sourceTraceLotId(), farmId)
+                .stream().findFirst().orElse(null);
+        if (lot == null) {
+            if (l.drawQuantity() != null) throw new IllegalArgumentException("drawQuantity needs a manure lot");
+            return new Line(l, null);
+        }
+        if (!l.sourceKind().equals("internal_manure")) {
+            throw new IllegalArgumentException("a manure lot needs sourceKind internal_manure");
+        }
+        BigDecimal draw = l.drawQuantity();
+        if (lot.uom().equals(batchUom)) {
+            if (draw != null && draw.compareTo(l.quantity()) != 0) {
+                throw new IllegalArgumentException("drawQuantity must equal quantity when the units match");
+            }
+            draw = l.quantity();
+        } else if (draw == null) {
+            throw new IllegalArgumentException("drawQuantity is required: the lot is in " + lot.uom());
+        }
+        return new Line(new BomLineRequest(l.sourceKind(), l.itemLabel(), l.sourceTraceLotId(), l.quantity(),
+                l.unitCost(), fill(l.nPct(), lot.nPct(), draw, l.quantity()),
+                fill(l.pPct(), lot.pPct(), draw, l.quantity()),
+                fill(l.kPct(), lot.kPct(), draw, l.quantity()), l.drawQuantity()),
+                new Draw(lot.id(), draw, lot.uom()));
+    }
+
+    /** A typed value wins. Otherwise the lot's nutrient, spread over the recipe amount; unknown stays blank. */
+    private static BigDecimal fill(BigDecimal typed, BigDecimal lotPct, BigDecimal draw, BigDecimal quantity) {
+        if (typed != null || lotPct == null) return typed;
+        BigDecimal pct = draw.multiply(lotPct).divide(quantity, 4, RoundingMode.HALF_UP);
+        if (pct.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new IllegalArgumentException("nutrient from the lot is above 100 percent of the line");
+        }
+        return pct;
     }
 
     @Transactional
@@ -280,9 +347,11 @@ public class FertilizerBatchService {
                 log == null ? null : log.getExpiresOn(), b.getPkUnit());
     }
 
-    private static BigDecimal estimate(BatchRequest r, Function<BomLineRequest, BigDecimal> pct) {
-        BigDecimal nutrient = sum(r.lines(), l -> FertilizerMath.share(l.quantity(), nz(pct.apply(l))));
-        BigDecimal result = FertilizerMath.percent(nutrient, r.outputQuantity());
+    private static BigDecimal estimate(List<Line> lines, BigDecimal output,
+                                       Function<BomLineRequest, BigDecimal> pct) {
+        BigDecimal nutrient = sum(lines, l ->
+                FertilizerMath.share(l.request().quantity(), nz(pct.apply(l.request()))));
+        BigDecimal result = FertilizerMath.percent(nutrient, output);
         if (result.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new IllegalArgumentException("nutrient mass exceeds the output quantity");
         }

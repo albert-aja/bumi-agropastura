@@ -37,6 +37,8 @@ export const FERT: Record<FertAction, { role: Role; fields: FieldSpec[]; lines?:
         positive('quantity'),
         cost('unitCost'),
         pct('nPct'), pct('pPct'), pct('kPct'),
+        { key: 'sourceTraceLotId', kind: 'select', optional: true },
+        { key: 'drawQuantity', kind: 'number', min: 0.0001, optional: true },
       ],
     },
   },

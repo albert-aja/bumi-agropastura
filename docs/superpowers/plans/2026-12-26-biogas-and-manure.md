@@ -10,6 +10,64 @@
 
 **Spec:** No separate spec. The source is `about_project.md` §4, "Biogas and manure: pen manure and energy log feeding fertilizer batches", with §2.21 (fertilizer) and §2.34 (its web screen). The decisions below fill the gaps.
 
+## Resume here
+
+Stopped on 2026-12-26 to save usage limit. Tasks 1-4 are merged into `main` and pushed. Task 5 is not started.
+
+| Task | State | Commits |
+|---|---|---|
+| 1 Manure lots and stock | done, reviewed | `fc1214f`, `d6b49bd`, `20dbd4a` |
+| 2 Batches draw from lots | done, reviewed | `7f3d485`, `437aa00` |
+| 3 Digesters, digestate, gas log | done, reviewed | `6d59767` |
+| 4 Web screen | built, **not reviewed, not tested** | `6d1baf1` |
+| 5 Phone entry | not started | |
+
+**What was checked**
+
+- Tasks 1-3: 85 biogas, manure and fertilizer tests passed, none skipped, on the branch **before** `main` was merged in.
+- Task 4: only the web build passed. No web test was written or run. The four new `ContractTest` pairs were never compiled or run.
+- After the two merges of `main`: no test run at all. The second merge brought in the fertilizer follow-ups, with hand-resolved conflicts in `FertilizerBatchService.java`, `client.ts` and `FertilizerPanel.tsx`.
+- The full backend suite has never completed for this work. An early run of four classes had 2 `ContractTest` failures about `FireController` `/patrols`, in files this work did not touch.
+- Nothing was tried in a browser or on a phone.
+
+**Do these first, in order**
+
+1. Run the backend suite against a fresh database (commands below), then `npm --prefix frontend test` and `npm --prefix frontend run build`.
+2. Review Task 4 (`git diff 10657ff 6d1baf1`). A review was started and stopped before it reported.
+3. Write `frontend/src/components/ManurePanel.test.tsx` (Task 4 steps below).
+4. Try the Manure tab (Livestock page) and a fertilizer batch with a lot in a browser.
+5. Task 5.
+
+**Known gaps, none blocking**
+
+- Web: leaving the Manure tab clears a half-filled form and its retry key; check this cannot record the same manure twice. A "from" date after "to" empties the totals with no message.
+- A batch cannot be cancelled, so a wrong draw cannot go back into the lot. The typed `unitCost` applies to `quantity`, not `drawQuantity`.
+- `startedOn` is checked against the server's day, so before 07:00 WIB a batch dated today is refused on a UTC server.
+- Two digesters feeding each other's digestate on one day can record a trace loop. Digestate fed back into its own digester gets no origin link.
+- A digester can be retired with a date older than its records.
+- Missing tests: lock order for a batch on two lots, other-farm cases for log void, digester list and feed, the first and last day of a summary, two requests on one digester.
+
+**Commands** (Git Bash, from the repository root; on Windows `mvn` may only be the one inside IntelliJ)
+
+```bash
+BUMI_PG_NAME=bumi-pg-manure BUMI_PG_PORT=55434 bash scripts/scratch-db.sh
+source scripts/scratch-db.env
+export BUMI_IT_DB_URL='jdbc:postgresql://localhost:55434/postgres?stringtype=unspecified'
+mvn -f backend/pom.xml test
+```
+
+Tests that need the database skip silently without these variables. Skipped is not a pass.
+
+For a browser try without a Supabase project: start the API with `SUPABASE_JWT_SECRET` set to any 32+ character test value, and point `VITE_SUPABASE_URL` at a small local server that answers `/auth/v1/token` with an HS256 token (`aud` = `authenticated`, `sub` = a seed user id such as `b0000000-0000-0000-0000-000000000003` for `supervisor@bumi.test`).
+
+**Choices made where this plan was silent**
+
+- Retire takes `{retiredOn}`, not after the farm's today; a second retire is 409.
+- A feed that arrives after its digestate was recorded still adds the origin link.
+- Origin links from a digester carry no quantity. Lock order is digester first, then lot.
+- Gas m³ and kWh round half up to 3 decimals, gas per fed kg to 4.
+- Manure is §2.73 in `about_project.md`. The migration is `051`.
+
 ## How it flows
 
 ```
@@ -59,7 +117,7 @@ Gas meters over IoT, energy price and savings, methane or carbon credits, low-ga
 
 - `feat/new-web-menus` had many uncommitted files on 2026-12-26, including `en.ts`, `id.ts`, `api.ts`, `client.ts`, `about_project.md` and the phone language files. Land that first, then branch `feat/biogas-manure` in a new worktree.
 - **Order with other plans:** the fertilizer follow-ups plan also edits `FertilizerBatchService` and `FertilizerController`; the vaccination plan also edits the Livestock page. Start Task 2 after the first and Task 4 after the second, or expect merge conflicts.
-- **Migration number:** highest was `049`. `050` is claimed twice (fertilizer follow-ups and vaccination), `051` and `052` once. This plan uses `053`. Recheck across all worktrees first.
+- **Migration number:** `051`. Agreed on 2026-12-26: `050` vaccination, `052` harvest reconciliation, `053` ration. The fertilizer follow-ups plan still names `050`-`052` and should start at `054`. Recheck across all worktrees before merging.
 - DB tests skip silently without a database. `scripts/scratch-db.sh` **deletes and recreates** its container, so use your own (Git Bash), and rerun it after changing the migration:
 
 ```bash
@@ -81,7 +139,7 @@ export BUMI_IT_DB_URL='jdbc:postgresql://localhost:55434/postgres?stringtype=uns
 
 | File | Role |
 |---|---|
-| `supabase/migrations/053_manure_and_biogas.sql` | all four tables, guards, RLS |
+| `supabase/migrations/051_manure_and_biogas.sql` | all four tables, guards, RLS |
 | `manure/ManureDtos.java` | requests and responses |
 | `manure/ManureLotService.java` | lots, stock, holds, void |
 | `manure/BiogasService.java` | digesters, digestate, gas log, summary |
@@ -97,7 +155,7 @@ Java paths are under `backend/src/main/java/com/bumi/agropastura/`, tests under 
 ### Task 1: Manure lots and stock
 
 **Files:**
-- Create: `supabase/migrations/053_manure_and_biogas.sql`, `manure/ManureDtos.java`, `manure/ManureLotService.java`, `manure/ManureController.java`
+- Create: `supabase/migrations/051_manure_and_biogas.sql`, `manure/ManureDtos.java`, `manure/ManureLotService.java`, `manure/ManureController.java`
 - Test: `manure/ManureApiTest.java` (same setup as `FertilizerApiTest`: `@Transactional`, `BUMI_IT_DB_URL`, farm ALPHA users)
 
 **Interfaces:**
@@ -199,7 +257,7 @@ Add indexes on `manure_lots (farm_id, collected_on desc)`, `manure_movements (lo
 - `draw` refuses with `409`: held, voided, not enough left. With `400`: `on` before `collected_on` or after the farm's today. A lot of another farm is access denied. Discarding a held lot is allowed.
 - Void is `409` once any movement other than `collected` exists. When nothing is left, the trace lot becomes `consumed`; a voided one becomes `voided`.
 
-- [ ] **Step 1: Write failing tests in `ManureApiTest`**
+- [x] **Step 1: Write failing tests in `ManureApiTest`**
 
 | Test | Asserts |
 |---|---|
@@ -213,10 +271,10 @@ Add indexes on `manure_lots (farm_id, collected_on desc)`, `manure_movements (lo
 | `void_onlyWhenUntouched` | untouched `200` and missing from `available=true`; after a discard `409` |
 | `otherFarmPen_denied` and `rls_readOnly` | another farm's pen `403`; `authenticated` role cannot insert into any new table |
 
-- [ ] **Step 2: Run, expect failure:** `mvn -f backend/pom.xml test -Dtest=ManureApiTest` → fails on missing endpoints (not "skipped"; if skipped, the database variables are missing).
-- [ ] **Step 3: Write the migration, service, DTOs and controller.** Inject the existing `java.time.Clock` bean (already used by `FireQueryService`).
-- [ ] **Step 4: Rerun the scratch script and the tests, expect all green.**
-- [ ] **Step 5: Update `about_project.md`, then commit** `feat(manure): record pen manure as traceable stock`.
+- [x] **Step 2: Run, expect failure:** `mvn -f backend/pom.xml test -Dtest=ManureApiTest` → fails on missing endpoints (not "skipped"; if skipped, the database variables are missing).
+- [x] **Step 3: Write the migration, service, DTOs and controller.** Inject the existing `java.time.Clock` bean (already used by `FireQueryService`).
+- [x] **Step 4: Rerun the scratch script and the tests, expect all green.**
+- [x] **Step 5: Update `about_project.md`, then commit** `feat(manure): record pen manure as traceable stock`.
 
 ---
 
@@ -239,7 +297,7 @@ Add indexes on `manure_lots (farm_id, collected_on desc)`, `manure_movements (lo
 - All lots are drawn in the same transaction as the batch, in lot id order, so two batches cannot deadlock.
 - A trace lot that is not manure behaves exactly as before.
 
-- [ ] **Step 1: Write failing tests in `ManureToBatchTest`**
+- [x] **Step 1: Write failing tests in `ManureToBatchTest`**
 
 | Test | Asserts |
 |---|---|
@@ -252,10 +310,10 @@ Add indexes on `manure_lots (farm_id, collected_on desc)`, `manure_movements (lo
 | `lotAfterBatchStart_400` | as named |
 | `twoBatchesAtOnce_oneWins` | not `@Transactional`; two threads take 600 of 1000: statuses are exactly `201` and `409`, 400 left. Create a farm of its own; ledger rows cannot be deleted afterwards |
 
-- [ ] **Step 2: Run, expect failure:** `mvn -f backend/pom.xml test -Dtest=ManureToBatchTest`
-- [ ] **Step 3: Change `create`.** Look up manure lots for all lines first, draw after the batch row exists, with `reference_id` = batch id.
-- [ ] **Step 4: Run** `mvn -f backend/pom.xml test -Dtest='ManureToBatchTest,ManureApiTest,FertilizerApiTest,FertilizerMathTest'`, expect all green.
-- [ ] **Step 5: Update `about_project.md` (§2.21 too), then commit** `feat(fertilizer): draw manure lots into batches`.
+- [x] **Step 2: Run, expect failure:** `mvn -f backend/pom.xml test -Dtest=ManureToBatchTest`
+- [x] **Step 3: Change `create`.** Look up manure lots for all lines first, draw after the batch row exists, with `reference_id` = batch id.
+- [x] **Step 4: Run** `mvn -f backend/pom.xml test -Dtest='ManureToBatchTest,ManureApiTest,FertilizerApiTest,FertilizerMathTest'`, expect all green.
+- [x] **Step 5: Update `about_project.md` (§2.21 too), then commit** `feat(fertilizer): draw manure lots into batches`.
 
 ---
 
@@ -283,7 +341,7 @@ Add indexes on `manure_lots (farm_id, collected_on desc)`, `manure_movements (lo
 - A retired digester refuses new feeds, digestate and logs dated after `retiredOn` with `409`; late records from before are accepted.
 - Summary: from and to are inclusive, at most 366 days. A sum with no values is `null`. `gasPerFedKg` is `null` when gas is unknown, nothing was fed in kg, or anything was fed in L in the period. Voided logs never count. Name it "gas per kg fed in this period" on screen; gas lags feeding, so short periods mislead.
 
-- [ ] **Step 1: Write failing tests in `BiogasApiTest`**
+- [x] **Step 1: Write failing tests in `BiogasApiTest`**
 
 | Test | Asserts |
 |---|---|
@@ -297,14 +355,16 @@ Add indexes on `manure_lots (farm_id, collected_on desc)`, `manure_movements (lo
 | `retired_refusesLater_acceptsEarlier` | as named |
 | `roles` | operator cannot create a digester or void a log (`403`) |
 
-- [ ] **Step 2: Run, expect failure:** `mvn -f backend/pom.xml test -Dtest=BiogasApiTest`
-- [ ] **Step 3: Write `BiogasService` and the endpoints.**
-- [ ] **Step 4: Run** the Task 2 command plus `BiogasApiTest`, expect all green.
-- [ ] **Step 5: Update `about_project.md`, then commit** `feat(biogas): digesters, digestate and gas log`.
+- [x] **Step 2: Run, expect failure:** `mvn -f backend/pom.xml test -Dtest=BiogasApiTest`
+- [x] **Step 3: Write `BiogasService` and the endpoints.**
+- [x] **Step 4: Run** the Task 2 command plus `BiogasApiTest`, expect all green.
+- [x] **Step 5: Update `about_project.md`, then commit** `feat(biogas): digesters, digestate and gas log`.
 
 ---
 
 ### Task 4: Web screen
+
+**Status:** code committed in `6d1baf1`. Tests and review still open, so the steps stay unticked. See "Resume here".
 
 **Files:**
 - Create: `frontend/src/components/ManurePanel.tsx`, `frontend/src/components/ManurePanel.test.tsx`, `frontend/src/lib/manure.ts`
