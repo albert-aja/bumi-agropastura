@@ -86,8 +86,8 @@ public class EquipmentService {
                         + " where equipment_id = ? and observed_at <= ?",
                 BigDecimal.class, unit.initialHours(), equipmentId, baselineAt);
         jdbc.update("update equipment set service_interval_hours = ?, service_interval_days = ?,"
-                        + " service_baseline_at = case when ? or ? then ? else null end,"
-                        + " service_baseline_hours = case when ? or ? then ? else null end"
+                        + " service_baseline_at = case when ? or ? then ?::timestamptz else null end,"
+                        + " service_baseline_hours = case when ? or ? then ?::numeric else null end"
                         + " where id = ? and farm_id = ?",
                 r.intervalHours(), r.intervalDays(), r.intervalHours() != null, r.intervalDays() != null,
                 baselineAt, r.intervalHours() != null, r.intervalDays() != null,

@@ -375,9 +375,12 @@ class ApiFlowTest {
         mvc.perform(get(zonesUrl(farm, zone)).with(as(operator))).andExpect(status().isOk());
         mvc.perform(post(farmUrl(farm, "/runs")).with(as(operator)).header("Idempotency-Key", key)
                 .contentType(MediaType.APPLICATION_JSON).content(runBody(zone))).andExpect(status().isForbidden());
+        // an operator may propose a plan, but it waits for approval
         mvc.perform(post(farmUrl(farm, "/irrigation-plans")).with(as(operator)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"zoneId\":\"" + zone.getId() + "\",\"planDate\":\"2026-03-01\",\"plannedDepthMm\":5}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isCreated());
+        assertEquals("pending_approval", jdbc.queryForObject(
+                "select status from irrigation_plans where zone_id = ? and created_by = ?", String.class, zone.getId(), operator));
         mvc.perform(post(farmUrl(farm, "/storage-baselines")).with(as(operator)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"zoneId\":\"" + zone.getId() + "\",\"asOfDate\":\"2026-03-01\",\"storageMm\":100,"
                         + "\"source\":\"manual\",\"quality\":\"measured\"}")).andExpect(status().isForbidden());

@@ -4,8 +4,11 @@ import com.bumi.agropastura.dto.ApiDtos;
 import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.TraceEntry;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -222,7 +225,8 @@ class ContractTest {
     // ------------------------------------------------------------ every URL the frontend calls exists on the backend
 
     private static String norm(String path) {
-        return path.replaceAll("\\$\\{[^}]+}", "{}").replaceAll("\\{[^}/]+}", "{}").replaceAll("\\?.*$", "");
+        // an interpolation glued to a word is an optional query string, as in `entries${suffix}`
+        return path.replaceAll("(?<=[A-Za-z])\\$\\{[^}]+}", "").replaceAll("\\$\\{[^}]+}", "{}").replaceAll("\\{[^}/]+}", "{}").replaceAll("\\?.*$", "");
     }
 
     @Test
@@ -231,16 +235,26 @@ class ContractTest {
         Set<String> backend = new TreeSet<>();
         for (Class<?> cls : restControllers()) {
             for (Method m : cls.getDeclaredMethods()) {
-                if (m.getAnnotation(GetMapping.class) != null) backend.add("GET " + norm("/api/v1" + m.getAnnotation(GetMapping.class).value()[0]));
-                if (m.getAnnotation(PostMapping.class) != null) backend.add("POST " + norm("/api/v1" + m.getAnnotation(PostMapping.class).value()[0]));
+                String prefix = "/api/v1" + classPrefix(cls);
+                if (m.getAnnotation(GetMapping.class) != null) backend.add("GET " + norm(prefix + first(m.getAnnotation(GetMapping.class).value())));
+                if (m.getAnnotation(PostMapping.class) != null) backend.add("POST " + norm(prefix + first(m.getAnnotation(PostMapping.class).value())));
+                if (m.getAnnotation(PutMapping.class) != null) backend.add("PUT " + norm(prefix + first(m.getAnnotation(PutMapping.class).value())));
+                if (m.getAnnotation(PatchMapping.class) != null) backend.add("PATCH " + norm(prefix + first(m.getAnnotation(PatchMapping.class).value())));
+                if (m.getAnnotation(DeleteMapping.class) != null) backend.add("DELETE " + norm(prefix + first(m.getAnnotation(DeleteMapping.class).value())));
             }
         }
         // request<T>(`/path`)  => GET ; post<T>(`/path`...) => POST ; request<T>(..., { method: 'POST' })
         Set<String> used = new TreeSet<>();
-        Matcher g = Pattern.compile("request<[^>]+>\\(\\s*[`'\"]([^`'\"]+)[`'\"]").matcher(client);
-        while (g.find()) used.add("GET " + norm("/api/v1" + g.group(1)));
-        Matcher p = Pattern.compile("post<[^>]+>\\(\\s*[`'\"]([^`'\"]+)[`'\"]").matcher(client);
-        while (p.find()) used.add("POST " + norm("/api/v1" + p.group(1)));
+        Matcher g = Pattern.compile("request<[^>]+>\\(\\s*(?:`([^`]+)`|'([^']+)'|\"([^\"]+)\")(?:\\s*,\\s*\\{\\s*method:\\s*'(\\w+)')?").matcher(client);
+        while (g.find()) {
+            String path = g.group(1) != null ? g.group(1) : g.group(2) != null ? g.group(2) : g.group(3);
+            used.add((g.group(4) == null ? "GET" : g.group(4)) + " " + norm("/api/v1" + path));
+        }
+        Matcher p = Pattern.compile("post<[^>]+>\\(\\s*(?:`([^`]+)`|'([^']+)'|\"([^\"]+)\")").matcher(client);
+        while (p.find()) {
+            String path = p.group(1) != null ? p.group(1) : p.group(2) != null ? p.group(2) : p.group(3);
+            used.add("POST " + norm("/api/v1" + path));
+        }
         assertFalse(used.isEmpty());
         for (String u : used) assertTrue(backend.contains(u), "frontend calls " + u + " but backend has " + backend);
         assertTrue(client.contains("'Idempotency-Key'"), "run() must send the Idempotency-Key header");
@@ -267,15 +281,28 @@ class ContractTest {
         for (Class<?> cls : controllers) {
             for (Method m : cls.getDeclaredMethods()) {
                 String path = null;
-                if (m.getAnnotation(GetMapping.class) != null) path = m.getAnnotation(GetMapping.class).value()[0];
-                if (m.getAnnotation(PostMapping.class) != null) path = m.getAnnotation(PostMapping.class).value()[0];
+                if (m.getAnnotation(GetMapping.class) != null) path = classPrefix(cls) + first(m.getAnnotation(GetMapping.class).value());
+                if (m.getAnnotation(PostMapping.class) != null) path = classPrefix(cls) + first(m.getAnnotation(PostMapping.class).value());
                 if (path == null) continue;
                 assertTrue(path.equals("/farms") || path.equals("/me/bootstrap") || path.startsWith("/farms/{farmId}/"),
                         "not farm-scoped: " + cls.getSimpleName() + " " + path);
                 // the one exception is a read-only list, so a sensor can be attached to a pump; nothing can command one
                 boolean pumpList = path.equals("/farms/{farmId}/pumps") && m.getAnnotation(GetMapping.class) != null;
-                assertFalse(!pumpList && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+                // a fire patrol "stop" is a checkpoint the patrol walked past, not something that switches equipment
+                boolean patrolStop = path.matches("/farms/\\{farmId}/fire/patrols/\\{id}/stops");
+                assertFalse(!pumpList && !patrolStop && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
             }
         }
+    }
+
+    /** Class-level @RequestMapping without the /api/v1 prefix, so a method path can be read on its own. */
+    private static String classPrefix(Class<?> cls) {
+        var mapping = cls.getAnnotation(org.springframework.web.bind.annotation.RequestMapping.class);
+        String base = mapping == null ? "" : first(mapping.value());
+        return base.startsWith("/api/v1") ? base.substring("/api/v1".length()) : base;
+    }
+
+    private static String first(String[] paths) {
+        return paths.length == 0 ? "" : paths[0];
     }
 }

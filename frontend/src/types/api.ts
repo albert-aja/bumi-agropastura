@@ -1688,8 +1688,6 @@ export interface EquipmentLog {
   description: string | null
   backInService: boolean
   observedAt: string
-  correctsId?: string | null
-  voided?: boolean | null
 }
 
 export interface BootstrapFarm {
@@ -1743,6 +1741,7 @@ export interface PalmBlock {
   areaHa: number | null
   plantingYear: number | null
   targetRotationDays: number | null
+  zones?: PalmBlockZone[]
 }
 
 export interface PalmBlockZone {

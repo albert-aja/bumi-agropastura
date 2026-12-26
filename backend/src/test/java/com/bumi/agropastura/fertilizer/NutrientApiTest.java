@@ -521,7 +521,7 @@ class NutrientApiTest {
                 .andExpect(jsonPath(row(held) + ".batchId").value(batch))
                 .andExpect(jsonPath(row(held) + ".blockId").value(BLOCK))
                 .andExpect(jsonPath(row(held) + ".outstanding").value(100.0));
-        read(OPERATOR, BRAVO + "/reservations").andExpect(jsonPath(row(held)).isEmpty());
+        read(MANAGER, BRAVO + "/reservations").andExpect(status().isOk()).andExpect(jsonPath(row(held)).isEmpty());
         send(SUPERVISOR, BASE + "/internal-transfers", transfer(batch, 40).replace("}",
                 ",\"reservationId\":\"" + held + "\"}")).andExpect(status().isCreated());
         read(OPERATOR, HOLDS).andExpect(jsonPath(row(held) + ".outstanding").value(60.0));
@@ -552,7 +552,10 @@ class NutrientApiTest {
     void policyStartsOnTheFarmsCalendar() throws Exception {
         for (String zone : FAR_ZONES) {
             LocalDate today = farmToday(zone);
+            // the append-only trigger forbids deletes; the scratch DB superuser may switch it off for one transaction
+            jdbc.execute("set local session_replication_role = replica");
             jdbc.update("delete from fertilizer_policy_versions where organization_id = ?::uuid", ORG);
+            jdbc.execute("set local session_replication_role = origin");
             policy(30, 30, today.plusDays(1));
             read(OPERATOR, POLICY).andExpect(jsonPath("$.current.isDefault").value(true));
             policy(31, 30, today);

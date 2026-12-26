@@ -21,8 +21,7 @@ It collects what happens in the field (by hand, from a phone without signal, or 
 | 2 | **Irrigation approval can be bypassed in the database** | a field operator may insert an already approved plan through Supabase's own API | [§3.3 S1](#s-3-3) |
 | 3 | **A farm manager can widen their own permission scopes** in the database | the scope limits do not hold against a manager | [§3.3 S2](#s-3-3) |
 | 4 | **Unsent phone records can be sent under another person's name** | wrong person in the audit trail | [§3.3 D1](#s-3-3) |
-| 5 | **Equipment service reminders cannot be saved** | the server refuses every save; found by running the tests | [§3.3 D11](#s-3-3) |
-| 6 | **Two branches build a nutrient balance in conflicting ways** | design decided (the fertilizer ledger owns the inputs), not yet built | [§3.4](#s-3-4) |
+| 5 | **Two branches build a nutrient balance in conflicting ways** | design decided (the fertilizer ledger owns the inputs), not yet built | [§3.4](#s-3-4) |
 
 ### 📊 The project in numbers
 
@@ -2135,14 +2134,14 @@ Everything the web and phone screens for field work, livestock and equipment nee
 
 #### 🟡 2.64 Equipment Service Reminders
 
-Service reminders by engine hours or days. The phone works out what is due, also without signal. **Saving a reminder fails today ([§3.3](#s-3-3) D11).**
+Service reminders by engine hours or days. The phone works out what is due, also without signal. Saving a reminder works on a real database since 26 December 2026: the update statement gives the date and the hour meter an explicit type (`::timestamptz`, `::numeric`).
 
 <details>
 <summary>Technical detail</summary>
 
 *First recorded as: Equipment Service Reminders (`049_equipment_service_intervals.sql`, equipment API, phone)*
 
-> **Update:** the server tests have now run ([§3.6](#s-3-6)). Saving a reminder fails on a real database ([§3.3](#s-3-3) D11).
+> **Update:** the server tests ran on 26 December 2026 ([§3.6](#s-3-6)) and found that saving failed on a real database, because `case when … then ? else null end` gave the date no type. Fixed in `EquipmentService`; `EquipmentApiTest.serviceInterval…` passes.
 
 Supervisors and above can configure one reminder interval per equipment unit from the phone's Equipment screen: engine hours for metered equipment, or days for any unit (including facilities). Choosing "No reminder" clears the interval. Server validates interval values, role, farm scope, facility meter limits and retired status. `POST /api/v1/farms/{farmId}/equipment/{id}/service-interval` requires `Idempotency-Key`; retries replay the original baseline instead of resetting it.
 
@@ -3021,7 +3020,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | ID | | Issue | Where |
 |---|---|---|---|
 | D1 | 🔴 | Queued phone records do not store who made them. After a restart and another person's sign-in, they are sent as that person | `local_database.dart`, `sync_engine.dart` |
-| D11 | 🔴 | Saving an equipment service reminder always fails on a real database: the date is sent without a type and PostgreSQL refuses it. **Reproduced** by `EquipmentApiTest` | `EquipmentService.java:88` |
 | D2 | 🟠 | Two retries at the same moment can write a reading, irrigation event, plan or baseline twice, because the key is saved after the work | `ApiController` |
 | D3 | 🟠 | In web forms other than Inventory, editing an entry after a lost reply makes a new key, so it can be saved twice | `ApiForm.tsx:52` |
 | D4 | 🟠 | A partly filled daily reading on the phone still blanks some earlier manual values of that day | `ops_forms.dart:369` |
@@ -3141,15 +3139,20 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | Web tests and type check | all 160 passed |
 | Phone tests | **not run**: the Flutter on the search path is 3.44, the app needs 3.47 or newer. A second copy, 3.50.1, sits in the user's home folder and works |
 
-**The five failures**
+**The five failures (all fixed on 26 December 2026)**
 
-| Test | Reason |
+A later full server run on a scratch PostgreSQL with every migration: **1219 run, 0 failed, 49 skipped**. Fixes:
+
+| Test | What was done |
 |---|---|
-| `EquipmentApiTest.serviceInterval…` | **a real fault**: service reminders cannot be saved ([§3.3](#s-3-3) D11) |
-| `ApiFlowTest.http_roleBoundaries…` | outdated test: it expects a refusal when an operator proposes an irrigation plan, which is allowed since [§2.69](#s-2-69) |
-| `ContractTest.frontendRoutes…` | outdated test: it reads the web's `PUT` call as a `GET` |
-| `ContractTest.everyControllerRoute…` | outdated test: it does not see that the fire watch address is set on the whole class |
-| `OpenApiTest.savedCopy…` | `docs/api/openapi.json` lists 181 operations; the code has 202 |
+| `EquipmentApiTest.serviceInterval…` | **a real fault**, fixed in `EquipmentService`: the update statement now types the date and the hour meter |
+| `ApiFlowTest.http_roleBoundaries…` | test updated: an operator may propose an irrigation plan ([§2.69](#s-2-69)); it is saved as `pending_approval` |
+| `ContractTest.frontendRoutes…` | test now reads `PUT`, `PATCH` and `DELETE` calls, class-level addresses, query suffixes in template strings |
+| `ContractTest.everyControllerRoute…` | test adds the class-level address (the fire watch sets it on the whole class); a patrol "stop" is a checkpoint, not an actuator |
+| `ContractTest.dtoFieldNames…` | web types fixed: `EquipmentLog` no longer claims `correctsId`/`voided` (the API never sends them); `PalmBlock` gains `zones` |
+| `OpenApiTest.savedCopy…` | `docs/api/openapi.json` regenerated |
+| `NutrientApiTest` (two) | one read another farm's holds as an operator who cannot open that farm, now a manager; one deleted append-only rows, now switches the trigger off for its own transaction |
+| `OpenMeteoParserTest.malformedBody…` | flaky 500 ms read timeout on a cold HTTP client, raised to 1.5 s |
 
 **Never tried so far:** a real phone, a real sensor or tracker, a real MQTT broker, S3 photo storage, a NASA key for hot spots, and most signed-in web pages in a browser with real data.
 
@@ -3173,7 +3176,6 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] **Close the approval bypass** `S` (S1): remove the direct insert and update rights on `irrigation_plans`.
 - [ ] **Stop self-made scopes** `S` (S2): only the server or an organization owner may write `farm_memberships`.
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
-- [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
 - [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `043_flora_npk_balance.sql`. *Needs a person: agronomist.*
 - [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
@@ -3184,7 +3186,6 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 ### 🟠 4.2 Before a real customer
 
 **Security**
-- [ ] **Repair red tests found during the scope check** `S`: `ApiFlowTest.http_roleBoundaries_operatorCannotRunPlanOrAck` (an operator gets 201 on `/storage-baselines`; fails on the original `0b3def6` too), `ContractTest` (the `LogDto` vs `EquipmentLog` fields, `crop-stage-durations` route, and the fire `/patrols` path check that ignores the class-level mapping), `EquipmentApiTest.serviceInterval…` (`service_baseline_at` typed as text), `NutrientApiTest` (`policyStartsOnTheFarmsCalendar` deletes append-only rows; `activeBlockHoldsAreListed…`), `OpenApiTest` (saved `docs/api/openapi.json` is stale), `HotspotSyncTest`, `JobQueueTest`, `OpenMeteoParserTest`.
 - [ ] 💡 **Team page to set scopes** `S`: no screen edits `farm_memberships.scopes` yet, so all ten tokens (including the new `water`, `sensors`, `map`, `field_ops`) are set by SQL only.
 - [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
 - [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.

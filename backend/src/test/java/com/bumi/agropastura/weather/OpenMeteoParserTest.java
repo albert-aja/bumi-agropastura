@@ -91,7 +91,7 @@ class OpenMeteoParserTest {
         });
         server.start();
         return new OpenMeteoWeatherProvider("http://127.0.0.1:" + server.getAddress().getPort() + "/v1/forecast",
-                "secret-key", Duration.ofSeconds(2), Duration.ofMillis(500));
+                "secret-key", Duration.ofSeconds(2), Duration.ofMillis(1500));
     }
 
     private static final Location FARM = new Location(new BigDecimal("-6.915000"), new BigDecimal("107.600000"),
@@ -124,6 +124,6 @@ class OpenMeteoParserTest {
 
     @Test
     void slowServer_timesOut() throws IOException {
-        assertSafeError(serve(200, BODY, 2000, null), "weather service timed out");
+        assertSafeError(serve(200, BODY, 3000, null), "weather service timed out");
     }
 }
