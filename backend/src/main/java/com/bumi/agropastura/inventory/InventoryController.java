@@ -173,9 +173,15 @@ public class InventoryController {
 
     @GetMapping("/farms/{farmId}/inventory/movements")
     public List<MovementDto> movements(Authentication auth, @PathVariable UUID farmId,
-                                       @RequestParam(defaultValue = "200") int limit) {
+                                       @RequestParam(required = false) String q,
+                                       @RequestParam(required = false) String category,
+                                       @RequestParam(required = false) String type,
+                                       @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+                                       @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+                                       @RequestParam(defaultValue = "200") int limit,
+                                       @RequestParam(defaultValue = "0") int offset) {
         reader(auth, farmId);
-        return inventory.movements(farmId, limit);
+        return inventory.movements(farmId, new InventoryService.MovementFilter(q, category, type, from, to, limit, offset));
     }
 
     @GetMapping("/farms/{farmId}/inventory/bin-stock")

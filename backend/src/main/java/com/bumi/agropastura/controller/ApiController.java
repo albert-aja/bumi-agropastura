@@ -95,9 +95,10 @@ public class ApiController {
 
     @GetMapping("/farms/{farmId}/zones/{zoneId}/snapshots")
     public List<SnapshotDto> zoneSnapshots(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId,
-                                           @RequestParam(defaultValue = "30") int limit) {
+                                           @RequestParam(defaultValue = "30") int limit,
+                                           @RequestParam(defaultValue = "0") int offset) {
         guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
-        return queries.zoneSnapshots(zoneId, limit);
+        return queries.zoneSnapshots(zoneId, limit, offset);
     }
 
     /** The day's current reading with the source and quality of every value; 204 when nothing was recorded. */
@@ -149,11 +150,18 @@ public class ApiController {
     public List<AnomalyAlertDto> alerts(Authentication auth, @PathVariable UUID farmId,
                                         @RequestParam(required = false) UUID zoneId,
                                         @RequestParam(defaultValue = "false") boolean includeResolved,
-                                        @RequestParam(required = false) OffsetDateTime updatedSince) {
+                                        @RequestParam(required = false) OffsetDateTime updatedSince,
+                                        @RequestParam(required = false) String status,
+                                        @RequestParam(required = false) String severity,
+                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                        @RequestParam(defaultValue = "200") int limit,
+                                        @RequestParam(defaultValue = "0") int offset) {
         UUID user = FarmAccessGuard.userId(auth);
         if (zoneId != null) guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
         else guard.require(user, farmId, Role.FIELD_OPERATOR);
-        return alertService.list(List.of(farmId), zoneId, includeResolved, updatedSince);
+        return alertService.list(List.of(farmId),
+                new AlertService.AlertFilter(zoneId, includeResolved, updatedSince, status, severity, from, to, limit, offset));
     }
 
     @GetMapping("/farms/{farmId}/alerts/{id}/transitions")

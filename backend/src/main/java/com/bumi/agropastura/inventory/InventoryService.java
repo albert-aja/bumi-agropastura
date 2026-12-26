@@ -304,22 +304,62 @@ public class InventoryService {
                 }, farmId, itemId);
     }
 
+    public record MovementFilter(String q, String category, String type, LocalDate from, LocalDate to,
+                                 int limit, int offset) {}
+
     public List<MovementDto> movements(UUID farmId, int limit) {
-        int bounded = Math.max(1, Math.min(limit, 500));
-        return jdbc.query("select l.id, l.item_id, i.code item_code, i.name item_name, l.lot_id, lot.lot_code,"
-                        + " l.bin_id, b.code bin_code, w.name warehouse_name, l.movement_type, l.quantity,"
-                        + " i.uom_code, l.reference_type, l.reference_id, l.reason, l.created_at"
-                        + " from inv_ledger l join inv_items i on i.id = l.item_id"
-                        + " join inv_lots lot on lot.id = l.lot_id join inv_bins b on b.id = l.bin_id"
-                        + " join inv_warehouses w on w.id = b.warehouse_id"
-                        + " where l.farm_id = ? order by l.created_at desc, l.id desc limit ?",
+        return movements(farmId, new MovementFilter(null, null, null, null, null, limit, 0));
+    }
+
+    public List<MovementDto> movements(UUID farmId, MovementFilter f) {
+        int bounded = Math.max(1, Math.min(f.limit(), 500));
+        int offset = Math.max(0, f.offset());
+        StringBuilder sql = new StringBuilder("select l.id, l.item_id, i.code item_code, i.name item_name, l.lot_id, lot.lot_code,"
+                + " l.bin_id, b.code bin_code, w.name warehouse_name, l.movement_type, l.quantity,"
+                + " i.uom_code, l.reference_type, l.reference_id, l.reason, l.created_at"
+                + " from inv_ledger l join farms f on f.id = l.farm_id"
+                + " join inv_items i on i.id = l.item_id"
+                + " join inv_lots lot on lot.id = l.lot_id join inv_bins b on b.id = l.bin_id"
+                + " join inv_warehouses w on w.id = b.warehouse_id"
+                + " where l.farm_id = ?");
+        List<Object> args = new java.util.ArrayList<>();
+        args.add(farmId);
+        if (f.q() != null && !f.q().isBlank()) {
+            String q = f.q().trim();
+            sql.append(" and (position(lower(?) in lower(i.code)) > 0"
+                    + " or position(lower(?) in lower(i.name)) > 0"
+                    + " or position(lower(?) in lower(lot.lot_code)) > 0)");
+            args.add(q);
+            args.add(q);
+            args.add(q);
+        }
+        if (f.category() != null && !f.category().isBlank()) {
+            sql.append(" and i.category = ?");
+            args.add(f.category().trim());
+        }
+        if (f.type() != null && !f.type().isBlank()) {
+            sql.append(" and l.movement_type = ?");
+            args.add(f.type().trim());
+        }
+        if (f.from() != null) {
+            sql.append(" and (l.created_at at time zone f.timezone)::date >= ?");
+            args.add(f.from());
+        }
+        if (f.to() != null) {
+            sql.append(" and (l.created_at at time zone f.timezone)::date <= ?");
+            args.add(f.to());
+        }
+        sql.append(" order by l.created_at desc, l.id desc limit ? offset ?");
+        args.add(bounded);
+        args.add(offset);
+        return jdbc.query(sql.toString(),
                 (rs, n) -> new MovementDto(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
                         rs.getString("item_code"), rs.getString("item_name"), rs.getObject("lot_id", UUID.class),
                         rs.getString("lot_code"), rs.getObject("bin_id", UUID.class), rs.getString("bin_code"),
                         rs.getString("warehouse_name"), rs.getString("movement_type"), rs.getBigDecimal("quantity"),
                         rs.getString("uom_code"), rs.getString("reference_type"),
                         rs.getObject("reference_id", UUID.class), rs.getString("reason"),
-                        rs.getObject("created_at", java.time.OffsetDateTime.class)), farmId, bounded);
+                        rs.getObject("created_at", java.time.OffsetDateTime.class)), args.toArray());
     }
 
     public List<BinStockDto> binStock(UUID farmId) {

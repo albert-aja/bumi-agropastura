@@ -72,10 +72,19 @@ public class QueryService {
 
     /** History for one zone, newest first; incomplete snapshots included so gaps are visible. */
     public List<SnapshotDto> zoneSnapshots(UUID zoneId, int limit) {
+        return zoneSnapshots(zoneId, limit, 0);
+    }
+
+    /** Paged history for one zone, newest first; stable tie-break on id. */
+    public List<SnapshotDto> zoneSnapshots(UUID zoneId, int limit, int offset) {
+        int boundedLimit = Math.max(1, Math.min(limit, 200));
+        int boundedOffset = Math.max(0, offset);
         return snapshots.selectList(new LambdaQueryWrapper<WaterBalanceSnapshot>()
                         .eq(WaterBalanceSnapshot::getZoneId, zoneId)
-                        .orderByDesc(WaterBalanceSnapshot::getSnapshotDate).orderByDesc(WaterBalanceSnapshot::getCreatedAt)
-                        .last("limit " + Math.max(1, Math.min(limit, 200))))
+                        .orderByDesc(WaterBalanceSnapshot::getSnapshotDate)
+                        .orderByDesc(WaterBalanceSnapshot::getCreatedAt)
+                        .orderByDesc(WaterBalanceSnapshot::getId)
+                        .last("limit " + boundedLimit + " offset " + boundedOffset))
                 .stream().map(RunService::toDto).toList();
     }
 

@@ -435,4 +435,77 @@ class InventoryApiTest {
             send(SUPERVISOR, BASE + "/reservations", body).andExpect(status().isCreated());
         }
     }
+
+    // ------------------------------------------------------------------ movement filters and paging
+
+    @Test
+    void movementsFilterByTextAndType() throws Exception {
+        String bin = newBin();
+        String code = "FLT-" + suffix();
+        String item = idOf(send(SUPERVISOR, BASE + "/items",
+                "{\"code\":\"" + code + "\",\"name\":\"FilterItem\",\"category\":\"fertilizer\",\"uomCode\":\"kg\"}"));
+        receipt(item, bin, "L-FLT", null, 10);
+        send(OPERATOR, BASE + "/issues", issueBody(item, "3", "zone", ZONE)).andExpect(status().isOk());
+
+        read(OPERATOR, BASE + "/movements?q=" + code.toLowerCase())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        read(OPERATOR, BASE + "/movements?q=" + code.toLowerCase() + "&type=issue")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].quantity").value(-3));
+    }
+
+    @Test
+    void movementsTreatPercentAsText() throws Exception {
+        String bin = newBin();
+        String item = newItem();
+        receipt(item, bin, "L-PCT", null, 5);
+        read(OPERATOR, BASE + "/movements?q=%25")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void movementsUseTheFarmDay() throws Exception {
+        jdbc.update("update farms set timezone = 'Asia/Jakarta' where id = ?::uuid", FARM);
+        String bin = newBin();
+        String code = "TZ-" + suffix();
+        String item = idOf(send(SUPERVISOR, BASE + "/items",
+                "{\"code\":\"" + code + "\",\"name\":\"TzItem\",\"category\":\"fertilizer\",\"uomCode\":\"kg\"}"));
+        String lot = jdbc.queryForObject(
+                "insert into inv_lots (organization_id, farm_id, item_id, lot_code, created_by)"
+                        + " values (?::uuid, ?::uuid, ?::uuid, 'L-TZ', ?::uuid) returning id::text",
+                String.class, ORG, FARM, item, SUPERVISOR);
+        // 2026-03-04T17:30:00Z = 2026-03-05 00:30 in Asia/Jakarta (UTC+7); inv_ledger is append-only so insert directly
+        jdbc.update("insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity, recorded_by, created_at)"
+                        + " values (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'receipt', 4, ?::uuid, '2026-03-04T17:30:00Z'::timestamptz)",
+                FARM, item, lot, bin, SUPERVISOR);
+
+        read(OPERATOR, BASE + "/movements?q=" + code + "&from=2026-03-05&to=2026-03-05")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        read(OPERATOR, BASE + "/movements?q=" + code + "&to=2026-03-04")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void movementsPageWithoutRepeats() throws Exception {
+        String bin = newBin();
+        String code = "PG-" + suffix();
+        String item = idOf(send(SUPERVISOR, BASE + "/items",
+                "{\"code\":\"" + code + "\",\"name\":\"PageItem\",\"category\":\"fertilizer\",\"uomCode\":\"kg\"}"));
+        receipt(item, bin, "L-1", null, 1);
+        receipt(item, bin, "L-2", null, 2);
+        receipt(item, bin, "L-3", null, 3);
+
+        List<String> p1 = JsonPath.read(bodyOf(read(OPERATOR, BASE + "/movements?q=" + code + "&limit=2&offset=0")), "$[*].id");
+        List<String> p2 = JsonPath.read(bodyOf(read(OPERATOR, BASE + "/movements?q=" + code + "&limit=2&offset=2")), "$[*].id");
+        assertThat(p1).hasSize(2);
+        assertThat(p2).hasSize(1);
+        Set<String> ids = new HashSet<>(p1);
+        ids.addAll(p2);
+        assertThat(ids).hasSize(3);
+    }
 }
