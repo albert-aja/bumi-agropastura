@@ -3077,3 +3077,189 @@ export interface ForecastRiskSummary {
   warningFlagCount: number
   flags: UnusualValueFlag[]
 }
+
+export interface CommerceSummary {
+  counterpartyCount: number
+  activeContractCount: number
+  pendingOrderCount: number
+  weighbridgeTicketCount: number
+  dispatchCount: number
+  issuedInvoiceCount: number
+  unexportedInvoiceCount: number
+  invoicedTotalIdr: number | null
+  exportedTotalIdr: number | null
+  pricesMasked: boolean
+}
+
+export interface Counterparty {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  partyKind: string
+  taxId: string | null
+  contactName: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  paymentTermsDays: number | null
+  active: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface Contract {
+  id: string
+  farmId: string
+  contractCode: string
+  direction: string
+  counterpartyId: string
+  counterpartyName: string
+  productCode: string
+  uomCode: string
+  unitPriceIdr: number | null
+  minQty: number | null
+  maxQty: number | null
+  validFrom: string
+  validTo: string | null
+  status: string
+  notes: string | null
+  createdAt: string
+}
+
+export interface Quote {
+  id: string
+  farmId: string
+  quoteCode: string
+  direction: string
+  counterpartyId: string
+  counterpartyName: string
+  contractId: string | null
+  productCode: string
+  quantity: number
+  uomCode: string
+  unitPriceIdr: number | null
+  totalAmountIdr: number | null
+  validUntil: string | null
+  status: string
+  notes: string | null
+  createdAt: string
+}
+
+export interface OrderLine {
+  id: string
+  lineNo: number
+  productCode: string
+  grade: string | null
+  quantity: number
+  uomCode: string
+  unitPriceIdr: number | null
+  lineTotalIdr: number | null
+}
+
+export interface Order {
+  id: string
+  farmId: string
+  orderCode: string
+  direction: string
+  counterpartyId: string
+  counterpartyName: string
+  contractId: string | null
+  quoteId: string | null
+  orderDate: string
+  expectedDate: string | null
+  status: string
+  notes: string | null
+  lines: OrderLine[]
+  createdAt: string
+}
+
+export interface WeighbridgeTicket {
+  id: string
+  farmId: string
+  ticketNo: string
+  orderId: string | null
+  orderCode: string | null
+  truckLoadId: string | null
+  millTicketId: string | null
+  vehiclePlate: string
+  driverName: string | null
+  grossKg: number
+  tareKg: number
+  netKg: number
+  deductionKg: number
+  payableKg: number
+  weighedAt: string
+  correctsId: string | null
+  voided: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface LotDispatch {
+  id: string
+  farmId: string
+  dispatchCode: string
+  orderId: string
+  orderCode: string
+  traceLotId: string
+  lotCode: string
+  weighbridgeTicketId: string | null
+  ticketNo: string | null
+  quantity: number
+  uomCode: string
+  weightKg: number | null
+  dispatchedOn: string
+  notes: string | null
+  createdAt: string
+}
+
+export interface Invoice {
+  id: string
+  farmId: string
+  invoiceNo: string
+  direction: string
+  counterpartyId: string
+  counterpartyName: string
+  orderId: string | null
+  orderCode: string | null
+  issuedOn: string
+  dueOn: string | null
+  subtotalIdr: number
+  taxIdr: number
+  totalIdr: number
+  currency: string
+  status: string
+  exported: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface ExportBatchItem {
+  id: string
+  batchId: string
+  invoiceId: string
+  invoiceNo: string
+  direction: string
+  counterpartyCode: string
+  counterpartyName: string
+  issuedOn: string
+  dueOn: string | null
+  subtotalIdr: number
+  taxIdr: number
+  totalIdr: number
+  currency: string
+}
+
+export interface ExportBatch {
+  id: string
+  farmId: string
+  batchCode: string
+  targetSystem: string
+  fromDate: string | null
+  toDate: string | null
+  invoiceCount: number
+  totalAmountIdr: number
+  exportedAt: string
+  items: ExportBatchItem[]
+}

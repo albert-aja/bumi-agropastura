@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, Equipment, EquipmentCostSummary, EquipmentLog, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, ManagerDashboard, Member, NutrientReading, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Ration, ReportTemplate, SupervisorDashboard, WorkOrder,
+import type { AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, ManagerDashboard, Member, NutrientReading, Order, OwnerDashboard, Pen, PenAnalytics, QuarantineHold, Quote, Ration, ReportTemplate, SupervisorDashboard, WeighbridgeTicket, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -887,4 +887,52 @@ export const api = {
   // H3 Slice 10: Forecasts & Risk
   forecastSummary: (farmId: string, lookbackDays = 180, horizonDays = 30) =>
     request<ForecastRiskSummary>(`/farms/${farmId}/forecasts/summary?lookbackDays=${lookbackDays}&horizonDays=${horizonDays}`),
+
+  // H5 Slices 14-16: Selling (gated by commerce_b2b module, OFF by default)
+  commerceSummary: (farmId: string) =>
+    request<CommerceSummary>(`/farms/${farmId}/commerce/summary`),
+  commerceCounterparties: (farmId: string) =>
+    request<Counterparty[]>(`/farms/${farmId}/commerce/counterparties`),
+  createCommerceCounterparty: (farmId: string, body: unknown, key: string) =>
+    post<Counterparty>(`/farms/${farmId}/commerce/counterparties`, body, { 'Idempotency-Key': key }),
+  updateCommerceCounterparty: (farmId: string, counterpartyId: string, body: unknown) =>
+    request<Counterparty>(`/farms/${farmId}/commerce/counterparties/${counterpartyId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  commerceContracts: (farmId: string) =>
+    request<Contract[]>(`/farms/${farmId}/commerce/contracts`),
+  createCommerceContract: (farmId: string, body: unknown, key: string) =>
+    post<Contract>(`/farms/${farmId}/commerce/contracts`, body, { 'Idempotency-Key': key }),
+  updateCommerceContractStatus: (farmId: string, contractId: string, status: string) =>
+    request<Contract>(`/farms/${farmId}/commerce/contracts/${contractId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  commerceQuotes: (farmId: string) =>
+    request<Quote[]>(`/farms/${farmId}/commerce/quotes`),
+  createCommerceQuote: (farmId: string, body: unknown, key: string) =>
+    post<Quote>(`/farms/${farmId}/commerce/quotes`, body, { 'Idempotency-Key': key }),
+  updateCommerceQuoteStatus: (farmId: string, quoteId: string, status: string) =>
+    request<Quote>(`/farms/${farmId}/commerce/quotes/${quoteId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  commerceOrders: (farmId: string) =>
+    request<Order[]>(`/farms/${farmId}/commerce/orders`),
+  createCommerceOrder: (farmId: string, body: unknown, key: string) =>
+    post<Order>(`/farms/${farmId}/commerce/orders`, body, { 'Idempotency-Key': key }),
+  updateCommerceOrderStatus: (farmId: string, orderId: string, status: string) =>
+    request<Order>(`/farms/${farmId}/commerce/orders/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  commerceWeighbridgeTickets: (farmId: string) =>
+    request<WeighbridgeTicket[]>(`/farms/${farmId}/commerce/weighbridge-tickets`),
+  createCommerceWeighbridgeTicket: (farmId: string, body: unknown, key: string) =>
+    post<WeighbridgeTicket>(`/farms/${farmId}/commerce/weighbridge-tickets`, body, { 'Idempotency-Key': key }),
+  commerceDispatches: (farmId: string) =>
+    request<LotDispatch[]>(`/farms/${farmId}/commerce/dispatches`),
+  createCommerceDispatch: (farmId: string, body: unknown, key: string) =>
+    post<LotDispatch>(`/farms/${farmId}/commerce/dispatches`, body, { 'Idempotency-Key': key }),
+  commerceInvoices: (farmId: string) =>
+    request<Invoice[]>(`/farms/${farmId}/commerce/invoices`),
+  createCommerceInvoice: (farmId: string, body: unknown, key: string) =>
+    post<Invoice>(`/farms/${farmId}/commerce/invoices`, body, { 'Idempotency-Key': key }),
+  updateCommerceInvoiceStatus: (farmId: string, invoiceId: string, status: string) =>
+    request<Invoice>(`/farms/${farmId}/commerce/invoices/${invoiceId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  commerceExportBatches: (farmId: string) =>
+    request<ExportBatch[]>(`/farms/${farmId}/commerce/export-batches`),
+  commerceExportBatchRows: (farmId: string, batchId: string) =>
+    request<ExportBatchItem[]>(`/farms/${farmId}/commerce/export-batches/${batchId}/rows`),
+  createCommerceExportBatch: (farmId: string, body: unknown, key: string) =>
+    post<ExportBatch>(`/farms/${farmId}/commerce/export-batches`, body, { 'Idempotency-Key': key }),
 }
