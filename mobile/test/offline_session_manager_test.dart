@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:bumi_mobile/core/auth/offline_session_manager.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _MemStore implements SecureKeyValueStore {
@@ -27,6 +30,39 @@ void main() {
     expect(await mgr.verifyPin('9999'), isFalse);
     expect(await mgr.canUnlockOffline(authAt.add(const Duration(hours: 11))), isTrue);
     expect(await mgr.canUnlockOffline(authAt.add(const Duration(hours: 13))), isFalse);
+  });
+
+  test('PIN is stored with a slow salted hash, not plain SHA-256', () async {
+    final store = _MemStore();
+    final mgr = OfflineSessionManager(store: store, pinIterations: 2000);
+    await mgr.setPin('1234');
+
+    final stored = store._data['bumi.pin_hash']!;
+    expect(stored, startsWith('pbkdf2-sha256\$2000\$'));
+    expect(stored, isNot(contains('1234')));
+    expect(await mgr.verifyPin('1234'), isTrue);
+    expect(await mgr.verifyPin('1235'), isFalse);
+
+    // Same PIN, new salt, different hash.
+    final other = _MemStore();
+    await OfflineSessionManager(store: other, pinIterations: 2000).setPin('1234');
+    expect(other._data['bumi.pin_hash'], isNot(stored));
+  });
+
+  test('an old single-pass PIN still opens once and is upgraded', () async {
+    final store = _MemStore();
+    const salt = 'old-salt';
+    store._data['bumi.pin_salt'] = salt;
+    store._data['bumi.pin_hash'] =
+        sha256.convert(utf8.encode('$salt::4321')).toString();
+    final mgr = OfflineSessionManager(store: store, pinIterations: 2000);
+
+    expect(await mgr.hasPin(), isTrue);
+    expect(await mgr.verifyPin('0000'), isFalse);
+    expect(await mgr.verifyPin('4321'), isTrue);
+    expect(store._data['bumi.pin_hash'], startsWith('pbkdf2-sha256\$2000\$'));
+    expect(await mgr.verifyPin('4321'), isTrue);
+    expect(await mgr.verifyPin('0000'), isFalse);
   });
 
   test('biometric flag needs a PIN and dies with the PIN', () async {
