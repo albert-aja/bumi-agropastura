@@ -58,18 +58,28 @@ public class NightlyScheduler {
     public int tick() {
         int count = 0;
         for (Farm farm : farms.selectList(null)) {
-            ZonedDateTime local = clock.instant().atZone(ZoneId.of(farm.getTimezone()));
-            if (local.toLocalTime().isBefore(START)) continue;
-            LocalDate target = local.toLocalDate().minusDays(1);
-            List<Zone> active = zones.selectList(new LambdaQueryWrapper<Zone>()
-                    .eq(Zone::getFarmId, farm.getId()).eq(Zone::getIsActive, true));
-            for (Zone z : active) {
-                if (!hasActiveBatch(z, target) || nightlyExists(z, target)) continue;
-                if (queue.enqueue(new JobRequest(farm.getId(), MODULE, SUBJECT, z.getId(), target, target, "nightly")))
-                    count++;
+            try {
+                count += tickFarm(farm);
+            } catch (RuntimeException e) {
+                log.error("nightly of farm {} failed", farm.getId(), e);
             }
         }
         if (count > 0) log.info("nightly: enqueued {} jobs", count);
+        return count;
+    }
+
+    private int tickFarm(Farm farm) {
+        ZonedDateTime local = clock.instant().atZone(ZoneId.of(farm.getTimezone()));
+        if (local.toLocalTime().isBefore(START)) return 0;
+        LocalDate target = local.toLocalDate().minusDays(1);
+        List<Zone> active = zones.selectList(new LambdaQueryWrapper<Zone>()
+                .eq(Zone::getFarmId, farm.getId()).eq(Zone::getIsActive, true));
+        int count = 0;
+        for (Zone z : active) {
+            if (!hasActiveBatch(z, target) || nightlyExists(z, target)) continue;
+            if (queue.enqueue(new JobRequest(farm.getId(), MODULE, SUBJECT, z.getId(), target, target, "nightly")))
+                count++;
+        }
         return count;
     }
 
