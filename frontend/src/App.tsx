@@ -28,6 +28,7 @@ import ZoneNpkCard from './components/ZoneNpkCard'
 import { EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoader } from './components/ui'
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 import DeviceAdmin from './components/DeviceAdmin'
+import FinancePanel from './components/FinancePanel'
 import FertilizerPanel from './components/FertilizerPanel'
 import LivestockPanel from './components/LivestockPanel'
 import { viewsFor } from './lib/harvest'
@@ -345,10 +346,14 @@ function Workspace({ email }: { email: string }) {
   const activeRole = (active ?? farms[0])?.role
   const hiddenViews: View[] = [
     ...(modulesByFarm[(active ?? farms[0])?.id ?? '']?.livestock === false ? ['Livestock' as View] : []),
+    ...(!atLeast(activeRole, 'manager') || modulesByFarm[(active ?? farms[0])?.id ?? '']?.ag_business === false ? ['Finance' as View] : []),
     ...(!viewsFor(['Harvest'], activeRole).includes('Harvest') ? ['Harvest' as View] : []),
   ]
   useEffect(() => {
     if (view === 'Harvest' && loaded && !atLeast(activeRole, 'supervisor')) {
+      setView('Dashboard')
+    }
+    if (view === 'Finance' && loaded && !atLeast(activeRole, 'manager')) {
       setView('Dashboard')
     }
   }, [view, loaded, activeRole])
@@ -444,6 +449,10 @@ function Workspace({ email }: { email: string }) {
         />
       ) : view === 'Inventory' ? (
         <InventoryPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} selectedItemId={inventoryItemId} />
+      ) : view === 'Finance' ? (
+        active && atLeast(active.role, 'manager')
+          ? <FinancePanel key={active.id} farm={active} zones={shownZones} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fertilizer' ? (
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Palm' ? (
