@@ -3985,6 +3985,132 @@ abstract class AppLocalizations {
   /// **'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.'**
   String get opsPalmHarvestHint;
 
+  /// No description provided for @harvestTruckLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Truck load'**
+  String get harvestTruckLoad;
+
+  /// No description provided for @harvestMillTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Weighbridge ticket'**
+  String get harvestMillTicket;
+
+  /// No description provided for @harvestPlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Truck plate'**
+  String get harvestPlate;
+
+  /// No description provided for @harvestDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver name'**
+  String get harvestDriver;
+
+  /// No description provided for @harvestBunchesPerZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunches per zone'**
+  String get harvestBunchesPerZone;
+
+  /// No description provided for @harvestMill.
+  ///
+  /// In en, this message translates to:
+  /// **'Mill'**
+  String get harvestMill;
+
+  /// No description provided for @harvestNoMills.
+  ///
+  /// In en, this message translates to:
+  /// **'No mills available yet. A supervisor must add one on the web.'**
+  String get harvestNoMills;
+
+  /// No description provided for @harvestTicketNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket number'**
+  String get harvestTicketNo;
+
+  /// No description provided for @harvestGrossKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross weight (kg)'**
+  String get harvestGrossKg;
+
+  /// No description provided for @harvestTareKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty weight / tare (kg)'**
+  String get harvestTareKg;
+
+  /// No description provided for @harvestCutKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut / deduction (kg, optional)'**
+  String get harvestCutKg;
+
+  /// No description provided for @harvestGrossMustExceedTare.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross weight must be more than empty weight.'**
+  String get harvestGrossMustExceedTare;
+
+  /// No description provided for @harvestCutDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut details (optional)'**
+  String get harvestCutDetails;
+
+  /// No description provided for @harvestGradeUnripe.
+  ///
+  /// In en, this message translates to:
+  /// **'Unripe'**
+  String get harvestGradeUnripe;
+
+  /// No description provided for @harvestGradeRotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotten'**
+  String get harvestGradeRotten;
+
+  /// No description provided for @harvestGradeLongStalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Long stalk'**
+  String get harvestGradeLongStalk;
+
+  /// No description provided for @harvestGradeDirt.
+  ///
+  /// In en, this message translates to:
+  /// **'Dirt'**
+  String get harvestGradeDirt;
+
+  /// No description provided for @harvestGradeWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get harvestGradeWater;
+
+  /// No description provided for @harvestGradeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get harvestGradeOther;
+
+  /// No description provided for @harvestAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ticket photo'**
+  String get harvestAddPhoto;
+
+  /// No description provided for @harvestPhotoReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket photo attached'**
+  String get harvestPhotoReady;
+
   /// No description provided for @opsFieldDisease.
   ///
   /// In en, this message translates to:
