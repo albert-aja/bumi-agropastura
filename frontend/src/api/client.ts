@@ -9,7 +9,7 @@ import type { AnimalGroup, GroupAnalytics, Bootstrap, Equipment, EquipmentCostSu
 } from '../types/api'
 import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan,
   Alert,
   AlertTransition,
   DeviceHealth,
@@ -360,6 +360,22 @@ export const api = {
     post<InternalTransfer>(`/farms/${farmId}/transfers`, body, { 'Idempotency-Key': key }),
   transferSummary: (farmId: string, from: string, to: string) =>
     request<TransferSummary>(`/farms/${farmId}/transfers/summary?from=${from}&to=${to}`),
+  plantationStands: (farmId: string) => request<PlantationStand[]>(`/farms/${farmId}/plantation/stands`),
+  createPlantationStand: (farmId: string, body: unknown, key: string) =>
+    post<PlantationStand>(`/farms/${farmId}/plantation/stands`, body, { 'Idempotency-Key': key }),
+  recordPalmCount: (farmId: string, standId: string, body: unknown, key: string) =>
+    post<PlantationStand>(`/farms/${farmId}/plantation/stands/${standId}/counts`, body, { 'Idempotency-Key': key }),
+  nurseryBatches: (farmId: string) => request<NurseryBatch[]>(`/farms/${farmId}/plantation/nursery/batches`),
+  createNurseryBatch: (farmId: string, body: unknown, key: string) =>
+    post<NurseryBatch>(`/farms/${farmId}/plantation/nursery/batches`, body, { 'Idempotency-Key': key }),
+  recordNurseryMovement: (farmId: string, batchId: string, body: unknown, key: string) =>
+    post<NurseryBatch>(`/farms/${farmId}/plantation/nursery/batches/${batchId}/movements`, body, { 'Idempotency-Key': key }),
+  replantingPlans: (farmId: string) => request<ReplantingPlan[]>(`/farms/${farmId}/plantation/replanting-plans`),
+  createReplantingPlan: (farmId: string, body: unknown, key: string) =>
+    post<ReplantingPlan>(`/farms/${farmId}/plantation/replanting-plans`, body, { 'Idempotency-Key': key }),
+  updateReplantingPlan: (farmId: string, planId: string, body: unknown) =>
+    request<ReplantingPlan>(`/farms/${farmId}/plantation/replanting-plans/${planId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  plantationSummary: (farmId: string) => request<PlantationSummary>(`/farms/${farmId}/plantation/summary`),
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),

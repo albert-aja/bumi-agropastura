@@ -9,8 +9,9 @@ import { t, type Locale } from '../i18n'
 import { palette, ui } from '../theme/colors'
 import type { Farm, PalmBlockSummary, PalmHarvestEntry, PalmHarvestSummary } from '../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SegmentedTabs, TableCard } from './ui'
+import PlantationSection from './PlantationSection'
 
-type PalmTab = 'blocks' | 'cohorts' | 'log'
+type PalmTab = 'blocks' | 'cohorts' | 'log' | 'plantation'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -319,9 +320,12 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
                 { id: 'blocks', label: t(locale, 'palm.tabBlocks') },
                 { id: 'cohorts', label: t(locale, 'palm.tabCohorts') },
                 { id: 'log', label: t(locale, 'palm.tabLog') },
+                { id: 'plantation', label: t(locale, 'palm.tabPlantation') },
               ]}
             />
           </div>
+
+          {tab === 'plantation' && <PlantationSection farm={farm} blocks={summary.blocks} locale={locale} />}
 
           {tab === 'blocks' && (
             <>
