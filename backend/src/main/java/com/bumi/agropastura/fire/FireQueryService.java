@@ -40,6 +40,7 @@ public class FireQueryService {
     private final RainSyncService rain;
     private final FirmsClient firms;
     private final AttachmentService attachments;
+    private final FireSettingsService settings;
     private final Clock clock;
 
     private record Status(OffsetDateTime lastFetchedAt, String lastStatus) {
@@ -51,19 +52,21 @@ public class FireQueryService {
         Status status = jdbc.query("select last_fetched_at, last_status from fire_sync_status where farm_id = ?",
                         (rs, i) -> new Status(rs.getObject(1, OffsetDateTime.class), rs.getString(2)), farmId)
                 .stream().findFirst().orElse(new Status(null, null));
+        FireSettingsService.FireSettings s = settings.forFarm(farmId);
         OffsetDateTime since = OffsetDateTime.now(clock).minusDays(SHOWN_DAYS);
+        // a lowered radius hides farther spots already stored
         List<HotspotDto> hotspots = jdbc.query("select id, source, acquired_at, latitude, longitude, confidence,"
                         + " frp, distance_km, bearing from fire_hotspots where farm_id = ? and acquired_at >= ?"
-                        + " order by acquired_at desc, distance_km limit 200",
+                        + " and distance_km <= ? order by acquired_at desc, distance_km limit 200",
                 (rs, i) -> new HotspotDto(rs.getObject("id", UUID.class), rs.getString("source"),
                         rs.getObject("acquired_at", OffsetDateTime.class), rs.getDouble("latitude"),
                         rs.getDouble("longitude"), rs.getString("confidence"), number(rs.getBigDecimal("frp")),
-                        rs.getDouble("distance_km"), rs.getString("bearing")), farmId, since);
+                        rs.getDouble("distance_km"), rs.getString("bearing")), farmId, since, s.radiusKm());
         boolean coords = farm.getLatitude() != null && farm.getLongitude() != null;
         return new FireSummaryDto(dry.days(), dry.atLeast(), dry.level(),
                 LocalDate.now(clock.withZone(ZoneId.of(farm.getTimezone()))).minusDays(1), coords,
                 firms.configured(), number(farm.getLatitude()), number(farm.getLongitude()),
-                status.lastFetchedAt(), status.lastStatus(), hotspots);
+                status.lastFetchedAt(), status.lastStatus(), hotspots, s.radiusKm(), s.watchDays(), s.highDays());
     }
 
     public List<PatrolDto> patrols(UUID farmId, int limit) {

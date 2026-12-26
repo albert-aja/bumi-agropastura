@@ -1719,6 +1719,12 @@ export interface FireSummary {
   dryDays: number; atLeast: boolean; level: 'normal' | 'watch' | 'high' | 'unknown'; asOf: string
   hasCoordinates: boolean; hotspotsConfigured: boolean; lat: number | null; lon: number | null
   lastFetchedAt: string | null; lastStatus: string | null; hotspots: Hotspot[]
+  /** Organization fire settings in force; older servers omit them. */
+  radiusKm?: number; watchDays?: number; highDays?: number
+}
+export interface FireSettings {
+  radiusKm: number; watchDays: number; highDays: number
+  isDefault: boolean; canEdit: boolean; updatedAt: string | null
 }
 export interface FirePatrol {
   id: string; startedBy: string; startedByName: string | null; startedAt: string; finishedAt: string | null

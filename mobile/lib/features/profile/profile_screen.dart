@@ -16,6 +16,7 @@ import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_lang_toggle.dart';
 import '../../widgets/ui/bumi_sync_banner.dart';
 import '../auth/offline_pin_tile.dart';
+import '../notifications/push_widgets.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../shell/mobile_shell.dart';
 import '../work/conflict_compare.dart';
@@ -461,6 +462,7 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const BumiCard(child: PushTile()),
         BumiCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

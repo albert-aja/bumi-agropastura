@@ -963,5 +963,13 @@
   "vaccinationFactsMissing": "Some facts are missing",
   "opsFieldGivenOn": "Given on",
   "opsFieldGivenBy": "Given by",
-  "opsVaccinationNoHold": "Withdrawal days are blank, so no meat hold will be set for this herd."
+  "opsVaccinationNoHold": "Withdrawal days are blank, so no meat hold will be set for this herd.",
+  "pushFireMessages": "Fire messages",
+  "pushFireMessagesHint": "Smoke reports and nearby hot spots for your farms",
+  "pushUnavailable": "Phone messages are not set up in this app build.",
+  "pushDenied": "Messages are blocked. Allow notifications for this app in the phone settings.",
+  "pushAllow": "Allow",
+  "pushSaveFailed": "Could not save. Check the connection.",
+  "pushOpen": "Open",
+  "pushFireBanner": "New fire watch message"
 }

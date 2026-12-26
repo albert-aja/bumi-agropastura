@@ -831,5 +831,13 @@
   "vaccinationFactsMissing": "Ada data yang belum lengkap",
   "opsFieldGivenOn": "Tanggal disuntik",
   "opsFieldGivenBy": "Disuntik oleh",
-  "opsVaccinationNoHold": "Masa henti obat kosong, jadi kelompok ini tidak akan ditahan dari penjualan daging."
+  "opsVaccinationNoHold": "Masa henti obat kosong, jadi kelompok ini tidak akan ditahan dari penjualan daging.",
+  "pushFireMessages": "Pesan kebakaran",
+  "pushFireMessagesHint": "Laporan asap dan titik panas di dekat kebun Anda",
+  "pushUnavailable": "Pesan ke ponsel belum disiapkan di versi aplikasi ini.",
+  "pushDenied": "Pesan diblokir. Izinkan notifikasi untuk aplikasi ini di pengaturan ponsel.",
+  "pushAllow": "Izinkan",
+  "pushSaveFailed": "Gagal menyimpan. Periksa koneksi.",
+  "pushOpen": "Buka",
+  "pushFireBanner": "Pesan baru pantauan kebakaran"
 }

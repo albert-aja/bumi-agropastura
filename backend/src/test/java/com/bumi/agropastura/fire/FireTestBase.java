@@ -2,6 +2,7 @@ package com.bumi.agropastura.fire;
 
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
+import com.bumi.agropastura.notify.PushClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -49,10 +50,59 @@ abstract class FireTestBase {
         }
     }
 
+    static class FakeFirms implements FirmsClient {
+        volatile boolean configured = true;
+        final Map<String, List<Detection>> bySource = new HashMap<>();
+        final Set<String> failing = new HashSet<>();
+
+        @Override
+        public boolean configured() {
+            return configured;
+        }
+
+        @Override
+        public List<Detection> area(String source, double[] bbox, int days) {
+            if (failing.contains(source)) throw new IllegalStateException("FIRMS: HTTP 500");
+            return bySource.getOrDefault(source, List.of());
+        }
+    }
+
+    /** Records every send; answers per token can be scripted, default {@code SENT}. */
+    static class FakePush implements PushClient {
+        volatile boolean configured = true;
+        final List<String> sent = new ArrayList<>();
+        final Map<String, PushResult> answers = new HashMap<>();
+        final Set<String> throwing = new HashSet<>();
+        Runnable during = () -> { };
+
+        @Override
+        public boolean configured() {
+            return configured;
+        }
+
+        @Override
+        public PushResult send(String token, String title, String body, Map<String, String> data) {
+            sent.add(token);
+            during.run();
+            if (throwing.contains(token)) throw new IllegalStateException("boom");
+            return answers.getOrDefault(token, PushResult.SENT);
+        }
+    }
+
     @TestConfiguration
     static class Fakes {
         @Bean @Primary MutableClock testClock() { return new MutableClock(); }
         @Bean @Primary FakeRain fakeRain() { return new FakeRain(); }
+        @Bean @Primary FakeFirms fakeFirms() { return new FakeFirms(); }
+        @Bean @Primary FakePush fakePush() { return new FakePush(); }
+    }
+
+    static final String SNPP = "VIIRS_SNPP_NRT", NOAA20 = "VIIRS_NOAA20_NRT", NOAA21 = "VIIRS_NOAA21_NRT";
+
+    /** A detection kmNorth of the test farm, seen at the given instant. */
+    static FirmsClient.Detection spot(String source, double kmNorth, String confidence, Instant at) {
+        return new FirmsClient.Detection(source, at.atOffset(ZoneOffset.UTC), 1.5 + kmNorth / 111.195, 102.1,
+                confidence, 3.2);
     }
 
     @DynamicPropertySource
@@ -71,6 +121,8 @@ abstract class FireTestBase {
     @Autowired FarmMembershipMapper farmMembers;
     @Autowired MutableClock clock;
     @Autowired FakeRain rain;
+    @Autowired FakeFirms firms;
+    @Autowired FakePush push;
 
     Organization org;
     Farm farm, bare, foreign;
@@ -80,6 +132,14 @@ abstract class FireTestBase {
         clock.now = NOW;
         rain.days.clear();
         rain.asked.clear();
+        firms.configured = true;
+        firms.bySource.clear();
+        firms.failing.clear();
+        push.configured = true;
+        push.sent.clear();
+        push.answers.clear();
+        push.throwing.clear();
+        push.during = () -> { };
         org = org("FW");
         farm = farm(org, "FW1", true);
         bare = farm(org, "FW2", false);

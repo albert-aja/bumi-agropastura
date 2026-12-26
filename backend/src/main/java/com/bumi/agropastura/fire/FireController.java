@@ -23,6 +23,7 @@ public class FireController {
     private final ModuleConfigService modules;
     private final PatrolService patrols;
     private final FireQueryService query;
+    private final FireSettingsService settings;
 
     private record Caller(UUID user, Role role) {
     }
@@ -42,6 +43,18 @@ public class FireController {
     public FireSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {
         caller(auth, farmId);
         return query.summary(farmId);
+    }
+
+    @GetMapping("/settings")
+    public FireSettingsDto settings(Authentication auth, @PathVariable UUID farmId) {
+        return settings.get(farmId, caller(auth, farmId).user());
+    }
+
+    /** Applies to every farm of the organization, so only an organization owner or manager may change it. */
+    @PutMapping("/settings")
+    public FireSettingsDto saveSettings(Authentication auth, @PathVariable UUID farmId,
+                                        @RequestBody UpdateFireSettingsRequest r) {
+        return settings.save(farmId, caller(auth, farmId).user(), r);
     }
 
     @GetMapping("/patrols")

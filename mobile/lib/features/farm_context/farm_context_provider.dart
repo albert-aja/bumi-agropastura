@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,7 @@ import '../../core/db/local_database.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/api_models.dart';
 import '../../core/network/weather_models.dart';
+import '../../core/push/push_service.dart';
 
 final secureStoreProvider = Provider<SecureKeyValueStore>(
   (ref) => FlutterSecureKeyValueStore(),
@@ -212,6 +214,8 @@ class SessionController extends StateNotifier<SessionState> {
       conflictCount: await db.conflictCount(),
     );
 
+    unawaited(_ref.read(pushControllerProvider.notifier).onSignedIn());
+
     if (activeId != null) {
       await refreshActiveFarmOnline(activeId);
     }
@@ -336,6 +340,8 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   Future<void> confirmSignOutAndWipe() async {
+    // Before the token goes, so the server can still drop this phone.
+    await _ref.read(pushControllerProvider.notifier).signOut();
     _accessToken = null;
     final db = await _ref.read(localDatabaseProvider.future);
     for (final a in await db.pendingAttachments()) {

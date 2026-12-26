@@ -58,6 +58,8 @@ security, so the farm access check in the backend is the real gate. It will not 
 | `BUMI_WEATHER_ENABLED` | `true` | forecasts from Open-Meteo |
 | `BUMI_FIRE_ENABLED` | `true` | fire watch jobs |
 | `BUMI_FIRMS_MAP_KEY` | empty | free NASA FIRMS key; without it there is no satellite hot spot feed |
+| `BUMI_FCM_PROJECT` | empty | Firebase project id for push messages (smoke reports, nearby hot spots) |
+| `BUMI_FCM_CREDENTIALS` | empty | path to the Firebase service account JSON on the server; blank = push off |
 | `BUMI_ATTACHMENTS_STORAGE` | `local` | `local` or `s3` (then set the `BUMI_S3_*` variables) |
 | `BUMI_FLYWAY_ENABLED` | `false` | let the backend apply migrations itself |
 

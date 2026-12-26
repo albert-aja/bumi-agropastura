@@ -10,14 +10,21 @@
 
 **Spec:** No separate spec. Source: the five "Fire watch" items in `about_project.md` (§4.3), §2.59, and `docs/superpowers/specs/2026-12-25-fire-watch-design.md`. The decisions below fill the gaps.
 
-## Resume here (stopped 2026-12-26)
+## Resume here (stopped 2026-12-26, after Task 7)
 
-**State: planning only. No task is started, no fire watch code or test was written for this plan, and no box below is ticked.**
+**State: Tasks 1, 2, 4, 5, 6 and the code of Task 7 are done and merged to `main` (branch `feat/fire-watch-follow-ups`). Decisions below were approved by the owner. Tasks 8 to 11 are not started in the repository.**
 
-- **First action:** the owner reviews "Decisions" below. They have not been approved. An execution method has not been chosen either.
-- **Then:** Task 1, Step 1, in a new branch or worktree from `main`. Tasks 1 and 2 need no person, key or account.
-- **Execution advice:** one session, task by task (superpowers:executing-plans) for Tasks 1 to 4, since they touch the same few files; a review after each later part.
-- **Waiting on a person:** FIRMS key and an Android phone (Task 3), Firebase project (Task 7), confirmed Indonesian class limits (Task 11).
+Done (commits on the branch):
+- `538bb94` Tasks 1 + 2: missing backend, web and phone tests; D10 fixed (hot spot alert uses nearest/count of all spots in range).
+- `349dca4` Task 4: per-organization fire settings (`049_fire_settings.sql`, `FireSettingsService`, web card).
+- `f61fdee` Task 5: smoke and hot spot events, recipients, message rows (`050_notifications.sql`, `notify/`).
+- `c9a4d08` Task 6: Firebase HTTP v1 sender + `DeliveryWorker` (`BUMI_FCM_PROJECT`, `BUMI_FCM_CREDENTIALS`).
+- Task 7 code: phone push (`mobile/lib/core/push/push_service.dart`, `features/notifications/push_widgets.dart`, profile tile, `/fire` route, 11 tests in `mobile/test/push_test.dart`). Debug APK builds without `google-services.json` (needs `--android-skip-build-dependency-validation` because the repo pins Gradle 9.1.0 and Flutter 3.50 wants 9.3.1; not caused by this plan).
+
+- **Next action:** Task 8. A first draft exists outside the repository (session files `task8-wip/`: `056_fire_patrol_points.sql`, to be renamed `051`, `PatrolPointService.java`, `FireDtos.java` with `StopRequest.pointId`, point DTOs and `StopDto` point fields). The older WIP commit `cb219b0` on `feat/fire-watch-and-nfc` also has `056`, `057` (rename to `051`, `052`), `PatrolPointService`, the `PatrolService` point code, `FireWeatherIndex`, `FireWeatherSyncService`, `OpenMeteoFireWeatherClient` and `FireWeatherIndexTest`; copy from there (`git show cb219b0:<path>`) for Tasks 8 and 10, then write the tests the plan lists. Everything else on that WIP branch is superseded by this branch.
+- **Still to do by an agent:** Task 8, Task 9, Task 10, Task 11 Step 1.
+- **Waiting on a person:** FIRMS key and an Android phone (Task 3), Firebase project + `google-services.json` + real phone-to-phone check (Task 7 Steps 1 and 4), confirmed Indonesian class limits and BMKG comparison (Task 11 Steps 2 and 3).
+- **Known failures not from this plan:** backend 13 (ApiFlowTest 2, ContractTest 3, EquipmentApiTest 1, FertilizerApiTest 1, NutrientApiTest 4, FieldOpsApiTest 1, GisApiTest 1); phone `crop_treatment_test` "harvest form warns for a held zone and still saves".
 
 Known from reading the code, not from running it:
 - `HotspotSyncService.alert()` builds the message from the new detections only, which causes fault D10. Task 1 proves it with a test, then fixes it.
@@ -57,7 +64,7 @@ Each row ships on its own. Task 1 blocks everything: later tasks change code tha
 ## Global Constraints
 
 - All user text in `frontend/src/i18n/{en,id}.ts`, `mobile/lib/l10n/app_{en,id}.arb`, and for push text `backend/src/main/resources/notifications_{en,id}.properties`. Never literal text in components, Dart widgets or Java.
-- Migrations are `049` to `052`. The files on `main` were numbered again on 26 December 2026; the fire branches still use the old `054` to `057`, so rename those four files when merging (§3.4). Re-check across branches before merging.
+- Migrations are `049` to `052`. `049` and `050` are in `main` (renamed from `054`, `055` at merge). Old drafts still call `051`/`052` `056`/`057`; rename them. Re-check §3.4 before merging.
 - RLS as in `034`: users select only what their farm role allows; only the backend writes. `push_tokens` and `notification_deliveries` are not readable by users.
 - Tests never call NASA, Open-Meteo or Firebase. Jobs and outbox stay off in test properties.
 - Secrets (FIRMS key, Firebase service account) never appear in git, logs, errors, responses or chat.
@@ -88,21 +95,21 @@ Each row ships on its own. Task 1 blocks everything: later tasks change code tha
 - Create: `FirmsParseTest.java`, `HotspotSyncTest.java`, `PatrolTest.java`, `FireApiTest.java` in the same folder
 - Modify: `backend/src/main/java/com/bumi/agropastura/fire/HotspotSyncService.java`
 
-- [ ] **Step 1:** Start the scratch database, run `mvn test -Dtest='DryDayCounterTest,FireSchemaTest,RainSyncTest'`. All three are reported passing in the full server run on `a45f69a` (2026-12-26, §3.6 of `about_project.md`); confirm that, and fix any failure before going on.
-- [ ] **Step 2:** `FirmsParseTest` (no database): columns read by header name in any order; `acq_time` `45` is 00:45 UTC; `l/n/h` map to low/nominal/high; header only gives an empty list; `"Invalid MAP_KEY."` and a short row throw `IllegalStateException`.
-- [ ] **Step 3:** `HotspotSyncTest`: inside 10 km stored, outside not; the same detection twice is one row; low confidence is stored without an alert; two syncs in a day give one `FIRE_HOTSPOT` alert; one source failing keeps the others and sets `failed`; all failing leaves `last_fetched_at` unchanged; no coordinates gives `skipped_no_coords`; no key gives `skipped_no_key`; and `laterFartherSpotKeepsNearestKm`: 1 km first, then 8 km, `details.nearestKm` is still 1.
-- [ ] **Step 4:** The last test fails. Fix `alert()` to take the nearest and the count from all of today's non-low rows in `fire_hotspots`, not only the fresh ones. "Today" is `created_at` in the farm's time zone.
-- [ ] **Step 5:** `PatrolTest`: resend of patrol, stop and finish adds nothing; a stop with `at` before `finished_at` is accepted after finish, a later one is refused with 409; smoke without photo or note is 400; smoke raises one critical alert even when resent; another field operator's patrol is 403, a supervisor may add to it; unknown question is 400.
-- [ ] **Step 6:** `FireApiTest`: summary, list and detail shapes; a foreign farm is 403; module off is 403; the response never contains the map key.
-- [ ] **Step 7:** Run the full backend suite. Write down run, failed and skipped counts.
+- [x] **Step 1:** Start the scratch database, run `mvn test -Dtest='DryDayCounterTest,FireSchemaTest,RainSyncTest'`. All three are reported passing in the full server run on `a45f69a` (2026-12-26, §3.6 of `about_project.md`); confirm that, and fix any failure before going on.
+- [x] **Step 2:** `FirmsParseTest` (no database): columns read by header name in any order; `acq_time` `45` is 00:45 UTC; `l/n/h` map to low/nominal/high; header only gives an empty list; `"Invalid MAP_KEY."` and a short row throw `IllegalStateException`.
+- [x] **Step 3:** `HotspotSyncTest`: inside 10 km stored, outside not; the same detection twice is one row; low confidence is stored without an alert; two syncs in a day give one `FIRE_HOTSPOT` alert; one source failing keeps the others and sets `failed`; all failing leaves `last_fetched_at` unchanged; no coordinates gives `skipped_no_coords`; no key gives `skipped_no_key`; and `laterFartherSpotKeepsNearestKm`: 1 km first, then 8 km, `details.nearestKm` is still 1.
+- [x] **Step 4:** The last test fails. Fix `alert()` to take the nearest and the count from all of today's non-low rows in `fire_hotspots`, not only the fresh ones. "Today" is `created_at` in the farm's time zone.
+- [x] **Step 5:** `PatrolTest`: resend of patrol, stop and finish adds nothing; a stop with `at` before `finished_at` is accepted after finish, a later one is refused with 409; smoke without photo or note is 400; smoke raises one critical alert even when resent; another field operator's patrol is 403, a supervisor may add to it; unknown question is 400.
+- [x] **Step 6:** `FireApiTest`: summary, list and detail shapes; a foreign farm is 403; module off is 403; the response never contains the map key.
+- [x] **Step 7:** Run the full backend suite. Write down run, failed and skipped counts.
 
 ### Task 2: Web and phone tests
 
 **Files:** Create `frontend/src/components/FireWatchPage.test.tsx`, `mobile/test/fire_test.dart`.
 
-- [ ] **Step 1:** Web: level `unknown` shows "–"; `atLeast` shows "at least N"; missing coordinates, missing key and failed fetch each show their notice; clicking patrol A then B, with A answering last, shows B. Mock `FireMap`.
-- [ ] **Step 2:** Phone (`sqflite_common_ffi`, as in `field_work_test.dart`): double tap starts one patrol; an open patrol survives reloading the controller; stop and finish queue in order; the photo waits until its stop has synced; the saved stop has no location when GPS is null.
-- [ ] **Step 3:** Run both full suites and the web build. Write down the counts.
+- [x] **Step 1:** Web: level `unknown` shows "–"; `atLeast` shows "at least N"; missing coordinates, missing key and failed fetch each show their notice; clicking patrol A then B, with A answering last, shows B. Mock `FireMap`.
+- [x] **Step 2:** Phone (`sqflite_common_ffi`, as in `field_work_test.dart`): double tap starts one patrol; an open patrol survives reloading the controller; stop and finish queue in order; the photo waits until its stop has synced; the saved stop has no location when GPS is null.
+- [x] **Step 3:** Run both full suites and the web build. Write down the counts.
 
 ### Task 3: Real key and real walk
 
@@ -131,9 +138,9 @@ Done by a person, with the agent reading the results. Record date, device and ou
 - API: `GET /fire/settings` (field operator) returns the values plus `isDefault`, `canEdit`, `updatedAt`. `PUT /fire/settings` needs `organization_memberships.role` in (`owner`, `manager`).
 - `FireSummaryDto` gains `radiusKm`, `watchDays`, `highDays`. The property `bumi.fire.radius-km` goes away.
 
-- [ ] **Step 1:** Tests: no row gives 10/7/14; two organizations keep separate values; watch ≥ high is 400; radius 0.5 or 51 is 400; a farm-level manager who is an organization field operator gets 403; radius 5 hides a stored 8 km spot from the summary; radius 20 stores a 15 km spot on the next sync; raising `high_days` above the current spell resolves the open `FIRE_DRY_SPELL` alert, except when the spell is "at least N", where it stays open.
-- [ ] **Step 2:** Migration, service and wiring. The hot spot read filters `distance_km <= radiusKm`.
-- [ ] **Step 3:** Web card on the Fire watch page: three number fields, the text "applies to all farms of the organization", a "defaults" button, read-only without `canEdit`. The phone needs no change: it already shows the level the server sends.
+- [x] **Step 1:** Tests: no row gives 10/7/14; two organizations keep separate values; watch ≥ high is 400; radius 0.5 or 51 is 400; a farm-level manager who is an organization field operator gets 403; radius 5 hides a stored 8 km spot from the summary; radius 20 stores a 15 km spot on the next sync; raising `high_days` above the current spell resolves the open `FIRE_DRY_SPELL` alert, except when the spell is "at least N", where it stays open.
+- [x] **Step 2:** Migration, service and wiring. The hot spot read filters `distance_km <= radiusKm`.
+- [x] **Step 3:** Web card on the Fire watch page: three number fields, the text "applies to all farms of the organization", a "defaults" button, read-only without `canEdit`. The phone needs no change: it already shows the level the server sends.
 
 ---
 
@@ -151,10 +158,10 @@ Done by a person, with the agent reading the results. Record date, device and ou
 - Produces: `List<Recipient> RecipientQuery.forFarm(UUID farmId, Role min, UUID except)`, `record Recipient(UUID userId, String token, String locale)`. Same access rules as `FarmAccessGuard.effectiveRole`.
 - API: `PUT /api/v1/me/push-token` `{token, platform, locale}` moves the token to the caller; `DELETE /api/v1/me/push-token` `{token}`; `GET` and `PUT /api/v1/me/notification-prefs`.
 
-- [ ] **Step 1:** Recipient tests: organization owner without a farm row is included; organization field operator without a farm row is not; a user removed from the organization is not; the reporter is excluded; `fire = false` is excluded; two phones give two rows.
-- [ ] **Step 2:** Event tests: smoke resent gives one event; first hot spot of the day gives one event; a second at 8 km after one at 9 km gives none; one at 6 km gives another; seen 25 hours ago gives an alert and no event.
-- [ ] **Step 3:** Handler tests: dispatching twice adds no second row; a token registered by user B no longer belongs to user A; text follows the token's locale; the hot spot text contains "not a confirmed fire" or "belum tentu kebakaran".
-- [ ] **Step 4:** Implement. The handler makes no network call, because the dispatcher holds a database transaction for the whole batch. `expires_at` = seen + 24 hours.
+- [x] **Step 1:** Recipient tests: organization owner without a farm row is included; organization field operator without a farm row is not; a user removed from the organization is not; the reporter is excluded; `fire = false` is excluded; two phones give two rows.
+- [x] **Step 2:** Event tests: smoke resent gives one event; first hot spot of the day gives one event; a second at 8 km after one at 9 km gives none; one at 6 km gives another; seen 25 hours ago gives an alert and no event.
+- [x] **Step 3:** Handler tests: dispatching twice adds no second row; a token registered by user B no longer belongs to user A; text follows the token's locale; the hot spot text contains "not a confirmed fire" or "belum tentu kebakaran".
+- [x] **Step 4:** Implement. The handler makes no network call, because the dispatcher holds a database transaction for the whole batch. `expires_at` = seen + 24 hours.
 
 ### Task 6: Sending through Firebase
 
@@ -162,16 +169,16 @@ Done by a person, with the agent reading the results. Record date, device and ou
 
 **Interfaces:** `enum PushResult { SENT, RETRY, TOKEN_GONE }`; `PushResult send(String token, String title, String body, Map<String, String> data)`; settings `bumi.push.fcm.project-id` and `bumi.push.fcm.credentials-file` (`BUMI_FCM_PROJECT`, `BUMI_FCM_CREDENTIALS`). Blank means off: rows stay pending until they expire and one line is logged at start.
 
-- [ ] **Step 1:** Tests with a fake client: sent once; `RETRY` backs off 30 s doubling, `failed` after 5; `TOKEN_GONE` deletes the token; past `expires_at` becomes `expired` and is not sent; two workers never send the same row; one failing row does not stop the rest.
-- [ ] **Step 2:** Implement with FCM HTTP v1 (`POST /v1/projects/{project}/messages:send`), high priority, 10 s timeout. Claim rows with `for update skip locked` in a short transaction by moving `next_attempt_at` 2 minutes ahead, then send outside it. Runs every 15 s. Check the "unregistered token" error code in the Firebase docs while building.
+- [x] **Step 1:** Tests with a fake client: sent once; `RETRY` backs off 30 s doubling, `failed` after 5; `TOKEN_GONE` deletes the token; past `expires_at` becomes `expired` and is not sent; two workers never send the same row; one failing row does not stop the rest.
+- [x] **Step 2:** Implement with FCM HTTP v1 (`POST /v1/projects/{project}/messages:send`), high priority, 10 s timeout. Claim rows with `for update skip locked` in a short transaction by moving `next_attempt_at` 2 minutes ahead, then send outside it. Runs every 15 s. Check the "unregistered token" error code in the Firebase docs while building.
 
 ### Task 7: Phone and preferences
 
 **Files:** Create `mobile/lib/core/push/push_service.dart`, `mobile/test/push_test.dart`; modify `pubspec.yaml` (`firebase_core`, `firebase_messaging`), Android Gradle files and manifest (`POST_NOTIFICATIONS`), `main.dart`, `offline_session_manager.dart`, the profile screen, `api_client.dart`, both arb files.
 
 - [ ] **Step 1 (person):** Create the Firebase project, add the Android app `com.bumi.agropastura.bumi_mobile`, hand over `google-services.json` and keep the service account file on the server only.
-- [ ] **Step 2:** Tests with a fake push service: token sent after sign-in and on refresh; sign-out deletes the token on the server and in Firebase, and offline sign-out still deletes the Firebase token; a refused permission leaves the app working and shows a hint in the profile; tapping a message opens `FireScreen` for that farm; a message while the app is open shows a banner and starts a sync.
-- [ ] **Step 3:** Implement. Ask for permission the first time the Fire watch screen opens, not at app start. The app must build and run without `google-services.json` (push off), so other developers are not blocked.
+- [x] **Step 2:** Tests with a fake push service: token sent after sign-in and on refresh; sign-out deletes the token on the server and in Firebase, and offline sign-out still deletes the Firebase token; a refused permission leaves the app working and shows a hint in the profile; tapping a message opens `FireScreen` for that farm; a message while the app is open shows a banner and starts a sync.
+- [x] **Step 3:** Implement. Ask for permission the first time the Fire watch screen opens, not at app start. The app must build and run without `google-services.json` (push off), so other developers are not blocked.
 - [ ] **Step 4:** Real phone check, app closed and screen locked: a smoke stop from phone A reaches phone B in under a minute after sync. Write down the time.
 
 ---
