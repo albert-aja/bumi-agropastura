@@ -56,7 +56,7 @@ Estate and livestock records usually live in notebooks, chat messages and separa
 | `manager` | estate manager | web | the above, plus devices, setup values, templates, fertilizer release, map editing |
 | `owner` | company owner | web | everything in every farm of the organization |
 
-Roles are ranked: each one can do what the role above it in this table can do. On top of the role, a **scope** (`crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`) can limit a person to one kind of work, and a **module switch** can turn a whole area off for a company. Not every route checks scopes yet ([§3.3 S3](#s-3-3)).
+Roles are ranked: each one can do what the role above it in this table can do. On top of the role, a **scope** (`crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`, `water`, `sensors`, `map`, `field_ops`) can limit a person to one kind of work, and a **module switch** can turn a whole area off for a company. Empty scope lists and `all` mean unrestricted; a new scope does not silently widen an existing explicit list. Scope enforcement is still being verified ([§3.3 S3](#s-3-3)).
 
 ### 1.3 A normal day
 
@@ -217,7 +217,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**📡 Sensors, Devices & Trackers**](#area-e) | ✅ [2.7](#s-2-7) Devices, Ingest and Sensor Summaries · ✅ [2.24](#s-2-24) Late Sensor Data · ✅ [2.8](#s-2-8) Device Simulator and CSV Replay · ✅ [2.25](#s-2-25) Sensor Trust: Health, Dew Point and Bias · ✅ [2.31](#s-2-31) Device Health Screen · ✅ [2.45](#s-2-45) Sensor Screens · 🧪 [2.58](#s-2-58) MQTT Bridge · 🧪 [2.60](#s-2-60) Animal Collars and Tractor Tracker |
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
-| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · 🟡 [2.75](#s-2-75) Harvest Reconciliation · 🟡 [2.76](#s-2-76) Circular Soil Nutrient Balance (`flora.npk@1`) |
+| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance |
@@ -238,7 +238,7 @@ Who may see and do what, and the ground rules that every other feature stands on
 
 #### 🟡 2.1 Companies, Farms, Sign-In and Roles
 
-Companies own farms, farms hold blocks, and blocks hold zones. People sign in through Supabase and get one of four roles. Company owners and managers see every farm; supervisors and operators only the farms they were added to. The server checks the farm and role on each request. Scopes are not checked everywhere yet ([§3.3](#s-3-3) S3).
+Companies own farms, farms hold blocks, and blocks hold zones. People sign in through Supabase and get one of four roles. Company owners and managers see every farm; supervisors and operators only the farms they were added to. The server checks farm and role on each request. Scope checks are being completed for water, sensors, map and field operations, as well as remaining domain reads; see [§3.3](#s-3-3) S3.
 
 <details>
 <summary>Technical detail</summary>
@@ -1553,29 +1553,79 @@ Advisory and record gates only. No treatment, harvest or livestock event is ever
 
 <a id="s-2-75"></a>
 
-#### 🟡 2.75 Harvest Reconciliation (Server Side, Part 1)
+#### ✅ 2.75 Harvest Reconciliation
 
-Compares what the crew counted in the field, what went on each truck and what the mill weighed, to show where fruit goes missing. **Server only so far: there is no web page or phone form yet, and it must not be deployed before field operators are kept from seeing its alerts.**
+Compares what the crew counted in the field (both oil palm harvest entries and general harvest reports), what went on each truck, and what the mill weighed, to show where fruit goes missing. Built end to end across database (`052_harvest_reconciliation.sql`), calculation engine, API, web page, and offline phone forms.
 
 <details>
 <summary>Technical detail</summary>
 
-*`052_harvest_reconciliation.sql`, `backend/.../harvest/`, `engine/modules/harvest/`. Plan and handover: `docs/superpowers/plans/2026-12-25-harvest-reconciliation.md`.*
+*`052_harvest_reconciliation.sql`, `backend/.../harvest/`, `backend/.../palm/`, `engine/modules/harvest/`, `frontend/src/components/HarvestPanel.tsx`, `mobile/lib/features/harvest/`. Plan: `docs/superpowers/plans/2026-12-25-harvest-reconciliation.md`.*
 
-**Records** (never edited; a correction is a new row, a cancellation is a voided one)
-- Mills, average bunch weight per block, reconciliation start date, truck loads with bunches per block, mill weighbridge tickets (net weight and deduction), corrections of harvest reports, write-offs (table only).
-- Supervisors and above correct or cancel. A ticket number is normalised, so one weighing cannot cover two loads by adding an invisible character.
-- Harvest results and tickets are readable only by supervisors at database level.
+**Records & views** (append-only: a correction is a new row with `corrects_id`, a cancellation sets `voided = true`; `root_id` stays fixed for the whole chain)
+- `mills`, `bunch_weights`, `harvest_settings` (latest `created_at` wins), `truck_loads`, `truck_load_lines`, `mill_tickets` (enforcing `tare_kg >= 0`, `net_kg = gross_kg - tare_kg > 0`, and `deduction_kg <= gross_kg - tare_kg`), and `harvest_write_offs`.
+- `052` preserves older subject types (`herd_pen` from `042` on `calculation_runs`, `calculation_results`, `calc_jobs`; `fire_stop` from `045` on `attachments`) and adds `truck_load`, `mill_ticket`, and lineage refs (`truck_load`, `mill_ticket`, `bunch_weight`).
+- `palm_harvest_entries` gained `corrects_id`, `voided`, and same-farm FK `(corrects_id, farm_id)` plus `current_palm_harvest_entries`. `PalmBlockDto` and `PalmBlockSummaryDto` expose each block's active `zones` so web and phone auto-fill single-zone blocks and require a zone on multi-zone blocks.
+- Combined count views (`security_invoker = true`): `placed_palm_harvests` fills null `zone_id` when a block has exactly one zone; `current_harvest_counts` unions placed palm entries with `bunch` harvest reports (palm wins when both exist for the same zone and day); `unplaced_palm_harvests` collects palm entries on multi-zone blocks without a zone so `HarvestRunner.block` marks `harvest_date .. harvest_date + uncollected_days` as `notComparedDays` instead of raising false `HARVEST_OVERLOADED`.
 
-**Calculations**
-- `harvest.trip@1`: expected weight is bunches times the block's average bunch weight; the gap is set against the mill's net weight. Alerts `HARVEST_WEIGHT_GAP` (over 3 percent, critical from 10), `HARVEST_TICKET_MISSING` (no ticket after 24 hours) and `HARVEST_NOT_INDEPENDENT` (the person who recorded the load also recorded the field count). The three limits are placeholder settings.
-- `harvest.block@1`: bunches cut against bunches loaded, oldest first. Alerts `HARVEST_NOT_COLLECTED` (left more than 2 days) and `HARVEST_OVERLOADED` (more loaded than cut).
-- A blank number never counts as zero. Alert text says "gap" or "not collected", never "theft".
-- Saving a record queues its calculations; a daily run retries lost ones and finds missing tickets.
+**Calculations & review**
+- `harvest.trip@1`: expected weight = sum of `bunches × avg_kg`; `gap_pct = (net_kg - expected_kg) / expected_kg × 100`. Alerts: `HARVEST_WEIGHT_GAP` (> 3% WARNING, > 10% CRITICAL, exclusive), `HARVEST_TICKET_MISSING` (> 24 h), `HARVEST_NOT_INDEPENDENT` (same original recorder across loads and either palm entries or harvest reports, tracing `corrects_id` back to the root row). Thresholds are placeholder rows in `calc_config_versions`.
+- `harvest.block@1`: FIFO comparison of `current_harvest_counts` against loaded bunches and `harvest_write_offs`. Alerts: `HARVEST_NOT_COLLECTED` (> 2 days overdue) and `HARVEST_OVERLOADED`.
+- **Review & write-off (`HarvestReviewService`):** closing any `HARVEST_*` alert requires a reason (`miscount`, `spill`, `rotten`, `theft_suspected`, `other`; free text is stored as `other: <text>`). Reviewed gap/overload signatures stay closed (`AlertScope.blocked`) until facts change; live alerts are never blocked so their numbers stay current. Resolving `HARVEST_NOT_COLLECTED` inserts a `harvest_write_offs` row from `details.overdueBunches` in the same transaction and re-queues `harvest.block`.
 
-**API** (under `/api/v1/farms/{farmId}`): mills, bunch weights, start date, truck loads and mill tickets, with correct and cancel. Harvest reports accept `correctsId` and `voided`.
+**Access & visibility**
+- Database RLS restricts `mill_tickets`, `bunch_weights`, `harvest_write_offs`, `harvest_settings`, and `attachments` for `mill_ticket` to `supervisor`+.
+- API guards hide `HARVEST_*` alerts (`AlertService.list(..., includeHarvest)`), harvest alert transitions (`ApiController.alertTransitions`), harvest runs (`ApiController.runDetail`), and `mill_ticket` attachment downloads (`FieldOpsController.content`) from field operators while still allowing operators with `crop` scope to upload ticket photos. `QueryService.zoneSummaries` and `SpatialQueryDao` (zone `alert_count` and digital twin timeline) exclude `HARVEST_%` alerts.
+- `CropOpsService.harvests` reads `current_harvest_reports` so corrected and cancelled reports no longer appear.
 
-**Limits:** review and write-off, the hiding of alerts from field operators, ticket photos, overview data, web page and phone forms are not built. Oil palm entries (§2.63) are not counted yet. Harvest report lists still show corrected rows. Fruit cut before the start date and loaded after it raises a false overload.
+**API** (`/api/v1/farms/{farmId}`): `mills`, `bunch-weights`, `harvest-settings`, `truck-loads` (`?open=true`), `mill-tickets`, `harvest-reconciliation?from&to` (<= 92 days; photos span the ticket's entire `root_id` chain; fixed query count; `beyondLimit` from `flags.alertCodes`; `weighedBeforeLoaded` and `excluded` from `provenance`), and `truck-loads/{rootId}/history` (all versions oldest first with `user_profiles.display_name` and latest trace).
+
+**Web & phone screens (EN/ID)**
+- **Web (`HarvestPanel.tsx`, view `Harvest`, hidden from field operators & `#/harvest` redirected):** tabs for **Trips**, **Blocks**, **Field counts** (lists both palm entries and harvest reports with Correct and Cancel), **Payment** ([§2.76](#s-2-76)), and **Setup** (mills, bunch weights, start date). Drawer shows ticket photos, `TraceSteps`, history, reason picker on alert resolve, ticket entry/correction, and Cancel record confirmation. Polls every 15 s while any row is calculating.
+- **Phone (`truck_load_screen.dart`, `mill_ticket_screen.dart`):** offline `appendOnly` queue sharing group `load:<loadId>` (`truck_load` sets `holdOnRefusal: true`). `AttachmentUploader` holds `mill_ticket` photos until their ticket record (`localId`) has synced. Swapped weights (`gross <= tare`) disable Save with an inline error. Zero gap or price info shown on the phone.
+
+**Tests:** `HarvestSchemaTest`, `HarvestTripGoldenTest`, `HarvestBlockGoldenTest`, `HarvestCountsTest`, `HarvestRecordApiTest`, `HarvestRunTest`, `HarvestReviewTest`, `HarvestVisibilityTest`, `HarvestReconciliationApiTest`, `PalmHarvestPanel.test.tsx`, `DeliveryPanel.test.tsx`, `palm_harvest_test.dart`, `harvest_test.dart`.
+
+**Known limits:** thresholds are placeholders awaiting field review; `HARVEST_TICKET_MISSING` arrives 24–48 h after loading via the daily run; fruit cut before the start date and loaded after it can raise a false `HARVEST_OVERLOADED`.
+
+</details>
+
+<a id="s-2-76"></a>
+
+#### ✅ 2.76 Fresh Fruit Bunch Delivery (Grading & Ticket Prices)
+
+Records mill grading cuts and ticket prices on weighbridge tickets and calculates expected pay per trip on the fly. Payment figures are never stored and are hidden from operators and the phone app.
+
+<details>
+<summary>Technical detail</summary>
+
+*`061_fruit_delivery.sql`, `backend/.../harvest/{DeliveryMath,DeliveryService,DeliveryController}.java`, `frontend/src/components/DeliveryPanel.tsx`, `frontend/src/lib/delivery.ts`, `mobile/lib/features/harvest/`. Plan: `docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md`.*
+
+**Note on migration numbering:** `061_fruit_delivery.sql` must run after `052_harvest_reconciliation.sql` because both tables hold foreign keys referencing `mill_tickets(id, farm_id)`; earlier reserved placeholders (`013`–`018`, `024`–`029`) cannot be used.
+
+**Data (`061_fruit_delivery.sql`, append-only)**
+- `mill_ticket_gradings(ticket_id, farm_id, reason, kg, percent, recorded_by, created_at)`: keyed to the exact ticket version (`ticket_id`), PK `(ticket_id, reason)`. Six allowed reasons: `unripe`, `rotten`, `long_stalk`, `dirt`, `water`, `other`. `kg > 0`, optional `percent` in `(0, 100]`. When provided on `POST /mill-tickets`, duplicate reasons are refused (400) and `sum(kg)` must equal `deductionKg` exactly via `BigDecimal.compareTo` (400: `grading rows must add up to the deduction`). RLS: `supervisor`+.
+- `ticket_prices(id, farm_id, ticket_root_id, price_per_kg, currency='IDR', priced_on, note, corrects_id, voided, recorded_by, created_at)` with `created_at default clock_timestamp()` and view `current_ticket_prices`. Linked to `ticket_root_id` so correcting a ticket keeps its price (and flags `changedSincePriced = true` when `ticket.created_at > price.created_at`), while cancelling and entering a brand-new ticket loses the old price (`no_price`). RLS: `supervisor`+ AND scope `commerce`.
+
+**Formulas & statuses (`DeliveryMath`)**
+- `payable_kg = net_kg - deduction_kg` (null if either is null).
+- `amount = payable_kg × price_per_kg`, rounded `HALF_UP` to 2 decimals (null if either is null).
+- Pay status priority (lowercase JSON): `no_ticket` → `no_deduction` ("Cut not entered") → `no_price` ("Not priced") → `priced`. Missing deduction is never treated as zero; explicit `0` is known.
+- Totals in `GET /fruit-deliveries`: `netKg` covers all trips with a ticket; `deductionKg` / `deductionPct` cover only trips with a known cut; `payableKg` / `amount` / `avgPricePerKg` cover only priced trips. Empty backing sets return `null`, never `0`.
+
+**Access & API**
+- `GET /api/v1/farms/{farmId}/fruit-deliveries?from&to` (<= 92 days) and `POST /api/v1/farms/{farmId}/ticket-prices` require `supervisor`+, scopes `crop` AND `commerce`, and module `crop_plantation` (`commerce_b2b` is **not** required).
+- No price or amount fields are returned by `/harvest-reconciliation` or `/truck-loads`, and no price field exists on the phone app. Never reads or writes `calculation_*` tables.
+
+**Web & phone screens (EN/ID)**
+- **Web:** `HarvestPanel.tsx` adds a **Payment** tab gated by `canSeePayment(scopes)` loaded from `api.bootstrap()` (hidden until loaded or on error). `DeliveryPanel.tsx` shows KPI totals (`priced of total`, net, cut %, expected amount, avg price), grading cut totals by reason, and trip table with a drawer showing the ticket photo beside figures plus **Add price** / **Correct price**. Ticket entry/correction shows live `gradingDifference` and disables Save until rows match the cut.
+- **Phone:** `mill_ticket_screen.dart` adds a collapsible **Cut details (optional)** section for the six reasons (`kg` + optional `%`). `buildMillTicket` returns null if grading rows do not match `deductionKg`, omits `grading` when empty, and omits `percent` when blank.
+
+**Tests:** `DeliveryMathTest` (7), `TicketGradingTest` (7), `DeliveryApiTest` (5), `DeliveryPanel.test.tsx` (2 delivery + 3 harvest tests), `harvest_test.dart` (6 tests incl. `ticketPhoto_waitsForItsTicket` & EN/ID swapped-weight widget test).
+
+**Before full rollout / real-ticket checklist:** check 3–5 real tickets per mill to verify whether (1) one trip can have two tickets, (2) any mill gives cuts only as percent without kg, (3) freight or tax is deducted on the same ticket, or (4) any cut reason falls outside the six listed.
+
+**Not included:** freight, tax, invoices, contracts, price lists, two tickets per trip, or OCR reading of ticket photos.
 
 </details>
 
@@ -2317,22 +2367,22 @@ Migrations are `058` to `060`, as the number register suggests. Run them by hand
 **P/K unit label (compiled only, tests not run)**
 - A batch recipe and a typed entry can say whether P and K are element or oxide (P2O5, K2O). The column is `pk_unit` (`element` / `oxide` / empty) on `fertilizer_batches`, `block_nutrient_entries` and `fertilizer_nutrient_credits`; a credit copies its batch's label.
 - Empty means unknown. Older rows are unknown. Confirm them once via `POST .../fertilizer/nutrient-entries/{id}/confirm-pk-unit` or `.../nutrient-credits/{id}/confirm-pk-unit` (supervisor+, DB trigger allows only `pk_unit: NULL -> element|oxide`, all other mutations stay forbidden).
-- Values are stored as entered. The balance and season plan here still add them up without converting, so mixed units are summed as they are. `flora.npk@1` ([§2.76](#s-2-76)) converts per row when it reads, excluding NULL rows for P and K.
+- Values are stored as entered. The balance and season plan here still add them up without converting, so mixed units are summed as they are. `flora.npk@1` ([§2.77](#s-2-77)) converts per row when it reads, excluding NULL rows for P and K.
 
 </details>
 
-<a id="s-2-76"></a>
+<a id="s-2-77"></a>
 
-#### 🟡 2.76 Circular Soil Nutrient Balance (`flora.npk@1`, Phase 4C)
+#### 🟡 2.77 Circular Soil Nutrient Balance (`flora.npk@1`, Phase 4C)
 
 Daily advisory balance of elemental N, P and K (kg/ha) per zone, fed by laboratory soil tests and the block fertilizer ledger ([§2.74](#s-2-74)). Never edits equipment or valve state.
 
 <details>
 <summary>Technical detail</summary>
 
-**Database (`043_flora_npk_balance.sql`, `061_flora_npk_ledger.sql`, seed `013_soil_npk_seed.sql`)**
+**Database (`043_flora_npk_balance.sql`, `066_flora_npk_ledger.sql`, seed `013_soil_npk_seed.sql`)**
 - `043` (independent of ledger tables `058-060`; needs out-of-order apply on lasting DBs): makes `soil_tests.ec_e_ds_m` nullable, adds `available_n_kg_ha`, `available_p_kg_ha`, `available_k_kg_ha`, `organic_n_kg_ha`, `sample_depth_cm`, `bulk_density_g_cm3`, `input_unit` (`kg_ha` | `mg_kg`), `pk_basis` (`elemental` | `oxide`), `raw_input`, and `ck_soil_tests_has_measurement`; dynamically appends `prior_result`, `water_balance_snapshot`, `fertilizer_nutrient_credit`, `block_nutrient_entry` to `run_input_refs_ref_type_check`; seeds placeholder `calc_config_versions` for `flora.npk@1` (`organic_n_release_rate`, `organic_p_availability`, `organic_k_availability`, `k_leach`, `leach_warn_kg_ha`, `min_n/p/k_kg_ha`, `daily_uptake_kg_ha`). Nitrogen loss is NOT in `calc_config_versions`; it comes from `fertilizer_policy_versions`.
-- `061`: re-appends the 4 ref types to `run_input_refs_ref_type_check` (fresh DBs run `052` after `043`, which overwrites the constraint) and replaces the append-only trigger on `block_nutrient_entries` and `fertilizer_nutrient_credits` with `guard_pk_unit_confirm()` (permits only one-time `UPDATE` of `pk_unit` from `NULL` to `'element'` or `'oxide'`; all deletes and other updates remain rejected with `'append-only'`).
+- `066`: re-appends the 4 ref types to `run_input_refs_ref_type_check` (fresh DBs run `052` after `043`, which overwrites the constraint) and replaces the append-only trigger on `block_nutrient_entries` and `fertilizer_nutrient_credits` with `guard_pk_unit_confirm()` (permits only one-time `UPDATE` of `pk_unit` from `NULL` to `'element'` or `'oxide'`; all deletes and other updates remain rejected with `'append-only'`).
 - Critical salinity fix: `SoilTestService.resolve` and `FieldModuleScheduler.salinityZones` filter `ec_e_ds_m IS NOT NULL` so NPK-only soil tests never hide EC from `flora.salinity@1`.
 
 **Pure Engine & Ledger Integration**
@@ -2353,7 +2403,7 @@ Daily advisory balance of elemental N, P and K (kg/ha) per zone, fed by laborato
 - Mobile: EN/ID alert titles, enum labels, and formatted messages for `NUTRIENT_DEFICIT`, `FERTILIZER_LEACH_LOSS`, and `UNALLOCATED_FERTILIZER_CREDIT` (`app_en.arb`, `app_id.arb`, `enum_formatter.dart`, `alert_text.dart`).
 
 **Verification on `feat/flora-npk` (2026-12-26)**
-- Scratch DB (`scripts/scratch-db.sh` on `bumi-pg-p4c:55433`): all migrations through `061_flora_npk_ledger.sql` + seed `013_soil_npk_seed.sql` applied cleanly.
+- Scratch DB (`scripts/scratch-db.sh` on `bumi-pg-p4c:55433`): all migrations through `066_flora_npk_ledger.sql` + seed `013_soil_npk_seed.sql` applied cleanly.
 - Backend: `FloraNpkGoldenTest` 11/11, `FloraNpkServiceTest` 10/10, `FloraNpkApiTest` 6/6, `FertilizerApiTest` 17/17, `ContractTest#dtoFieldNames_matchTypescriptInterfaces` 1/1 (0 failures, 0 errors).
 - Frontend: Vitest 34/34 files (179/179 tests), `tsc -b && vite build` passed.
 - Mobile: `flutter gen-l10n` passed, `flutter analyze` 0 errors (1 pre-existing deprecation info in `test/crop_treatment_test.dart`), `l10n_parity_test.dart` + `alerts_look_test.dart` 4/4 passed.
@@ -2817,6 +2867,8 @@ All background jobs, calculation modules, API routes and tables in one place.
 - **FireController** (6): `GET …/fire/summary`, `GET …/fire/patrols`, `GET …/fire/patrols/{id}`, `POST …/fire/patrols`, `POST …/fire/patrols/{id}/stops`, `POST …/fire/patrols/{id}/finish`
 - **DeviceController** (6): `GET …/devices`, `GET …/devices/health`, `POST …/devices`, `POST …/devices/{id}/rotate-key`, `POST …/devices/{id}/attachments`, `POST …/devices/{id}/retire`
 - **PalmHarvestController** (5): `GET …/palm-harvest/blocks`, `POST …/palm-harvest/blocks/{blockId}/profile`, `GET …/palm-harvest/entries`, `POST …/palm-harvest/entries`, `GET …/palm-harvest/summary`
+- **HarvestController** (11): `GET/POST …/mills`, `GET/POST …/bunch-weights`, `GET/POST …/truck-loads`, `POST …/mill-tickets`, `GET/PUT …/harvest-settings`, `GET …/harvest-reconciliation`, `GET …/truck-loads/{rootId}/history`
+- **DeliveryController** (2): `GET …/fruit-deliveries`, `POST …/ticket-prices`
 - **IngestController** (2): `POST /`, `POST /`
 - **PositionController** (2): `GET …/positions`, `GET …/positions/{deviceId}/track`
 - **SensorController** (2): `GET …/sensors`, `GET …/sensors/{targetType}/{targetId}/history`
@@ -2856,6 +2908,7 @@ All background jobs, calculation modules, API routes and tables in one place.
 | `047_oil_palm_harvest.sql` | `palm_harvest_entries` |
 | `048_web_menu_operations.sql` | `farm_crop_stage_durations` |
 | `052_harvest_reconciliation.sql` | `mills`, `bunch_weights`, `harvest_settings`, `truck_loads`, `truck_load_lines`, `mill_tickets`, `harvest_write_offs` |
+| `061_fruit_delivery.sql` | `mill_ticket_gradings`, `ticket_prices` |
 | `050_vaccination.sql` | `lvs_vaccine_schedules`, `lvs_vaccinations`, `lvs_vaccination_animals`, `lvs_vaccine_postponements` |
 
 `038`, `042`, `044` and `049` change existing tables only. `013` to `018` and `024` to `029` are empty placeholders. There is no `043` on `main`.
@@ -2936,7 +2989,7 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 |---|---|---|---|
 | S1 | 🔴 | A field operator may insert a row in `irrigation_plans` directly through Supabase, with any status, so approval can be skipped | `048_web_menu_operations.sql:9` |
 | S2 | 🔴 | A farm manager may write any `farm_memberships` row of the farm, including their own `scopes` | `001_v1_schema.sql:613` |
-| S3 | 🔴 | Water, device, place, map, fire and weather routes, and most field work routes, check the role but not the scope. No scope exists for water, sensors, map or field work | controllers |
+| S3 | 🔴 | Scope checks are being added for water, sensors, map and field operations; existing domain read routes are also being gated. Changes are not verified: backend compile is blocked by a concurrent `ApiController` error (`RunDetailDto.module()` is missing) | controllers |
 | S4 | 🟠 | The server uses a privileged database role and the restricted role is off by default, so one forgotten Java check exposes data | `application.yml` |
 | S5 | 🟠 | Operators may insert readings and irrigation events directly, which skips validation, retry protection and possibly recalculation | `001_v1_schema.sql:640` |
 | S6 | 🟠 | No rate limit anywhere. Ingest at least checks the device key first and caps size | whole API |
@@ -3009,8 +3062,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | Branch | Adds | State | Migration | Conflicts with `main` |
 |---|---|---|---|---|
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `051` | none, merged |
-| `feat/harvest-reconciliation` | trucks, mills, tickets; compares field count, truck load and weighbridge | 🟡 tasks 1 to 6 of 12 merged into `main`; rest not built | `052` | none found |
-| `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.76](#s-2-76)) | 🟡 verified on `feat/flora-npk` (awaiting user approval to merge) | `043`, `061` | merged with `main` |
+| `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `052`, `061` | merged |
+| `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | 🟡 verified on `feat/flora-npk` (FF-ready onto `main` `02d1359`) | `043`, `066` | merged with `main` |
 
 **⚠️ Settle before merging**
 
@@ -3027,16 +3080,17 @@ State on 26 December 2026. Other sessions are working, so check again before act
 
    | Number | Owner |
    |---|---|
-   | `013` to `018`, `024` to `029` | empty placeholders. Never put real changes in them |
+   | `013` to `018`, `024` to `029` | placeholders. Use these numbers first to close the gaps |
    | `043` | `feat/flora-npk`. Lower than what is applied already, so it needs out-of-order migrations (no ledger table refs) |
    | `050` / `051` / `052` / `053` | vaccination / manure / harvest reconciliation / ration |
    | `054` to `057` | fire watch follow-ups (planned) |
    | `058` to `060` | fertilizer follow-ups (in `main`) |
-   | `061` | `feat/flora-npk` ledger link (`run_input_refs` re-append + `guard_pk_unit_confirm()`; fruit bunch delivery takes next free number) |
+   | `061` | fruit bunch delivery (in `main`) |
    | `062` | movement trips and papers (vaccination part B) |
    | `063` | setup codes (setup wizard, planned) |
    | `064` | UI gaps (planned) |
    | `065` | January safety (planned) |
+   | `066` | `feat/flora-npk` ledger link (`run_input_refs` re-append + `guard_pk_unit_confirm()`) |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
 3. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
@@ -3104,7 +3158,7 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
 - [ ] **Repair service reminders** `S` (D11): give the date a type in the update statement.
 - [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
-- [ ] **Review & merge `feat/flora-npk`** `S` ([§2.76](#s-2-76)): awaits user approval to merge into `main`.
+- [ ] **Review & merge `feat/flora-npk`** `S` ([§2.77](#s-2-77)): FF-ready onto `main` `02d1359` once dirty files in `bumi-agropastura` are committed/stashed.
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `043_flora_npk_balance.sql`. *Needs a person: agronomist.*
 - [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
 - [ ] 💡 **P/K unit label on season nutrient plans** `S`: `block_nutrient_plans` targets currently carry no `pk_unit` and `NutrientBalanceService` sums mixed units without conversion.
@@ -3114,7 +3168,7 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 ### 🟠 4.2 Before a real customer
 
 **Security**
-- [ ] **Check scopes on every route** `M` (S3): add scopes for water, sensors, map and field work, with one refusal test per controller.
+- [ ] **Check scopes on every route** `M` (S3): in progress. Add scopes for water, sensors, map and field work, gate existing domain reads, then pass refusal tests and backend build.
 - [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
 - [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.
 - [ ] **Rate limits** `M` (S6): ingest and uploads first.
@@ -3164,7 +3218,6 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
 - [ ] **Biogas and manure** `L` ([§2.73](#s-2-73)): on `main`. Left: finish the review of the web screen, run its tests and `ContractTest`, try it in a browser, offline phone entry (task 5), a full server test run. Start at "Resume here" in [the plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md).
-- [ ] **Harvest reconciliation** `L` (`feat/harvest-reconciliation`): field count against truck load against weighbridge, to spot losses and theft. Done: records, calculations and API ([§2.75](#s-2-75)). Left: review and write-off, hide alerts from field operators (**needed before deploy**), ticket photos, web page, phone forms ([plan](docs/superpowers/plans/2026-12-25-harvest-reconciliation.md), "Handover").
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).
 - [ ] **UI gaps** `L` ([plan](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md)): reach every row in long lists (R4), correct CSV numbers, trustworthy stale markers per day, phone layout with a menu drawer (W1), reasons and labels on the Alerts page (D9).
@@ -3314,7 +3367,7 @@ Built in four slices: **A** setup wizard and getting-started list, **B** team pa
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. The security and setup items above come first.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is in progress: merge prerequisite is satisfied on `main`; scope enforcement is being verified; setup wizard remains pending.
 
 - [ ] **H2.1 Production lots** `L`: every harvest, milk, egg or weight record makes one traceable lot.
 - [ ] **H2.2 Crews and attendance** `L`: attendance, piece rate, contractors, export for payroll.
@@ -3336,7 +3389,14 @@ Built in four slices: **A** setup wizard and getting-started list, **B** team pa
 Nobody has scheduled these. Check any outside data source or regulation before building.
 
 **Oil palm**
-- [ ] **Fruit bunch delivery** `L` ([plan](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md)): mill tickets with photo, grading cuts, price per trip. Builds on harvest reconciliation.
+- [ ] **Two tickets for one trip** `M`: allow split weighings when one load goes across two mill tickets.
+- [ ] **Freight and tax on a trip** `M`: optional transport cost and withholding tax deductions alongside grading cuts.
+- [ ] **Compare mills by cut % and price** `S`: aggregate average grading cut % and net effective price per mill over a date range.
+- [ ] **Match mill payments received** `M`: record bank settlement amounts against expected delivery amounts to flag short-pays (management record only, no payment processing).
+- [ ] **Export deliveries to CSV** `S`: download the filtered Payment table as CSV with Indonesian/English headers.
+- [ ] **Harvest thresholds per organization** `S`: resolve `harvest.trip` and `harvest.block` placeholder limits via org config versions.
+- [ ] **Stale bunch weight sample reminder** `S`: flag blocks whose latest `bunch_weights` sample is outdated.
+- [ ] **Field review of placeholder harvest thresholds & real-ticket check** `S`: validate the 3% / 10% gap, 24 h ticket delay, 2-day uncollected limits, and 3–5 real mill tickets from every mill used.
 - [ ] **Palms per hectare and yield per palm** `S`: add `palm_count` to blocks.
 - [ ] **Overdue harvest round alert** `S`, using the rotation already calculated.
 - [ ] **Peat water table** `M`: readings per block with limits.

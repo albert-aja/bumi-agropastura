@@ -8,12 +8,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Migration 050: vaccination shot, schedule and postponement tables, their guards and read access. */
 @SpringBootTest(properties = {
@@ -21,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
         "bumi.gis.terrain-worker-enabled=false",
         "bumi.gis.satellite-worker-enabled=false"
 })
+@AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional
 class VaccinationSchemaTest {
@@ -38,9 +45,19 @@ class VaccinationSchemaTest {
     }
 
     @Autowired JdbcTemplate jdbc;
+    @Autowired MockMvc mvc;
 
     private String group;
     private String animal;
+
+    @Test
+    void vaccinationReadsRequireLivestockScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['inventory'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        mvc.perform(get("/api/v1/farms/{farmId}/livestock/vaccinations/unnamed", FARM)
+                        .with(jwt().jwt(j -> j.subject(OPERATOR))))
+                .andExpect(status().isForbidden());
+    }
 
     @BeforeEach
     void herd() {

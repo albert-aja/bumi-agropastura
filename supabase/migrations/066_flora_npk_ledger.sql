@@ -1,5 +1,5 @@
 -- =====================================================================
--- 061_flora_npk_ledger.sql
+-- 066_flora_npk_ledger.sql
 -- Connects flora.npk@1 to the block fertilizer ledger (058-060):
 --   1. Re-appends flora.npk run_input_refs types (052 overwrites the check constraint on fresh DBs).
 --   2. Allows confirming a NULL pk_unit once on block_nutrient_entries and fertilizer_nutrient_credits.

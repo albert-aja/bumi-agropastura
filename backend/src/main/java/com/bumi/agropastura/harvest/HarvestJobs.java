@@ -48,6 +48,20 @@ public class HarvestJobs {
         tripsWithZone(farmId, zoneId, day, day.plusDays(days.longValue()));
     }
 
+    /** An oil palm entry changes its zone (or every zone in its block if unplaced) and nearby trips. */
+    public void palmHarvest(UUID farmId, UUID blockId, UUID zoneId, LocalDate harvestDate) {
+        List<UUID> targets = zoneId != null
+                ? List.of(zoneId)
+                : jdbc.queryForList("select id from zones where farm_id = ? and block_id = ? and is_active = true",
+                        UUID.class, farmId, blockId);
+        Number days = (Number) configs.resolveForFarm(TripModule.KEY, harvestDate, farmId).getConfig().get("independence_days");
+        LocalDate to = harvestDate.plusDays(days.longValue());
+        for (UUID z : targets) {
+            block(farmId, z);
+            tripsWithZone(farmId, z, harvestDate, to);
+        }
+    }
+
     /** Trips that carry the zone's fruit and whose current {@code loaded_at} date is in the range, ends included. */
     public void tripsWithZone(UUID farmId, UUID zoneId, LocalDate from, LocalDate toOrNull) {
         jdbc.queryForList("select distinct l.root_id from current_truck_loads l"
@@ -85,19 +99,30 @@ public class HarvestJobs {
     }
 
     /**
-     * Zones with a load, a harvest report in any unit, or a write-off since the start date, and zones with a live alert.
+     * Zones with a load, a harvest count, a non-bunch harvest report, an unplaced palm entry, or a write-off since
+     * the start date, and zones with a live alert.
      */
     public Set<UUID> zonesToRun(UUID farmId, LocalDate start) {
         Set<UUID> zones = new LinkedHashSet<>(jdbc.queryForList("""
                         select r.zone_id from (
-                            select x.farm_id, x.zone_id, l.loaded_at as at
+                            select x.farm_id, x.zone_id, (l.loaded_at at time zone f.timezone)::date as d
                               from current_truck_loads l join truck_load_lines x on x.load_id = l.id
+                              join farms f on f.id = x.farm_id
                             union all
-                            select farm_id, zone_id, observed_at from current_harvest_reports
+                            select farm_id, zone_id, harvest_date as d from current_harvest_counts
                             union all
-                            select farm_id, zone_id, created_at from harvest_write_offs
-                        ) r join farms f on f.id = r.farm_id
-                        where r.farm_id = ? and (r.at at time zone f.timezone)::date >= ?
+                            select hr.farm_id, hr.zone_id, (hr.observed_at at time zone f.timezone)::date as d
+                              from current_harvest_reports hr join farms f on f.id = hr.farm_id
+                             where hr.uom <> 'bunch'
+                            union all
+                            select u.farm_id, z.id as zone_id, u.harvest_date as d
+                              from unplaced_palm_harvests u
+                              join zones z on z.block_id = u.block_id and z.farm_id = u.farm_id and z.is_active = true
+                            union all
+                            select w.farm_id, w.zone_id, (w.created_at at time zone f.timezone)::date as d
+                              from harvest_write_offs w join farms f on f.id = w.farm_id
+                        ) r
+                        where r.farm_id = ? and r.d >= ?
                         group by r.zone_id""",
                 UUID.class, farmId, start));
         zones.addAll(withLiveAlerts(farmId, BlockModule.KEY));

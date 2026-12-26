@@ -69,6 +69,22 @@ public class HarvestRecordService {
         if (r.grossKg().compareTo(r.tareKg()) <= 0) {
             throw new IllegalArgumentException("gross weight must be more than empty weight");
         }
+        if (r.deductionKg() != null && r.deductionKg().compareTo(r.grossKg().subtract(r.tareKg())) > 0) {
+            throw new IllegalArgumentException("deduction must not be more than net weight");
+        }
+        List<GradingLine> grading = r.grading() == null ? List.of() : r.grading();
+        if (!voided && !grading.isEmpty()) {
+            long uniqueReasons = grading.stream().map(GradingLine::reason).distinct().count();
+            if (uniqueReasons < grading.size()) {
+                throw new IllegalArgumentException("the same grading reason is listed twice");
+            }
+            java.math.BigDecimal sum = grading.stream()
+                    .map(GradingLine::kg)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            if (r.deductionKg() == null || sum.compareTo(r.deductionKg()) != 0) {
+                throw new IllegalArgumentException("grading rows must add up to the deduction");
+            }
+        }
         String ticketNo = ticketNumber(r.ticketNo());
         if (!voided) requireFree(farmId, loadRoot, r.millId(), ticketNo, r.correctsId());
 
@@ -79,11 +95,17 @@ public class HarvestRecordService {
             oldLoadRoot = jdbc.queryForObject("select load_root_id from mill_tickets where id = ?",
                     UUID.class, r.correctsId());
         }
-        jdbc.update("insert into mill_tickets (id, farm_id, root_id, load_root_id, mill_id, ticket_no, gross_kg,"
-                        + " tare_kg, deduction_kg, weighed_at, corrects_id, voided, recorded_by)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        int inserted = jdbc.update("insert into mill_tickets (id, farm_id, root_id, load_root_id, mill_id, ticket_no, gross_kg,"
+                        + " tare_kg, deduction_kg, weighed_at, corrects_id, voided, recorded_by, created_at)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,clock_timestamp())",
                 r.id(), farmId, root, loadRoot, r.millId(), ticketNo, r.grossKg(), r.tareKg(), r.deductionKg(),
                 WorkOrderService.deviceTime(r.weighedAt()), r.correctsId(), voided, user);
+        if (inserted > 0 && !voided && !grading.isEmpty()) {
+            for (GradingLine g : grading) {
+                jdbc.update("insert into mill_ticket_gradings (ticket_id, farm_id, reason, kg, percent, recorded_by)"
+                        + " values (?,?,?,?,?,?)", r.id(), farmId, g.reason(), g.kg(), g.percent(), user);
+            }
+        }
         jobs.trip(farmId, loadRoot);
         if (!oldLoadRoot.equals(loadRoot)) jobs.trip(farmId, oldLoadRoot);
         return r.id();

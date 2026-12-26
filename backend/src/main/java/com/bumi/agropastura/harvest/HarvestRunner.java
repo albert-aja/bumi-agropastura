@@ -29,6 +29,7 @@ public class HarvestRunner implements ModuleRunner {
     private final ModuleRunRecorder recorder;
     private final JdbcTemplate jdbc;
     private final HarvestJobs jobs;
+    private final HarvestReviewService review;
     private final Clock clock;
 
     @Override
@@ -67,7 +68,7 @@ public class HarvestRunner implements ModuleRunner {
         if (excluded && !jobs.withLiveAlerts(farmId, TripModule.KEY).contains(root)) return null;
         if (excluded) day.provenance().put("excluded", "before_start_date");
 
-        AlertScope scope = scope(null, root);
+        AlertScope scope = scope(null, root, Set.of());
         Map<String, Object> config = day.config().getConfig();
         if (load == null || excluded) {
             return new Prepared(new TripModule(
@@ -89,10 +90,14 @@ public class HarvestRunner implements ModuleRunner {
         double hours = Duration.between(load.loadedAt(), clock.instant()).toSeconds() / 3600.0;
         long independenceDays = ((Number) config.get("independence_days")).longValue();
         LocalDate from = loadDay.minusDays(independenceDays);
-        return new Prepared(new TripModule(new TripModule.Input(root, false, lines(load.id(), loadDay, day),
+        TripModule.Input input = new TripModule.Input(root, false, lines(load.id(), loadDay, day),
                 ticket == null ? null : ticket.netKg(), hours,
-                sameRecorder(farmId, root, load.id(), from.isBefore(start) ? start : from, loadDay), config)),
-                scope, null);
+                sameRecorder(farmId, root, load.id(), from.isBefore(start) ? start : from, loadDay), config);
+        Map<String, Set<String>> sigs = new LinkedHashMap<>();
+        for (String code : List.of("HARVEST_WEIGHT_GAP", "HARVEST_TICKET_MISSING", "HARVEST_NOT_INDEPENDENT")) {
+            sigs.put(code, TripModule.signature(code, input));
+        }
+        return new Prepared(new TripModule(input), scope(null, root, review.reviewedCodes(root, sigs)), null);
     }
 
     /** Each line with the bunch weight in force on the load date; null when the block has none. */
@@ -113,22 +118,44 @@ public class HarvestRunner implements ModuleRunner {
     }
 
     /**
-     * Did the person who first recorded the load also first record a harvest report of one of its blocks in the date
-     * range? A correction stores the supervisor, so both sides are followed back to their original row.
+     * Did the person who first recorded the load also first record a harvest count (palm or report) or non-bunch
+     * harvest report of one of its blocks in the date range? A correction stores the supervisor, so both sides are
+     * followed back to their original row.
      */
     private boolean sameRecorder(UUID farmId, UUID root, UUID loadId, LocalDate from, LocalDate to) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
-                with recursive chain as (
+                with recursive
+                report_chain as (
                     select r.corrects_id, r.recorded_by
                       from current_harvest_reports r join farms f on f.id = r.farm_id
                      where r.farm_id = ? and r.zone_id in (select zone_id from truck_load_lines where load_id = ?)
                        and (r.observed_at at time zone f.timezone)::date between ?::date and ?::date
+                       and (r.uom <> 'bunch' or exists (
+                            select 1 from current_harvest_counts c
+                             where c.source = 'report' and c.record_id = r.id))
                     union all
-                    select p.corrects_id, p.recorded_by from chain c join harvest_reports p on p.id = c.corrects_id
+                    select p.corrects_id, p.recorded_by from report_chain c join harvest_reports p on p.id = c.corrects_id
+                ),
+                palm_chain as (
+                    select e.corrects_id, e.recorded_by
+                      from current_harvest_counts c
+                      join palm_harvest_entries e on e.id = c.record_id
+                     where c.farm_id = ? and c.source = 'palm'
+                       and c.zone_id in (select zone_id from truck_load_lines where load_id = ?)
+                       and c.harvest_date between ?::date and ?::date
+                    union all
+                    select p.corrects_id, p.recorded_by from palm_chain c join palm_harvest_entries p on p.id = c.corrects_id
                 )
-                select exists (select 1 from chain where corrects_id is null
-                                  and recorded_by = (select recorded_by from truck_loads where id = ?))""",
-                Boolean.class, farmId, loadId, from.toString(), to.toString(), root));
+                select exists (
+                    select 1 from (
+                        select recorded_by from report_chain where corrects_id is null
+                        union all
+                        select recorded_by from palm_chain where corrects_id is null
+                    ) orig
+                    where orig.recorded_by = (select recorded_by from truck_loads where id = ?)
+                )""",
+                Boolean.class, farmId, loadId, from.toString(), to.toString(),
+                farmId, loadId, from.toString(), to.toString(), root));
     }
 
     // ------------------------------------------------------------------ block
@@ -137,9 +164,9 @@ public class HarvestRunner implements ModuleRunner {
         Timestamp since = Timestamp.from(start.atStartOfDay(day.tz()).toInstant());
         String zone = day.tz().getId();
         SortedMap<LocalDate, Double> harvested = perDay("""
-                select (observed_at at time zone ?)::date, sum(quantity) from current_harvest_reports
-                 where farm_id = ? and zone_id = ? and uom = 'bunch' and observed_at >= ? group by 1""",
-                zone, farmId, zoneId, since);
+                select harvest_date, sum(bunches) from current_harvest_counts
+                 where farm_id = ? and zone_id = ? and harvest_date >= ? group by 1""",
+                farmId, zoneId, start);
         SortedMap<LocalDate, Double> loaded = perDay("""
                 select (l.loaded_at at time zone ?)::date, sum(x.bunches)
                   from current_truck_loads l join truck_load_lines x on x.load_id = l.id
@@ -153,8 +180,22 @@ public class HarvestRunner implements ModuleRunner {
                 select distinct (observed_at at time zone ?)::date from current_harvest_reports
                  where farm_id = ? and zone_id = ? and uom <> 'bunch' and observed_at >= ?""",
                 (rs, i) -> rs.getObject(1, LocalDate.class), zone, farmId, zoneId, since));
-        return new Prepared(new BlockModule(new BlockModule.Input(day.date(), harvested, loaded, writtenOff,
-                notCompared, day.config().getConfig())), scope(zoneId, zoneId), null);
+        long uncollectedDays = ((Number) day.config().getConfig().get("uncollected_days")).longValue();
+        List<LocalDate> unplacedDates = jdbc.query("""
+                select u.harvest_date from unplaced_palm_harvests u
+                  join zones z on z.block_id = u.block_id and z.farm_id = u.farm_id
+                 where u.farm_id = ? and z.id = ? and u.harvest_date >= ?""",
+                (rs, i) -> rs.getObject(1, LocalDate.class), farmId, zoneId, start);
+        for (LocalDate d : unplacedDates) {
+            for (long offset = 0; offset <= uncollectedDays; offset++) {
+                notCompared.add(d.plusDays(offset));
+            }
+        }
+        BlockModule.Input input = new BlockModule.Input(day.date(), harvested, loaded, writtenOff,
+                notCompared, day.config().getConfig());
+        Map<String, Set<String>> sigs = Map.of(
+                "HARVEST_OVERLOADED", BlockModule.signature("HARVEST_OVERLOADED", input));
+        return new Prepared(new BlockModule(input), scope(zoneId, zoneId, review.reviewedCodes(zoneId, sigs)), null);
     }
 
     private SortedMap<LocalDate, Double> perDay(String sql, Object... args) {
@@ -166,7 +207,7 @@ public class HarvestRunner implements ModuleRunner {
     }
 
     /** Keyed by subject, so loads and blocks never close each other's alerts. A trip alert has no zone. */
-    private static AlertScope scope(UUID zoneId, UUID subjectId) {
-        return new AlertScope(zoneId, true, false, false, Set.of(), d -> d, code -> subjectId + ":" + code);
+    private static AlertScope scope(UUID zoneId, UUID subjectId, Set<String> blocked) {
+        return new AlertScope(zoneId, true, false, false, blocked, d -> d, code -> subjectId + ":" + code);
     }
 }

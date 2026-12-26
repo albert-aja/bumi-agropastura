@@ -2,6 +2,7 @@ package com.bumi.agropastura.harvest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.UUID;
@@ -88,6 +89,38 @@ class HarvestSchemaTest {
         UUID load = load(null, null, false);
         assertThrows(DataIntegrityViolationException.class,
                 () -> ticket(load, mill, 5000, 5000, null, null, false));
+    }
+
+    @Test
+    void keepsOlderSubjectTypes() {
+        String attachmentsDef = constraintDef("attachments", "attachments_subject_type_check");
+        for (String t : List.of("work_order", "field_report", "fire_stop", "mill_ticket")) {
+            assertTrue(attachmentsDef.contains("'" + t + "'"), attachmentsDef);
+        }
+        List<String> subjects = List.of("zone", "batch", "herd", "lot", "cold_room", "device",
+                "irrigation_line", "pump", "farm", "herd_pen", "truck_load");
+        for (String[] pair : List.of(
+                new String[]{"calculation_runs", "calculation_runs_subject_type_check"},
+                new String[]{"calculation_results", "ck_results_subject_type"},
+                new String[]{"calc_jobs", "ck_calc_jobs_subject_type"})) {
+            String def = constraintDef(pair[0], pair[1]);
+            for (String s : subjects) assertTrue(def.contains("'" + s + "'"), pair[0] + ": " + def);
+        }
+        String refsDef = constraintDef("run_input_refs", "run_input_refs_ref_type_check");
+        for (String r : List.of("truck_load", "mill_ticket", "bunch_weight", "prior_result")) {
+            assertTrue(refsDef.contains("'" + r + "'"), refsDef);
+        }
+    }
+
+    @Test
+    void cutCannotExceedNet() {
+        UUID mill = mill();
+        UUID load = load(null, null, false);
+        jdbc.execute("savepoint bad_cut");
+        assertThrows(DataIntegrityViolationException.class,
+                () -> ticketWithDeduction(load, mill, 10000, 5000, 5001));
+        jdbc.execute("rollback to savepoint bad_cut");
+        ticketWithDeduction(load, mill, 10000, 5000, 5000);
     }
 
     @Test
@@ -197,6 +230,21 @@ class HarvestSchemaTest {
     void line(UUID load) {
         jdbc.update("insert into truck_load_lines (load_id, farm_id, zone_id, bunches, recorded_by)"
                 + " values (?, ?, ?, 10, ?)", load, FARM, ZONE, OPERATOR);
+    }
+
+    String constraintDef(String table, String name) {
+        return jdbc.queryForObject(
+                "select pg_get_constraintdef(oid) from pg_constraint where conrelid = ?::regclass and conname = ?",
+                String.class, table, name);
+    }
+
+    UUID ticketWithDeduction(UUID loadRoot, UUID mill, int gross, int tare, int deduction) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into mill_tickets (id, farm_id, root_id, load_root_id, mill_id, ticket_no, gross_kg,"
+                        + " tare_kg, deduction_kg, weighed_at, recorded_by)"
+                        + " values (?, ?, ?, ?, ?, ?, ?, ?, ?, now(), ?)",
+                id, FARM, id, loadRoot, mill, "T-" + id, gross, tare, deduction, OPERATOR);
+        return id;
     }
 
     UUID ticket(UUID loadRoot, UUID mill, int gross, int tare, UUID rootId, UUID correctsId, boolean voided) {

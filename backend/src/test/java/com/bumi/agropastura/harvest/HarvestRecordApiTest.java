@@ -276,6 +276,18 @@ class HarvestRecordApiTest {
     }
 
     @Test
+    void cutAboveNet_isRefused() throws Exception {
+        UUID load = load(ZONE);
+        UUID mill = mill("Mill A");
+        String body = ticketBody(UUID.randomUUID(), load, mill, "T-1", "8000", "3000", null, null)
+                .replace("\"tareKg\"", "\"deductionKg\":5001,\"tareKg\"");
+        post(OPERATOR, "/mill-tickets", body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("deduction must not be more than net weight"));
+        assertThat(count("mill_tickets")).isZero();
+    }
+
+    @Test
     void badNumbers_nameTheField() throws Exception {
         UUID load = load(ZONE);
         UUID mill = mill("Mill A");

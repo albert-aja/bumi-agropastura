@@ -8,6 +8,7 @@ import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.entity.WaterBalanceSnapshot;
+import com.bumi.agropastura.harvest.HarvestReviewService;
 import com.bumi.agropastura.platform.LineAttributeService;
 import com.bumi.agropastura.platform.ZoneAttributeService;
 import com.bumi.agropastura.security.FarmAccessGuard;
@@ -45,12 +46,19 @@ public class ApiController {
     private final InputService inputs;
     private final RunService runs;
     private final AlertService alertService;
+    private final HarvestReviewService harvestReview;
     private final ZoneAttributeService zoneAttributes;
     private final LineAttributeService lineAttributes;
     private final PowerSupplyService powerSupplies;
     private final ModuleConfigService moduleConfigs;
     private final IdempotencyService idempotency;
     private final MemberService members;
+
+    private UUID requireScope(Authentication auth, UUID farmId, Role min, String scope) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, min, scope);
+        return user;
+    }
 
     // ---------------------------------------------------------------- reads
 
@@ -85,7 +93,7 @@ public class ApiController {
 
     @GetMapping("/farms/{farmId}/zones")
     public List<ZoneSummaryDto> zones(Authentication auth, @PathVariable UUID farmId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        requireScope(auth, farmId, Role.FIELD_OPERATOR, "map");
         Farm farm = guard.accessibleFarms(FarmAccessGuard.userId(auth)).stream()
                 .filter(f -> f.getId().equals(farmId)).findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
@@ -95,7 +103,8 @@ public class ApiController {
     @GetMapping("/farms/{farmId}/zones/{zoneId}/snapshots")
     public List<SnapshotDto> zoneSnapshots(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId,
                                            @RequestParam(defaultValue = "30") int limit) {
-        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
+        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
         return queries.zoneSnapshots(zoneId, limit);
     }
 
@@ -104,7 +113,8 @@ public class ApiController {
     public ResponseEntity<ReadingRequest> reading(Authentication auth, @PathVariable UUID farmId,
                                                   @PathVariable UUID zoneId,
                                                   @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
+        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
         FieldReading r = inputs.current(zoneId, date);
         if (r == null) return ResponseEntity.noContent().build();
         return ResponseEntity.ok(new ReadingRequest(zoneId, date,
@@ -120,19 +130,19 @@ public class ApiController {
     @GetMapping("/farms/{farmId}/irrigation-plans")
     public List<IrrigationPlanDto> irrigationPlans(Authentication auth, @PathVariable UUID farmId,
                                                   @RequestParam(defaultValue = "false") boolean upcoming) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
         return inputs.plans(farmId, upcoming);
     }
 
     @GetMapping("/farms/{farmId}/irrigation-events")
     public List<IrrigationEventDto> irrigationEvents(Authentication auth, @PathVariable UUID farmId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
         return inputs.events(farmId);
     }
 
     @GetMapping("/farms/{farmId}/snapshots/{id}")
     public SnapshotDto snapshot(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
         WaterBalanceSnapshot s = queries.snapshot(id);
         if (!farmId.equals(s.getFarmId())) throw new AccessDeniedException("access denied");
         return RunService.toDto(s);
@@ -140,8 +150,12 @@ public class ApiController {
 
     @GetMapping("/farms/{farmId}/calculations/runs/{runId}")
     public RunDetailDto runDetail(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID runId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
-        return queries.runDetail(farmId, runId);
+        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
+        RunDetailDto detail = queries.runDetail(farmId, runId);
+        if (detail.moduleKey() != null && detail.moduleKey().startsWith("harvest.")) {
+            guard.require(user, farmId, Role.SUPERVISOR);
+        }
+        return detail;
     }
 
     @GetMapping("/farms/{farmId}/alerts")
@@ -150,17 +164,21 @@ public class ApiController {
                                         @RequestParam(defaultValue = "false") boolean includeResolved,
                                         @RequestParam(required = false) OffsetDateTime updatedSince) {
         UUID user = FarmAccessGuard.userId(auth);
+        Role role = guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "field_ops");
         if (zoneId != null) guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
-        else guard.require(user, farmId, Role.FIELD_OPERATOR);
-        return alertService.list(List.of(farmId), zoneId, includeResolved, updatedSince);
+        return alertService.list(List.of(farmId), zoneId, includeResolved, updatedSince,
+                role.atLeast(Role.SUPERVISOR));
     }
 
     @GetMapping("/farms/{farmId}/alerts/{id}/transitions")
     public List<AlertTransitionDto> alertTransitions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.FIELD_OPERATOR);
+        guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "field_ops");
         AnomalyAlert a = alertService.get(id);
         if (!farmId.equals(a.getFarmId())) throw new AccessDeniedException("access denied");
+        if (a.getCode() != null && a.getCode().startsWith("HARVEST_")) {
+            guard.require(user, farmId, Role.SUPERVISOR);
+        }
         return alertService.transitions(id).stream()
                 .map(t -> new AlertTransitionDto(t.getId(), t.getAlertId(), t.getFromStatus(), t.getToStatus(),
                         t.getActorUserId(), t.getReason(), t.getCreatedAt()))
@@ -174,7 +192,7 @@ public class ApiController {
     public IdDto saveReading(Authentication auth, @PathVariable UUID farmId,
                              @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                              @Valid @RequestBody ReadingRequest r) {
-        UUID user = FarmAccessGuard.userId(auth);
+        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
         var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
         return idempotency.execute(farmId, user, "POST /readings", idempotencyKey, r, 201,
                 () -> new IdDto(inputs.saveReading(zone, r, user)), IdDto.class);
@@ -185,7 +203,7 @@ public class ApiController {
     public IdDto saveEvent(Authentication auth, @PathVariable UUID farmId,
                            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                            @Valid @RequestBody IrrigationEventRequest r) {
-        UUID user = FarmAccessGuard.userId(auth);
+        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
         var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
         return idempotency.execute(farmId, user, "POST /irrigation-events", idempotencyKey, r, 201,
                 () -> new IdDto(inputs.saveEvent(zone, r, user)), IdDto.class);
@@ -197,7 +215,7 @@ public class ApiController {
                           @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                           @Valid @RequestBody IrrigationPlanRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        Role role = guard.require(user, farmId, Role.FIELD_OPERATOR);
+        Role role = guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "water");
         var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
         return idempotency.execute(farmId, user, "POST /irrigation-plans", idempotencyKey, r, 201,
                 () -> new IdDto(inputs.savePlan(zone, r, user, !role.atLeast(Role.SUPERVISOR))), IdDto.class);
@@ -206,7 +224,7 @@ public class ApiController {
     @PostMapping("/farms/{farmId}/irrigation-plans/{planId}/approve")
     public IdDto approvePlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID planId) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.SUPERVISOR);
+        guard.requireScope(user, farmId, Role.SUPERVISOR, "water");
         inputs.approvePlan(farmId, planId, user);
         return new IdDto(planId);
     }
@@ -216,7 +234,7 @@ public class ApiController {
     public IdDto cancelPlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID planId,
                             @Valid @RequestBody(required = false) IrrigationPlanCancelRequest body) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.SUPERVISOR);
+        guard.requireScope(user, farmId, Role.SUPERVISOR, "water");
         inputs.cancelPlan(farmId, planId, body == null ? null : body.reason(), user);
         return new IdDto(planId);
     }
@@ -226,7 +244,7 @@ public class ApiController {
     public IdDto saveBaseline(Authentication auth, @PathVariable UUID farmId,
                               @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                               @Valid @RequestBody StorageBaselineRequest r) {
-        UUID user = FarmAccessGuard.userId(auth);
+        UUID user = requireScope(auth, farmId, Role.SUPERVISOR, "water");
         var zone = guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR);
         return idempotency.execute(farmId, user, "POST /storage-baselines", idempotencyKey, r, 201,
                 () -> new IdDto(inputs.saveBaseline(zone, r, user)), IdDto.class);
@@ -241,7 +259,7 @@ public class ApiController {
                             @Valid @RequestBody RunRequest r) {
         if (idempotencyKey.isBlank() || idempotencyKey.length() > 128)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key must be 1..128 chars");
-        UUID user = FarmAccessGuard.userId(auth);
+        UUID user = requireScope(auth, farmId, Role.SUPERVISOR, "water");
         return runs.run(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR), r.date(), idempotencyKey, user);
     }
 
@@ -263,51 +281,54 @@ public class ApiController {
 
     private AnomalyAlertDto act(Authentication auth, UUID farmId, UUID id, String target, AlertActionRequest body) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.SUPERVISOR);
+        guard.requireScope(user, farmId, Role.SUPERVISOR, "field_ops");
         AnomalyAlert a = alertService.get(id);
         if (!farmId.equals(a.getFarmId())) throw new AccessDeniedException("access denied");
-        return alertService.transition(id, target, user, body == null ? null : body.reason());
+        String reason = body == null ? null : body.reason();
+        if ("RESOLVED".equals(target) && a.getCode() != null && a.getCode().startsWith("HARVEST_")) {
+            return harvestReview.resolve(a, user, reason);
+        }
+        return alertService.transition(id, target, user, reason);
     }
 
     @PostMapping("/farms/{farmId}/zone-attributes")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto addZoneAttribute(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody ZoneAttributeRequest r) {
-        UUID user = FarmAccessGuard.userId(auth);
+        UUID user = requireScope(auth, farmId, Role.MANAGER, "water");
         return new IdDto(zoneAttributes.add(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.MANAGER), r, user));
     }
 
     @GetMapping("/farms/{farmId}/zones/{zoneId}/attributes")
     public List<ZoneAttributeDto> zoneAttributeVersions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
-        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
+        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
+        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
         return zoneAttributes.list(zoneId);
     }
 
     @PostMapping("/farms/{farmId}/irrigation-line-attributes")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto addLineAttribute(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody LineAttributeRequest r) {
-        UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.MANAGER);
+        UUID user = requireScope(auth, farmId, Role.MANAGER, "water");
         return new IdDto(lineAttributes.add(farmId, r, user));
     }
 
     @GetMapping("/farms/{farmId}/irrigation-lines/{lineId}/attributes")
     public List<LineAttributeDto> lineAttributeVersions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID lineId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
         return lineAttributes.list(farmId, lineId);
     }
 
     /** Records for the capacity check: supplies, their limit and the rated power of what hangs on them. No control. */
     @GetMapping("/farms/{farmId}/power-supplies")
     public List<PowerSupplyDto> powerSupplies(Authentication auth, @PathVariable UUID farmId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
         return powerSupplies.list(farmId);
     }
 
     @PostMapping("/farms/{farmId}/power-supplies")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto addPowerSupply(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody PowerSupplyRequest r) {
-        UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.MANAGER);
+        UUID user = requireScope(auth, farmId, Role.MANAGER, "water");
         return new IdDto(powerSupplies.create(farmId, r, user));
     }
 
@@ -316,7 +337,7 @@ public class ApiController {
     public IdDto addPowerLimit(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID supplyId,
                                @Valid @RequestBody PowerLimitRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.MANAGER);
+        guard.requireScope(user, farmId, Role.MANAGER, "water");
         return new IdDto(powerSupplies.addLimit(farmId, supplyId, r, user));
     }
 
@@ -325,13 +346,13 @@ public class ApiController {
     public IdDto addPowerLoad(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID supplyId,
                               @Valid @RequestBody PowerLoadRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.require(user, farmId, Role.MANAGER);
+        guard.requireScope(user, farmId, Role.MANAGER, "water");
         return new IdDto(powerSupplies.addLoad(farmId, supplyId, r, user));
     }
 
     @PostMapping("/farms/{farmId}/location")
     public void setFarmLocation(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody FarmLocationRequest r) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.MANAGER);
+        requireScope(auth, farmId, Role.MANAGER, "map");
         zoneAttributes.updateLocation(farmId, r);
     }
 }

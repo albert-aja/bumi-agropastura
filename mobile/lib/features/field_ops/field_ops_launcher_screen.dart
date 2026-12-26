@@ -93,6 +93,10 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
               ),
             if (farm.isModuleEnabled('crop_plantation'))
               open(Icons.sanitizer_outlined, l10n.actionCropTreatment, '/ops/cropTreatment'),
+            if (farm.isModuleEnabled('crop_plantation'))
+              open(Icons.local_shipping_outlined, l10n.harvestTruckLoad, '/harvest/load'),
+            if (farm.isModuleEnabled('crop_plantation'))
+              open(Icons.receipt_long_outlined, l10n.harvestMillTicket, '/harvest/ticket'),
           ]),
         ],
         if (showLivestock) ...[

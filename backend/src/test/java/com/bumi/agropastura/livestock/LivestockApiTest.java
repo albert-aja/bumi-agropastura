@@ -115,6 +115,17 @@ class LivestockApiTest {
         read(FARM_API + "/animal-groups").andExpect(jsonPath("$[?(@.id == '" + group + "')].headCount").value(heads));
     }
 
+    @Test
+    void livestockReadsRequireLivestockScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        read(FARM_API + "/livestock/animals").andExpect(status().isForbidden());
+
+        jdbc.update("update farm_memberships set scopes = array['livestock'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        read(FARM_API + "/livestock/animals").andExpect(status().isOk());
+    }
+
     // ------------------------------------------------------------------ tests
 
     @Test

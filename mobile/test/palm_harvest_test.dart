@@ -70,4 +70,39 @@ void main() {
     expect(req.body['harvesterName'], 'Budi');
     expect(req.body['harvestDate'], '2026-04-10');
   });
+
+  test('palmHarvest sends zoneId when given and flags multi-zone blocks missing a zone', () {
+    final blocks = <Map<String, Object?>>[
+      {
+        'id': 'b-1',
+        'zones': [
+          {'id': 'z-1', 'code': 'Z1', 'name': 'One'},
+        ],
+      },
+      {
+        'id': 'b-2',
+        'zones': [
+          {'id': 'z-2', 'code': 'Z2', 'name': 'Two'},
+          {'id': 'z-3', 'code': 'Z3', 'name': 'Three'},
+        ],
+      },
+    ];
+
+    expect(palmZoneMissing(blocks, {'blockId': 'b-1'}), isFalse);
+    expect(palmZoneMissing(blocks, {'blockId': 'b-2'}), isTrue);
+    expect(palmZoneMissing(blocks, {'blockId': 'b-2', 'zoneId': 'z-3'}), isFalse);
+
+    final req = buildRequest(
+      OpsAction.palmHarvest,
+      {
+        'blockId': 'b-2',
+        'zoneId': 'z-3',
+        'date': '2026-04-10',
+        'bunchCount': '25',
+      },
+      id: 'p-3',
+      now: DateTime.utc(2026, 4, 10, 9),
+    );
+    expect(req.body['zoneId'], 'z-3');
+  });
 }

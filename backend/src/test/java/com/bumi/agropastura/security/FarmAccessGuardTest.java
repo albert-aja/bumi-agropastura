@@ -107,6 +107,20 @@ class FarmAccessGuardTest {
     }
 
     @Test
+    void requireAnyScope_acceptsEitherConfiguredDomainAndRejectsUnrelatedScope() {
+        orgRole("field_operator");
+        FarmMembership m = new FarmMembership();
+        m.setRole("field_operator");
+        m.setScopes(new String[]{"commerce"});
+        when(farmMs.selectOne(any())).thenReturn(m);
+
+        assertEquals(Role.FIELD_OPERATOR,
+                guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR, "inventory", "commerce"));
+        assertThrows(AccessDeniedException.class,
+                () -> guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR, "inventory", "livestock"));
+    }
+
+    @Test
     void farmMembership_withoutOrgMembership_isIgnored() {
         when(orgs.selectOne(any())).thenReturn(null);
         farmRole("manager");

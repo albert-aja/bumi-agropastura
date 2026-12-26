@@ -31,8 +31,12 @@ public final class PalmHarvestDtos {
             @DecimalMin("0") BigDecimal looseFruitLossKg,
             @Size(max = 120) String harvesterName,
             @Size(max = 2000) String note,
-            @NotNull OffsetDateTime observedAt) {
+            @NotNull OffsetDateTime observedAt,
+            UUID correctsId,
+            Boolean voided) {
     }
+
+    public record PalmBlockZoneDto(UUID id, String code, String name) {}
 
     public record PalmBlockProfileRequest(
             @Min(1950) @Max(2100) Integer plantingYear,
@@ -48,7 +52,8 @@ public final class PalmHarvestDtos {
             BigDecimal areaM2,
             BigDecimal areaHa,
             Integer plantingYear,
-            Integer targetRotationDays) {
+            Integer targetRotationDays,
+            List<PalmBlockZoneDto> zones) {
     }
 
     public record PalmHarvestEntryDto(
@@ -93,7 +98,8 @@ public final class PalmHarvestDtos {
             Integer latestRotationDays,
             BigDecimal avgRotationDays,
             Integer daysSinceLastHarvest,
-            boolean rotationOverdue) {
+            boolean rotationOverdue,
+            List<PalmBlockZoneDto> zones) {
     }
 
     public record PalmPlantingYearSummaryDto(

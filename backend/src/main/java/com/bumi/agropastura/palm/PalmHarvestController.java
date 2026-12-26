@@ -30,13 +30,9 @@ public class PalmHarvestController {
     private final ModuleConfigService modules;
     private final PalmHarvestService service;
 
-    private UUID requireCrop(Authentication auth, UUID farmId, Role min, boolean write) {
+    private UUID requireCrop(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
-        if (write) {
-            guard.requireScope(user, farmId, min, "crop");
-        } else {
-            guard.require(user, farmId, min);
-        }
+        guard.requireScope(user, farmId, min, "crop");
         Farm farm = farms.selectById(farmId);
         if (farm == null) {
             throw new AccessDeniedException("access denied");
@@ -47,7 +43,7 @@ public class PalmHarvestController {
 
     @GetMapping("/farms/{farmId}/palm-harvest/blocks")
     public List<PalmBlockDto> blocks(Authentication auth, @PathVariable UUID farmId) {
-        requireCrop(auth, farmId, Role.FIELD_OPERATOR, false);
+        requireCrop(auth, farmId, Role.FIELD_OPERATOR);
         return service.blocks(farmId);
     }
 
@@ -57,7 +53,7 @@ public class PalmHarvestController {
             @PathVariable UUID farmId,
             @PathVariable UUID blockId,
             @Valid @RequestBody PalmBlockProfileRequest request) {
-        requireCrop(auth, farmId, Role.SUPERVISOR, true);
+        requireCrop(auth, farmId, Role.SUPERVISOR);
         return service.updateBlockProfile(farmId, blockId, request);
     }
 
@@ -69,7 +65,7 @@ public class PalmHarvestController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "200") int limit) {
-        requireCrop(auth, farmId, Role.FIELD_OPERATOR, false);
+        requireCrop(auth, farmId, Role.FIELD_OPERATOR);
         return service.entries(farmId, blockId, from, to, limit);
     }
 
@@ -80,7 +76,8 @@ public class PalmHarvestController {
             @PathVariable UUID farmId,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody PalmHarvestRequest request) {
-        UUID user = requireCrop(auth, farmId, Role.FIELD_OPERATOR, true);
+        Role min = request.correctsId() == null ? Role.FIELD_OPERATOR : Role.SUPERVISOR;
+        UUID user = requireCrop(auth, farmId, min);
         return service.record(farmId, request, user, idempotencyKey);
     }
 
@@ -90,7 +87,7 @@ public class PalmHarvestController {
             @PathVariable UUID farmId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        requireCrop(auth, farmId, Role.FIELD_OPERATOR, false);
+        requireCrop(auth, farmId, Role.FIELD_OPERATOR);
         return service.summary(farmId, from, to);
     }
 }

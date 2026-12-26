@@ -79,6 +79,19 @@ class PalmHarvestApiTest {
     }
 
     @Test
+    void palmHarvestReadsRequireCropScope() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['livestock'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        mvc.perform(get(BASE + "/blocks").with(jwt().jwt(j -> j.subject(OPERATOR))))
+                .andExpect(status().isForbidden());
+
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ?::uuid"
+                + " and user_id = ?::uuid", FARM, OPERATOR);
+        mvc.perform(get(BASE + "/blocks").with(jwt().jwt(j -> j.subject(OPERATOR))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void recordAndSummary_areIdempotentAndPreserveNullVsZero() throws Exception {
         String id1 = UUID.randomUUID().toString();
         String key = "palm-" + id1;
@@ -120,5 +133,67 @@ class PalmHarvestApiTest {
                 .andExpect(jsonPath("$.avgBunchWeightKg").value(20.0))
                 .andExpect(jsonPath("$.totalBunchLosses").value(2))
                 .andExpect(jsonPath("$.looseFruitLossKg").doesNotExist());
+    }
+
+    @Test
+    void onlySupervisorCorrectsPalm() throws Exception {
+        String id1 = UUID.randomUUID().toString();
+        mvc.perform(post(BASE + "/entries")
+                        .with(jwt().jwt(j -> j.subject(OPERATOR)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":\"" + id1 + "\",\"blockId\":\"" + BLOCK + "\","
+                                + "\"harvestDate\":\"2026-04-05\",\"bunchCount\":100,"
+                                + "\"observedAt\":\"2026-04-05T08:00:00Z\"}"))
+                .andExpect(status().isCreated());
+
+        // OPERATOR cannot correct
+        String id2 = UUID.randomUUID().toString();
+        String fix = "{\"id\":\"" + id2 + "\",\"blockId\":\"" + BLOCK + "\","
+                + "\"harvestDate\":\"2026-04-05\",\"bunchCount\":95,"
+                + "\"observedAt\":\"2026-04-05T08:00:00Z\",\"correctsId\":\"" + id1 + "\"}";
+        mvc.perform(post(BASE + "/entries")
+                        .with(jwt().jwt(j -> j.subject(OPERATOR)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(fix))
+                .andExpect(status().isForbidden());
+
+        // voided without correctsId -> 400
+        mvc.perform(post(BASE + "/entries")
+                        .with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":\"" + UUID.randomUUID() + "\",\"blockId\":\"" + BLOCK + "\","
+                                + "\"harvestDate\":\"2026-04-05\",\"bunchCount\":100,"
+                                + "\"observedAt\":\"2026-04-05T08:00:00Z\",\"voided\":true}"))
+                .andExpect(status().isBadRequest());
+
+        // SUPERVISOR correction -> 201
+        mvc.perform(post(BASE + "/entries")
+                        .with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(fix))
+                .andExpect(status().isCreated());
+
+        // second correction of same row -> 409
+        mvc.perform(post(BASE + "/entries")
+                        .with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":\"" + UUID.randomUUID() + "\",\"blockId\":\"" + BLOCK + "\","
+                                + "\"harvestDate\":\"2026-04-05\",\"bunchCount\":90,"
+                                + "\"observedAt\":\"2026-04-05T08:00:00Z\",\"correctsId\":\"" + id1 + "\"}"))
+                .andExpect(status().isConflict());
+
+        // summary and list use corrected count only
+        mvc.perform(get(BASE + "/summary?from=2026-04-05&to=2026-04-05")
+                        .with(jwt().jwt(j -> j.subject(SUPERVISOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalBunches").value(95))
+                .andExpect(jsonPath("$.entryCount").value(1));
+
+        mvc.perform(get(BASE + "/entries?from=2026-04-05&to=2026-04-05")
+                        .with(jwt().jwt(j -> j.subject(SUPERVISOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(id2))
+                .andExpect(jsonPath("$[0].bunchCount").value(95));
     }
 }

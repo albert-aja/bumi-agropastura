@@ -49,7 +49,7 @@ class AttachmentUploader {
         if (r.recordType == 'field_report') r.payload['group'],
       // stops share their patrol's group, so a stop is matched by its own id
       for (final r in await _db.unsyncedRecords())
-        if (r.recordType == 'fire_stop') r.localId,
+        if (r.recordType == 'fire_stop' || r.recordType == 'mill_ticket') r.localId,
     };
     for (final a in pending) {
       if (a.status == 'rejected' || unsentReports.contains(a.subjectId)) continue;

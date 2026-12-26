@@ -282,6 +282,18 @@ class WeatherApiTest {
     }
 
     @Test
+    void weatherRoutesRequireWaterScope() throws Exception {
+        String forecast = "/api/v1/farms/" + farm.getId() + "/weather/forecast";
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        assertEquals(403, as(operator, get(forecast)).getStatus());
+
+        jdbc.update("update farm_memberships set scopes = array['water'] where farm_id = ? and user_id = ?",
+                farm.getId(), operator);
+        assertEquals(200, as(operator, get(forecast)).getStatus());
+    }
+
+    @Test
     void scheduledActuals_waitForHalfPastMidnight_andRunOncePerDay() {
         worker.actualsTick();
         assertEquals(0, revisions(), "00:20 in Jakarta is too early");

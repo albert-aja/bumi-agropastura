@@ -7,13 +7,19 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Migration 043: fire watch tables, one row per hot spot, and read-only access for users. */
 @SpringBootTest(properties = {
@@ -21,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
         "bumi.gis.terrain-worker-enabled=false",
         "bumi.gis.satellite-worker-enabled=false"
 })
+@AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
 @Transactional
 class FireSchemaTest {
@@ -33,6 +40,7 @@ class FireSchemaTest {
     }
 
     @Autowired JdbcTemplate jdbc;
+    @Autowired MockMvc mvc;
 
     private UUID farm() {
         return jdbc.queryForObject("select id from farms order by id limit 1", UUID.class);
@@ -69,5 +77,22 @@ class FireSchemaTest {
     void photosMayBelongToAStop() {
         assertEquals(true, jdbc.queryForObject("select pg_get_constraintdef(oid) like '%fire_stop%'"
                 + " from pg_constraint where conname = 'attachments_subject_type_check'", Boolean.class));
+    }
+
+    @Test
+    void fireRoutesRequireFieldOpsScope() throws Exception {
+        UUID farmId = farm();
+        UUID userId = UUID.randomUUID();
+        UUID organizationId = jdbc.queryForObject(
+                "select organization_id from farms where id = ?", UUID.class, farmId);
+        jdbc.update("insert into auth.users(id) values (?)", userId);
+        jdbc.update("insert into organization_memberships(organization_id, user_id, role) values (?, ?, 'field_operator')",
+                organizationId, userId);
+        jdbc.update("insert into farm_memberships(farm_id, user_id, role, scopes) values (?, ?, 'field_operator', array['crop'])",
+                farmId, userId);
+
+        mvc.perform(get("/api/v1/farms/{farmId}/fire/summary", farmId)
+                        .with(jwt().jwt(j -> j.subject(userId.toString()))))
+                .andExpect(status().isForbidden());
     }
 }

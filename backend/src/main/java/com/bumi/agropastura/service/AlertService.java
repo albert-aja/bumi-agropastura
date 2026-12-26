@@ -41,17 +41,23 @@ public class AlertService {
     }
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved) {
-        return list(farmIds, zoneId, includeResolved, null);
+        return list(farmIds, zoneId, includeResolved, null, true);
     }
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved,
                                       OffsetDateTime updatedSince) {
+        return list(farmIds, zoneId, includeResolved, updatedSince, true);
+    }
+
+    public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved,
+                                      OffsetDateTime updatedSince, boolean includeHarvest) {
         if (farmIds.isEmpty()) return List.of();
         LambdaQueryWrapper<AnomalyAlert> q = new LambdaQueryWrapper<AnomalyAlert>()
                 .in(AnomalyAlert::getFarmId, farmIds)
                 .orderByDesc(AnomalyAlert::getLastSeenDate).orderByDesc(AnomalyAlert::getCreatedAt).last("limit 200");
         if (zoneId != null) q.eq(AnomalyAlert::getZoneId, zoneId);
         if (!includeResolved) q.in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED");
+        if (!includeHarvest) q.apply("code not like 'HARVEST\\_%'");
         if (updatedSince != null) {
             LocalDate sinceDate = updatedSince.toLocalDate();
             q.and(w -> w.ge(AnomalyAlert::getCreatedAt, updatedSince)

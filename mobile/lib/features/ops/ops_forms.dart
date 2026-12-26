@@ -129,6 +129,7 @@ final Map<OpsAction, List<OpsField>> opsFields = {
   ],
   OpsAction.palmHarvest: const [
     OpsField('blockId', FieldKind.block, required: true),
+    OpsField('zoneId', FieldKind.zone),
     _date,
     OpsField('bunchCount', FieldKind.whole, required: true),
     OpsField('totalWeightKg', FieldKind.measure),
@@ -421,6 +422,7 @@ OpsRequest buildRequest(
 
   if (action == OpsAction.palmHarvest) {
     final blockId = given['blockId']! as String;
+    final zoneId = given.remove('zoneId') as String?;
     final weight = given.remove('totalWeightKg') as TriStateReadingValue?;
     final loose = given.remove('looseFruitLossKg') as TriStateReadingValue?;
     return OpsRequest(
@@ -431,6 +433,7 @@ OpsRequest buildRequest(
         ...given,
         'id': id,
         'blockId': blockId,
+        if (zoneId != null && zoneId.isNotEmpty) 'zoneId': zoneId,
         'harvestDate': date,
         if (weight != null && !weight.isMissing) 'totalWeightKg': weight.value,
         if (loose != null && !loose.isMissing) 'looseFruitLossKg': loose.value,
@@ -489,6 +492,26 @@ OpsRequest buildRequest(
       return request('harvest_report', '/harvest-reports',
           {...given, 'id': id, 'observedAt': observedAt});
   }
+}
+
+/// Zones cached for one block (empty when unknown).
+List<Map<String, Object?>> zonesOfBlock(List<Map<String, Object?>> blocks, String? blockId) {
+  if (blockId == null) return const [];
+  final block = blocks.where((b) => b['id'] == blockId).firstOrNull;
+  final raw = block?['zones'];
+  if (raw is! List) return const [];
+  return [
+    for (final item in raw)
+      if (item is Map) Map<String, Object?>.from(item),
+  ];
+}
+
+/// Resolves the palm harvest zoneId: single-zone blocks auto-fill; multi-zone blocks require picking one.
+bool palmZoneMissing(List<Map<String, Object?>> blocks, Map<String, Object?> values) {
+  final zones = zonesOfBlock(blocks, values['blockId'] as String?);
+  if (zones.length <= 1) return false;
+  final picked = values['zoneId'] as String?;
+  return picked == null || picked.isEmpty || !zones.any((z) => z['id'] == picked);
 }
 
 /// Whether a shot for this row of the due list is still waiting to be sent from this device.

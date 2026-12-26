@@ -851,6 +851,7 @@ public class SpatialQueryDao {
                       select count(*)::int as alert_count
                         from anomaly_alerts a
                        where a.farm_id = z.farm_id and a.zone_id = z.id
+                         and a.code not like 'HARVEST\\_%'
                          and a.first_seen_date <= ?::date
                          and (a.status in ('OPEN', 'ACKNOWLEDGED') or a.last_seen_date >= ?::date)
                   ) al on true
@@ -973,7 +974,7 @@ public class SpatialQueryDao {
                     select a.first_seen_date, 'alert', z.code, a.code, a.severity
                       from anomaly_alerts a
                       join zones z on z.id = a.zone_id and z.farm_id = a.farm_id
-                     where a.farm_id = ?
+                     where a.farm_id = ? and a.code not like 'HARVEST\\_%'
                 ) ev
                 where event_date is not null
                 order by event_date desc, category asc, subject_code asc

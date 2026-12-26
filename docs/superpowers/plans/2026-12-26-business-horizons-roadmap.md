@@ -1,6 +1,13 @@
 # Business horizons roadmap (H2 to H6)
 
-Status: approved on 26 December 2026, with the proposed answers at the end. No code is started.
+Status: approved on 26 December 2026, with the proposed answers at the end. Gate 0 is active; H2 slices have not started.
+
+## Resume checkpoint
+
+- Current checkout is `main`, synced with `origin/main`; migrations `039`, `040` and `042` are present. Merge prerequisite is satisfied.
+- Scope enforcement is in progress. Policy: add `water`, `sensors`, `map` and `field_ops`; empty scope lists and `all` remain unrestricted; existing explicit scope lists gain no new permissions.
+- Route checks and refusal tests have been added across affected controllers, but they are **not verified**: backend compilation currently fails in concurrent `ApiController` work because `RunDetailDto.module()` is missing. Do not start an H2 slice until compilation and scope tests pass.
+- Setup wizard remains pending. Slice A has a separate plan at [start without SQL](2026-12-26-start-without-sql-a.md).
 
 This is a build order, not a task-by-task plan. Each slice below is one branch and gets its own short design and plan when its turn comes.
 
@@ -16,7 +23,7 @@ H2 builds the records. H3 to H6 use them, so they cannot start first.
 
 ## What exists today
 
-"Main" is `origin/main`. "Here" is `feat/new-web-menus`, which does not have all of main yet.
+The initial review was made on `feat/new-web-menus`; the current resume checkout is `main` and includes the main-only compliance and event migrations.
 
 | Area | Built | Missing |
 |---|---|---|
@@ -33,6 +40,7 @@ H2 builds the records. H3 to H6 use them, so they cannot start first.
 ## Decisions already made
 
 - **No general ledger.** `about_project.md` says cost and margin only, with export to an external system. The older concept design (18 December, section 8) asks for double-entry books. This plan follows `about_project.md`.
+- **Scope policy for Gate 0.** Add `water`, `sensors`, `map` and `field_ops`. Empty lists and `all` continue to mean unrestricted; existing explicit lists remain unchanged.
 - H4 and H5 are off by default.
 - Health features advise. They never diagnose.
 - Corrections are new rows. Old rows are never edited.

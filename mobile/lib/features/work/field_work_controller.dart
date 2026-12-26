@@ -79,6 +79,8 @@ class FieldWorkState {
     this.attachments = const [],
     this.zones = const [],
     this.blocks = const [],
+    this.openLoads = const [],
+    this.mills = const [],
     this.lines = const [],
     this.pens = const [],
     this.groups = const [],
@@ -101,6 +103,8 @@ class FieldWorkState {
 
   final List<Map<String, Object?>> zones;
   final List<Map<String, Object?>> blocks;
+  final List<Map<String, Object?>> openLoads;
+  final List<Map<String, Object?>> mills;
   final List<Map<String, Object?>> lines;
   final List<Map<String, Object?>> pens;
   final List<Map<String, Object?>> groups;
@@ -198,6 +202,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final attachments = await db.pendingAttachments();
     final zones = await db.readCachedZones(farm.id);
     final blocks = await db.readDocs(farm.id, 'palm_block');
+    final openLoads = await db.readDocs(farm.id, 'open_load');
+    final mills = await db.readDocs(farm.id, 'mill');
     final lines = await db.readDocs(farm.id, 'irrigation_line');
     final pens = await db.readDocs(farm.id, 'pen');
     final groups = await db.readDocs(farm.id, 'animal_group');
@@ -216,6 +222,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       attachments: attachments,
       zones: zones,
       blocks: blocks,
+      openLoads: openLoads,
+      mills: mills,
       lines: lines,
       pens: pens,
       groups: groups,
@@ -290,6 +298,20 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             'palm_block',
             await api.palmBlocks(farm.id),
           );
+          try {
+            await db.cacheDocs(
+              farm.id,
+              'open_load',
+              await api.truckLoads(farm.id, open: true),
+            );
+            await db.cacheDocs(
+              farm.id,
+              'mill',
+              await api.mills(farm.id),
+            );
+          } catch (_) {
+            // an older server has no harvest reconciliation endpoints yet
+          }
         }
         if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
           await db.cacheDocs(farm.id, 'pen', await api.pens(farm.id));
@@ -453,6 +475,36 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     ]);
     await load();
     unawaited(sync());
+  }
+
+  /// Queues a truck load; holds its ticket if refused.
+  Future<void> submitTruckLoad(Map<String, Object?> body) async {
+    final id = body['id']! as String;
+    await _enqueue(
+      'truck_load',
+      'load:$id',
+      '/truck-loads',
+      body,
+      recordId: id,
+      extra: {'holdOnRefusal': true},
+    );
+  }
+
+  /// Queues a mill ticket (and optional photo held until the ticket syncs).
+  Future<void> submitMillTicket(Map<String, Object?> body, CapturedPhoto? photo) async {
+    final id = body['id']! as String;
+    final loadId = body['loadId']! as String;
+    await _enqueue(
+      'mill_ticket',
+      'load:$loadId',
+      '/mill-tickets',
+      body,
+      recordId: id,
+    );
+    if (photo != null) {
+      await queuePhoto('mill_ticket', id, photo);
+    }
+    await load();
   }
 
   /// Queues a stock usage. The local balance is never changed; the server ledger decides.
