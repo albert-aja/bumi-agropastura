@@ -1,6 +1,6 @@
 # Plan index and build order
 
-Snapshot of 26 December 2026, `main` at `2438abf`. This file maps the todo list in [about_project.md §4](../../../about_project.md) to the plan files, and gives a proposed order. Details stay in §4 and in each plan. The order is a **proposal**; the product owner has not approved it.
+Snapshot of 26 December 2026, `main` at `c355d7f`. This file maps the todo list in [about_project.md §4](../../../about_project.md) to the plan files, and gives a proposed order. Details stay in §4 and in each plan. The order is a **proposal**; the product owner has not approved it.
 
 Migration files run from `001` to `048` without gaps since 26 December 2026. A new file takes the next free number when its branch is merged. The register and the list of old numbers are in about_project.md §3.4.
 
@@ -12,15 +12,15 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 
 | Plan | Done | Left | Migration | Waits for |
 |---|---|---|---|---|
-| [January safety](2026-12-26-january-safety.md) | 0 of 6 | all, **before 1 January 2027** | `053` | owner's review |
+| [January safety](2026-12-26-january-safety.md) | built, on `main` | cut-over check and a test run not confirmed | `053` | **apply to the real database before 1 January 2027** |
 | [Prove what is built](2026-12-26-prove-what-is-built.md) | 0 of 7 | all; task 1 (tests on `main`) first | none | owner's review; a phone for task 6 |
 | [Biogas and manure](2026-12-26-biogas-and-manure.md) | tasks 1 to 3 of 5; 4 (web) built, not reviewed or tested; all in `main` | review and test 4, build 5 (phone) | `040` | a full test run on `main` |
-| [Phone safety](2026-12-26-phone-safety.md) | 0 of 8 | all; before tasks 4 and 5 of the security plan | none | owner's review; a phone for task 8 |
-| [Security before a customer](2026-12-26-security-before-customer.md) | 0 of 8 | all | `055` | owner's review; January safety first; a phone for task 5 |
-| [Start without SQL, slice A](2026-12-26-start-without-sql-a.md) | 0 of 8 | all | `054` | owner's review |
-| [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | tasks 1, 2, 4, 5, 6 and 7 (code) in `main`; 8 to 11 left | 6 of 11 (see "Resume here") | `049` to `052` (`049`, `050` used) | key, phone and Firebase project for tasks 3 and 7 |
+| [Phone safety](2026-12-26-phone-safety.md) | parts of tasks 6 and 7 | tasks 1 to 5 and 8, rest of 6 and 7; **D1 first** | none | owner's review; a phone for task 8 |
+| [Security before a customer](2026-12-26-security-before-customer.md) | tasks 4 and 5 | 1, 2, 3, 6, 7 | `055` | owner's review |
+| [Start without SQL, slices B to D](../specs/2026-12-26-start-without-sql-design.md) | slice A on `main` | B (team), C, D; no plans yet | none yet | owner's go |
+| [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | code of all tasks on `main` | checks a person must do (see "Resume here") | `049` to `052`, used | FIRMS key, phone, Firebase project |
 | [Movement trips, part B](2026-12-26-movement-trips-part-b.md) | 0 of 9 | all | `056` | a real run of vaccination part A (advised) |
-| [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | 0 of 20 slices; scope checks of "Gate 0" done (`048`) | all; each slice needs its own plan | none yet | the setup wizard |
+| [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | first H2 slices on branches, not on `main` | the rest; each slice needs its own plan | chosen at merge | merging the slice branches |
 
 ## 2. Plans already built
 
@@ -33,9 +33,12 @@ Code is in `main`; leftovers are in §4.
 - [Unify ops](2026-12-25-unify-ops-backend.md), [fire watch](2026-12-25-fire-watch.md)
 - [Fertilizer follow-ups](2026-12-26-fertilizer-follow-ups.md): last tests were written but never run
 - [Vaccination part A](2026-12-26-vaccination-part-a.md): never run on a database
+- [January safety](2026-12-26-january-safety.md) (`053`) and [start without SQL, slice A](2026-12-26-start-without-sql-a.md) (`054`)
 - [Harvest reconciliation](2026-12-25-harvest-reconciliation.md) (`041`), [fruit bunch delivery](2026-12-26-fruit-bunch-delivery.md) (`046`), [UI gaps](2026-12-26-ui-gaps-hardening.md) (`013`), [daily NPK](2026-12-26-flora-npk-phase4c.md) (`032`, `047`): state of testing in about_project.md §2
 
 ## 3. Proposed order
+
+**Since this order was written:** waves 1 and 4 (fire watch part) have their code on `main`, as has slice A and part of waves 3B and 3C. The text below is the original proposal.
 
 "No plan" means a plan must be written first. Items in one wave can run side by side unless a note says otherwise.
 
