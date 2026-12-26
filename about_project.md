@@ -373,7 +373,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**📡 Sensors, Devices & Trackers**](#area-e) | ✅ [2.7](#s-2-7) Devices, Ingest and Sensor Summaries · ✅ [2.24](#s-2-24) Late Sensor Data · ✅ [2.8](#s-2-8) Device Simulator and CSV Replay · ✅ [2.25](#s-2-25) Sensor Trust: Health, Dew Point and Bias · ✅ [2.31](#s-2-31) Device Health Screen · ✅ [2.45](#s-2-45) Sensor Screens · 🧪 [2.58](#s-2-58) MQTT Bridge · 🧪 [2.60](#s-2-60) Animal Collars and Tractor Tracker |
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
-| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) |
+| [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots |
 | [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance |
@@ -587,6 +587,37 @@ A new customer with a one-time setup code can create a company, farm, blocks, zo
   - Seeded PostGIS DB + regenerated `docs/api/openapi.json`: **63 run, 0 failed, 0 errors** (adds `GisApiTest`, `H1MobileApiTest`, `OpenApiTest`).
   - Frontend: `tsc --noEmit` and `npm run build` passed; `vitest` ran 244 tests (242 passed, 2 minor fixes applied to `MapPicker.tsx` and `GettingStarted.test.tsx`).
   - **Not tried in a browser:** no local Supabase Auth stack was available.
+
+</details>
+
+<a id="s-2-79"></a>
+
+#### 🧪 2.79 Production Lots (H2 Slice 1)
+
+Every oil palm harvest, general crop harvest, and livestock output (milk, egg, wool, live animal) creates one traceable lot inside `trace_lots` in the same transaction as the source record. Corrections void the old lot, create a replacement, and link both with a `correction` edge; lots already used downstream cannot be voided. *(On branch `feat/h2-production-lots`, awaiting merge approval; not tried in a browser or on a real phone.)*
+
+<details>
+<summary>Technical detail</summary>
+
+- **Database (`057_production_lots.sql`):**
+  - Reuses `trace_lots` and `trace_lot_edges` (no separate `production_lots` table).
+  - Seeds missing UOMs `bunch`, `crate`, `piece` in `uom_definitions`; adds `'wool'` to `livestock_events.product`.
+  - Adds optional `grade`, `rejected_quantity` on `palm_harvest_entries` and `rejected_quantity` on `harvest_reports`.
+  - Extends `trace_lots` with structured source/quality/quarantine/lineage columns (`source_block_id`, `source_zone_id`, `source_batch_id`, `source_group_id`, `product_code`, `grade`, `rejected_quantity`, `weight_kg`, `harvested_on`, `quarantine_reason`, `quarantine_released_at/by/reason`, `corrects_lot_id`, `voided_at/by`), unique partial index `ux_trace_lots_origin (farm_id, origin_domain, origin_entity_id)`, and trigger `trg_trace_lots_immutable_core` blocking DELETE and any UPDATE to core facts (`quantity`, `uom_code`, `rejected_quantity`, `grade`, source IDs, `harvested_on`, `corrects_lot_id`, `origin_*`, `lot_code`, `lot_kind`).
+  - Adds `'correction'` to `trace_lot_edges.relation_type`.
+- **Backend (`com.bumi.agropastura.lots`):**
+  - Deterministic lot codes: `PALM|HARV|MILK|EGG|WOOL|LVS-YYYYMMDD-<id8>`. Weight stays `NULL` for non-mass units (`bunch`, `crate`, `piece`) until weighed.
+  - Integrated into `PalmHarvestService`, `CropOpsService`, `HerdEventService` (`output` events; maps lowercase `'l'` → `'L'`), and `CropTreatmentService` (retroactive treatments quarantine matching active harvest lots with `RETRO_PHI_HOLD`).
+  - `POST /palm-harvest/entries` and `POST /harvest-reports` return `HarvestWriteDto { id, lotId, lotCode, lotStatus }` (backward-compatible top-level `id`).
+  - `LotController` routes: `GET /farms/{farmId}/lots` (paged, filtered by status/kind/origin/date), `GET /farms/{farmId}/lots/{lotId}` (upstream & downstream trace edges), `POST /farms/{farmId}/lots/{lotId}/release` (manager + domain scope, idempotent), `POST /farms/{farmId}/lots/backfill` (manager, ≤366 days, idempotent).
+  - Refuses void/correction of any lot referenced by an active child edge, `internal_transfers`, or `fertilizer_bom_lines` with `409 LOT_IN_USE`.
+  - Cross-farm, role, and domain-scope checks enforced on every route (`crop`/`livestock`/`post_production`/`commerce` for reads; domain scope for release; `crop`/`livestock` for backfill).
+- **Web (`frontend/src/components/LotsPanel.tsx`, `AppShell`, `App.tsx`, `en.ts`/`id.ts`):** new **Lots** page with filters, table (`—` for unweighed mass), clickable upstream/downstream trace detail, manager quarantine release, and historical backfill.
+- **Phone (`mobile/lib/features/ops/*`, `app_en.arb`/`app_id.arb`):** deterministic lot code shown on harvest confirmation snackbar (`opsSavedWithLot`).
+- **Verified (2026-12-26):**
+  - Backend (seeded PostGIS DB, 54 migrations incl. `057` + regenerated `docs/api/openapi.json`): `ProductionLotApiTest` 9/9, `ContractTest` 4/4, `ManureApiTest` 28/28, `FertilizerApiTest` 18/18, `HarvestRunTest` 21/21, plus `HarvestCountsTest`, `LivestockApiTest`, `OpenApiTest` — 0 failures, 0 errors.
+  - Frontend: `tsc --noEmit`, `npm run build`, `vitest` 248/248 effective (incl. `LotsPanel.test.tsx` 4/4, `i18n.test.ts`, `theme.test.ts`).
+  - Phone (Flutter 3.50.1): `gen-l10n`, `flutter analyze` (0 issues on modified files), `flutter test` 19/19 (`production_lot_test`, `ops_test`, `field_ops_test`).
 
 </details>
 
@@ -2698,6 +2729,7 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Devices** (`devices`) | online, stale and simulated counts, battery and days left | register, attach, change key, retire: manager |
 | **Inventory** (`inventory`) | stock, lots, bins, movements, holds | issue, move: everyone; receive, hold, correct: supervisor |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
+| **Lots** (`lots`) | production lots from oil palm, crop harvests, and livestock outputs; filters, trace links, quarantine holds | view: everyone; release & backfill: manager |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas | weigh, feed, graze: everyone; the rest: supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
 | **Setup** (`setup`) | eleven forms: irrigation done, plan, treatment, soil water start, soil test, zone values, farm location, line values, power; buttons for Setup wizard and Add a farm | by form, from field operator to manager; wizard: manager; add farm: owner |
@@ -3333,6 +3365,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
 | `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | ✅ merged into `main` (not tried in a browser) | `054` | merged |
+| `feat/h2-production-lots` | H2 Slice 1: production lots in `trace_lots`, PHI quarantine/release, correction lineage, backfill, web Lots page, phone lot code ([§2.79](#s-2-79)) | 🧪 complete on branch, awaiting merge approval | `057` | branched from `main` (`2a9bbc5`) |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3347,6 +3380,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `054` | setup codes, setup wizard, in `main` |
 | `055` | security: database role for the API (planned) |
 | `056` | movement trips and papers, vaccination part B (planned) |
+| `057` | production lots (`feat/h2-production-lots`, awaiting merge) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -3641,9 +3675,9 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0: merge prerequisite satisfied and scope enforcement done on `main` ([§2.1](#s-2-1)); the setup wizard is the one item left and has not been started. Resume steps are under "Gate 0" in the plan.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is complete on `main`; H2.1 (production lots) is implemented and verified on `feat/h2-production-lots` (`057_production_lots.sql`), awaiting merge approval.
 
-- [ ] **H2.1 Production lots** `L`: every harvest, milk, egg or weight record makes one traceable lot.
+- [x] **H2.1 Production lots** `L`: implemented & verified on `feat/h2-production-lots` (`057_production_lots.sql`, [§2.79](#s-2-79)), awaiting merge approval.
 - [ ] **H2.2 Crews and attendance** `L`: attendance, piece rate, contractors, export for payroll.
 - [ ] **H2.3 Stock and machine cost** `L`: cost on receipts carried to issues; fuel and repair cost per machine.
 - [ ] **H2.4 Transfers** `M`: residue to feed, manure to soil, by-product to feed.
