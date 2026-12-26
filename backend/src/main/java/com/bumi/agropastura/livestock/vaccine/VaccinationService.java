@@ -286,12 +286,12 @@ public class VaccinationService {
                 due.missing(), due.state() == State.POSTPONED ? postponedUntil : null);
     }
 
-    /** A mother that is not recorded is unknown; a recorded one without a shot before the birth is not vaccinated. */
+    /** Without a recorded shot of the mother before the birth nothing is known: a missing record is no proof. */
     private static Dam dam(Schedule s, Tagged a, Map<Target, List<VaccineRules.Shot>> shots) {
         if (a.damId() == null) return Dam.UNKNOWN;
         boolean before = a.birthDate() != null && shots.getOrDefault(new Target(s.disease(), a.damId()), List.of())
                 .stream().anyMatch(shot -> shot.givenOn().isBefore(a.birthDate()));
-        return before ? Dam.VACCINATED : Dam.NOT_VACCINATED;
+        return before ? Dam.VACCINATED : Dam.UNKNOWN;
     }
 
     private List<Herd> farmHerds(UUID farmId) {

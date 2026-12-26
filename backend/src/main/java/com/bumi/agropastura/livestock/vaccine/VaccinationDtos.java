@@ -1,6 +1,5 @@
 package com.bumi.agropastura.livestock.vaccine;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -75,26 +74,36 @@ public final class VaccinationDtos {
 
     /**
      * A new schedule version. {@code active = false} turns the schedule off and reads only the disease and
-     * {@code validFrom} (empty: today); a call without {@code active} is refused, so it cannot turn one off.
+     * {@code validFrom} (empty: today). With {@code active = true} the ages, {@code repeatDays}, species, vet and
+     * dates are required too; the service checks them.
      */
     public record ScheduleRequest(
             @NotNull @Pattern(regexp = DISEASE) String disease,
-            @JsonProperty(required = true) boolean active,
+            @NotNull Boolean active,
             Set<String> species,
-            int firstAgeDays,
-            int firstAgeDamDays,
+            Integer firstAgeDays,
+            Integer firstAgeDamDays,
             Integer dose2GapDays,
-            int repeatDays,
+            Integer repeatDays,
             Integer withdrawalDays,
             @Size(max = 120) String vetName,
             LocalDate confirmedOn,
             LocalDate validFrom) {
     }
 
-    /** {@code draft}: starting values only, never saved; it has no id, vet or dates. */
+    /**
+     * {@code draft}: starting values only, never saved; it has no id, vet or dates. {@code upcomingFrom}: the first
+     * day after today on which a saved version turns the schedule on or changes it, or null.
+     */
     public record ScheduleDto(String disease, boolean active, Set<String> species, int firstAgeDays,
                               int firstAgeDamDays, Integer dose2GapDays, int repeatDays, Integer withdrawalDays,
-                              String vetName, LocalDate confirmedOn, LocalDate validFrom, boolean draft, UUID id) {
+                              String vetName, LocalDate confirmedOn, LocalDate validFrom, boolean draft, UUID id,
+                              LocalDate upcomingFrom) {
+
+        ScheduleDto withUpcomingFrom(LocalDate day) {
+            return new ScheduleDto(disease, active, species, firstAgeDays, firstAgeDamDays, dose2GapDays, repeatDays,
+                    withdrawalDays, vetName, confirmedOn, validFrom, draft, id, day);
+        }
     }
 
     /**

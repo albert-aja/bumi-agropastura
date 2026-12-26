@@ -110,9 +110,12 @@ public class VaccinationAlerts {
         if (live != null && fired != null && live.getLastSeenDate().equals(today)
                 && live.getSeverity().equals(fired.severity())) {
             if (!live.getMessage().equals(fired.message())) {
-                live.setMessage(fired.message());
-                live.setDetails(fired.details());
-                alerts.updateById(live);
+                // empty fields are not written, so a status a person changed meanwhile stays
+                AnomalyAlert numbers = new AnomalyAlert();
+                numbers.setId(live.getId());
+                numbers.setMessage(fired.message());
+                numbers.setDetails(fired.details());
+                alerts.updateById(numbers);
             }
             return;
         }

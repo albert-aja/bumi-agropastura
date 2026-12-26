@@ -94,7 +94,7 @@ Form fields: herd, disease, dose (first, second, repeat), vaccine brand, batch n
 Dates are the farm's calendar days. Only non-voided shots count.
 
 **Tagged animal, per disease:**
-1. No shot, birth date known: due at birth date + first age. Use the vaccinated-mother age if the recorded mother had a shot of that disease before the birth. If the mother is not recorded, use the later of the two ages and show "mother unknown".
+1. No shot, birth date known: due at birth date + first age. Use the vaccinated-mother age if the recorded mother had a shot of that disease before the birth. If the mother is not recorded, or has no recorded shot of that disease before the birth, use the later of the two ages and show "mother unknown": a missing record does not prove that she was not vaccinated.
 2. No shot, no birth date: **unknown**.
 3. Last shot is dose 1 and the schedule has a dose 2: due at that date + gap.
 4. Otherwise: due at last shot + repeat.

@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -54,19 +55,28 @@ public class VaccineScheduleService {
 
     /** Per disease the newest version started, also when it is turned off, or else the draft. */
     public List<ScheduleDto> list(UUID farmId) {
-        Map<String, ScheduleDto> newest = newest(farmId, herdOnDay.today(farmId));
-        return DRAFTS.stream().map(draft -> newest.getOrDefault(draft.disease(), draft)).toList();
+        LocalDate today = herdOnDay.today(farmId);
+        Map<String, ScheduleDto> newest = newest(farmId, today);
+        List<ScheduleDto> upcoming = upcoming(farmId, today);
+        return DRAFTS.stream()
+                .map(draft -> withUpcoming(newest.getOrDefault(draft.disease(), draft), upcoming)).toList();
     }
 
     @Transactional
     public ScheduleDto save(UUID farmId, UUID user, ScheduleRequest r) {
         VaccinationService.requireDisease(r.disease());
-        return r.active() ? turnOn(farmId, user, r) : turnOff(farmId, user, r);
+        LocalDate today = herdOnDay.today(farmId);
+        ScheduleDto inForce = newest(farmId, today).get(r.disease());
+        if (inForce != null && r.validFrom() != null && inForce.validFrom().isAfter(r.validFrom())) {
+            throw new ConflictException("a version from " + inForce.validFrom() + " is already in force");
+        }
+        ScheduleDto saved = r.active() ? turnOn(farmId, user, r, today) : turnOff(farmId, user, r, today);
+        return withUpcoming(saved, upcoming(farmId, today));
     }
 
-    private ScheduleDto turnOn(UUID farmId, UUID user, ScheduleRequest r) {
+    private ScheduleDto turnOn(UUID farmId, UUID user, ScheduleRequest r, LocalDate today) {
         if (r.vetName() == null || r.vetName().isBlank()) throw new IllegalArgumentException("vetName is required");
-        if (r.confirmedOn() == null || r.confirmedOn().isAfter(herdOnDay.today(farmId))) {
+        if (r.confirmedOn() == null || r.confirmedOn().isAfter(today)) {
             throw new IllegalArgumentException("confirmedOn is required and cannot be in the future");
         }
         if (r.validFrom() == null) throw new IllegalArgumentException("validFrom is required");
@@ -74,6 +84,9 @@ public class VaccineScheduleService {
         if (r.species() == null || r.species().isEmpty()
                 || !r.species().stream().allMatch(s -> s != null && covered.contains(s))) {
             throw new IllegalArgumentException("species must be some of " + new TreeSet<>(covered));
+        }
+        if (r.firstAgeDays() == null || r.firstAgeDamDays() == null || r.repeatDays() == null) {
+            throw new IllegalArgumentException("firstAgeDays, firstAgeDamDays and repeatDays are required");
         }
         if (r.firstAgeDays() < 0 || r.firstAgeDamDays() < 0) {
             throw new IllegalArgumentException("first ages cannot be negative");
@@ -86,17 +99,28 @@ public class VaccineScheduleService {
         }
         return insert(farmId, user, new ScheduleDto(r.disease(), true, r.species(), r.firstAgeDays(),
                 r.firstAgeDamDays(), r.dose2GapDays(), r.repeatDays(), r.withdrawalDays(), r.vetName().trim(),
-                r.confirmedOn(), r.validFrom(), false, null));
+                r.confirmedOn(), r.validFrom(), false, null, null));
     }
 
-    /** Copies the version in force, so the vet's values stay on record; only disease and validFrom are read. */
-    private ScheduleDto turnOff(UUID farmId, UUID user, ScheduleRequest r) {
-        LocalDate from = r.validFrom() == null ? herdOnDay.today(farmId) : r.validFrom();
+    /**
+     * Turns off the version in force on that day and every version that would start after it. Each off version is a
+     * copy of the one it replaces, so the vet's values stay on record; only disease and validFrom are read.
+     */
+    private ScheduleDto turnOff(UUID farmId, UUID user, ScheduleRequest r, LocalDate today) {
+        LocalDate from = r.validFrom() == null ? today : r.validFrom();
+        List<ScheduleDto> off = new ArrayList<>();
         ScheduleDto on = newest(farmId, from).get(r.disease());
-        if (on == null || !on.active()) throw new ConflictException("no " + r.disease() + " schedule is turned on");
-        return insert(farmId, user, new ScheduleDto(on.disease(), false, on.species(), on.firstAgeDays(),
-                on.firstAgeDamDays(), on.dose2GapDays(), on.repeatDays(), on.withdrawalDays(), on.vetName(),
-                on.confirmedOn(), from, false, null));
+        if (on != null && on.active()) off.add(offFrom(on, from));
+        upcoming(farmId, from).stream().filter(s -> s.disease().equals(r.disease()))
+                .forEach(s -> off.add(offFrom(s, s.validFrom())));
+        if (off.isEmpty()) throw new ConflictException("no " + r.disease() + " schedule is turned on");
+        return off.stream().map(s -> insert(farmId, user, s)).toList().get(0);
+    }
+
+    private static ScheduleDto offFrom(ScheduleDto s, LocalDate from) {
+        return new ScheduleDto(s.disease(), false, s.species(), s.firstAgeDays(), s.firstAgeDamDays(),
+                s.dose2GapDays(), s.repeatDays(), s.withdrawalDays(), s.vetName(), s.confirmedOn(), from, false, null,
+                null);
     }
 
     private ScheduleDto insert(UUID farmId, UUID user, ScheduleDto s) {
@@ -128,6 +152,21 @@ public class VaccineScheduleService {
                 .stream().collect(Collectors.toMap(ScheduleDto::disease, Function.identity()));
     }
 
+    /** The versions that start after that day and are on, earliest first; the newest row of a start day wins. */
+    private List<ScheduleDto> upcoming(UUID farmId, LocalDate day) {
+        return jdbc.query("select distinct on (disease, valid_from) * from lvs_vaccine_schedules"
+                                + " where farm_id = ? and valid_from > ?"
+                                // clock_timestamp() by default, so it also orders rows of one transaction
+                                + " order by disease, valid_from, created_at desc",
+                        VaccineScheduleService::row, farmId, day)
+                .stream().filter(ScheduleDto::active).toList();
+    }
+
+    private static ScheduleDto withUpcoming(ScheduleDto s, List<ScheduleDto> upcoming) {
+        return s.withUpcomingFrom(upcoming.stream().filter(u -> u.disease().equals(s.disease()))
+                .map(ScheduleDto::validFrom).findFirst().orElse(null));
+    }
+
     private static ScheduleDto row(ResultSet rs, int n) throws SQLException {
         String[] species = (String[]) rs.getArray("species").getArray();
         return new ScheduleDto(rs.getString("disease"), rs.getBoolean("active"), new TreeSet<>(List.of(species)),
@@ -135,12 +174,13 @@ public class VaccineScheduleService {
                 (Integer) rs.getObject("dose2_gap_days"), rs.getInt("repeat_days"),
                 (Integer) rs.getObject("withdrawal_days"), rs.getString("vet_name"),
                 rs.getObject("confirmed_on", LocalDate.class), rs.getObject("valid_from", LocalDate.class), false,
-                rs.getObject("id", UUID.class));
+                rs.getObject("id", UUID.class), null);
     }
 
     private static ScheduleDto draft(String disease, int firstAgeDays, int firstAgeDamDays, Integer dose2GapDays,
                                      int repeatDays, Integer withdrawalDays) {
         return new ScheduleDto(disease, false, new TreeSet<>(VaccinationService.DISEASE_SPECIES.get(disease)),
-                firstAgeDays, firstAgeDamDays, dose2GapDays, repeatDays, withdrawalDays, null, null, null, true, null);
+                firstAgeDays, firstAgeDamDays, dose2GapDays, repeatDays, withdrawalDays, null, null, null, true, null,
+                null);
     }
 }
