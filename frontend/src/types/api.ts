@@ -2521,3 +2521,135 @@ export interface EarningsSummary {
   knownTotalPayIdr: number
   workers: WorkerEarnings[]
 }
+
+export interface AllocationPolicy {
+  organizationId: string
+  cropBasis: string
+  livestockBasis: string
+  overheadSplit: string
+  currency: string
+}
+
+export interface FarmExpense {
+  id: string
+  farmId: string
+  expenseDate: string
+  category: string
+  targetType: string
+  blockId: string | null
+  zoneId: string | null
+  batchId: string | null
+  groupId: string | null
+  targetLabel: string
+  description: string
+  vendorName: string | null
+  amountIdr: number
+  currency: string
+  receiptRef: string | null
+  note: string | null
+  correctsId: string | null
+  voided: boolean
+}
+
+export interface FarmIncome {
+  id: string
+  farmId: string
+  incomeDate: string
+  sourceType: string
+  targetType: string
+  blockId: string | null
+  zoneId: string | null
+  batchId: string | null
+  groupId: string | null
+  traceLotId: string | null
+  targetLabel: string
+  buyerName: string | null
+  productLabel: string
+  quantity: number | null
+  uomCode: string | null
+  unitPriceIdr: number | null
+  amountIdr: number
+  currency: string
+  note: string | null
+  correctsId: string | null
+  voided: boolean
+}
+
+export interface FarmBudget {
+  id: string
+  farmId: string
+  budgetCode: string
+  name: string
+  periodStart: string
+  periodEnd: string
+  category: string
+  targetType: string
+  blockId: string | null
+  zoneId: string | null
+  batchId: string | null
+  groupId: string | null
+  targetLabel: string
+  plannedAmountIdr: number
+  currency: string
+  status: string
+  notes: string | null
+}
+
+export interface BudgetVariance {
+  budgetId: string
+  budgetCode: string
+  name: string
+  periodStart: string
+  periodEnd: string
+  category: string
+  targetType: string
+  targetLabel: string
+  plannedAmountIdr: number
+  knownActualAmountIdr: number
+  actualAmountIdr: number | null
+  varianceIdr: number | null
+  utilizationPct: number | null
+  overBudget: boolean
+  incomplete: boolean
+  missingReasons: string[]
+}
+
+export interface UnitMargin {
+  unitType: string
+  unitId: string
+  label: string
+  basisValue: number
+  basisUnit: string
+  outputKg: number
+  incomeIdr: number
+  directCostIdr: number
+  transferCostIdr: number
+  allocatedOverheadIdr: number
+  knownTotalCostIdr: number
+  totalCostIdr: number | null
+  marginIdr: number | null
+  marginPct: number | null
+  costPerUnitIdr: number | null
+  incomplete: boolean
+  missingReasons: string[]
+}
+
+export interface FinanceMarginSummary {
+  from: string
+  to: string
+  currency: string
+  policy: AllocationPolicy
+  totalIncomeIdr: number
+  expenseCostIdr: number
+  stockIssueCostIdr: number
+  labourCostIdr: number
+  equipmentCostIdr: number
+  knownTotalCostIdr: number
+  totalCostIdr: number | null
+  marginIdr: number | null
+  marginPct: number | null
+  incomplete: boolean
+  missingReasons: string[]
+  batches: UnitMargin[]
+  herds: UnitMargin[]
+}
