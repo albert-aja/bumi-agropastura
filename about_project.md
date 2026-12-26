@@ -368,7 +368,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 |---|---|
 | [**🔐 Access, Tenancy & Platform**](#area-a) | 🟡 [2.1](#s-2-1) Companies, Farms, Sign-In and Roles · ✅ [2.18](#s-2-18) Platform Groundwork and First Phone App · ✅ [2.19](#s-2-19) Security Hardening, Migrations and Web Translation · ✅ [2.22](#s-2-22) Backend Hardening after Review · ✅ [2.50](#s-2-50) Database Rules, Batch Ingest and Test Isolation · 🧪 [2.70](#s-2-70) API Description (OpenAPI) and README |
 | [**🧾 Master Data & Daily Input**](#area-b) | 🟡 [2.2](#s-2-2) Master Data, Versioned Profiles and Irrigation Network · ✅ [2.3](#s-2-3) Daily Input and Late-Data Detection · ✅ [2.34](#s-2-34) Web Setup, Device and Fertilizer Forms · ✅ [2.65](#s-2-65) Soil Tests, Line Details, Power and Start Times |
-| [**💧 Water, Irrigation & the Calculation Engine**](#area-c) | ✅ [2.4](#s-2-4) Calculation Engine and Water Balance v1 · ✅ [2.5](#s-2-5) Settings by Date, Job Queue and Recalculation · 🟡 [2.40](#s-2-40) Water Balance v2 · 🟡 [2.41](#s-2-41) Salinity, Pipe and Pump Capacity Checks · ✅ [2.57](#s-2-57) Cancel an Irrigation Plan · ✅ [2.62](#s-2-62) Irrigation Schedule and Optional Weather Inputs · ✅ [2.66](#s-2-66) Network Alerts, Events, Company Settings and Trace Drawer |
+| [**💧 Water, Irrigation & the Calculation Engine**](#area-c) | ✅ [2.4](#s-2-4) Calculation Engine and Water Balance v1 · ✅ [2.5](#s-2-5) Settings by Date, Job Queue and Recalculation · 🟡 [2.40](#s-2-40) Water Balance v2 · 🟡 [2.41](#s-2-41) Salinity, Pipe and Pump Capacity Checks · ✅ [2.57](#s-2-57) Cancel an Irrigation Plan · ✅ [2.62](#s-2-62) Irrigation Schedule and Optional Weather Inputs · ✅ [2.66](#s-2-66) Network Alerts, Events, Company Settings and Trace Drawer · ✅ [2.78](#s-2-78) January Safety (v1 Pin, Unconfirmed Labels & Hardening) |
 | [**🚨 Alerts**](#area-d) | ✅ [2.6](#s-2-6) Alert Lifecycle · ✅ [2.37](#s-2-37) Alert History Popup · ✅ [2.55](#s-2-55) Alert Wording in Two Languages |
 | [**📡 Sensors, Devices & Trackers**](#area-e) | ✅ [2.7](#s-2-7) Devices, Ingest and Sensor Summaries · ✅ [2.24](#s-2-24) Late Sensor Data · ✅ [2.8](#s-2-8) Device Simulator and CSV Replay · ✅ [2.25](#s-2-25) Sensor Trust: Health, Dew Point and Bias · ✅ [2.31](#s-2-31) Device Health Screen · ✅ [2.45](#s-2-45) Sensor Screens · 🧪 [2.58](#s-2-58) MQTT Bridge · 🧪 [2.60](#s-2-60) Animal Collars and Tractor Tracker |
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
@@ -896,6 +896,47 @@ Advisory only: nothing here controls a pump or valve. Nothing stored is deleted 
 **Trace drawer**
 - `GET /api/v1/farms/{farmId}/calculations/runs/{runId}` (`field_operator` and up; another farm's run answers `403`): module, version, subject, date, status, outputs, flags, completeness, trace version, trace steps and input refs, for water balance snapshots and for every other module's results.
 - Web: `TraceDrawer` opens over the current screen from the water value in Dashboard and Zones, and from the water status in the Digital Twin and Flora tables. Zone summaries carry `latestRunId`; twin and flora zones carry `runId`.
+
+</details>
+
+---
+
+<a id="s-2-78"></a>
+
+#### ✅ 2.78 January Safety (Water Balance v1 Pin, Unconfirmed Labels & Hardening)
+
+Prevents unconfirmed `water_balance@2` defaults from activating automatically on 1 January 2027, flags results backed by unconfirmed placeholder values across server/web/phone, closes direct database writes for irrigation plans and farm membership scopes, and validates/isolates farm time zones across scheduled jobs and telemetry aggregation.
+
+<details>
+<summary>Technical detail</summary>
+
+*Branch: `feat/january-safety` · Migration: `053_january_safety.sql`*
+
+- **Placeholder detection (`053_january_safety.sql`):**
+  - Added stored generated column `is_placeholder boolean not null generated always as (coalesce(notes, '') ~* '(placeholder|pending)') stored` to `calc_config_versions`, `crop_profile_versions`, `soil_profile_versions`, `crop_water_param_versions`, and `soil_water_param_versions`. Generated columns do not trigger the append-only immutability triggers.
+  - A confirmed setting/parameter is simply a new version row whose `notes` do not contain `placeholder` or `pending` (case-insensitive).
+- **Water balance v1 pin (A1):**
+  - Added SQL helper `pin_water_balance_v1(p_org uuid)` (execute revoked from `public` and `authenticated`). It inserts an org-scoped `calc_config_versions` row for `water_balance` dated `2027-01-01` with `module_version = 1`, copying the org's own v1 config in force on `2026-12-31` (or the global v1 config if none), only when the org does not already have a row on `2027-01-01`.
+  - Runs once for all existing organizations during migration `053`. New organizations created later (e.g., via setup wizard `054`) must also call `pin_water_balance_v1(orgId)` until v2 is confirmed.
+  - **How to switch to `water_balance@2` later:** insert one new **global** `calc_config_versions` row for `water_balance` with `module_version = 2`, a later `effective_from` date, confirmed JSON config values, and `notes` without `placeholder`/`pending`. Per `ConfigResolver` precedence (§2.66), the newer global row automatically supersedes all earlier org-level pins.
+- **Direct-write hardening (S1, S2):**
+  - **S1:** Dropped RLS write policies `irrigation_plans_ins`, `irrigation_plans_upd`, and `irrigation_plans_del` on `irrigation_plans`; kept `irrigation_plans_sel`. The API is now the sole writer for irrigation plans. (Note: when `BUMI_DB_RLS_ROLE` is enabled under S4, the API role must gain explicit write access.)
+  - **S2:** Replaced `farmm_write` on `farm_memberships` so `using` and `with check` require `exists (select 1 from farms f where f.id = farm_id and auth_has_org_role(f.organization_id, 'owner'))`. Farm managers can no longer widen their own `scopes` directly.
+- **Farm time zone validation & job isolation (R1):**
+  - **Database:** Pre-flight `do` block fails migration with errcode `23514` listing offending farm codes if any stored timezone is invalid. Trigger `trg_farms_timezone` (`check_farm_timezone()`) runs `before insert or update of timezone on farms` and allows only `'UTC'` or names matching `^[A-Z][A-Za-z_]+/` that exist in `pg_timezone_names`.
+  - **Schedulers:** `NightlyScheduler`, `FieldModuleScheduler`, `FaunaScheduler` (added `@Slf4j`), and `TelemetryAnalyticsScheduler` isolate each farm in a private `tickFarm(...)` helper wrapped in `try/catch (RuntimeException)` with `log.error(...)`, matching `WeatherSyncWorker.eachFarm`.
+  - **Aggregation:** `AggregationService.zones()` filters to farms whose timezone exists in `pg_timezone_names` and passes `ZoneId.of(...)`, logging invalid farms. `closedHours()` and `requests()` skip invalid farms (tracking `skipped` in `requests()` so skipped rows do not spin the chunk loop until the 60 s time budget expires). `lateTargets()` filters with `and f.id = any(?)` so Postgres never runs `date_trunc('day', r.ts, f.timezone)` on an invalid row.
+  - **Backfilling after fixing a timezone:** because watermarks keep advancing while a farm is skipped, correct the farm's `timezone` and then insert rows into `aggregation_requests (farm_id, subject_type, subject_id, from_ts, to_ts)` for the missed period so the aggregator recomputes those hours and closed days.
+- **Unconfirmed values API & UI (A1):**
+  - `UnconfirmedValuesService`:
+    - `run(UUID runId)`: true when `calculation_runs.calc_config_version_id` or any `run_input_refs` entry of type `calc_config_version`, `crop_profile_version`, `soil_profile_version`, `crop_water_param_version`, or `soil_water_param_version` points to a row with `is_placeholder = true`.
+    - `modules(UUID farmId, LocalDate date)` / `modulesToday(UUID farmId)`: selects each module's active `calc_config_versions` row using `ConfigResolver` precedence and returns sorted module keys with `is_placeholder = true`; also includes `water_balance` when an active batch on the farm uses a placeholder `crop_profile_versions` row.
+  - `RunDetailDto` gained `boolean unconfirmedValues` (last field), wired in `QueryService.runDetail`.
+  - Added `GET /api/v1/farms/{farmId}/unconfirmed-modules` (`FIELD_OPERATOR` and up, farm membership checked without restricting to one domain scope so Dashboard, Zone Workspace, Herd, Sensors, and Alerts can all call it).
+  - Web: added `<UnconfirmedNotice farmIds={...} prefixes={...} locale={...} />` (`frontend/src/components/UnconfirmedNotice.tsx`) and `showsUnconfirmed(...)`, fetching per farm id with `Promise.allSettled` (fails silently, ignores stale responses). Mounted on `Dashboard` (`['water_balance', 'flora.']`), `ZoneWorkspace` `Snapshots` tab (`['water_balance', 'flora.']` — avoids duplicate notice on the Alerts tab), `HerdIntelligence` (`['fauna.']`), `SensorsPage` (`['telemetry.']`), `AlertsPanel` (`null`), and `OperationsPages.AlertsPage` (`null`). `TraceDrawer` shows `unconfirmed.trace` when `run.unconfirmedValues` is true. Strings added to `frontend/src/i18n/{en,id}.ts`.
+  - Mobile: added fixed warning `AppCard` showing localized `alertsUnconfirmedNote` in `AlertsScreen` (`mobile/lib/l10n/app_{en,id}.arb`). Restored `material_ui`'s `GlobalMaterialLocalizations.delegates` in `mobile/lib/l10n/app_localizations.dart` after `flutter gen-l10n`.
+- **Tests & verification:**
+  - `JanuarySafetySchemaTest` (15), `EquipmentApiTest.serviceInterval_canBeCleared` (8), `TriggersTest` (7), `AggregationTest` (25), `UnconfirmedValuesServiceTest` (5), `ApiFlowTest` (32, including `http_unconfirmedModules` and `@Transactional` `cutover_pinnedCompanyStaysOnV1AcrossNewYear`), frontend Vitest (232) + `tsc -b`, mobile `alerts_look_test.dart` (4).
 
 </details>
 
@@ -3223,14 +3264,12 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| A1 | 🔴 | Placeholder values. `water_balance@2` starts on 2027-01-01 with placeholder thresholds. Salinity, pipe, battery, and crop and soil water values are placeholders **already in force**. Pen heat and crowding limits and fertilizer quality limits also wait for review | `021` to `023`, `015`, `031` |
+| A1 | 🔴 | Placeholder values. `water_balance@1` pin (`053`) and web/phone "example values" labels are built ([§2.78](#s-2-78)), so `water_balance@2` will not switch on by itself on 2027-01-01. Agronomy, salinity, pipe, battery, pen heat/crowding and fertilizer quality values still need expert review | `021` to `023`, `015`, `031`, `053` |
 
 **Security**
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| S1 | 🔴 | A field operator may insert a row in `irrigation_plans` directly through Supabase, with any status, so approval can be skipped | `037_web_menu_operations.sql:9` |
-| S2 | 🔴 | A farm manager may write any `farm_memberships` row of the farm, including their own `scopes` | `001_v1_schema.sql:613` |
 | S4 | 🟠 | The server uses a privileged database role and the restricted role is off by default, so one forgotten Java check exposes data | `application.yml` |
 | S5 | 🟠 | Operators may insert readings and irrigation events directly, which skips validation, retry protection and possibly recalculation | `001_v1_schema.sql:640` |
 | S6 | 🟠 | No rate limit anywhere. Ingest at least checks the device key first and caps size | whole API |
@@ -3257,7 +3296,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| R1 | 🔴 | A misspelled farm time zone stops sensor summaries for **every** farm and breaks four schedulers. The database accepts any text | `AggregationService`, schedulers |
 | R2 | 🟠 | A database error or crash in a terrain or satellite run undoes its attempt count, so it can block the queue forever *(inferred)* | `TerrainWorker`, `SatelliteWorker` |
 | R3 | 🟠 | Sensor readings and positions are kept forever and cannot be deleted by design | `003`, `030` |
 | R4 | 🟠 | Alerts, zone snapshots, and stock movements now support offset paging. Harvests (500) and reports (100) still have no way to reach older rows; plans, events, work orders, and animals have no limit at all | list routes |
@@ -3311,7 +3349,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `001` to `048` | in `main` |
 | `049`, `050` | fire watch follow-ups, in `main` (settings, notifications) |
 | `051`, `052` | fire watch follow-ups, in `main` (patrol points, fire weather) |
-| `053` | January safety (planned) |
+| `053` | January safety (`feat/january-safety`) |
 | `054` | setup codes, setup wizard (planned) |
 | `055` | security: database role for the API (planned) |
 | `056` | movement trips and papers, vaccination part B (planned) |
@@ -3387,15 +3425,14 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 ### 🔴 4.1 Now: before 1 January 2027
 
-The first six items have one plan: [January safety](docs/superpowers/plans/2026-12-26-january-safety.md) (`014` and `053`, waiting for review).
+The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, and R1 time zone hardening are implemented on `feat/january-safety` ([§2.78](#s-2-78), migration `053`; apply before 2027-01-01 00:00 farm time).
 
-- [ ] **Decide what happens to `water_balance@2`** `S` (A1): get the values confirmed, or stay on version 1. Per [§2.66](#s-2-66), a company setting dated 2027-01-01 that names version 1 wins over the global one; try it on a test database first.
-- [ ] **Show "placeholder values" on screen** `S` (A1): a clear label on every result that uses unconfirmed numbers.
-- [ ] **Close the approval bypass** `S` (S1): remove the direct insert and update rights on `irrigation_plans`.
-- [ ] **Stop self-made scopes** `S` (S2): only the server or an organization owner may write `farm_memberships`.
-- [ ] **Protect against a bad time zone** `S` (R1): check the text in the database and isolate each farm in every job.
 - [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `032_flora_npk_balance.sql`. *Needs a person: agronomist.*
+- [ ] **Fix pre-existing `ContractTest` failure for `/me/notification-prefs`** `S`: `NotificationController /me/notification-prefs` fails `everyControllerRoute_isFarmScoped_andThereAreNoActuatorRoutes`.
+- [ ] **Fix pre-existing `JobQueueTest.worker_isIdempotentOnRetry` failure** `S`: `flora.npk` now cascades from `water_balance` alongside `telemetry.residual`, so the third `worker.runOnce(50)` claims 1 job when `BUMI_IT_SEEDED=1`.
+- [ ] **Migrate `mobile/test/crop_treatment_test.dart` to `package:material_ui/material_ui.dart`** `S`: line 10 imports deprecated `package:flutter/material.dart`, causing 1 `flutter analyze` info and 1 failing widget test (`harvest form warns for a held zone and still saves`).
+- [ ] **Wire phone alert note to `/unconfirmed-modules` or remove once confirmed** `S`: `AlertsScreen` currently shows a fixed `alertsUnconfirmedNote` card so no download is required.
 - [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
 - [ ] 💡 **P/K unit label on season nutrient plans** `S`: `block_nutrient_plans` targets currently carry no `pk_unit` and `NutrientBalanceService` sums mixed units without conversion.
 
