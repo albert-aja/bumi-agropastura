@@ -178,7 +178,7 @@ export default function NutrientPanel({ farm, blocks, locale, reload }: {
                   <td>{fmtDate(e.entryDate, locale)}</td>
                   <td>{blockName(e.blockId)}</td>
                   <td>{t(locale, `opt.kind.${e.kind}`)}</td>
-                  <td>{npk({ n: e.nKg, p: e.pKg, k: e.kKg }, locale)}</td>
+                  <td>{npk({ n: e.nKg, p: e.pKg, k: e.kKg }, locale)} · {t(locale, `opt.pkUnit.${e.pkUnit ?? 'unknown'}`)}</td>
                   <td>{e.note ?? '—'}</td>
                   <td>
                     {e.voided ? t(locale, 'nutrient.voided')

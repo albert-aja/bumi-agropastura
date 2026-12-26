@@ -31,6 +31,7 @@ public final class FertilizerDtos {
             @NotNull @Positive @Digits(integer = 10, fraction = 4) BigDecimal outputQuantity,
             @PositiveOrZero BigDecimal laborCost,
             @PositiveOrZero BigDecimal freightCost,
+            @Pattern(regexp = "element|oxide") String pkUnit,
             @NotEmpty List<@Valid BomLineRequest> lines) {
     }
 
@@ -97,7 +98,7 @@ public final class FertilizerDtos {
                            BigDecimal onHandBulk, BigDecimal reservedInternal, BigDecimal reservedCommercial,
                            BigDecimal availableBulk, BigDecimal unitCost, BigDecimal yieldPct,
                            BigDecimal estimatedNPct, BigDecimal estimatedPPct, BigDecimal estimatedKPct,
-                           LocalDate expiresOn) {
+                           LocalDate expiresOn, String pkUnit) {
     }
 
     public record TransferDto(UUID id, BigDecimal unitCost, BigDecimal totalCost, BigDecimal estimatedNKg,
@@ -105,7 +106,8 @@ public final class FertilizerDtos {
     }
 
     public record NutrientCreditDto(UUID blockId, UUID batchId, LocalDate creditDate, BigDecimal estimatedNKg,
-                                    BigDecimal estimatedPKg, BigDecimal estimatedKKg, String basis) {
+                                    BigDecimal estimatedPKg, BigDecimal estimatedKKg, String basis,
+                                    String pkUnit) {
     }
 
     public record PackingDto(UUID id, BigDecimal bulkConsumed, BigDecimal lossQuantity, BigDecimal unitCostPerPack) {
@@ -184,11 +186,13 @@ public final class FertilizerDtos {
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal nKg,
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal pKg,
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal kKg,
-            @Size(max = 1000) String note) {
+            @Size(max = 1000) String note,
+            @Pattern(regexp = "element|oxide") String pkUnit) {
     }
 
     public record NutrientEntryDto(UUID id, UUID blockId, String kind, LocalDate entryDate, BigDecimal nKg,
-                                   BigDecimal pKg, BigDecimal kKg, String note, boolean voided) {
+                                   BigDecimal pKg, BigDecimal kKg, String note, boolean voided,
+                                   String pkUnit) {
     }
 
     public record BlockBalanceDto(UUID blockId, LocalDate asOf, String status, LocalDate baselineDate, Npk baseline,

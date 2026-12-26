@@ -148,7 +148,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                 <td>{num(b.availableBulk)}</td>
                 <td>{num(b.unitCost)}</td>
                 <td>{num(b.yieldPct)}</td>
-                <td>{num(b.estimatedNPct)} / {num(b.estimatedPPct)} / {num(b.estimatedKPct)}</td>
+                <td>{num(b.estimatedNPct)} / {num(b.estimatedPPct)} / {num(b.estimatedKPct)} · {t(locale, `opt.pkUnit.${b.pkUnit ?? 'unknown'}`)}</td>
                 <td>{fmtDate(b.expiresOn, locale)}</td>
               </tr>
             ))}
@@ -224,7 +224,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                   <td>{fmtDate(c.creditDate, locale)}</td>
                   <td>{blockName(c.blockId)}</td>
                   <td>{batchName(c.batchId)}</td>
-                  <td>{num(c.estimatedNKg)} / {num(c.estimatedPKg)} / {num(c.estimatedKKg)}</td>
+                  <td>{num(c.estimatedNKg)} / {num(c.estimatedPKg)} / {num(c.estimatedKKg)} · {t(locale, `opt.pkUnit.${c.pkUnit ?? 'unknown'}`)}</td>
                   <td>{c.basis}</td>
                 </tr>
               ))}

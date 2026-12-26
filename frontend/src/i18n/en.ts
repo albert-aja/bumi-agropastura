@@ -1271,6 +1271,11 @@ export const en = {
   'nutrient.field.nLossPctLiquid': "Nitrogen lost, liquid %",
   'nutrient.field.reviewerName': "Agronomist who confirmed",
   'nutrient.field.reviewedOn': "Confirmed on",
+  'opt.pkUnit.element': "P and K as element",
+  'opt.pkUnit.oxide': "P and K as oxide (P2O5, K2O)",
+  'opt.pkUnit.unknown': "P/K unit unknown",
+  'fert.field.pkUnit': "P and K are counted as",
+  'nutrient.field.pkUnit': "P and K are counted as",
 } as const
 
 export type TranslationKey = keyof typeof en

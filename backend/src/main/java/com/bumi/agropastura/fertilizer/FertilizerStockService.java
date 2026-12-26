@@ -84,6 +84,7 @@ public class FertilizerStockService {
         c.setPKg(FertilizerMath.share(r.quantity(), b.getEstPPct()));
         c.setKKg(FertilizerMath.share(r.quantity(), b.getEstKPct()));
         c.setBasis("ESTIMATED");
+        c.setPkUnit(b.getPkUnit());
         credits.insert(c);
 
         move(b, null, "internal_transfer", r.quantity().negate(), 0, transferId, user);
@@ -102,7 +103,8 @@ public class FertilizerStockService {
                         .eq(blockId != null, NutrientCredit::getBlockId, blockId)
                         .orderByDesc(NutrientCredit::getCreditDate))
                 .stream().map(c -> new NutrientCreditDto(c.getBlockId(), c.getBatchId(), c.getCreditDate(),
-                        c.getNKg(), c.getPKg(), c.getKKg(), c.getBasis()))
+                        c.getNKg(), c.getPKg(), c.getKKg(), c.getBasis(),
+                        c.getPkUnit()))
                 .toList();
     }
 

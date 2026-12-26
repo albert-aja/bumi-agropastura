@@ -61,6 +61,7 @@ public class FertilizerBatchService {
         b.setFarmId(farmId);
         b.setBatchCode(r.batchCode().trim());
         b.setForm(r.form());
+        b.setPkUnit(r.pkUnit());
         b.setUomCode(r.form().equals("solid") ? "kg" : "L");
         b.setStartedOn(r.startedOn());
         b.setInputQuantity(input);
@@ -276,7 +277,7 @@ public class FertilizerBatchService {
         return new BatchDto(b.getId(), b.getBatchCode(), b.getForm(), b.getUomCode(), b.getDisposition(),
                 onHand, internal, commercial, onHand.subtract(internal).subtract(commercial).max(BigDecimal.ZERO),
                 b.getUnitCost(), b.getYieldPct(), b.getEstNPct(), b.getEstPPct(), b.getEstKPct(),
-                log == null ? null : log.getExpiresOn());
+                log == null ? null : log.getExpiresOn(), b.getPkUnit());
     }
 
     private static BigDecimal estimate(BatchRequest r, Function<BomLineRequest, BigDecimal> pct) {

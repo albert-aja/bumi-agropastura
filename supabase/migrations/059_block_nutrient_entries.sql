@@ -13,6 +13,8 @@ create table block_nutrient_entries (
     n_kg           numeric(14,4) not null check (n_kg >= 0),
     p_kg           numeric(14,4) not null check (p_kg >= 0),
     k_kg           numeric(14,4) not null check (k_kg >= 0),
+    -- what p_kg and k_kg are counted as; null = not known. Values are stored as entered, never converted.
+    pk_unit        text check (pk_unit in ('element', 'oxide')),
     voids_entry_id uuid unique references block_nutrient_entries(id),
     note           text check (note is null or length(note) <= 1000),
     recorded_by    uuid not null,
@@ -29,3 +31,7 @@ alter table block_nutrient_entries enable row level security;
 create policy block_nutrient_entries_sel on block_nutrient_entries for select
     using (auth_has_farm_role(farm_id, 'field_operator'));
 grant select on block_nutrient_entries to authenticated;
+
+-- the same label for the batch recipe and the credits made from it; rows from before stay unknown
+alter table fertilizer_batches add column pk_unit text check (pk_unit in ('element', 'oxide'));
+alter table fertilizer_nutrient_credits add column pk_unit text check (pk_unit in ('element', 'oxide'));

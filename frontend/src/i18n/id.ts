@@ -1273,4 +1273,9 @@ export const id: Record<TranslationKey, string> = {
   'nutrient.field.nLossPctLiquid': "Nitrogen hilang, cair %",
   'nutrient.field.reviewerName': "Agronom yang mengonfirmasi",
   'nutrient.field.reviewedOn': "Tanggal konfirmasi",
+  'opt.pkUnit.element': "P dan K sebagai unsur",
+  'opt.pkUnit.oxide': "P dan K sebagai oksida (P2O5, K2O)",
+  'opt.pkUnit.unknown': "Satuan P/K belum diketahui",
+  'fert.field.pkUnit': "P dan K dihitung sebagai",
+  'nutrient.field.pkUnit': "P dan K dihitung sebagai",
 }

@@ -33,7 +33,7 @@ public class NutrientBalanceService {
             + " where e.farm_id = ? and e.kind <> 'void'";
 
     private record Entry(UUID id, long seq, UUID blockId, String kind, LocalDate date, Npk npk, String note,
-                         boolean voided) {
+                         boolean voided, String pkUnit) {
     }
 
     private record Credit(UUID blockId, LocalDate date, String form, Npk npk) {
@@ -43,7 +43,7 @@ public class NutrientBalanceService {
             rs.getLong("seq"), rs.getObject("block_id", UUID.class), rs.getString("kind"),
             rs.getObject("entry_date", LocalDate.class),
             new Npk(rs.getBigDecimal("n_kg"), rs.getBigDecimal("p_kg"), rs.getBigDecimal("k_kg")),
-            rs.getString("note"), rs.getBoolean("voided"));
+            rs.getString("note"), rs.getBoolean("voided"), rs.getString("pk_unit"));
 
     private final JdbcTemplate jdbc;
     private final FertilizerPolicyService policies;
@@ -57,8 +57,8 @@ public class NutrientBalanceService {
         return idempotency.execute(farmId, user, "nutrient-entry", key, r, 201, () -> {
             UUID id = UUID.randomUUID();
             jdbc.update("insert into block_nutrient_entries (id, farm_id, block_id, kind, entry_date, n_kg, p_kg,"
-                            + " k_kg, note, recorded_by) values (?,?,?,?,?,?,?,?,?,?)",
-                    id, farmId, r.blockId(), r.kind(), r.entryDate(), r.nKg(), r.pKg(), r.kKg(), r.note(), user);
+                            + " k_kg, note, recorded_by, pk_unit) values (?,?,?,?,?,?,?,?,?,?,?)",
+                    id, farmId, r.blockId(), r.kind(), r.entryDate(), r.nKg(), r.pKg(), r.kKg(), r.note(), user, r.pkUnit());
             return new IdDto(id);
         }, IdDto.class);
     }
@@ -91,7 +91,7 @@ public class NutrientBalanceService {
         Object[] args = blockId == null ? new Object[]{farmId} : new Object[]{farmId, blockId};
         return jdbc.query(sql, ENTRY, args).stream()
                 .map(e -> new NutrientEntryDto(e.id(), e.blockId(), e.kind(), e.date(), e.npk().n(), e.npk().p(),
-                        e.npk().k(), e.note(), e.voided()))
+                        e.npk().k(), e.note(), e.voided(), e.pkUnit()))
                 .toList();
     }
 

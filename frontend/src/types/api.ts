@@ -1019,10 +1019,12 @@ export interface FertBatch {
   onHandBulk: number; reservedInternal: number; reservedCommercial: number; availableBulk: number
   unitCost: number | null; yieldPct: number | null
   estimatedNPct: number | null; estimatedPPct: number | null; estimatedKPct: number | null; expiresOn: string | null
+  pkUnit: string | null
 }
 export interface NutrientCredit {
   blockId: string; batchId: string; creditDate: string
   estimatedNKg: number | null; estimatedPKg: number | null; estimatedKKg: number | null; basis: string
+  pkUnit: string | null
 }
 export interface Npk {
   n: number
@@ -1051,6 +1053,7 @@ export interface NutrientEntry {
   kKg: number
   note: string | null
   voided: boolean
+  pkUnit: string | null
 }
 export interface PlanCoverage {
   id: string

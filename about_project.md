@@ -1200,6 +1200,11 @@ Migrations are `058` to `060`, as the number register suggests. Run them by hand
 - Block holds are listed from the server (`GET .../fertilizer/reservations`), so they can still be transferred against or released after a page reload.
 - Entry dates, reviewer date, the default "as of" date and the policy in force now follow the farm's time zone. Older fertilizer dates (batch start, transfer, dispatch) and the daily alert sweep still use the server's date.
 
+**P/K unit label (compiled only, tests not run)**
+- A batch recipe and a typed entry can say whether P and K are element or oxide (P2O5, K2O). The column is `pk_unit` (`element` / `oxide` / empty) on `fertilizer_batches`, `block_nutrient_entries` and `fertilizer_nutrient_credits`; a credit copies its batch's label.
+- Empty means unknown. Older rows are unknown and there is no screen to confirm them yet.
+- Values are stored as entered. The balance and season plan here still add them up without converting, so mixed units are summed as they are. `flora.npk` converts when it reads.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.

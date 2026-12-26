@@ -17,6 +17,7 @@ export const NUTRIENT: Record<NutrientAction, { role: Role; fields: FieldSpec[] 
       { key: 'kind', kind: 'select', options: ['soil_baseline', 'purchased_input', 'crop_removal'] },
       date('entryDate'),
       kg('nKg'), kg('pKg'), kg('kKg'),
+      { key: 'pkUnit', kind: 'select', options: ['element', 'oxide'], optional: true },
       { key: 'note', kind: 'text', optional: true },
     ],
   },
