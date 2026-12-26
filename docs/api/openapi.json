@@ -339,6 +339,71 @@
         }
       }
     },
+    "/api/v1/setup-codes/redeem" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "redeem",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RedeemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/farms" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "createFarm",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FarmCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ingest" : {
       "post" : {
         "tags" : [ "ingest-controller" ],
@@ -399,6 +464,78 @@
           "deviceSerial" : [ ],
           "deviceKey" : [ ]
         } ]
+      }
+    },
+    "/api/v1/farms/{farmId}/zones" : {
+      "get" : {
+        "tags" : [ "api-controller" ],
+        "operationId" : "zones",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ZoneSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "createZone",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ZoneCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/farms/{farmId}/zones/{zoneId}/treatments" : {
@@ -794,6 +931,50 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WeatherForecastResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-lines" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "createWaterLine",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaterLineRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
                 }
               }
             }
@@ -6352,6 +6533,50 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/crop-batches" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "createCropBatch",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CropBatchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/cold-rooms" : {
       "get" : {
         "tags" : [ "place-controller" ],
@@ -6463,6 +6688,50 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/BunchWeightRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/blocks" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "createBlock",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BlockCreateRequest"
               }
             }
           },
@@ -7388,36 +7657,6 @@
         }
       }
     },
-    "/api/v1/farms/{farmId}/zones" : {
-      "get" : {
-        "tags" : [ "api-controller" ],
-        "operationId" : "zones",
-        "parameters" : [ {
-          "name" : "farmId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/ZoneSummaryDto"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/farms/{farmId}/zones/{zoneId}/soil-tests" : {
       "get" : {
         "tags" : [ "soil-nutrient-controller" ],
@@ -7655,6 +7894,33 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/water-network" : {
+      "get" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "waterNetwork",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterNetworkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/unconfirmed-modules" : {
       "get" : {
         "tags" : [ "api-controller" ],
@@ -7748,6 +8014,60 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SnapshotDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/setup-progress" : {
+      "get" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "progress",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SetupProgressDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/setup-options" : {
+      "get" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "options",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SetupOptionsDto"
                 }
               }
             }
@@ -10146,6 +10466,67 @@
           }
         }
       },
+      "RedeemRequest" : {
+        "required" : [ "code", "companyName" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "companyName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "IdDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "FarmCreateRequest" : {
+        "required" : [ "code", "name", "timezone" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "latitude" : {
+            "maximum" : 90,
+            "exclusiveMaximum" : false,
+            "minimum" : -90,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "longitude" : {
+            "maximum" : 180,
+            "exclusiveMaximum" : false,
+            "minimum" : -180,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "elevationM" : {
+            "type" : "number"
+          }
+        }
+      },
       "IngestReading" : {
         "type" : "object",
         "properties" : {
@@ -10248,6 +10629,39 @@
           }
         }
       },
+      "ZoneCreateRequest" : {
+        "required" : [ "code", "name", "soilProfileVersionId" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "soilProfileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "areaM2" : {
+            "type" : "number"
+          },
+          "boundary" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          }
+        }
+      },
       "TreatmentRequest" : {
         "required" : [ "appliedAt", "phiDays", "productName" ],
         "type" : "object",
@@ -10339,15 +10753,6 @@
           },
           "notes" : {
             "type" : "string"
-          }
-        }
-      },
-      "IdDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
           }
         }
       },
@@ -10634,6 +11039,76 @@
             "items" : {
               "$ref" : "#/components/schemas/WeatherForecastDayDto"
             }
+          }
+        }
+      },
+      "WaterLineRequest" : {
+        "required" : [ "code", "flowRateLMin", "name", "zones" ],
+        "type" : "object",
+        "properties" : {
+          "pumpId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pumpCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "pumpName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "manifoldId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manifoldCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "manifoldName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "flowRateLMin" : {
+            "type" : "number"
+          },
+          "zones" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ZoneShare"
+            }
+          }
+        }
+      },
+      "ZoneShare" : {
+        "required" : [ "share", "zoneId" ],
+        "type" : "object",
+        "properties" : {
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "share" : {
+            "maximum" : 1,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
           }
         }
       },
@@ -13528,6 +14003,10 @@
             "maxLength" : 500,
             "minLength" : 0,
             "type" : "string"
+          },
+          "newZoneSoilProfileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -14983,6 +15462,27 @@
           }
         }
       },
+      "CropBatchRequest" : {
+        "required" : [ "cropProfileVersionId", "stage", "startDate", "zoneId" ],
+        "type" : "object",
+        "properties" : {
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cropProfileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "ColdRoomCreateRequest" : {
         "required" : [ "code", "name" ],
         "type" : "object",
@@ -15023,6 +15523,25 @@
           "effectiveFrom" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "BlockCreateRequest" : {
+        "required" : [ "code", "name" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "areaM2" : {
+            "type" : "number"
           }
         }
       },
@@ -15372,6 +15891,12 @@
             "items" : {
               "$ref" : "#/components/schemas/BootstrapFarmDto"
             }
+          },
+          "organizations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrganizationDto"
+            }
           }
         }
       },
@@ -15419,6 +15944,21 @@
           "utmSrid" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "OrganizationDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
           }
         }
       },
@@ -15711,6 +16251,53 @@
           }
         }
       },
+      "ManifoldDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PumpDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "WaterNetworkDto" : {
+        "type" : "object",
+        "properties" : {
+          "pumps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PumpDto"
+            }
+          },
+          "manifolds" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ManifoldDto"
+            }
+          }
+        }
+      },
       "TruckLoadDto" : {
         "type" : "object",
         "properties" : {
@@ -15812,6 +16399,113 @@
           },
           "capacityL" : {
             "type" : "number"
+          }
+        }
+      },
+      "SetupProgressDto" : {
+        "type" : "object",
+        "properties" : {
+          "location" : {
+            "type" : "boolean"
+          },
+          "blocks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "zones" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "crops" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waterLines" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "baseline" : {
+            "type" : "boolean"
+          },
+          "device" : {
+            "type" : "boolean"
+          },
+          "reading" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "BlockDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CropOption" : {
+        "type" : "object",
+        "properties" : {
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "SetupOptionsDto" : {
+        "type" : "object",
+        "properties" : {
+          "blocks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BlockDto"
+            }
+          },
+          "soils" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SoilOption"
+            }
+          },
+          "crops" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CropOption"
+            }
+          }
+        }
+      },
+      "SoilOption" : {
+        "type" : "object",
+        "properties" : {
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
           }
         }
       },
@@ -15951,21 +16645,6 @@
           },
           "global" : {
             "type" : "boolean"
-          }
-        }
-      },
-      "PumpDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
           }
         }
       },
@@ -16726,21 +17405,6 @@
           },
           "fcr" : {
             "type" : "number"
-          }
-        }
-      },
-      "BlockDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
           }
         }
       },
