@@ -2966,6 +2966,18 @@ A crew member can close the app in a place with no signal and open it again.
 - **Limits:** a short PIN is still weak against someone who can read the secure storage; the five-wrong-tries removal only protects against tries made through the app. Rounds are kept in the stored text, so the number can be raised later without breaking old PINs (an old hash is not re-upgraded to a higher count). Timing on a real phone was not measured.
 - **Checked:** tests for the new stored form, a different hash for the same PIN with a new salt, and an old-style PIN that opens once and is upgraded; analyzer.
 
+**Protect phone data (security fix S8)**
+
+Three gaps, three fixes:
+
+- **Encrypted phone database.** The database (`bumi_agropastura.db`: queued records, cached farms, zones, alerts, documents, weather, settings) is now encrypted with SQLCipher (`sqflite_sqlcipher`). A random 256-bit key is made on first start and kept in the phone's secure storage (Android Keystore / iOS Keychain) under `bumi.db_key`. Someone who copies the file (a rooted phone, a backup, a lost-phone image) sees noise without the key.
+- **Phones that already hold a plain database:** on the next start the file is detected as readable, every table is copied into a new encrypted file (`sqlcipher_export`, schema version kept), and the new file replaces the old. Queued records survive. If the key is ever lost or the file cannot be opened, the file is deleted and made again empty: nothing in it could be read anyway, and the next sync downloads farm data again (records still waiting to be sent would be lost).
+- **The key survives sign-out.** Sign-out empties the database but keeps the file, so the key must stay. `OfflineSessionManager.wipeSession` now clears everything in secure storage **except** `bumi.db_key`.
+- **No cloud backup.** Android: `allowBackup="false"`, `fullBackupContent="false"` and `res/xml/data_extraction_rules.xml` that excludes everything from cloud backup and device-to-device transfer (Android 12+). The database, session and PIN never leave the phone.
+- **Sign-out ends the Supabase session.** After push messages are switched off, `confirmSignOutAndWipe` calls Supabase `signOut()` (server-side revoke plus local removal). With no signal it falls back to removing the local copy only. Before this, the refresh token stayed on the phone after "sign out".
+- **Tests and desktop** still open a plain file through an explicit `DatabaseFactory`, so all existing tests work unchanged. Test added: sign-out wipe keeps only the database key.
+- **Not checked:** nothing was run on a real phone, so the in-place encryption of an existing plain database, the key-lost recovery and the Supabase sign-out are untried. **iOS:** the database is not yet excluded from iCloud/iTunes backup (needs a native flag on the file) and there is no `Podfile` in the repo yet, so the iOS build of SQLCipher is unchecked. If R8/minify is switched on for release later, add `-keep class net.sqlcipher.** { *; }`.
+
 </details>
 
 <a id="s-2-28"></a>
@@ -3367,7 +3379,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | S5 | 🟠 | Operators may insert readings and irrigation events directly, which skips validation, retry protection and possibly recalculation | `001_v1_schema.sql:640` |
 | S6 | 🟠 | No rate limit anywhere. Ingest at least checks the device key first and caps size | whole API |
 | S7 | 🟠 | Uploaded photos are checked for size and checksum, not for being a real image. No limit per user, no clean-up of half uploads | `AttachmentService` |
-| S8 | 🟠 | Phone data is not encrypted, Android backup is not switched off, and signing out does not end the Supabase session | phone |
 | S10 | 🟠 | Demo seeds hold a known password and public device keys. Only a comment keeps them out of production | `supabase/seed` |
 
 **Data correctness**
@@ -3534,15 +3545,15 @@ The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, a
 
 **Security**
 
-Items S4 to S8, S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (`055`, waiting for review).
+Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (`055`, waiting for review).
 
 - [ ] 💡 **Team page to set scopes** `S`: no screen edits `farm_memberships.scopes` yet, so all ten tokens (including the new `water`, `sensors`, `map`, `field_ops`) are set by SQL only.
 - [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
 - [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.
 - [ ] **Rate limits** `M` (S6): ingest and uploads first.
 - [ ] **Safe uploads** `M` (S7): check that the content is an image, limit per user, clean up half uploads.
-- [ ] **Protect phone data** `M` (S8): encrypt the local database, switch off backup, end the Supabase session at sign-out.
 - [ ] **Guard the demo seeds** `S` (S10): refuse to load them outside a development database.
+- [ ] **Keep the phone database out of iOS backup** `S` (S8 leftover): set the "do not back up" flag on `bumi_agropastura.db`, and build SQLCipher on iOS once the `Podfile` exists.
 - [ ] 💡 **Two-step sign-in for owners and managers** `M`.
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.
 
