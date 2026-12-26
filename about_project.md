@@ -1169,6 +1169,13 @@ Migrations are `058` to `060`, as the number register suggests. Run them by hand
 - **Versions:** append-only, each with an effective date (past dates allowed) and optionally the reviewer's name and date. QA release uses the policy in force today, and the release transition stores which one.
 - **API:** `GET` / `POST /api/v1/farms/{farmId}/fertilizer/policy`. Anyone on the farm reads; only a manager adds a version.
 
+**Block nutrient balance (`059_block_nutrient_entries.sql`, `NutrientBalanceService`)**
+- **What it does:** keeps a kg N/P/K ledger per block: closing = soil baseline + homemade fertilizer (nitrogen after loss) + purchased fertilizer - crop removal. Only inputs are stored; the balance is computed on read.
+- **Baseline:** the newest soil baseline on or before the asked date. Movements of that day count. Without one the status is `NO_BASELINE` and there is no closing figure. A closing below zero is shown as it is: it points to a missing entry.
+- **Nitrogen loss:** taken from the policy in force on the day of each transfer, so a corrected, backdated policy also corrects old estimates. The stored credits are never changed. P and K keep the form used in the batch recipe (see the agronomist sheet).
+- **Entries:** soil baseline, purchased fertilizer and crop removal are typed in as kg. They are append-only; a wrong one is voided once. Retries with the same `Idempotency-Key` post once.
+- **API:** `GET .../fertilizer/nutrient-balances?asOf=`, `GET` / `POST .../fertilizer/nutrient-entries`, `POST .../nutrient-entries/{id}/void`. Entries need supervisor or higher.
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
@@ -1368,7 +1375,8 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **Device attachment history UI:** Show each device's attachment timeline (past, current, planned, emptied on retire) in the Devices screen, including who moved it and when; keep the planned start of a cancelled move in an audit row.
 
 ### Fertilizer follow-ups
-- [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.
+- [ ] **Purchased fertilizer from stock issues:** record which block an inventory issue went to, so it is not typed twice.
+- [ ] **Crop removal from harvest weight:** needs confirmed removal figures per crop.
 - [ ] **Agronomist review:** get the values in `docs/agronomist-review-fertilizer.md` confirmed and enter them as a reviewed policy.
 - [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.
 
