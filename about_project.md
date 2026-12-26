@@ -56,7 +56,7 @@ Estate and livestock records usually live in notebooks, chat messages and separa
 | `manager` | estate manager | web | the above, plus devices, setup values, templates, fertilizer release, map editing |
 | `owner` | company owner | web | everything in every farm of the organization |
 
-Roles are ranked: each one can do what the role above it in this table can do. On top of the role, a **scope** (`crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`, `water`, `sensors`, `map`, `field_ops`) can limit a person to one kind of work, and a **module switch** can turn a whole area off for a company. Empty scope lists and `all` mean unrestricted; a new scope does not silently widen an existing explicit list. Scope enforcement is still being verified ([§3.3 S3](#s-3-3)).
+Roles are ranked: each one can do what the role above it in this table can do. On top of the role, a **scope** (`crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`, `water`, `sensors`, `map`, `field_ops`) can limit a person to one kind of work, and a **module switch** can turn a whole area off for a company. `all` means unrestricted; a new scope does not silently widen an existing explicit list. Every farm route checks its scope ([§2.1](#s-2-1)).
 
 ### 1.3 A normal day
 
@@ -238,7 +238,7 @@ Who may see and do what, and the ground rules that every other feature stands on
 
 #### 🟡 2.1 Companies, Farms, Sign-In and Roles
 
-Companies own farms, farms hold blocks, and blocks hold zones. People sign in through Supabase and get one of four roles. Company owners and managers see every farm; supervisors and operators only the farms they were added to. The server checks farm and role on each request. Scope checks are being completed for water, sensors, map and field operations, as well as remaining domain reads; see [§3.3](#s-3-3) S3.
+Companies own farms, farms hold blocks, and blocks hold zones. People sign in through Supabase and get one of four roles. Company owners and managers see every farm; supervisors and operators only the farms they were added to. The server checks farm, role and scope on each request. A scope limits a person to one kind of work: a member holding only `water` can open water and weather screens but gets a refusal on the map, sensors, field operations and every other domain. Managers and owners are never limited by scope.
 
 <details>
 <summary>Technical detail</summary>
@@ -255,6 +255,11 @@ Companies own farms, farms hold blocks, and blocks hold zones. People sign in th
   - Only `/actuator/health` and `POST /api/v1/ingest` (device-key auth) bypass user JWT auth. The health path is allowed by the security rules, but the Actuator library is not installed, so it does not answer yet.
 - **Authorization (`FarmAccessGuard.java`):**
   - Controllers check caller role on `{farmId}` first, then verify from the DB that every referenced `zoneId`, `snapshotId`, `alertId`, `deviceId`, `irrigationLineId`, or `planId` actually belongs to that farm.
+  - **Scope enforcement (Gate 0, S3):** `requireScope(user, farm, minRole, scope)` checks the role and then the scope; `requireAnyScope(...)` accepts any of several scopes (used where the route does not yet know the domain, such as fertilizer reservation release before the reservation type is loaded). Org owners and managers bypass scopes. A membership holding `all` is unrestricted. `scopes` cannot be empty in the database (`cardinality(scopes) > 0`); a null or empty array read by Java also counts as `all`.
+  - **Route to scope map:** GIS → `map`; devices, sensors, positions, tanks and cold rooms → `sensors`; irrigation, water balance, hydraulics, pumps and weather → `water`; field operations, fire watch and the member picker → `field_ops`; crop, palm harvest, livestock, vaccination, manure, fertilizer and inventory routes keep their existing domain scope, and now also on reads. The farm list and bootstrap stay unscoped because they only list which farms a person may open.
+  - **Decision:** four new tokens `water`, `sensors`, `map`, `field_ops`. Existing explicit scope lists were **not** widened; a member who held only `crop` still holds only `crop`, so an owner must grant the new scopes by hand.
+  - **Migration `067_scope_tokens.sql`:** widens the `ck_fm_scopes` check constraint to allow the four new tokens. Without it the database refuses to store them. It touches no rows.
+  - **Tests:** one refusal-then-grant test per controller (water, field ops, members, GIS, devices and sensors, places, positions, weather, inventory, livestock, vaccination, manure, biogas, fertilizer, nutrient, palm harvest, fire) plus `FarmAccessGuardTest` for `requireAnyScope`. `backend/src/test/resources/application.properties` sets `mybatis-plus.configuration.local-cache-scope=statement` so a test that changes a membership by SQL inside its transaction is not served the old row from the MyBatis session cache.
 - **RLS Policies:** `SECURITY DEFINER` helpers `auth_farm_role_rank()`, `auth_has_farm_role()`, and `auth_has_org_role()` avoid recursive RLS evaluation. Calculated tables and IoT tables (`devices`, `device_attachments`, `telemetry_readings`, `telemetry_features`) are read-only to authenticated users via RLS; the backend is the sole writer. `aggregation_state` and `aggregation_requests` have RLS enabled with zero user policies (backend-only).
 
 </details>
@@ -278,7 +283,7 @@ The groundwork that let the product grow beyond water: more plant types includin
   - **Extended GIS Spatial Taxonomy:** Extended `spatial_hierarchy_nodes.node_type` CHECK (`pasture`, `paddock`, `barn`, `pen`, `greenhouse`, `polyhouse`, `hydroponic_bay`, `nursery`, `processing_facility`) and `spatial_assets.asset_category` CHECK (`livestock_barn`, `milking_parlor`, `feedlot_pen`, `quarantine_pen`, `cold_room`, `silo`, `weighbridge`, `processing_plant`, `greenhouse_structure`, `nutrient_tank`).
   - **Tenant Module Feature Flags (`org_module_configs`):** Tracks 10 module keys per org (`crop_plantation`, `horticulture_hydroponics`, `livestock`, `water_iot`, `field_ops`, `inventory`, `health_biosecurity`, `ag_business` default `true`; `post_production` & `commerce_b2b` default `false`) via `trg_orgs_default_modules` + backfill.
   - **Org-Scoped Master Profiles:** Added nullable `organization_id` (`NULL` = global template) to `crop_profiles`, `soil_profiles`, `species_profiles`, `product_profiles`, and `calc_config_versions` with partial unique indexes (`ux_*_code_global`, `ux_*_code_org`) and updated SELECT RLS policies.
-  - **RBAC Domain Scopes:** Added `farm_memberships.scopes text[]` (`all`, `crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`, default `['all']`) and SQL helper `auth_has_farm_scope(p_farm_id, p_scope)`.
+  - **RBAC Domain Scopes:** Added `farm_memberships.scopes text[]` (`all`, `crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`, default `['all']`; `water`, `sensors`, `map`, `field_ops` added by `067`) and SQL helper `auth_has_farm_scope(p_farm_id, p_scope)`.
   - **Shared Kernel Hooks:** Added `uom_definitions` (seeded standard units), `trace_lots`, append-only `trace_lot_edges`, append-only `internal_transfers` (crop↔livestock residue/manure/by-product/shared-resource ledger), `domain_events_outbox` (backend-only), and `api_idempotency_keys` (backend-only). **RLS enabled on all 9 new tables** with explicit policies (`domain_events_outbox` and `api_idempotency_keys` intentionally deny-all for PostgREST).
 - **Backend Java Services & Mobile-Ready REST APIs:**
   - `StringArrayTypeHandler` (scoped outside global `config/` scan) bound to `FarmMembership.scopes`.
@@ -3003,7 +3008,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 |---|---|---|---|
 | S1 | 🔴 | A field operator may insert a row in `irrigation_plans` directly through Supabase, with any status, so approval can be skipped | `048_web_menu_operations.sql:9` |
 | S2 | 🔴 | A farm manager may write any `farm_memberships` row of the farm, including their own `scopes` | `001_v1_schema.sql:613` |
-| S3 | 🔴 | Scope checks are being added for water, sensors, map and field operations; existing domain read routes are also being gated. Changes are not verified: backend compile is blocked by a concurrent `ApiController` error (`RunDetailDto.module()` is missing) | controllers |
 | S4 | 🟠 | The server uses a privileged database role and the restricted role is off by default, so one forgotten Java check exposes data | `application.yml` |
 | S5 | 🟠 | Operators may insert readings and irrigation events directly, which skips validation, retry protection and possibly recalculation | `001_v1_schema.sql:640` |
 | S6 | 🟠 | No rate limit anywhere. Ingest at least checks the device key first and caps size | whole API |
@@ -3103,6 +3107,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | `063` | setup codes (setup wizard, planned) |
    | `065` | January safety (planned) |
    | `066` | `feat/flora-npk` ledger link (`run_input_refs` re-append + `guard_pk_unit_confirm()`) |
+   | `067` | scope tokens (`water`, `sensors`, `map`, `field_ops`), in `main` |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
 3. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
@@ -3179,7 +3184,8 @@ The first six items have one plan: [January safety](docs/superpowers/plans/2026-
 ### 🟠 4.2 Before a real customer
 
 **Security**
-- [ ] **Check scopes on every route** `M` (S3): in progress. Add scopes for water, sensors, map and field work, gate existing domain reads, then pass refusal tests and backend build.
+- [ ] **Repair red tests found during the scope check** `S`: `ApiFlowTest.http_roleBoundaries_operatorCannotRunPlanOrAck` (an operator gets 201 on `/storage-baselines`; fails on the original `0b3def6` too), `ContractTest` (the `LogDto` vs `EquipmentLog` fields, `crop-stage-durations` route, and the fire `/patrols` path check that ignores the class-level mapping), `EquipmentApiTest.serviceInterval…` (`service_baseline_at` typed as text), `NutrientApiTest` (`policyStartsOnTheFarmsCalendar` deletes append-only rows; `activeBlockHoldsAreListed…`), `OpenApiTest` (saved `docs/api/openapi.json` is stale), `HotspotSyncTest`, `JobQueueTest`, `OpenMeteoParserTest`.
+- [ ] 💡 **Team page to set scopes** `S`: no screen edits `farm_memberships.scopes` yet, so all ten tokens (including the new `water`, `sensors`, `map`, `field_ops`) are set by SQL only.
 - [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
 - [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.
 - [ ] **Rate limits** `M` (S6): ingest and uploads first.
@@ -3380,7 +3386,7 @@ Built in four slices: **A** setup wizard and getting-started list, **B** team pa
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 is in progress: merge prerequisite is satisfied on `main`; scope enforcement is being verified; setup wizard remains pending.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0: merge prerequisite satisfied and scope enforcement done on `main` ([§2.1](#s-2-1)); the setup wizard remains pending.
 
 - [ ] **H2.1 Production lots** `L`: every harvest, milk, egg or weight record makes one traceable lot.
 - [ ] **H2.2 Crews and attendance** `L`: attendance, piece rate, contractors, export for payroll.
