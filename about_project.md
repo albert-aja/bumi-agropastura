@@ -21,7 +21,7 @@
 ### What the platform covers today
 | Area | What is there | Where |
 |---|---|---|
-| Water and irrigation | daily water balance, stress and drainage alerts, irrigation advice, salinity, line and pump capacity checks | §2.4, §2.40, §2.41 |
+| Water and irrigation | daily water balance, stress and drainage alerts, irrigation advice, salinity, soil nutrient balance, line and pump capacity checks | §2.4, §2.40, §2.41, §2.60 |
 | IoT | device registry, ingestion, hourly and daily summaries, health, dew point, sensor bias, simulator, sensor charts | §2.7, §2.8, §2.25, §2.31, §2.45, §2.50 |
 | Map and geospatial | zones and assets on a map, import and export, irrigation network, terrain, satellite indices, digital twin, benchmark | §2.11 to §2.17, §2.23 |
 | Field operations | work orders, inspection and issue reports with photos, offline capture | §2.20, §2.44 |
@@ -39,7 +39,7 @@
 
 ### Tech Stack
 - **Backend:** Java 21, Spring Boot 3.3.5, MyBatis-Plus 3.5.7, Spring Security OAuth2 Resource Server (Supabase JWT via `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET`), PostgreSQL JDBC (`?stringtype=unspecified` for `jsonb`), Flyway (off unless `BUMI_FLYWAY_ENABLED`), `sqlite-jdbc` for GeoPackage, Maven (`exec-maven-plugin` 3.5.0 for the simulator CLI).
-- **Database:** PostgreSQL 16 + **PostGIS 3.4** / Supabase. Migrations in `supabase/migrations/` (`001` to `012`, `019` to `023`, `030` to `035`), dev seeds in `supabase/seed/` (`001` to `011`), throwaway Docker database via `scripts/scratch-db.sh` on `127.0.0.1:55432`.
+- **Database:** PostgreSQL 16 + **PostGIS 3.4** / Supabase. Migrations in `supabase/migrations/` (`001` to `012`, `019` to `023`, `030` to `045`), dev seeds in `supabase/seed/` (`001` to `013`), throwaway Docker database via `scripts/scratch-db.sh` on `127.0.0.1:55432`.
 - **Backend Geospatial:** JTS (`jts-core`, `jts-io-common` 1.20.0) for GeoJSON/WKT validation, PostGIS SQL for transforms, validity, overlap and vector tiles.
 - **Web:** React 18.3.1, TypeScript 5.6.3, Vite 5.4.10, Tailwind 4, MapLibre GL 4.7, Recharts, lucide-react, `@supabase/supabase-js` 2.45.4, Vitest 2.1.4.
 - **Phone:** Flutter (Dart ^3.12) with Riverpod, go_router, dio, sqflite, flutter_secure_storage, supabase_flutter, connectivity_plus, maplibre_gl.
@@ -130,7 +130,7 @@
   - Trace v2 (`engine/trace/TraceStep.java`, `TraceValue.java`) is implemented with single `outputValue`, `unit`, per-input `source`/`quality`, and `flagsApplied`, tested in `TraceV2Test.java`, ready for F2+.
 
 ### 2.5 Calculation Platform — Config Resolution, Job Queue, Cascades & Scheduler (F0)
-> **Update:** the module registry now holds `water_balance@1` and `@2`, `telemetry.health`, `telemetry.dewpoint`, `telemetry.residual`, `hydraulics.line`, `hydraulics.capacity` and `flora.salinity`, and there are eight scheduled jobs (§2.48).
+> **Update:** the module registry now holds `water_balance@1` and `@2`, `telemetry.health`, `telemetry.dewpoint`, `telemetry.residual`, `hydraulics.line`, `hydraulics.capacity`, `flora.salinity` and `flora.npk` (later also the fauna modules), and there are eight scheduled jobs (§2.48).
 
 - **`ConfigResolver.java`:** Resolves the active `calc_config_versions` row with the latest `effective_from <= calcDate` (tie-breaking on highest `version`), so historical re-runs use the config in force on that date.
 - **`ModuleRegistry.java` & `ModuleDescriptor.java`:** Central registry exposing `find(key, version)`, `dependentsOf(key)`, and `consumersOf(channel)`. Currently registers `water_balance@1` (zone subject, no dependencies, no consumed telemetry channels).
@@ -500,7 +500,7 @@ Backend and database only; there is no web or mobile screen yet. The migration i
 - **Security:** RLS is read-only for app users on every new table; customer holds are hidden without the `commerce` scope; all writes go through the API with role checks.
 - **API (`/api/v1/farms/{farmId}/fertilizer`):** `batches`, `batches/{id}`, `batches/{id}/qa-logs`, `batches/{id}/disposition`, `internal-transfers`, `nutrient-credits`, `skus`, `packing-runs`, `reservations`, `reservations/{id}/release`, `commercial/availability`.
 - **Tests:** `FertilizerApiTest` (DB-backed, 11 cases) and `FertilizerMathTest`.
-- **Not done:** web/mobile UI, sale dispatch (packed or reserved stock never leaves), soil NPK balance that reads the credits.
+- **Not done:** web/mobile UI, sale dispatch (packed or reserved stock never leaves), soil NPK balance that reads the credits (built later, §2.60).
 
 ### 2.22 Backend Hardening Follow-Ups from the F0/F1 Review (commit `1f4b08e`)
 Small correctness and robustness fixes that were left over from the F0/F1 whole-branch review. No schema change.
@@ -919,7 +919,7 @@ The app works without signal. Records are saved on the phone, shown at once, and
 | Telemetry aggregation | 5 min | builds hourly and daily sensor summaries |
 | Nightly scheduler | 15 min | after 01:00 farm time, queues yesterday's water balance |
 | Telemetry analytics | 15 min | device health, dew point, sensor bias |
-| Field modules | 15 min | pump capacity, irrigation line and salinity checks |
+| Field modules | 15 min | pump capacity, irrigation line and salinity checks; nightly soil nutrient balance |
 | Fertilizer expiry | hourly | raises and clears expiry alerts |
 | Terrain worker | 10 s | processes uploaded elevation files |
 | Satellite worker | 10 s | processes satellite scenes |
@@ -1206,12 +1206,64 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 - `POST /pens` takes `areaM2`; `PATCH /pens/{penId}` sets it (supervisor and up). `GET /pens/analytics` gives each pen's latest results with `runId` for the trace drawer.
 - Web and mobile show the four alert codes in English and Indonesian. The web herd screen does not show pen analytics yet.
 
+### 2.60 Soil Nutrient Balance (`043_flora_npk_balance.sql`, `flora.npk@1`)
+**What it does:** every day, for every active zone, it keeps a running balance of nitrogen (N), phosphorus (P) and potassium (K) in the soil, in kg per hectare, from lab soil tests, the fertilizer put on the zone and what the crop takes up. It warns when a nutrient runs short or nitrogen is washed below the roots. It is advice only: nothing drives a valve or a fertigation pump, and it is not a diagnosis. Server only so far; the web and phone screens are not built (§3.1).
+
+**Basis**
+- All math is on elemental N, P and K. Oxide values are converted: P = P2O5 x 0.4364, K = K2O x 0.8301.
+- Soil tests in mg/kg are converted with mg/kg x sample depth (cm) x bulk density (g/cm3) x 0.1.
+- Every number (losses, release rate, leaching, uptake per crop and stage, deficit limits) is in `calc_config_versions` for `flora.npk` and is a **placeholder pending agronomist review**.
+
+**Inputs**
+- **Soil test** (supervisor and up): EC_e, and now also available N, P, K and organic N, each optional. At least one of EC_e, N, P or K is needed. A test without EC_e does not hide the last EC_e from the salinity check (§2.41). What was typed in is kept in `soil_tests.raw_input`.
+- **Mineral application** (field operator and up): product, kg of N, P and K put on the zone, and whether P and K are elemental or oxide. A mistake is voided by a supervisor with a reason; rows are never edited or deleted (a database trigger allows only the voiding). An `Idempotency-Key` header makes a retry harmless.
+- **The farm's own fertilizer:** an internal transfer to a block now writes its P and K credit as elemental values. Each recipe ingredient has `pk_basis`, `oxide` by default. The credit is split once, at posting, over the block's active zones by area (`fertilizer_credit_zone_allocations`), so later changes to zones do not change history. A block with no active zone gets the warning `UNALLOCATED_FERTILIZER_CREDIT`, which only a person closes.
+- **Water:** drainage and closing water come from that day's accepted water balance.
+
+**The daily math**
+- Each nutrient starts from the newer of yesterday's result and the latest soil test that measured it; a test dated that day always wins. A partial test re-anchors only what it measured.
+- N, P and K each need a starting value. Without one the day is `DATA_INCOMPLETE` and raises nothing.
+- Organic N from the farm's fertilizer: 25 % is lost, the rest joins an organic pool that releases 0.5 % a day. The pool stays unknown (not zero) until a test measures organic N or a credit arrives.
+- P and K from the farm's fertilizer are available at once (80 % and 90 %). Version 1 has no organic P or K pool.
+- Nitrogen leached = mineral N x min(1, 0.30 x drainage / (closing water + drainage)).
+- The crop takes `min(available, demand)`; what it could not get is recorded as a shortfall. A fallow zone has no demand.
+
+**Alerts** (both warnings)
+- `NUTRIENT_DEFICIT`: a nutrient is below 20 kg N, 10 kg P or 30 kg K per hectare, or demand was not met.
+- `FERTILIZER_LEACH_LOSS`: more than 5 kg N per hectare leached.
+- Without drainage for the day nothing is leached, leach loss is not judged, and the run never closes a deficit (N may look too high).
+
+**When it runs**
+- Nightly after 01:00 farm time, for yesterday.
+- When a water balance changes (same day).
+- When a soil test, application, void or fertilizer credit is recorded: from its date, then day by day up to yesterday while the closing values change, up to 60 days. An input dated more than 60 days back is not backfilled: `RECALC_WINDOW_EXCEEDED`. The first test of a new zone is still picked up by the nightly run.
+
+**API** (all need the `crop` scope and the `crop_plantation` module)
+- `POST /farms/{farmId}/soil-tests`, `GET /farms/{farmId}/zones/{zoneId}/soil-tests`
+- `POST` and `GET /farms/{farmId}/zones/{zoneId}/nutrient-applications` (`?includeVoided=true`), `POST .../nutrient-applications/{id}/void`
+- `GET /farms/{farmId}/zones/{zoneId}/nutrient-balance`: the latest accepted day with its `runId` for the trace.
+- The soil test endpoints now also need the scope and module; before, the role was enough.
+
+**Database and upgrade**
+- `043` adds `fertilizer_bom_lines.pk_basis`, `fertilizer_credit_zone_allocations`, the new `soil_tests` columns, `zone_nutrient_applications` and the config. Dev seed `013` gives the dev zones a starting soil test.
+- **Migration order:** `043` fills a gap below `044` and `045`. A lasting database already at `044` or `045` has to apply it **out of order** (Flyway `outOfOrder=true`, or `supabase db push --include-all`).
+- Fertilizer credits posted before `043` have no zone split and never reach the balance. Their P and K also stay in the old oxide figures.
+
+**Limits**
+- A day without a starting value does not carry its fertilizer credit or application into later days; a later soil test is the new start.
+- Only the day itself counts for credits and applications, so days that were never calculated between two results lose theirs.
+- A manual water balance run (not a queued job) reaches the balance at the next nightly run.
+- Harvest removal, crop residues, mineralization of soil organic matter and gas losses of mineral N are not modeled.
+
+**Tests:** `FloraNpkGoldenTest` (pure), `FloraNpkServiceTest` and `FloraNpkApiTest` (database).
+
 ## 3. Current Half-Built / Partially Wired Status
 
 Found by reading the code on `46528e2`. Nothing in this section was reproduced by running the apps.
 
 ### 3.1 Built on the server, missing a screen
 - **No way to create the basics.** There is no API or screen for organizations, farms, members and their scopes, blocks, zones, crop batches, pumps, manifolds or irrigation lines. A new customer can only be set up with SQL. This is the biggest product gap.
+- **Soil nutrient balance (4C):** no web or phone screen for soil tests with N/P/K, mineral applications or the balance card, and no English or Indonesian wording yet for `NUTRIENT_DEFICIT`, `FERTILIZER_LEACH_LOSS` and `UNALLOCATED_FERTILIZER_CREDIT` (§2.60).
 - **Water and salinity (F2):** no screen for soil tests, line details or power supplies; no results page for salinity, line or capacity checks; no screen lists irrigation plans, so cancelling one is API only (§2.57).
 - **Livestock:** no web screen for any `/livestock/*` feature (animals, matings, births, weighings, rations, feeding, grazing, performance).
 - **Field and core operations:** web cannot create or complete work orders, manage report templates, read field reports, manage quarantine, pens, groups or equipment.
@@ -1378,7 +1430,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **F2 agronomist review:** replace placeholder values in `032`-`034`.
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
 - [ ] **Irrigation plan list with a cancel button (web and phone):** show the coming plans per zone with line, start time and depth, and cancel one with a reason (EN/ID). Needs a read endpoint for plans; the cancel call already exists.
-- [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
+- [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
 - [ ] **F5 — Fauna Modules:** Implement `fauna.thi@1`, `fauna.ration@1`, `fauna.stocking@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry.
 - [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
@@ -1420,7 +1472,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **F2 agronomist review:** replace placeholder values in `032`-`034`.
 - [ ] **Results screen for salinity, line and capacity checks:** today only their alerts are visible.
 - [ ] **Cancel or edit an irrigation plan:** a wrong plan keeps its capacity alert until the day passes.
-- [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.npk@1` (two-pool mineral/organic), `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
+- [ ] **F4 — Flora & Horticulture Modules:** Implement `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.yield@1` (FAO-33 per stage), hydroponic nutrient solution balance (`ec_ms_cm`, `ph`, `do_mg_l`), plus minimal fertilizer/manure & lab soil-test entry forms.
 - [ ] **F5 — Fauna Modules:** `fauna.thi@1` and `fauna.stocking@1` are done (§2.63). Implement `fauna.ration@1`, feature-flagged `aqua.water_quality@1` (Emerson ammonia), minimal herd/weighing/feed-stock entry, and enable `tank` / `herd_pen` device attachments.
 - [ ] **F6 — Cold Chain & Carcass:** Implement `meat.carcass@1` (shrunk LW → HCW → CCW → saleable, mass-balance check), `cold.heat_load@1` (daily & peak pull-down), `cold.storage@1` (compounding `SHRINK_ADJ`, MKT, defrost suppression), `cold.unit_cost@1` (mass-days allocation), minimal lot/cold-room entry, and enable `cold_room` device attachments.
 - [ ] **F7 — Circular & Costing:** Implement `circular.compost@1` (manure → organic N feed into NPK) and `costing.batch@1` (`NEGATIVE_MARGIN`).
@@ -1446,7 +1498,7 @@ F2 engines (§2.40, §2.41) and F3 (§2.25) are built. What is left:
 - [ ] **IoT simulator, part 4 (computer vision):** Fake camera detection results first (animal count, crop disease, pests); real model later.
 
 ### Fertilizer Follow-Ups (after §2.21)
-- [ ] **Soil NPK balance module:** consume `fertilizer_nutrient_credits` per block, with a nitrogen loss factor.
+- [ ] **Soil nutrient screens (web and phone):** soil test form with N/P/K, mineral application form with void, an N/P/K card on Zones that opens the trace, and the three new alert names in both languages.
 - [ ] **Agronomist review:** confirm QA thresholds and make them configurable per organization.
 - [ ] **Block nutrient plan:** planned kg N/P/K per block and season, warning when holds fall short of the plan.
 

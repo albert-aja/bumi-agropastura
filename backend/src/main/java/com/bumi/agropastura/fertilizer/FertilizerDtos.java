@@ -21,7 +21,9 @@ public final class FertilizerDtos {
             @PositiveOrZero BigDecimal unitCost,
             @PositiveOrZero @DecimalMax("100") BigDecimal nPct,
             @PositiveOrZero @DecimalMax("100") BigDecimal pPct,
-            @PositiveOrZero @DecimalMax("100") BigDecimal kPct) {
+            @PositiveOrZero @DecimalMax("100") BigDecimal kPct,
+            /* basis of pPct and kPct: oxide (P2O5, K2O, the default) or elemental */
+            @Pattern(regexp = "elemental|oxide") String pkBasis) {
     }
 
     public record BatchRequest(

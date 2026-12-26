@@ -47,7 +47,6 @@ public class ApiController {
     private final AlertService alertService;
     private final ZoneAttributeService zoneAttributes;
     private final LineAttributeService lineAttributes;
-    private final SoilTestService soilTests;
     private final PowerSupplyService powerSupplies;
     private final ModuleConfigService moduleConfigs;
     private final IdempotencyService idempotency;
@@ -273,19 +272,6 @@ public class ApiController {
     public List<LineAttributeDto> lineAttributeVersions(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID lineId) {
         guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
         return lineAttributes.list(farmId, lineId);
-    }
-
-    @PostMapping("/farms/{farmId}/soil-tests")
-    @ResponseStatus(HttpStatus.CREATED)
-    public IdDto addSoilTest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody SoilTestRequest r) {
-        UUID user = FarmAccessGuard.userId(auth);
-        return new IdDto(soilTests.add(guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.SUPERVISOR), r, user));
-    }
-
-    @GetMapping("/farms/{farmId}/zones/{zoneId}/soil-tests")
-    public List<SoilTestDto> soilTests(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
-        guard.requireZoneInFarm(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR);
-        return soilTests.list(zoneId);
     }
 
     /** Records for the capacity check: supplies, their limit and the rated power of what hangs on them. No control. */

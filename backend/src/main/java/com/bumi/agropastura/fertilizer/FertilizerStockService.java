@@ -36,6 +36,7 @@ public class FertilizerStockService {
     private final ReservationMapper reservations;
     private final StockMovementMapper movements;
     private final NutrientCreditMapper credits;
+    private final CreditAllocationService allocations;
     private final IdempotencyService idempotency;
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
@@ -83,10 +84,13 @@ public class FertilizerStockService {
         c.setInternalTransferId(transferId);
         c.setCreditDate(r.transferDate());
         c.setNKg(FertilizerMath.share(r.quantity(), b.getEstNPct()));
-        c.setPKg(FertilizerMath.share(r.quantity(), b.getEstPPct()));
-        c.setKKg(FertilizerMath.share(r.quantity(), b.getEstKPct()));
+        // credits are elemental; the batch's ingredient percentages may be oxide (P2O5, K2O)
+        CreditAllocationService.Basis basis = allocations.elementalBasis(b.getId());
+        c.setPKg(basis.elementalP(FertilizerMath.share(r.quantity(), b.getEstPPct())));
+        c.setKKg(basis.elementalK(FertilizerMath.share(r.quantity(), b.getEstKPct())));
         c.setBasis("ESTIMATED");
         credits.insert(c);
+        allocations.allocate(c);
         events.publish(b.getFarmId(), DomainEventPublisher.FERTILIZER_CREDIT_POSTED, "internal_transfer", transferId,
                 Map.of("creditId", c.getId(), "blockId", r.blockId(), "batchId", b.getId(), "quantity", r.quantity()));
 

@@ -105,5 +105,14 @@ public class ModuleRegistry {
         ModuleDescriptor floraSalinityV1() {
             return new ModuleDescriptor("flora.salinity", 1, "zone", List.of(), Set.of());
         }
+
+        /**
+         * Per zone, daily: soil N, P, K balance. Drainage comes from water_balance; late soil tests, applications and
+         * fertilizer credits re-run it (NutrientRecalcService) and each day carries into the next (NutrientCascade).
+         */
+        @Bean
+        ModuleDescriptor floraNpkV1() {
+            return new ModuleDescriptor("flora.npk", 1, "zone", List.of("water_balance"), Set.of());
+        }
     }
 }

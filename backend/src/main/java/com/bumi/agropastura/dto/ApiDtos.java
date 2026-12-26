@@ -179,16 +179,38 @@ public final class ApiDtos {
             @NotNull @Pattern(regexp = "measured|imported|estimated") String quality) {}
 
     /** EC_e: electrical conductivity of the saturation extract, from a laboratory (not a probe's bulk EC). */
+    /**
+     * At least one of {@code ecEDsM} and the available N, P, K is required. Nutrients are read in {@code inputUnit}
+     * (kg_ha, default, or mg_kg with depth and bulk density); P and K also need {@code pkBasis}.
+     */
     public record SoilTestRequest(
             @NotNull UUID zoneId,
             @NotNull LocalDate sampleDate,
-            @NotNull @DecimalMin("0") @DecimalMax("999") BigDecimal ecEDsM,
+            @DecimalMin("0") @DecimalMax("999") BigDecimal ecEDsM,
+            @DecimalMin("0") @DecimalMax("100000") BigDecimal availableN,
+            @DecimalMin("0") @DecimalMax("100000") BigDecimal availableP,
+            @DecimalMin("0") @DecimalMax("100000") BigDecimal availableK,
+            @DecimalMin("0") @DecimalMax("100000") BigDecimal organicN,
+            @Pattern(regexp = "kg_ha|mg_kg") String inputUnit,
+            @Pattern(regexp = "elemental|oxide") String pkBasis,
+            @Positive @DecimalMax("500") BigDecimal sampleDepthCm,
+            @Positive @DecimalMax("3") BigDecimal bulkDensityGCm3,
             @NotNull @Pattern(regexp = SOURCE_RE) String source,
             @NotNull @Pattern(regexp = "measured|imported|estimated") String quality,
-            String notes) {}
+            String notes) {
 
-    public record SoilTestDto(UUID id, UUID zoneId, LocalDate sampleDate, BigDecimal ecEDsM, String source,
-                              String quality, String notes) {}
+        /** An EC_e-only test. */
+        public SoilTestRequest(UUID zoneId, LocalDate sampleDate, BigDecimal ecEDsM, String source, String quality,
+                               String notes) {
+            this(zoneId, sampleDate, ecEDsM, null, null, null, null, null, null, null, null, source, quality, notes);
+        }
+    }
+
+    /** Nutrients are elemental kg/ha whatever they were entered as ({@code inputUnit}, {@code pkBasis}). */
+    public record SoilTestDto(UUID id, UUID zoneId, LocalDate sampleDate, BigDecimal ecEDsM,
+                              BigDecimal availableNKgHa, BigDecimal availablePKgHa, BigDecimal availableKKgHa,
+                              BigDecimal organicNKgHa, BigDecimal sampleDepthCm, BigDecimal bulkDensityGCm3,
+                              String inputUnit, String pkBasis, String source, String quality, String notes) {}
 
     public record RunRequest(@NotNull UUID zoneId, @NotNull LocalDate date) {}
 

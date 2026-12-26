@@ -152,6 +152,9 @@ class FertilizerApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.totalCost").value(120000.0))
                 .andExpect(jsonPath("$.estimatedNKg").value(1.6875))
+                // the ingredient P and K are oxide by default: 3.625 kg P2O5 = 1.582 kg P, 1.125 kg K2O = 0.9339 kg K
+                .andExpect(jsonPath("$.estimatedPKg").value(1.582))
+                .andExpect(jsonPath("$.estimatedKKg").value(0.9339))
                 .andExpect(jsonPath("$.basis").value("ESTIMATED"));
 
         read(OPERATOR, BASE + "/nutrient-credits?blockId=" + BLOCK)

@@ -25,7 +25,8 @@ import java.util.UUID;
  * <ul>
  *   <li>hydraulics.capacity for today, for farms with plans today or a live capacity alert (to close passed days);</li>
  *   <li>hydraulics.line for yesterday, for lines with a flow meter (a day on which nothing ran is skipped);</li>
- *   <li>flora.salinity for yesterday, for active zones with a crop and a soil test or a tested irrigation water.</li>
+ *   <li>flora.salinity for yesterday, for active zones with a crop and a soil test or a tested irrigation water;</li>
+ *   <li>flora.npk for yesterday, for every active zone.</li>
  * </ul>
  */
 @Slf4j
@@ -70,6 +71,7 @@ public class FieldModuleScheduler {
                     Timestamp.from(yesterday.atStartOfDay(tz).toInstant()), todayStart), yesterday, todayStart);
             count += once(farm, "flora.salinity", "zone", salinityZones(farm.getId(), Date.valueOf(yesterday)), yesterday,
                     todayStart);
+            count += once(farm, "flora.npk", "zone", activeZones(farm.getId()), yesterday, todayStart);
         }
         if (count > 0) log.info("field modules: enqueued {} jobs", count);
         return count;
@@ -99,11 +101,16 @@ public class FieldModuleScheduler {
                 where z.farm_id = ? and z.is_active
                   and exists (select 1 from batches b where b.zone_id = z.id and b.status = 'active' and b.subarea_key = ''
                               and b.start_date <= ? and (b.end_date is null or b.end_date > ?))
-                  and (exists (select 1 from soil_tests t where t.zone_id = z.id and t.sample_date <= ?)
+                  and (exists (select 1 from soil_tests t where t.zone_id = z.id and t.sample_date <= ?
+                               and t.ec_e_ds_m is not null)
                        or exists (select 1 from zone_irrigation_lines zl
                                   join irrigation_line_attribute_versions v on v.irrigation_line_id = zl.irrigation_line_id
                                   where zl.zone_id = z.id and v.effective_from <= ? and v.water_ec_ds_m is not null))
                 order by z.code""", UUID.class, farm, day, day, day, day);
+    }
+
+    private List<UUID> activeZones(UUID farm) {
+        return jdbc.queryForList("select id from zones where farm_id = ? and is_active order by code", UUID.class, farm);
     }
 
     /** One scheduled job per module, subject and day, counting only jobs created after the day's data was complete. */
