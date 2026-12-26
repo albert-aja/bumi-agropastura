@@ -111,7 +111,15 @@ public final class CoreOpsDtos {
             @Min(0) @Max(3650) Integer withdrawalDays, @Size(max = 2000) String note,
             @NotNull OffsetDateTime observedAt,
             /* a tagged animal that died or was sold; head is then 1 */
-            UUID animalId) {
+            UUID animalId,
+            UUID invLotId,
+            UUID invLedgerId) {
+        public LivestockEventRequest(UUID id, String type, Integer head, BigDecimal quantity, String uom,
+                                     String item, String product, UUID toPenId, Integer withdrawalDays,
+                                     String note, OffsetDateTime observedAt, UUID animalId) {
+            this(id, type, head, quantity, uom, item, product, toPenId, withdrawalDays, note, observedAt,
+                    animalId, null, null);
+        }
     }
 
     public record QuarantineRequest(@NotBlank @Size(max = 500) String reason, @NotNull OffsetDateTime at) {
@@ -124,12 +132,21 @@ public final class CoreOpsDtos {
                                    @NotNull OffsetDateTime appliedAt,
                                    @NotNull @jakarta.validation.constraints.Min(0)
                                    @jakarta.validation.constraints.Max(3650) Integer phiDays,
-                                   @Size(max = 2000) String notes) {
+                                   @Size(max = 2000) String notes,
+                                   UUID invLotId,
+                                   UUID invLedgerId,
+                                   @Positive BigDecimal quantityUsed,
+                                   @Size(max = 20) String uomCode) {
+        public TreatmentRequest(String productName, UUID inventoryItemId, OffsetDateTime appliedAt,
+                                Integer phiDays, String notes) {
+            this(productName, inventoryItemId, appliedAt, phiDays, notes, null, null, null, null);
+        }
     }
 
     public record TreatmentDto(UUID id, UUID zoneId, String productName, OffsetDateTime appliedAt,
                                java.time.LocalDate appliedDate, int phiDays, java.time.LocalDate phiUntilDate,
-                               String notes) {
+                               String notes, UUID invLotId, String invLotCode, UUID invLedgerId,
+                               BigDecimal quantityUsed, String uomCode) {
     }
 
     public record TreatmentListDto(java.time.LocalDate activePhiUntilDate, List<TreatmentDto> treatments) {
@@ -137,7 +154,8 @@ public final class CoreOpsDtos {
 
     public record LivestockEventDto(UUID id, String type, Integer head, BigDecimal quantity, String uom, String item,
                                     String product, UUID fromPenId, UUID toPenId, Integer withdrawalDays, String note,
-                                    OffsetDateTime observedAt, UUID recordedBy, UUID animalId) {
+                                    OffsetDateTime observedAt, UUID recordedBy, UUID animalId,
+                                    UUID invLotId, UUID invLedgerId) {
     }
 
     public record QuarantineHoldDto(UUID id, String reason, OffsetDateTime startsAt, OffsetDateTime releasedAt,
