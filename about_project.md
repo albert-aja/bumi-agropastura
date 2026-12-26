@@ -1209,7 +1209,7 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 
 ### 2.64 Manure Lots and Stock (`051_manure_and_biogas.sql`, `backend/.../manure/`)
 
-Tasks 1 and 2 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded
+Tasks 1 to 3 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded
 as stock that can be traced, and fertilizer batches take from that stock. API and database only: no web or phone screen
 yet.
 
@@ -1218,7 +1218,7 @@ marked `measured` or `estimated` by the person; the app never guesses kg per hea
 stay empty when unknown. Every lot also gets a trace lot (`livestock_output`, origin `livestock`) coded
 `M-<pen code>-<yyyyMMdd>-<first 8 characters of the id>`.
 
-**Tables** (all four created now; the two biogas ones are used from Task 3):
+**Tables:**
 - `manure_lots`: the lot. `kind` is `manure` (from a pen) or `digestate` (from a digester). Only the release and void
   columns may change, each set once; rows cannot be deleted.
 - `manure_movements`: append-only ledger (`collected`, `to_fertilizer`, `to_digester`, `discarded`, `voided`). Stock on
@@ -1259,8 +1259,7 @@ stay empty when unknown. Every lot also gets a trace lot (`livestock_output`, or
   out as `voided`.
 - Trace lot status: `quarantined` while held at collection, `active` after release, `consumed` when nothing is left,
   `voided` when voided.
-- `ManureLotService.draw` is the one way to take stock; the fertilizer recipe line uses it now and the digester feed
-  (Task 3) will use it.
+- `ManureLotService.draw` is the one way to take stock; the fertilizer recipe line and the digester feed both use it.
 
 **Drawing into a fertilizer batch** (`POST /fertilizer/batches`, §2.21; role supervisor, module and scope `inventory`
 as before). A recipe line takes from stock when its `sourceTraceLotId` is the trace lot of a manure lot. The line's
@@ -1295,6 +1294,58 @@ as before). A recipe line takes from stock when its `sourceTraceLotId` is the tr
 - `drawQuantity` is not kept on the recipe line, only on the movement and the trace edge.
 - The app does not check that the recipe amount makes sense against the drawn amount when the units differ.
 
+**Digesters, digestate and the gas log** (`manure/BiogasService`, same controller, module and scope as above). A lot is
+either fed straight into a batch or goes through a digester first; what comes out (digestate) is a lot again, and the
+digester's gas and electricity are logged by day. Energy is logged only: it does not change the cost of a batch.
+
+| Endpoint (under `/biogas`) | Role | Result |
+|---|---|---|
+| `POST /digesters` `{code, name, volumeM3?, retentionDays}` | supervisor | 201 `{id}`; code already used on the farm is 409 |
+| `GET /digesters` | field operator | digesters by code, with `retiredOn` |
+| `POST /digesters/{id}/retire` `{retiredOn}` | supervisor | 200; a second time is 409 |
+| `POST /digesters/{id}/feeds` `{id, lotId, quantity, fedOn}` | field operator | 201 `{onHand}` of the lot |
+| `POST /digesters/{id}/digestate` `{id, collectedOn, form, quantity, basis, nPct?, pPct?, kPct?, note?}` | field operator | 201 `{id}` of the new lot |
+| `POST /digesters/{id}/logs` `{id, loggedOn, gasM3?, electricityKwh?, gasUse?, note?}` | field operator | 201 `{id}` |
+| `GET /digesters/{id}/logs?from&to` | field operator | entries, newest day first, voided ones with `voided: true` |
+| `GET /digesters/{id}/summary?from&to` | field operator | `gasM3`, `electricityKwh`, `fedKg`, `fedL`, `digestateKg`, `digestateL`, `gasPerFedKg`, `daysLogged` |
+| `POST /logs/{id}/void` `{reason}` | supervisor | 200; a second time is 409 |
+
+- **Digesters:** `retentionDays` is 1 to 365. Volume is optional. An unknown digester, or one of another farm, is 403.
+  Retiring needs a date that is not after today. A retired digester refuses feeds, digestate and log entries dated
+  after `retiredOn` (409); late records from on or before that day are still accepted.
+- **Days:** feeds, digestate, log entries and the retirement date are checked against the farm's day; later is 400.
+- **Feed:** a `to_digester` movement on the lot with the digester as its reference; there is no separate feed table. All
+  lot rules apply (held, voided or not enough left is 409). The record id is the movement id: the same feed again takes
+  nothing more, also after the digester was retired; the same id with other content is 409.
+- **Digestate:** an ordinary lot of kind `digestate`, coded `D-<digester code>-<yyyyMMdd>-<first 8 characters of the
+  id>`, never held. It can go into a fertilizer batch, be discarded or be voided like any lot (void uses the lot
+  endpoint). The same id again returns the same lot.
+- **Trace:** a digestate lot gets one `processed_into` edge (source domain `livestock`, no quantity or unit) from each
+  lot fed into that digester between `collectedOn - retentionDays` and `collectedOn`, both days included. No feed in
+  that window: the lot is saved without edges. Phone records arrive late, so a feed saved after the digestate also adds
+  the missing edge to every digestate lot of that digester, not voided, collected between `fedOn` and
+  `fedOn + retentionDays`.
+- **Gas log:** at least one of gas and electricity. 0 is a real value, empty means unknown. Both are rounded half up at
+  3 decimals. `gasUse` is optional: `cooking`, `generator`, `heating`, `flared` or `other`. The same id with the same
+  content returns the same entry, also after it was voided; other content is 409. Entries are never edited, only voided
+  with a reason.
+- **Period:** `from` and `to` are both required, both days included, at most 366 days (else 400).
+- **Summary:** voided entries and voided digestate lots are left out. Fed amounts are the `to_digester` movements in the
+  period, by the lot's unit. A sum with nothing in it is `null`, not 0. `daysLogged` counts days with an entry that is
+  not voided. Gas per kg fed is rounded half up at 4 decimals:
+
+  $\text{gasPerFedKg} = \dfrac{\text{gas m}^3 \text{ in the period}}{\text{kg fed in the period}}$
+
+  It is `null` when gas is unknown, when nothing was fed in kg, or when anything was fed in L in the period.
+
+**Limits of the biogas part:**
+- A digester mixes its content, so a trace edge means the digestate "may contain" that lot, not that it holds a share.
+- Digestate fed back into the digester it came from is not traced (no edge either way), so the trace cannot loop there.
+  Two digesters that feed each other's digestate on one same day could still record a loop.
+- Gas lags behind feeding: gas per kg fed is "in this period" only and misleads for short periods.
+- A retirement date earlier than records already saved is accepted; those records stay.
+- No web or phone screen yet (Tasks 4 and 5).
+
 **Known limits:**
 - A late quarantine hold on a herd that has already moved out of the pen is not seen.
 - A hold entered late shows the lot as `held`, but its trace lot status stays `active`.
@@ -1307,6 +1358,10 @@ simultaneous-post test commits one small lot to the test database, because an ap
 
 `manure/ManureToBatchTest` (16): draws in the same and in different units, filled N/P/K and the batch estimate, trace edges,
 refused draws, one lot on two lines, real rollback, and two batches on one lot. The lot lock order is not tested.
+
+`manure/BiogasApiTest` (21): digesters, feeds and repeats, held lots, trace window, late and repeated feeds, recirculated
+digestate, digestate into a batch, gas log rules, period limits, summary sums and rounding, retirement, farm day,
+another farm, roles, missing scope and disabled module. Simultaneous requests on one digester are not tested.
 
 ## 3. Current Half-Built / Partially Wired Status
 
@@ -1580,6 +1635,6 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **WhatsApp messages:** daily summary and critical alerts in Bahasa Indonesia.
 - [ ] **Vaccination and movement:** PMK and LSD schedules, due lists, movement permit documents.
 - [ ] **Qurban planner:** animals fit by age and weight, projected weight at Idul Adha, buyer reservations.
-- [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches. Tasks 1-2 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md` (manure lots and stock, and fertilizer batches drawing from lots, §2.64) are done; Tasks 3-5 remain.
+- [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches. Tasks 1-3 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md` (manure lots and stock, fertilizer batches drawing from lots, and digesters, digestate and gas log, §2.64) are done; Tasks 4-5 remain.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.

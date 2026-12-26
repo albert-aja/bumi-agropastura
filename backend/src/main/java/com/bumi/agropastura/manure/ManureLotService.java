@@ -18,10 +18,11 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
- * Manure lots. One collection is one lot and one trace lot; stock is the sum of an append-only
- * movement ledger, so it is never stored and a lot can never go below zero.
+ * Manure lots. One collection, of a pen or of a digester, is one lot and one trace lot; stock is the sum of an
+ * append-only movement ledger, so it is never stored and a lot can never go below zero.
  */
 @Service
 @RequiredArgsConstructor
@@ -58,6 +59,25 @@ public class ManureLotService {
                         String.class, r.penId(), farmId)
                 .stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
+        create(farmId, orgId, user, new NewLot(r.id(), r.penId(), null, "M-" + penCode, r.collectedOn(), r.form(),
+                        r.quantity(), r.basis(), r.nPct(), r.pPct(), r.kPct(), r.note()),
+                () -> jdbc.queryForObject("select " + PEN_HELD
+                                + " from (select ?::uuid as farm_id, ?::uuid as pen_id, ?::date as collected_on) l",
+                        Boolean.class, farmId, r.penId(), r.collectedOn()));
+        return r.id();
+    }
+
+    /** A lot to be made: from a pen ({@code penId}) or out of a digester ({@code digesterId}). */
+    record NewLot(UUID id, UUID penId, UUID digesterId, String codeStem, LocalDate collectedOn, String form,
+                  BigDecimal quantity, String basis, BigDecimal nPct, BigDecimal pPct, BigDecimal kPct, String note) {
+    }
+
+    /**
+     * Makes the trace lot, the lot and its {@code collected} movement. Returns {@code false} and writes nothing when
+     * this same record was saved before. {@code heldIfNew} runs only for a new record, so a caller can also refuse
+     * it there without refusing a repeat.
+     */
+    boolean create(UUID farmId, UUID orgId, UUID user, NewLot r, BooleanSupplier heldIfNew) {
         BigDecimal quantity = amount(r.quantity());
         BigDecimal n = percent(r.nPct());
         BigDecimal p = percent(r.pPct());
@@ -66,39 +86,38 @@ public class ManureLotService {
         // a phone may send the same record twice at once: the second waits here, then finds the first
         jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> {
         }, r.id().toString());
-        List<Boolean> same = jdbc.queryForList("select farm_id = ? and pen_id is not distinct from ?"
+        List<Boolean> same = jdbc.queryForList("select farm_id = ? and pen_id is not distinct from ?::uuid"
+                        + " and digester_id is not distinct from ?::uuid"
                         + " and collected_on = ? and form = ? and quantity = ? and basis = ?"
                         + " and n_pct is not distinct from ?::numeric and p_pct is not distinct from ?::numeric"
                         + " and k_pct is not distinct from ?::numeric and note is not distinct from ?::text"
                         + " and recorded_by = ? from manure_lots where id = ?",
-                Boolean.class, farmId, r.penId(), r.collectedOn(), r.form(), quantity, r.basis(), n, p, k,
-                r.note(), user, r.id());
+                Boolean.class, farmId, r.penId(), r.digesterId(), r.collectedOn(), r.form(), quantity, r.basis(),
+                n, p, k, r.note(), user, r.id());
         if (!same.isEmpty()) {
-            if (same.get(0)) return r.id();
+            if (same.get(0)) return false;
             throw new ConflictException("record id already used");
         }
         if (r.collectedOn().isAfter(farmToday(farmId))) {
             throw new IllegalArgumentException("collectedOn is after today");
         }
 
-        boolean held = jdbc.queryForObject("select " + PEN_HELD
-                        + " from (select ?::uuid as farm_id, ?::uuid as pen_id, ?::date as collected_on) l",
-                Boolean.class, farmId, r.penId(), r.collectedOn());
+        boolean held = heldIfNew.getAsBoolean();
         String uom = r.form().equals("solid") ? "kg" : "L";
         UUID traceLot = UUID.randomUUID();
-        String lotCode = "M-" + penCode + "-" + r.collectedOn().format(DateTimeFormatter.BASIC_ISO_DATE)
+        String lotCode = r.codeStem() + "-" + r.collectedOn().format(DateTimeFormatter.BASIC_ISO_DATE)
                 + "-" + r.id().toString().substring(0, 8);
         jdbc.update("insert into trace_lots (id, organization_id, farm_id, lot_code, lot_kind, origin_domain,"
                         + " origin_entity_id, quantity, uom_code, status, created_by)"
                         + " values (?,?,?,?,'livestock_output','livestock',?,?,?,?,?)",
                 traceLot, orgId, farmId, lotCode, r.id(), quantity, uom, held ? "quarantined" : "active", user);
-        jdbc.update("insert into manure_lots (id, farm_id, kind, pen_id, collected_on, form, uom_code, quantity,"
-                        + " basis, n_pct, p_pct, k_pct, held_at_collection, trace_lot_id, note, recorded_by)"
-                        + " values (?,?,'manure',?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                r.id(), farmId, r.penId(), r.collectedOn(), r.form(), uom, quantity, r.basis(), n, p, k, held,
-                traceLot, r.note(), user);
+        jdbc.update("insert into manure_lots (id, farm_id, kind, pen_id, digester_id, collected_on, form, uom_code,"
+                        + " quantity, basis, n_pct, p_pct, k_pct, held_at_collection, trace_lot_id, note, recorded_by)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                r.id(), farmId, r.digesterId() == null ? "manure" : "digestate", r.penId(), r.digesterId(),
+                r.collectedOn(), r.form(), uom, quantity, r.basis(), n, p, k, held, traceLot, r.note(), user);
         move(UUID.randomUUID(), farmId, r.id(), "collected", quantity, r.collectedOn(), null, null, user);
-        return r.id();
+        return true;
     }
 
     /** Newest collection first. Available means not voided and something left; held lots are included. */

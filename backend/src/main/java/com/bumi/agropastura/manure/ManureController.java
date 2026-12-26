@@ -9,16 +9,19 @@ import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Manure stock. Part of livestock: module and write scope {@code livestock}. Collecting is field work,
- * discarding and voiding are supervisor, releasing a held lot is manager.
+ * Manure stock and biogas. Part of livestock: module and write scope {@code livestock}. Collecting, feeding, taking
+ * digestate and logging gas are field work; creating or retiring a digester, discarding and voiding are supervisor;
+ * releasing a held lot is manager.
  */
 @RestController
 @RequestMapping("/api/v1")
@@ -31,6 +34,7 @@ public class ManureController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final ManureLotService lots;
+    private final BiogasService biogas;
 
     private record Caller(UUID user, UUID organizationId) {
     }
@@ -87,5 +91,73 @@ public class ManureController {
         Caller c = writer(auth, farmId, Role.SUPERVISOR);
         return new StockDto(lots.draw(farmId, id, r.id(), "discarded", r.quantity(), null, r.movedOn(),
                 r.reason().trim(), c.user()));
+    }
+
+    @PostMapping("/farms/{farmId}/biogas/digesters")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto createDigester(Authentication auth, @PathVariable UUID farmId,
+                                @Valid @RequestBody DigesterRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(biogas.create(farmId, c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/biogas/digesters")
+    public List<DigesterDto> digesters(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return biogas.digesters(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/biogas/digesters/{id}/retire")
+    public void retire(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                       @Valid @RequestBody RetireRequest r) {
+        writer(auth, farmId, Role.SUPERVISOR);
+        biogas.retire(farmId, id, r.retiredOn());
+    }
+
+    @PostMapping("/farms/{farmId}/biogas/digesters/{id}/feeds")
+    @ResponseStatus(HttpStatus.CREATED)
+    public StockDto feed(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                         @Valid @RequestBody FeedRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return new StockDto(biogas.feed(farmId, c.organizationId(), id, c.user(), r));
+    }
+
+    @PostMapping("/farms/{farmId}/biogas/digesters/{id}/digestate")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto digestate(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                           @Valid @RequestBody DigestateRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return new IdDto(biogas.digestate(farmId, c.organizationId(), id, c.user(), r));
+    }
+
+    @PostMapping("/farms/{farmId}/biogas/digesters/{id}/logs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto log(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                     @Valid @RequestBody GasLogRequest r) {
+        Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
+        return new IdDto(biogas.log(farmId, id, c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/biogas/digesters/{id}/logs")
+    public List<GasLogDto> logs(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        reader(auth, farmId);
+        return biogas.logs(farmId, id, from, to);
+    }
+
+    @PostMapping("/farms/{farmId}/biogas/logs/{id}/void")
+    public void voidLog(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                        @Valid @RequestBody ReasonRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        biogas.voidLog(farmId, id, r.reason(), c.user());
+    }
+
+    @GetMapping("/farms/{farmId}/biogas/digesters/{id}/summary")
+    public BiogasSummaryDto summary(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        reader(auth, farmId);
+        return biogas.summary(farmId, id, from, to);
     }
 }
