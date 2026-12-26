@@ -34,6 +34,7 @@ import LivestockPanel from './components/LivestockPanel'
 import { viewsFor } from './lib/harvest'
 import HarvestPanel from './components/HarvestPanel'
 import LotsPanel from './components/LotsPanel'
+import AquaculturePanel from './components/AquaculturePanel'
 import PalmHarvestPanel from './components/PalmHarvestPanel'
 import SetupPanel from './components/SetupPanel'
 import CodeStep from './components/setup/CodeStep'
@@ -344,7 +345,12 @@ function Workspace({ email }: { email: string }) {
     ? shownFarms.flatMap((f) => devices[f.id]?.devices ?? []) : null
 
   const activeRole = (active ?? farms[0])?.role
+  const activeFarmId = (active ?? farms[0])?.id ?? ''
+  // opt-in: shown only when the module is on and the farm scope allows it
+  const aquacultureOn = modulesByFarm[activeFarmId]?.aquaculture === true
+    && (scopesByFarm[activeFarmId] ?? []).some((s) => s === 'all' || s === 'aquaculture')
   const hiddenViews: View[] = [
+    ...(!aquacultureOn ? ['Aquaculture' as View] : []),
     ...(modulesByFarm[(active ?? farms[0])?.id ?? '']?.livestock === false ? ['Livestock' as View] : []),
     ...(!atLeast(activeRole, 'manager') || modulesByFarm[(active ?? farms[0])?.id ?? '']?.ag_business === false ? ['Finance' as View] : []),
     ...(!viewsFor(['Harvest'], activeRole).includes('Harvest') ? ['Harvest' as View] : []),
@@ -465,6 +471,10 @@ function Workspace({ email }: { email: string }) {
         active ? <LotsPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Livestock' ? (
         active ? <LivestockPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
+      ) : view === 'Aquaculture' ? (
+        active && aquacultureOn
+          ? <AquaculturePanel key={active.id} farm={active} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (
         active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} />
       ) : view === 'Setup' ? (

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.entity.OrgModuleConfig;
 import com.bumi.agropastura.mapper.OrgModuleConfigMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,19 @@ import java.util.UUID;
 public class ModuleConfigService {
 
     private final OrgModuleConfigMapper configs;
+    private final JdbcTemplate jdbc;
+
+    /** Only an owner of that organization may switch a module; an unknown module is refused. */
+    public void setEnabled(UUID userId, UUID organizationId, String moduleKey, boolean enabled) {
+        if (jdbc.queryForList("select 1 from organization_memberships where organization_id = ? and user_id = ?"
+                + " and role = 'owner'", organizationId, userId).isEmpty()) {
+            throw new AccessDeniedException("access denied");
+        }
+        if (jdbc.update("update org_module_configs set enabled = ?, updated_by = ?, updated_at = now()"
+                + " where organization_id = ? and module_key = ?", enabled, userId, organizationId, moduleKey) == 0) {
+            throw new IllegalArgumentException("unknown module");
+        }
+    }
 
     public Map<String, Boolean> enabledModules(UUID organizationId) {
         List<OrgModuleConfig> rows = configs.selectList(new LambdaQueryWrapper<OrgModuleConfig>()
