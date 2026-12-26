@@ -522,9 +522,13 @@ class ManureApiTest {
 
     @Test
     void withoutLivestockScope_writesDenied() throws Exception {
-        // a real lot, so discard and void are refused for the scope and not for an unknown lot
+        // a real lot, so discard and void are refused for the scope and not for an unknown lot.
+        // Made through the service: a request here would cache the membership row, and the scope change below
+        // (plain JDBC, same test transaction) would not be seen.
         String lot = UUID.randomUUID().toString();
-        collect(lot, P1, today(), 5).andExpect(status().isCreated());
+        service.collect(UUID.fromString(FARM), UUID.fromString(ORG), UUID.fromString(OPERATOR), new CollectRequest(
+                UUID.fromString(lot), UUID.fromString(P1), today(), "solid", BigDecimal.valueOf(5), "measured",
+                null, null, null, null));
         jdbc.update("update farm_memberships set scopes = array['inventory'] where farm_id = ?::uuid"
                 + " and user_id in (?::uuid, ?::uuid)", FARM, OPERATOR, SUPERVISOR);
 

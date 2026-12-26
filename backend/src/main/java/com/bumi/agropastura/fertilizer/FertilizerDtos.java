@@ -21,7 +21,9 @@ public final class FertilizerDtos {
             @PositiveOrZero BigDecimal unitCost,
             @PositiveOrZero @DecimalMax("100") BigDecimal nPct,
             @PositiveOrZero @DecimalMax("100") BigDecimal pPct,
-            @PositiveOrZero @DecimalMax("100") BigDecimal kPct) {
+            @PositiveOrZero @DecimalMax("100") BigDecimal kPct,
+            // what leaves a manure lot, in the lot's unit; quantity stays the recipe amount in the batch unit
+            @Positive @Digits(integer = 10, fraction = 4) BigDecimal drawQuantity) {
     }
 
     public record BatchRequest(

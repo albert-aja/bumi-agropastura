@@ -490,6 +490,7 @@ Backend and database only; there is no web or mobile screen yet. The migration i
 
 - **Two tracks:** an internal circular loop (manure/residue -> fertilizer -> estate block) and an optional surplus sale track (B2B/retail). The internal loop needs module `inventory`; anything touching a customer also needs module `commerce_b2b` (off by default) and the `commerce` farm scope.
 - **Batches and BOM:** a batch lists its inputs (`internal_manure`, `internal_residue`, `purchased_booster`) with quantity, cost and N/P/K %, plus output quantity, labor and inbound freight. Yield % is stored. $\text{Unit cost} = \dfrac{\text{inputs} + \text{labor} + \text{freight}}{\text{output}}$. The batch is also a `trace_lots` row, linked to source lots when given. Solid batches are in kg, liquid in L.
+- **Manure from stock:** a BOM line whose `sourceTraceLotId` is a manure lot takes that amount from the lot (rules in §2.64). Its blank N/P/K are filled from the lot, and the batch estimate uses the filled values.
 - **Lot states:** `CURING`, `QA_HOLD`, `INTERNAL_READY`, `SELLABLE`, `DEPLETED`, enforced in Java and by a database trigger, each change audited in `fertilizer_lot_transitions`. A batch becomes `DEPLETED` by itself when nothing is left.
 - **QA release rules (`QaPolicy`, outside the calculation engine):** judged on the latest QA log. Solid: cured >= 21 days, temperature <= 40 C, moisture <= 50 %, C:N <= 25. Liquid: cured >= 14 days. Sale also needs a lab certificate, lab N-P-K and a future expiry date. **These thresholds are starting defaults; an agronomist must confirm them.** An optional weighed quantity on release posts curing loss and raises the unit cost.
 - **Estimated vs lab NPK:** block nutrient credits (`fertilizer_nutrient_credits`, always `ESTIMATED`) come from the BOM; buyers only ever see lab values. The estimate assumes no nutrient is lost during curing, so nitrogen is likely overstated.
@@ -1208,8 +1209,9 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 
 ### 2.64 Manure Lots and Stock (`051_manure_and_biogas.sql`, `backend/.../manure/`)
 
-Task 1 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded as
-stock that can be traced. API and database only: no web or phone screen yet.
+Tasks 1 and 2 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded
+as stock that can be traced, and fertilizer batches take from that stock. API and database only: no web or phone screen
+yet.
 
 **One collection is one lot.** A lot is one pen, one date and one form: `solid` in kg or `liquid` in L. The amount is
 marked `measured` or `estimated` by the person; the app never guesses kg per head. N, P and K percent are optional and
@@ -1257,8 +1259,40 @@ stay empty when unknown. Every lot also gets a trace lot (`livestock_output`, or
   out as `voided`.
 - Trace lot status: `quarantined` while held at collection, `active` after release, `consumed` when nothing is left,
   `voided` when voided.
-- `ManureLotService.draw` is the one way to take stock; the fertilizer recipe line (Task 2) and the digester feed
+- `ManureLotService.draw` is the one way to take stock; the fertilizer recipe line uses it now and the digester feed
   (Task 3) will use it.
+
+**Drawing into a fertilizer batch** (`POST /fertilizer/batches`, §2.21; role supervisor, module and scope `inventory`
+as before). A recipe line takes from stock when its `sourceTraceLotId` is the trace lot of a manure lot. The line's
+`quantity` stays the amount in the recipe, in the batch unit (kg for solid, L for liquid). The new optional
+`drawQuantity` (above zero, at most 4 decimals) is the amount that leaves the lot, in the lot's unit.
+
+| Case | Result |
+|---|---|
+| `sourceKind` is not `internal_manure` | 400 |
+| Lot and batch unit are the same | `drawQuantity` defaults to `quantity`; a different value is 400 |
+| Units differ (solid manure into a liquid batch) | `drawQuantity` is required, else 400 |
+| `drawQuantity` on a line without a manure lot | 400 |
+| Lot collected after the batch's `startedOn`, or `startedOn` after today on the farm | 400 |
+| Lot held for quarantine, voided, or without enough left | 409 |
+| Lot of another farm | 403 |
+
+- **N/P/K:** a blank value on the line is filled from the lot, rounded half up at 4 decimals:
+  $\text{line \%} = \dfrac{\text{drawQuantity} \times \text{lot \%}}{\text{quantity}}$. For example 50 kg of 2 % N
+  manure in a 200 L line gives 0.5 % N. A filled value above 100 is 400. A typed value wins, also a typed 0. When the
+  lot's value is unknown the line is stored as 0, as before.
+- The batch's estimated N/P/K (`est_n_pct`, `est_p_pct`, `est_k_pct`) counts the filled values.
+- The batch and all its draws are one transaction: if one line is refused, no batch is made and no lot changes. Lots are
+  drawn in lot id order, so two batches that share lots cannot deadlock. Two lines on the same lot are two draws.
+- Each draw posts a `to_fertilizer` movement dated `startedOn` with the batch id as reference. The trace edge stores the
+  drawn amount in the lot's unit (lines without a manure lot still store the recipe amount in the batch unit).
+
+**Limits:**
+- No web or phone field for choosing a lot yet; only the API sends `sourceTraceLotId` and `drawQuantity` (Task 4).
+- A batch cannot be cancelled, so a wrong draw cannot be put back into the lot.
+- Lots carry no cost; the line's `unitCost` is still typed, and is applied to `quantity`, not to `drawQuantity`.
+- `drawQuantity` is not kept on the recipe line, only on the movement and the trace edge.
+- The app does not check that the recipe amount makes sense against the drawn amount when the units differ.
 
 **Known limits:**
 - A late quarantine hold on a herd that has already moved out of the pen is not seen.
@@ -1542,6 +1576,6 @@ Suggestions to widen the scope. Check any outside data source or regulation befo
 - [ ] **WhatsApp messages:** daily summary and critical alerts in Bahasa Indonesia.
 - [ ] **Vaccination and movement:** PMK and LSD schedules, due lists, movement permit documents.
 - [ ] **Qurban planner:** animals fit by age and weight, projected weight at Idul Adha, buyer reservations.
-- [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches. Task 1 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md` (manure lots and stock, §2.64) is done; Tasks 2-5 remain.
+- [ ] **Biogas and manure:** pen manure and energy log feeding fertilizer batches. Tasks 1-2 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md` (manure lots and stock, and fertilizer batches drawing from lots, §2.64) are done; Tasks 3-5 remain.
 - [ ] **Attendance and piece-rate summary** per crew from work orders, for export to payroll.
 - [ ] **Low-stock thresholds** with a dashboard tile and reorder list.
