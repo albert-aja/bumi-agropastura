@@ -46,10 +46,9 @@ public class CropOpsService {
                         + " observed_at, recorded_by, corrects_id, voided) values (?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(), farmId, r.zoneId(), r.quantity(), r.uom(), r.grade(), r.note(), at, user,
                 r.correctsId(), voided);
-        // only bunch reports are reconciled; a correction redoes what the old row counted too
-        if ("bunch".equals(r.uom())) harvestJobs.harvestReport(farmId, r.zoneId(), at.toInstant());
+        harvestJobs.harvestReport(farmId, r.zoneId(), at.toInstant());
         if (r.correctsId() != null) {
-            jdbc.query("select zone_id, observed_at from harvest_reports where id = ? and uom = 'bunch'", rs -> {
+            jdbc.query("select zone_id, observed_at from harvest_reports where id = ?", rs -> {
                 harvestJobs.harvestReport(farmId, rs.getObject("zone_id", UUID.class),
                         rs.getTimestamp("observed_at").toInstant());
             }, r.correctsId());

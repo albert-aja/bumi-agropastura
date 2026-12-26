@@ -10,6 +10,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.time.ZoneOffset;
 import java.util.*;
 
@@ -68,7 +69,7 @@ public class HarvestRecordService {
         if (r.grossKg().compareTo(r.tareKg()) <= 0) {
             throw new IllegalArgumentException("gross weight must be more than empty weight");
         }
-        String ticketNo = r.ticketNo().strip();
+        String ticketNo = ticketNumber(r.ticketNo());
         if (!voided) requireFree(farmId, loadRoot, r.millId(), ticketNo, r.correctsId());
 
         UUID root = r.id();
@@ -146,6 +147,13 @@ public class HarvestRecordService {
 
     public void lock(UUID farmId) {
         lock.lock(farmId + ":harvest");
+    }
+
+    /** Look-alike forms and invisible characters must not make one weighing count as two. */
+    private static String ticketNumber(String typed) {
+        String number = Normalizer.normalize(typed, Normalizer.Form.NFKC).replaceAll("\\p{Cf}", "").strip();
+        if (number.isEmpty()) throw new IllegalArgumentException("ticket number is empty");
+        return number;
     }
 
     /** A load has one ticket, a mill uses a number once. Tickets of cancelled loads do not count. */

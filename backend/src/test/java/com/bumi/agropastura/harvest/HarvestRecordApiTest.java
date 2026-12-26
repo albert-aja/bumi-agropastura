@@ -246,6 +246,23 @@ class HarvestRecordApiTest {
     }
 
     @Test
+    void invisibleCharactersDoNotMakeANewTicketNumber() throws Exception {
+        UUID mill = mill("Mill A");
+        ticketId(load(ZONE), mill, "T-1");
+        UUID second = load(ZONE);
+        // non-breaking space, zero width space, full width letters
+        for (String no : List.of("T-1\u00A0", "T\u200B-1", "\uFF34-\uFF11")) {
+            ticket(second, mill, no).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value("this ticket number is already used for this mill"));
+        }
+        ticket(second, mill, "\u200B\u00A0").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("ticket number is empty"));
+        ticket(second, mill, "\u00A0T\u200B-2").andExpect(status().isCreated());
+        assertThat(jdbc.queryForList("select ticket_no from mill_tickets where load_root_id = ?",
+                String.class, second)).containsExactly("T-2");
+    }
+
+    @Test
     void grossMustExceedTare() throws Exception {
         UUID load = load(ZONE);
         UUID mill = mill("Mill A");
@@ -482,6 +499,27 @@ class HarvestRecordApiTest {
         correctLoad(fixed, true, ZONE_3);
         assertThat(pending(TripModule.KEY)).containsExactly(load + " " + day);
         assertThat(pending(BlockModule.KEY)).containsExactly(ZONE_3 + " " + today());
+    }
+
+    @Test
+    void reportsInAnyUnitQueueJobs() throws Exception {
+        LocalDate day = today().minusDays(1);
+        UUID load = load(ZONE);
+        UUID report = UUID.randomUUID();
+        clearJobs();
+        post(OPERATOR, "/harvest-reports",
+                reportBody(report, ZONE, noon(day), null, null).replace("\"bunch\"", "\"kg\""))
+                .andExpect(status().isCreated());
+        assertThat(pending(BlockModule.KEY)).containsExactly(ZONE + " " + today());
+        assertThat(pending(TripModule.KEY)).containsExactly(load + " " + day);
+
+        // the void names another block, so both the new and the replaced row must queue
+        clearJobs();
+        post(SUPERVISOR, "/harvest-reports",
+                reportBody(UUID.randomUUID(), ZONE_2, noon(day), report, true).replace("\"bunch\"", "\"kg\""))
+                .andExpect(status().isCreated());
+        assertThat(pending(BlockModule.KEY)).containsExactlyInAnyOrder(ZONE + " " + today(), ZONE_2 + " " + today());
+        assertThat(pending(TripModule.KEY)).containsExactly(load + " " + day);
     }
 
     @Test

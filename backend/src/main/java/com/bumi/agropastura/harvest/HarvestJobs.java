@@ -39,7 +39,7 @@ public class HarvestJobs {
         enqueue(farmId, BlockModule.KEY, "zone", zoneId, today(farmId));
     }
 
-    /** A bunch report changes its block, and whether the trips loaded just after it are independent. */
+    /** A harvest report, in any unit, changes its block, and whether the trips loaded just after it are independent. */
     public void harvestReport(UUID farmId, UUID zoneId, Instant observedAt) {
         String timezone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
         LocalDate day = LocalDate.ofInstant(observedAt, ZoneId.of(timezone));
