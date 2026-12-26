@@ -100,6 +100,12 @@ public class ModuleRegistry {
             return new ModuleDescriptor("fauna.stocking", 1, "herd_pen", List.of(), Set.of());
         }
 
+        /** Per herd, nightly and on ledger or ration changes (FaunaRationTrigger); re-run after its pen's heat day. */
+        @Bean
+        ModuleDescriptor faunaRationV1() {
+            return new ModuleDescriptor("fauna.ration", 1, "herd", List.of("fauna.thi"), Set.of());
+        }
+
         /** Per zone, nightly: leaching requirement and soil salinity; re-run by soil tests and line attributes. */
         @Bean
         ModuleDescriptor floraSalinityV1() {

@@ -1866,6 +1866,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertFaunaHeatCritical => 'Critical heat stress risk';
 
   @override
+  String get alertAppetiteDrop => 'Feed intake dropped';
+
+  @override
+  String get alertFeedLow => 'Feed stock running low';
+
+  @override
+  String get alertFcrDegraded => 'Feed conversion worsened';
+
+  @override
   String get alertOvercrowding => 'Pen getting crowded';
 
   @override

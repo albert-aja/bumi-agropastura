@@ -3465,6 +3465,24 @@ abstract class AppLocalizations {
   /// **'Critical heat stress risk'**
   String get alertFaunaHeatCritical;
 
+  /// No description provided for @alertAppetiteDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed intake dropped'**
+  String get alertAppetiteDrop;
+
+  /// No description provided for @alertFeedLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed stock running low'**
+  String get alertFeedLow;
+
+  /// No description provided for @alertFcrDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed conversion worsened'**
+  String get alertFcrDegraded;
+
   /// No description provided for @alertOvercrowding.
   ///
   /// In en, this message translates to:

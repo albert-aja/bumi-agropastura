@@ -197,7 +197,7 @@ How to start everything is in [README.md](README.md).
 
 ## 2. Features
 
-Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.71**.
+Section numbers are **permanent names**: plans, branches and code comments point to them. So they stay with their feature and do not follow the order of this page. The next free number is **2.72**.
 
 | Mark | Meaning |
 |---|---|
@@ -218,7 +218,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment |
-| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding |
+| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · 🟡 [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
@@ -1654,6 +1654,40 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 
 ---
 
+<a id="s-2-71"></a>
+
+#### 🟡 2.71 Herd Ration and Feed Efficiency
+
+Each night the system compares what a herd was planned to eat with what was logged, checks how many days of feed are left, and works out feed conversion. It only advises: it never feeds, never controls a machine and never diagnoses.
+
+| Warning | When |
+|---|---|
+| **Feed intake dropped** | the last 3 logged days (within 5) are each below 80 % of the expected feed |
+| **Feed stock running low** | usable stock covers fewer than 7 days (critical below 3) for the whole farm |
+| **Feed conversion worsened** | feed per kg of weight gained is above the limit of the species |
+
+All limits are **placeholders until a veterinarian or nutritionist has reviewed them**.
+
+<details>
+<summary>Technical detail</summary>
+
+*Branch `feat/phase4d-ration`, committed, not merged. Module `fauna.ration@1` (subject `herd`, trace v2), migration `053_fauna_ration.sql`, demo data `seed/014_fauna_ration_seed.sql`.*
+
+- **Expected feed:** head count of that day × sum of the ration plan in force, × a heat factor from the pen's `fauna.thi@1` result of the same day (mild 0.90, critical 0.75, else 1.0). The result used is recorded in `run_input_refs` as `prior_result`; the migration adds that type to the constraint without restating the list.
+- **Missing is never zero:** a day without a logged feeding stays empty. A day with a feeding in `l` or `piece` stays empty too, never a partial sum. Missing data never closes an open warning.
+- **Unfinished day:** today's run judges stock only, not intake or conversion.
+- **Stock:** ledger balance minus expired lots and active reservations, in kg, over the daily need of all herds using the item. Judged only for today and yesterday, and only with the inventory module on. One warning per herd lists every low item in `items[]`.
+- **Conversion:** group weighings only, within 30 days, at least 14 days apart, with a gain and logged feed. With gaps in the feed log it may still raise, but does not clear.
+- **Emptied or sold herd:** expects nothing and closes its warnings; the nightly run keeps visiting it until then. `fish`, `other` and herds without a plan are reported incomplete.
+- **When it runs:** nightly after 01:00 farm time for yesterday; on ledger events (from the event date, limited by `bumi.jobs.max-cascade-days`); when a ration plan is saved; after a pen's finished heat day.
+- **API:** `GET /api/v1/farms/{farmId}/animal-groups/analytics` (field operator or higher, livestock module).
+- **Web (`#/livestock`):** new first tabs **Herds** (totals, herd table with quarantine, withdrawal and ration badges, herd drawer with hold/release, ration plan, performance and ledger) and **Pens and climate** (heat and space badges, add pen, edit area). Badges open the calculation trace. The menu entry is hidden when the livestock module is off.
+- **Phone:** names and icons for the three warnings.
+- **Limits:** releasing a quarantine takes no reason, because the server has no field for it. Neither the new screens nor the warnings have been tried in a browser or on a phone.
+- **Tested:** 15 module tests and 7 database tests for the ration pass; all 167 web tests and the web build pass; English and Indonesian phone keys match (637 each). The full server run is **not complete**: one run had 920 tests with 405 database tests skipped by a missing setting, and 2 failures in `ContractTest` that `main` already has; the repeat with the setting was stopped on request. Phone analysis and tests were not run (Flutter 3.44 here, 3.47 needed).
+
+</details>
+
 <a id="area-j"></a>
 
 ### 🛠️ Work & Equipment
@@ -2590,7 +2624,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient | 🟢 active; manure stock committed, tests being edited | `051` | this file, 1 document |
 | `feat/fertilizer-follow-ups` | quality limits and nitrogen loss per company, block nutrient ledger, season nutrient plan | 🟢 active; limits committed, ledger uncommitted | `013`, `014` ⚠️ | this file, 1 document |
 | `feat/harvest-reconciliation` | trucks, mills, tickets; compares field count, truck load and weighbridge | 🟡 calculations committed, API uncommitted; far behind `main` | `052` | none found |
-| `feat/phase4d-ration` | `fauna.ration@1`: feed need against feed given, FCR, low feed stock | ⏸️ paused; **nothing committed**, no screens | `053` | not tested |
+| `feat/phase4d-ration` | `fauna.ration@1` with herd and pen screens ([§2.71](#s-2-71)) | 🟡 built and committed, not merged | `053` | not tested |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone | ⏸️ paused; **nothing committed**, never tested | `043` | not tested |
 
 **⚠️ Settle before merging**
@@ -2617,7 +2651,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
    | `061` | fruit bunch delivery |
 
    A database that already has a higher number needs Flyway's out-of-order option, or `db push --include-all` with the Supabase CLI.
-4. **Unsaved work.** Two paused branches exist only as uncommitted files on one computer. Commit them to their branches.
+4. **Unsaved work.** `feat/flora-npk` existed only as uncommitted files on one computer when last checked. Commit it to its branch.
 5. **Suggested merge order:** vaccination, manure, harvest reconciliation, fertilizer follow-ups, ration, then NPK on top of the fertilizer ledger.
 
 **Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md), [UI gaps](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md), [fruit bunch delivery](docs/superpowers/plans/2026-12-26-fruit-bunch-delivery.md).
@@ -2735,7 +2769,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 - [ ] **Biogas and manure** `L` (`feat/biogas-manure`).
 - [ ] **Harvest reconciliation** `L` (`feat/harvest-reconciliation`): field count against truck load against weighbridge, to spot losses and theft.
 - [ ] **Fertilizer follow-ups** `L` (`feat/fertilizer-follow-ups`): soil balance per block with nitrogen loss, limits per company, planned kg N/P/K per block and season with a warning when holds fall short.
-- [ ] **Ration check** `L` (`feat/phase4d-ration`): includes the web herd screen with pen analytics, and pen area on screen.
+- [ ] **Ration check** `S` (`feat/phase4d-ration`, built and committed, see [§2.71](#s-2-71)): finish the full server test run, merge, then try the screens in a browser with real data.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).
 - [ ] **UI gaps** `L` ([plan](docs/superpowers/plans/2026-12-26-ui-gaps-hardening.md)): reach every row in long lists (R4), correct CSV numbers, trustworthy stale markers per day, phone layout with a menu drawer (W1), reasons and labels on the Alerts page (D9).
 
@@ -2832,7 +2866,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `020`, `032` to `034` and `042`, and the fertilizer limits. Poultry and pigs need their own heat index.
 - [ ] **F4 crops** `L`: `flora.gdd@1` (heat units), `flora.vpd@1` (dry air), `flora.disease@1`, `flora.yield@1` (FAO-33), nutrient solution for hydroponics.
-- [ ] **F5 animals** `L`: `aqua.water_quality@1` (ammonia, behind a switch). Heat and crowding are done ([§2.68](#s-2-68)); ration is in progress.
+- [ ] **F5 animals** `L`: `aqua.water_quality@1` (ammonia, behind a switch). Heat and crowding are done ([§2.68](#s-2-68)); ration is built on a branch ([§2.71](#s-2-71)).
 - [ ] **F6 cold chain** `L`: `meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`, with simple lot entry.
 - [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
 - [ ] **Irrigation planner** `L`: suggest a plan when a zone is dry, with approve, reject and replace. Approval and cancel exist.
