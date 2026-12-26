@@ -32,6 +32,7 @@ public class HerdEventService {
     private final DomainEventPublisher events;
     private final WithdrawalAuditService audit;
     private final FaunaRecalcService fauna;
+    private final com.bumi.agropastura.lots.ProductionLotService lots;
     private final java.time.Clock clock;
 
     @Value("${bumi.livestock.aquaculture-enabled:false}")
@@ -164,7 +165,10 @@ public class HerdEventService {
         events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", r.id(),
                 Map.of("groupId", groupId, "type", r.type()));
         if (r.withdrawalDays() != null && r.withdrawalDays() > 0) audit.onTreatment(farmId, r.id());
-        else if (r.type().equals("output")) audit.onLedgerEvent(farmId, at);
+        else if (r.type().equals("output")) {
+            lots.onLivestockOutput(farmId, r.id(), groupId, r.product(), r.quantity(), r.head(), r.uom(), at, user);
+            audit.onLedgerEvent(farmId, at);
+        }
         if (r.animalId() != null) {
             jdbc.update("update lvs_animals set status = ? where id = ?",
                     r.type().equals("mortality") ? "dead" : "sold", r.animalId());

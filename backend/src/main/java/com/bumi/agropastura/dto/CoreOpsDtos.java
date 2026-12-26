@@ -30,7 +30,12 @@ public final class CoreOpsDtos {
                                  @NotNull @DecimalMin("0") @Digits(integer = 11, fraction = 3) BigDecimal quantity,
                                  @NotNull @Pattern(regexp = "kg|t|bunch|crate|piece") String uom,
                                  @Size(max = 40) String grade, @Size(max = 2000) String note,
-                                 @NotNull OffsetDateTime observedAt, UUID correctsId, Boolean voided) {
+                                 @NotNull OffsetDateTime observedAt, UUID correctsId, Boolean voided,
+                                 @DecimalMin("0") @Digits(integer = 11, fraction = 3) BigDecimal rejectedQuantity) {
+        public HarvestRequest(UUID id, UUID zoneId, BigDecimal quantity, String uom, String grade, String note,
+                              OffsetDateTime observedAt, UUID correctsId, Boolean voided) {
+            this(id, zoneId, quantity, uom, grade, note, observedAt, correctsId, voided, null);
+        }
     }
 
     public record IrrigationLineDto(String id, UUID zoneId, UUID lineId, String code, String name) {
@@ -102,7 +107,7 @@ public final class CoreOpsDtos {
             String type,
             @Positive Integer head, @DecimalMin("0") BigDecimal quantity,
             @Pattern(regexp = "kg|l|piece|head") String uom, @Size(max = 200) String item,
-            @Pattern(regexp = "milk|egg|live_animal") String product, UUID toPenId,
+            @Pattern(regexp = "milk|egg|wool|live_animal") String product, UUID toPenId,
             @Min(0) @Max(3650) Integer withdrawalDays, @Size(max = 2000) String note,
             @NotNull OffsetDateTime observedAt,
             /* a tagged animal that died or was sold; head is then 1 */
