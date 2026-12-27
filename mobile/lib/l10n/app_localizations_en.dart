@@ -230,6 +230,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionFeedLog => 'Feed Log';
 
   @override
+  String get actionManure => 'Collect Manure';
+
+  @override
+  String get actionDigesterFeed => 'Feed Digester';
+
+  @override
+  String get actionGasLog => 'Gas & Power Log';
+
+  @override
   String get actionWeight => 'Animal Weighing';
 
   @override
@@ -540,6 +549,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldToPenId => 'Destination pen';
 
   @override
+  String get opsFieldPenId => 'Pen';
+
+  @override
+  String get opsFieldDigesterId => 'Digester';
+
+  @override
+  String get opsFieldManureLotId => 'Manure lot';
+
+  @override
+  String get opsFieldForm => 'Form';
+
+  @override
+  String get opsFieldBasis => 'Amount basis';
+
+  @override
+  String get opsFieldGasM3 => 'Gas (m³)';
+
+  @override
+  String get opsFieldElectricityKwh => 'Electricity (kWh)';
+
+  @override
+  String get opsFieldGasUse => 'Gas use';
+
+  @override
+  String get opsManureNoLots =>
+      'No synced manure lots available. A lot collected offline cannot be fed until it has synced.';
+
+  @override
+  String get opsManureAsOfSync => 'Stock shown as of last sync.';
+
+  @override
+  String get opsDigesterRetired => 'retired';
+
+  @override
   String get opsFieldDate => 'Date';
 
   @override
@@ -703,6 +746,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsOptPiece => 'Pieces';
+
+  @override
+  String get opsOptSolid => 'Solid (kg)';
+
+  @override
+  String get opsOptLiquid => 'Liquid (L)';
+
+  @override
+  String get opsOptMeasured => 'Measured';
+
+  @override
+  String get opsOptEstimated => 'Estimated';
+
+  @override
+  String get opsOptGasCooking => 'Cooking';
+
+  @override
+  String get opsOptGasGenerator => 'Generator';
+
+  @override
+  String get opsOptGasHeating => 'Heating';
+
+  @override
+  String get opsOptGasFlared => 'Flared';
+
+  @override
+  String get opsOptGasOther => 'Other';
 
   @override
   String get actionEquipment => 'Equipment & Facilities';

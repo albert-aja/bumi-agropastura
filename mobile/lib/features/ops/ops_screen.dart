@@ -320,7 +320,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       bottomNavigationBar: BottomActionBar(
         child: PrimaryButton(
           label: l10n.opsSave,
-          onPressed: _busy ? null : _submit,
+          onPressed: _busy ||
+                  (widget.action == OpsAction.gasLog &&
+                      !isAnswered(_values['gasM3']) &&
+                      !isAnswered(_values['electricityKwh']))
+              ? null
+              : _submit,
         ),
       ),
     );
@@ -515,6 +520,40 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         return pick({
           for (final p in work.pens) p['id']! as String: p['name']! as String,
         });
+      case FieldKind.digester:
+        return pick({
+          for (final d in work.digesters)
+            d['id']! as String:
+                '${d['code']} · ${d['name']}${d['retiredOn'] != null ? ' (${l10n.opsDigesterRetired})' : ''}',
+        });
+      case FieldKind.manureLot:
+        final usable = [
+          for (final l in work.manureLots)
+            if (l['voided'] != true &&
+                l['held'] != true &&
+                ((l['onHand'] as num?) ?? 0) > 0)
+              l,
+        ];
+        if (usable.isEmpty) {
+          return Text('$label: ${l10n.opsManureNoLots}');
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            pick({
+              for (final l in usable)
+                l['id']! as String:
+                    '${l['lotCode']} · ${l['onHand']} ${l['uomCode']}',
+            }),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l10n.opsManureAsOfSync,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        );
       case FieldKind.choice:
         return pick(
           {for (final o in _options(work, field)) o: opsOptionLabel(l10n, o)},
@@ -658,8 +697,9 @@ String? _photo(OpsAction action) => switch (action) {
   OpsAction.engineHours || OpsAction.fuel => Photos.tractor,
   OpsAction.scouting => Photos.seedlings,
   OpsAction.harvest => Photos.vegetables,
-  OpsAction.feed || OpsAction.movement => Photos.holstein,
+  OpsAction.feed || OpsAction.movement || OpsAction.manure => Photos.holstein,
   OpsAction.weight || OpsAction.health => Photos.jersey,
   OpsAction.output || OpsAction.birthDeath => Photos.chickens,
+  OpsAction.digesterFeed || OpsAction.gasLog => Photos.holstein,
   _ => null,
 };

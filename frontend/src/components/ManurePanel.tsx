@@ -40,7 +40,8 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
   const digesters = stock?.digesters ?? []
   const digester = digesters.find((d) => d.id === picked) ?? digesters[0]
   const digesterId = digester?.id ?? ''
-  const periodKey = digesterId && from && to && from <= to ? `${digesterId}:${from}:${to}` : ''
+  const badRange = Boolean(from && to && from > to)
+  const periodKey = digesterId && from && to && !badRange ? `${digesterId}:${from}:${to}` : ''
   const shown = period && period.key === periodKey ? period : null
 
   useEffect(() => {
@@ -156,6 +157,7 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
             {t(locale, 'manure.digesterInfo', { volume: num(digester.volumeM3), days: digester.retentionDays })}
             {digester.retiredOn && ` ${t(locale, 'manure.retiredOn', { date: fmtDate(digester.retiredOn, locale) })}`}
           </p>
+          {badRange && <Notice tone="error">{t(locale, 'manure.badRange')}</Notice>}
           {periodError && <Notice tone="error">{periodError} <Button onClick={reload}>{t(locale, 'sensors.retry')}</Button></Notice>}
           <div className="kpi-grid">
             {kpis.map(([key, value]) => (

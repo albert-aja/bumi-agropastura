@@ -231,6 +231,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get actionFeedLog => 'Catatan Pakan';
 
   @override
+  String get actionManure => 'Kumpulkan Kotoran';
+
+  @override
+  String get actionDigesterFeed => 'Isi Digester';
+
+  @override
+  String get actionGasLog => 'Catat Gas & Listrik';
+
+  @override
   String get actionWeight => 'Timbang Ternak';
 
   @override
@@ -542,6 +551,40 @@ class AppLocalizationsId extends AppLocalizations {
   String get opsFieldToPenId => 'Kandang tujuan';
 
   @override
+  String get opsFieldPenId => 'Kandang';
+
+  @override
+  String get opsFieldDigesterId => 'Digester biogas';
+
+  @override
+  String get opsFieldManureLotId => 'Lot kotoran ternak';
+
+  @override
+  String get opsFieldForm => 'Bentuk';
+
+  @override
+  String get opsFieldBasis => 'Dasar jumlah';
+
+  @override
+  String get opsFieldGasM3 => 'Gas (m³)';
+
+  @override
+  String get opsFieldElectricityKwh => 'Listrik (kWh)';
+
+  @override
+  String get opsFieldGasUse => 'Penggunaan gas';
+
+  @override
+  String get opsManureNoLots =>
+      'Belum ada lot kotoran tersinkron. Lot yang dikumpulkan offline baru bisa dimasukkan setelah sinkronisasi.';
+
+  @override
+  String get opsManureAsOfSync => 'Stok sesuai sinkronisasi terakhir.';
+
+  @override
+  String get opsDigesterRetired => 'dipensiunkan';
+
+  @override
   String get opsFieldDate => 'Tanggal';
 
   @override
@@ -706,6 +749,33 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsOptPiece => 'Butir/buah';
+
+  @override
+  String get opsOptSolid => 'Padat (kg)';
+
+  @override
+  String get opsOptLiquid => 'Cair (L)';
+
+  @override
+  String get opsOptMeasured => 'Diukur';
+
+  @override
+  String get opsOptEstimated => 'Diperkirakan';
+
+  @override
+  String get opsOptGasCooking => 'Memasak';
+
+  @override
+  String get opsOptGasGenerator => 'Generator';
+
+  @override
+  String get opsOptGasHeating => 'Pemanas';
+
+  @override
+  String get opsOptGasFlared => 'Dibakar';
+
+  @override
+  String get opsOptGasOther => 'Lainnya';
 
   @override
   String get actionEquipment => 'Alat & Fasilitas';

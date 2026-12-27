@@ -539,6 +539,7 @@ export const en = {
   'manure.noDigester': 'No digester yet. A supervisor adds one under Actions.',
   'manure.from': 'From',
   'manure.to': 'To',
+  'manure.badRange': 'Start date must be on or before end date.',
   'manure.retire': 'Retire digester',
   'manure.retired': 'retired',
   'manure.retiredOn': 'Retired on {date}.',

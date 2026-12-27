@@ -541,6 +541,7 @@ export const id: Record<TranslationKey, string> = {
   'manure.noDigester': 'Belum ada digester biogas. Supervisor menambahkannya di bagian Tindakan.',
   'manure.from': 'Dari',
   'manure.to': 'Sampai',
+  'manure.badRange': 'Tanggal mulai harus sama atau sebelum tanggal akhir.',
   'manure.retire': 'Pensiunkan digester',
   'manure.retired': 'dipensiunkan',
   'manure.retiredOn': 'Dipensiunkan pada {date}.',

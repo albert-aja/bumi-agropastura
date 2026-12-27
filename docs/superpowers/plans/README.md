@@ -14,7 +14,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 |---|---|---|---|---|
 | [January safety](2026-12-26-january-safety.md) | built, on `main` | cut-over check and a test run not confirmed | `053` | **apply to the real database before 1 January 2027** |
 | [Prove what is built](2026-12-26-prove-what-is-built.md) | 0 of 7 | all; task 1 (tests on `main`) first | none | owner's review; a phone for task 6 |
-| [Biogas and manure](2026-12-26-biogas-and-manure.md) | tasks 1 to 3 of 5; 4 (web) built, not reviewed or tested; all in `main` | review and test 4, build 5 (phone) | `040` | a full test run on `main` |
+| [Biogas and manure](2026-12-26-biogas-and-manure.md) | **all 5 tasks done** (API, web + tests, offline phone + tests) | browser, real-phone & Docker DB check | `040` | Docker DB / real phone |
 | [Phone safety](2026-12-26-phone-safety.md) | parts of tasks 6 and 7 | tasks 1 to 5 and 8, rest of 6 and 7; **D1 first** | none | owner's review; a phone for task 8 |
 | [Security before a customer](2026-12-26-security-before-customer.md) | tasks 4 and 5 | 1, 2, 3, 6, 7 | `055` | owner's review |
 | [Start without SQL, slices B to D](../specs/2026-12-26-start-without-sql-design.md) | slice A on `main` (`054`); team scope editing (`764610c`) on `main` | B (rest of team invites), C, D; no plans yet | none yet | owner's go |

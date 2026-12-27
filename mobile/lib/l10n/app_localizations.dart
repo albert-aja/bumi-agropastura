@@ -498,6 +498,24 @@ abstract class AppLocalizations {
   /// **'Feed Log'**
   String get actionFeedLog;
 
+  /// No description provided for @actionManure.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect Manure'**
+  String get actionManure;
+
+  /// No description provided for @actionDigesterFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed Digester'**
+  String get actionDigesterFeed;
+
+  /// No description provided for @actionGasLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Gas & Power Log'**
+  String get actionGasLog;
+
   /// No description provided for @actionWeight.
   ///
   /// In en, this message translates to:
@@ -1080,6 +1098,72 @@ abstract class AppLocalizations {
   /// **'Destination pen'**
   String get opsFieldToPenId;
 
+  /// No description provided for @opsFieldPenId.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get opsFieldPenId;
+
+  /// No description provided for @opsFieldDigesterId.
+  ///
+  /// In en, this message translates to:
+  /// **'Digester'**
+  String get opsFieldDigesterId;
+
+  /// No description provided for @opsFieldManureLotId.
+  ///
+  /// In en, this message translates to:
+  /// **'Manure lot'**
+  String get opsFieldManureLotId;
+
+  /// No description provided for @opsFieldForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Form'**
+  String get opsFieldForm;
+
+  /// No description provided for @opsFieldBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount basis'**
+  String get opsFieldBasis;
+
+  /// No description provided for @opsFieldGasM3.
+  ///
+  /// In en, this message translates to:
+  /// **'Gas (m³)'**
+  String get opsFieldGasM3;
+
+  /// No description provided for @opsFieldElectricityKwh.
+  ///
+  /// In en, this message translates to:
+  /// **'Electricity (kWh)'**
+  String get opsFieldElectricityKwh;
+
+  /// No description provided for @opsFieldGasUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Gas use'**
+  String get opsFieldGasUse;
+
+  /// No description provided for @opsManureNoLots.
+  ///
+  /// In en, this message translates to:
+  /// **'No synced manure lots available. A lot collected offline cannot be fed until it has synced.'**
+  String get opsManureNoLots;
+
+  /// No description provided for @opsManureAsOfSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock shown as of last sync.'**
+  String get opsManureAsOfSync;
+
+  /// No description provided for @opsDigesterRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'retired'**
+  String get opsDigesterRetired;
+
   /// No description provided for @opsFieldDate.
   ///
   /// In en, this message translates to:
@@ -1403,6 +1487,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pieces'**
   String get opsOptPiece;
+
+  /// No description provided for @opsOptSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid (kg)'**
+  String get opsOptSolid;
+
+  /// No description provided for @opsOptLiquid.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid (L)'**
+  String get opsOptLiquid;
+
+  /// No description provided for @opsOptMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured'**
+  String get opsOptMeasured;
+
+  /// No description provided for @opsOptEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get opsOptEstimated;
+
+  /// No description provided for @opsOptGasCooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooking'**
+  String get opsOptGasCooking;
+
+  /// No description provided for @opsOptGasGenerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Generator'**
+  String get opsOptGasGenerator;
+
+  /// No description provided for @opsOptGasHeating.
+  ///
+  /// In en, this message translates to:
+  /// **'Heating'**
+  String get opsOptGasHeating;
+
+  /// No description provided for @opsOptGasFlared.
+  ///
+  /// In en, this message translates to:
+  /// **'Flared'**
+  String get opsOptGasFlared;
+
+  /// No description provided for @opsOptGasOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get opsOptGasOther;
 
   /// No description provided for @actionEquipment.
   ///

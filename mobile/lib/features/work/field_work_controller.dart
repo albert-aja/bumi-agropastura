@@ -85,6 +85,8 @@ class FieldWorkState {
     this.pens = const [],
     this.groups = const [],
     this.animals = const [],
+    this.digesters = const [],
+    this.manureLots = const [],
     this.equipment = const [],
     this.stock = const [],
     this.feedItems = const [],
@@ -115,6 +117,8 @@ class FieldWorkState {
   final List<Map<String, Object?>> pens;
   final List<Map<String, Object?>> groups;
   final List<Map<String, Object?>> animals;
+  final List<Map<String, Object?>> digesters;
+  final List<Map<String, Object?>> manureLots;
 
   /// Tagged animals of a herd still on the farm, leaving out those named in a report not yet sent.
   List<Map<String, Object?>> taggedAnimals(String? groupId) {
@@ -239,6 +243,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final pens = await db.readDocs(farm.id, 'pen');
     final groups = await db.readDocs(farm.id, 'animal_group');
     final animals = await db.readDocs(farm.id, 'animal');
+    final digesters = await db.readDocs(farm.id, 'digester');
+    final manureLots = await db.readDocs(farm.id, 'manure_lot');
     final equipment = await db.readDocs(farm.id, 'equipment');
     final map = await db.readDocs(farm.id, 'map');
     final stock = await db.readDocs(farm.id, 'stock');
@@ -261,6 +267,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       pens: pens,
       groups: groups,
       animals: animals,
+      digesters: digesters,
+      manureLots: manureLots,
       equipment: equipment,
       stock: stock,
       feedItems: feedItems,
@@ -367,6 +375,16 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             ]);
           } catch (_) {
             // an older server has no due list: that must not fail the sync
+          }
+          try {
+            await db.cacheDocs(farm.id, 'digester', await api.digesters(farm.id));
+            final lots = await api.manureLots(farm.id, available: true);
+            final syncedAt = _now();
+            await db.cacheDocs(farm.id, 'manure_lot', [
+              for (final l in lots) {...l, 'syncedAt': syncedAt},
+            ]);
+          } catch (_) {
+            // an older server has no manure/biogas endpoints yet
           }
         }
         if (farm.hasScope('equipment') && farm.isModuleEnabled('field_ops')) {

@@ -77,6 +77,12 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> animals(String farmId) =>
       _list('/farms/$farmId/livestock/animals');
 
+  Future<List<Map<String, Object?>>> manureLots(String farmId, {bool available = true}) =>
+      _list('/farms/$farmId/manure/lots?available=$available');
+
+  Future<List<Map<String, Object?>>> digesters(String farmId) =>
+      _list('/farms/$farmId/biogas/digesters');
+
   /// PMK and LSD due list as the server worked it out.
   Future<Map<String, Object?>> vaccinationDue(String farmId) async {
     final res = await _dio.get<Object?>('/farms/$farmId/livestock/vaccinations/due');

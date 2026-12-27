@@ -12,6 +12,9 @@ enum OpsAction {
   harvest,
   palmHarvest,
   cropTreatment,
+  manure,
+  digesterFeed,
+  gasLog,
   feed,
   weight,
   health,
@@ -38,7 +41,7 @@ List<OpsAction> equipmentActions(String? category) => [
 ];
 
 /// zone, line, group and pen are picked from cached lists. `animals` is a list of ids. `measure` is a tri-state number.
-enum FieldKind { zone, block, line, group, animal, animals, pen, equipment, feedItem, date, time, choice, number, whole, measure, text }
+enum FieldKind { zone, block, line, group, animal, animals, pen, digester, manureLot, equipment, feedItem, date, time, choice, number, whole, measure, text }
 
 /// Sentinel picked when the feed is not in the cached inventory list.
 const String unlistedFeed = '__unlisted__';
@@ -152,6 +155,28 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('productName', FieldKind.text, required: true),
     OpsField('phiDays', FieldKind.whole, required: true),
     OpsField('notes', FieldKind.text),
+  ],
+  OpsAction.manure: const [
+    OpsField('penId', FieldKind.pen, required: true),
+    _date,
+    OpsField('form', FieldKind.choice, required: true, options: ['solid', 'liquid']),
+    OpsField('quantity', FieldKind.number, required: true),
+    OpsField('basis', FieldKind.choice, required: true, options: ['measured', 'estimated']),
+    _note,
+  ],
+  OpsAction.digesterFeed: const [
+    OpsField('digesterId', FieldKind.digester, required: true),
+    OpsField('lotId', FieldKind.manureLot, required: true),
+    OpsField('quantity', FieldKind.number, required: true),
+    _date,
+  ],
+  OpsAction.gasLog: const [
+    OpsField('digesterId', FieldKind.digester, required: true),
+    _date,
+    OpsField('gasM3', FieldKind.number),
+    OpsField('electricityKwh', FieldKind.number),
+    OpsField('gasUse', FieldKind.choice, options: ['cooking', 'generator', 'heating', 'flared', 'other']),
+    _note,
   ],
   OpsAction.feed: const [
     _group,
@@ -273,6 +298,10 @@ List<String> invalidFields(OpsAction action, Map<String, Object?> values) => [
     if (shotNeedsHeads(values)) 'untaggedHeads',
     if ((num.tryParse('${values['withdrawalDays']}') ?? 0) > 3650) 'withdrawalDays',
   ],
+  if (action == OpsAction.gasLog && !isAnswered(values['gasM3']) && !isAnswered(values['electricityKwh'])) ...[
+    'gasM3',
+    'electricityKwh',
+  ],
 ];
 
 bool _numberOk(OpsField f, Object? v) {
@@ -300,6 +329,8 @@ bool _numberOk(OpsField f, Object? v) {
     if (n == null || !n.isFinite) return false;
     if (f.key == 'durationMin') return n >= (f.required ? 0 : 0.1) && n <= 1440;
     if (f.key == 'plannedDepthMm') return n >= 0;
+    if (f.key == 'gasM3' || f.key == 'electricityKwh') return n >= 0;
+    if (f.key == 'quantity' && (f.required)) return n > 0;
   }
   return true;
 }
@@ -356,6 +387,34 @@ OpsRequest buildRequest(
   };
   final observedAt = now.toUtc().toIso8601String();
   final date = given.remove('date');
+
+  if (action == OpsAction.manure) {
+    final penId = given['penId']! as String;
+    return OpsRequest(
+      recordType: 'manure_lot',
+      group: penId,
+      path: '/manure/lots',
+      body: {'id': id, ...given, 'collectedOn': date},
+    );
+  }
+  if (action == OpsAction.digesterFeed) {
+    final digesterId = given.remove('digesterId')! as String;
+    return OpsRequest(
+      recordType: 'digester_feed',
+      group: digesterId,
+      path: '/biogas/digesters/$digesterId/feeds',
+      body: {'id': id, ...given, 'fedOn': date},
+    );
+  }
+  if (action == OpsAction.gasLog) {
+    final digesterId = given.remove('digesterId')! as String;
+    return OpsRequest(
+      recordType: 'gas_log',
+      group: digesterId,
+      path: '/biogas/digesters/$digesterId/logs',
+      body: {'id': id, ...given, 'loggedOn': date},
+    );
+  }
 
   if (action.isLivestock) {
     final groupId = given.remove('groupId')! as String;

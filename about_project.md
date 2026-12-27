@@ -413,7 +413,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots · 🧪 [2.83](#s-2-83) Scouting and Health Records · 🧪 [2.84](#s-2-84) Plantation and Nursery · 🧪 [2.85](#s-2-85) Garden and Hydroponics |
-| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · 🟡 [2.73](#s-2-73) Manure, Digesters and Gas |
+| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · ✅ [2.73](#s-2-73) Manure, Digesters and Gas |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers · 🧪 [2.86](#s-2-86) Budgets and Margin |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · ✅ [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
@@ -2189,7 +2189,7 @@ All limits are **placeholders until a veterinarian or nutritionist has reviewed 
 
 <a id="s-2-73"></a>
 
-#### 🟡 2.73 Manure, Digesters and Gas
+#### ✅ 2.73 Manure, Digesters and Gas
 
 Manure collected from a pen becomes stock with a known origin. It goes straight into a fertilizer batch, or through a biogas digester first. What comes out of the digester (digestate) is stock again, and gas and electricity are logged per digester. Manure from quarantined animals stays blocked until a manager releases it.
 
@@ -2206,10 +2206,23 @@ Energy is only logged and reported. It does not change the cost of a batch.
 <details>
 <summary>Technical detail</summary>
 
-*Migration `040_manure_and_biogas.sql`, server code in `backend/.../manure/`. Plan: `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`.*
+*Migration `040_manure_and_biogas.sql`, server code in `backend/.../manure/`, web screen in `frontend/src/components/ManurePanel.tsx` & `frontend/src/lib/manure.ts`, phone actions in `mobile/lib/features/ops/ops_forms.dart`. Plan: `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`.*
 
-Tasks 1 to 4 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md`. Manure collected from a pen is now recorded
-as stock that can be traced, and fertilizer batches take from that stock. API, database and web screen; no phone screen yet.
+Tasks 1 to 5 of `docs/superpowers/plans/2026-12-26-biogas-and-manure.md` are complete across API, database, web screen, and offline phone entry.
+
+**Web screen & review (Task 4):**
+- `ManurePanel` shows manure lots in stock (with `Held`, `Digestate`, and `Voided` badges, "show used up" toggle, N/P/K with `—` for `null`), digester picker + date-range summary KPIs + gas logs table, role-gated action tabs (`collect`, `feed`, `digestate`, `gas` for `field_operator`; `digester`, `discard`, `void` for `supervisor`; `release` for `manager`), and retire/void modals.
+- Fixed date-range gap: when `from > to`, the panel now displays a translated `manure.badRange` error notice instead of silently blanking totals.
+- Fertilizer batch recipe lines include optional `sourceTraceLotId` (filtered to usable, unheld lots) and `drawQuantity`; if the `livestock` module is off or refused, the batch form still works without the lot picker.
+- Tests added in `frontend/src/components/ManurePanel.test.tsx` (EN/ID SSR render with no raw `manure.*` keys, action/field label translation, `null` → `—`, role filtering, held/voided/empty lot filtering, `gasReady`, `FERT.batch.lines` fields, stable retry UUIDs).
+
+**Phone offline entry (Task 5):**
+- Added `OpsAction.manure`, `OpsAction.digesterFeed`, and `OpsAction.gasLog` **before `OpsAction.feed`** so `isLivestock` and `isEquipment` stay `false` for them.
+- Added `FieldKind.digester` and `FieldKind.manureLot`; cached docs `digester` and `manure_lot` (with `syncedAt`) are fetched inside the `livestock` scope and module guard (`api.digesters`, `api.manureLots(farmId, available: true)`).
+- Offline queues use the client UUID as record `id` for safe resend: `manure` groups by `penId` (`POST /manure/lots`), `digesterFeed` groups by `digesterId` (`POST /biogas/digesters/{id}/feeds`), and `gasLog` groups by `digesterId` (`POST /biogas/digesters/{id}/logs`).
+- `OpsScreen` filters out held/voided/empty lots, shows "Stock shown as of last sync", explains when no synced lots are available that offline-collected lots must sync first, and keeps Save disabled for `gasLog` until `gasM3` or `electricityKwh` is entered (`0` counts as a value; blank fields are omitted).
+- Added EN/ID strings in `mobile/lib/l10n/app_{en,id}.arb` and unit tests in `mobile/test/manure_test.dart`.
+- **Verification (2026-12-28):** backend `ContractTest` (4/4), frontend `vitest` (68 files, 304/304 including `ManurePanel.test.tsx`), frontend `tsc -b && vite build`, mobile `manure_test.dart` (6/6) + `l10n_parity_test.dart` (1/1), and `flutter analyze` on touched mobile files all passed. Live browser check, real-phone check, and full Docker DB test run remain pending.
 
 **One collection is one lot.** A lot is one pen, one date and one form: `solid` in kg or `liquid` in L. The amount is
 marked `measured` or `estimated` by the person; the app never guesses kg per head. N, P and K percent are optional and
@@ -3953,7 +3966,7 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 ### 3.2 Prepared only
 
 - `species_profiles` feeds nothing yet, and `product_profiles` is empty. They wait for the livestock and cold-chain modules.
-- Module switches `water_iot`, `health_biosecurity`, `ag_business` and `post_production` turn nothing off.
+- Module switches `water_iot` and `health_biosecurity` turn nothing off yet (`ag_business` and `post_production` already gate routes).
 - Events for fertilizer credits, stock issues and harvests are published, but only written to the log. Herd events are the only ones that trigger work (pen checks).
 
 <a id="s-3-3"></a>
@@ -4033,11 +4046,11 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 ### 3.4 Work in progress on branches
 
-State on 26 December 2026. Other sessions are working, so check again before acting. "Conflicts" comes from a trial merge into `main` that changed nothing, and covers **committed** work only.
+State on 28 December 2026. Other sessions are working, so check again before acting. "Conflicts" comes from a trial merge into `main` that changed nothing, and covers **committed** work only.
 
 | Branch | Adds | State | Migration | Conflicts with `main` |
 |---|---|---|---|---|
-| `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen ([§2.73](#s-2-73)) | ⏸️ stopped 26 December and merged into `main`; web screen not reviewed or tested, phone entry open. See "Resume here" in the [plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md) | `040` | none, merged |
+| `feat/biogas-manure` | manure per pen as traceable stock, digesters, gas and power log, manure as a fertilizer ingredient, web screen, offline phone entry ([§2.73](#s-2-73)) | ✅ all 5 tasks done and merged (`main`). Browser, real-phone, and Docker DB test checks pending | `040` | none, merged |
 | `feat/harvest-reconciliation` | trucks, mills, tickets, grading cuts, prices and expected pay; compares field count, truck load and weighbridge | ✅ complete on `main` ([§2.75](#s-2-75), [§2.76](#s-2-76)) | `041`, `046` | merged |
 | `feat/flora-npk` | `flora.npk@1`: daily nitrogen, phosphorus and potassium balance per zone, connected to fertilizer ledger ([§2.77](#s-2-77)) | ✅ merged into `main` (`fd80592`) | `032`, `047` | merged |
 | `feat/setup-wizard` | Start Without SQL slice A: one-time setup code, setup wizard, getting-started checklist ([§2.78](#s-2-78)) | ✅ merged into `main` (not tried in a browser) | `054` | merged |
@@ -4054,11 +4067,11 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h4-post-production` | H4 slices 11–13: bulk storage, grading, mass-balanced processing, CoA, recall, PT Surya Boga Nusantara handoff (switch `post_production`, off by default) ([§2.89](#s-2-89)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `065`–`067` | merged |
 | `feat/h5-commerce` | H5 slices 14–16: contacts, contracts, quotes, orders, weighbridge tickets, lot dispatch, commercial invoices, repeat-safe CSV export (switch `commerce_b2b`, off by default) ([§2.90](#s-2-90)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `068`–`070` | merged |
 | `feat/h6-company-analytics` | H6 slices 17–20: season comparison, what-if planning, machine failure warning, sustainability report ([§2.91](#s-2-91)) | 🧪 merged into `main` (DB test & OpenAPI pending Docker) | none | merged |
-| `feat/feeding-stock` | Feeding PR 1: unified `FeedingService`, append-only shortfall ledger, settle routes, finance missing-flag & transfer double-count fix ([§2.92](#s-2-92)) | 🧪 77/77 scratch-DB tests + OpenAPI pass (open PR) | `072` | open |
-| `feat/feeding-ui` | Feeding PR 2: web/mobile feed stock picker ("Not in the list" fallback), supervisor unsettled feedings view, EN/ID l10n (stacked on `feat/feeding-stock`) ([§2.92](#s-2-92)) | 🧪 web 291/291 + build; mobile 204/205 (1 pre-existing) (open PR) | none | open |
-| `feat/lot-holds` | Feeding PR 3: manual & trace-lot inventory holds, `inv_lot_blocked`, ration/feeding agreement, `heldStockPresent` badge (stacked on `feat/feeding-ui`) ([§2.93](#s-2-93)) | 🧪 51/51 scratch-DB tests; web 293/293 + build (open PR) | `073` | open |
-| `feat/species-traits` | Feeding PR 4: private org profile RLS, species trait columns & Tier 1 seeds, soilless zone fixes (stacked on `feat/lot-holds`) ([§2.94](#s-2-94)) | 🧪 scratch-DB + SeedSmokeTest (15) + web 293/293 (open PR) | `074` | open |
-| `feat/herd-profiles` | Feeding PR 5: dated herd profile assignments, purpose-aware FCR skip, `species_profile_version` refs, unconditional fish refusal (stacked on `feat/species-traits`) ([§2.95](#s-2-95)) | 🧪 scratch-DB + web 294/294 + build (open PR) | `075` | open |
+| `feat/feeding-stock` | Feeding PR 1: unified `FeedingService`, append-only shortfall ledger, settle routes, finance missing-flag & transfer double-count fix ([§2.92](#s-2-92)) | ✅ merged into `main` (`a4b875c` / `cff3a40`; 77/77 scratch-DB tests + OpenAPI pass) | `072` | merged |
+| `feat/feeding-ui` | Feeding PR 2: web/mobile feed stock picker ("Not in the list" fallback), supervisor unsettled feedings view, EN/ID l10n (stacked on `feat/feeding-stock`) ([§2.92](#s-2-92)) | ✅ merged into `main` (`a4b875c` / `21b4202`; web 291/291 + build; mobile 204/205, 1 pre-existing) | none | merged |
+| `feat/lot-holds` | Feeding PR 3: manual & trace-lot inventory holds, `inv_lot_blocked`, ration/feeding agreement, `heldStockPresent` badge (stacked on `feat/feeding-ui`) ([§2.93](#s-2-93)) | ✅ merged into `main` (`a4b875c` / `922d2e5`; 51/51 scratch-DB tests; web 293/293 + build) | `073` | merged |
+| `feat/species-traits` | Feeding PR 4: private org profile RLS, species trait columns & Tier 1 seeds, soilless zone fixes (stacked on `feat/lot-holds`) ([§2.94](#s-2-94)) | ✅ merged into `main` (`a4b875c` / `c64b7fa`; scratch-DB + SeedSmokeTest (15) + web 293/293) | `074` | merged |
+| `feat/herd-profiles` | Feeding PR 5: dated herd profile assignments, purpose-aware FCR skip, `species_profile_version` refs, unconditional fish refusal (stacked on `feat/species-traits`) ([§2.95](#s-2-95)) | ✅ merged into `main` (`a4b875c` / `820778e`; scratch-DB + web 294/294 + build) | `075` | merged |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -4088,10 +4101,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` (DB tests pending Docker) |
 | `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (DB tests pending Docker) |
 | `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.91](#s-2-91)) |
-| `072` | feeding stock entries & ledger links, on `feat/feeding-stock` (PR 1 verified on scratch DB; pending merge) ([§2.92](#s-2-92)) |
-| `073` | inventory lot holds & trace-lot links, on `feat/lot-holds` (PR 3 verified on scratch DB; pending merge) ([§2.93](#s-2-93)) |
-| `074` | species traits, private org profile RLS & Tier 1 seeds, on `feat/species-traits` (PR 4 verified on scratch DB; pending merge) ([§2.94](#s-2-94)) |
-| `075` | dated herd profile assignments & `species_profile_version` refs, on `feat/herd-profiles` (PR 5 verified on scratch DB; pending merge) ([§2.95](#s-2-95)) |
+| `072` | feeding stock entries & ledger links, in `main` (`a4b875c` / `cff3a40`; PR 1 verified on scratch DB) ([§2.92](#s-2-92)) |
+| `073` | inventory lot holds & trace-lot links, in `main` (`a4b875c` / `922d2e5`; PR 3 verified on scratch DB) ([§2.93](#s-2-93)) |
+| `074` | species traits, private org profile RLS & Tier 1 seeds, in `main` (`a4b875c` / `c64b7fa`; PR 4 verified on scratch DB) ([§2.94](#s-2-94)) |
+| `075` | dated herd profile assignments & `species_profile_version` refs, in `main` (`a4b875c` / `820778e`; PR 5 verified on scratch DB) ([§2.95](#s-2-95)) |
 | `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 
@@ -4252,8 +4265,13 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 - [ ] **Movement trips and papers (part B)** `L` ([plan with status](docs/superpowers/plans/2026-12-26-movement-trips-part-b.md), [design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `056`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
-- [ ] **Biogas and manure** `L` ([§2.73](#s-2-73)): on `main`. Left: finish the review of the web screen, run its tests and `ContractTest`, try it in a browser, offline phone entry (task 5), a full server test run. Start at "Resume here" in [the plan](docs/superpowers/plans/2026-12-26-biogas-and-manure.md).
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
+- [ ] 💡 **Biogas energy value** `M`: price per m³ and kWh by date, monthly savings, optional credit to batch cost.
+- [ ] 💡 **Low-gas alert** `S`: alert when daily gas falls well below a digester's own recent average.
+- [ ] 💡 **Manure per head per day** `S`: compare collected manure by pen against head count to spot missed collections.
+- [ ] 💡 **Gas meter IoT device type** `M`: ingest biogas meter readings automatically.
+- [ ] 💡 **Direct manure/digestate spreading** `M`: apply raw manure or digestate directly onto a block with nutrient credit.
+- [ ] 💡 **QR label per manure lot** `S`: print/scan labels for traceability.
 - [ ] **Daily NPK balance** `L` (`feat/flora-npk`), after the design choice in [§4.1](#s-4-1).
 
 **Feeding, feed holds and species profiles** ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md), approved, nothing built; one pull request at a time, in this order)
@@ -4279,11 +4297,11 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 Built in four slices: **A** setup wizard and getting-started list (done in `main`, [§2.78](#s-2-78)), **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
 
-- [ ] **Team page** `L`: invite by email or phone number, set role, farms, switch modules, block a lost phone. (Scopes editor already done on Setup page; fold it into this page.)
+- [ ] **Team page** `L`: invite by email or phone number, set role, farms, switch modules, block a lost phone (folds in the existing 12-scope editor — `all` + 11 domain tokens — already on the Setup page; see **Master data, access & care encyclopedia** #3 in [§4.11](#s-4-11)).
 - [ ] **Audit log page** `M`: who changed what and when, with filters and CSV.
-- [ ] **Module switches that work** `M`: hide pages that a role or company cannot use (W3), and give the four idle switches an effect.
-- [ ] **Calculation settings page** `M`: managers change thresholds with a start date instead of SQL, including how to correct a setting from its own start date.
-- [ ] **Company profiles** `M`: copy a global crop or soil template into an own version and publish it.
+- [ ] **Module switches that work** `M`: hide pages that a role or company cannot use (W3), and give the two idle switches (`water_iot`, `health_biosecurity`) an effect (see [§4.11](#s-4-11) #1–2).
+- [ ] **Calculation settings page** `M`: managers change thresholds with a start date instead of SQL, including how to correct a setting from its own start date (see [§4.11](#s-4-11) #6).
+- [ ] **Company profiles** `M`: copy a global crop or soil template into an own version and publish it (see [§4.11](#s-4-11) #7).
 - [ ] **Phone sign-in by SMS code** `M` for field crews.
 - [ ] **Display name editing** `S`.
 - [ ] 💡 **Bulk import from Excel** `M` for animals, stock and equipment, with a preview before saving.
@@ -4306,7 +4324,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 | **Work and stock** | Work, Equipment *(split from Work)*, Inventory, Reports |
 | **Company** | Setup, Devices, Labels, Team *(new)*, Audit log *(new)*, Field guide |
 
-- [ ] **Grouped menu** `M` (W3, W6), as above.
+- [ ] **Grouped menu** `M` (W3, W6), as above (driven by the typed menu registry in [§4.11](#s-4-11) #1).
 - [ ] **Accessibility pass** `M` (W4): focus stays in dialogs, page language follows the choice, larger text and contrast checks, confirm before releasing holds.
 - [ ] **Faster first load** `M` (W5): load each page when it is opened; one overview request for Today (R6).
 - [ ] **Error boundary** `S` (W6): one broken page must not blank the app.
@@ -4411,7 +4429,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 2, daily use:*
 
-- [ ] **1. Profile limits and module switch** `M` (`076`): an organization copies a starter profile and adds its own expert-confirmed limits; a screen for the owner to switch modules. Running cohorts keep their old limits until a supervisor moves them.
+- [ ] **1. Profile limits and module switch** `M` (`076`): an organization copies a starter profile and adds its own expert-confirmed limits; a screen for the owner to switch modules (reuses the org module switch screen in [§4.11](#s-4-11) #2 and missing-limits warning in #1). Running cohorts keep their old limits until a supervisor moves them.
 - [ ] **2. Water-limit alerts** `M`: an alert when a new reading is outside the limits of any live cohort in the unit. It closes when the water is good again.
 - [ ] **3. Phone screens** `M`: water readings and cohort events, also without signal.
 
@@ -4439,6 +4457,27 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 ### 💡 4.11 New ideas
 
 Nobody has scheduled these. Check any outside data source or regulation before building.
+
+**Master data, access & care encyclopedia**
+
+Two-wave, 8-PR roadmap from the codebase audit. Migrations start at `082`+ (`076`–`080` stay reserved for Aquaculture in [§4.9](#s-4-9)). Preserves all Bumi invariants: immutable `*_profile_versions`, append-only history, advisory-only / non-diagnostic guidance, placeholder transparency, and no silent fallbacks.
+
+*Wave 1 — System master data & access (no migration risk, removes SQL chores):*
+
+- [ ] **1. Menu registry, gating & Aquaculture missing-limits notice** `M` *(web only, no migration)*: replace the 27 flat views with one typed registry (`id`, `group`, `minRole`, `scopes`, `modules`, `singleFarm`) driving the 6-group sidebar ([§4.5](#s-4-5)), route guard, and `Ctrl+K` search so disabled-module and out-of-scope pages (`Company`, `Palm`, `Harvest`, `Inventory`, `Fire`) stay hidden; org preferences may only hide, never grant. Add a visible "no limits configured" warning on Aquaculture when a profile's water bands are empty so blank limits never look healthy.
+- [ ] **2. Organization module switch screen** `S`: add `GET` alongside the existing owner `PUT` on `org_module_configs` and expose a Company toggle page (registering new org-level routes in `ContractTest`).
+- [ ] **3. Team & membership management page** `M`: owner-only org/farm member list, invite, role change, farm assignment, deactivate, and the existing 12-scope editor (`all` + 11 domain tokens) — consolidates **Team page** in [§4.4](#s-4-4) and removes SQL chores for onboarding users. Keep the 4 canonical roles (`owner`, `manager`, `supervisor`, `field_operator`) and 12 scope tokens pinned in the RLS/RBAC security core rather than building arbitrary custom roles.
+- [ ] **4. Reference lists API & enum match tests** `S`: one farm-scoped read endpoint for `uom_definitions` and `device_types` (automatically surfacing the 2 GPS tracker types currently missing from the web register list), plus automated match tests keeping the 4 roles and 12 scopes aligned across SQL, Java, TypeScript, and Dart.
+
+*Wave 2 — Domain de-hardcoding, richer seeds & care encyclopedia (migrations `082`+):*
+
+- [ ] **5. Breeding & palm traits in profile versions** `M`: move `gestation_days`, `oestrous_cycle_days`, and oil-palm age bands out of Java (`LivestockMath`, `PlantationService`) into nullable columns on immutable `*_profile_versions` (dropping unused horse/rabbit constants); never recompute historical due dates or past runs when new versions are published.
+- [ ] **6. Calculation settings & org defaults** `M`: move hardcoded limits (`SensorLimits`, `PaddockAlarmService`, `ForecastService`, `CompanyAnalyticsService` machine risk, `DryDayCounter` wet-day mm, and vaccine calendar/draft defaults) into `calc_config_versions`; move the hardcoded default bulk-handoff buyer (`PT Surya Boga Nusantara`) out of code/SQL into an org-level setting pointing to `com_counterparties`; add a manager **Calculation settings** edit screen ([§4.4](#s-4-4)).
+- [ ] **7. Company profile editor UI** `M`: allow managers/owners to clone a global `crop`, `soil`, `species`, or `aqua` profile into an org-owned immutable version and publish it (insert-only, never update in place; owner/manager RLS enforced in both API and DB; expands **Company profiles** in [§4.4](#s-4-4)).
+- [ ] **8. Indonesian seed packs & Species/Crop Care Encyclopedia (Web `#/help` + offline mobile)** `L`:
+  - Seed Tier 2 Indonesian master data (consolidates **Biological catalog** below: crops such as padi, rubber, cocoa, coffee, coconut, cassava, chili, shallot; soils such as peat/*gambut*, Ultisol, latosol, andosol, alluvial; species such as buffalo, sheep, ayam kampung, duck, quail, bees, opt-in pig; populated aquaculture bands and additional species; `product_profiles` starters; local UOMs like `kuintal`, `sak`, `karung`) — all marked `PLACEHOLDER` until expert review.
+  - Expand **Field guide (`#/help`)** and bundle offline mobile assets as a bilingual (EN/ID) **Species, Crop & Care Encyclopedia** covering behaviour, comfort signs, feeding rhythm, housing/pond/field care, biosecurity, and early visual warning signs; dynamically display the farm's active `*_profile_version` thresholds alongside the prose so guidance and calculations never drift (strictly operational reference, not veterinary or agronomic diagnosis).
+  - Pair with **alert-to-encyclopedia response playbooks** (3–5 step checklist + supervisor "Create work order" shortcut) and a lightweight append-only **shift handover logbook** (consolidates **Handover note between shifts** below).
 
 **Oil palm**
 - [ ] **Two tickets for one trip** `M`: allow split weighings when one load goes across two mill tickets.

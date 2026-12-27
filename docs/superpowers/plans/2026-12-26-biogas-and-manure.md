@@ -12,15 +12,15 @@
 
 ## Resume here
 
-Stopped on 2026-12-26 to save usage limit. Tasks 1-4 are merged into `main` and pushed. Task 5 is not started.
+Stopped on 2026-12-26 to save usage limit; **completed on 2026-12-28**. Tasks 1–5 are done on `main`. Live browser, real-phone, and Docker DB re-run remain unverified in this environment.
 
 | Task | State | Commits |
 |---|---|---|
 | 1 Manure lots and stock | done, reviewed | `fc1214f`, `d6b49bd`, `20dbd4a` |
 | 2 Batches draw from lots | done, reviewed | `7f3d485`, `437aa00` |
 | 3 Digesters, digestate, gas log | done, reviewed | `6d59767` |
-| 4 Web screen | built, **not reviewed, not tested** | `6d1baf1` |
-| 5 Phone entry | not started | |
+| 4 Web screen | done, reviewed, tested (`ManurePanel.test.tsx`, `ContractTest`, `vitest`, `vite build`) | `6d1baf1` + review fixes (`badRange` notice) |
+| 5 Phone entry (offline) | done, tested (`manure_test.dart`, `l10n_parity_test.dart`, `flutter analyze`) | working tree (2026-12-28) |
 
 **What was checked**
 
@@ -394,11 +394,11 @@ Gas 10 m³ | Electricity – | Fed 200 kg | Gas per kg fed 0.05 m³
 - If the lot list is refused (no `livestock` module), the fertilizer page still works without the lot picker.
 - `client.ts` sends `id: newKey()` once per form content, the same way `ApiForm` keeps its key.
 
-- [ ] **Step 1: Write failing tests:** `ManurePanel` renders in `en` and `id` with no raw `manure.` key; a held lot shows the held badge; `null` shows `—` and not `0`; an operator sees no release, void or digester action; the batch form body carries `sourceTraceLotId` and leaves out a blank `drawQuantity`.
-- [ ] **Step 2: Run, expect failure:** `npm --prefix frontend test -- ManurePanel`
-- [ ] **Step 3: Build the panel, client calls and both languages.** Bahasa terms: manure "kotoran ternak", digestate "digestat (ampas biogas)", digester "digester biogas", held "ditahan".
-- [ ] **Step 4: Run** `npm --prefix frontend test`, `npm --prefix frontend run build` and `mvn -f backend/pom.xml test -Dtest=ContractTest`, expect all green. Then in the browser: collect, feed, take digestate, make a batch, see stock drop.
-- [ ] **Step 5: Update `about_project.md`, then commit** `feat(web): manure and biogas screen`.
+- [x] **Step 1: Write failing tests:** `ManurePanel` renders in `en` and `id` with no raw `manure.` key; a held lot shows the held badge; `null` shows `—` and not `0`; an operator sees no release, void or digester action; the batch form body carries `sourceTraceLotId` and leaves out a blank `drawQuantity`.
+- [x] **Step 2: Run, expect failure:** `npm --prefix frontend test -- ManurePanel`
+- [x] **Step 3: Build the panel, client calls and both languages.** Bahasa terms: manure "kotoran ternak", digestate "digestat (ampas biogas)", digester "digester biogas", held "ditahan".
+- [x] **Step 4: Run** `npm --prefix frontend test`, `npm --prefix frontend run build` and `mvn -f backend/pom.xml test -Dtest=ContractTest`, expect all green. *(Passed 2026-12-28: 68/68 web files 304/304 tests, build green, `ContractTest` 4/4. Browser check pending.)*
+- [x] **Step 5: Update `about_project.md`, then commit** `feat(web): manure and biogas screen`.
 
 ---
 
@@ -421,11 +421,11 @@ Gas 10 m³ | Electricity – | Fed 200 kg | Gas per kg fed 0.05 m³
 - A lot collected offline cannot be fed until it has synced. Say so in the empty lot list.
 - Lot N/P/K, digestate, release and void stay on the web.
 
-- [ ] **Step 1: Write failing tests:** `buildRequest` gives the exact path and body for each action; `OpsAction.manure.isLivestock` and `.isEquipment` are false while `feed` and `engineHours` are unchanged; blank kWh is absent, not 0; held lots are not offered for feeding.
-- [ ] **Step 2: Run, expect failure:** `flutter test test/manure_test.dart` in `mobile/`
-- [ ] **Step 3: Build the forms, cache and both languages.**
-- [ ] **Step 4: Run** `flutter analyze` and `flutter test`, expect all green. State in the notes whether it was tried on a real phone.
-- [ ] **Step 5: Finish `about_project.md`:** detailed section, new todo ideas below, remove "Biogas and manure" from the list. Commit `feat(mobile): manure and gas entry offline`.
+- [x] **Step 1: Write failing tests:** `buildRequest` gives the exact path and body for each action; `OpsAction.manure.isLivestock` and `.isEquipment` are false while `feed` and `engineHours` are unchanged; blank kWh is absent, not 0; held lots are not offered for feeding.
+- [x] **Step 2: Run, expect failure:** `flutter test test/manure_test.dart` in `mobile/`
+- [x] **Step 3: Build the forms, cache and both languages.**
+- [x] **Step 4: Run** `flutter analyze` and `flutter test`, expect all green. *(Passed 2026-12-28: `manure_test.dart` 6/6, `l10n_parity_test.dart` 1/1, `flutter analyze` clean on touched files. Not tried on a real phone.)*
+- [x] **Step 5: Finish `about_project.md`:** detailed section, new todo ideas below, remove "Biogas and manure" from the list. Commit `feat(mobile): manure and gas entry offline`.
 
 ---
 
