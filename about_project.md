@@ -454,6 +454,9 @@ Companies own farms, farms hold blocks, and blocks hold zones. People sign in th
   - **Route to scope map:** GIS → `map`; devices, sensors, positions, tanks and cold rooms → `sensors`; irrigation, water balance, hydraulics, pumps and weather → `water`; field operations, fire watch and the member picker → `field_ops`; crop, palm harvest, livestock, vaccination, manure, fertilizer and inventory routes keep their existing domain scope, and now also on reads. The farm list and bootstrap stay unscoped because they only list which farms a person may open.
   - **Decision:** four new tokens `water`, `sensors`, `map`, `field_ops`. Existing explicit scope lists were **not** widened; a member who held only `crop` still holds only `crop`, so an owner must grant the new scopes by hand.
   - **Migration `048_scope_tokens.sql`:** widens the `ck_fm_scopes` check constraint to allow the four new tokens. Without it the database refuses to store them. It touches no rows.
+  - **Team access screen (scopes editor):** Setup page, below the field setup, shows a **Team access** table to the organization **owner** only (`TeamScopes.tsx`). One row per supervisor and field operator on the selected farm, with a checkbox for each of the twelve tokens (`all`, `crop`, `livestock`, `inventory`, `equipment`, `post_production`, `commerce`, `water`, `sensors`, `map`, `field_ops`, `aquaculture`). Ticking `all` clears the rest, ticking any other token drops `all`, and the list can never be emptied (the database refuses an empty list). **Save** is enabled only after a change. Owners and managers are not listed because they always hold everything. Labels are in English and Bahasa Indonesia (`team.*` keys).
+  - **API:** `GET /farms/{farmId}/members` now also returns `scopes` per member (`["all"]` for org owners and managers and for a membership with no explicit list). New `PUT /farms/{farmId}/members/{userId}/scopes` with body `{"scopes": [...]}` replaces the full list. Only an **organization owner** may call it (same rule as the `farmm_write` database policy); a manager gets 403. An empty list or an unknown token gets 400; a user without a farm membership row gets 404. The tokens are checked against `MemberService.SCOPE_TOKENS`, which must match the `ck_fm_scopes` constraint. `FarmAccessGuard.isOrganizationOwner` is the new check. The change takes effect on the member's next request.
+  - **Tests:** `MemberApiTest` (needs `BUMI_IT_DB_URL`) covers scopes in the list, owner grant that takes effect on the `field_ops` route, manager refusal, and 400/404 cases; `TeamScopes.test.ts` covers the tick rules and who is editable.
   - **Tests:** one refusal-then-grant test per controller (water, field ops, members, GIS, devices and sensors, places, positions, weather, inventory, livestock, vaccination, manure, biogas, fertilizer, nutrient, palm harvest, fire) plus `FarmAccessGuardTest` for `requireAnyScope`. `backend/src/test/resources/application.properties` sets `mybatis-plus.configuration.local-cache-scope=statement` so a test that changes a membership by SQL inside its transaction is not served the old row from the MyBatis session cache.
 - **RLS Policies:** `SECURITY DEFINER` helpers `auth_farm_role_rank()`, `auth_has_farm_role()`, and `auth_has_org_role()` avoid recursive RLS evaluation. Calculated tables and IoT tables (`devices`, `device_attachments`, `telemetry_readings`, `telemetry_features`) are read-only to authenticated users via RLS; the backend is the sole writer. `aggregation_state` and `aggregation_requests` have RLS enabled with zero user policies (backend-only).
 
@@ -1855,7 +1858,7 @@ Oil palm harvest per block: bunches, average bunch weight, yield per hectare, lo
 - **Backend API (`PalmHarvestController.java`, `PalmHarvestService.java`, `PalmHarvestDtos.java`):**
   - Gated by `crop_plantation` tenant module; writes also require `crop` scope.
   - `GET /api/v1/farms/{farmId}/palm-harvest/blocks` (`field_operator+`)
-  - `POST /api/v1/farms/{farmId}/palm-harvest/blocks/{blockId}/profile` (`supervisor+`, updates `plantingYear`, `targetRotationDays`, optional `areaM2`)
+  - `POST /api/v1/farms/{farmId}/palm-harvest/blocks/{blockId}/profile` (`supervisor+`, updates `plantingYear`, `targetRotationDays`, optional `areaM2`, optional `palmCount`)
   - `GET /api/v1/farms/{farmId}/palm-harvest/entries` (`field_operator+`, optional `blockId`, `from`, `to`, `limit`)
   - `POST /api/v1/farms/{farmId}/palm-harvest/entries` (`field_operator+`, atomic `Idempotency-Key` support via `IdempotencyService.executeAtomic`)
   - `GET /api/v1/farms/{farmId}/palm-harvest/summary` (`field_operator+`, defaults to last 90 days in farm timezone)
@@ -1865,6 +1868,7 @@ Oil palm harvest per block: bunches, average bunch weight, yield per hectare, lo
   - Date-range filter + 5 KPI cards (Total bunches, Weighed FFB t, ABW/BJR kg, Yield t/ha, Bunch losses + loss rate %; missing values display `—`).
   - 3 tabs: **By block** (yield, ABW, losses, rotation avg/latest, overdue badge, inline `supervisor+` block profile editor), **By planting year** (cohort table + Recharts yield bar chart), and **Harvest log** (idempotent panen entry form keeping blank optionals `null` + recent entries table).
   - Full 65/65 EN/ID localization parity (`en.ts`, `id.ts`).
+  - **Palms per hectare and yield per palm:** migration `081_block_palm_count.sql` adds nullable `blocks.palm_count` (must be above 0). The block profile editor has a new **Palms on block** field; a blank value keeps the stored count (it cannot be cleared from the screen). The **By block** table gains three columns: **Palms**, **Palms/ha** (`palmCount * 10000 / areaM2`, 1 decimal) and **Yield (kg/palm)** (weighed kg in the chosen period / `palmCount`, 2 decimals). Palms/ha needs a count and an area; kg/palm needs weighed kg and a count; otherwise the cell shows `—`. The count is a manual figure on the block and is not tied to the plantation stands' palm-count ledger. API: `palmCount` (1..1,000,000) in the profile request; `palmCount` on `PalmBlockDto`; `palmCount`, `palmsPerHa`, `kgPerPalm` on `PalmBlockSummaryDto`. Tests: `PalmHarvestMathTest` (both formulas and their null cases), updated `PalmHarvestPanel.test.tsx` fixtures.
 - **Mobile UI (`OpsAction.palmHarvest`):**
   - Offline caching of farm blocks (`palm_block` via `api_client.dart` + `field_work_controller.dart`), append-only sync policy (`sync_engine.dart`).
   - New **Oil Palm Harvest / Panen Kelapa Sawit** tile inside `FieldOpsLauncherScreen` (`crop_plantation` + `crop` scope) opening `OpsScreen` with `TriStateNumberField` for optional weight & loose-fruit losses and `0`-valid integer fields for bunch counts & unharvested/uncollected losses. Mapped in `SyncSheet` and `ProfileScreen`, full EN/ID ARB parity.
@@ -3959,6 +3963,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (DB tests pending Docker) |
 | `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.91](#s-2-91)) |
 | `072` to `075` | planned, nothing built: feeding stock, lot holds, species traits, herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
+| `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
+| `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4016,6 +4022,25 @@ A later full server run on a scratch PostgreSQL with every migration: **1219 run
 | `NutrientApiTest` (two) | one read another farm's holds as an operator who cannot open that farm, now a manager; one deleted append-only rows, now switches the trigger off for its own transaction |
 | `OpenMeteoParserTest.malformedBody…` | flaky 500 ms read timeout on a cold HTTP client, raised to 1.5 s |
 
+**Full run on `449680a` (27 December 2026), with aquaculture in `main`**
+
+Run on a clean copy of `main` with a new scratch database (every migration and demo seed). Each failure was run again on `780ce46`, the commit before the aquaculture merge: **all fail the same way there, so the merge added none.**
+
+| Part | Result |
+|---|---|
+| Server tests, all including the simulator end-to-end test | 1,430 run, **1,426 passed**, 4 did not, none skipped |
+| Web type check, tests, build | passed; 280 of 280 tests |
+| Phone analyze and tests | 201 passed, 1 failed; 1 analyze note |
+
+| Old failure | Cause |
+|---|---|
+| `OpenApiTest.savedCopyListsTheSameRoutes` | `docs/api/openapi.json` lacks 15 post-production and 23 commerce routes. Aquaculture routes are in it |
+| `JobQueueTest.worker_isIdempotentOnRetry` | known, see [§4.1](#s-4-1) |
+| `PostProductionApiTest` (both tests) | the test writes an e-mail into `auth.users`, which the scratch database does not have, so **post-production has never been tested on a database** |
+| `crop_treatment_test.dart`, held zone case (phone) | known, see [§4.1](#s-4-1) |
+
+`ContractTest` passed (4 of 4). Commit `764610c` (team scopes) landed during the run and is **not** covered.
+
 **Never tried so far:** a real phone, a real sensor or tracker, a real MQTT broker, S3 photo storage, a NASA key for hot spots, and most signed-in web pages in a browser with real data.
 
 ---
@@ -4035,7 +4060,6 @@ The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, a
 
 - [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `032_flora_npk_balance.sql`. *Needs a person: agronomist.*
-- [ ] **Fix pre-existing `ContractTest` failure for `/me/notification-prefs`** `S`: `NotificationController /me/notification-prefs` fails `everyControllerRoute_isFarmScoped_andThereAreNoActuatorRoutes`.
 - [ ] **Fix pre-existing `JobQueueTest.worker_isIdempotentOnRetry` failure** `S`: `flora.npk` now cascades from `water_balance` alongside `telemetry.residual`, so the third `worker.runOnce(50)` claims 1 job when `BUMI_IT_SEEDED=1`.
 - [ ] **Migrate `mobile/test/crop_treatment_test.dart` to `package:material_ui/material_ui.dart`** `S`: line 10 imports deprecated `package:flutter/material.dart`, causing 1 `flutter analyze` info and 1 failing widget test (`harvest form warns for a held zone and still saves`).
 - [ ] **Wire phone alert note to `/unconfirmed-modules` or remove once confirmed** `S`: `AlertsScreen` currently shows a fixed `alertsUnconfirmedNote` card so no download is required.
@@ -4050,7 +4074,6 @@ The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, a
 
 Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (`055`, waiting for review).
 
-- [ ] 💡 **Team page to set scopes** `S`: no screen edits `farm_memberships.scopes` yet, so all ten tokens (including the new `water`, `sensors`, `map`, `field_ops`) are set by SQL only.
 - [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
 - [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.
 - [ ] **Rate limits** `M` (S6): ingest and uploads first.
@@ -4089,7 +4112,7 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 - [ ] **Data retention rule** `M` (R3): keep full sensor detail for some months, then summaries only. Positions add about 10,000 rows a day for six trackers.
 - [ ] **Stuck map jobs** `S` (R2): count the attempt in its own transaction.
 - [ ] **Licences for real use** `S`: Open-Meteo's free plan is non-commercial; check the terms of Esri's satellite pictures.
-- [ ] **Make the server tests green** `S` ([§3.6](#s-3-6)): update three outdated checks and write `openapi.json` again with `BUMI_WRITE_API_DOCS=1`.
+- [ ] **Make the server tests green** `S` ([§3.6](#s-3-6)): write `openapi.json` again with `BUMI_WRITE_API_DOCS=1` (post-production and commerce routes), fix `PostProductionApiTest`, and the `JobQueueTest` item in [§4.1](#s-4-1).
 
 <a id="s-4-3"></a>
 
@@ -4108,7 +4131,6 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 *Why:* a feeding logged on the phone or in the web event form counts toward feed conversion but draws no stock; a pesticide hold does not reach corn already in stock; and a layer hen is judged by the same limits as a broiler.
 
-- [ ] **0. Check `main` with aquaculture in it** `S`: the merge is done (`071`). Left: the full server, web and phone test runs, with every failure marked old or new.
 - [ ] **1. One feeding service** `M` (`072`): web and phone feedings take the same path. It draws the stock there is and always saves the feeding. A shortfall, a typed feed name from an old phone, or a farm without the inventory module is flagged, never refused and never counted as cost 0. A supervisor settles it: draw the rest, link a stock issue already made, or state why no stock was used. Also stops finance from counting a feed transfer to a herd twice.
 - [ ] **2. Pick feed from the stock list** `M`: on web and phone, with a "not in the list" choice, so feeding is never blocked. New list of unsettled feedings for supervisors.
 - [ ] **3. Held lots are never issued** `M` (`073`): hold and release a stock lot with a reason. A hold on a harvest lot also blocks the stock made from it, even after drying or mixing. If only held feed was there, the feeding is saved and shown first.
@@ -4133,7 +4155,7 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 Built in four slices: **A** setup wizard and getting-started list (done in `main`, [§2.78](#s-2-78)), **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
 
-- [ ] **Team page** `L`: invite by email or phone number, set role, farms and scopes, switch modules, block a lost phone.
+- [ ] **Team page** `L`: invite by email or phone number, set role, farms, switch modules, block a lost phone. (Scopes editor already done on Setup page; fold it into this page.)
 - [ ] **Audit log page** `M`: who changed what and when, with filters and CSV.
 - [ ] **Module switches that work** `M`: hide pages that a role or company cannot use (W3), and give the four idle switches an effect.
 - [ ] **Calculation settings page** `M`: managers change thresholds with a start date instead of SQL, including how to correct a setting from its own start date.
@@ -4261,14 +4283,26 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Large raster files** `L`: a separate worker for full satellite scenes and elevation models.
 - [ ] 💡 **Automatic satellite pictures** `L`: fetch new Sentinel-2 scenes and point out zones that changed most.
 
-**Aquaculture, after Phase 1** ([§2.91](#s-2-91))
+**Aquaculture, after Phase 1** ([§2.91](#s-2-91), [plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md), decisions approved, nothing built; one pull request per task)
 
-- [ ] **Expert-confirmed water and density limits** `M`, with a way to add profile versions.
-- [ ] **Module switch screen** `S` for the organization owner.
-- [ ] **Feed from inventory** `M`: a feeding event takes stock from the warehouse.
-- [ ] **Phone screens** `M` for water readings and cohort events.
-- [ ] 💡 **Water-limit alerts** `M` when a reading is outside the profile band.
-- [ ] 💡 **Harvest grading** `M` by size class, with FCR per cohort.
+*Phase 2, daily use:*
+
+- [ ] **1. Profile limits and module switch** `M` (`076`): an organization copies a starter profile and adds its own expert-confirmed limits; a screen for the owner to switch modules. Running cohorts keep their old limits until a supervisor moves them.
+- [ ] **2. Water-limit alerts** `M`: an alert when a new reading is outside the limits of any live cohort in the unit. It closes when the water is good again.
+- [ ] **3. Phone screens** `M`: water readings and cohort events, also without signal.
+
+*Phase 3, stock, lots and cost:*
+
+- [ ] **4. Feed from stock** `M` (`077`): a feeding draws feed from the warehouse; a shortfall is flagged, never refused. Waits for tasks 1 and 3 of the feeding plan.
+- [ ] **5. Harvest lots and size grades** `M` (`078`): each harvest makes a traceable lot. A treatment recorded late puts that lot on hold.
+- [ ] **6. Feed conversion and cohort cost** `M`: survival, standing weight, feed conversion and feed cost per cohort. A missing part is named, not guessed.
+
+*Phase 4, sensors and advice:*
+
+- [ ] **7. Water probes** `M` (`079`): hourly probe values become water readings and can raise alerts.
+- [ ] **8. Biomass and feed advice** `L` (`080`): daily growth estimate and feed amount. Waits for figures from a named expert.
+- [ ] 💡 **Pond preparation and water exchange log** `S`.
+- [ ] 💡 **Fish health records** `M` in the health module.
 
 <a id="s-4-10"></a>
 
@@ -4289,9 +4323,9 @@ Nobody has scheduled these. Check any outside data source or regulation before b
 - [ ] **Match mill payments received** `M`: record bank settlement amounts against expected delivery amounts to flag short-pays (management record only, no payment processing).
 - [ ] **Export deliveries to CSV** `S`: download the filtered Payment table as CSV with Indonesian/English headers.
 - [ ] **Harvest thresholds per organization** `S`: resolve `harvest.trip` and `harvest.block` placeholder limits via org config versions.
+- [ ] 💡 **Link block palm count to the plantation ledger** `S`: `blocks.palm_count` is typed by hand; derive it from `plantation_palm_counts` when stands exist, and let the screen clear it.
 - [ ] **Stale bunch weight sample reminder** `S`: flag blocks whose latest `bunch_weights` sample is outdated.
 - [ ] **Field review of placeholder harvest thresholds & real-ticket check** `S`: validate the 3% / 10% gap, 24 h ticket delay, 2-day uncollected limits, and 3–5 real mill tickets from every mill used.
-- [ ] **Palms per hectare and yield per palm** `S`: add `palm_count` to blocks.
 
 **Company Analytics (`H6`)**
 - [ ] **Saved what-if scenario presets** `S`: allow managers to store and compare named scenarios (e.g., drought, fertilizer spike) in localStorage or a small table.

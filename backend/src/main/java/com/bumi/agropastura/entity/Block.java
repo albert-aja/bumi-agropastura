@@ -23,5 +23,6 @@ public class Block extends BaseEntity {
     private BigDecimal areaM2;
     private Integer plantingYear;
     private Integer targetRotationDays;
+    private Integer palmCount;
     private OffsetDateTime createdAt;
 }

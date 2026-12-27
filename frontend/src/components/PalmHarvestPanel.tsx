@@ -44,6 +44,9 @@ export function PalmBlockTable({
           <th>{t(locale, 'palm.colWeightKg')}</th>
           <th>{t(locale, 'palm.colAbw')}</th>
           <th>{t(locale, 'palm.colYield')}</th>
+          <th>{t(locale, 'palm.colPalms')}</th>
+          <th>{t(locale, 'palm.colPalmsPerHa')}</th>
+          <th>{t(locale, 'palm.colKgPerPalm')}</th>
           <th>{t(locale, 'palm.colLosses')}</th>
           <th>{t(locale, 'palm.colRotation')}</th>
           <th>{t(locale, 'palm.colLastHarvest')}</th>
@@ -64,6 +67,9 @@ export function PalmBlockTable({
             <td>{fmtNum(b.totalWeightKg, locale, 1)}</td>
             <td>{fmtNum(b.avgBunchWeightKg, locale, 2)}</td>
             <td>{fmtNum(b.yieldTonPerHa, locale, 2)}</td>
+            <td>{fmtNum(b.palmCount, locale, 0)}</td>
+            <td>{fmtNum(b.palmsPerHa, locale, 1)}</td>
+            <td>{fmtNum(b.kgPerPalm, locale, 2)}</td>
             <td>
               {fmtNum(b.totalBunchLosses, locale, 0)}
               {b.lossRatePct != null && (
@@ -128,6 +134,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
   const [editYear, setEditYear] = useState('')
   const [editRotation, setEditRotation] = useState('')
   const [editArea, setEditArea] = useState('')
+  const [editPalms, setEditPalms] = useState('')
 
   // Record panen form (blank optional fields stay null, never 0)
   const [blockId, setBlockId] = useState('')
@@ -174,6 +181,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
     setEditYear(b.plantingYear == null ? '' : String(b.plantingYear))
     setEditRotation(b.targetRotationDays == null ? '' : String(b.targetRotationDays))
     setEditArea(b.areaM2 == null ? '' : String(b.areaM2))
+    setEditPalms(b.palmCount == null ? '' : String(b.palmCount))
     setNotice('')
   }
 
@@ -188,6 +196,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
         plantingYear: optionalNum(editYear),
         targetRotationDays: optionalNum(editRotation),
         areaM2: optionalNum(editArea),
+        palmCount: optionalNum(editPalms),
       })
       setEditing(null)
       setNotice(t(locale, 'palm.profileSaved'))
@@ -344,6 +353,10 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
                     <label>
                       {t(locale, 'palm.areaM2')}
                       <input type="number" min="0.01" step="0.01" value={editArea} onChange={(e) => setEditArea(e.target.value)} />
+                    </label>
+                    <label>
+                      {t(locale, 'palm.palmCount')}
+                      <input type="number" min="1" max="1000000" step="1" value={editPalms} onChange={(e) => setEditPalms(e.target.value)} />
                     </label>
                     <div className="flex gap-2">
                       <Button variant="primary" type="submit" disabled={saving}>{t(locale, 'palm.saveProfile')}</Button>

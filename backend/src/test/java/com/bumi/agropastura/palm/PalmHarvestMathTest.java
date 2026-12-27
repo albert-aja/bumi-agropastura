@@ -37,6 +37,26 @@ class PalmHarvestMathTest {
     }
 
     @Test
+    void palmsPerHa_needsCountAndArea() {
+        assertNull(PalmHarvestMath.palmsPerHa(null, new BigDecimal("10000")));
+        assertNull(PalmHarvestMath.palmsPerHa(0, new BigDecimal("10000")));
+        assertNull(PalmHarvestMath.palmsPerHa(140, null));
+        assertNull(PalmHarvestMath.palmsPerHa(140, BigDecimal.ZERO));
+        // 143 palms on 1 ha
+        assertEquals(new BigDecimal("143.0"), PalmHarvestMath.palmsPerHa(143, new BigDecimal("10000")));
+        // 280 palms on 2 ha = 140 per ha
+        assertEquals(new BigDecimal("140.0"), PalmHarvestMath.palmsPerHa(280, new BigDecimal("20000")));
+    }
+
+    @Test
+    void kgPerPalm_needsWeightAndCount() {
+        assertNull(PalmHarvestMath.kgPerPalm(null, 100));
+        assertNull(PalmHarvestMath.kgPerPalm(new BigDecimal("1000"), null));
+        assertNull(PalmHarvestMath.kgPerPalm(new BigDecimal("1000"), 0));
+        assertEquals(new BigDecimal("12.50"), PalmHarvestMath.kgPerPalm(new BigDecimal("1000"), 80));
+    }
+
+    @Test
     void rotationStats_deduplicatesSameDayAndDetectsOverdue() {
         var stats = PalmHarvestMath.rotationStats(
                 List.of(

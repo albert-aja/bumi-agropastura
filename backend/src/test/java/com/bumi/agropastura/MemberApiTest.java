@@ -2,6 +2,7 @@ package com.bumi.agropastura;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -92,5 +93,40 @@ class MemberApiTest {
         expectOperatorName("budi");
         bootstrap(j -> j.claim("user_metadata", Map.of("name", "x".repeat(140))));
         expectOperatorName("x".repeat(100));
+    }
+
+    static final String OWNER = "b0000000-0000-0000-0000-000000000001";
+    static final String MANAGER = "b0000000-0000-0000-0000-000000000002";
+
+    ResultActions putScopes(String caller, String target, String json) throws Exception {
+        return mvc.perform(put(MEMBERS + "/" + target + "/scopes").with(jwt().jwt(j -> j.subject(caller)))
+                .contentType("application/json").content(json));
+    }
+
+    @Test
+    void members_showScopes() throws Exception {
+        members().andExpect(jsonPath("$[?(@.displayName=='Demo Owner')].scopes[0]").value("all"));
+    }
+
+    @Test
+    void ownerSetsScopes_andScopeTakesEffect() throws Exception {
+        putScopes(OWNER, OPERATOR, "{\"scopes\":[\"crop\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.scopes[0]").value("crop"));
+        members().andExpect(status().isForbidden());
+        putScopes(OWNER, OPERATOR, "{\"scopes\":[\"field_ops\",\"water\"]}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.scopes.length()").value(2));
+        members().andExpect(status().isOk());
+    }
+
+    @Test
+    void managerCannotSetScopes() throws Exception {
+        putScopes(MANAGER, OPERATOR, "{\"scopes\":[\"crop\"]}").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void badScopesAreRejected() throws Exception {
+        putScopes(OWNER, OPERATOR, "{\"scopes\":[]}").andExpect(status().isBadRequest());
+        putScopes(OWNER, OPERATOR, "{\"scopes\":[\"nope\"]}").andExpect(status().isBadRequest());
+        putScopes(OWNER, UUID.randomUUID().toString(), "{\"scopes\":[\"crop\"]}").andExpect(status().isNotFound());
     }
 }
