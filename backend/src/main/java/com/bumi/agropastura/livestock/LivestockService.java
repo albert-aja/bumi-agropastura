@@ -272,7 +272,9 @@ public class LivestockService {
                             traits.oestrousCycleDays());
                 },
                 farmId, asOf.minusDays(400));
-        return LivestockMath.breedingCalendar(facts, asOf);
+        var calCfg = com.bumi.agropastura.settings.RuntimeCalcConfig.parseLivestockCalendar(
+                com.bumi.agropastura.settings.RuntimeCalcConfig.forFarm(jdbc, "livestock.calendar", asOf, farmId).orElse(null));
+        return LivestockMath.breedingCalendar(facts, asOf, calCfg.heatGraceDays(), calCfg.dueOverdueGraceDays());
     }
 
     /** Adds the live born to the dam's group and registers the tagged ones with lineage. */

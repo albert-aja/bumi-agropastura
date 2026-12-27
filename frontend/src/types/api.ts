@@ -2146,6 +2146,24 @@ export interface ReferenceLists {
   scopes: string[]
 }
 
+export interface CalcConfigSummary {
+  module: string
+  version: number
+  effectiveFrom: string
+  isPlaceholder: boolean
+  orgOverride: boolean
+  config: Record<string, unknown>
+  notes: string | null
+  createdAt: string
+}
+
+export interface OrgSettings {
+  organizationId: string
+  defaultHandoffBuyerName: string | null
+  updatedAt: string | null
+  updatedBy: string | null
+}
+
 export interface Bootstrap {
   userId: string
   defaultLocale: string

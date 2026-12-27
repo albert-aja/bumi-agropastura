@@ -78,13 +78,16 @@ public class PaddockAlarmService {
         if (!animal.active() || paddock == null) return;
 
         Timestamp since = since(d.getFarmId(), animalId, paddock, attachedFrom);
-        List<Boolean> inside = newest(d, paddock, since, now);
-        if (inside.size() < IN_A_ROW) return;
+        var alarmCfg = com.bumi.agropastura.settings.RuntimeCalcConfig.parsePaddockAlarm(
+                com.bumi.agropastura.settings.RuntimeCalcConfig.forFarm(
+                        jdbc, "iot.paddock_alarm", now.atZone(java.time.ZoneOffset.UTC).toLocalDate(), d.getFarmId()).orElse(null));
+        List<Boolean> inside = newest(d, paddock, since, now, alarmCfg);
+        if (inside.size() < alarmCfg.consecutiveOutside()) return;
         boolean allOut = inside.stream().noneMatch(x -> x);
         boolean allIn = inside.stream().allMatch(x -> x);
         if (live != null && allIn) {
             resolve(live, now);
-        } else if (live == null && allOut && armed(d, paddock, since)) {
+        } else if (live == null && allOut && armed(d, paddock, since, alarmCfg)) {
             AlertDraft draft = new AlertDraft(CODE, AlertDraft.WARNING,
                     "Animal " + animal.tag() + " has left paddock " + paddock.name(),
                     Map.of("animalId", animalId.toString(), "animalTag", animal.tag(),
@@ -159,21 +162,24 @@ public class PaddockAlarmService {
             join spatial_feature_versions f on f.subject_type = 'block' and f.subject_id = ? and f.is_current
             where p.device_id = ? and p.ts > ? and (p.accuracy_m is null or p.accuracy_m <= ?)""";
 
-    /** Inside flags of the newest fixes, at most three, leaving out any that is old news. */
-    private List<Boolean> newest(Device d, Paddock paddock, Timestamp since, Instant now) {
-        return jdbc.query(FIXES + " order by p.ts desc limit " + IN_A_ROW,
+    /** Inside flags of the newest fixes, leaving out any outside the configured time window. */
+    private List<Boolean> newest(Device d, Paddock paddock, Timestamp since, Instant now,
+                                 com.bumi.agropastura.settings.RuntimeCalcConfig.PaddockAlarmConfig cfg) {
+        Duration window = Duration.ofMinutes(cfg.windowMinutes());
+        return jdbc.query(FIXES + " order by p.ts desc limit " + cfg.consecutiveOutside(),
                         (rs, i) -> Map.entry(rs.getTimestamp(1).toInstant(), rs.getBoolean(2)),
-                        MIN_MARGIN_M, paddock.blockId(), d.getId(), since, MAX_ACCURACY_M)
-                .stream().filter(f -> Duration.between(f.getKey(), now).compareTo(RECENT) <= 0)
+                        cfg.minMarginM(), paddock.blockId(), d.getId(), since, cfg.maxAccuracyM())
+                .stream().filter(f -> Duration.between(f.getKey(), now).compareTo(window) <= 0)
                 .map(Map.Entry::getValue).toList();
     }
 
     /** Has the animal ever been seen three times in a row inside? Looks at all of them, however long the upload. */
-    private boolean armed(Device d, Paddock paddock, Timestamp since) {
+    private boolean armed(Device d, Paddock paddock, Timestamp since,
+                          com.bumi.agropastura.settings.RuntimeCalcConfig.PaddockAlarmConfig cfg) {
         return jdbc.queryForObject("select exists (select 1 from (select inside, lag(inside, 1) over w as b, "
                         + "lag(inside, 2) over w as c from (" + FIXES + ") x window w as (order by ts)) y "
                         + "where inside and b and c)", Boolean.class,
-                MIN_MARGIN_M, paddock.blockId(), d.getId(), since, MAX_ACCURACY_M);
+                cfg.minMarginM(), paddock.blockId(), d.getId(), since, cfg.maxAccuracyM());
     }
 
     private static String key(UUID farmId, UUID animalId) {

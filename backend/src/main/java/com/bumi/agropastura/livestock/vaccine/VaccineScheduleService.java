@@ -43,10 +43,22 @@ public class VaccineScheduleService {
         return active(farmId, day).stream().filter(s -> s.disease().equals(disease)).findFirst();
     }
 
+    /** Resolves starter drafts from calc_config_versions (livestock.vaccine_drafts), falling back to DRAFTS. */
+    List<ScheduleDto> resolveDrafts(UUID farmId, LocalDate day) {
+        var fallback = DRAFTS.stream()
+                .map(d -> new com.bumi.agropastura.settings.RuntimeCalcConfig.VaccineDraftConfig(
+                        d.disease(), d.firstAgeDays(), d.firstAgeDamDays(), d.dose2GapDays(), d.repeatDays(), d.withdrawalDays()))
+                .toList();
+        var raw = com.bumi.agropastura.settings.RuntimeCalcConfig.forFarm(jdbc, "livestock.vaccine_drafts", day, farmId).orElse(null);
+        return com.bumi.agropastura.settings.RuntimeCalcConfig.parseVaccineDrafts(raw, fallback).stream()
+                .map(d -> draft(d.disease(), d.firstAgeDays(), d.firstAgeDamDays(), d.dose2GapDays(), d.repeatDays(), d.withdrawalDays()))
+                .toList();
+    }
+
     /** Every schedule in force on that day, in the order of the drafts. */
     List<VaccineRules.Schedule> active(UUID farmId, LocalDate day) {
         Map<String, ScheduleDto> newest = newest(farmId, day);
-        return DRAFTS.stream().map(draft -> newest.get(draft.disease()))
+        return resolveDrafts(farmId, day).stream().map(draft -> newest.get(draft.disease()))
                 .filter(s -> s != null && s.active())
                 .map(s -> new VaccineRules.Schedule(s.disease(), s.species(), s.firstAgeDays(), s.firstAgeDamDays(),
                         s.dose2GapDays(), s.repeatDays(), s.withdrawalDays()))

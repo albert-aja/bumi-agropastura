@@ -34,6 +34,7 @@ import CommercePanel from './components/CommercePanel'
 import CompanyAnalyticsPanel from './components/CompanyAnalyticsPanel'
 import ModulesPanel from './components/ModulesPanel'
 import TeamPanel from './components/TeamPanel'
+import SettingsPanel from './components/SettingsPanel'
 import FertilizerPanel from './components/FertilizerPanel'
 import LivestockPanel from './components/LivestockPanel'
 import HarvestPanel from './components/HarvestPanel'
@@ -492,6 +493,10 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Team' ? (
         activeOrg && canAccessMenuItem('Team', accessCtx)
           ? <TeamPanel key={activeOrg.id} organizationId={activeOrg.id} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Settings' ? (
+        activeOrg && canAccessMenuItem('Settings', accessCtx)
+          ? <SettingsPanel key={activeOrg.id} organizationId={activeOrg.id} organizationName={activeOrg.name} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Modules' ? (
         activeOrg && canAccessMenuItem('Modules', accessCtx)

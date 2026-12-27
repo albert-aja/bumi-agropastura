@@ -22,10 +22,14 @@ public final class DryDayCounter {
     }
 
     public static DryDays count(LocalDate today, Map<LocalDate, Double> rainMm, int watchDays, int highDays) {
+        return count(today, rainMm, watchDays, highDays, WET_MM);
+    }
+
+    public static DryDays count(LocalDate today, Map<LocalDate, Double> rainMm, int watchDays, int highDays, double wetDayMm) {
         int days = 0;
         LocalDate day = today.minusDays(1);
         Double rain = rainMm.get(day);
-        while (rain != null && rain < WET_MM) {
+        while (rain != null && rain < wetDayMm) {
             days++;
             day = day.minusDays(1);
             rain = rainMm.get(day);

@@ -188,6 +188,10 @@ public class SensorViewService {
 
     private void latest(UUID farmId, Instant now, Map<UUID, Sensor> sensors,
                         Map<Key, Map<String, List<SensorReadingDto>>> found) {
+        var rawLimits = com.bumi.agropastura.settings.RuntimeCalcConfig.forFarm(
+                jdbc, "iot.sensor_limits", now.atZone(java.time.ZoneOffset.UTC).toLocalDate(), farmId).orElse(null);
+        var resolvedLimits = com.bumi.agropastura.settings.RuntimeCalcConfig.parseSensorLimits(
+                rawLimits, SensorLimits.defaultLimits());
         jdbc.query("select a.device_id, c ->> 'channel', r.value, r.ts " + ATTACHED_CHANNELS
                 + "cross join lateral (select t.value, t.ts " + CHANNEL_READINGS + "order by t.ts desc, t.seq desc limit 1) r "
                 + "where a.farm_id = ? and a.valid_during @> ?::timestamptz", rs -> {
@@ -199,7 +203,7 @@ public class SensorViewService {
             BigDecimal value = rs.getBigDecimal(3);
             OffsetDateTime ts = rs.getObject(4, OffsetDateTime.class);
             boolean stale = stale(ts, now, s);
-            Level level = stale ? Level.NONE : SensorLimits.level(s.place().type(), name, value.doubleValue());
+            Level level = stale ? Level.NONE : SensorLimits.level(s.place().type(), name, value.doubleValue(), resolvedLimits);
             add(found, s.place(), new SensorReadingDto(name, c.unit(), value, ts, stale, level.wire(), c.kind()));
         }, now.minus(WINDOW).toString(), now.toString(), farmId, now.toString());
     }

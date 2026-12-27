@@ -26,18 +26,20 @@ public class ConfigResolver {
      *
      * @param organizationId null = global rows only
      */
-    public CalcConfigVersion resolve(String moduleKey, LocalDate date, UUID organizationId) {
+    /** Same precedence as {@link #resolve}, returning {@code Optional.empty()} when no row exists. */
+    public java.util.Optional<CalcConfigVersion> resolveOptional(String moduleKey, LocalDate date, UUID organizationId) {
         LambdaQueryWrapper<CalcConfigVersion> q = new LambdaQueryWrapper<CalcConfigVersion>()
                 .eq(CalcConfigVersion::getModule, moduleKey).le(CalcConfigVersion::getEffectiveFrom, date);
         if (organizationId == null) q.isNull(CalcConfigVersion::getOrganizationId);
         else q.and(w -> w.isNull(CalcConfigVersion::getOrganizationId)
                 .or().eq(CalcConfigVersion::getOrganizationId, organizationId));
-        CalcConfigVersion cfg = configs.selectOne(
-                q.last("order by effective_from desc, organization_id nulls last, version desc limit 1"));
-        if (cfg == null) {
-            throw new IllegalStateException("no calc_config_versions row for " + moduleKey + " effective on " + date);
-        }
-        return cfg;
+        return java.util.Optional.ofNullable(configs.selectOne(
+                q.last("order by effective_from desc, organization_id nulls last, version desc limit 1")));
+    }
+
+    public CalcConfigVersion resolve(String moduleKey, LocalDate date, UUID organizationId) {
+        return resolveOptional(moduleKey, date, organizationId)
+                .orElseThrow(() -> new IllegalStateException("no calc_config_versions row for " + moduleKey + " effective on " + date));
     }
 
     /** {@link #resolve} for the organization that owns the farm. */

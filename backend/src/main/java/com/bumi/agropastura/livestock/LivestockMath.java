@@ -82,6 +82,11 @@ public final class LivestockMath {
      * Result is sorted by date, then dam tag. Births that were counted but not registered cannot close a mating.
      */
     public static List<BreedingEventDto> breedingCalendar(List<MatingFact> matingsNewestFirst, LocalDate asOf) {
+        return breedingCalendar(matingsNewestFirst, asOf, HEAT_GRACE_DAYS, DUE_GRACE_DAYS);
+    }
+
+    public static List<BreedingEventDto> breedingCalendar(List<MatingFact> matingsNewestFirst, LocalDate asOf,
+                                                          int heatGraceDays, int dueGraceDays) {
         Set<UUID> seen = new HashSet<>();
         List<BreedingEventDto> events = new ArrayList<>();
         for (MatingFact m : matingsNewestFirst) {
@@ -89,11 +94,11 @@ public final class LivestockMath {
                 continue;
             }
             LocalDate heat = heatCheckDate(m.bredOn(), m.oestrousCycleDays());
-            if (heat != null && !heat.isBefore(asOf.minusDays(HEAT_GRACE_DAYS))) {
+            if (heat != null && !heat.isBefore(asOf.minusDays(heatGraceDays))) {
                 events.add(new BreedingEventDto(m.matingId(), m.damId(), m.damTag(), m.species(), "heat_check", heat));
             }
             LocalDate due = m.expectedDueOn();
-            if (due != null && !due.isBefore(asOf.minusDays(DUE_GRACE_DAYS))) {
+            if (due != null && !due.isBefore(asOf.minusDays(dueGraceDays))) {
                 events.add(new BreedingEventDto(m.matingId(), m.damId(), m.damTag(), m.species(), "due", due));
             }
         }

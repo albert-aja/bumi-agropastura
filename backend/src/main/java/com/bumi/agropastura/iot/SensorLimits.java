@@ -47,7 +47,27 @@ public final class SensorLimits {
     }
 
     public static Level level(String targetType, String channel, double value) {
-        Limit l = LIMITS.get(targetType + "/" + channel);
+        return evaluate(LIMITS.get(targetType + "/" + channel), value);
+    }
+
+    /** Evaluates using resolved calc_config_versions limits, falling back to built-in LIMITS per key. */
+    public static Level level(String targetType, String channel, double value,
+                              Map<String, com.bumi.agropastura.settings.RuntimeCalcConfig.SensorLimit> resolved) {
+        String key = targetType + "/" + channel;
+        if (resolved != null && resolved.containsKey(key)) {
+            var r = resolved.get(key);
+            return evaluate(new Limit(r.low(), r.warning(), r.critical()), value);
+        }
+        return evaluate(LIMITS.get(key), value);
+    }
+
+    public static Map<String, com.bumi.agropastura.settings.RuntimeCalcConfig.SensorLimit> defaultLimits() {
+        Map<String, com.bumi.agropastura.settings.RuntimeCalcConfig.SensorLimit> out = new java.util.LinkedHashMap<>();
+        LIMITS.forEach((k, v) -> out.put(k, new com.bumi.agropastura.settings.RuntimeCalcConfig.SensorLimit(v.low(), v.warning(), v.critical())));
+        return out;
+    }
+
+    private static Level evaluate(Limit l, double value) {
         if (l == null) return Level.NONE;
         if (l.critical() != null && beyond(l.low(), value, l.critical())) return Level.CRITICAL;
         return beyond(l.low(), value, l.warning()) ? Level.WARNING : Level.OK;

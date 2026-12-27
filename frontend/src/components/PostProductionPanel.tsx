@@ -307,7 +307,7 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
     coaNumber: '', traceLotId: '', labName: '', status: 'pass', moisturePct: '', impuritiesPct: '', ffaPct: '',
   })
   const [handoffForm, setHandoffForm] = useState({
-    handoffCode: '', recipientName: 'PT Surya Boga Nusantara', vehiclePlate: '', sealNumber: '', lotId: '', qtyKg: '', coaId: '',
+    handoffCode: '', recipientName: '', vehiclePlate: '', sealNumber: '', lotId: '', qtyKg: '', coaId: '',
   })
 
   const canManage = atLeast(farm.role, 'manager')
@@ -410,7 +410,7 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
     try {
       await api.createPpHandoff(farm.id, {
         handoffCode: handoffForm.handoffCode.trim(),
-        recipientName: handoffForm.recipientName.trim() || 'PT Surya Boga Nusantara',
+        recipientName: handoffForm.recipientName.trim(),
         dispatchedOn: today(),
         vehiclePlate: handoffForm.vehiclePlate.trim() || null,
         sealNumber: handoffForm.sealNumber.trim() || null,

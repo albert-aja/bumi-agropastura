@@ -42,6 +42,8 @@ public class ForecastService {
             throw new IllegalArgumentException("horizonDays must be between 7 and 180");
         }
         LocalDate from = asOf.minusDays(lookbackDays);
+        var riskCfg = com.bumi.agropastura.settings.RuntimeCalcConfig.parseForecastRisk(
+                com.bumi.agropastura.settings.RuntimeCalcConfig.forFarm(jdbc, "forecast.risk", asOf, farmId).orElse(null));
 
         List<DatedValue> cropYield = new ArrayList<>();
         List<DatedValue> forage = new ArrayList<>();
@@ -77,7 +79,7 @@ public class ForecastService {
             LocalDate observedOn = hDate.toLocalDate();
 
             // 1. High reject rate flag
-            UnusualValueFlagDto rejectFlag = rejectRateFlag(id, lotCode, observedOn, qty, rejected);
+            UnusualValueFlagDto rejectFlag = rejectRateFlag(id, lotCode, observedOn, qty, rejected, riskCfg);
             if (rejectFlag != null) flags.add(rejectFlag);
 
             // Classify into forecast streams
@@ -233,18 +235,28 @@ public class ForecastService {
                 true, null, low, mid, high, weeklyAvg, trendPct);
     }
 
-    static UnusualValueFlagDto rejectRateFlag(
+    public static UnusualValueFlagDto rejectRateFlag(
             UUID id, String entityLabel, LocalDate observedOn, BigDecimal qty, BigDecimal rejected) {
+        return rejectRateFlag(id, entityLabel, observedOn, qty, rejected,
+                com.bumi.agropastura.settings.RuntimeCalcConfig.ForecastRiskConfig.DEFAULT);
+    }
+
+    public static UnusualValueFlagDto rejectRateFlag(
+            UUID id, String entityLabel, LocalDate observedOn, BigDecimal qty, BigDecimal rejected,
+            com.bumi.agropastura.settings.RuntimeCalcConfig.ForecastRiskConfig cfg) {
         if (qty == null || rejected == null || rejected.signum() <= 0) return null;
         double total = qty.doubleValue() + rejected.doubleValue();
         if (total <= 0.0) return null;
         double ratio = rejected.doubleValue() / total;
-        if (ratio <= 0.15) return null;
-        String severity = ratio > 0.30 ? "CRITICAL" : "WARNING";
+        double warnRatio = cfg.rejectWarnPct() / 100.0;
+        double critRatio = cfg.rejectCritPct() / 100.0;
+        if (ratio <= warnRatio) return null;
+        String severity = ratio > critRatio ? "CRITICAL" : "WARNING";
         BigDecimal pct = scale2(BigDecimal.valueOf(ratio * 100.0));
+        String expected = String.format(Locale.ROOT, "<= %.0f%%", cfg.rejectWarnPct());
         return new UnusualValueFlagDto(
                 "rej:" + id, "quality", "HIGH_REJECT_RATE", severity,
-                observedOn, entityLabel, pct, "<= 15%", "%");
+                observedOn, entityLabel, pct, expected, "%");
     }
 
     static List<UnusualValueFlagDto> outlierFlags(String stream, String unit, List<DatedValue> points) {

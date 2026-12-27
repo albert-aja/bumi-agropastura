@@ -52,7 +52,7 @@ public class CompanyAnalyticsService {
             BigDecimal marginDelta
     ) {}
 
-    record RiskEval(boolean sufficientHistory, int riskScore, String riskLevel, List<String> reasonCodes) {}
+    public record RiskEval(boolean sufficientHistory, int riskScore, String riskLevel, List<String> reasonCodes) {}
 
     record SustainabilityIntensities(
             BigDecimal waterM3PerTonne,
@@ -121,7 +121,7 @@ public class CompanyAnalyticsService {
                 incomplete ? null : scale2(projMargin.subtract(baseMargin)));
     }
 
-    static RiskEval scoreMachineRisk(
+    public static RiskEval scoreMachineRisk(
             int logCount,
             int spanDays,
             BigDecimal hoursInWindow,
@@ -129,7 +129,21 @@ public class CompanyAnalyticsService {
             BigDecimal estimatedDowntimeHours,
             Integer daysSinceLastMaintenance,
             boolean currentlyDown) {
-        boolean sufficient = logCount >= 3 && spanDays >= 30;
+        return scoreMachineRisk(logCount, spanDays, hoursInWindow, breakdownCount, estimatedDowntimeHours,
+                daysSinceLastMaintenance, currentlyDown,
+                com.bumi.agropastura.settings.RuntimeCalcConfig.MachineRiskConfig.DEFAULT);
+    }
+
+    public static RiskEval scoreMachineRisk(
+            int logCount,
+            int spanDays,
+            BigDecimal hoursInWindow,
+            int breakdownCount,
+            BigDecimal estimatedDowntimeHours,
+            Integer daysSinceLastMaintenance,
+            boolean currentlyDown,
+            com.bumi.agropastura.settings.RuntimeCalcConfig.MachineRiskConfig cfg) {
+        boolean sufficient = logCount >= cfg.minLogs() && spanDays >= cfg.minSpanDays();
         if (!sufficient && !currentlyDown) {
             return new RiskEval(false, 0, "insufficient_data", List.of("INSUFFICIENT_HISTORY"));
         }
@@ -137,38 +151,38 @@ public class CompanyAnalyticsService {
         int score = 0;
         List<String> reasons = new ArrayList<>();
         if (currentlyDown) {
-            score += 45;
+            score += cfg.currentlyDownScore();
             reasons.add("CURRENTLY_DOWN");
         }
-        if (breakdownCount >= 3) {
-            score += 30;
+        if (breakdownCount >= cfg.breakdownHighCount()) {
+            score += cfg.breakdownHighScore();
             reasons.add("FREQUENT_BREAKDOWNS");
-        } else if (breakdownCount == 2) {
-            score += 18;
+        } else if (breakdownCount >= cfg.breakdownMedCount()) {
+            score += cfg.breakdownMedScore();
             reasons.add("FREQUENT_BREAKDOWNS");
         }
         BigDecimal down = nz(estimatedDowntimeHours);
-        if (down.compareTo(new BigDecimal("48")) >= 0) {
-            score += 25;
+        if (down.compareTo(BigDecimal.valueOf(cfg.downtimeHighHours())) >= 0) {
+            score += cfg.downtimeHighScore();
             reasons.add("HIGH_DOWNTIME");
-        } else if (down.compareTo(new BigDecimal("16")) >= 0) {
-            score += 12;
+        } else if (down.compareTo(BigDecimal.valueOf(cfg.downtimeMedHours())) >= 0) {
+            score += cfg.downtimeMedScore();
             reasons.add("HIGH_DOWNTIME");
         }
-        if (sufficient && (daysSinceLastMaintenance == null || daysSinceLastMaintenance > 90)) {
-            score += 20;
+        if (sufficient && (daysSinceLastMaintenance == null || daysSinceLastMaintenance > cfg.overdueHighDays())) {
+            score += cfg.overdueHighScore();
             reasons.add("OVERDUE_MAINTENANCE");
-        } else if (sufficient && daysSinceLastMaintenance > 60) {
-            score += 10;
+        } else if (sufficient && daysSinceLastMaintenance > cfg.overdueMedDays()) {
+            score += cfg.overdueMedScore();
             reasons.add("OVERDUE_MAINTENANCE");
         }
-        if (nz(hoursInWindow).compareTo(new BigDecimal("600")) >= 0) {
-            score += 15;
+        if (nz(hoursInWindow).compareTo(BigDecimal.valueOf(cfg.usageHighHours())) >= 0) {
+            score += cfg.usageHighScore();
             reasons.add("HIGH_USAGE_HOURS");
         }
 
         int capped = Math.min(100, score);
-        String level = capped >= 60 ? "high" : capped >= 30 ? "medium" : "low";
+        String level = capped >= cfg.levelHighScore() ? "high" : capped >= cfg.levelMedScore() ? "medium" : "low";
         return new RiskEval(sufficient, capped, level, reasons);
     }
 

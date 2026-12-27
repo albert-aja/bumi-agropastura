@@ -69,7 +69,10 @@ public class RainSyncService {
                 rs -> {
                     rain.merge(rs.getObject(1, LocalDate.class), rs.getDouble(2), Math::max);
                 }, farmId, farmId);
-        return DryDayCounter.count(today(farm), rain, levels.watchDays(), levels.highDays());
+        LocalDate today = today(farm);
+        var cfg = com.bumi.agropastura.settings.RuntimeCalcConfig.parseDryDay(
+                com.bumi.agropastura.settings.RuntimeCalcConfig.forFarm(jdbc, "fire.dry_day", today, farmId).orElse(null));
+        return DryDayCounter.count(today, rain, levels.watchDays(), levels.highDays(), cfg.wetDayMm());
     }
 
     private LocalDate today(Farm farm) {

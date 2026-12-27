@@ -32,7 +32,6 @@ import java.util.*;
 public class PostProductionService {
 
     private static final BigDecimal BALANCE_TOL = new BigDecimal("0.001");
-    private static final String DEFAULT_RECIPIENT = "PT Surya Boga Nusantara";
 
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
@@ -609,7 +608,18 @@ public class PostProductionService {
             if (coaStatuses.isEmpty()) throw new IllegalArgumentException("CoA not found in farm");
             if ("fail".equals(coaStatuses.get(0))) throw new ConflictException("cannot dispatch with failed CoA");
         }
-        String recipient = blankToNull(req.recipientName()) == null ? DEFAULT_RECIPIENT : req.recipientName().trim();
+        String recipient = blankToNull(req.recipientName());
+        if (recipient == null) {
+            List<String> orgDefault = jdbc.queryForList(
+                    "select s.default_handoff_buyer_name from farms f"
+                            + " left join org_settings s on s.organization_id = f.organization_id"
+                            + " where f.id = ?",
+                    String.class, farmId);
+            recipient = (!orgDefault.isEmpty() ? blankToNull(orgDefault.get(0)) : null);
+        }
+        if (recipient == null) {
+            throw new IllegalArgumentException("recipientName is required when org default handoff buyer is not set");
+        }
         UUID id = req.id() != null ? req.id() : UUID.randomUUID();
         try {
             jdbc.update("""
