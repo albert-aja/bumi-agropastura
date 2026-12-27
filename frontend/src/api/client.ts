@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, WeighbridgeTicket, WhatIfResult, WorkOrder,
+import type { BreedingEvent, AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -462,6 +462,7 @@ export const api = {
   saveVaccineSchedule: (farmId: string, body: VaccineScheduleRequest) =>
     post<VaccineSchedule>(`/farms/${farmId}/livestock/vaccine-schedules`, body),
   livestockBlocks: (farmId: string) => request<LivestockBlock[]>(`/farms/${farmId}/livestock/blocks`),
+  breedingCalendar: (farmId: string) => request<BreedingEvent[]>(`/farms/${farmId}/livestock/breeding-calendar`),
   livestockMatings: (farmId: string) => request<LivestockMating[]>(`/farms/${farmId}/livestock/matings`),
   recordLivestockMating: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/matings`, body),

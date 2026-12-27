@@ -117,6 +117,12 @@ public class LivestockController {
         return livestock.matings(farmId);
     }
 
+    @GetMapping("/farms/{farmId}/livestock/breeding-calendar")
+    public List<BreedingEventDto> breedingCalendar(Authentication auth, @PathVariable UUID farmId) {
+        reader(auth, farmId);
+        return livestock.breedingCalendar(farmId);
+    }
+
     @PostMapping("/farms/{farmId}/livestock/births")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto birth(Authentication auth, @PathVariable UUID farmId,

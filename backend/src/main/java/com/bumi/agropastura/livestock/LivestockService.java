@@ -205,6 +205,23 @@ public class LivestockService {
                 farmId);
     }
 
+    /** Next heat checks and expected births for dams with a recorded mating and no offspring since. */
+    public List<BreedingEventDto> breedingCalendar(UUID farmId) {
+        LocalDate asOf = LocalDate.now(zone(farmId));
+        List<LivestockMath.MatingFact> facts = jdbc.query(
+                "select m.id, m.dam_id, a.tag, g.species, m.bred_on, m.expected_due_on,"
+                        + " exists (select 1 from lvs_animals o where o.dam_id = m.dam_id and o.birth_date >= m.bred_on) as delivered"
+                        + " from lvs_matings m join lvs_animals a on a.id = m.dam_id"
+                        + " join animal_groups g on g.id = a.group_id and g.farm_id = a.farm_id"
+                        + " where m.farm_id = ? and a.status = 'active' and m.bred_on >= ?"
+                        + " order by m.bred_on desc, m.created_at desc",
+                (rs, n) -> new LivestockMath.MatingFact(rs.getObject("id", UUID.class), rs.getObject("dam_id", UUID.class),
+                        rs.getString("tag"), rs.getString("species"), rs.getObject("bred_on", LocalDate.class),
+                        rs.getObject("expected_due_on", LocalDate.class), rs.getBoolean("delivered")),
+                farmId, asOf.minusDays(400));
+        return LivestockMath.breedingCalendar(facts, asOf);
+    }
+
     /** Adds the live born to the dam's group and registers the tagged ones with lineage. */
     @Transactional
     public IdDto birth(UUID farmId, UUID orgId, UUID user, BirthRequest r, String key) {

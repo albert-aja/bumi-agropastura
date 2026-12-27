@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,6 +18,62 @@ class LivestockMathTest {
         assertThat(LivestockMath.expectedDue("cattle", DAY)).isEqualTo(DAY.plusDays(283));
         assertThat(LivestockMath.expectedDue("goat", DAY)).isEqualTo(DAY.plusDays(150));
         assertThat(LivestockMath.expectedDue("chicken", DAY)).isNull();
+    }
+
+    static LivestockMath.MatingFact fact(UUID dam, String tag, String species, LocalDate bredOn, boolean delivered) {
+        return new LivestockMath.MatingFact(UUID.randomUUID(), dam, tag, species, bredOn,
+                LivestockMath.expectedDue(species, bredOn), delivered);
+    }
+
+    @Test
+    void heatCheckFollowsSpeciesCycle() {
+        assertThat(LivestockMath.heatCheck("cattle", DAY)).isEqualTo(DAY.plusDays(21));
+        assertThat(LivestockMath.heatCheck("sheep", DAY)).isEqualTo(DAY.plusDays(17));
+        assertThat(LivestockMath.heatCheck("chicken", DAY)).isNull();
+    }
+
+    @Test
+    void calendarListsHeatCheckAndDueInDateOrder() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        var events = LivestockMath.breedingCalendar(List.of(
+                fact(a, "C-2", "cattle", DAY.plusDays(5), false),
+                fact(b, "G-1", "goat", DAY, false)), DAY.plusDays(6));
+        assertThat(events).extracting(e -> e.damTag() + ":" + e.kind()).containsExactly(
+                "G-1:heat_check", "C-2:heat_check", "G-1:due", "C-2:due");
+        assertThat(events.get(0).date()).isEqualTo(DAY.plusDays(21));
+    }
+
+    @Test
+    void calendarUsesLatestMatingPerDamOnly() {
+        UUID dam = UUID.randomUUID();
+        var events = LivestockMath.breedingCalendar(List.of(
+                fact(dam, "C-1", "cattle", DAY.plusDays(30), false),
+                fact(dam, "C-1", "cattle", DAY, false)), DAY.plusDays(31));
+        assertThat(events).hasSize(2);
+        assertThat(events).allMatch(e -> e.date().isAfter(DAY.plusDays(30)));
+    }
+
+    @Test
+    void calendarSkipsDeliveredAndStaleEvents() {
+        UUID delivered = UUID.randomUUID();
+        UUID old = UUID.randomUUID();
+        var events = LivestockMath.breedingCalendar(List.of(
+                fact(delivered, "C-1", "cattle", DAY, true),
+                fact(old, "G-1", "goat", DAY, false)), DAY.plusDays(100));
+        // heat check long past, due date (day 150) still ahead
+        assertThat(events).extracting(e -> e.kind()).containsExactly("due");
+        // overdue births stay for 60 days, then drop
+        assertThat(LivestockMath.breedingCalendar(List.of(fact(old, "G-1", "goat", DAY, false)),
+                DAY.plusDays(150 + 61))).isEmpty();
+        assertThat(LivestockMath.breedingCalendar(List.of(fact(old, "G-1", "goat", DAY, false)),
+                DAY.plusDays(150 + 60))).hasSize(1);
+    }
+
+    @Test
+    void speciesWithoutCycleOrGestationGetNoEvents() {
+        assertThat(LivestockMath.breedingCalendar(List.of(
+                fact(UUID.randomUUID(), "H-1", "chicken", DAY, false)), DAY)).isEmpty();
     }
 
     @Test

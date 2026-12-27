@@ -1652,6 +1652,15 @@ export interface LivestockBlock {
   name: string
 }
 
+export interface BreedingEvent {
+  matingId: string
+  damId: string
+  damTag: string
+  species: string
+  kind: 'heat_check' | 'due'
+  date: string
+}
+
 export interface LivestockMating {
   id: string
   damId: string

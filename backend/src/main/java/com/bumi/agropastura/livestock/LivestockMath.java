@@ -4,7 +4,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import com.bumi.agropastura.livestock.LivestockDtos.BreedingEventDto;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /** Pure herd performance formulas. No database. */
 public final class LivestockMath {
@@ -20,6 +27,50 @@ public final class LivestockMath {
     public static LocalDate expectedDue(String species, LocalDate bredOn) {
         Integer days = GESTATION_DAYS.get(species);
         return days == null ? null : bredOn.plusDays(days);
+    }
+
+    /** Typical oestrous cycle in days: a dam that is not pregnant comes back into heat after this long. */
+    private static final Map<String, Integer> HEAT_CYCLE_DAYS = Map.of(
+            "cattle", 21, "buffalo", 21, "goat", 21, "sheep", 17, "pig", 21, "horse", 21);
+
+    /** Heat events older than this many days are dropped from the calendar. */
+    static final int HEAT_GRACE_DAYS = 7;
+    /** Overdue births stay on the calendar this many days past the due date. */
+    static final int DUE_GRACE_DAYS = 60;
+
+    /** A recorded mating with what is known about the dam. delivered: offspring of this dam born on or after the mating. */
+    public record MatingFact(UUID matingId, UUID damId, String damTag, String species, LocalDate bredOn,
+                             LocalDate expectedDueOn, boolean delivered) {
+    }
+
+    public static LocalDate heatCheck(String species, LocalDate bredOn) {
+        Integer days = HEAT_CYCLE_DAYS.get(species);
+        return days == null ? null : bredOn.plusDays(days);
+    }
+
+    /**
+     * Birth and heat calendar from recorded matings. Only each dam's latest mating counts (a new mating replaces the
+     * old plan) and only while no offspring of that dam has been recorded since. Matings must come newest first.
+     * Result is sorted by date, then dam tag. Births that were counted but not registered cannot close a mating.
+     */
+    public static List<BreedingEventDto> breedingCalendar(List<MatingFact> matingsNewestFirst, LocalDate asOf) {
+        Set<UUID> seen = new HashSet<>();
+        List<BreedingEventDto> events = new ArrayList<>();
+        for (MatingFact m : matingsNewestFirst) {
+            if (!seen.add(m.damId()) || m.delivered()) {
+                continue;
+            }
+            LocalDate heat = heatCheck(m.species(), m.bredOn());
+            if (heat != null && !heat.isBefore(asOf.minusDays(HEAT_GRACE_DAYS))) {
+                events.add(new BreedingEventDto(m.matingId(), m.damId(), m.damTag(), m.species(), "heat_check", heat));
+            }
+            LocalDate due = m.expectedDueOn();
+            if (due != null && !due.isBefore(asOf.minusDays(DUE_GRACE_DAYS))) {
+                events.add(new BreedingEventDto(m.matingId(), m.damId(), m.damTag(), m.species(), "due", due));
+            }
+        }
+        events.sort(Comparator.comparing(BreedingEventDto::date).thenComparing(BreedingEventDto::damTag));
+        return events;
     }
 
     /** Average daily gain in kg per head per day, or null when the two dates are not in order. */

@@ -82,6 +82,10 @@ public final class LivestockDtos {
             @NotBlank String method) {
     }
 
+    /** One date on the breeding calendar: "heat_check" (watch for a return to heat) or "due" (birth expected). */
+    public record BreedingEventDto(UUID matingId, UUID damId, String damTag, String species, String kind, LocalDate date) {
+    }
+
     public record MatingDto(UUID id, UUID damId, UUID sireId, LocalDate bredOn, String method,
                             LocalDate expectedDueOn) {
     }

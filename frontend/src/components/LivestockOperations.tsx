@@ -6,9 +6,12 @@ import { atLeast } from '../lib/roles'
 import { t, type Locale } from '../i18n'
 import type {
   AnimalGroup, Farm, HerdPerformance, InvItem, LivestockAnimal, LivestockBlock,
-  LivestockGrazing, LivestockMating, Ration, Vaccination,
+  BreedingEvent, LivestockGrazing, LivestockMating, Ration, Vaccination,
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } from './ui'
+
+/** Whole days from one yyyy-mm-dd date to another (negative when 	o is earlier). */
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 
 const failure = (error: unknown) => error instanceof Error ? error.message : String(error)
 
@@ -17,6 +20,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
   const [animals, setAnimals] = useState<LivestockAnimal[]>([])
   const [blocks, setBlocks] = useState<LivestockBlock[]>([])
   const [matings, setMatings] = useState<LivestockMating[]>([])
+  const [calendar, setCalendar] = useState<BreedingEvent[]>([])
   const [grazing, setGrazing] = useState<LivestockGrazing[]>([])
   const [items, setItems] = useState<InvItem[]>([])
   const [ration, setRation] = useState<Ration[]>([])
@@ -47,13 +51,15 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
       api.livestockBlocks(farm.id),
       api.livestockMatings(farm.id),
       api.livestockGrazing(farm.id),
-    ]).then(([herds, registered, paddocks, breeding, visits]) => {
+      api.breedingCalendar(farm.id),
+    ]).then(([herds, registered, paddocks, breeding, visits, dates]) => {
       if (!current) return
       setGroups(herds)
       setAnimals(registered)
       setBlocks(paddocks)
       setMatings(breeding)
       setGrazing(visits)
+      setCalendar(dates)
       setGroupId((previous) => herds.some((group) => group.id === previous) ? previous : herds[0]?.id ?? '')
     }).catch((e: unknown) => { if (current) setError(failure(e)) })
       .finally(() => { if (current) setLoading(false) })
@@ -193,6 +199,21 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
           </>, 'natural')}
           <Button type="submit" variant="primary" disabled={busy || mothers.length === 0}>{t(locale, 'livestock.recordMating')}</Button>
         </form>}
+        <h4 className="mt-4">{t(locale, 'livestock.calendar')}</h4>
+        {calendar.length === 0 ? <EmptyState>{t(locale, 'livestock.calendarEmpty')}</EmptyState> : (
+          <>
+            <p className="muted">{t(locale, 'livestock.calendarHint')}</p>
+            <TableCard><thead><tr><th>{t(locale, 'livestock.calendarDate')}</th><th>{t(locale, 'livestock.dam')}</th><th>{t(locale, 'livestock.calendarWhat')}</th><th>{t(locale, 'livestock.calendarWhen')}</th></tr></thead>
+              <tbody>{calendar.map((event) => {
+                const days = daysBetween(today, event.date)
+                return <tr key={event.matingId + event.kind}><td>{fmtDate(event.date, locale)}</td><td>{event.damTag}</td>
+                  <td>{t(locale, `livestock.calendar.${event.kind}`)}</td>
+                  <td><Badge tone={days < 0 ? 'warn' : days <= 7 ? 'ok' : 'muted'}>{days === 0 ? t(locale, 'livestock.calendarToday') : t(locale, days < 0 ? 'livestock.calendarLate' : 'livestock.calendarIn', { days: Math.abs(days) })}</Badge></td></tr>
+              })}</tbody>
+            </TableCard>
+          </>
+        )}
+        <h4 className="mt-4">{t(locale, 'livestock.matings')}</h4>
         {matings.length === 0 ? <EmptyState>{t(locale, 'livestock.noMatings')}</EmptyState> : (
           <TableCard><thead><tr><th>{t(locale, 'livestock.dam')}</th><th>{t(locale, 'livestock.sire')}</th><th>{t(locale, 'livestock.bredOn')}</th><th>{t(locale, 'livestock.dueDate')}</th><th>{t(locale, 'livestock.method')}</th></tr></thead>
             <tbody>{matings.map((mating) => <tr key={mating.id}><td>{animals.find((animal) => animal.id === mating.damId)?.tag ?? mating.damId}</td>
