@@ -26,7 +26,7 @@ function fakeServer(stock: number) {
   return { ledger, post }
 }
 
-const { StockTable } = await import('./InventoryPanel')
+const { StockTable, LotListSection } = await import('./InventoryPanel')
 
 describe('inventory forms', () => {
   const receipt = { itemId: 'i', binId: 'b', lotCode: ' L1 ', quantity: '2.5' }
@@ -98,5 +98,33 @@ describe('inventory forms', () => {
     expect(h).toContain('UREA')
     expect(h).toContain('Tersedia')
     expect(h).toContain('inv-warn')
+  })
+  it('shows held lot badges and hides hold controls when read-only', () => {
+    const h = renderToString(<LotListSection
+      itemName="Corn"
+      locale="en"
+      canHold={false}
+      lots={[
+        { lotId: 'l1', lotCode: 'C-1', expiresOn: null, expired: false, onHand: 10, unitCostIdr: null, currency: null, blocked: true, blockReason: 'manual' },
+        { lotId: 'l2', lotCode: 'C-2', expiresOn: null, expired: false, onHand: 5, unitCostIdr: null, currency: null, blocked: true, blockReason: 'trace_lot' },
+      ]}
+    />)
+    expect(h).toContain('Held (manual)')
+    expect(h).toContain('Held (trace lot)')
+    expect(h).not.toContain('Hold lot')
+  })
+  it('shows release button only for manual holds when supervisor can hold', () => {
+    const h = renderToString(<LotListSection
+      itemName="Corn"
+      locale="en"
+      canHold={true}
+      lots={[
+        { lotId: 'l1', lotCode: 'C-1', expiresOn: null, expired: false, onHand: 10, unitCostIdr: null, currency: null, blocked: true, blockReason: 'manual' },
+        { lotId: 'l2', lotCode: 'C-2', expiresOn: null, expired: false, onHand: 5, unitCostIdr: null, currency: null, blocked: true, blockReason: 'trace_lot' },
+        { lotId: 'l3', lotCode: 'C-3', expiresOn: null, expired: false, onHand: 8, unitCostIdr: null, currency: null, blocked: false, blockReason: null },
+      ]}
+    />)
+    expect(h).toContain('Release hold')
+    expect(h).toContain('Hold lot')
   })
 })

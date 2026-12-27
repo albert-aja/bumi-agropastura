@@ -110,6 +110,7 @@ public class TransferService {
         }
 
         UUID invLedgerId = null;
+        UUID receivedInvLotId = null;
         if ("receive".equals(r.stockAction())) {
             if (r.invItemId() == null || r.invBinId() == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "receive requires invItemId and invBinId");
@@ -118,6 +119,7 @@ public class TransferService {
             InventoryService.ReceiptLedgerResult rec = inventory.receiveWithLedger(farmId, orgId, user,
                     new ReceiptRequest(r.invItemId(), r.invBinId(), lotCode, r.expiresOn(), r.quantity(), receiptUnitCost));
             invLedgerId = rec.ledgerId();
+            receivedInvLotId = rec.lotId();
         } else if ("issue".equals(r.stockAction())) {
             if (r.invItemId() == null || r.issueReferenceType() == null || r.issueReferenceId() == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -145,6 +147,13 @@ public class TransferService {
                             + " relation_type, source_domain, source_event_id, quantity, uom_code)"
                             + " values (?,?,?,?,'internal_transfer','internal_transfer',?,?,?)",
                     orgId, farmId, sourceLotId, transferLotId, transferId, r.quantity(), uom);
+        }
+
+        if (receivedInvLotId != null) {
+            inventory.linkTraceLot(farmId, receivedInvLotId, transferLotId);
+            if (sourceLotId != null) {
+                inventory.linkTraceLot(farmId, receivedInvLotId, sourceLotId);
+            }
         }
 
         // 4. Insert internal_transfers row

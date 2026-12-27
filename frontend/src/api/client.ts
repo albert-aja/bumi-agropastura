@@ -342,6 +342,10 @@ export const api = {
   invWarehouses: (farmId: string) => request<InvWarehouse[]>(`/farms/${farmId}/inventory/warehouses`),
   invBins: (farmId: string) => request<InvBin[]>(`/farms/${farmId}/inventory/bins`),
   invLots: (farmId: string, itemId: string) => request<InvLot[]>(`/farms/${farmId}/inventory/items/${itemId}/lots`),
+  invHoldLot: (farmId: string, lotId: string, reason: string) =>
+    post<InvLot>(`/farms/${farmId}/inventory/lots/${lotId}/hold`, { reason }),
+  invReleaseLot: (farmId: string, lotId: string, reason: string) =>
+    post<InvLot>(`/farms/${farmId}/inventory/lots/${lotId}/release`, { reason }),
   invReservations: (farmId: string) => request<InvReservation[]>(`/farms/${farmId}/inventory/reservations`),
   invMovements: (farmId: string, query: MovementQuery = {}, offset = 0, limit = 200) =>
     request<InvMovement[]>(`/farms/${farmId}/inventory/movements?${buildMovementParams(query, offset, limit)}`),

@@ -69,6 +69,10 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
   const [err, setErr] = useState('')
   const [done, setDone] = useState('')
   const [entry, setEntry] = useState(false)
+  const [holdLotId, setHoldLotId] = useState<string | null>(null)
+  const [holdAction, setHoldAction] = useState<'hold' | 'release'>('hold')
+  const [holdReason, setHoldReason] = useState('')
+  const [holdBusy, setHoldBusy] = useState(false)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [inventoryView, setInventoryView] = useState<InventoryView>('stock')
@@ -269,18 +273,33 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
         <InventoryCostSection farmId={id} refreshKey={movementRefreshKey} locale={locale} />
       )}
       {shown && (
-        <div>
-          <h3>{t(locale, 'inv.lots', { item: itemName(shown) })}</h3>
-          <ul className="lot-list">
-            {shownLots.map((l) => (
-              <li key={l.lotId} className={l.expired ? 'lot-tag inv-warn' : 'lot-tag'}>
-                {l.lotCode}: {fmtNum(l.onHand, locale)}
-                {l.unitCostIdr !== null && ` · ${fmtNum(l.unitCostIdr, locale)} ${l.currency ?? 'IDR'}`}
-                {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: fmtDate(l.expiresOn, locale) })}`}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <LotListSection
+          itemName={itemName(shown)}
+          lots={shownLots}
+          locale={locale}
+          canHold={atLeast(farm?.role, 'supervisor')}
+          activeLotId={holdLotId}
+          activeAction={holdAction}
+          reason={holdReason}
+          busy={holdBusy}
+          onStart={(lotId, nextAction) => { setHoldLotId(lotId); setHoldAction(nextAction); setHoldReason(''); setErr('') }}
+          onCancel={() => { setHoldLotId(null); setHoldReason('') }}
+          onReasonChange={setHoldReason}
+          onSubmit={async () => {
+            if (!id || !holdLotId) return
+            if (!holdReason.trim()) { setErr(t(locale, 'inv.holdReasonRequired')); return }
+            setHoldBusy(true); setErr('')
+            try {
+              const updated = holdAction === 'hold'
+                ? await api.invHoldLot(id, holdLotId, holdReason.trim())
+                : await api.invReleaseLot(id, holdLotId, holdReason.trim())
+              setShownLots((prev) => prev.map((x) => (x.lotId === updated.lotId ? updated : x)))
+              setHoldLotId(null); setHoldReason('')
+              await reload(id).then(setData)
+            } catch (e) { setErr(message(e)) }
+            finally { setHoldBusy(false) }
+          }}
+        />
       )}
 
       {entry && (
@@ -342,5 +361,81 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
         </>
       )}
     </section>
+  )
+}
+
+export function LotListSection({
+  itemName,
+  lots,
+  locale,
+  canHold,
+  activeLotId,
+  activeAction,
+  reason,
+  busy,
+  onStart,
+  onCancel,
+  onReasonChange,
+  onSubmit,
+}: {
+  itemName: string
+  lots: InvLot[]
+  locale: Locale
+  canHold: boolean
+  activeLotId?: string | null
+  activeAction?: 'hold' | 'release'
+  reason?: string
+  busy?: boolean
+  onStart?: (lotId: string, action: 'hold' | 'release') => void
+  onCancel?: () => void
+  onReasonChange?: (v: string) => void
+  onSubmit?: () => void
+}) {
+  return (
+    <div>
+      <h3>{t(locale, 'inv.lots', { item: itemName })}</h3>
+      <ul className="lot-list">
+        {lots.map((l) => (
+          <li key={l.lotId} className={l.expired || l.blocked ? 'lot-tag inv-warn' : 'lot-tag'}>
+            <span>
+              {l.lotCode}: {fmtNum(l.onHand, locale)}
+              {l.unitCostIdr !== null && ` · ${fmtNum(l.unitCostIdr, locale)} ${l.currency ?? 'IDR'}`}
+              {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: fmtDate(l.expiresOn, locale) })}`}
+              {l.blocked && ` · ${t(locale, l.blockReason === 'trace_lot' ? 'inv.heldTrace' : 'inv.heldManual')}`}
+            </span>
+            {canHold && activeLotId !== l.lotId && (
+              <span className="flex gap-1 mt-1">
+                {!l.blocked && (
+                  <Button variant="secondary" disabled={busy} onClick={() => onStart?.(l.lotId, 'hold')}>
+                    {t(locale, 'inv.holdLot')}
+                  </Button>
+                )}
+                {l.blockReason === 'manual' && (
+                  <Button variant="secondary" disabled={busy} onClick={() => onStart?.(l.lotId, 'release')}>
+                    {t(locale, 'inv.releaseLot')}
+                  </Button>
+                )}
+              </span>
+            )}
+            {canHold && activeLotId === l.lotId && (
+              <div className="flex gap-1 mt-1">
+                <input
+                  type="text"
+                  placeholder={t(locale, 'inv.holdReason')}
+                  value={reason ?? ''}
+                  onChange={(e) => onReasonChange?.(e.target.value)}
+                />
+                <Button variant="secondary" disabled={busy} onClick={() => onSubmit?.()}>
+                  {t(locale, activeAction === 'release' ? 'inv.releaseLot' : 'inv.holdLot')}
+                </Button>
+                <Button variant="secondary" disabled={busy} onClick={() => onCancel?.()}>
+                  {t(locale, 'common.cancel')}
+                </Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

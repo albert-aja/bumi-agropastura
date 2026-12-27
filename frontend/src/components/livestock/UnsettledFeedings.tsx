@@ -68,7 +68,12 @@ export function UnsettledFeedingsView({
                 <tr key={f.eventId}>
                   <td><strong>{f.groupCode}</strong> · {f.groupName}</td>
                   <td>{f.itemText ?? '—'}</td>
-                  <td><Badge tone="warn">{f.stockStatus}</Badge></td>
+                  <td>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge tone="warn">{f.stockStatus}</Badge>
+                      {f.heldStockPresent && <Badge tone="bad">{t(locale, 'feed.heldStockPresent')}</Badge>}
+                    </div>
+                  </td>
                   <td>{f.requestedKg == null ? '—' : fmtNum(f.requestedKg, locale, 2)}</td>
                   <td>{fmtNum(f.issuedKg, locale, 2)}</td>
                   <td>{missing == null ? '—' : fmtNum(missing, locale, 2)}</td>

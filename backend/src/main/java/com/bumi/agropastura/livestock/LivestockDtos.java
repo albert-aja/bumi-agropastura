@@ -118,7 +118,11 @@ public final class LivestockDtos {
             @NotNull LocalDate fedOn) {
     }
 
-    public record FeedingDto(UUID id, String stockStatus, BigDecimal requestedKg, BigDecimal issuedKg) {
+    public record FeedingDto(UUID id, String stockStatus, BigDecimal requestedKg, BigDecimal issuedKg,
+                             boolean heldStockPresent) {
+        public FeedingDto(UUID id, String stockStatus, BigDecimal requestedKg, BigDecimal issuedKg) {
+            this(id, stockStatus, requestedKg, issuedKg, false);
+        }
     }
 
     public record SettleRequest(
@@ -140,6 +144,7 @@ public final class LivestockDtos {
             BigDecimal requestedKg,
             BigDecimal issuedKg,
             String stockStatus,
+            boolean heldStockPresent,
             java.time.OffsetDateTime observedAt) {
     }
 

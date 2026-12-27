@@ -3217,6 +3217,34 @@ Routes both web (`POST /api/v1/farms/{farmId}/livestock/feedings`) and mobile (`
 
 </details>
 
+<a id="s-2-93"></a>
+
+#### 🧪 2.93 Inventory Lot Holds & Trace-Lot Quarantine Propagation
+
+Blocks held inventory lots from FEFO issue, reservation, feeding, and ration runway using a single database definition (`inv_lot_blocked(uuid)` / `inv_lot_block_reason(uuid)`). A quarantine or void on a linked `trace_lot` or any of its ancestors through `trace_lot_edges` propagates automatically to stock lots already received into inventory. *(Built on `feat/lot-holds`, PR 3 of the feeding & species profiles plan, stacked on `feat/feeding-ui`; awaiting PR 4–5 and merge.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: Feeding PR 3 (`073_inventory_lot_holds.sql`, `LotHoldTest.java`)*
+
+- **Database (`supabase/migrations/073_inventory_lot_holds.sql`):**
+  - Append-only `inv_lot_hold_events` (`forbid_mutation()`, `action` in `hold | release`, non-blank `reason` up to 500 chars) and append-only `inv_lot_trace_links` (`primary key (inv_lot_id, trace_lot_id)`), backfilled from `internal_transfers` rows where `stock_action = 'receive'`.
+  - Stable SQL functions `inv_lot_block_reason(p_lot uuid)` (`'manual' | 'trace_lot' | null`) and `inv_lot_blocked(p_lot uuid)`. Walks `trace_lot_edges` ancestors with recursive `union` (not `union all`) so cycles terminate.
+  - Adds `held_stock_present boolean not null default false` to `lvs_feeding_stock_entries` and refreshes `current_lvs_feeding_stock` (`security_invoker = true`). Read-only RLS policies for `field_operator`.
+- **Backend (`InventoryService`, `InventoryController`, `TransferService`, `FaunaRationService`, `FeedingService`):**
+  - `POST /api/v1/farms/{farmId}/inventory/lots/{lotId}/hold` and `/release` (supervisor+, body `{reason}`). Cross-farm lot ids return `403`. Manual release never lifts a trace-lot hold.
+  - `InventoryService.stockLots`, `InventoryService.stock`, and `FaunaRationService.stock` all exclude `inv_lot_blocked(l.lot_id)` so issue, reserve, feeding, and ration runway agree. Bin transfers, counts, and negative adjustments remain allowed.
+  - `TransferService` calls `inventory.linkTraceLot` for both the transfer lot and `sourceTraceLotId` on `receive` transfers.
+  - `LotDto` gains `blocked` and `blockReason`; `FeedingDto` and `UnsettledFeedingDto` gain `heldStockPresent`. Feeding when only held stock is available saves as `short` with `heldStockPresent = true` and sorts first in the unsettled list.
+- **Web (`feat/lot-holds`, PR 3):**
+  - `InventoryPanel.tsx` renders `LotListSection` with held badges (`inv.heldManual` / `inv.heldTrace`) and inline supervisor Hold / Release controls (Release shown only for manual holds). `UnsettledFeedings.tsx` displays the `feed.heldStockPresent` warning badge. All EN/ID strings matched in `en.ts` and `id.ts`.
+- **Verified (27 December 2026):**
+  - Scratch Postgres (`bumi-pg-pr3`, `55435`, `001`–`073` + `081`): `LotHoldTest` **9/9** + `InventoryApiTest`, `TransfersApiTest`, `FaunaRationServiceTest`, `FeedingServiceTest`, `FeedingApiTest`, `OpenApiTest` (**42/42**) — **51/51 backend tests passed**.
+  - Web: `tsc --noEmit` 0 errors, Vitest **67/67 files (293/293 tests)**, `npm run build` **27.99s**.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -3974,6 +4002,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h6-company-analytics` | H6 slices 17–20: season comparison, what-if planning, machine failure warning, sustainability report ([§2.91](#s-2-91)) | 🧪 merged into `main` (DB test & OpenAPI pending Docker) | none | merged |
 | `feat/feeding-stock` | Feeding PR 1: unified `FeedingService`, append-only shortfall ledger, settle routes, finance missing-flag & transfer double-count fix ([§2.92](#s-2-92)) | 🧪 77/77 scratch-DB tests + OpenAPI pass (open PR) | `072` | open |
 | `feat/feeding-ui` | Feeding PR 2: web/mobile feed stock picker ("Not in the list" fallback), supervisor unsettled feedings view, EN/ID l10n (stacked on `feat/feeding-stock`) ([§2.92](#s-2-92)) | 🧪 web 291/291 + build; mobile 204/205 (1 pre-existing) (open PR) | none | open |
+| `feat/lot-holds` | Feeding PR 3: manual & trace-lot inventory holds, `inv_lot_blocked`, ration/feeding agreement, `heldStockPresent` badge (stacked on `feat/feeding-ui`) ([§2.93](#s-2-93)) | 🧪 51/51 scratch-DB tests; web 293/293 + build (open PR) | `073` | open |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -4004,7 +4033,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (DB tests pending Docker) |
 | `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.91](#s-2-91)) |
 | `072` | feeding stock entries & ledger links, on `feat/feeding-stock` (PR 1 verified on scratch DB; pending merge) ([§2.92](#s-2-92)) |
-| `073` to `075` | planned, nothing built: lot holds, species traits, herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
+| `073` | inventory lot holds & trace-lot links, on `feat/lot-holds` (PR 3 verified on scratch DB; pending merge) ([§2.93](#s-2-93)) |
+| `074` to `075` | planned, nothing built: species traits, herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
 | `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 
@@ -4173,7 +4203,6 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 *Why:* a feeding logged on the phone or in the web event form counts toward feed conversion but draws no stock; a pesticide hold does not reach corn already in stock; and a layer hen is judged by the same limits as a broiler.
 
-- [ ] **3. Held lots are never issued** `M` (`073`): hold and release a stock lot with a reason. A hold on a harvest lot also blocks the stock made from it, even after drying or mixing. If only held feed was there, the feeding is saved and shown first.
 - [ ] **4. Species traits and private profiles** `M` (`074`): purpose, tracking unit, harvest mode and outputs on species profile versions; beef, dairy, broiler and layer profiles as unconfirmed values. Closes a leak: any signed-in user can read every company's crop, soil and species profile versions through the database. Also fixes zones without soil, which look able to break the zone list (seen in the code, not run).
 - [ ] **5. Dated herd profiles** `M` (`075`): give a herd a profile from a date; earlier days keep the old one. Herds without a profile get the same results as today. Weight-gain feed conversion is skipped for layers and dairy. New fish herds are refused, since fish belong to aquaculture.
 - [ ] **Later, phase 2** `L`: feed nutrient values, automatic quality hold on home-grown feed, `fauna.ration@2` on dry matter, feed mixing on top of processing runs.

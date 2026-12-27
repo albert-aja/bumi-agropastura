@@ -4737,6 +4737,96 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/inventory/lots/{lotId}/release" : {
+      "post" : {
+        "tags" : [ "inventory-controller" ],
+        "operationId" : "releaseLot",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LotHoldRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LotDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/inventory/lots/{lotId}/hold" : {
+      "post" : {
+        "tags" : [ "inventory-controller" ],
+        "operationId" : "holdLot",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LotHoldRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LotDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/inventory/items" : {
       "get" : {
         "tags" : [ "inventory-controller" ],
@@ -19216,6 +19306,9 @@
           },
           "issuedKg" : {
             "type" : "number"
+          },
+          "heldStockPresent" : {
+            "type" : "boolean"
           }
         }
       },
@@ -19611,6 +19704,51 @@
             "minimum" : 0,
             "exclusiveMinimum" : false,
             "type" : "number"
+          }
+        }
+      },
+      "LotHoldRequest" : {
+        "required" : [ "reason" ],
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "LotDto" : {
+        "type" : "object",
+        "properties" : {
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expired" : {
+            "type" : "boolean"
+          },
+          "onHand" : {
+            "type" : "number"
+          },
+          "unitCostIdr" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "blocked" : {
+            "type" : "boolean"
+          },
+          "blockReason" : {
+            "type" : "string"
           }
         }
       },
@@ -26943,70 +27081,6 @@
           }
         }
       },
-      "LotDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "traceLotId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "lotCode" : {
-            "type" : "string"
-          },
-          "kind" : {
-            "type" : "string"
-          },
-          "penId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "digesterId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "collectedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "form" : {
-            "type" : "string"
-          },
-          "uomCode" : {
-            "type" : "string"
-          },
-          "quantity" : {
-            "type" : "number"
-          },
-          "onHand" : {
-            "type" : "number"
-          },
-          "basis" : {
-            "type" : "string"
-          },
-          "nPct" : {
-            "type" : "number"
-          },
-          "pPct" : {
-            "type" : "number"
-          },
-          "kPct" : {
-            "type" : "number"
-          },
-          "held" : {
-            "type" : "boolean"
-          },
-          "voided" : {
-            "type" : "boolean"
-          },
-          "note" : {
-            "type" : "string"
-          }
-        }
-      },
       "LotDetailDto" : {
         "type" : "object",
         "properties" : {
@@ -27330,6 +27404,9 @@
           },
           "stockStatus" : {
             "type" : "string"
+          },
+          "heldStockPresent" : {
+            "type" : "boolean"
           },
           "observedAt" : {
             "type" : "string",

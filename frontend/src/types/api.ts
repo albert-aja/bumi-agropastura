@@ -1305,6 +1305,8 @@ export interface InvLot {
   onHand: number
   unitCostIdr: number | null
   currency: string | null
+  blocked?: boolean
+  blockReason?: 'manual' | 'trace_lot' | null
 }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
 export interface InvMovement {
@@ -3510,6 +3512,7 @@ export interface FeedingResult {
   stockStatus: string
   requestedKg: number | null
   issuedKg: number
+  heldStockPresent?: boolean
 }
 
 export interface UnsettledFeeding {
@@ -3524,6 +3527,7 @@ export interface UnsettledFeeding {
   requestedKg: number | null
   issuedKg: number
   stockStatus: string
+  heldStockPresent?: boolean
   observedAt: string
 }
 

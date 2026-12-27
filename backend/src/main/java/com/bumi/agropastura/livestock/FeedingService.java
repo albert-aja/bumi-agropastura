@@ -136,21 +136,22 @@ public class FeedingService {
                     """, farmId, eventId, ledgerId);
         }
         String status = issued.issued().compareTo(c.quantity()) >= 0 ? "posted" : "short";
-        insertStockEntry(farmId, eventId, status, item.id(), requestedKg, issuedKg, null, null, user);
+        boolean heldPresent = "short".equals(status) && inventory.hasBlockedStock(farmId, item.id(), feedingDay);
+        insertStockEntry(farmId, eventId, status, item.id(), requestedKg, issuedKg, null, null, heldPresent, user);
         publishEvent(farmId, eventId, c.groupId());
-        return new FeedingDto(eventId, status, requestedKg, issuedKg);
+        return new FeedingDto(eventId, status, requestedKg, issuedKg, heldPresent);
     }
 
     public UnsettledFeedingsResponse unsettled(UUID farmId) {
         List<UnsettledFeedingDto> feedings = jdbc.query("""
                 select c.event_id, e.group_id, g.code as group_code, g.name as group_name,
                        e.item as item_text, c.item_id, e.quantity, e.uom,
-                       c.requested_kg, c.issued_kg, c.status, e.observed_at
+                       c.requested_kg, c.issued_kg, c.status, c.held_stock_present, e.observed_at
                   from current_lvs_feeding_stock c
                   join livestock_events e on e.id = c.event_id
                   join animal_groups g on g.id = e.group_id
                  where c.farm_id = ? and c.status in ('short', 'unlinked', 'inventory_off')
-                 order by e.observed_at desc, c.created_at desc
+                 order by c.held_stock_present desc, e.observed_at desc, c.created_at desc
                 """, (rs, i) -> new UnsettledFeedingDto(
                 rs.getObject("event_id", UUID.class),
                 rs.getObject("group_id", UUID.class),
@@ -163,6 +164,7 @@ public class FeedingService {
                 rs.getBigDecimal("requested_kg"),
                 rs.getBigDecimal("issued_kg"),
                 rs.getString("status"),
+                rs.getBoolean("held_stock_present"),
                 rs.getTimestamp("observed_at").toInstant().atOffset(zone(farmId).getRules().getOffset(java.time.Instant.now()))
         ), farmId);
 
@@ -247,9 +249,10 @@ public class FeedingService {
                 BigDecimal newIssuedKg = currentIssuedKg.add(addKg).setScale(4, RoundingMode.HALF_UP);
                 boolean complete = newIssuedKg.compareTo(targetKg) >= 0;
                 String nextStatus = complete ? "settled" : "short";
+                boolean heldPresent = !complete && inventory.hasBlockedStock(farmId, targetItemId, feedingDay);
                 insertStockEntry(farmId, eventId, nextStatus, targetItemId, targetKg, newIssuedKg,
-                        complete ? "draw" : null, r.reason(), user);
-                yield new FeedingDto(eventId, nextStatus, targetKg, newIssuedKg);
+                        complete ? "draw" : null, r.reason(), heldPresent, user);
+                yield new FeedingDto(eventId, nextStatus, targetKg, newIssuedKg, heldPresent);
             }
             case "link_existing" -> {
                 if (r.ledgerIds() == null || r.ledgerIds().isEmpty()) {
@@ -307,23 +310,31 @@ public class FeedingService {
 
     private FeedingDto existingStatus(UUID eventId) {
         return jdbc.query("""
-                select event_id, status, requested_kg, issued_kg
+                select event_id, status, requested_kg, issued_kg, held_stock_present
                   from current_lvs_feeding_stock
                  where event_id = ?
                 """, rs -> rs.next()
                 ? new FeedingDto(rs.getObject("event_id", UUID.class), rs.getString("status"),
-                        rs.getBigDecimal("requested_kg"), rs.getBigDecimal("issued_kg"))
-                : new FeedingDto(eventId, "posted", null, BigDecimal.ZERO), eventId);
+                        rs.getBigDecimal("requested_kg"), rs.getBigDecimal("issued_kg"),
+                        rs.getBoolean("held_stock_present"))
+                : new FeedingDto(eventId, "posted", null, BigDecimal.ZERO, false), eventId);
     }
 
     private void insertStockEntry(UUID farmId, UUID eventId, String status, UUID itemId,
                                   BigDecimal requestedKg, BigDecimal issuedKg,
                                   String settleMode, String reason, UUID user) {
+        insertStockEntry(farmId, eventId, status, itemId, requestedKg, issuedKg, settleMode, reason, false, user);
+    }
+
+    private void insertStockEntry(UUID farmId, UUID eventId, String status, UUID itemId,
+                                  BigDecimal requestedKg, BigDecimal issuedKg,
+                                  String settleMode, String reason, boolean heldStockPresent, UUID user) {
         jdbc.update("""
                 insert into lvs_feeding_stock_entries (
-                    farm_id, event_id, status, item_id, requested_kg, issued_kg, settle_mode, reason, recorded_by
-                ) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, farmId, eventId, status, itemId, requestedKg, issuedKg, settleMode, reason, user);
+                    farm_id, event_id, status, item_id, requested_kg, issued_kg, settle_mode, reason,
+                    held_stock_present, recorded_by
+                ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, farmId, eventId, status, itemId, requestedKg, issuedKg, settleMode, reason, heldStockPresent, user);
     }
 
     private ItemSpec loadFeedItem(UUID orgId, UUID itemId) {

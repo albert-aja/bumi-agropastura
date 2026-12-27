@@ -336,7 +336,7 @@ public class InventoryService {
         Map<UUID, BigDecimal[]> totals = new HashMap<>();
         jdbc.query(
                 "select l.item_id, coalesce(sum(l.quantity), 0) on_hand,"
-                        + " coalesce(sum(case when lot.expires_on < ? then l.quantity else 0 end), 0) expired"
+                        + " coalesce(sum(case when lot.expires_on < ? or inv_lot_blocked(lot.id) then l.quantity else 0 end), 0) expired"
                         + " from inv_ledger l join inv_lots lot on lot.id = l.lot_id"
                         + " where l.farm_id = ? group by l.item_id",
                 rs -> {
@@ -380,7 +380,8 @@ public class InventoryService {
                         + " from inv_ledger where farm_id = ? and movement_type = 'receipt' group by lot_id"
                         + ") "
                         + "select lot.id, lot.lot_code, lot.expires_on, sum(l.quantity) on_hand,"
-                        + " lc.unit_cost_idr, coalesce(lc.currency, 'IDR') as currency"
+                        + " lc.unit_cost_idr, coalesce(lc.currency, 'IDR') as currency,"
+                        + " inv_lot_block_reason(lot.id) as block_reason"
                         + " from inv_lots lot join inv_ledger l on l.lot_id = lot.id"
                         + " left join lot_costs lc on lc.lot_id = lot.id"
                         + " where lot.farm_id = ? and lot.item_id = ?"
@@ -389,11 +390,80 @@ public class InventoryService {
                         + " order by lot.expires_on nulls last, lot.lot_code",
                 (rs, n) -> {
                     LocalDate exp = rs.getObject("expires_on", LocalDate.class);
+                    String blockReason = rs.getString("block_reason");
                     return new LotDto(rs.getObject("id", UUID.class), rs.getString("lot_code"), exp,
                             exp != null && exp.isBefore(today), rs.getBigDecimal("on_hand"),
                             includeCost ? rs.getBigDecimal("unit_cost_idr") : null,
-                            includeCost ? rs.getString("currency") : null);
+                            includeCost ? rs.getString("currency") : null,
+                            blockReason != null, blockReason);
                 }, farmId, farmId, itemId);
+    }
+
+    @Transactional
+    public LotDto holdLot(UUID farmId, UUID orgId, UUID user, UUID lotId, String reason) {
+        return recordHoldEvent(farmId, orgId, user, lotId, "hold", reason);
+    }
+
+    @Transactional
+    public LotDto releaseLot(UUID farmId, UUID orgId, UUID user, UUID lotId, String reason) {
+        return recordHoldEvent(farmId, orgId, user, lotId, "release", reason);
+    }
+
+    private LotDto recordHoldEvent(UUID farmId, UUID orgId, UUID user, UUID lotId, String action, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "reason is required");
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select item_id, organization_id from inv_lots where id = ? and farm_id = ? for update",
+                lotId, farmId);
+        if (rows.isEmpty() || !orgId.equals(rows.get(0).get("organization_id"))) {
+            throw new AccessDeniedException("access denied");
+        }
+        jdbc.update(
+                "insert into inv_lot_hold_events (farm_id, lot_id, action, reason, recorded_by) values (?, ?, ?, ?, ?)",
+                farmId, lotId, action, reason.trim(), user);
+        UUID itemId = (UUID) rows.get(0).get("item_id");
+        return lots(farmId, itemId, true).stream()
+                .filter(l -> l.lotId().equals(lotId))
+                .findFirst()
+                .orElseGet(() -> {
+                    LocalDate today = LocalDate.now();
+                    return jdbc.queryForObject(
+                            "select lot.id, lot.lot_code, lot.expires_on, inv_lot_block_reason(lot.id) as block_reason"
+                                    + " from inv_lots lot where lot.id = ?",
+                            (rs, n) -> {
+                                LocalDate exp = rs.getObject("expires_on", LocalDate.class);
+                                String br = rs.getString("block_reason");
+                                return new LotDto(rs.getObject("id", UUID.class), rs.getString("lot_code"), exp,
+                                        exp != null && exp.isBefore(today), BigDecimal.ZERO, null, null,
+                                        br != null, br);
+                            }, lotId);
+                });
+    }
+
+    @Transactional
+    public void linkTraceLot(UUID farmId, UUID invLotId, UUID traceLotId) {
+        if (invLotId == null || traceLotId == null) return;
+        jdbc.update(
+                "insert into inv_lot_trace_links (inv_lot_id, trace_lot_id, farm_id) values (?, ?, ?)"
+                        + " on conflict (inv_lot_id, trace_lot_id) do nothing",
+                invLotId, traceLotId, farmId);
+    }
+
+    /** True if any non-expired lot of this item on the farm with positive on-hand stock is blocked. */
+    public boolean hasBlockedStock(UUID farmId, UUID itemId, LocalDate usableOn) {
+        LocalDate day = usableOn != null ? usableOn : LocalDate.now();
+        Integer n = jdbc.queryForObject(
+                "select count(*) from ("
+                        + " select l.lot_id"
+                        + " from inv_ledger l join inv_lots lot on lot.id = l.lot_id"
+                        + " where l.farm_id = ? and l.item_id = ?"
+                        + " and (lot.expires_on is null or lot.expires_on >= ?)"
+                        + " and inv_lot_blocked(l.lot_id)"
+                        + " group by l.lot_id having sum(l.quantity) > 0"
+                        + ") blocked",
+                Integer.class, farmId, itemId, day);
+        return n != null && n > 0;
     }
 
     public record MovementFilter(String q, String category, String type, LocalDate from, LocalDate to,
@@ -609,7 +679,7 @@ public class InventoryService {
         return jdbc.query(
                 "select l.lot_id, l.bin_id, lot.expires_on, sum(l.quantity) on_hand"
                         + " from inv_ledger l join inv_lots lot on lot.id = l.lot_id"
-                        + " where l.farm_id = ? and l.item_id = ?"
+                        + " where l.farm_id = ? and l.item_id = ? and not inv_lot_blocked(l.lot_id)"
                         + " group by l.lot_id, l.bin_id, lot.expires_on"
                         + " having sum(l.quantity) > 0",
                 (rs, n) -> new LotStock(rs.getObject("lot_id", UUID.class), rs.getObject("bin_id", UUID.class),

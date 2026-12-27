@@ -172,7 +172,8 @@ public class FaunaRationService implements ModuleRunner {
             Double available = jdbc.queryForObject("""
                     select (coalesce((select sum(l.quantity) from inv_ledger l join inv_lots lot on lot.id = l.lot_id
                                        where l.farm_id = ? and l.item_id = i.id
-                                         and (lot.expires_on is null or lot.expires_on >= ?)), 0)
+                                         and (lot.expires_on is null or lot.expires_on >= ?)
+                                         and not inv_lot_blocked(l.lot_id)), 0)
                           - coalesce((select sum(r.quantity - r.fulfilled_quantity) from inv_reservations r
                                        where r.farm_id = ? and r.item_id = i.id and r.status = 'active'), 0))
                           * u.to_base_factor
