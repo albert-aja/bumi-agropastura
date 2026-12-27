@@ -10,6 +10,7 @@ import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
 import { supabase } from './lib/supabase'
 import { atLeast } from './lib/roles'
+import { canAccessMenuItem, getVisibleMenuGroups, getVisibleMenuItems, type MenuAccessContext } from './lib/menuRegistry'
 import type { SetupAction } from './lib/setup'
 import { startScreen } from './lib/wizard'
 import { mergeFarm, watchDeviceHealth, type FarmDevices } from './lib/deviceHealth'
@@ -33,7 +34,6 @@ import CommercePanel from './components/CommercePanel'
 import CompanyAnalyticsPanel from './components/CompanyAnalyticsPanel'
 import FertilizerPanel from './components/FertilizerPanel'
 import LivestockPanel from './components/LivestockPanel'
-import { viewsFor } from './lib/harvest'
 import HarvestPanel from './components/HarvestPanel'
 import LotsPanel from './components/LotsPanel'
 import AquaculturePanel from './components/AquaculturePanel'
@@ -336,8 +336,12 @@ function Workspace({ email }: { email: string }) {
     }
   }
   const pickSearchHit = (hit: SearchHit) => {
-    chooseFarm(hit.farmId)
     setSearchOpen(false)
+    if (hit.kind === 'view') {
+      if (canAccessMenuItem(hit.id as View, accessCtx)) setView(hit.id as View)
+      return
+    }
+    chooseFarm(hit.farmId)
     if (hit.kind === 'farm') { setView('Dashboard'); return }
     if (hit.kind === 'zone') { openZone(hit.id); return }
     if (hit.kind === 'device') { setFocusDeviceId(hit.id); setDeepView('Devices', { farm: hit.farmId, device: hit.id }); return }
@@ -350,38 +354,22 @@ function Workspace({ email }: { email: string }) {
 
   const activeRole = (active ?? farms[0])?.role
   const activeFarmId = (active ?? farms[0])?.id ?? ''
-  // opt-in: shown only when the module is on and the farm scope allows it
-  const aquacultureOn = modulesByFarm[activeFarmId]?.aquaculture === true
-    && (scopesByFarm[activeFarmId] ?? []).some((s) => s === 'all' || s === 'aquaculture')
-  const activeModules = modulesByFarm[(active ?? farms[0])?.id ?? '']
-  const postProdEnabled = activeModules?.post_production === true
-  const commerceEnabled = activeModules?.commerce_b2b === true
-  const hiddenViews: View[] = [
-    ...(!aquacultureOn ? ['Aquaculture' as View] : []),
-    ...(activeModules?.livestock === false ? ['Livestock' as View] : []),
-    ...(!postProdEnabled ? ['PostProd' as View] : []),
-    ...(!atLeast(activeRole, 'manager') || activeModules?.ag_business === false ? ['Finance' as View] : []),
-    ...(!commerceEnabled ? ['Commerce' as View] : []),
-    ...(!atLeast(activeRole, 'supervisor') ? ['Company' as View] : []),
-    ...(!viewsFor(['Harvest'], activeRole).includes('Harvest') ? ['Harvest' as View] : []),
-  ]
+  const accessCtx = useMemo<MenuAccessContext>(() => ({
+    role: activeRole,
+    scopes: scopesByFarm[activeFarmId] ?? [],
+    modules: modulesByFarm[activeFarmId],
+    activeFarmId: activeFarmId || null,
+  }), [activeRole, scopesByFarm, activeFarmId, modulesByFarm])
+  const visibleMenuGroups = useMemo(() => getVisibleMenuGroups(accessCtx), [accessCtx])
+  const visibleMenuItems = useMemo(() => getVisibleMenuItems(accessCtx), [accessCtx])
+  const canViewCurrent = canAccessMenuItem(view, accessCtx)
   useEffect(() => {
-    if (view === 'Harvest' && loaded && !atLeast(activeRole, 'supervisor')) {
-      setView('Dashboard')
+    if (!loaded || !bootstrapLoaded) return
+    if (!canAccessMenuItem(view, accessCtx)) {
+      const fallback = visibleMenuItems[0]?.id ?? 'Dashboard'
+      if (fallback !== view) setView(fallback)
     }
-    if (view === 'Company' && loaded && !atLeast(activeRole, 'supervisor')) {
-      setView('Dashboard')
-    }
-    if (view === 'Finance' && loaded && !atLeast(activeRole, 'manager')) {
-      setView('Dashboard')
-    }
-    if (view === 'PostProd' && loaded && bootstrapLoaded && !postProdEnabled) {
-      setView('Dashboard')
-    }
-    if (view === 'Commerce' && loaded && bootstrapLoaded && !commerceEnabled) {
-      setView('Dashboard')
-    }
-  }, [view, loaded, bootstrapLoaded, activeRole, postProdEnabled, commerceEnabled])
+  }, [view, loaded, bootstrapLoaded, accessCtx, visibleMenuItems])
 
   const ownerOrg = organizations.find((o) => o.role === 'owner')
   const gate = loaded && bootstrapLoaded && farmsOk && bootstrapOk
@@ -430,14 +418,14 @@ function Workspace({ email }: { email: string }) {
     <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} role={activeRole}
       onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}
-      hidden={hiddenViews}>
+      menuGroups={visibleMenuGroups}>
       {err && <div className="px-6 pt-3"><Notice tone="error">{err}</Notice></div>}
       {loaded && PAGE_PHOTOS[view] && (
         <div className="px-6 pt-4"><img className="page-photo" src={PAGE_PHOTOS[view]} alt="" /></div>
       )}
-      {!loaded ? (
+      {!loaded || (!canViewCurrent && !bootstrapLoaded) ? (
         <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
-      ) : err && farms.length === 0 ? null : view === 'Dashboard' ? (
+      ) : err && farms.length === 0 ? null : !canViewCurrent ? null : view === 'Dashboard' ? (
         <>
           <GettingStarted farms={shownFarms} locale={locale} revision={checklistRev} onGo={handleChecklistGo} />
           <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
@@ -475,15 +463,15 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Inventory' ? (
         <InventoryPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} selectedItemId={inventoryItemId} />
       ) : view === 'Finance' ? (
-        active && atLeast(active.role, 'manager')
+        active && canAccessMenuItem('Finance', accessCtx)
           ? <FinancePanel key={active.id} farm={active} zones={shownZones} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Commerce' ? (
-        active && activeModules?.commerce_b2b === true
+        active && canAccessMenuItem('Commerce', accessCtx)
           ? <CommercePanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Company' ? (
-        active && atLeast(active.role, 'supervisor')
+        active && canAccessMenuItem('Company', accessCtx)
           ? <CompanyAnalyticsPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fertilizer' ? (
@@ -491,19 +479,19 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Palm' ? (
         active ? <PalmHarvestPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'palm.noFarm')}</EmptyState>
       ) : view === 'Harvest' ? (
-        active && atLeast(active.role, 'supervisor')
+        active && canAccessMenuItem('Harvest', accessCtx)
           ? <HarvestPanel key={active.id} farm={active} zones={shownZones} scopes={scopesByFarm[active.id] ?? []} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Lots' ? (
         active ? <LotsPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'PostProd' ? (
-        active && postProdEnabled
+        active && canAccessMenuItem('PostProd', accessCtx)
           ? <PostProductionPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Livestock' ? (
         active ? <LivestockPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
       ) : view === 'Aquaculture' ? (
-        active && aquacultureOn
+        active && canAccessMenuItem('Aquaculture', accessCtx)
           ? <AquaculturePanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (
@@ -598,7 +586,7 @@ function Workspace({ email }: { email: string }) {
         </section>
       </div>
       )}
-      <QuickSearch open={searchOpen} farms={farms} zones={zones} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
+      <QuickSearch open={searchOpen} farms={farms} zones={zones} navItems={visibleMenuItems} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
     </AppShell>
   )
 }

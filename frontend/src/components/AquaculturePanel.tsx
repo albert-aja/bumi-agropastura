@@ -35,6 +35,35 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 type Values = Record<string, string>
 type Tab = 'units' | 'water' | 'events'
 
+export const WATER_LIMIT_FIELDS = [
+  'tempMinC',
+  'tempMaxC',
+  'doMinMgL',
+  'phMin',
+  'phMax',
+  'salinityMinPsu',
+  'salinityMaxPsu',
+  'nh3MaxMgL',
+] as const
+
+export type AquaLimitValues = Partial<Pick<AquaProfile, (typeof WATER_LIMIT_FIELDS)[number]>>
+
+/** Returns true when at least one water-quality limit bound is configured on the profile. */
+export function hasWaterQualityLimits(profile: AquaLimitValues | null | undefined): boolean {
+  if (!profile) return false
+  return WATER_LIMIT_FIELDS.some((key) => profile[key] != null)
+}
+
+export function MissingLimitsNotice({ profiles, locale }: {
+  profiles: Pick<AquaProfile, 'code' | 'name' | (typeof WATER_LIMIT_FIELDS)[number]>[]
+  locale: Locale
+}) {
+  const missing = profiles.filter((p) => !hasWaterQualityLimits(p))
+  if (missing.length === 0) return null
+  const names = [...new Set(missing.map((p) => p.name || p.code))].join(', ')
+  return <Notice tone="warn">{t(locale, 'aqua.missingLimits', { profiles: names })}</Notice>
+}
+
 export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale: Locale }) {
   const [tab, setTab] = useState<Tab>('units')
   const [units, setUnits] = useState<WaterUnit[]>([])
@@ -66,9 +95,15 @@ export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale:
     }
   }
 
+  const activeProfileCodes = new Set(cohorts.filter((c) => c.status === 'active').map((c) => c.profileCode))
+  const relevantProfiles = activeProfileCodes.size > 0
+    ? profiles.filter((p) => activeProfileCodes.has(p.code))
+    : profiles
+
   return (
     <div className="space-y-4">
       <p className="muted text-sm">{t(locale, 'aqua.advisory')}</p>
+      <MissingLimitsNotice profiles={relevantProfiles} locale={locale} />
       <SegmentedTabs<Tab> label={t(locale, 'nav.aquaculture')} value={tab} onChange={(v) => { setErr(''); setTab(v) }}
         tabs={(['units', 'water', 'events'] as const).map((id) => ({ id, label: t(locale, `aqua.tab.${id}`) }))} />
       {err && <Notice tone="error">{err}</Notice>}
@@ -202,11 +237,18 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
             <tr>{['aqua.code', 'aqua.unit', 'aqua.profile', 'aqua.group', 'aqua.mode', 'aqua.slot', 'aqua.status'].map((k) => <th key={k}>{t(locale, k)}</th>)}<th /></tr>
           </thead>
           <tbody>
-            {cohorts.map((c) => (
+            {cohorts.map((c) => {
+              const profile = profiles.find((p) => p.code === c.profileCode)
+              return (
               <tr key={c.id}>
                 <td>{c.code}</td>
                 <td>{c.waterUnitCode} · {t(locale, `aqua.unitTypeName.${c.unitType}`)}</td>
-                <td>{c.profileCode}</td>
+                <td>
+                  {c.profileCode}
+                  {profile && !hasWaterQualityLimits(profile) && (
+                    <div className="text-xs"><Badge tone="warn">{t(locale, 'aqua.missingLimitsBadge')}</Badge></div>
+                  )}
+                </td>
                 <td>{t(locale, `aqua.groupName.${c.commodityGroup}`)}</td>
                 <td>{t(locale, `aqua.modeName.${c.cultureMode}`)}</td>
                 <td>{c.subSlotKey}</td>
@@ -223,7 +265,8 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
                   ))}
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </TableCard>
       )}

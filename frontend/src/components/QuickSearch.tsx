@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
+import type { MenuItemSpec } from '../lib/menuRegistry'
 import type { DeviceHealth, Farm, InvItem, SpatialSearchResult, ZoneSummary } from '../types/api'
 import { Button, Notice } from './ui'
 
 export type SearchHit = {
-  kind: 'farm' | 'zone' | 'device' | 'item' | 'place'
+  kind: 'view' | 'farm' | 'zone' | 'device' | 'item' | 'place'
   farmId: string
   id: string
   label: string
@@ -18,8 +19,8 @@ function contains(value: string | null | undefined, query: string) {
   return (value ?? '').toLocaleLowerCase().includes(query)
 }
 
-export default function QuickSearch({ open, farms, zones, locale, onClose, onPick }: {
-  open: boolean; farms: Farm[]; zones: ZoneSummary[]; locale: Locale
+export default function QuickSearch({ open, farms, zones, navItems = [], locale, onClose, onPick }: {
+  open: boolean; farms: Farm[]; zones: ZoneSummary[]; navItems?: readonly MenuItemSpec[]; locale: Locale
   onClose: () => void; onPick: (hit: SearchHit) => void
 }) {
   const [query, setQuery] = useState('')
@@ -30,12 +31,21 @@ export default function QuickSearch({ open, farms, zones, locale, onClose, onPic
   const normalized = query.trim().toLocaleLowerCase()
   const local = useMemo(() => {
     if (!normalized) return []
+    const viewHits = navItems
+      .filter((item) => contains(`${t(locale, item.labelKey)} ${item.id}`, normalized))
+      .map((item): SearchHit => ({
+        kind: 'view',
+        farmId: '',
+        id: item.id,
+        label: t(locale, item.labelKey),
+        detail: t(locale, `nav.group.${item.group}`),
+      }))
     const farmHits = farms.filter((farm) => contains(`${farm.code} ${farm.name}`, normalized))
       .map((farm): SearchHit => ({ kind: 'farm', farmId: farm.id, id: farm.id, label: farm.name, detail: farm.code }))
     const zoneHits = zones.filter((zone) => contains(`${zone.code} ${zone.name} ${zone.cropCode}`, normalized))
       .map((zone): SearchHit => ({ kind: 'zone', farmId: zone.farmId, id: zone.id, label: `${zone.code} · ${zone.name}`, detail: zone.farmName }))
-    return [...zoneHits, ...farmHits]
-  }, [farms, normalized, zones])
+    return [...viewHits, ...zoneHits, ...farmHits]
+  }, [farms, locale, navItems, normalized, zones])
 
   useEffect(() => {
     if (!open) return

@@ -1,20 +1,40 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Boxes, Building2, Coins, Cpu, Droplets, Factory, Fish, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, Menu, PackageCheck, PanelLeftClose, PanelLeftOpen, Scale, ShoppingBag, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search } from 'lucide-react'
+import { Boxes, Building2, ChevronDown, ChevronRight, Coins, Cpu, Droplets, Factory, Fish, Flame, FlaskConical, Activity, LayoutDashboard, LogOut, Map, Menu, PackageCheck, PanelLeftClose, PanelLeftOpen, Scale, ShoppingBag, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search } from 'lucide-react'
 import logoMark from '../../assets/logo-mark.png'
 import { t, type Locale } from '../../i18n'
+import {
+  MENU_GROUP_ORDER,
+  MENU_REGISTRY,
+  SINGLE_FARM_VIEWS,
+  VIEWS,
+  type MenuGroupId,
+  type MenuGroupView,
+  type ViewId,
+} from '../../lib/menuRegistry'
 import type { Farm, Role } from '../../types/api'
 import { cn } from '../ui'
 import LangToggle from './LangToggle'
 import ThemeToggle from './ThemeToggle'
 
-export const VIEWS = ['Dashboard', 'Alerts', 'Irrigation', 'Crops', 'Work', 'Reports', 'Morning', 'Compare', 'Help', 'Zones', 'Map', 'Sensors', 'Devices', 'Inventory', 'Finance', 'Commerce', 'Company', 'Palm', 'Harvest', 'Lots', 'PostProd', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire', 'Aquaculture'] as const
-export type View = (typeof VIEWS)[number]
+export { VIEWS }
+export type View = ViewId
 /** These work on one farm at a time, so they offer no "All farms". */
-export const SINGLE_FARM: View[] = ['Irrigation', 'Crops', 'Work', 'Reports', 'Morning', 'Compare', 'Map', 'Inventory', 'Finance', 'Commerce', 'Company', 'Palm', 'Harvest', 'Lots', 'PostProd', 'Livestock', 'Labels', 'Setup', 'Fertilizer', 'Fire', 'Aquaculture']
+export const SINGLE_FARM: View[] = [...SINGLE_FARM_VIEWS]
 
 const ICONS = { Dashboard: LayoutDashboard, Alerts: BellRing, Irrigation: Droplets, Crops: Sprout, Work: ClipboardList, Reports: ClipboardCheck, Morning: CalendarDays, Compare: GitCompareArrows, Help: BookOpen, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Finance: Coins, Commerce: ShoppingBag, Company: Building2, Palm: Sprout, Harvest: Scale, Lots: PackageCheck, PostProd: Factory, Livestock: Beef, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame, Aquaculture: Fish }
 
-export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, hidden = [], children }: {
+function fallbackGroups(hidden: View[]): MenuGroupView[] {
+  const hiddenSet = new Set(hidden)
+  return MENU_GROUP_ORDER
+    .map((id) => ({
+      id,
+      labelKey: `nav.group.${id}`,
+      items: MENU_REGISTRY.filter((item) => item.group === id && !hiddenSet.has(item.id)),
+    }))
+    .filter((group) => group.items.length > 0)
+}
+
+export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, hidden = [], menuGroups, children }: {
   view: View
   onView: (v: View) => void
   onSearch: () => void
@@ -29,16 +49,24 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
   onSignOut: () => void
   alertCount: number
   connected: boolean
-  /** views whose module the farm's organization has switched off */
+  /** views hidden when menuGroups is not provided */
   hidden?: View[]
+  /** pre-filtered visible groups from getVisibleMenuGroups(...) */
+  menuGroups?: MenuGroupView[]
   children: ReactNode
 }) {
   const [collapsed, setCollapsed] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
+  const [closedGroups, setClosedGroups] = useState<Partial<Record<MenuGroupId, boolean>>>({})
   const menuBtnRef = useRef<HTMLButtonElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
   const wasOpenRef = useRef(false)
   const label = (v: View) => t(locale, `nav.${v.toLowerCase()}`)
+  const groups = menuGroups ?? fallbackGroups(hidden)
+
+  const toggleGroup = (id: MenuGroupId) => {
+    setClosedGroups((cur) => ({ ...cur, [id]: !cur[id] }))
+  }
 
   useEffect(() => {
     if (navOpen) {
@@ -67,15 +95,31 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
           </div>
         </div>
         <nav>
-          {VIEWS.filter((v) => !hidden.includes(v)).map((v) => {
-            const Icon = ICONS[v]
+          {groups.map((group) => {
+            const isClosed = !collapsed && Boolean(closedGroups[group.id])
             return (
-              <button key={v} type="button" className={v === view ? 'on' : ''} aria-current={v === view ? 'page' : undefined}
-                title={label(v)} onClick={() => { setNavOpen(false); onView(v) }}>
-                <Icon size={18} aria-hidden />
-                <span className="sidebar-text">{label(v)}</span>
-                {v === 'Zones' && alertCount > 0 && <span className="nav-count">{alertCount}</span>}
-              </button>
+              <div key={group.id} className="nav-group">
+                <button
+                  type="button"
+                  className="nav-group-toggle sidebar-text"
+                  aria-expanded={!isClosed}
+                  onClick={() => toggleGroup(group.id)}
+                >
+                  <span>{t(locale, group.labelKey)}</span>
+                  {isClosed ? <ChevronRight size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+                </button>
+                {!isClosed && group.items.map((item) => {
+                  const Icon = ICONS[item.id]
+                  return (
+                    <button key={item.id} type="button" className={item.id === view ? 'on' : ''} aria-current={item.id === view ? 'page' : undefined}
+                      title={t(locale, item.labelKey)} onClick={() => { setNavOpen(false); onView(item.id) }}>
+                      <Icon size={18} aria-hidden />
+                      <span className="sidebar-text">{t(locale, item.labelKey)}</span>
+                      {item.id === 'Zones' && alertCount > 0 && <span className="nav-count">{alertCount}</span>}
+                    </button>
+                  )
+                })}
+              </div>
             )
           })}
         </nav>
