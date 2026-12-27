@@ -191,6 +191,7 @@ class ContractTest {
         pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
         pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);
+        pairs.put("OrgModuleConfig", com.bumi.agropastura.service.ModuleConfigService.OrgModuleConfigDto.class);
         pairs.put("SetupProgress", com.bumi.agropastura.setup.SetupDtos.SetupProgressDto.class);
         pairs.put("SetupBlock", com.bumi.agropastura.setup.SetupDtos.BlockDto.class);
         pairs.put("SoilOption", com.bumi.agropastura.setup.SetupDtos.SoilOption.class);
@@ -386,6 +387,7 @@ class ContractTest {
                                 || path.equals("/me/notification-prefs")
                                 || path.equals("/setup-codes/redeem")
                                 || path.equals("/organizations/{organizationId}/farms")
+                                || path.equals("/organizations/{organizationId}/modules")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")

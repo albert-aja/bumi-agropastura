@@ -159,7 +159,8 @@ class AquacultureApiTest {
                 + " where organization_id = ?::uuid and role = 'owner' limit 1", String.class, ORG);
         mvc.perform(put(MODULES).with(jwt().jwt(j -> j.subject(owner))).contentType(MediaType.APPLICATION_JSON)
                 .content(json("{'enabled':false}"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.aquaculture").value(false));
+                .andExpect(jsonPath("$.moduleKey").value("aquaculture"))
+                .andExpect(jsonPath("$.enabled").value(false));
         mvc.perform(put(MODULES).with(jwt().jwt(j -> j.subject(SUPERVISOR))).contentType(MediaType.APPLICATION_JSON)
                 .content(json("{'enabled':true}"))).andExpect(status().isForbidden());
     }

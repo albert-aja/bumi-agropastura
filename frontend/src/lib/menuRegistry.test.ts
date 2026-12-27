@@ -36,9 +36,9 @@ const fullAccess = (overrides: Partial<MenuAccessContext> = {}): MenuAccessConte
 })
 
 describe('menuRegistry', () => {
-  it('covers all 27 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
-    expect(VIEWS.length).toBe(27)
-    expect(MENU_REGISTRY.length).toBe(27)
+  it('covers all 28 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
+    expect(VIEWS.length).toBe(28)
+    expect(MENU_REGISTRY.length).toBe(28)
 
     const seen = new Set<ViewId>()
     const validGroups = new Set(MENU_GROUP_ORDER)
@@ -71,7 +71,6 @@ describe('menuRegistry', () => {
       ['post_production', ['PostProd']],
       ['commerce_b2b', ['Commerce']],
       ['field_ops', ['Fire', 'Work', 'Reports']],
-      ['water_iot', ['Sensors', 'Devices']],
     ]
 
     for (const [moduleKey, expectedHidden] of cases) {
@@ -82,6 +81,24 @@ describe('menuRegistry', () => {
       }
       expect(visible.has('Dashboard')).toBe(true)
     }
+
+    // Sensors and Devices stay visible when water_iot is off (livestock estates still use sensors/collars)
+    const noWaterIot = fullAccess({ modules: { ...ALL_MODULES, water_iot: false } })
+    expect(canAccessMenuItem('Sensors', noWaterIot)).toBe(true)
+    expect(canAccessMenuItem('Devices', noWaterIot)).toBe(true)
+  })
+
+  it('keeps Modules owner-only with no module gate and allows crop scope on Fertilizer', () => {
+    const allOff = Object.fromEntries(Object.keys(ALL_MODULES).map((k) => [k, false])) as Record<ModuleKey, boolean>
+    expect(canAccessMenuItem('Modules', fullAccess({ role: 'owner', modules: allOff, activeFarmId: null }))).toBe(true)
+    expect(canAccessMenuItem('Modules', fullAccess({ role: 'manager' }))).toBe(false)
+    expect(canAccessMenuItem('Modules', fullAccess({ role: 'supervisor' }))).toBe(false)
+    expect(canAccessMenuItem('Modules', fullAccess({ role: 'field_operator' }))).toBe(false)
+
+    const cropScoped = fullAccess({ role: 'supervisor', scopes: ['crop'] })
+    expect(canAccessMenuItem('Fertilizer', cropScoped)).toBe(true)
+    const waterScoped = fullAccess({ role: 'supervisor', scopes: ['water'] })
+    expect(canAccessMenuItem('Fertilizer', waterScoped)).toBe(false)
   })
 
   it('enforces domain scopes and satisfies all scope checks with "all"', () => {
@@ -97,7 +114,7 @@ describe('menuRegistry', () => {
     expect(cropVisible.has('Map')).toBe(false)
 
     const allScope = fullAccess({ role: 'owner', scopes: ['all'] })
-    expect(getVisibleMenuItems(allScope).length).toBe(27)
+    expect(getVisibleMenuItems(allScope).length).toBe(28)
   })
 
   it('enforces minRole so lower roles cannot see manager+ or supervisor+ views', () => {

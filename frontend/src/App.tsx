@@ -32,6 +32,7 @@ import DeviceAdmin from './components/DeviceAdmin'
 import FinancePanel from './components/FinancePanel'
 import CommercePanel from './components/CommercePanel'
 import CompanyAnalyticsPanel from './components/CompanyAnalyticsPanel'
+import ModulesPanel from './components/ModulesPanel'
 import FertilizerPanel from './components/FertilizerPanel'
 import LivestockPanel from './components/LivestockPanel'
 import HarvestPanel from './components/HarvestPanel'
@@ -198,6 +199,18 @@ function Workspace({ email }: { email: string }) {
   const canAct = useCallback((farmId: string) => atLeast(roleOf(farmId), 'supervisor'), [roleOf])
   // a server error can arrive with no message; it must still show
   const fail = (e: unknown) => setErr((e instanceof Error ? e.message : String(e)) || t(locale, 'ui.offline'))
+
+  const refreshBootstrap = useCallback(async () => {
+    try {
+      const b = await api.bootstrap()
+      setModulesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.enabledModules])))
+      setScopesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.scopes ?? []])))
+      setOrganizations(b.organizations ?? [])
+      setBootstrapOk(true)
+    } catch {
+      // Keep last known state if refresh fails transiently; user sees inline notice on panel if needed.
+    }
+  }, [])
 
   /** Farms, bootstrap, then zones + open alerts for each farm. The queue is built from this, not from the selected zone. */
   const loadAll = useCallback(async () => {
@@ -372,6 +385,7 @@ function Workspace({ email }: { email: string }) {
   }, [view, loaded, bootstrapLoaded, accessCtx, visibleMenuItems])
 
   const ownerOrg = organizations.find((o) => o.role === 'owner')
+  const activeOrg = organizations.find((o) => o.id === (active ?? farms[0])?.organizationId) ?? ownerOrg ?? organizations[0]
   const gate = loaded && bootstrapLoaded && farmsOk && bootstrapOk
     ? startScreen(farms.length, organizations)
     : 'app'
@@ -473,6 +487,10 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Company' ? (
         active && canAccessMenuItem('Company', accessCtx)
           ? <CompanyAnalyticsPanel key={active.id} farm={active} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Modules' ? (
+        activeOrg && canAccessMenuItem('Modules', accessCtx)
+          ? <ModulesPanel key={activeOrg.id} organizationId={activeOrg.id} organizationName={activeOrg.name} locale={locale} onModulesChanged={() => void refreshBootstrap()} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fertilizer' ? (
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />

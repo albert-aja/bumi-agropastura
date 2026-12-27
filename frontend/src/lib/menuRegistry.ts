@@ -25,6 +25,7 @@ export const VIEWS = [
   'Commerce',
   'Finance',
   'Company',
+  'Modules',
   'Setup',
   'Devices',
   'Labels',
@@ -147,14 +148,14 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   { id: 'Compare', group: 'land_water', labelKey: 'nav.compare', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
   { id: 'Irrigation', group: 'land_water', labelKey: 'nav.irrigation', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
   { id: 'Map', group: 'land_water', labelKey: 'nav.map', minRole: 'field_operator', scopes: ['map'], singleFarm: true },
-  { id: 'Sensors', group: 'land_water', labelKey: 'nav.sensors', minRole: 'field_operator', scopes: ['sensors'], modules: ['water_iot'] },
+  { id: 'Sensors', group: 'land_water', labelKey: 'nav.sensors', minRole: 'field_operator', scopes: ['sensors'] },
   { id: 'Fire', group: 'land_water', labelKey: 'nav.fire', minRole: 'field_operator', scopes: ['field_ops'], modules: ['field_ops'], singleFarm: true },
 
   // Group: crops
   { id: 'Crops', group: 'crops', labelKey: 'nav.crops', minRole: 'field_operator', scopes: ['crop'], modules: ['crop_plantation'], singleFarm: true },
   { id: 'Palm', group: 'crops', labelKey: 'nav.palm', minRole: 'field_operator', scopes: ['crop'], modules: ['crop_plantation'], singleFarm: true },
   { id: 'Harvest', group: 'crops', labelKey: 'nav.harvest', minRole: 'supervisor', scopes: ['crop'], modules: ['crop_plantation'], singleFarm: true },
-  { id: 'Fertilizer', group: 'crops', labelKey: 'nav.fertilizer', minRole: 'field_operator', scopes: ['inventory'], modules: ['inventory'], singleFarm: true },
+  { id: 'Fertilizer', group: 'crops', labelKey: 'nav.fertilizer', minRole: 'field_operator', scopes: ['inventory', 'crop'], modules: ['inventory'], singleFarm: true },
 
   // Group: animals
   { id: 'Livestock', group: 'animals', labelKey: 'nav.livestock', minRole: 'field_operator', scopes: ['livestock'], modules: ['livestock'], singleFarm: true },
@@ -171,8 +172,9 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
 
   // Group: company
   { id: 'Company', group: 'company', labelKey: 'nav.company', minRole: 'manager', scopes: COMPANY_SCOPES, modules: ['ag_business'], singleFarm: true },
+  { id: 'Modules', group: 'company', labelKey: 'nav.modules', minRole: 'owner' },
   { id: 'Setup', group: 'company', labelKey: 'nav.setup', minRole: 'field_operator', singleFarm: true },
-  { id: 'Devices', group: 'company', labelKey: 'nav.devices', minRole: 'field_operator', scopes: ['sensors'], modules: ['water_iot'] },
+  { id: 'Devices', group: 'company', labelKey: 'nav.devices', minRole: 'field_operator', scopes: ['sensors'] },
   { id: 'Labels', group: 'company', labelKey: 'nav.labels', minRole: 'field_operator', singleFarm: true },
   { id: 'Help', group: 'company', labelKey: 'nav.help', minRole: 'field_operator' },
 ]

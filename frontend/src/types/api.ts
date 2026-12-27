@@ -2066,6 +2066,14 @@ export interface OrganizationInfo {
   role: Role
 }
 
+export interface OrgModuleConfig {
+  moduleKey: string
+  enabled: boolean
+  defaultEnabled: boolean
+  updatedAt: string | null
+  updatedBy: string | null
+}
+
 export interface Bootstrap {
   userId: string
   defaultLocale: string
