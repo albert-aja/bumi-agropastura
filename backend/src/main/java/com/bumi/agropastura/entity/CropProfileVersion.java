@@ -21,6 +21,8 @@ public class CropProfileVersion extends BaseEntity {
     private Integer version;
     @TableField(typeHandler = JacksonTypeHandler.class)
     private Map<String, Object> params;
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private Map<String, Object> ageBandRules;
     private String notes;
     private OffsetDateTime createdAt;
 }

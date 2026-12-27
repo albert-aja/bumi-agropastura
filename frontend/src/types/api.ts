@@ -3636,6 +3636,8 @@ export interface SpeciesProfileOption {
   purpose: string | null
   version: number
   harvestMode: string | null
+  gestationDays: number | null
+  oestrousCycleDays: number | null
 }
 
 export interface HerdProfileAssignment {

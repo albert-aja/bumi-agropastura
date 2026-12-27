@@ -35,7 +35,8 @@ public class HerdProfileService {
     public record HerdProfile(UUID versionId, String code, String harvestMode, List<String> calcModules) {}
 
     public record ProfileOptionDto(UUID versionId, String code, String name, String speciesKey,
-                                   String purpose, int version, String harvestMode) {}
+                                   String purpose, int version, String harvestMode,
+                                   Integer gestationDays, Integer oestrousCycleDays) {}
 
     public record HerdProfileAssignmentDto(UUID id, UUID groupId, UUID speciesProfileVersionId,
                                            String code, LocalDate effectiveFrom, OffsetDateTime createdAt) {}
@@ -82,7 +83,8 @@ public class HerdProfileService {
     public List<ProfileOptionDto> availableProfiles(UUID orgId) {
         return jdbc.query("""
                 select distinct on (p.id)
-                       v.id as version_id, p.code, p.name, p.species_key, p.purpose, v.version, v.harvest_mode
+                       v.id as version_id, p.code, p.name, p.species_key, p.purpose, v.version, v.harvest_mode,
+                       v.gestation_days, v.oestrous_cycle_days
                   from species_profiles p
                   join species_profile_versions v on v.species_profile_id = p.id
                  where p.organization_id is null or p.organization_id = ?
@@ -94,7 +96,9 @@ public class HerdProfileService {
                 rs.getString("species_key"),
                 rs.getString("purpose"),
                 rs.getInt("version"),
-                rs.getString("harvest_mode")), orgId);
+                rs.getString("harvest_mode"),
+                (Integer) rs.getObject("gestation_days"),
+                (Integer) rs.getObject("oestrous_cycle_days")), orgId);
     }
 
     public List<HerdProfileAssignmentDto> history(UUID farmId, UUID groupId) {

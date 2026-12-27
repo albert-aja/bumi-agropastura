@@ -83,8 +83,8 @@ describe('herd screen', () => {
       locale="en"
       onChange={none}
       profiles={[
-        { versionId: 'v1', code: 'POULTRY_LAYER', name: 'Layer Poultry', speciesKey: 'poultry', purpose: 'egg', version: 1, harvestMode: 'recurring' },
-        { versionId: 'v2', code: 'CATTLE_BEEF', name: 'Beef Cattle', speciesKey: 'cattle', purpose: 'meat', version: 1, harvestMode: 'terminal' },
+        { versionId: 'v1', code: 'POULTRY_LAYER', name: 'Layer Poultry', speciesKey: 'poultry', purpose: 'egg', version: 1, harvestMode: 'recurring', gestationDays: null, oestrousCycleDays: null },
+        { versionId: 'v2', code: 'CATTLE_BEEF', name: 'Beef Cattle', speciesKey: 'cattle', purpose: 'meat', version: 1, harvestMode: 'terminal', gestationDays: 283, oestrousCycleDays: 21 },
       ]}
     />)
     expect(html).toContain('Not set')

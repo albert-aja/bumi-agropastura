@@ -18,6 +18,25 @@ class LivestockMathTest {
         assertThat(LivestockMath.expectedDue("cattle", DAY)).isEqualTo(DAY.plusDays(283));
         assertThat(LivestockMath.expectedDue("goat", DAY)).isEqualTo(DAY.plusDays(150));
         assertThat(LivestockMath.expectedDue("chicken", DAY)).isNull();
+        // Dead disallowed species removed from fallback map
+        assertThat(LivestockMath.defaultGestationDays("horse")).isNull();
+        assertThat(LivestockMath.defaultGestationDays("rabbit")).isNull();
+        assertThat(LivestockMath.defaultHeatCycleDays("horse")).isNull();
+        // Explicit profile-driven overloads (null stays null, never guessed)
+        assertThat(LivestockMath.expectedDueDate(DAY, 290)).isEqualTo(DAY.plusDays(290));
+        assertThat(LivestockMath.expectedDueDate(DAY, null)).isNull();
+        assertThat(LivestockMath.heatCheckDate(DAY, 22)).isEqualTo(DAY.plusDays(22));
+        assertThat(LivestockMath.heatCheckDate(DAY, null)).isNull();
+    }
+
+    @Test
+    void calendarUsesExplicitNullOestrousCycleAndEmitsNoHeatCheck() {
+        UUID dam = UUID.randomUUID();
+        var factWithNullCycle = new LivestockMath.MatingFact(
+                UUID.randomUUID(), dam, "C-9", "cattle", DAY, DAY.plusDays(290), false, null);
+        var events = LivestockMath.breedingCalendar(List.of(factWithNullCycle), DAY.plusDays(5));
+        assertThat(events).extracting(e -> e.kind()).containsExactly("due");
+        assertThat(events.get(0).date()).isEqualTo(DAY.plusDays(290));
     }
 
     static LivestockMath.MatingFact fact(UUID dam, String tag, String species, LocalDate bredOn, boolean delivered) {

@@ -201,6 +201,7 @@ class ContractTest {
         pairs.put("UomDefinition", com.bumi.agropastura.reference.ReferenceDtos.UomDefinitionDto.class);
         pairs.put("DeviceTypeRef", com.bumi.agropastura.reference.ReferenceDtos.DeviceTypeDto.class);
         pairs.put("ReferenceLists", com.bumi.agropastura.reference.ReferenceDtos.ReferenceListsDto.class);
+        pairs.put("SpeciesProfileOption", com.bumi.agropastura.livestock.HerdProfileService.ProfileOptionDto.class);
         pairs.put("SetupProgress", com.bumi.agropastura.setup.SetupDtos.SetupProgressDto.class);
         pairs.put("SetupBlock", com.bumi.agropastura.setup.SetupDtos.BlockDto.class);
         pairs.put("SoilOption", com.bumi.agropastura.setup.SetupDtos.SoilOption.class);

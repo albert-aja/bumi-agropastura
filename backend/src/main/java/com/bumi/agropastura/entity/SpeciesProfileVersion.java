@@ -34,5 +34,7 @@ public class SpeciesProfileVersion extends BaseEntity {
     private String[] allowedEventTypes;
     @TableField(typeHandler = StringArrayTypeHandler.class)
     private String[] enabledCalcModules;
+    private Integer gestationDays;
+    private Integer oestrousCycleDays;
     private OffsetDateTime createdAt;
 }

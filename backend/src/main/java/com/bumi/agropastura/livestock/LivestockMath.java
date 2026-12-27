@@ -16,36 +16,64 @@ import java.util.UUID;
 /** Pure herd performance formulas. No database. */
 public final class LivestockMath {
 
-    /** Typical gestation in days. Species that lay eggs or are not listed have no due date. */
+    /**
+     * Fallback gestation in days for species without a seeded species_profile_versions row yet (e.g. buffalo, sheep, pig).
+     * Species that lay eggs or are not listed have no due date.
+     */
     private static final Map<String, Integer> GESTATION_DAYS = Map.of(
-            "cattle", 283, "buffalo", 310, "goat", 150, "sheep", 147,
-            "pig", 114, "horse", 340, "rabbit", 31);
+            "cattle", 283, "buffalo", 310, "goat", 150, "sheep", 147, "pig", 114);
 
     private LivestockMath() {
     }
 
-    public static LocalDate expectedDue(String species, LocalDate bredOn) {
-        Integer days = GESTATION_DAYS.get(species);
-        return days == null ? null : bredOn.plusDays(days);
+    public static Integer defaultGestationDays(String species) {
+        return GESTATION_DAYS.get(species);
     }
 
-    /** Typical oestrous cycle in days: a dam that is not pregnant comes back into heat after this long. */
+    public static LocalDate expectedDue(String species, LocalDate bredOn) {
+        return expectedDueDate(bredOn, GESTATION_DAYS.get(species));
+    }
+
+    /** Profile-driven due date: returns null when gestationDays is null (never guesses). */
+    public static LocalDate expectedDueDate(LocalDate matingDate, Integer gestationDays) {
+        return (matingDate == null || gestationDays == null) ? null : matingDate.plusDays(gestationDays);
+    }
+
+    /**
+     * Fallback oestrous cycle in days for species without a seeded species_profile_versions row yet.
+     */
     private static final Map<String, Integer> HEAT_CYCLE_DAYS = Map.of(
-            "cattle", 21, "buffalo", 21, "goat", 21, "sheep", 17, "pig", 21, "horse", 21);
+            "cattle", 21, "buffalo", 21, "goat", 21, "sheep", 17, "pig", 21);
 
     /** Heat events older than this many days are dropped from the calendar. */
     static final int HEAT_GRACE_DAYS = 7;
     /** Overdue births stay on the calendar this many days past the due date. */
     static final int DUE_GRACE_DAYS = 60;
 
-    /** A recorded mating with what is known about the dam. delivered: offspring of this dam born on or after the mating. */
+    /**
+     * A recorded mating with what is known about the dam.
+     * delivered: offspring of this dam born on or after the mating.
+     * oestrousCycleDays: resolved from active species_profile_versions (null = no heat check emitted).
+     */
     public record MatingFact(UUID matingId, UUID damId, String damTag, String species, LocalDate bredOn,
-                             LocalDate expectedDueOn, boolean delivered) {
+                             LocalDate expectedDueOn, boolean delivered, Integer oestrousCycleDays) {
+        public MatingFact(UUID matingId, UUID damId, String damTag, String species, LocalDate bredOn,
+                          LocalDate expectedDueOn, boolean delivered) {
+            this(matingId, damId, damTag, species, bredOn, expectedDueOn, delivered, HEAT_CYCLE_DAYS.get(species));
+        }
+    }
+
+    public static Integer defaultHeatCycleDays(String species) {
+        return HEAT_CYCLE_DAYS.get(species);
     }
 
     public static LocalDate heatCheck(String species, LocalDate bredOn) {
-        Integer days = HEAT_CYCLE_DAYS.get(species);
-        return days == null ? null : bredOn.plusDays(days);
+        return heatCheckDate(bredOn, HEAT_CYCLE_DAYS.get(species));
+    }
+
+    /** Profile-driven heat-check date: returns null when oestrousCycleDays is null (no event emitted). */
+    public static LocalDate heatCheckDate(LocalDate matingDate, Integer oestrousCycleDays) {
+        return (matingDate == null || oestrousCycleDays == null) ? null : matingDate.plusDays(oestrousCycleDays);
     }
 
     /**
@@ -60,7 +88,7 @@ public final class LivestockMath {
             if (!seen.add(m.damId()) || m.delivered()) {
                 continue;
             }
-            LocalDate heat = heatCheck(m.species(), m.bredOn());
+            LocalDate heat = heatCheckDate(m.bredOn(), m.oestrousCycleDays());
             if (heat != null && !heat.isBefore(asOf.minusDays(HEAT_GRACE_DAYS))) {
                 events.add(new BreedingEventDto(m.matingId(), m.damId(), m.damTag(), m.species(), "heat_check", heat));
             }

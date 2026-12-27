@@ -27,12 +27,49 @@ public class PlantationService {
 
     private final JdbcTemplate jdbc;
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /** Age-band upper bounds (inclusive) loaded from OIL_PALM crop_profile_versions.age_band_rules. */
+    public record AgeBandRules(int immatureMaxYears, int youngMatureMaxYears, int primeMaxYears, int oldMaxYears) {
+        public static final AgeBandRules DEFAULT = new AgeBandRules(3, 7, 18, 24);
+    }
+
     public static String ageGroup(int ageYears) {
-        if (ageYears < 4) return "immature";
-        if (ageYears <= 7) return "young_mature";
-        if (ageYears <= 18) return "prime";
-        if (ageYears <= 24) return "old";
+        return classifyAgeGroup(ageYears, AgeBandRules.DEFAULT);
+    }
+
+    public static String classifyAgeGroup(int ageYears, AgeBandRules rules) {
+        AgeBandRules r = rules == null ? AgeBandRules.DEFAULT : rules;
+        if (ageYears <= r.immatureMaxYears()) return "immature";
+        if (ageYears <= r.youngMatureMaxYears()) return "young_mature";
+        if (ageYears <= r.primeMaxYears()) return "prime";
+        if (ageYears <= r.oldMaxYears()) return "old";
         return "replant_due";
+    }
+
+    /** Resolves org override first, then global OIL_PALM age_band_rules; falls back to DEFAULT if null. */
+    public AgeBandRules resolveOilPalmAgeBands(UUID farmId) {
+        List<String> rows = jdbc.queryForList(
+                "select v.age_band_rules::text"
+                        + " from farms f"
+                        + " join crop_profiles p on p.code = 'OIL_PALM'"
+                        + "  and (p.organization_id = f.organization_id or p.organization_id is null)"
+                        + " join crop_profile_versions v on v.crop_profile_id = p.id"
+                        + " where f.id = ? and v.age_band_rules is not null"
+                        + " order by (p.organization_id is null), v.version desc"
+                        + " limit 1",
+                String.class, farmId);
+        if (rows.isEmpty() || rows.get(0) == null) return AgeBandRules.DEFAULT;
+        try {
+            var node = JSON.readTree(rows.get(0));
+            return new AgeBandRules(
+                    node.get("immature_max_years").asInt(),
+                    node.get("young_mature_max_years").asInt(),
+                    node.get("prime_max_years").asInt(),
+                    node.get("old_max_years").asInt());
+        } catch (Exception e) {
+            return AgeBandRules.DEFAULT;
+        }
     }
 
     @Transactional
@@ -52,12 +89,13 @@ public class PlantationService {
 
     public List<PlantationStandDto> listStands(UUID farmId) {
         int year = farmYear(farmId);
+        AgeBandRules rules = resolveOilPalmAgeBands(farmId);
         return jdbc.query(
                 "select s.*, b.code as block_code, b.name as block_name,"
                         + " coalesce((select sum(c.delta_count) from plantation_palm_counts c where c.stand_id = s.id), 0) as delta_sum"
                         + " from plantation_stands s join blocks b on b.id = s.block_id and b.farm_id = s.farm_id"
                         + " where s.farm_id = ? order by b.code, s.stand_code",
-                (rs, i) -> mapStand(rs, year), farmId);
+                (rs, i) -> mapStand(rs, year, rules), farmId);
     }
 
     @Transactional
@@ -281,12 +319,13 @@ public class PlantationService {
                     + " left join nursery_batches nb on nb.id = p.nursery_batch_id and nb.farm_id = p.farm_id";
 
     private PlantationStandDto fetchStand(UUID farmId, UUID id, int year) {
+        AgeBandRules rules = resolveOilPalmAgeBands(farmId);
         return jdbc.queryForObject(
                 "select s.*, b.code as block_code, b.name as block_name,"
                         + " coalesce((select sum(c.delta_count) from plantation_palm_counts c where c.stand_id = s.id), 0) as delta_sum"
                         + " from plantation_stands s join blocks b on b.id = s.block_id and b.farm_id = s.farm_id"
                         + " where s.farm_id = ? and s.id = ?",
-                (rs, i) -> mapStand(rs, year), farmId, id);
+                (rs, i) -> mapStand(rs, year, rules), farmId, id);
     }
 
     private NurseryBatchDto fetchBatch(UUID farmId, UUID id, boolean includeCost) {
@@ -317,7 +356,7 @@ public class PlantationService {
         return s == null || s.isBlank() ? null : s.trim();
     }
 
-    private static PlantationStandDto mapStand(java.sql.ResultSet rs, int year) throws java.sql.SQLException {
+    private static PlantationStandDto mapStand(java.sql.ResultSet rs, int year, AgeBandRules rules) throws java.sql.SQLException {
         int plantingYear = rs.getInt("planting_year");
         int age = Math.max(0, year - plantingYear);
         int initial = rs.getInt("initial_palm_count");
@@ -328,7 +367,7 @@ public class PlantationService {
         return new PlantationStandDto(
                 rs.getObject("id", UUID.class), rs.getObject("block_id", UUID.class),
                 rs.getString("block_code"), rs.getString("block_name"),
-                rs.getString("stand_code"), plantingYear, age, ageGroup(age),
+                rs.getString("stand_code"), plantingYear, age, classifyAgeGroup(age, rules),
                 rs.getString("crop_variety"), area, initial, current, density,
                 rs.getString("status"), rs.getString("notes"));
     }

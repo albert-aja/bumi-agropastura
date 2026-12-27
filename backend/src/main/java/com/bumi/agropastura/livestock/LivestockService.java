@@ -184,6 +184,47 @@ public class LivestockService {
 
     // ------------------------------------------------------------------ breeding
 
+    /** Resolved breeding traits for a herd on a given date (profile values stay null if unconfigured). */
+    public record BreedingTraits(Integer gestationDays, Integer oestrousCycleDays) {}
+
+    /**
+     * Resolution order:
+     * 1. Dated herd_profile_assignments row active on {@code onDate} (even if its traits are NULL).
+     * 2. Latest global species_profile_versions row matching {@code species_key = species} (even if its traits are NULL).
+     * 3. Fallback LivestockMath species defaults for species without a seeded profile yet (buffalo, sheep, pig).
+     */
+    public BreedingTraits resolveBreedingTraits(UUID farmId, UUID groupId, String species, LocalDate onDate) {
+        List<BreedingTraits> assigned = jdbc.query(
+                "select v.gestation_days, v.oestrous_cycle_days"
+                        + " from herd_profile_assignments a"
+                        + " join species_profile_versions v on v.id = a.species_profile_version_id"
+                        + " where a.farm_id = ? and a.group_id = ? and a.effective_from <= ?"
+                        + " order by a.effective_from desc, a.created_at desc, a.id desc"
+                        + " limit 1",
+                (rs, n) -> new BreedingTraits(
+                        (Integer) rs.getObject("gestation_days"),
+                        (Integer) rs.getObject("oestrous_cycle_days")),
+                farmId, groupId, onDate);
+        if (!assigned.isEmpty()) return assigned.get(0);
+
+        List<BreedingTraits> global = jdbc.query(
+                "select v.gestation_days, v.oestrous_cycle_days"
+                        + " from species_profiles p"
+                        + " join species_profile_versions v on v.species_profile_id = p.id"
+                        + " where p.organization_id is null and p.species_key = ?"
+                        + " order by v.version desc"
+                        + " limit 1",
+                (rs, n) -> new BreedingTraits(
+                        (Integer) rs.getObject("gestation_days"),
+                        (Integer) rs.getObject("oestrous_cycle_days")),
+                species);
+        if (!global.isEmpty()) return global.get(0);
+
+        return new BreedingTraits(
+                LivestockMath.defaultGestationDays(species),
+                LivestockMath.defaultHeatCycleDays(species));
+    }
+
     @Transactional
     public UUID mate(UUID farmId, UUID user, MatingRequest r) {
         requireOneOf(Set.of("natural", "ai"), r.method(), "method");
@@ -192,11 +233,12 @@ public class LivestockService {
         requireParent(farmId, r.damId(), "female");
         requireParent(farmId, r.sireId(), "male");
         String species = lockGroup(farmId, dam.groupId()).species();
+        BreedingTraits traits = resolveBreedingTraits(farmId, dam.groupId(), species, r.bredOn());
         return jdbc.queryForObject(
                 "insert into lvs_matings (farm_id, dam_id, sire_id, bred_on, method, expected_due_on, recorded_by)"
                         + " values (?,?,?,?,?,?,?) returning id",
                 UUID.class, farmId, r.damId(), r.sireId(), r.bredOn(), r.method(),
-                LivestockMath.expectedDue(species, r.bredOn()), user);
+                LivestockMath.expectedDueDate(r.bredOn(), traits.gestationDays()), user);
     }
 
     public List<MatingDto> matings(UUID farmId) {
@@ -213,15 +255,22 @@ public class LivestockService {
     public List<BreedingEventDto> breedingCalendar(UUID farmId) {
         LocalDate asOf = LocalDate.now(zone(farmId));
         List<LivestockMath.MatingFact> facts = jdbc.query(
-                "select m.id, m.dam_id, a.tag, g.species, m.bred_on, m.expected_due_on,"
+                "select m.id, m.dam_id, a.group_id, a.tag, g.species, m.bred_on, m.expected_due_on,"
                         + " exists (select 1 from lvs_animals o where o.dam_id = m.dam_id and o.birth_date >= m.bred_on) as delivered"
                         + " from lvs_matings m join lvs_animals a on a.id = m.dam_id"
                         + " join animal_groups g on g.id = a.group_id and g.farm_id = a.farm_id"
                         + " where m.farm_id = ? and a.status = 'active' and m.bred_on >= ?"
                         + " order by m.bred_on desc, m.created_at desc",
-                (rs, n) -> new LivestockMath.MatingFact(rs.getObject("id", UUID.class), rs.getObject("dam_id", UUID.class),
-                        rs.getString("tag"), rs.getString("species"), rs.getObject("bred_on", LocalDate.class),
-                        rs.getObject("expected_due_on", LocalDate.class), rs.getBoolean("delivered")),
+                (rs, n) -> {
+                    UUID groupId = rs.getObject("group_id", UUID.class);
+                    String species = rs.getString("species");
+                    LocalDate bredOn = rs.getObject("bred_on", LocalDate.class);
+                    BreedingTraits traits = resolveBreedingTraits(farmId, groupId, species, bredOn);
+                    return new LivestockMath.MatingFact(rs.getObject("id", UUID.class), rs.getObject("dam_id", UUID.class),
+                            rs.getString("tag"), species, bredOn,
+                            rs.getObject("expected_due_on", LocalDate.class), rs.getBoolean("delivered"),
+                            traits.oestrousCycleDays());
+                },
                 farmId, asOf.minusDays(400));
         return LivestockMath.breedingCalendar(facts, asOf);
     }
