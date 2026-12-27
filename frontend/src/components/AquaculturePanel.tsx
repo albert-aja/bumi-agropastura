@@ -5,6 +5,7 @@ import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { AquaCohort, AquaProfile, CohortEvent, Farm, WaterReading, WaterUnit } from '../types/api'
+import ProfileLimits from './aquaculture/ProfileLimits'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
 
 const UNIT_TYPES = ['earthen_pond', 'biofloc_tank', 'ras_tank', 'marine_cage', 'raft_rack', 'longline_plot']
@@ -33,7 +34,7 @@ const nowLocal = () => {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 type Values = Record<string, string>
-type Tab = 'units' | 'water' | 'events'
+type Tab = 'units' | 'water' | 'events' | 'profiles'
 
 export const WATER_LIMIT_FIELDS = [
   'tempMinC',
@@ -62,6 +63,48 @@ export function MissingLimitsNotice({ profiles, locale }: {
   if (missing.length === 0) return null
   const names = [...new Set(missing.map((p) => p.name || p.code))].join(', ')
   return <Notice tone="warn">{t(locale, 'aqua.missingLimits', { profiles: names })}</Notice>
+}
+
+export type WaterBand = Partial<Record<(typeof MEASURES)[number][0], { min: number | null; max: number | null }>>
+
+const METRIC_BOUNDS: Record<(typeof MEASURES)[number][0], { min?: keyof AquaProfile; max?: keyof AquaProfile }> = {
+  tempC: { min: 'tempMinC', max: 'tempMaxC' },
+  doMgL: { min: 'doMinMgL' },
+  ph: { min: 'phMin', max: 'phMax' },
+  salinityPsu: { min: 'salinityMinPsu', max: 'salinityMaxPsu' },
+  nh3MgL: { max: 'nh3MaxMgL' },
+}
+
+/** Strictest water-quality band across all live (active/quarantined) cohorts in a water unit. */
+export function strictestWaterBand(cohorts: AquaCohort[], profiles: AquaProfile[], unitId: string): WaterBand {
+  const byVersion = new Map(profiles.map((p) => [p.versionId, p]))
+  const live = cohorts.filter((c) => c.waterUnitId === unitId && (c.status === 'active' || c.status === 'quarantined'))
+  const band: WaterBand = {}
+  for (const [metric] of MEASURES) {
+    const keys = METRIC_BOUNDS[metric]
+    let min: number | null = null
+    let max: number | null = null
+    for (const c of live) {
+      const p = byVersion.get(c.profileVersionId)
+      if (!p) continue
+      const pMin = keys.min ? (p[keys.min] as number | null) : null
+      const pMax = keys.max ? (p[keys.max] as number | null) : null
+      if (pMin != null) min = min == null ? pMin : Math.max(min, pMin)
+      if (pMax != null) max = max == null ? pMax : Math.min(max, pMax)
+    }
+    if (min != null || max != null) band[metric] = { min, max }
+  }
+  return band
+}
+
+export function waterValueStatus(
+  value: number | null,
+  bounds: { min: number | null; max: number | null } | undefined,
+): 'ok' | 'low' | 'high' {
+  if (value == null || !bounds) return 'ok'
+  if (bounds.min != null && value < bounds.min) return 'low'
+  if (bounds.max != null && value > bounds.max) return 'high'
+  return 'ok'
 }
 
 export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale: Locale }) {
@@ -105,11 +148,12 @@ export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale:
       <p className="muted text-sm">{t(locale, 'aqua.advisory')}</p>
       <MissingLimitsNotice profiles={relevantProfiles} locale={locale} />
       <SegmentedTabs<Tab> label={t(locale, 'nav.aquaculture')} value={tab} onChange={(v) => { setErr(''); setTab(v) }}
-        tabs={(['units', 'water', 'events'] as const).map((id) => ({ id, label: t(locale, `aqua.tab.${id}`) }))} />
+        tabs={(['units', 'water', 'events', 'profiles'] as const).map((id) => ({ id, label: t(locale, `aqua.tab.${id}`) }))} />
       {err && <Notice tone="error">{err}</Notice>}
       {tab === 'units' && <UnitsTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} canManage={canManage} run={run} />}
-      {tab === 'water' && <WaterTab farm={farm} locale={locale} units={units} onError={setErr} />}
+      {tab === 'water' && <WaterTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} onError={setErr} />}
       {tab === 'events' && <EventsTab farm={farm} locale={locale} cohorts={cohorts} run={run} onError={setErr} />}
+      {tab === 'profiles' && <ProfileLimits farm={farm} locale={locale} profiles={profiles} onChanged={load} />}
     </div>
   )
 }
@@ -121,7 +165,30 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
 }) {
   const [unit, setUnit] = useState<Values>({})
   const [cohort, setCohort] = useState<Values>({})
+  const [moving, setMoving] = useState<AquaCohort | null>(null)
+  const [moveOptions, setMoveOptions] = useState<AquaProfile[]>([])
+  const [moveTargetId, setMoveTargetId] = useState('')
+  const [moveReason, setMoveReason] = useState('')
   const poly = cohort.cultureMode === 'polyculture'
+
+  const openMove = async (c: AquaCohort) => {
+    setMoving(c)
+    setMoveTargetId('')
+    setMoveReason('')
+    const matching = profiles.filter((p) => p.commodityGroup === c.commodityGroup)
+    const lists = await Promise.all(matching.map((p) => api.aquaProfileVersions(farm.id, p.id)))
+    setMoveOptions(lists.flat().filter((v) => v.versionId !== c.profileVersionId))
+  }
+
+  const submitMove = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!moving || !moveTargetId || !moveReason.trim()) return
+    const ok = await run(() => api.moveAquaCohortProfile(farm.id, moving.id, moveTargetId, moveReason.trim()))
+    if (ok) {
+      setMoving(null)
+      setMoveOptions([])
+    }
+  }
   const field = (values: Values, set: (v: Values) => void, key: string, label: string, props: Record<string, unknown> = {}) => (
     <label>{t(locale, label)}
       <input value={values[key] ?? ''} onChange={(e) => set({ ...values, [key]: e.target.value })} {...props} />
@@ -244,7 +311,7 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
                 <td>{c.code}</td>
                 <td>{c.waterUnitCode} · {t(locale, `aqua.unitTypeName.${c.unitType}`)}</td>
                 <td>
-                  {c.profileCode}
+                  {c.profileCode} v{c.profileVersionNo}
                   {profile && !hasWaterQualityLimits(profile) && (
                     <div className="text-xs"><Badge tone="warn">{t(locale, 'aqua.missingLimitsBadge')}</Badge></div>
                   )}
@@ -263,6 +330,9 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
                   {canManage && (NEXT[c.status] ?? []).map((s) => (
                     <Button key={s} onClick={() => void run(() => api.setAquaCohortStatus(farm.id, c.id, s))}>{t(locale, `aqua.action.${s}`)}</Button>
                   ))}
+                  {canManage && ['planned', 'active', 'quarantined'].includes(c.status) && (
+                    <Button onClick={() => void openMove(c)}>{t(locale, 'aqua.moveVersion')}</Button>
+                  )}
                 </td>
               </tr>
               )
@@ -270,14 +340,48 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
           </tbody>
         </TableCard>
       )}
+
+      {canManage && moving && (
+        <Card>
+          <SectionHeader title={t(locale, 'aqua.moveVersionTitle', { code: moving.code })} />
+          <form className="form-grid" onSubmit={(e) => void submitMove(e)}>
+            <label>{t(locale, 'aqua.profile')}
+              <select required value={moveTargetId} onChange={(e) => setMoveTargetId(e.target.value)}>
+                <option value="">{t(locale, 'aqua.choose')}</option>
+                {moveOptions.map((v) => (
+                  <option key={v.versionId} value={v.versionId}>
+                    {v.code} v{v.versionNo} ({v.organizationId === null ? t(locale, 'aqua.scopeGlobal') : t(locale, 'aqua.scopeOrg')})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>{t(locale, 'aqua.moveReason')}
+              <input
+                required
+                maxLength={500}
+                value={moveReason}
+                onChange={(e) => setMoveReason(e.target.value)}
+                placeholder={t(locale, 'aqua.moveReasonPlaceholder')}
+              />
+            </label>
+            <div className="row gap-2">
+              <Button type="submit" variant="primary">{t(locale, 'aqua.confirmMove')}</Button>
+              <Button type="button" onClick={() => setMoving(null)}>{t(locale, 'aqua.cancel')}</Button>
+            </div>
+          </form>
+        </Card>
+      )}
     </>
   )
 }
 
-function WaterTab({ farm, locale, units, onError }: { farm: Farm; locale: Locale; units: WaterUnit[]; onError: (e: string) => void }) {
+function WaterTab({ farm, locale, units, cohorts, profiles, onError }: {
+  farm: Farm; locale: Locale; units: WaterUnit[]; cohorts: AquaCohort[]; profiles: AquaProfile[]; onError: (e: string) => void
+}) {
   const [unitId, setUnitId] = useState('')
   const [rows, setRows] = useState<WaterReading[]>([])
   const [values, setValues] = useState<Values>({})
+  const band = unitId ? strictestWaterBand(cohorts, profiles, unitId) : {}
 
   const load = useCallback(async () => {
     setRows(unitId ? await api.waterReadings(farm.id, unitId) : [])
@@ -346,7 +450,21 @@ function WaterTab({ farm, locale, units, onError }: { farm: Farm; locale: Locale
             {rows.map((r) => (
               <tr key={r.id}>
                 <td>{new Date(r.readingAt).toLocaleString(locale)}</td>
-                {MEASURES.map(([k]) => <td key={k}>{r[k] === null ? '—' : fmtNum(r[k], locale)}</td>)}
+                {MEASURES.map(([k]) => {
+                  const status = r.source === 'simulated' ? 'ok' : waterValueStatus(r[k], band[k])
+                  return (
+                    <td key={k}>
+                      {r[k] === null ? '—' : fmtNum(r[k], locale)}
+                      {status !== 'ok' && (
+                        <div className="text-xs">
+                          <Badge tone="warn">
+                            {t(locale, status === 'low' ? 'aqua.belowMin' : 'aqua.aboveMax')}
+                          </Badge>
+                        </div>
+                      )}
+                    </td>
+                  )
+                })}
                 <td>{t(locale, `aqua.sourceName.${r.source}`)}</td>
                 <td>{t(locale, `aqua.qualityName.${r.quality}`)}</td>
               </tr>

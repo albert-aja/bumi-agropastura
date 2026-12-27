@@ -11505,6 +11505,122 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/versions" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "profileVersions",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AquaProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "addProfileVersion",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfileVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/copy" : {
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "copyProfile",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/animal-groups" : {
       "get" : {
         "tags" : [ "core-ops-controller" ],
@@ -12516,6 +12632,51 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/CohortStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaCohortDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/profile-version" : {
+      "patch" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "moveCohortProfile",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cohortId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveProfileRequest"
               }
             }
           },
@@ -27266,6 +27427,14 @@
           "profileCode" : {
             "type" : "string"
           },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileVersionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "commodityGroup" : {
             "type" : "string"
           },
@@ -27423,6 +27592,162 @@
           },
           "superseded" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "ProfileVersionRequest" : {
+        "required" : [ "effectiveFrom" ],
+        "type" : "object",
+        "properties" : {
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "tempMinC" : {
+            "maximum" : 60,
+            "exclusiveMaximum" : false,
+            "minimum" : -5,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "tempMaxC" : {
+            "maximum" : 60,
+            "exclusiveMaximum" : false,
+            "minimum" : -5,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "doMinMgL" : {
+            "maximum" : 50,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "phMin" : {
+            "maximum" : 14,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "phMax" : {
+            "maximum" : 14,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "salinityMinPsu" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "salinityMaxPsu" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "nh3MaxMgL" : {
+            "maximum" : 1000,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "stockingUnit" : {
+            "pattern" : "head_per_m3|kg_per_m3|head_per_m2|kg_per_m2|kg_per_line_m",
+            "type" : "string"
+          },
+          "maxStockingDensity" : {
+            "type" : "number"
+          },
+          "targetFcr" : {
+            "type" : "number"
+          },
+          "expectedMoistureLossPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "AquaProfileDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "commodityGroup" : {
+            "type" : "string"
+          },
+          "usesFeed" : {
+            "type" : "boolean"
+          },
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "versionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "tempMinC" : {
+            "type" : "number"
+          },
+          "tempMaxC" : {
+            "type" : "number"
+          },
+          "doMinMgL" : {
+            "type" : "number"
+          },
+          "phMin" : {
+            "type" : "number"
+          },
+          "phMax" : {
+            "type" : "number"
+          },
+          "salinityMinPsu" : {
+            "type" : "number"
+          },
+          "salinityMaxPsu" : {
+            "type" : "number"
+          },
+          "nh3MaxMgL" : {
+            "type" : "number"
+          },
+          "stockingUnit" : {
+            "type" : "string"
+          },
+          "maxStockingDensity" : {
+            "type" : "number"
+          },
+          "targetFcr" : {
+            "type" : "number"
+          },
+          "expectedMoistureLossPct" : {
+            "type" : "number"
           }
         }
       },
@@ -27851,6 +28176,21 @@
           "endDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "MoveProfileRequest" : {
+        "required" : [ "profileVersionId", "reason" ],
+        "type" : "object",
+        "properties" : {
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       },
@@ -34722,79 +35062,6 @@
           },
           "voided" : {
             "type" : "boolean"
-          }
-        }
-      },
-      "AquaProfileDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "organizationId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "commodityGroup" : {
-            "type" : "string"
-          },
-          "usesFeed" : {
-            "type" : "boolean"
-          },
-          "versionId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "versionNo" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "effectiveFrom" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "tempMinC" : {
-            "type" : "number"
-          },
-          "tempMaxC" : {
-            "type" : "number"
-          },
-          "doMinMgL" : {
-            "type" : "number"
-          },
-          "phMin" : {
-            "type" : "number"
-          },
-          "phMax" : {
-            "type" : "number"
-          },
-          "salinityMinPsu" : {
-            "type" : "number"
-          },
-          "salinityMaxPsu" : {
-            "type" : "number"
-          },
-          "nh3MaxMgL" : {
-            "type" : "number"
-          },
-          "stockingUnit" : {
-            "type" : "string"
-          },
-          "maxStockingDensity" : {
-            "type" : "number"
-          },
-          "targetFcr" : {
-            "type" : "number"
-          },
-          "expectedMoistureLossPct" : {
-            "type" : "number"
           }
         }
       },

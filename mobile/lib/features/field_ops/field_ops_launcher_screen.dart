@@ -9,6 +9,7 @@ import '../../core/widgets/headings.dart';
 import '../../core/widgets/photo_banner.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../aquaculture/aqua_models.dart';
 import '../farm_context/farm_context_provider.dart';
 
 typedef _Action = (IconData icon, String label, VoidCallback onTap);
@@ -30,6 +31,12 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
         farm != null &&
         farm.isModuleEnabled('livestock') &&
         farm.hasScope('livestock');
+    final showAquaculture =
+        farm != null &&
+        canShowAquacultureMenu(
+          enabledModules: farm.enabledModules,
+          scopes: farm.scopes,
+        );
     final fieldOps = farm?.isModuleEnabled('field_ops') ?? false;
 
     void notifyComingSoon() {
@@ -138,6 +145,12 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
             open(Icons.propane_tank_outlined, l10n.actionDigesterFeed, '/ops/digesterFeed'),
             open(Icons.local_fire_department_outlined, l10n.actionGasLog, '/ops/gasLog'),
           ], tone: Tone.warning),
+        ],
+        if (showAquaculture) ...[
+          _section(context, l10n.aquaTitle, Photos.fields),
+          _grid(context, [
+            open(Icons.waves_outlined, l10n.aquaTitle, '/aquaculture'),
+          ], tone: Tone.info),
         ],
         _section(context, l10n.fieldOpsResourceSection, Photos.fields),
         _grid(context, [

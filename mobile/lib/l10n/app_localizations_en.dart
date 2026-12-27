@@ -2278,6 +2278,117 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String alertMsgAquaWaterLimit(String unitCode, String metric, String value) {
+    return 'Water unit $unitCode: $metric is $value (outside limit).';
+  }
+
+  @override
+  String get aquaTitle => 'Aquaculture';
+
+  @override
+  String get aquaTabWater => 'Water';
+
+  @override
+  String get aquaTabEvents => 'Events';
+
+  @override
+  String get aquaTabHeld => 'Held';
+
+  @override
+  String get aquaWaterUnit => 'Water unit';
+
+  @override
+  String get aquaCohort => 'Cohort';
+
+  @override
+  String get aquaNoUnits =>
+      'No water units cached yet. Sync while online first.';
+
+  @override
+  String get aquaNoCohorts => 'No cohorts cached yet. Sync while online first.';
+
+  @override
+  String get aquaNoHeld => 'No refused records.';
+
+  @override
+  String get aquaHeldRefused => 'Refused by server. Review before re-entering.';
+
+  @override
+  String get aquaTemp => 'Temperature';
+
+  @override
+  String get aquaDo => 'Dissolved oxygen';
+
+  @override
+  String get aquaPh => 'pH';
+
+  @override
+  String get aquaSalinity => 'Salinity';
+
+  @override
+  String get aquaNh3 => 'Ammonia NH3';
+
+  @override
+  String get aquaNothingMeasuredTitle => 'Nothing measured?';
+
+  @override
+  String get aquaNothingMeasuredBody =>
+      'All five fields are blank. Save this reading as missing?';
+
+  @override
+  String get aquaSavedQueued => 'Saved locally. It will sync when online.';
+
+  @override
+  String get aquaEventType => 'Event type';
+
+  @override
+  String get aquaEventStocking => 'Stocking';
+
+  @override
+  String get aquaEventSampling => 'Sampling';
+
+  @override
+  String get aquaEventMortality => 'Mortality';
+
+  @override
+  String get aquaEventFeeding => 'Feeding';
+
+  @override
+  String get aquaEventTreatment => 'Treatment';
+
+  @override
+  String get aquaEventCuttingHarvest => 'Partial harvest';
+
+  @override
+  String get aquaEventFullHarvest => 'Full harvest';
+
+  @override
+  String get aquaEventDryingYield => 'Drying yield';
+
+  @override
+  String get aquaCountQty => 'Count';
+
+  @override
+  String get aquaWeightKg => 'Weight (kg)';
+
+  @override
+  String get aquaAvgWeightG => 'Average weight (g)';
+
+  @override
+  String get aquaMoisturePct => 'Moisture (%)';
+
+  @override
+  String get aquaWithdrawalDays => 'Withdrawal days';
+
+  @override
+  String get aquaNotes => 'Notes';
+
+  @override
+  String aquaWithdrawalUntil(String date) {
+    return 'Withdrawal active until $date. Harvest is disabled.';
+  }
+
+  @override
   String get actionPalmHarvest => 'Oil Palm Harvest';
 
   @override

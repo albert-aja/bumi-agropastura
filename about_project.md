@@ -3977,6 +3977,31 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 
 **Left out on purpose.** Feeding does not take stock from inventory. No calculation engine or sensor hook. No harvest grading screen. No phone screen or phone text.
 
+**Task 1 — Profile limits and module switch (`076_aqua_profile_changes.sql`).**
+- **Schema (`076_aqua_profile_changes.sql`):** append-only table `aqua_cohort_profile_changes` (`id`, `farm_id`, `cohort_id` composite FK to `aqua_cohorts`, `from_version_id`, `to_version_id`, non-blank `reason`, `changed_by`, `created_at`, `forbid_mutation()` trigger, read-only RLS with `aquaculture` scope).
+- **Backend (`AquaProfileService.java`):** `profiles(farmId)` moved out of `AquacultureService`. Added:
+  - `GET /api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/versions` (field operator) — lists versions visible to the organization, newest first.
+  - `POST /api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/copy` (farm owner) — copies a global starter profile into an organization-owned profile with version 1; second copy returns 409; other organization's profile returns 403.
+  - `POST /api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/versions` (farm owner) — appends an immutable version to an organization-owned profile (global profiles refused with 403; `min > max` refused with 400; empty limits stay `NULL`). Running cohorts remain pinned to their existing version.
+  - `PATCH /api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/profile-version` (supervisor) — moves a `planned`, `active`, or `quarantined` cohort to another visible version in the same `commodity_group`, inserts an audit row in `aqua_cohort_profile_changes`, and returns updated density status.
+- **DTO:** `AquaCohortDto` (and TS `AquaCohort`) now includes `profileVersionId` and `profileVersionNo`.
+- **Module switch:** reused the existing owner-only `ModulesPanel.tsx` and `GET/PUT /api/v1/organizations/{orgId}/modules` added in `c029830` (no duplicate screen created).
+- **Web UI (`ProfileLimits.tsx`, `AquaculturePanel.tsx`):** added **Profiles** tab for copying global starter profiles and adding versioned limits (blank fields serialized as `null`, never `0`). Cohorts table shows `v{profileVersionNo}` and a supervisor **Move version** action with required reason. EN/ID strings added with full key parity.
+- **Owner-confirmed references:** water-quality and stocking limits will come from Indonesian SNI / KKP guidelines (reviewed by aquaculture lead); feeding/growth tables for Task 8 remain blocked until signed-off feed supplier technical manuals are provided. Initial Phase 2 testing targets `CATFISH`.
+
+**Task 2 — Water-limit alerts (no new migration).**
+- **Backend (`WaterLimitAlerts.java`):** farm-level `WARNING` alert (`AQUA_WATER_LIMIT`, dedup key `{farmId}:AQUA_WATER_LIMIT:{waterUnitId}:{metric}`) checked in the same transaction as `AquacultureService.addReading`, `changeStatus`, `record` (on `stocking` activation and `full_harvest` close), and `AquaProfileService.moveCohort`.
+  - Metrics checked: `temp_c`, `do_mg_l`, `ph`, `salinity_psu`, `nh3_mg_l`. Details include `waterUnitId`, `unitCode`, `metric`, `value`, `min`, `max`, `readingAt`, and `cohortCodes`.
+  - Band rule (polyculture A3): strictest band across all live cohorts (`active` or `quarantined`) in the unit — highest non-null minimum and lowest non-null maximum. Unset limits are ignored; values equal to a limit are valid.
+  - Reading rule: evaluates only the newest current non-simulated reading within the last 24 hours that **has** that metric. Older late-synced bad readings do not raise alerts. Missing metrics (or no fresh reading) keep any open alert open rather than falsely resolving it.
+  - Resolution: closes via `AlertPlanApplier` + `AlertLifecycle.plan` when the judged value returns inside the band or no live cohort remains in the unit.
+- **Web & mobile:** `AquaculturePanel.tsx` highlights out-of-band non-simulated water-quality cells with `Low`/`High` (`Rendah`/`Tinggi`) text badges as well as color (`strictestWaterBand`, `waterValueStatus`). Added `alertMsg.AQUA_WATER_LIMIT` to web `en.ts`/`id.ts` and `alertMsgAquaWaterLimit` to mobile `app_en.arb`/`app_id.arb`.
+
+**Task 3 — Phone screens (no new SQLite table, no new migration).**
+- **Models & pure rules (`mobile/lib/features/aquaculture/aqua_models.dart`):** `WaterUnit`, `AquaCohort`, `canShowAquacultureMenu` (module `aquaculture` enabled AND scope `aquaculture` or `all`), `eventTypesForCohort` (`feeding` hidden when `usesFeed == false`; `drying_yield` only for `macroalgae`), `isEventTypeDisabled` (harvest disabled while `withdrawalActive`), `shouldHoldAquaEventOnRefusal` (`treatment`, `mortality`, `cutting_harvest`, `full_harvest`), `buildWaterReadingBody` (empty `TriStateReadingValue` omitted; typed `0` sent as `0`), and `buildCohortEventBody`.
+- **Forms & screen (`aqua_forms.dart`, `aqua_screen.dart`):** 3 tabs (`Water`, `Events`, `Held`). Water form uses five `TriStateNumberField`s and asks "Nothing measured?" before saving when all are blank. Event form shows the withdrawal end date and disables harvest during active withdrawal. Held tab lists refused (`syncStatus == 'conflict'`) `aqua_reading`/`aqua_event` records. Creating units and cohorts stays on the web.
+- **Offline sync & launcher:** `api_client.dart` adds `waterUnits`/`aquaCohorts`. `field_work_controller.dart` caches them in existing `cached_docs` (`water_unit`, `aqua_cohort`), exposes them on `FieldWorkState`, and queues `aqua_reading` (group = unit id) and `aqua_event` (group = cohort id) with `holdOnRefusal`. Launcher shows **Aquaculture** (`/aquaculture` in `app.dart`) only when enabled and scoped. Full EN/ID ARB key parity regenerated with `flutter gen-l10n`.
+
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
 
 <a id="s-2-92"></a>
@@ -4534,9 +4559,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 2, daily use:*
 
-- [ ] **1. Profile limits and module switch** `M` (`076`): an organization copies a starter profile and adds its own expert-confirmed limits; a screen for the owner to switch modules (reuses the org module switch screen in [§4.11](#s-4-11) #2 and missing-limits warning in #1). Running cohorts keep their old limits until a supervisor moves them.
-- [ ] **2. Water-limit alerts** `M`: an alert when a new reading is outside the limits of any live cohort in the unit. It closes when the water is good again.
-- [ ] **3. Phone screens** `M`: water readings and cohort events, also without signal.
+*(All Phase 2 tasks complete; pending combined web + phone manual smoke test.)*
 
 *Phase 3, stock, lots and cost:*
 
