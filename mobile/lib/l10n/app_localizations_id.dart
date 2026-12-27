@@ -2776,4 +2776,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get profileCareGuideSubtitle =>
       'Catatan operasional spesies & tanaman — hanya saran';
+
+  @override
+  String get aquaFeedItem => 'Item pakan (kg, dari stok)';
+
+  @override
+  String get aquaFeedNotInList => 'Tidak ada di daftar (biarkan tidak tertaut)';
 }

@@ -36,7 +36,11 @@ public class InventoryService {
             "fuel", "spare_part", "packaging", "other");
     /** Consumer type to the table that holds it. A herd is an animal group. */
     static final Map<String, String> CONSUMERS = Map.of(
-            "work_order", "work_orders", "zone", "zones", "herd", "animal_groups", "equipment", "equipment");
+            "work_order", "work_orders",
+            "zone", "zones",
+            "herd", "animal_groups",
+            "aqua_cohort", "aqua_cohorts",
+            "equipment", "equipment");
     static final String NIL = "00000000-0000-0000-0000-000000000000";
 
     private final JdbcTemplate jdbc;
@@ -215,12 +219,13 @@ public class InventoryService {
      */
     @Transactional
     public PartialIssue issueAvailable(UUID farmId, UUID orgId, UUID user, UUID itemId,
-                                       BigDecimal wanted, UUID herdId, LocalDate usableOn) {
+                                       BigDecimal wanted, String referenceType, UUID referenceId,
+                                       LocalDate usableOn) {
         if (wanted == null || wanted.signum() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "quantity must be > 0");
         }
         lockItem(orgId, itemId);
-        requireConsumer(farmId, "herd", herdId);
+        requireConsumer(farmId, referenceType, referenceId);
         LocalDate day = usableOn != null ? usableOn : LocalDate.now();
         List<LotStock> stock = stockLots(farmId, itemId);
         BigDecimal free = FefoAllocator.usable(stock, day)
@@ -235,7 +240,7 @@ public class InventoryService {
             BigDecimal unitCost = lotUnitCost(farmId, a.lotId());
             BigDecimal lineCost = unitCost == null ? null : a.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
             UUID ledId = insertLedger(farmId, itemId, a.lotId(), a.binId(), "issue", a.quantity().negate(),
-                    "herd", herdId, null, unitCost, lineCost, user);
+                    referenceType, referenceId, null, unitCost, lineCost, user);
             ledgerIds.add(ledId);
         }
         return new PartialIssue(toIssue, ledgerIds);

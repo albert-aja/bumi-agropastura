@@ -3646,6 +3646,50 @@ export interface CohortEvent {
   correctsEventId: string | null
   recordedBy: string
   superseded: boolean
+  stockStatus: string | null
+  requestedKg: number | null
+  issuedKg: number | null
+}
+
+export interface AquaLedgerLine {
+  ledgerId: string
+  itemId: string
+  itemCode: string
+  itemName: string
+  quantity: number
+  uomCode: string
+  cohortId: string
+  cohortCode: string
+  linkedEventId: string | null
+  createdAt: string
+}
+
+export interface AquaUnsettledFeeding {
+  eventId: string
+  cohortId: string
+  cohortCode: string
+  weightKg: number | null
+  requestedKg: number | null
+  issuedKg: number
+  stockStatus: string
+  heldStockPresent: boolean
+  correctsEventId: string | null
+  itemId: string | null
+  eventAt: string
+  priorLedgerLines: AquaLedgerLine[]
+}
+
+export interface AquaUnsettledFeedingsResponse {
+  feedings: AquaUnsettledFeeding[]
+  unlinkedIssues: AquaLedgerLine[]
+}
+
+export interface AquaSettleResult {
+  eventId: string
+  stockStatus: string
+  requestedKg: number | null
+  issuedKg: number
+  heldStockPresent: boolean
 }
 
 export interface FeedingResult {

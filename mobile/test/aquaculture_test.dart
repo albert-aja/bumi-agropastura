@@ -184,5 +184,31 @@ void main() {
       expect(all.single.syncStatus, 'conflict');
       expect(all.single.lastError, 'withdrawal active');
     });
+
+    test('feeding body includes itemId only when selected', () {
+      final now = DateTime.utc(2026, 12, 28, 2);
+      final linked = buildCohortEventBody(
+        eventAt: now,
+        eventType: 'feeding',
+        weightKg: 10,
+        itemId: 'item-1',
+      );
+      expect(linked['itemId'], 'item-1');
+
+      final unlinked = buildCohortEventBody(
+        eventAt: now,
+        eventType: 'feeding',
+        weightKg: 10,
+      );
+      expect(unlinked.containsKey('itemId'), isFalse);
+
+      final mortality = buildCohortEventBody(
+        eventAt: now,
+        eventType: 'mortality',
+        countQty: 2,
+        itemId: 'item-1',
+      );
+      expect(mortality.containsKey('itemId'), isFalse);
+    });
   });
 }

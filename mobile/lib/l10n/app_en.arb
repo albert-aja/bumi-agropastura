@@ -1080,5 +1080,7 @@
   "careGuideAquaculture": "Aquaculture",
   "careGuideWarning": "Early warning signs",
   "profileCareGuideTitle": "Care guide (offline)",
-  "profileCareGuideSubtitle": "Species & crop operational notes — advisory only"
+  "profileCareGuideSubtitle": "Species & crop operational notes — advisory only",
+  "aquaFeedItem": "Feed item (kg, from stock)",
+  "aquaFeedNotInList": "Not in the list (leave unlinked)"
 }

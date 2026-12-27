@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /** Requests and responses of the aquaculture API. A null number is "not measured", never zero. */
@@ -106,7 +107,8 @@ public final class AquacultureDtos {
     public record CohortEventDto(UUID id, UUID cohortId, OffsetDateTime eventAt, String eventType, Long countQty,
                                  BigDecimal weightKg, BigDecimal avgWeightG, BigDecimal moisturePct,
                                  Integer withdrawalDays, UUID referenceId, String notes, UUID correctsEventId,
-                                 UUID recordedBy, boolean superseded) {}
+                                 UUID recordedBy, boolean superseded,
+                                 String stockStatus, BigDecimal requestedKg, BigDecimal issuedKg) {}
 
     public record CohortEventRequest(
             @NotNull OffsetDateTime eventAt,
@@ -120,5 +122,21 @@ public final class AquacultureDtos {
             @Min(0) @Max(3650) Integer withdrawalDays,
             UUID referenceId,
             @Size(max = 2000) String notes,
-            UUID correctsEventId) {}
+            UUID correctsEventId,
+            UUID itemId) {}
+
+    public record AquaLedgerLineDto(UUID ledgerId, UUID itemId, String itemCode, String itemName,
+                                    BigDecimal quantity, String uomCode, UUID cohortId, String cohortCode,
+                                    UUID linkedEventId, OffsetDateTime createdAt) {}
+
+    public record AquaUnsettledFeedingDto(UUID eventId, UUID cohortId, String cohortCode, BigDecimal weightKg,
+                                          BigDecimal requestedKg, BigDecimal issuedKg, String stockStatus,
+                                          boolean heldStockPresent, UUID correctsEventId, UUID itemId,
+                                          OffsetDateTime eventAt, List<AquaLedgerLineDto> priorLedgerLines) {}
+
+    public record AquaUnsettledFeedingsResponse(List<AquaUnsettledFeedingDto> feedings,
+                                                List<AquaLedgerLineDto> unlinkedIssues) {}
+
+    public record AquaSettleResultDto(UUID eventId, String stockStatus, BigDecimal requestedKg,
+                                      BigDecimal issuedKg, boolean heldStockPresent) {}
 }

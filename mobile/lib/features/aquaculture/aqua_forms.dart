@@ -183,6 +183,7 @@ class AquaEventForm extends ConsumerStatefulWidget {
 class _AquaEventFormState extends ConsumerState<AquaEventForm> {
   String? _cohortId;
   String? _eventType;
+  String? _feedItemId;
   final _countCtrl = TextEditingController();
   final _weightCtrl = TextEditingController();
   final _avgWeightCtrl = TextEditingController();
@@ -231,6 +232,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
         moisturePct: double.tryParse(_moistureCtrl.text.trim()),
         withdrawalDays: int.tryParse(_withdrawalCtrl.text.trim()),
         notes: _notesCtrl.text,
+        itemId: type == 'feeding' ? _feedItemId : null,
       );
       await ref
           .read(fieldWorkProvider.notifier)
@@ -246,6 +248,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
       _moistureCtrl.clear();
       _withdrawalCtrl.clear();
       _notesCtrl.clear();
+      setState(() => _feedItemId = null);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.aquaSavedQueued)));
     } finally {
@@ -268,6 +271,11 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
         ? _eventType!
         : allowedTypes.first;
     final harvestBlocked = isEventTypeDisabled(cohort, selectedType);
+    final feedItems = ref
+        .watch(fieldWorkProvider)
+        .feedItems
+        .where((i) => i['uomCode'] == 'kg' && i['id'] is String)
+        .toList();
 
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
@@ -323,6 +331,27 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
           onChanged: (v) => setState(() => _eventType = v),
         ),
         const SizedBox(height: 12),
+        if (selectedType == 'feeding') ...[
+          DropdownButtonFormField<String?>(
+            initialValue: feedItems.any((i) => i['id'] == _feedItemId)
+                ? _feedItemId
+                : null,
+            decoration: InputDecoration(labelText: l10n.aquaFeedItem),
+            items: [
+              DropdownMenuItem<String?>(
+                value: null,
+                child: Text(l10n.aquaFeedNotInList),
+              ),
+              for (final item in feedItems)
+                DropdownMenuItem<String?>(
+                  value: item['id'] as String,
+                  child: Text('${item['code'] ?? ''} · ${item['name'] ?? ''}'),
+                ),
+            ],
+            onChanged: (v) => setState(() => _feedItemId = v),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (selectedType == 'stocking' ||
             selectedType == 'mortality' ||
             aquaHarvestTypes.contains(selectedType))

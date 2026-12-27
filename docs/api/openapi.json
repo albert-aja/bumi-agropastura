@@ -11352,6 +11352,58 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/feedings/{eventId}/settle" : {
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "settleFeeding",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "eventId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaSettleResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/aquaculture/cohorts" : {
       "get" : {
         "tags" : [ "aquaculture-controller" ],
@@ -16420,6 +16472,33 @@
                 "schema" : {
                   "type" : "string",
                   "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/aquaculture/feedings/unsettled" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "unsettledFeedings",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaUnsettledFeedingsResponse"
                 }
               }
             }
@@ -27353,6 +27432,27 @@
           }
         }
       },
+      "AquaSettleResultDto" : {
+        "type" : "object",
+        "properties" : {
+          "eventId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stockStatus" : {
+            "type" : "string"
+          },
+          "requestedKg" : {
+            "type" : "number"
+          },
+          "issuedKg" : {
+            "type" : "number"
+          },
+          "heldStockPresent" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "AquaCohortRequest" : {
         "required" : [ "code", "profileVersionId", "startDate", "waterUnitId" ],
         "type" : "object",
@@ -27537,6 +27637,10 @@
           "correctsEventId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -27592,6 +27696,15 @@
           },
           "superseded" : {
             "type" : "boolean"
+          },
+          "stockStatus" : {
+            "type" : "string"
+          },
+          "requestedKg" : {
+            "type" : "number"
+          },
+          "issuedKg" : {
+            "type" : "number"
           }
         }
       },
@@ -35062,6 +35175,112 @@
           },
           "voided" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "AquaLedgerLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "ledgerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "cohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cohortCode" : {
+            "type" : "string"
+          },
+          "linkedEventId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "AquaUnsettledFeedingDto" : {
+        "type" : "object",
+        "properties" : {
+          "eventId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cohortCode" : {
+            "type" : "string"
+          },
+          "weightKg" : {
+            "type" : "number"
+          },
+          "requestedKg" : {
+            "type" : "number"
+          },
+          "issuedKg" : {
+            "type" : "number"
+          },
+          "stockStatus" : {
+            "type" : "string"
+          },
+          "heldStockPresent" : {
+            "type" : "boolean"
+          },
+          "correctsEventId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "eventAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "priorLedgerLines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AquaLedgerLineDto"
+            }
+          }
+        }
+      },
+      "AquaUnsettledFeedingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "feedings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AquaUnsettledFeedingDto"
+            }
+          },
+          "unlinkedIssues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AquaLedgerLineDto"
+            }
           }
         }
       },

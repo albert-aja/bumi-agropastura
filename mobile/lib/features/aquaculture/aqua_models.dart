@@ -173,6 +173,7 @@ Map<String, Object?> buildCohortEventBody({
   double? moisturePct,
   int? withdrawalDays,
   String? notes,
+  String? itemId,
 }) {
   final body = <String, Object?>{
     'eventAt': eventAt.toUtc().toIso8601String(),
@@ -184,5 +185,8 @@ Map<String, Object?> buildCohortEventBody({
   if (moisturePct != null) body['moisturePct'] = moisturePct;
   if (withdrawalDays != null) body['withdrawalDays'] = withdrawalDays;
   if (notes != null && notes.trim().isNotEmpty) body['notes'] = notes.trim();
+  if (eventType == 'feeding' && itemId != null && itemId.isNotEmpty) {
+    body['itemId'] = itemId;
+  }
   return body;
 }
