@@ -135,6 +135,8 @@ densityStatus_isOverAfterMoveToLowerLimit()      // stocked 120/m3, limit 100
 
 ### Task 2: Water-limit alerts
 
+> **Superseded / absorbed on 28 December 2026:** Build this once as **Slice 2 (`aqua.water_quality@1`)** in [2026-12-28-f4-f7-and-irrigation-planner.md](2026-12-28-f4-f7-and-irrigation-planner.md) so Emerson unionized ammonia (`mg/L TAN` → `mg/L NH3-N`), DO, temperature, pH, salinity, and biomass density run through one Calculation Engine + `AlertLifecycle` path (preserving all 11 test rules below, including 24h freshness and skipping `simulated` readings).
+
 **Files:**
 - Create: `aquaculture/WaterLimitAlerts.java`; test `aquaculture/AquacultureAlertTest.java`
 - Modify: `aquaculture/AquacultureService.java` (`addReading`, `changeStatus`, `record`), `AquaProfileService.moveCohort`, `AquaculturePanel.tsx`, alert texts in web and phone language files

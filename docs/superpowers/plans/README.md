@@ -22,7 +22,8 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Movement trips, part B](2026-12-26-movement-trips-part-b.md) | 0 of 9 | all | `056` | a real run of vaccination part A (advised) |
 | [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | **all 20 slices (H2–H6) built & on `main`** (`057`–`070`; offline backend/web tests & builds pass) | Docker DB tests (`*ApiTest` for slices 4–20), `OpenApiTest` regen, manual browser check | `057`–`070` | Docker Desktop & browser check |
 | [Feeding, feed holds and species profiles](2026-12-26-feeding-and-species-profiles.md) | PR 0 test run done | feature PRs | planned | owner's go |
-| [Aquaculture, phases 2 to 4](2026-12-27-aquaculture-next-phases.md) | Phase 1 on `main` (`071`); 0 of 8 in phases 2–4 | all in phases 2–4 | `076` to `080` | owner's go; task 4 waits for the feeding plan, task 8 for expert figures |
+| [Aquaculture, phases 2 to 4](2026-12-27-aquaculture-next-phases.md) | Phase 1 on `main` (`071`); 0 of 8 in phases 2–4 | all in phases 2–4 (Task 2 absorbed into Slice 2 below) | `076` to `080` | owner's go; task 4 waits for the feeding plan, task 8 for expert figures |
+| [F4–F7 calculations and irrigation planner](2026-12-28-f4-f7-and-irrigation-planner.md) | **approved 28 Dec 2026**; 0 of 8 slices | Slices 1, 2, 3A, 3B, 4A, 4B, 5A, 5B (1 worktree/PR per slice) | `086`+ (next free on `main`) | ready to start Slice 1 on owner trigger |
 
 ## 2. Plans already built
 
