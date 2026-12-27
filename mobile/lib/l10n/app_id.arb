@@ -889,5 +889,17 @@
   "fireFwiSettling": "masih stabilisasi",
   "fireFwiOld": "data lama",
   "alertsUnconfirmedNote": "Sebagian batas adalah nilai contoh. Periksa di lapangan sebelum bertindak.",
-  "opsFeedNotInList": "Tidak ada di daftar (ketik nama)"
+  "opsFeedNotInList": "Tidak ada di daftar (ketik nama)",
+  "opsSalesTripNote": "Penjualan ternak hidup dicatat sebagai perjalanan oleh supervisor di web.",
+  "tripsTitle": "Perjalanan ternak",
+  "tripsEmpty": "Belum ada perjalanan tersinkron.",
+  "tripsWebOnlyNote": "Buat atau berangkatkan perjalanan dari aplikasi web.",
+  "tripSyncedAt": "Tersinkron",
+  "tripPapers": "Dokumen",
+  "tripAnimals": "Hewan",
+  "tripUntagged": "Ekor tanpa tag",
+  "tripNoEndDate": "Tanpa tanggal berakhir",
+  "tripPhotoWaiting": "Menunggu dikirim",
+  "tripPhotoOfflineMissing": "Belum diunduh. Sambungkan internet untuk melihat foto.",
+  "tripAddPhoto": "Tambah foto"
 }

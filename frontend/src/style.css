@@ -161,6 +161,11 @@ th { background: var(--c-line); }
   .morning-page > :not(.daily-sheet) { display: none !important; }
   .daily-sheet { color: var(--c-printInk); background: var(--c-printBg); }
   .print-only { display: block !important; }
+  body.printing-trip .content > * { display: block !important; }
+  body.printing-trip .trip-print-hide { display: none !important; }
+  body.printing-trip .trip-print-sheet { display: block !important; color: var(--c-printInk); background: var(--c-printBg); font-size: 11pt; }
+  body.printing-trip .trip-print-sheet thead { display: table-header-group; }
+  body.printing-trip .trip-print-sheet tr { break-inside: avoid; }
 }
 
 .print-only { display: none; }

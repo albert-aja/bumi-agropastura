@@ -20,7 +20,8 @@ class HerdOnDay {
 
     private static final String EVENT_DAY = "livestock_day(e.farm_id, e.observed_at)";
     private static final String REMOVAL =
-            "(e.event_type in ('mortality', 'sale', 'cull') or coalesce(e.product, '') = 'live_animal')";
+            "(e.event_type in ('mortality', 'sale', 'cull') or coalesce(e.product, '') = 'live_animal'"
+                    + " or (e.event_type = 'transfer_out' and e.trip_id is not null))";
     private static final String LEAVING = "(e.event_type = 'transfer_out' or " + REMOVAL + ")";
 
     private final JdbcTemplate jdbc;

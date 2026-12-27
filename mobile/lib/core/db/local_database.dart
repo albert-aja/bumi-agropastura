@@ -729,6 +729,10 @@ class LocalDatabase {
       await txn.delete('cached_docs');
       await txn.delete('cached_weather_forecasts');
     });
+    final tripPhotos = Directory(p.join(await getDatabasesPath(), 'trip_photos'));
+    if (await tripPhotos.exists()) {
+      await tripPhotos.delete(recursive: true);
+    }
   }
 
   Future<void> close() => _db.close();

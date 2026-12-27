@@ -51,13 +51,11 @@ public class LivestockService {
     private final InventoryService inventory;
     private final IdempotencyService idempotency;
     private final HerdEventService herds;
+    private final HerdLedger ledger;
     private final com.bumi.agropastura.service.WithdrawalAuditService audit;
     private final VaccinationService vaccinations;
     private final com.bumi.agropastura.service.FaunaRationTrigger rations;
     private final FeedingService feeding;
-
-    private record Group(UUID id, String species) {
-    }
 
     private record Animal(UUID id, UUID groupId, String sex, String status) {
     }
@@ -66,7 +64,7 @@ public class LivestockService {
 
     @Transactional
     public UUID registerAnimal(UUID farmId, UUID orgId, UUID user, AnimalRequest r) {
-        Group group = lockGroup(farmId, r.groupId());
+        HerdLedger.Group group = lockGroup(farmId, r.groupId());
         if (registered(group.id()) >= herds.headCount(group.id())) {
             throw conflict("every head in this group is already registered; record the head first");
         }
@@ -111,8 +109,15 @@ public class LivestockService {
             if (adjustment && (r.reason() == null || r.reason().isBlank())) {
                 throw bad("an adjustment needs a reason");
             }
+            if ("sale".equals(r.eventType())) {
+                throw new com.bumi.agropastura.service.ConflictException(
+                        "Sales are recorded as a trip by a supervisor on the web. / Penjualan dicatat sebagai perjalanan oleh supervisor di web.");
+            }
             requireNotFuture(farmId, r.eventDate());
-            Group group = lockGroup(farmId, r.groupId());
+            HerdLedger.Group group = lockGroup(farmId, r.groupId());
+            if (!"death".equals(r.eventType())) {
+                ledger.requireNotAway(group.id(), r.animalId(), r.heads());
+            }
             if (r.animalId() != null) {
                 if (!ANIMAL_STATUS.containsKey(r.eventType()) || r.heads() != 1) {
                     throw bad("an animal can only be sold, die or be culled, one head at a time");
@@ -124,12 +129,9 @@ public class LivestockService {
                 jdbc.update("update lvs_animals set status = ? where id = ?",
                         ANIMAL_STATUS.get(r.eventType()), a.id());
             }
-            if ("sale".equals(r.eventType())) {
-                requireFreeToLeave(farmId, group.id(), r.eventDate());
-            } else if ("cull".equals(r.eventType())) {
+            if ("cull".equals(r.eventType())) {
                 // culling under quarantine is disease control; a treated animal must not be culled into food
-                Window day = window(farmId, r.eventDate());
-                herds.requireNoWithdrawal(group.id(), day.from(), day.to());
+                ledger.requireNoWithdrawal(farmId, group.id(), r.eventDate());
             }
             UUID id = insertEvent(farmId, group.id(), LEDGER_TYPE.getOrDefault(r.eventType(), r.eventType()),
                     r.heads(), r.animalId(), null, r.reason(), r.eventDate(), user);
@@ -150,13 +152,14 @@ public class LivestockService {
             requireNotFuture(farmId, r.eventDate());
             // lock in id order so two opposite moves cannot deadlock
             boolean fromFirst = r.fromGroupId().compareTo(r.toGroupId()) < 0;
-            Group first = lockGroup(farmId, fromFirst ? r.fromGroupId() : r.toGroupId());
-            Group second = lockGroup(farmId, fromFirst ? r.toGroupId() : r.fromGroupId());
+            HerdLedger.Group first = lockGroup(farmId, fromFirst ? r.fromGroupId() : r.toGroupId());
+            HerdLedger.Group second = lockGroup(farmId, fromFirst ? r.toGroupId() : r.fromGroupId());
             if (!first.species().equals(second.species())) {
                 throw conflict("cannot move animals between species");
             }
             // moving heads out must not launder a quarantine or a withdrawal period
             requireFreeToLeave(farmId, r.fromGroupId(), r.eventDate());
+            ledger.requireNotAway(r.fromGroupId(), r.animalId(), r.heads());
             if (r.animalId() != null) {
                 if (r.heads() != 1) {
                     throw bad("one animal is one head");
@@ -232,7 +235,7 @@ public class LivestockService {
             if (offspring.size() > r.liveBorn()) {
                 throw bad("more tagged offspring than live born");
             }
-            Group group = lockGroup(farmId, activeAnimal(farmId, r.damId()).groupId());
+            HerdLedger.Group group = lockGroup(farmId, activeAnimal(farmId, r.damId()).groupId());
             requireParent(farmId, r.damId(), "female");
             requireParent(farmId, r.sireId(), "male");
             UUID event = insertEvent(farmId, group.id(), "birth", r.liveBorn(), null, r.damId(), null,
@@ -251,7 +254,7 @@ public class LivestockService {
     public IdDto weigh(UUID farmId, UUID user, WeighingRequest r, String key) {
         return once(farmId, user, "livestock/weighings", key, r, () -> {
             requireNotFuture(farmId, r.weighedOn());
-            Group group = lockGroup(farmId, r.groupId());
+            HerdLedger.Group group = lockGroup(farmId, r.groupId());
             if (r.animalId() != null) {
                 if (r.headCount() != 1 || !activeAnimal(farmId, r.animalId()).groupId().equals(group.id())) {
                     throw bad("an animal weighing is one head of this group");
@@ -266,14 +269,15 @@ public class LivestockService {
                             + " animal_id, observed_at, recorded_by)"
                             + " values (gen_random_uuid(),?,?,'weighing',?,?,'kg',?,?,?) returning id",
                     UUID.class, farmId, group.id(), r.headCount(), average, r.animalId(), at(farmId, r.weighedOn()), user);
-            published(farmId, eventId, group.id(), "weighing");
+            events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", eventId,
+                    Map.of("groupId", group.id(), "type", "weighing"));
             return new IdDto(eventId);
         });
     }
 
     @Transactional
     public UUID planRation(UUID farmId, UUID orgId, UUID user, RationRequest r) {
-        Group group = lockGroup(farmId, r.groupId());
+        HerdLedger.Group group = lockGroup(farmId, r.groupId());
         kgFactor(orgId, r.itemId());
         UUID plan = jdbc.queryForObject(
                 "insert into lvs_ration_plans (farm_id, group_id, item_id, kg_per_head_day, valid_from, created_by)"
@@ -303,7 +307,7 @@ public class LivestockService {
     @Transactional
     public FeedingDto feed(UUID farmId, UUID orgId, UUID user, FeedingRequest r) {
         requireNotFuture(farmId, r.fedOn());
-        Group group = lockGroup(farmId, r.groupId());
+        HerdLedger.Group group = lockGroup(farmId, r.groupId());
         int heads = herds.headCount(group.id());
         if (heads <= 0) {
             throw conflict("group has no animals to feed");
@@ -360,7 +364,7 @@ public class LivestockService {
     @Transactional
     public UUID enterPaddock(UUID farmId, UUID user, GrazingRequest r) {
         requireNotFuture(farmId, r.enteredOn());
-        Group group = lockGroup(farmId, r.groupId());
+        HerdLedger.Group group = lockGroup(farmId, r.groupId());
         if (count("select count(*) from blocks where id = ? and farm_id = ?", r.blockId(), farmId) == 0) {
             throw new AccessDeniedException("access denied");
         }
@@ -528,10 +532,8 @@ public class LivestockService {
         return idempotency.execute(farmId, user, endpoint, key, payload, 201, action, IdDto.class);
     }
 
-    private Group lockGroup(UUID farmId, UUID groupId) {
-        herds.lockGroup(farmId, groupId);
-        return new Group(groupId, jdbc.queryForObject("select species from animal_groups where id = ?",
-                String.class, groupId));
+    private HerdLedger.Group lockGroup(UUID farmId, UUID groupId) {
+        return ledger.lockGroup(farmId, groupId);
     }
 
     private void requireGroup(UUID farmId, UUID groupId) {
@@ -582,49 +584,20 @@ public class LivestockService {
 
     private UUID insertEvent(UUID farmId, UUID groupId, String type, int head, UUID animalId, UUID reference,
                              String note, LocalDate date, UUID user) {
-        UUID eventId = jdbc.queryForObject(
-                "insert into livestock_events (id, farm_id, group_id, event_type, head, animal_id, reference_id,"
-                        + " note, observed_at, recorded_by) values (gen_random_uuid(),?,?,?,?,?,?,?,?,?) returning id",
-                UUID.class, farmId, groupId, type, head, animalId, reference, note, at(farmId, date), user);
-        published(farmId, eventId, groupId, type);
-        return eventId;
-    }
-
-    private void published(UUID farmId, UUID eventId, UUID groupId, String type) {
-        events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", eventId,
-                Map.of("groupId", groupId, "type", type));
-    }
-
-    private record Window(Timestamp from, Timestamp to) {
+        return ledger.insertEvent(farmId, groupId, type, head, animalId, reference, null, note, date, user);
     }
 
     private ZoneId zone(UUID farmId) {
-        return ZoneId.of(jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId));
+        return ledger.zone(farmId);
     }
 
     /** A date becomes now when it is the farm's today, otherwise noon of that day. */
     private Timestamp at(UUID farmId, LocalDate date) {
-        ZoneId zone = zone(farmId);
-        return date.equals(LocalDate.now(zone))
-                ? new Timestamp(System.currentTimeMillis())
-                : Timestamp.from(date.atTime(12, 0).atZone(zone).toInstant());
-    }
-
-    /** Now for today; for a past date the whole day, since the hour is unknown. */
-    private Window window(UUID farmId, LocalDate date) {
-        ZoneId zone = zone(farmId);
-        if (date.equals(LocalDate.now(zone))) {
-            Timestamp now = new Timestamp(System.currentTimeMillis());
-            return new Window(now, now);
-        }
-        return new Window(Timestamp.from(date.atStartOfDay(zone).toInstant()),
-                Timestamp.from(date.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1)));
+        return ledger.at(farmId, date);
     }
 
     private void requireFreeToLeave(UUID farmId, UUID groupId, LocalDate date) {
-        Window day = window(farmId, date);
-        herds.requireNotQuarantined(groupId, day.from(), day.to());
-        herds.requireNoWithdrawal(groupId, day.from(), day.to());
+        ledger.requireFreeToLeave(farmId, groupId, date);
     }
 
     private int headCountOn(UUID groupId, LocalDate day) {
@@ -656,9 +629,7 @@ public class LivestockService {
     }
 
     private void requireNotFuture(UUID farmId, LocalDate date) {
-        if (date.isAfter(LocalDate.now(zone(farmId)))) {
-            throw bad("date cannot be in the future");
-        }
+        ledger.requireNotFuture(farmId, date);
     }
 
     private static void requireOneOf(Set<String> allowed, String value, String what) {

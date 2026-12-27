@@ -3709,3 +3709,176 @@ export interface SustainabilityReport {
   incomplete: boolean
   farms: FarmSustainability[]
 }
+
+export type TripPurpose = 'sale' | 'slaughter' | 'own_farm' | 'there_and_back'
+export type TripRoute = 'within_regency' | 'between_regencies' | 'between_provinces' | 'between_islands'
+export type TripStatus = 'draft' | 'left' | 'closed' | 'cancelled'
+export type TripPaperType = 'vet_certificate' | 'entry_letter' | 'exit_letter' | 'quarantine' | 'health_letter' | 'other'
+export type TripAnimalOutcome = 'came_back' | 'arrived' | 'died' | 'missing'
+
+export interface TripHeadsRequest {
+  groupId: string
+  heads: number
+}
+
+export interface TripRequest {
+  id: string
+  purpose: TripPurpose
+  route: TripRoute
+  destFarmId?: string | null
+  destName?: string | null
+  destAddress?: string | null
+  destRegency?: string | null
+  destProvince?: string | null
+  vehicleType?: string | null
+  vehiclePlate?: string | null
+  driver?: string | null
+  plannedOn?: string | null
+  note?: string | null
+  animalIds: string[]
+  untagged: TripHeadsRequest[]
+}
+
+export interface TripPaperRequest {
+  id: string
+  type: TripPaperType
+  name?: string | null
+  number?: string | null
+  issuer?: string | null
+  issuedOn?: string | null
+  validUntil?: string | null
+}
+
+export interface TripFinding {
+  code: string
+  groupId: string | null
+  animalId: string | null
+  paperType: string | null
+  detail: string | null
+}
+
+export interface TripPaperState {
+  type: TripPaperType
+  needed: boolean
+  state: 'missing' | 'valid' | 'expired'
+}
+
+export interface TripChecks {
+  on: string
+  blocks: TripFinding[]
+  warnings: TripFinding[]
+  papers: TripPaperState[]
+}
+
+export interface TripLastShot {
+  disease: string
+  dose: string
+  givenOn: string
+}
+
+export interface TripAnimal {
+  animalId: string
+  groupId: string
+  groupName: string
+  tag: string
+  species: string
+  sex: string
+  birthDate: string | null
+  open: boolean
+  outcome: TripAnimalOutcome | null
+  outcomeReason: string | null
+  newAnimalId: string | null
+  lastShots: TripLastShot[]
+}
+
+export interface TripHeads {
+  groupId: string
+  groupName: string
+  heads: number
+  cameBack: number
+  arrived: number
+  lost: number
+  lostReason: string | null
+}
+
+export interface TripPaper {
+  id: string
+  type: TripPaperType
+  name: string | null
+  number: string | null
+  issuer: string | null
+  issuedOn: string | null
+  validUntil: string | null
+  createdAt: string | null
+  photos: { id: string; fileName: string; contentType: string; byteSize: number }[]
+}
+
+export interface Trip {
+  id: string
+  farmId: string
+  code: string
+  purpose: TripPurpose
+  route: TripRoute
+  species: string
+  destFarmId: string | null
+  destName: string | null
+  destAddress: string | null
+  destRegency: string | null
+  destProvince: string | null
+  vehicleType: string | null
+  vehiclePlate: string | null
+  driver: string | null
+  plannedOn: string | null
+  note: string | null
+  status: TripStatus
+  leftOn: string | null
+  closedOn: string | null
+  createdAt: string | null
+  animals: TripAnimal[]
+  untagged: TripHeads[]
+  papers: TripPaper[]
+  checks: TripChecks | null
+  leftWarnings: TripFinding[]
+}
+
+export interface TripSummary {
+  id: string
+  farmId: string
+  code: string
+  purpose: TripPurpose
+  route: TripRoute
+  species: string
+  destFarmId: string | null
+  destName: string | null
+  plannedOn: string | null
+  leftOn: string | null
+  closedOn: string | null
+  status: TripStatus
+  totalHeads: number
+  paperState: 'missing' | 'valid' | 'expired'
+}
+
+export interface TripDestinationFarm {
+  id: string
+  name: string
+}
+
+export interface TripLeaveRequest {
+  on: string
+  animalIds: string[]
+  untagged: TripHeadsRequest[]
+  confirmedWarnings: string[]
+}
+
+export interface TripCameBackRequest {
+  animals: { animalId: string; newTag?: string | null }[]
+  untagged: TripHeadsRequest[]
+  reason: string
+}
+
+export interface TripArriveRequest {
+  on: string
+  toGroupId: string
+  animals: { animalId: string; outcome: 'arrived' | 'died' | 'missing'; newTag?: string | null; reason?: string | null }[]
+  untagged: { fromGroupId: string; arrived: number; reason?: string | null }[]
+}

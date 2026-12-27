@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md`, sections 4, 6, 7, 8. Part B (trips, papers, sale block) gets its own plan after this one lands, because it builds on the names made here.
 
-## Status: built, in `main`, never run
+## Status: built, in `main`, reviewed & linked to Part B
 
-**All 9 tasks were built on 2026-12-26 and merged into `main` (`d4b6620`).** The check boxes below were not ticked one by one, because every test step was dropped at the user's word ("skip tests", said three times). Where the text below differs from this section, this section is right. The feature is explained in `about_project.md` §2.72.
+**All 9 tasks were built on 2026-12-26 and merged into `main` (`d4b6620`).** Reviewed on 2026-12-28 alongside Part B ([2026-12-26-movement-trips-part-b.md](2026-12-26-movement-trips-part-b.md)): `VaccinationService.liveShots` now merges prior-farm shots via `previous_id` in one extra query (deduplicated by `shotId:rootId`), `VaccinationService.lastShots` exposes newest live shots per disease for trips, and `HerdOnDay.requireAnimals` treats `transfer_out` with non-null `trip_id` as leaving the farm. The check boxes below were not ticked one by one, because every test step was dropped at the user's word ("skip tests", said three times). Where the text below differs from this section, this section is right. The feature is explained in `about_project.md` §2.72.
 
 | Task | Commits |
 |---|---|

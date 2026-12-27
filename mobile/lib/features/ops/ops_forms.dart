@@ -209,7 +209,7 @@ final Map<OpsAction, List<OpsField>> opsFields = {
   ],
   OpsAction.output: const [
     _group,
-    OpsField('product', FieldKind.choice, required: true, options: ['milk', 'egg', 'live_animal']),
+    OpsField('product', FieldKind.choice, required: true, options: ['milk', 'egg']),
     OpsField('quantity', FieldKind.number, required: true, when: _isProduce),
     OpsField('uom', FieldKind.choice, required: true, options: ['l', 'kg', 'piece'], when: _isProduce),
     OpsField('animalId', FieldKind.animal, when: _isLive),

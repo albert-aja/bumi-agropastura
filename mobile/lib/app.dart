@@ -20,6 +20,8 @@ import 'features/ops/irrigation_plans_screen.dart';
 import 'features/ops/ops_forms.dart';
 import 'features/ops/ops_screen.dart';
 import 'features/ops/vaccination_due_screen.dart';
+import 'features/ops/trips_screen.dart';
+import 'features/ops/trip_detail_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/scan/scan_screen.dart';
 import 'features/sensors/sensors_screen.dart';
@@ -93,6 +95,11 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
       GoRoute(path: '/irrigation-plans', builder: (_, _) => const IrrigationPlansScreen()),
       GoRoute(path: '/vaccination-due', builder: (_, _) => const VaccinationDueScreen()),
+      GoRoute(path: '/trips', builder: (_, _) => const TripsScreen()),
+      GoRoute(
+        path: '/trips/:id',
+        builder: (_, state) => TripDetailScreen(tripId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/harvest/load', builder: (_, _) => const TruckLoadScreen()),
       GoRoute(path: '/harvest/ticket', builder: (_, _) => const MillTicketScreen()),
       GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),

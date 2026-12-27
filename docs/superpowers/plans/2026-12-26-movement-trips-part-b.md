@@ -10,9 +10,9 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md`, section 5 (approved), with 6 and 7.
 
-## Status: where to pick up
+## Status: built on 2026-12-28 (DB/runtime checks pending)
 
-**Stopped on 2026-12-26 by the user, before any code. All 9 tasks are open; start at Task 1.**
+**All 9 tasks built on 2026-12-28** in `056_movement_trips.sql`, `HerdLedger.java`, `livestock/trip/*`, `frontend/src/components/livestock/Trip*.tsx`, `mobile/lib/features/ops/{trips_screen,trip_detail_screen}.dart`, and documented in `about_project.md` §2.92. Linked directly to Part A ([2026-12-26-vaccination-part-a.md](2026-12-26-vaccination-part-a.md)): shot history follows `lvs_animal_line(uuid)` across farms, `TripChecks` calls `VaccinationService.due`, and `TripDto` includes `VaccinationService.lastShots`. Maven (`mvn`) was not installed on this machine, so backend compile & DB tests remain pending.
 
 | Thing | State |
 |---|---|

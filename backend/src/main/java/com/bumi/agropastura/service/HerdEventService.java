@@ -152,6 +152,10 @@ public class HerdEventService {
         Timestamp at = WorkOrderService.deviceTime(r.observedAt());
         validate(r);
 
+        if (r.type().equals("output") && "live_animal".equals(r.product())) {
+            throw new ConflictException(
+                    "Sales are recorded as a trip by a supervisor on the web. / Penjualan dicatat sebagai perjalanan oleh supervisor di web.");
+        }
         if (r.type().equals("output")) {
             requireNotQuarantined(groupId, at, at);
             requireNoWithdrawal(groupId, at, at);

@@ -2575,4 +2575,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsFeedNotInList => 'Not in the list (type name)';
+
+  @override
+  String get opsSalesTripNote =>
+      'Live animal sales are recorded as a trip by a supervisor on the web.';
+
+  @override
+  String get tripsTitle => 'Movement trips';
+
+  @override
+  String get tripsEmpty => 'No trips synced yet.';
+
+  @override
+  String get tripsWebOnlyNote => 'Create or depart a trip from the web app.';
+
+  @override
+  String get tripSyncedAt => 'Synced';
+
+  @override
+  String get tripPapers => 'Papers';
+
+  @override
+  String get tripAnimals => 'Animals';
+
+  @override
+  String get tripUntagged => 'Untagged heads';
+
+  @override
+  String get tripNoEndDate => 'No end date given';
+
+  @override
+  String get tripPhotoWaiting => 'Waiting to send';
+
+  @override
+  String get tripPhotoOfflineMissing =>
+      'Not downloaded yet. Connect to view this photo.';
+
+  @override
+  String get tripAddPhoto => 'Add photo';
 }

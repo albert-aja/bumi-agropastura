@@ -465,6 +465,32 @@ export const api = {
   vaccineSchedules: (farmId: string) => request<VaccineSchedule[]>(`/farms/${farmId}/livestock/vaccine-schedules`),
   saveVaccineSchedule: (farmId: string, body: VaccineScheduleRequest) =>
     post<VaccineSchedule>(`/farms/${farmId}/livestock/vaccine-schedules`, body),
+  trips: (farmId: string, all = false) =>
+    request<import('../types/api').TripSummary[]>(`/farms/${farmId}/livestock/trips${all ? '?all=true' : ''}`),
+  trip: (farmId: string, id: string, on?: string) =>
+    request<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips/${id}${on ? `?on=${encodeURIComponent(on)}` : ''}`),
+  tripDestinations: (farmId: string) =>
+    request<import('../types/api').TripDestinationFarm[]>(`/farms/${farmId}/livestock/trips/destinations`),
+  arrivingTrips: (farmId: string) =>
+    request<import('../types/api').Trip[]>(`/farms/${farmId}/livestock/trips/arriving`),
+  createTrip: (farmId: string, body: import('../types/api').TripRequest) =>
+    post<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips`, body),
+  updateTrip: (farmId: string, id: string, body: import('../types/api').TripRequest) =>
+    request<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  cancelTrip: (farmId: string, id: string) =>
+    post<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips/${id}/cancel`, {}),
+  addTripPaper: (farmId: string, id: string, body: import('../types/api').TripPaperRequest) =>
+    post<import('../types/api').TripPaper>(`/farms/${farmId}/livestock/trips/${id}/papers`, body),
+  deleteTripPaper: (farmId: string, id: string, paperId: string) =>
+    request<void>(`/farms/${farmId}/livestock/trips/${id}/papers/${paperId}`, { method: 'DELETE' }),
+  leaveTrip: (farmId: string, id: string, body: import('../types/api').TripLeaveRequest, key: string) =>
+    post<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips/${id}/leave`, body, { 'Idempotency-Key': key }),
+  closeTrip: (farmId: string, id: string, on: string, key: string) =>
+    post<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips/${id}/close`, { on }, { 'Idempotency-Key': key }),
+  tripCameBack: (farmId: string, id: string, body: import('../types/api').TripCameBackRequest, key: string) =>
+    post<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips/${id}/came-back`, body, { 'Idempotency-Key': key }),
+  arriveTrip: (farmId: string, id: string, body: import('../types/api').TripArriveRequest, key: string) =>
+    post<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips/${id}/arrive`, body, { 'Idempotency-Key': key }),
   livestockBlocks: (farmId: string) => request<LivestockBlock[]>(`/farms/${farmId}/livestock/blocks`),
   breedingCalendar: (farmId: string) => request<BreedingEvent[]>(`/farms/${farmId}/livestock/breeding-calendar`),
   livestockMatings: (farmId: string) => request<LivestockMating[]>(`/farms/${farmId}/livestock/matings`),

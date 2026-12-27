@@ -324,10 +324,40 @@ public class VaccinationService {
                 .stream().collect(Collectors.groupingBy(Tagged::groupId));
     }
 
-    /** Shots that are not voided, for the named animals and for the herd; heads as stored when recorded. */
+    /** Newest live shot per disease for an animal, following its {@code previous_id} line across farms. */
+    public record LastShot(String disease, String dose, LocalDate givenOn) {
+    }
+
+    public Map<UUID, List<LastShot>> lastShots(java.util.Collection<UUID> animalIds) {
+        if (animalIds == null || animalIds.isEmpty()) return Map.of();
+        UUID[] ids = animalIds.stream().distinct().toArray(UUID[]::new);
+        Map<UUID, List<LastShot>> result = new HashMap<>();
+        jdbc.query("with recursive line as ("
+                        + "  select id as root_id, id as member_id, previous_id from lvs_animals where id = any(?)"
+                        + "  union all"
+                        + "  select l.root_id, a.id, a.previous_id from lvs_animals a join line l on a.id = l.previous_id"
+                        + "), ranked as ("
+                        + "  select distinct on (l.root_id, v.disease) l.root_id, v.disease, v.dose, v.given_on"
+                        + "  from line l"
+                        + "  join lvs_vaccination_animals va on va.animal_id = l.member_id"
+                        + "  join lvs_vaccinations v on v.id = va.vaccination_id and v.voided_at is null"
+                        + "  order by l.root_id, v.disease, v.given_on desc, v.created_at desc"
+                        + ") select root_id, disease, dose, given_on from ranked order by root_id, disease",
+                ps -> ps.setArray(1, ps.getConnection().createArrayOf("uuid", ids)),
+                rs -> {
+                    result.computeIfAbsent(rs.getObject("root_id", UUID.class), k -> new ArrayList<>())
+                            .add(new LastShot(rs.getString("disease"), rs.getString("dose"),
+                                    rs.getObject("given_on", LocalDate.class)));
+                });
+        return result;
+    }
+
+    /** Shots that are not voided, for the named animals (along {@code previous_id} across farms) and for the herd. */
     private Map<Target, List<VaccineRules.Shot>> liveShots(UUID farmId) {
         Map<Target, List<VaccineRules.Shot>> shots = new HashMap<>();
+        Set<String> seenAnimalShots = new java.util.HashSet<>();
         jdbc.query(SHOTS + " and v.voided_at is null order by v.given_on, v.created_at", rs -> {
+            UUID shotId = rs.getObject("id", UUID.class);
             String disease = rs.getString("disease");
             VaccineRules.Shot shot = new VaccineRules.Shot(rs.getString("dose"),
                     rs.getObject("given_on", LocalDate.class), rs.getInt("untagged_heads"),
@@ -337,9 +367,36 @@ public class VaccinationService {
                         k -> new ArrayList<>()).add(shot);
             }
             for (UUID animal : (UUID[]) rs.getArray("animal_ids").getArray()) {
-                shots.computeIfAbsent(new Target(disease, animal), k -> new ArrayList<>()).add(shot);
+                if (seenAnimalShots.add(shotId + ":" + animal)) {
+                    shots.computeIfAbsent(new Target(disease, animal), k -> new ArrayList<>()).add(shot);
+                }
             }
         }, farmId);
+        // One extra query for linked prior records (returns or arrivals from another farm, or dams with prior rows).
+        jdbc.query("with recursive line as ("
+                        + "  select id as root_id, previous_id as member_id from lvs_animals"
+                        + "  where farm_id = ? and previous_id is not null"
+                        + "  union all"
+                        + "  select l.root_id, a.previous_id from lvs_animals a"
+                        + "  join line l on a.id = l.member_id where a.previous_id is not null"
+                        + ") select l.root_id, v.id as shot_id, v.disease, v.dose, v.given_on,"
+                        + "  v.untagged_heads, v.untagged_total"
+                        + " from line l"
+                        + " join lvs_vaccination_animals va on va.animal_id = l.member_id"
+                        + " join lvs_vaccinations v on v.id = va.vaccination_id and v.voided_at is null"
+                        + " order by v.given_on, v.created_at",
+                rs -> {
+                    UUID rootId = rs.getObject("root_id", UUID.class);
+                    UUID shotId = rs.getObject("shot_id", UUID.class);
+                    if (!seenAnimalShots.add(shotId + ":" + rootId)) return;
+                    String disease = rs.getString("disease");
+                    VaccineRules.Shot shot = new VaccineRules.Shot(rs.getString("dose"),
+                            rs.getObject("given_on", LocalDate.class), rs.getInt("untagged_heads"),
+                            rs.getInt("untagged_total"));
+                    shots.computeIfAbsent(new Target(disease, rootId), k -> new ArrayList<>()).add(shot);
+                }, farmId);
+        // Re-sort animal lists by given_on after merging prior-farm shots.
+        shots.values().forEach(list -> list.sort(Comparator.comparing(VaccineRules.Shot::givenOn)));
         return shots;
     }
 

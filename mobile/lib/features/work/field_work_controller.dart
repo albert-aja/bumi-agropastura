@@ -92,6 +92,7 @@ class FieldWorkState {
     this.feedItems = const [],
     this.mapFeatures,
     this.vaccinationDue,
+    this.trips = const [],
     this.fire,
     this.firePoints,
     this.activeFarmTimezone,
@@ -168,6 +169,7 @@ class FieldWorkState {
 
   /// Last downloaded vaccination due list, with the time it was fetched in `syncedAt`.
   final Map<String, Object?>? vaccinationDue;
+  final List<Map<String, Object?>> trips;
 
   /// Last synced fire watch summary.
   final FireSummary? fire;
@@ -250,6 +252,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final stock = await db.readDocs(farm.id, 'stock');
     final feedItems = await db.readDocs(farm.id, 'feed_item');
     final vaccinationDue = await db.readDocs(farm.id, 'vaccination_due');
+    final trips = await db.readDocs(farm.id, 'trip');
     final fire = await db.readDocs(farm.id, 'fire_summary');
     final firePoints = await db.readDocs(farm.id, 'fire_points');
     final patrol = await db.readDocs(farm.id, 'fire_patrol');
@@ -274,6 +277,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       feedItems: feedItems,
       mapFeatures: map.firstOrNull,
       vaccinationDue: vaccinationDue.firstOrNull,
+      trips: trips,
       fire: fire.isEmpty ? null : FireSummary.fromJson(fire.first),
       firePoints: firePoints.isEmpty ? null : FirePointsCache.fromJson(firePoints.first),
       activeFarmTimezone: farm.timezone,
@@ -375,6 +379,24 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             ]);
           } catch (_) {
             // an older server has no due list: that must not fail the sync
+          }
+          try {
+            final syncedAt = _now();
+            final summaries = await api.trips(farm.id);
+            final details = <Map<String, Object?>>[];
+            for (final s in summaries) {
+              final id = s['id'] as String?;
+              if (id == null) continue;
+              try {
+                final d = await api.trip(farm.id, id);
+                details.add({...d, 'syncedAt': syncedAt});
+              } catch (_) {
+                details.add({...s, 'syncedAt': syncedAt});
+              }
+            }
+            await db.cacheDocs(farm.id, 'trip', details);
+          } catch (_) {
+            // an older server has no trips route: that must not fail the sync
           }
           try {
             await db.cacheDocs(farm.id, 'digester', await api.digesters(farm.id));

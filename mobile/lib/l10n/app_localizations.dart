@@ -4714,6 +4714,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not in the list (type name)'**
   String get opsFeedNotInList;
+
+  /// No description provided for @opsSalesTripNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Live animal sales are recorded as a trip by a supervisor on the web.'**
+  String get opsSalesTripNote;
+
+  /// No description provided for @tripsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement trips'**
+  String get tripsTitle;
+
+  /// No description provided for @tripsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips synced yet.'**
+  String get tripsEmpty;
+
+  /// No description provided for @tripsWebOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Create or depart a trip from the web app.'**
+  String get tripsWebOnlyNote;
+
+  /// No description provided for @tripSyncedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get tripSyncedAt;
+
+  /// No description provided for @tripPapers.
+  ///
+  /// In en, this message translates to:
+  /// **'Papers'**
+  String get tripPapers;
+
+  /// No description provided for @tripAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Animals'**
+  String get tripAnimals;
+
+  /// No description provided for @tripUntagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Untagged heads'**
+  String get tripUntagged;
+
+  /// No description provided for @tripNoEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date given'**
+  String get tripNoEndDate;
+
+  /// No description provided for @tripPhotoWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get tripPhotoWaiting;
+
+  /// No description provided for @tripPhotoOfflineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded yet. Connect to view this photo.'**
+  String get tripPhotoOfflineMissing;
+
+  /// No description provided for @tripAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get tripAddPhoto;
 }
 
 class _AppLocalizationsDelegate

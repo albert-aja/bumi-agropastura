@@ -2592,4 +2592,43 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get opsFeedNotInList => 'Tidak ada di daftar (ketik nama)';
+
+  @override
+  String get opsSalesTripNote =>
+      'Penjualan ternak hidup dicatat sebagai perjalanan oleh supervisor di web.';
+
+  @override
+  String get tripsTitle => 'Perjalanan ternak';
+
+  @override
+  String get tripsEmpty => 'Belum ada perjalanan tersinkron.';
+
+  @override
+  String get tripsWebOnlyNote =>
+      'Buat atau berangkatkan perjalanan dari aplikasi web.';
+
+  @override
+  String get tripSyncedAt => 'Tersinkron';
+
+  @override
+  String get tripPapers => 'Dokumen';
+
+  @override
+  String get tripAnimals => 'Hewan';
+
+  @override
+  String get tripUntagged => 'Ekor tanpa tag';
+
+  @override
+  String get tripNoEndDate => 'Tanpa tanggal berakhir';
+
+  @override
+  String get tripPhotoWaiting => 'Menunggu dikirim';
+
+  @override
+  String get tripPhotoOfflineMissing =>
+      'Belum diunduh. Sambungkan internet untuk melihat foto.';
+
+  @override
+  String get tripAddPhoto => 'Tambah foto';
 }
