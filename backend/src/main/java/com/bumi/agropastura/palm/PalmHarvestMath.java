@@ -72,6 +72,22 @@ public final class PalmHarvestMath {
         return totalWeightKg.multiply(TEN).divide(areaM2, 3, RoundingMode.HALF_UP);
     }
 
+    /** Palms per hectare (1 decimal). Null when the palm count or a positive area is missing. */
+    public static BigDecimal palmsPerHa(Integer palmCount, BigDecimal areaM2) {
+        if (palmCount == null || palmCount <= 0 || areaM2 == null || areaM2.signum() <= 0) {
+            return null;
+        }
+        return BigDecimal.valueOf(palmCount).multiply(TEN_THOUSAND).divide(areaM2, 1, RoundingMode.HALF_UP);
+    }
+
+    /** Harvested kg per palm over the period (2 decimals). Null when weight or palm count is missing. */
+    public static BigDecimal kgPerPalm(BigDecimal totalWeightKg, Integer palmCount) {
+        if (totalWeightKg == null || palmCount == null || palmCount <= 0) {
+            return null;
+        }
+        return totalWeightKg.divide(BigDecimal.valueOf(palmCount), 2, RoundingMode.HALF_UP);
+    }
+
     /**
      * Harvest rotation stats from distinct harvest dates inside the selected period
      * plus the all-time latest harvest date up to {@code asOf}.

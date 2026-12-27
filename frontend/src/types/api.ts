@@ -2119,6 +2119,7 @@ export interface PalmBlock {
   areaHa: number | null
   plantingYear: number | null
   targetRotationDays: number | null
+  palmCount: number | null
   zones?: PalmBlockZone[]
 }
 
@@ -2161,6 +2162,9 @@ export interface PalmBlockSummary {
   totalWeightKg: number | null
   avgBunchWeightKg: number | null
   yieldTonPerHa: number | null
+  palmCount: number | null
+  palmsPerHa: number | null
+  kgPerPalm: number | null
   unharvestedBunches: number | null
   uncollectedBunches: number | null
   totalBunchLosses: number | null
@@ -2227,6 +2231,8 @@ export interface PalmBlockProfileRequest {
   plantingYear?: number | null
   targetRotationDays?: number | null
   areaM2?: number | null
+  /** Blank leaves the stored count as it is. */
+  palmCount?: number | null
 }
 
 export interface ManureLot {

@@ -51,7 +51,8 @@ public final class PalmHarvestDtos {
     public record PalmBlockProfileRequest(
             @Min(1950) @Max(2100) Integer plantingYear,
             @Min(1) @Max(60) Integer targetRotationDays,
-            @Positive BigDecimal areaM2) {
+            @Positive BigDecimal areaM2,
+            @Min(1) @Max(1000000) Integer palmCount) {
     }
 
     public record PalmBlockDto(
@@ -63,6 +64,7 @@ public final class PalmHarvestDtos {
             BigDecimal areaHa,
             Integer plantingYear,
             Integer targetRotationDays,
+            Integer palmCount,
             List<PalmBlockZoneDto> zones) {
     }
 
@@ -99,6 +101,9 @@ public final class PalmHarvestDtos {
             BigDecimal totalWeightKg,
             BigDecimal avgBunchWeightKg,
             BigDecimal yieldTonPerHa,
+            Integer palmCount,
+            BigDecimal palmsPerHa,
+            BigDecimal kgPerPalm,
             Long unharvestedBunches,
             Long uncollectedBunches,
             Long totalBunchLosses,

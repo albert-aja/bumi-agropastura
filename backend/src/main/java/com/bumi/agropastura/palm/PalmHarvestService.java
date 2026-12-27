@@ -48,7 +48,7 @@ public class PalmHarvestService {
     public List<PalmBlockDto> blocks(UUID farmId) {
         Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
         return jdbc.query(
-                "select id, farm_id, code, name, area_m2, planting_year, target_rotation_days"
+                "select id, farm_id, code, name, area_m2, planting_year, target_rotation_days, palm_count"
                         + " from blocks where farm_id = ? order by code",
                 (rs, i) -> toBlockDto(rs, zonesByBlock),
                 farmId);
@@ -89,9 +89,12 @@ public class PalmHarvestService {
                             + " where id = ? and farm_id = ?",
                     r.plantingYear(), r.targetRotationDays(), blockId, farmId);
         }
+        if (r.palmCount() != null) {
+            jdbc.update("update blocks set palm_count = ? where id = ? and farm_id = ?", r.palmCount(), blockId, farmId);
+        }
         Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
         return jdbc.queryForObject(
-                "select id, farm_id, code, name, area_m2, planting_year, target_rotation_days"
+                "select id, farm_id, code, name, area_m2, planting_year, target_rotation_days, palm_count"
                         + " from blocks where id = ? and farm_id = ?",
                 (rs, i) -> toBlockDto(rs, zonesByBlock),
                 blockId, farmId);
@@ -325,6 +328,9 @@ public class PalmHarvestService {
                     weighedKg,
                     abw,
                     yield,
+                    b.palmCount(),
+                    PalmHarvestMath.palmsPerHa(b.palmCount(), b.areaM2()),
+                    PalmHarvestMath.kgPerPalm(weighedKg, b.palmCount()),
                     unharvested,
                     uncollected,
                     blockLosses,
@@ -419,6 +425,7 @@ public class PalmHarvestService {
                 PalmHarvestMath.areaHa(areaM2),
                 (Integer) rs.getObject("planting_year"),
                 (Integer) rs.getObject("target_rotation_days"),
+                (Integer) rs.getObject("palm_count"),
                 List.copyOf(zonesByBlock.getOrDefault(id, List.of())));
     }
 
