@@ -41,7 +41,7 @@ public class ModuleConfigService {
     /** Organization managers and owners may read module switch state for their org. */
     public List<OrgModuleConfigDto> listModules(UUID userId, UUID organizationId) {
         if (jdbc.queryForList("select 1 from organization_memberships where organization_id = ? and user_id = ?"
-                + " and role in ('owner', 'manager')", organizationId, userId).isEmpty()) {
+                + " and revoked_at is null and role in ('owner', 'manager')", organizationId, userId).isEmpty()) {
             throw new AccessDeniedException("access denied");
         }
         List<OrgModuleConfig> rows = configs.selectList(new LambdaQueryWrapper<OrgModuleConfig>()
@@ -53,7 +53,7 @@ public class ModuleConfigService {
     /** Only an owner of that organization may switch a module; an unknown module is refused. */
     public OrgModuleConfigDto setEnabled(UUID userId, UUID organizationId, String moduleKey, boolean enabled) {
         if (jdbc.queryForList("select 1 from organization_memberships where organization_id = ? and user_id = ?"
-                + " and role = 'owner'", organizationId, userId).isEmpty()) {
+                + " and revoked_at is null and role = 'owner'", organizationId, userId).isEmpty()) {
             throw new AccessDeniedException("access denied");
         }
         if (jdbc.update("update org_module_configs set enabled = ?, updated_by = ?, updated_at = now()"

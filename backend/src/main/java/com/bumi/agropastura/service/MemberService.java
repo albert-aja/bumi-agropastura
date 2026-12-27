@@ -23,9 +23,8 @@ public class MemberService {
 
     private static final int MAX_NAME = 100;
 
-    /** Same list as the ck_fm_scopes check constraint. */
-    public static final Set<String> SCOPE_TOKENS = Set.of("all", "crop", "livestock", "inventory", "equipment",
-            "post_production", "commerce", "water", "sensors", "map", "field_ops", "aquaculture");
+    /** Same list as the ck_fm_scopes check constraint (consolidated in FarmScope). */
+    public static final Set<String> SCOPE_TOKENS = com.bumi.agropastura.security.FarmScope.TOKENS;
 
     /** Same rule as FarmAccessGuard: an org owner or manager is on every farm; others need a farm membership. */
     private static final String MEMBERS = "select om.user_id, p.display_name,"
@@ -33,9 +32,9 @@ public class MemberService {
             + " case when om.role = 'owner' then 'owner'"
             + " when om.role = 'manager' or fm.role = 'manager' then 'manager' else fm.role end as role"
             + " from farms f join organization_memberships om on om.organization_id = f.organization_id"
-            + " left join farm_memberships fm on fm.farm_id = f.id and fm.user_id = om.user_id"
+            + " left join farm_memberships fm on fm.farm_id = f.id and fm.user_id = om.user_id and fm.revoked_at is null"
             + " left join user_profiles p on p.user_id = om.user_id"
-            + " where f.id = ? and (om.role in ('owner', 'manager') or fm.user_id is not null)";
+            + " where f.id = ? and om.revoked_at is null and (om.role in ('owner', 'manager') or fm.user_id is not null)";
 
     private final JdbcTemplate jdbc;
 
@@ -52,7 +51,7 @@ public class MemberService {
         List<String> clean = scopes.stream().distinct().toList();
         if (!SCOPE_TOKENS.containsAll(clean)) throw new IllegalArgumentException("unknown scope");
         // tokens are checked against the fixed list above, so joining them is safe
-        int rows = jdbc.update("update farm_memberships set scopes = string_to_array(?, ',') where farm_id = ? and user_id = ?",
+        int rows = jdbc.update("update farm_memberships set scopes = string_to_array(?, ',') where farm_id = ? and user_id = ? and revoked_at is null",
                 String.join(",", clean), farmId, userId);
         if (rows == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "member has no farm membership");
         return list(farmId).stream().filter(m -> userId.equals(m.userId())).findFirst()
@@ -69,15 +68,21 @@ public class MemberService {
         return !jdbc.queryForList(MEMBERS + " and om.user_id = ?", farmId, userId).isEmpty();
     }
 
-    /** Keeps the caller's display name current; a token without any name leaves it as it is. */
+    /** Keeps the caller's display name and lowercased email current; a token without any name leaves it as it is. */
     public void remember(Jwt jwt) {
         String name = name(jwt);
-        if (name == null) return;
+        String rawEmail = jwt.getClaimAsString("email");
+        String email = (rawEmail == null || rawEmail.isBlank()) ? null : rawEmail.trim().toLowerCase(java.util.Locale.ROOT);
+        if (name == null && email == null) return;
+        String storedName = name != null ? name : (email != null ? cut(email.substring(0, Math.max(0, email.indexOf('@')))) : null);
+        if (storedName == null || storedName.isBlank()) return;
         try {
-            jdbc.update("insert into user_profiles (user_id, display_name) values (?, ?) on conflict (user_id)"
-                    + " do update set display_name = excluded.display_name, updated_at = now()"
-                    + " where user_profiles.display_name <> excluded.display_name",
-                    UUID.fromString(jwt.getSubject()), name);
+            jdbc.update("insert into user_profiles (user_id, display_name, email) values (?, ?, ?) on conflict (user_id)"
+                    + " do update set display_name = excluded.display_name,"
+                    + " email = coalesce(excluded.email, user_profiles.email), updated_at = now()"
+                    + " where user_profiles.display_name <> excluded.display_name"
+                    + " or (excluded.email is not null and user_profiles.email is distinct from excluded.email)",
+                    UUID.fromString(jwt.getSubject()), storedName, email);
         } catch (DataAccessException e) {
             // a name is a convenience: sign-in must not fail over it
             log.warn("could not store the display name: {}", e.getMessage());

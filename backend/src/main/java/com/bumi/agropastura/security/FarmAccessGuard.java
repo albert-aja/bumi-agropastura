@@ -56,14 +56,17 @@ public class FarmAccessGuard {
 
         OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
                 .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
-                .eq(OrganizationMembership::getUserId, userId));
+                .eq(OrganizationMembership::getUserId, userId)
+                .isNull(OrganizationMembership::getRevokedAt));
         if (org == null) return Optional.empty();
 
         Role orgRole = Role.fromDb(org.getRole());
         Role viaOrg = orgRole.atLeast(Role.MANAGER) ? orgRole : null;
 
         FarmMembership fm = farmMemberships.selectOne(new LambdaQueryWrapper<FarmMembership>()
-                .eq(FarmMembership::getFarmId, farmId).eq(FarmMembership::getUserId, userId));
+                .eq(FarmMembership::getFarmId, farmId)
+                .eq(FarmMembership::getUserId, userId)
+                .isNull(FarmMembership::getRevokedAt));
         Role viaFarm = fm == null ? null : Role.fromDb(fm.getRole());
 
         return Optional.ofNullable(Role.max(viaOrg, viaFarm));
@@ -75,7 +78,8 @@ public class FarmAccessGuard {
         if (farm == null) return false;
         OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
                 .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
-                .eq(OrganizationMembership::getUserId, userId));
+                .eq(OrganizationMembership::getUserId, userId)
+                .isNull(OrganizationMembership::getRevokedAt));
         return org != null && Role.fromDb(org.getRole()).atLeast(Role.MANAGER);
     }
 
@@ -85,7 +89,8 @@ public class FarmAccessGuard {
         if (farm == null) return false;
         OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
                 .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
-                .eq(OrganizationMembership::getUserId, userId));
+                .eq(OrganizationMembership::getUserId, userId)
+                .isNull(OrganizationMembership::getRevokedAt));
         return org != null && Role.fromDb(org.getRole()) == Role.OWNER;
     }
 
@@ -93,11 +98,14 @@ public class FarmAccessGuard {
     public java.util.List<Farm> accessibleFarms(UUID userId) {
         java.util.Map<UUID, Role> orgRoles = new java.util.HashMap<>();
         orgMemberships.selectList(new LambdaQueryWrapper<OrganizationMembership>()
-                .eq(OrganizationMembership::getUserId, userId))
+                .eq(OrganizationMembership::getUserId, userId)
+                .isNull(OrganizationMembership::getRevokedAt))
                 .forEach(m -> orgRoles.put(m.getOrganizationId(), Role.fromDb(m.getRole())));
         if (orgRoles.isEmpty()) return java.util.List.of();
         java.util.Set<UUID> viaFarm = new java.util.HashSet<>();
-        farmMemberships.selectList(new LambdaQueryWrapper<FarmMembership>().eq(FarmMembership::getUserId, userId))
+        farmMemberships.selectList(new LambdaQueryWrapper<FarmMembership>()
+                .eq(FarmMembership::getUserId, userId)
+                .isNull(FarmMembership::getRevokedAt))
                 .forEach(m -> viaFarm.add(m.getFarmId()));
         return farms.selectList(new LambdaQueryWrapper<Farm>().in(Farm::getOrganizationId, orgRoles.keySet())).stream()
                 .filter(f -> orgRoles.get(f.getOrganizationId()).atLeast(Role.MANAGER) || viaFarm.contains(f.getId()))
@@ -129,7 +137,8 @@ public class FarmAccessGuard {
 
         OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
                 .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
-                .eq(OrganizationMembership::getUserId, userId));
+                .eq(OrganizationMembership::getUserId, userId)
+                .isNull(OrganizationMembership::getRevokedAt));
         if (org == null) return Set.of();
 
         Role orgRole = Role.fromDb(org.getRole());
@@ -138,7 +147,9 @@ public class FarmAccessGuard {
         }
 
         FarmMembership fm = farmMemberships.selectOne(new LambdaQueryWrapper<FarmMembership>()
-                .eq(FarmMembership::getFarmId, farmId).eq(FarmMembership::getUserId, userId));
+                .eq(FarmMembership::getFarmId, farmId)
+                .eq(FarmMembership::getUserId, userId)
+                .isNull(FarmMembership::getRevokedAt));
         if (fm == null) return Set.of();
 
         String[] raw = fm.getScopes();

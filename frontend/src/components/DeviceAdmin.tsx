@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
-import { attachFields, REGISTER_FIELDS } from '../lib/deviceAdmin'
+import { attachFields, registerFields } from '../lib/deviceAdmin'
 import type { DeviceHealth, IrrigationLine, ZoneSummary } from '../types/api'
 import ApiForm from './ApiForm'
 import { Button, Modal, Notice, SegmentedTabs } from './ui'
@@ -65,6 +65,14 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [confirm, setConfirm] = useState<{ text: string; run: () => Promise<unknown> } | null>(null)
+  const [deviceTypes, setDeviceTypes] = useState<string[]>()
+  useEffect(() => {
+    let active = true
+    api.getReferenceLists(farmId)
+      .then((ref) => { if (active) setDeviceTypes(ref.deviceTypes.map((d) => d.code)) })
+      .catch(() => { /* keep fallback list if reference-lists fails transiently */ })
+    return () => { active = false }
+  }, [farmId])
   const device = devices.find((d) => d.id === deviceId)
   const fail = (e: unknown) => setErr(e instanceof Error ? e.message : String(e))
 
@@ -98,7 +106,7 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
       {action === 'register' && (
         <ApiForm
           prefix="devAdmin.field"
-          fields={REGISTER_FIELDS}
+          fields={registerFields(deviceTypes)}
           locale={locale}
           onSubmit={async (body) => {
             const made = await api.registerDevice(farmId, body)

@@ -31,7 +31,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class InventoryService {
 
-    static final Set<String> CATEGORIES = Set.of(
+    public static final Set<String> CATEGORIES = Set.of(
             "fertilizer", "feed", "seed", "crop_protection", "veterinary",
             "fuel", "spare_part", "packaging", "other");
     /** Consumer type to the table that holds it. A herd is an animal group. */

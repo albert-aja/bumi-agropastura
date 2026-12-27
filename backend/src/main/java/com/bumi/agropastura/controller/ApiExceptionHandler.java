@@ -77,6 +77,13 @@ public class ApiExceptionHandler {
         return body;
     }
 
+    @ExceptionHandler(com.bumi.agropastura.team.LastOwnerException.class)
+    ProblemDetail lastOwner(com.bumi.agropastura.team.LastOwnerException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        body.setProperty("code", "LAST_OWNER_REQUIRED");
+        return body;
+    }
+
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());

@@ -25,6 +25,7 @@ export const VIEWS = [
   'Commerce',
   'Finance',
   'Company',
+  'Team',
   'Modules',
   'Setup',
   'Devices',
@@ -172,6 +173,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
 
   // Group: company
   { id: 'Company', group: 'company', labelKey: 'nav.company', minRole: 'manager', scopes: COMPANY_SCOPES, modules: ['ag_business'], singleFarm: true },
+  { id: 'Team', group: 'company', labelKey: 'nav.team', minRole: 'owner' },
   { id: 'Modules', group: 'company', labelKey: 'nav.modules', minRole: 'owner' },
   { id: 'Setup', group: 'company', labelKey: 'nav.setup', minRole: 'field_operator', singleFarm: true },
   { id: 'Devices', group: 'company', labelKey: 'nav.devices', minRole: 'field_operator', scopes: ['sensors'] },

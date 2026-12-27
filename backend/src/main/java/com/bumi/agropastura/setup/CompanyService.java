@@ -81,7 +81,7 @@ public class CompanyService {
                 "select o.id, o.name, om.role"
                         + " from organization_memberships om"
                         + " join organizations o on o.id = om.organization_id"
-                        + " where om.user_id = ?"
+                        + " where om.user_id = ? and om.revoked_at is null"
                         + " order by o.name, o.id",
                 (rs, i) -> new OrganizationDto(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("role")),
                 userId);
@@ -90,7 +90,7 @@ public class CompanyService {
     @Transactional
     public UUID createFarm(UUID organizationId, SetupDtos.FarmCreateRequest req, UUID userId) {
         List<String> roles = jdbc.queryForList(
-                "select role from organization_memberships where organization_id = ? and user_id = ?",
+                "select role from organization_memberships where organization_id = ? and user_id = ? and revoked_at is null",
                 String.class, organizationId, userId);
         if (roles.isEmpty() || !"owner".equals(roles.get(0))) {
             throw new AccessDeniedException("access denied");

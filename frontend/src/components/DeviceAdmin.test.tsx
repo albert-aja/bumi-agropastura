@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { buildForm } from '../lib/forms'
-import { ATTACH_FIELDS, REGISTER_FIELDS, attachFields } from '../lib/deviceAdmin'
+import { ATTACH_FIELDS, DEVICE_TYPES, REGISTER_FIELDS, attachFields, registerFields } from '../lib/deviceAdmin'
+import { en } from '../i18n/en'
+import { id } from '../i18n/id'
 
 vi.mock('../api/client', () => ({ api: {} }))
 const { ApiKeyNotice, loadRows, targetChoices } = await import('./DeviceAdmin')
@@ -43,5 +45,17 @@ describe('device management', () => {
     const h = renderToString(<ApiKeyNotice serial="S-1" apiKey="secret-key" locale="en" onClose={() => {}} />)
     expect(h).toContain('secret-key')
     expect(h).toContain('only once')
+  })
+  it('uses reference-lists device types including GPS trackers and has EN/ID labels', () => {
+    const fromApi = [...DEVICE_TYPES, 'ANIMAL_COLLAR', 'TRACTOR_TRACKER']
+    const fields = registerFields(fromApi)
+    const typeField = fields.find((f) => f.key === 'deviceTypeCode')
+    expect(typeField?.options).toHaveLength(18)
+    expect(typeField?.options).toContain('ANIMAL_COLLAR')
+    expect(typeField?.options).toContain('TRACTOR_TRACKER')
+    expect(en['opt.deviceTypeCode.ANIMAL_COLLAR']).toBe('Animal GPS collar')
+    expect(id['opt.deviceTypeCode.ANIMAL_COLLAR']).toBe('Kalung GPS ternak')
+    expect(en['opt.deviceTypeCode.TRACTOR_TRACKER']).toBe('Tractor GPS tracker')
+    expect(id['opt.deviceTypeCode.TRACTOR_TRACKER']).toBe('Pelacak GPS traktor')
   })
 })

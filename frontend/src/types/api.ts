@@ -2074,6 +2074,78 @@ export interface OrgModuleConfig {
   updatedBy: string | null
 }
 
+export interface OrgFarmRef {
+  farmId: string
+  name: string
+  code: string
+}
+
+export interface MemberFarmAssignment {
+  farmId: string
+  farmName: string
+  role: string
+  scopes: string[]
+  active: boolean
+}
+
+export interface OrgMember {
+  userId: string
+  email: string | null
+  displayName: string | null
+  orgRole: string
+  active: boolean
+  revokedAt: string | null
+  farmAssignments: MemberFarmAssignment[]
+}
+
+export interface PendingInvite {
+  id: string
+  email: string
+  orgRole: string
+  farmId: string | null
+  farmName: string | null
+  farmRole: string | null
+  scopes: string[]
+  invitedBy: string
+  createdAt: string
+}
+
+export interface OrgTeam {
+  organizationId: string
+  organizationName: string
+  farms: OrgFarmRef[]
+  members: OrgMember[]
+  pendingInvites: PendingInvite[]
+}
+
+export interface InviteOutcome {
+  outcome: string
+  userId: string | null
+  inviteId: string | null
+}
+
+export interface UomDefinition {
+  code: string
+  name: string
+  dimension: string
+  baseUnitCode: string
+  toBaseFactor: number
+}
+
+export interface DeviceTypeRef {
+  code: string
+  name: string
+  isTracker: boolean
+}
+
+export interface ReferenceLists {
+  uoms: UomDefinition[]
+  deviceTypes: DeviceTypeRef[]
+  stockCategories: string[]
+  roles: string[]
+  scopes: string[]
+}
+
 export interface Bootstrap {
   userId: string
   defaultLocale: string

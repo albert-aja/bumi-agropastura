@@ -10,6 +10,12 @@ export const REGISTER_FIELDS: FieldSpec[] = [
   { key: 'simulated', kind: 'checkbox' },
 ]
 
+/** Builds register form fields from API reference-lists device types (falls back to DEVICE_TYPES while loading). */
+export function registerFields(deviceTypes?: readonly string[]): FieldSpec[] {
+  const options = deviceTypes && deviceTypes.length > 0 ? [...deviceTypes] : DEVICE_TYPES
+  return REGISTER_FIELDS.map((f) => (f.key === 'deviceTypeCode' ? { ...f, options } : f))
+}
+
 export const ATTACH_FIELDS: FieldSpec[] = [
   { key: 'targetType', kind: 'select', options: ['zone', 'irrigation_line', 'tank', 'cold_room', 'herd_pen', 'warehouse', 'pump'] },
   { key: 'targetId', kind: 'select' },

@@ -21,4 +21,6 @@ public class OrganizationMembership extends BaseEntity {
     private UUID userId;
     private String role;
     private OffsetDateTime createdAt;
+    private OffsetDateTime revokedAt;
+    private UUID revokedBy;
 }

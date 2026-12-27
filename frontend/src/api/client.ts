@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { BreedingEvent, AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
+import type { BreedingEvent, AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -812,6 +812,31 @@ export const api = {
     request<OrgModuleConfig>(`/organizations/${orgId}/modules/${moduleKey}`, {
       method: 'PUT',
       body: JSON.stringify({ enabled }),
+    }),
+  getOrgTeam: (orgId: string) => request<OrgTeam>(`/organizations/${orgId}/team`),
+  getReferenceLists: (farmId: string) => request<ReferenceLists>(`/farms/${farmId}/reference-lists`),
+  inviteOrgMember: (
+    orgId: string,
+    body: { email: string; orgRole: string; farmId?: string | null; farmRole?: string | null; scopes?: string[] },
+    key?: string,
+  ) =>
+    post<InviteOutcome>(`/organizations/${orgId}/team/invites`, body, key ? { 'Idempotency-Key': key } : undefined),
+  revokeOrgInvite: (orgId: string, inviteId: string) =>
+    post<void>(`/organizations/${orgId}/team/invites/${inviteId}/revoke`, {}),
+  updateOrgMember: (orgId: string, userId: string, body: { orgRole?: string; active?: boolean }) =>
+    request<void>(`/organizations/${orgId}/team/members/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  upsertMemberFarmAssignment: (
+    orgId: string,
+    userId: string,
+    farmId: string,
+    body: { role: string; scopes: string[]; active: boolean },
+  ) =>
+    request<void>(`/organizations/${orgId}/team/members/${userId}/farms/${farmId}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
     }),
   setupProgress: (farmId: string) => request<SetupProgress>(`/farms/${farmId}/setup-progress`),
   setupOptions: (farmId: string) => request<SetupOptions>(`/farms/${farmId}/setup-options`),

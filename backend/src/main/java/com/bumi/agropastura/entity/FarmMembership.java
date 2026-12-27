@@ -19,4 +19,6 @@ public class FarmMembership extends BaseEntity {
     @TableField(typeHandler = StringArrayTypeHandler.class)
     private String[] scopes;
     private OffsetDateTime createdAt;
+    private OffsetDateTime revokedAt;
+    private UUID revokedBy;
 }

@@ -36,9 +36,9 @@ const fullAccess = (overrides: Partial<MenuAccessContext> = {}): MenuAccessConte
 })
 
 describe('menuRegistry', () => {
-  it('covers all 28 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
-    expect(VIEWS.length).toBe(28)
-    expect(MENU_REGISTRY.length).toBe(28)
+  it('covers all 29 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
+    expect(VIEWS.length).toBe(29)
+    expect(MENU_REGISTRY.length).toBe(29)
 
     const seen = new Set<ViewId>()
     const validGroups = new Set(MENU_GROUP_ORDER)
@@ -94,6 +94,10 @@ describe('menuRegistry', () => {
     expect(canAccessMenuItem('Modules', fullAccess({ role: 'manager' }))).toBe(false)
     expect(canAccessMenuItem('Modules', fullAccess({ role: 'supervisor' }))).toBe(false)
     expect(canAccessMenuItem('Modules', fullAccess({ role: 'field_operator' }))).toBe(false)
+    expect(canAccessMenuItem('Team', fullAccess({ role: 'owner', modules: allOff, activeFarmId: null }))).toBe(true)
+    expect(canAccessMenuItem('Team', fullAccess({ role: 'manager' }))).toBe(false)
+    expect(canAccessMenuItem('Team', fullAccess({ role: 'supervisor' }))).toBe(false)
+    expect(canAccessMenuItem('Team', fullAccess({ role: 'field_operator' }))).toBe(false)
 
     const cropScoped = fullAccess({ role: 'supervisor', scopes: ['crop'] })
     expect(canAccessMenuItem('Fertilizer', cropScoped)).toBe(true)
@@ -114,7 +118,7 @@ describe('menuRegistry', () => {
     expect(cropVisible.has('Map')).toBe(false)
 
     const allScope = fullAccess({ role: 'owner', scopes: ['all'] })
-    expect(getVisibleMenuItems(allScope).length).toBe(28)
+    expect(getVisibleMenuItems(allScope).length).toBe(29)
   })
 
   it('enforces minRole so lower roles cannot see manager+ or supervisor+ views', () => {

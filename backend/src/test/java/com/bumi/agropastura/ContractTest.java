@@ -192,6 +192,15 @@ class ContractTest {
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
         pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);
         pairs.put("OrgModuleConfig", com.bumi.agropastura.service.ModuleConfigService.OrgModuleConfigDto.class);
+        pairs.put("OrgFarmRef", com.bumi.agropastura.team.OrgTeamDtos.OrgFarmRefDto.class);
+        pairs.put("MemberFarmAssignment", com.bumi.agropastura.team.OrgTeamDtos.MemberFarmAssignmentDto.class);
+        pairs.put("OrgMember", com.bumi.agropastura.team.OrgTeamDtos.OrgMemberDto.class);
+        pairs.put("PendingInvite", com.bumi.agropastura.team.OrgTeamDtos.PendingInviteDto.class);
+        pairs.put("OrgTeam", com.bumi.agropastura.team.OrgTeamDtos.OrgTeamDto.class);
+        pairs.put("InviteOutcome", com.bumi.agropastura.team.OrgTeamDtos.InviteOutcomeDto.class);
+        pairs.put("UomDefinition", com.bumi.agropastura.reference.ReferenceDtos.UomDefinitionDto.class);
+        pairs.put("DeviceTypeRef", com.bumi.agropastura.reference.ReferenceDtos.DeviceTypeDto.class);
+        pairs.put("ReferenceLists", com.bumi.agropastura.reference.ReferenceDtos.ReferenceListsDto.class);
         pairs.put("SetupProgress", com.bumi.agropastura.setup.SetupDtos.SetupProgressDto.class);
         pairs.put("SetupBlock", com.bumi.agropastura.setup.SetupDtos.BlockDto.class);
         pairs.put("SoilOption", com.bumi.agropastura.setup.SetupDtos.SoilOption.class);
@@ -388,6 +397,9 @@ class ContractTest {
                                 || path.equals("/setup-codes/redeem")
                                 || path.equals("/organizations/{organizationId}/farms")
                                 || path.equals("/organizations/{organizationId}/modules")
+                                || path.equals("/organizations/{organizationId}/team")
+                                || path.equals("/organizations/{organizationId}/team/invites")
+                                || path.equals("/organizations/{organizationId}/team/invites/{inviteId}/revoke")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")

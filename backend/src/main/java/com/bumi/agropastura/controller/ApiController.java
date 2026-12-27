@@ -55,6 +55,7 @@ public class ApiController {
     private final MemberService members;
     private final UnconfirmedValuesService unconfirmedValues;
     private final com.bumi.agropastura.setup.CompanyService companies;
+    private final com.bumi.agropastura.team.OrgTeamService orgTeam;
 
     private UUID requireScope(Authentication auth, UUID farmId, Role min, String scope) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -67,7 +68,10 @@ public class ApiController {
     @GetMapping("/me/bootstrap")
     public BootstrapDto bootstrap(Authentication auth) {
         UUID user = FarmAccessGuard.userId(auth);
-        if (auth.getPrincipal() instanceof Jwt jwt) members.remember(jwt);
+        if (auth.getPrincipal() instanceof Jwt jwt) {
+            members.remember(jwt);
+            orgTeam.claimPendingInvites(user, jwt.getClaimAsString("email"));
+        }
         List<Farm> accessible = guard.accessibleFarms(user);
         List<BootstrapFarmDto> farmDtos = new ArrayList<>(accessible.size());
         Role highest = null;
