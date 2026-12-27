@@ -6,11 +6,12 @@ import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import com.bumi.agropastura.livestock.FeedingService;
 import com.bumi.agropastura.mapper.FarmMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.Timestamp;
 import java.time.OffsetDateTime;
@@ -39,9 +40,6 @@ public class HerdEventService {
     private final FeedingService feeding;
     private final FarmMapper farms;
 
-    @Value("${bumi.livestock.aquaculture-enabled:false}")
-    private boolean aquacultureEnabled;
-
     public List<PenDto> pens(UUID farmId) {
         return jdbc.query("select * from livestock_pens where farm_id = ? order by code",
                 (rs, i) -> new PenDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
@@ -67,8 +65,9 @@ public class HerdEventService {
 
     @Transactional
     public UUID createGroup(UUID farmId, GroupRequest r) {
-        if (r.species().equals("fish") && !aquacultureEnabled) {
-            throw new AccessDeniedException("aquaculture is not enabled");
+        if ("fish".equals(r.species())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "fish herds belong in the aquaculture module");
         }
         requirePen(farmId, r.penId());
         UUID id = UUID.randomUUID();

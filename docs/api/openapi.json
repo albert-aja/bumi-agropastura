@@ -3886,6 +3886,87 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/groups/{groupId}/profile" : {
+      "get" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "groupProfile",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HerdProfileAssignmentDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "assignGroupProfile",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssignProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HerdProfileAssignmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/grazing" : {
       "get" : {
         "tags" : [ "livestock-controller" ],
@@ -12651,6 +12732,36 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/profiles" : {
+      "get" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "profiles",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProfileOptionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/groups/{groupId}/ration" : {
       "get" : {
         "tags" : [ "livestock-controller" ],
@@ -15014,7 +15125,7 @@
     "/api/v1/farms/{farmId}/aquaculture/aqua-profiles" : {
       "get" : {
         "tags" : [ "aquaculture-controller" ],
-        "operationId" : "profiles",
+        "operationId" : "profiles_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -19214,6 +19325,48 @@
             "maxLength" : 300,
             "minLength" : 0,
             "type" : "string"
+          }
+        }
+      },
+      "AssignProfileRequest" : {
+        "required" : [ "effectiveFrom", "speciesProfileVersionId" ],
+        "type" : "object",
+        "properties" : {
+          "speciesProfileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "HerdProfileAssignmentDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "speciesProfileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -27245,6 +27398,34 @@
           "postponedUntil" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "ProfileOptionDto" : {
+        "type" : "object",
+        "properties" : {
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "speciesKey" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "harvestMode" : {
+            "type" : "string"
           }
         }
       },

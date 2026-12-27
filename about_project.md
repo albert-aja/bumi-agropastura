@@ -3271,6 +3271,33 @@ Closes the cross-organization RLS read leak on `crop_profile_versions`, `soil_pr
 
 </details>
 
+<a id="s-2-95"></a>
+
+#### 🧪 2.95 Dated Herd Profiles & Purpose-Aware Analytics
+
+Assigns an immutable `species_profile_version` to a herd from an effective date so earlier days preserve their prior profile. Skips weight-gain FCR for non-terminal herds (e.g. layers, dairy), resolves threshold keys cleanly with species fallback, cites `species_profile_version` in run provenance, and unconditionally refuses new `fish` herds in livestock. *(Built on `feat/herd-profiles`, PR 5 of the feeding & species profiles plan, stacked on `feat/species-traits`.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: Feeding PR 5 (`075_herd_profile_assignments.sql`, `HerdProfileService.java`, `HerdProfileTest.java`)*
+
+- **Database (`supabase/migrations/075_herd_profile_assignments.sql`):**
+  - Append-only `herd_profile_assignments` (`forbid_mutation()`), validated by `guard_herd_profile_assignment()` trigger enforcing herd belongs to farm, profile belongs to global or same org, and `species_profiles.species_key = animal_groups.species`. Read-only RLS for `field_operator`.
+  - Widens `run_input_refs_ref_type_check` to include `'species_profile_version'`.
+- **Backend (`HerdProfileService`, `LivestockController`, `Fauna*`, `HerdEventService`):**
+  - `GET /api/v1/farms/{farmId}/livestock/profiles`, `GET` / `POST /api/v1/farms/{farmId}/livestock/groups/{groupId}/profile` (POST: supervisor+). Assigning queues `fauna.ration`, `fauna.thi`, and `fauna.stocking` from `effective_from` through today (bounded by `maxCascadeDays`, reason `'manual'`).
+  - `FaunaStockingModule.Group` and `FaunaRationModule.RationInput` gain optional `thresholdKey` (and `harvestMode` on ration) with legacy overloads so herds without a profile produce identical outputs with no `thresholdKey` emitted. Non-terminal herds skip weight-gain FCR with `"weight-gain feed conversion does not fit this herd's purpose"`; appetite and feed runway continue to run.
+  - `FaunaAnalyticsService` omits a herd from a pen module only if its profile's `enabled_calc_modules` explicitly excludes that module. Both analytics and ration services cite `species_profile_version` in `run_input_refs`.
+  - `HerdEventService.createGroup` removes `bumi.livestock.aquaculture-enabled` and always returns `400` pointing new `fish` herds to the aquaculture module. Existing fish herds remain readable.
+- **Web (`feat/herd-profiles`, PR 5):**
+  - `HerdIntelligence.tsx` adds exported `SpeciesProfileSelect` (default `"Not set"` / `"Belum diatur"`, filtered by species) inside the herd creation drawer, assigning the chosen profile dated today on save. Matched EN/ID keys in `en.ts` and `id.ts`.
+- **Verified (27 December 2026):**
+  - Scratch Postgres (`bumi-pg-pr5`, `55437`, `001`–`075` + `081` + seeds): `HerdProfileTest` **8/8**, `LivestockApiTest` **22/22**, `FaunaRationServiceTest` **7/7**, `ContractTest` **4/4**, `FaunaRationModuleTest`, `FaunaStockingModuleTest`, `OpenApiTest` — all passed.
+  - Web: `tsc --noEmit` 0 errors, Vitest **67/67 files (294/294 tests)**, `npm run build` **27.34s**.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -4030,6 +4057,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/feeding-ui` | Feeding PR 2: web/mobile feed stock picker ("Not in the list" fallback), supervisor unsettled feedings view, EN/ID l10n (stacked on `feat/feeding-stock`) ([§2.92](#s-2-92)) | 🧪 web 291/291 + build; mobile 204/205 (1 pre-existing) (open PR) | none | open |
 | `feat/lot-holds` | Feeding PR 3: manual & trace-lot inventory holds, `inv_lot_blocked`, ration/feeding agreement, `heldStockPresent` badge (stacked on `feat/feeding-ui`) ([§2.93](#s-2-93)) | 🧪 51/51 scratch-DB tests; web 293/293 + build (open PR) | `073` | open |
 | `feat/species-traits` | Feeding PR 4: private org profile RLS, species trait columns & Tier 1 seeds, soilless zone fixes (stacked on `feat/lot-holds`) ([§2.94](#s-2-94)) | 🧪 scratch-DB + SeedSmokeTest (15) + web 293/293 (open PR) | `074` | open |
+| `feat/herd-profiles` | Feeding PR 5: dated herd profile assignments, purpose-aware FCR skip, `species_profile_version` refs, unconditional fish refusal (stacked on `feat/species-traits`) ([§2.95](#s-2-95)) | 🧪 scratch-DB + web 294/294 + build (open PR) | `075` | open |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -4062,7 +4090,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `072` | feeding stock entries & ledger links, on `feat/feeding-stock` (PR 1 verified on scratch DB; pending merge) ([§2.92](#s-2-92)) |
 | `073` | inventory lot holds & trace-lot links, on `feat/lot-holds` (PR 3 verified on scratch DB; pending merge) ([§2.93](#s-2-93)) |
 | `074` | species traits, private org profile RLS & Tier 1 seeds, on `feat/species-traits` (PR 4 verified on scratch DB; pending merge) ([§2.94](#s-2-94)) |
-| `075` | planned, nothing built: dated herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
+| `075` | dated herd profile assignments & `species_profile_version` refs, on `feat/herd-profiles` (PR 5 verified on scratch DB; pending merge) ([§2.95](#s-2-95)) |
 | `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 
@@ -4231,7 +4259,6 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 *Why:* a feeding logged on the phone or in the web event form counts toward feed conversion but draws no stock; a pesticide hold does not reach corn already in stock; and a layer hen is judged by the same limits as a broiler.
 
-- [ ] **5. Dated herd profiles** `M` (`075`): give a herd a profile from a date; earlier days keep the old one. Herds without a profile get the same results as today. Weight-gain feed conversion is skipped for layers and dairy. New fish herds are refused, since fish belong to aquaculture.
 - [ ] **Later, phase 2** `L`: feed nutrient values, automatic quality hold on home-grown feed, `fauna.ration@2` on dry matter, feed mixing on top of processing runs.
 - [ ] **Later, phase 3** `L`: aquaculture feedings that draw stock, then maggots (BSF) and mushrooms.
 

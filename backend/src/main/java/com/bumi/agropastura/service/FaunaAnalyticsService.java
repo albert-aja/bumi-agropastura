@@ -8,6 +8,7 @@ import com.bumi.agropastura.engine.modules.fauna.FaunaStockingModule;
 import com.bumi.agropastura.engine.modules.fauna.FaunaStockingModule.Group;
 import com.bumi.agropastura.engine.modules.fauna.FaunaThiModule;
 import com.bumi.agropastura.engine.modules.telemetry.TelemetryModule;
+import com.bumi.agropastura.livestock.HerdProfileService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,6 +36,7 @@ public class FaunaAnalyticsService implements ModuleRunner {
 
     private final ModuleRunRecorder recorder;
     private final FaunaOccupancy occupancy;
+    private final HerdProfileService profiles;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final FaunaRationTrigger rations;
@@ -58,7 +60,25 @@ public class FaunaAnalyticsService implements ModuleRunner {
                 "select code, area_m2 from livestock_pens where id = ? and farm_id = ?", penId, farmId);
         if (pen.isEmpty()) throw new IllegalStateException("pen " + penId + " is not on farm " + farmId);
         String code = (String) pen.get(0).get("code");
-        List<Group> groups = occupancy.occupants(farmId, penId, day.date());
+        String moduleKey = heat ? FaunaThiModule.KEY : FaunaStockingModule.KEY;
+        FaunaStockingModule.StockingConfig stockingCfg = heat ? null
+                : FaunaStockingModule.StockingConfig.from(day.config().getConfig());
+        List<Group> groups = new ArrayList<>();
+        for (Group g : occupancy.occupants(farmId, penId, day.date())) {
+            UUID gid = UUID.fromString(g.groupId());
+            var prof = profiles.profileOn(farmId, gid, day.date());
+            if (prof.isPresent()) {
+                var p = prof.get();
+                if (p.calcModules() != null && !p.calcModules().contains(moduleKey)) {
+                    continue;
+                }
+                day.ref("species_profile_version", p.versionId(), Map.of("code", p.code(), "groupId", g.groupId()));
+                String tKey = !heat && stockingCfg.species().containsKey(p.code()) ? p.code() : null;
+                groups.add(new Group(g.groupId(), g.code(), g.species(), g.headCount(), g.avgWeightKg(), tKey));
+            } else {
+                groups.add(g);
+            }
+        }
         day.provenance().put("penCode", code);
         day.provenance().put("groups", groups.stream().map(g -> g.code() + " x" + g.headCount()).toList());
 
@@ -70,8 +90,7 @@ public class FaunaAnalyticsService implements ModuleRunner {
         } else {
             BigDecimal area = (BigDecimal) pen.get(0).get("area_m2");
             module = new FaunaStockingModule(new FaunaStockingModule.StockingInput(
-                    area == null ? null : area.doubleValue(), groups,
-                    FaunaStockingModule.StockingConfig.from(day.config().getConfig())));
+                    area == null ? null : area.doubleValue(), groups, stockingCfg));
         }
         // heat: a running day can only raise. Stocking is a snapshot of who is in the pen, so any run may clear it.
         return new ModuleRunRecorder.Prepared(module, new ModuleRunRecorder.AlertScope(null, true, heat, false,

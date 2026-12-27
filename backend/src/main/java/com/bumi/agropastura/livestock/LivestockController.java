@@ -36,6 +36,7 @@ public class LivestockController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final LivestockService livestock;
+    private final HerdProfileService profiles;
     private final IdempotencyService idempotency;
 
     private record Caller(UUID user, UUID organizationId) {
@@ -80,6 +81,30 @@ public class LivestockController {
     public List<BlockDto> blocks(Authentication auth, @PathVariable UUID farmId) {
         reader(auth, farmId);
         return livestock.blocks(farmId);
+    }
+
+    // ------------------------------------------------------------------ herd profiles
+
+    @GetMapping("/farms/{farmId}/livestock/profiles")
+    public List<HerdProfileService.ProfileOptionDto> profiles(Authentication auth, @PathVariable UUID farmId) {
+        Caller c = reader(auth, farmId);
+        return profiles.availableProfiles(c.organizationId());
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/groups/{groupId}/profile")
+    public List<HerdProfileService.HerdProfileAssignmentDto> groupProfile(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId) {
+        reader(auth, farmId);
+        return profiles.history(farmId, groupId);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/groups/{groupId}/profile")
+    @ResponseStatus(HttpStatus.CREATED)
+    public HerdProfileService.HerdProfileAssignmentDto assignGroupProfile(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId,
+            @Valid @RequestBody HerdProfileService.AssignProfileRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return profiles.assign(farmId, c.organizationId(), c.user(), groupId, r);
     }
 
     // ------------------------------------------------------------------ head count

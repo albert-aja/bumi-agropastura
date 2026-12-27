@@ -3548,6 +3548,25 @@ export interface UnsettledFeedingsResponse {
   unlinkedIssues: UnlinkedHerdIssue[]
 }
 
+export interface SpeciesProfileOption {
+  versionId: string
+  code: string
+  name: string
+  speciesKey: string
+  purpose: string | null
+  version: number
+  harvestMode: string | null
+}
+
+export interface HerdProfileAssignment {
+  id: string
+  groupId: string
+  speciesProfileVersionId: string
+  code: string
+  effectiveFrom: string
+  createdAt: string
+}
+
 export interface SeasonMetrics {
   from: string
   to: string

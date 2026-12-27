@@ -302,11 +302,11 @@ class LivestockApiTest {
     }
 
     @Test
-    void aquacultureIsOffByDefault() throws Exception {
+    void fishHerdIsRefused() throws Exception {
         String pen = idOf(send(SUPERVISOR, FARM_API + "/pens", "{'code':'P-" + suffix()
                 + "','name':'Pond','quarantine':false}"));
         send(SUPERVISOR, FARM_API + "/animal-groups", "{'code':'F-" + suffix() + "','name':'Pond','species':'fish',"
-                + "'penId':'" + pen + "','initialHead':0}").andExpect(status().isForbidden());
+                + "'penId':'" + pen + "','initialHead':0}").andExpect(status().isBadRequest());
     }
 
     @Test

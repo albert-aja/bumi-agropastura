@@ -3126,6 +3126,8 @@ export const en = {
   'feed.status.unlinked': 'Feeding saved without a stock item. A supervisor can link it later.',
   'feed.status.inventory_off': 'Feeding saved ({asked} kg). Inventory is off, so cost is incomplete.',
   'feed.movedHint': 'Record feedings from the Livestock tab so stock shortfalls are tracked.',
+  'herd.profile': 'Species profile',
+  'herd.profileNotSet': 'Not set',
   'feed.unsettledTitle': 'Unsettled feedings',
   'feed.heldStockPresent': 'Held stock present',
   'feed.unsettledEmpty': 'Every recorded feeding is matched to stock.',

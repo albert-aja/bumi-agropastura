@@ -9,7 +9,7 @@ import {
 import { fmtDate, fmtNum } from '../lib/locale'
 import type {
   Alert, AnimalGroup, Farm, GroupAnalytics, HerdPerformance, InvItem, LivestockEvent, Pen, PenAnalytics,
-  QuarantineHold, Ration,
+  QuarantineHold, Ration, SpeciesProfileOption,
 } from '../types/api'
 import TraceDrawer from './TraceDrawer'
 import UnconfirmedNotice from './UnconfirmedNotice'
@@ -263,13 +263,51 @@ interface Data { groups: AnimalGroup[]; analytics: GroupAnalytics[]; pens: PenAn
 const EMPTY: Data = { groups: [], analytics: [], pens: [], penRows: [], alerts: [] }
 type Form = { kind: 'group' } | { kind: 'pen' } | { kind: 'area'; pen: PenAnalytics }
 
+export function SpeciesProfileSelect({
+  profiles,
+  species,
+  value,
+  locale,
+  onChange,
+}: {
+  profiles: SpeciesProfileOption[]
+  species: string
+  value: string
+  locale: Locale
+  onChange: (versionId: string) => void
+}) {
+  const matching = profiles.filter((p) => p.speciesKey === species)
+  return (
+    <label>
+      {t(locale, 'herd.profile')} ({t(locale, 'common.optional')})
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{t(locale, 'herd.profileNotSet')}</option>
+        {matching.map((p) => (
+          <option key={p.versionId} value={p.versionId}>
+            {p.name} (v{p.version})
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 function SetupDrawer({ farmId, form, pens, locale, onClose, onSaved }: {
   farmId: string; form: Form; pens: PenAnalytics[]; locale: Locale; onClose: () => void; onSaved: () => void
 }) {
   const [values, setValues] = useState<Record<string, string>>(
-    form.kind === 'area' ? { areaM2: form.pen.areaM2 === null ? '' : String(form.pen.areaM2) } : { species: 'cattle' })
+    form.kind === 'area' ? { areaM2: form.pen.areaM2 === null ? '' : String(form.pen.areaM2) } : { species: 'cattle', profileVersionId: '' })
+  const [profileOptions, setProfileOptions] = useState<SpeciesProfileOption[]>([])
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (form.kind !== 'group') return
+    let active = true
+    api.livestockProfiles(farmId)
+      .then((list) => { if (active) setProfileOptions(list) })
+      .catch(() => { if (active) setProfileOptions([]) })
+    return () => { active = false }
+  }, [farmId, form.kind])
   const field = (key: string, type = 'text', required = true) => (
     <label key={key}>{t(locale, `herd.${key}`)}
       <input type={type} required={required} min={type === 'number' ? '0' : undefined} step={type === 'number' ? 'any' : undefined}
@@ -288,10 +326,16 @@ function SetupDrawer({ farmId, form, pens, locale, onClose, onSaved }: {
           areaM2: values.areaM2 ? Number(values.areaM2) : null,
         })
       } else {
-        await api.createGroup(farmId, {
+        const created = await api.createGroup(farmId, {
           code: values.code, name: values.name, species: values.species, penId: values.penId,
           initialHead: Number(values.initialHead),
         })
+        if (values.profileVersionId && created?.id) {
+          await api.assignHerdProfile(farmId, created.id, {
+            speciesProfileVersionId: values.profileVersionId,
+            effectiveFrom: new Date().toISOString().slice(0, 10),
+          })
+        }
       }
       onSaved()
       onClose()
@@ -306,10 +350,17 @@ function SetupDrawer({ farmId, form, pens, locale, onClose, onSaved }: {
         {form.kind === 'group' && (
           <>
             <label>{t(locale, 'herd.species')}
-              <select value={values.species} onChange={(e) => setValues((v) => ({ ...v, species: e.target.value }))}>
+              <select value={values.species} onChange={(e) => setValues((v) => ({ ...v, species: e.target.value, profileVersionId: '' }))}>
                 {SPECIES.map((s) => <option key={s} value={s}>{t(locale, `herd.speciesName.${s}`)}</option>)}
               </select>
             </label>
+            <SpeciesProfileSelect
+              profiles={profileOptions}
+              species={values.species}
+              value={values.profileVersionId ?? ''}
+              locale={locale}
+              onChange={(versionId) => setValues((v) => ({ ...v, profileVersionId: versionId }))}
+            />
             <label>{t(locale, 'herd.pen')}
               <select required value={values.penId ?? ''} onChange={(e) => setValues((v) => ({ ...v, penId: e.target.value }))}>
                 <option value="">—</option>

@@ -3128,6 +3128,8 @@ export const id: Record<TranslationKey, string> = {
   'feed.status.unlinked': 'Pakan disimpan tanpa barang stok. Supervisor dapat menautkannya nanti.',
   'feed.status.inventory_off': 'Pakan disimpan ({asked} kg). Modul stok nonaktif sehingga biaya belum lengkap.',
   'feed.movedHint': 'Catat pemberian pakan di tab Ternak agar kekurangan stok terlacak.',
+  'herd.profile': 'Profil spesies',
+  'herd.profileNotSet': 'Belum diatur',
   'feed.unsettledTitle': 'Pakan belum selesai',
   'feed.heldStockPresent': 'Ada stok ditahan',
   'feed.unsettledEmpty': 'Semua catatan pakan sudah cocok dengan stok.',

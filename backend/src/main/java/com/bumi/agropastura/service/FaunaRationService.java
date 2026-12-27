@@ -11,6 +11,7 @@ import com.bumi.agropastura.engine.modules.fauna.FaunaRationModule.RationConfig;
 import com.bumi.agropastura.engine.modules.fauna.FaunaRationModule.RationInput;
 import com.bumi.agropastura.engine.modules.fauna.FaunaRationModule.Stock;
 import com.bumi.agropastura.engine.modules.fauna.FaunaThiModule;
+import com.bumi.agropastura.livestock.HerdProfileService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -32,6 +33,7 @@ public class FaunaRationService implements ModuleRunner {
 
     private final ModuleRunRecorder recorder;
     private final ModuleConfigService modules;
+    private final HerdProfileService profiles;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
@@ -75,11 +77,21 @@ public class FaunaRationService implements ModuleRunner {
         else if (!modules.isEnabled(day.farm().getOrganizationId(), "inventory")) skip = "inventory module is off";
         else stock = stock(farmId, items, date, today);
 
+        var profile = profiles.profileOn(farmId, groupId, date);
+        String thresholdKey = null;
+        String harvestMode = null;
+        if (profile.isPresent()) {
+            var p = profile.get();
+            day.ref("species_profile_version", p.versionId(), Map.of("code", p.code()));
+            thresholdKey = config.maxFcr().containsKey(p.code()) ? p.code() : null;
+            harvestMode = p.harvestMode();
+        }
+
         day.provenance().put("herdCode", code);
         day.provenance().put("items", items.stream().map(Item::itemCode).toList());
 
         FaunaRationModule module = new FaunaRationModule(new RationInput(species, heads(groupId, date), day.closed(),
-                window, items, stock, skip, gain(farmId, groupId, date, config), config));
+                window, items, stock, skip, gain(farmId, groupId, date, config), config, thresholdKey, harvestMode));
         // the module lists only the codes it could decide, so an open day may clear one (stock is live)
         return new ModuleRunRecorder.Prepared(module, new ModuleRunRecorder.AlertScope(null, true, false, false,
                 Set.of(), d -> withHerd(d, groupId, code),
