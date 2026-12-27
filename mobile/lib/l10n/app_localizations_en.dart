@@ -2502,4 +2502,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get alertsUnconfirmedNote =>
       'Some limits are example values. Check in the field before you act.';
+
+  @override
+  String get opsFeedNotInList => 'Not in the list (type name)';
 }

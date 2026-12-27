@@ -293,19 +293,21 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           } />
           <p className="muted mb-3">{t(locale, 'vaccine.herdFormHint')}{' '}
             <a href={`#/livestock?farm=${encodeURIComponent(farm.id)}`}>{t(locale, 'vaccine.openTab')}</a></p>
+          <p className="muted mb-3">{t(locale, 'feed.movedHint')}{' '}
+            <a href={`#/livestock?farm=${encodeURIComponent(farm.id)}`}>{t(locale, 'vaccine.openTab')}</a></p>
           {canManage && <form className="filter-row mb-3" onSubmit={(e) => {
             e.preventDefault()
             void action(async () => {
               await api.recordGroupEvent(farm.id, selectedHerd.id, {
-                id: crypto.randomUUID(), type: values.eventType || 'feeding', quantity: values.eventQuantity ? Number(values.eventQuantity) : null,
+                id: crypto.randomUUID(), type: values.eventType || 'weighing', quantity: values.eventQuantity ? Number(values.eventQuantity) : null,
                 uom: values.eventUom || null, item: values.eventItem?.trim() || null, head: values.eventHead ? Number(values.eventHead) : null,
                 note: values.eventNote?.trim() || null, observedAt: now(),
               })
               setValues({})
             })
           }}>
-            <label>{t(locale, 'livestock.eventType')}<select value={values.eventType ?? 'feeding'} onChange={(e) => setValues((v) => ({ ...v, eventType: e.target.value }))}>
-              {['feeding', 'weighing', 'health', 'treatment', 'vaccination', 'birth', 'mortality', 'movement', 'output'].map((type) => <option key={type} value={type}>{formatEnumLabel(type, locale)}</option>)}
+            <label>{t(locale, 'livestock.eventType')}<select value={values.eventType ?? 'weighing'} onChange={(e) => setValues((v) => ({ ...v, eventType: e.target.value }))}>
+              {['weighing', 'health', 'treatment', 'vaccination', 'birth', 'mortality', 'movement', 'output'].map((type) => <option key={type} value={type}>{formatEnumLabel(type, locale)}</option>)}
             </select></label>
             <label>{t(locale, 'livestock.quantity')}<input type="number" min="0" step="any" value={values.eventQuantity ?? ''} onChange={(e) => setValues((v) => ({ ...v, eventQuantity: e.target.value }))} /></label>
             <label>{t(locale, 'livestock.unit')}<input value={values.eventUom ?? ''} onChange={(e) => setValues((v) => ({ ...v, eventUom: e.target.value }))} /></label>

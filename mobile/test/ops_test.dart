@@ -285,4 +285,63 @@ void main() {
     expect(work.taggedAnimals('g1').map((a) => a['id']), ['a1']);
   });
 
+  test('feed with a picked item sends itemId and the unit of the item', () {
+    final req = buildRequest(
+      OpsAction.feed,
+      {
+        'groupId': 'g1',
+        'itemId': 'i1',
+        'item': 'Corn Feed',
+        'quantity': '12.5',
+        'uom': 'kg',
+      },
+      id: 'f1',
+      now: _now,
+    );
+    expect(req.path, '/animal-groups/g1/events');
+    expect(req.body['type'], 'feeding');
+    expect(req.body['itemId'], 'i1');
+    expect(req.body['uom'], 'kg');
+    expect(req.body['quantity'], 12.5);
+  });
+
+  test('feed not in the list sends the typed name and no itemId', () {
+    final req = buildRequest(
+      OpsAction.feed,
+      {
+        'groupId': 'g1',
+        'itemId': unlistedFeed,
+        'item': 'jagung',
+        'quantity': '5',
+        'uom': 'piece',
+      },
+      id: 'f2',
+      now: _now,
+    );
+    expect(req.path, '/animal-groups/g1/events');
+    expect(req.body.containsKey('itemId'), isFalse);
+    expect(req.body['item'], 'jagung');
+    expect(req.body['uom'], 'piece');
+  });
+
+  test('a feeding queued by the old form is sent unchanged', () {
+    final req = buildRequest(
+      OpsAction.feed,
+      {
+        'groupId': 'g1',
+        'item': 'Hay',
+        'quantity': '8',
+        'uom': 'kg',
+      },
+      id: 'f3',
+      now: _now,
+    );
+    expect(req.path, '/animal-groups/g1/events');
+    expect(req.body['type'], 'feeding');
+    expect(req.body.containsKey('itemId'), isFalse);
+    expect(req.body['item'], 'Hay');
+    expect(req.body['uom'], 'kg');
+    expect(req.body['quantity'], 8);
+  });
+
 }

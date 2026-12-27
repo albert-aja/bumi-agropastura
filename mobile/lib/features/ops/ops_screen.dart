@@ -481,6 +481,36 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
                 ).contains(widget.action))
               e['id']! as String: '${e['code']} · ${e['name']}',
         });
+      case FieldKind.feedItem:
+        if (work.feedItems.isEmpty) return const SizedBox.shrink();
+        final feedMap = <String, String>{
+          for (final item in work.feedItems)
+            item['id']! as String: '${item['code']} · ${item['name']} (${item['uomCode']})',
+          unlistedFeed: l10n.opsFeedNotInList,
+        };
+        return DropdownButtonFormField<String>(
+          key: ValueKey(_resets[field.key]),
+          initialValue: _values[field.key] as String?,
+          decoration: InputDecoration(labelText: label),
+          isExpanded: true,
+          items: [
+            for (final entry in feedMap.entries)
+              DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+          ],
+          onChanged: (v) {
+            setState(() {
+              _values['itemId'] = v;
+              if (v == null || v == unlistedFeed) {
+                _reset('item');
+                _reset('uom');
+              } else {
+                final picked = work.feedItems.where((i) => i['id'] == v).firstOrNull;
+                _values['item'] = picked?['name'] as String?;
+                _values['uom'] = picked?['uomCode'] as String?;
+              }
+            });
+          },
+        );
       case FieldKind.pen:
         return pick({
           for (final p in work.pens) p['id']! as String: p['name']! as String,

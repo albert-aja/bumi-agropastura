@@ -3505,6 +3505,45 @@ export interface CohortEvent {
   superseded: boolean
 }
 
+export interface FeedingResult {
+  id: string
+  stockStatus: string
+  requestedKg: number | null
+  issuedKg: number
+}
+
+export interface UnsettledFeeding {
+  eventId: string
+  groupId: string
+  groupCode: string
+  groupName: string
+  itemText: string | null
+  itemId: string | null
+  quantity: number
+  uom: string
+  requestedKg: number | null
+  issuedKg: number
+  stockStatus: string
+  observedAt: string
+}
+
+export interface UnlinkedHerdIssue {
+  ledgerId: string
+  itemId: string
+  itemCode: string
+  itemName: string
+  quantity: number
+  uomCode: string
+  groupId: string
+  groupCode: string
+  createdAt: string
+}
+
+export interface UnsettledFeedingsResponse {
+  feedings: UnsettledFeeding[]
+  unlinkedIssues: UnlinkedHerdIssue[]
+}
+
 export interface SeasonMetrics {
   from: string
   to: string

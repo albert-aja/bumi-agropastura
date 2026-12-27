@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { BreedingEvent, AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, WeighbridgeTicket, WhatIfResult, WorkOrder,
+import type { BreedingEvent, AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -470,8 +470,12 @@ export const api = {
     post<{ id: string }>(`/farms/${farmId}/livestock/weighings`, body),
   planLivestockRation: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/rations`, body),
-  recordLivestockFeeding: (farmId: string, body: unknown) =>
-    post<{ id: string }>(`/farms/${farmId}/livestock/feedings`, body),
+  recordLivestockFeeding: (farmId: string, body: unknown, key?: string) =>
+    post<FeedingResult>(`/farms/${farmId}/livestock/feedings`, body, key ? { 'Idempotency-Key': key } : undefined),
+  unsettledFeedings: (farmId: string) =>
+    request<UnsettledFeedingsResponse>(`/farms/${farmId}/livestock/feedings/unsettled`),
+  settleFeeding: (farmId: string, eventId: string, body: unknown, key: string) =>
+    post<FeedingResult>(`/farms/${farmId}/livestock/feedings/${eventId}/settle`, body, { 'Idempotency-Key': key }),
   livestockGrazing: (farmId: string) => request<LivestockGrazing[]>(`/farms/${farmId}/livestock/grazing`),
   enterLivestockGrazing: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/grazing`, body),

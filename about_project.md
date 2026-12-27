@@ -3183,12 +3183,12 @@ Read-only executive analytics and stateless what-if margin simulation built dire
 
 #### 🧪 2.92 Unified Feeding Service & Stock Shortfall Ledger
 
-Routes both web (`POST /api/v1/farms/{farmId}/livestock/feedings`) and mobile (`POST /api/v1/farms/{farmId}/animal-groups/{id}/events`, type `feeding`, optional `itemId`) through one transactional `FeedingService` (`072_feeding_stock.sql`). Never rejects field truth when feed stock is short, unlinked (free-text phone entry), or when the `inventory` module is switched off. *(Built on `feat/feeding-stock`, PR 1 of the feeding & species profiles plan; awaiting PR 2 web/phone forms and merge.)*
+Routes both web (`POST /api/v1/farms/{farmId}/livestock/feedings`) and mobile (`POST /api/v1/farms/{farmId}/animal-groups/{id}/events`, type `feeding`, optional `itemId`) through one transactional `FeedingService` (`072_feeding_stock.sql`). Never rejects field truth when feed stock is short, unlinked (free-text phone entry), or when the `inventory` module is switched off. *(Built on `feat/feeding-stock` PR 1 and `feat/feeding-ui` PR 2 of the feeding & species profiles plan; awaiting PR 3–5 and merge.)*
 
 <details>
 <summary>Technical detail</summary>
 
-*First recorded as: Feeding PR 1 (`072_feeding_stock.sql`, `FeedingService.java`, `FeedingController.java`)*
+*First recorded as: Feeding PR 1 (`072_feeding_stock.sql`, `FeedingService.java`, `FeedingController.java`) and PR 2 (web & mobile feed picker + unsettled feedings view)*
 
 - **Database (`supabase/migrations/072_feeding_stock.sql`):**
   - Append-only `lvs_feeding_stock_entries` (`forbid_mutation()`, `status` in `posted | short | unlinked | inventory_off | settled`, `settle_mode` in `draw | link_existing | no_stock`, `no_stock` requires non-blank `reason`) and `lvs_feeding_ledger_links` (unique `inv_ledger_id` so one stock issue pairs with at most one feeding).
@@ -3201,7 +3201,19 @@ Routes both web (`POST /api/v1/farms/{farmId}/livestock/feedings`) and mobile (`
 - **Finance (`FinanceService.marginSummary`):**
   - Herds with `short`, `unlinked`, or `inventory_off` feedings in `[from, to)` add `"unsettled_feedings"` to `missingReasons` and mark `incomplete: true`.
   - Transfer rollup excludes stock-moving transfers (`and inv_ledger_id is null`) so herd costs come strictly from `inv_ledger` without double-counting.
-- **Verified on scratch Postgres (`bumi-pg-pr1`, 27 December 2026):** 77/77 tests passed (`ContractTest`, `FeedingServiceTest`, `FeedingApiTest`, `FinanceApiTest`, `LivestockApiTest`, `CoreOpsApiTest`, `InventoryApiTest`, `TransfersApiTest`, `FaunaRationServiceTest`).
+- **Web (`feat/feeding-ui`, PR 2):**
+  - `frontend/src/types/api.ts` adds `FeedingResult`, `UnsettledFeeding`, `UnlinkedHerdIssue`, and `UnsettledFeedingsResponse`; `frontend/src/api/client.ts` updates `recordLivestockFeeding` (returns `FeedingResult`, optional `Idempotency-Key`) and adds `unsettledFeedings` / `settleFeeding`.
+  - `LivestockOperations.tsx` filters inventory items to `category === 'feed'`, auto-fills unit, includes a "Not in the list" toggle (with graceful fallback to typed name + unit when inventory is unavailable/empty), shows a plain-word shortfall notice after saving, and renders `<UnsettledFeedings />`.
+  - `components/livestock/UnsettledFeedings.tsx` (+ pure SSR `UnsettledFeedings.test.tsx`) shows asked/drawn/missing kg, hides settle controls from `field_operator`, requires a reason for `no_stock`, and supports `draw`, `link_existing`, and `no_stock`.
+  - `FieldDataPages.tsx` removes `'feeding'` from the generic herd event `<select>`, defaults to `'weighing'`, and links to the Livestock tab (`feed.movedHint`). All 23 `feed.*` strings are matched in `en.ts` and `id.ts`.
+- **Mobile (`feat/feeding-ui`, PR 2):**
+  - `ApiClient.invItems(farmId)` and `FieldWorkController` cache `category == 'feed'` items locally as `'feed_item'` (`feedItems`).
+  - `ops_forms.dart` adds `FieldKind.feedItem` and `unlistedFeed` (`'__unlisted__'`), sending `itemId` + item unit when picked and omitting `itemId` when unlisted or replaying legacy queued payloads. `ops_screen.dart` hides the dropdown when the cache is empty so typed fields show; `ops_labels.dart` maps `'itemId'`; `app_en.arb` / `app_id.arb` add `opsFeedNotInList`.
+  - `mobile/test/ops_test.dart` covers picked item, unlisted feed, and legacy queued feeding replay.
+- **Verified:**
+  - PR 1 scratch Postgres (`bumi-pg-pr1`, 27 December 2026): 77/77 tests passed (`ContractTest`, `FeedingServiceTest`, `FeedingApiTest`, `FinanceApiTest`, `LivestockApiTest`, `CoreOpsApiTest`, `InventoryApiTest`, `TransfersApiTest`, `FaunaRationServiceTest`) + `OpenApiTest` 3/3.
+  - PR 2 web (27 December 2026): `tsc --noEmit` 0 errors, Vitest 67/67 files (291/291 tests, incl. `UnsettledFeedings.test.tsx` 3/3 & `i18n.test.ts` 3/3), `npm run build` 22.00s.
+  - PR 2 mobile (27 December 2026): `flutter gen-l10n` passed, `flutter analyze` 0 issues in PR 2 files (1 pre-existing info lint in `test/crop_treatment_test.dart:10:1`), `flutter test` 204 passed / 1 pre-existing failure in `test/crop_treatment_test.dart` (matches PR 0 baseline 201 passed, 1 failed).
 
 </details>
 
@@ -3961,6 +3973,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h5-commerce` | H5 slices 14–16: contacts, contracts, quotes, orders, weighbridge tickets, lot dispatch, commercial invoices, repeat-safe CSV export (switch `commerce_b2b`, off by default) ([§2.90](#s-2-90)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `068`–`070` | merged |
 | `feat/h6-company-analytics` | H6 slices 17–20: season comparison, what-if planning, machine failure warning, sustainability report ([§2.91](#s-2-91)) | 🧪 merged into `main` (DB test & OpenAPI pending Docker) | none | merged |
 | `feat/feeding-stock` | Feeding PR 1: unified `FeedingService`, append-only shortfall ledger, settle routes, finance missing-flag & transfer double-count fix ([§2.92](#s-2-92)) | 🧪 77/77 scratch-DB tests + OpenAPI pass (open PR) | `072` | open |
+| `feat/feeding-ui` | Feeding PR 2: web/mobile feed stock picker ("Not in the list" fallback), supervisor unsettled feedings view, EN/ID l10n (stacked on `feat/feeding-stock`) ([§2.92](#s-2-92)) | 🧪 web 291/291 + build; mobile 204/205 (1 pre-existing) (open PR) | none | open |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -4160,8 +4173,6 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 *Why:* a feeding logged on the phone or in the web event form counts toward feed conversion but draws no stock; a pesticide hold does not reach corn already in stock; and a layer hen is judged by the same limits as a broiler.
 
-- [ ] **1. One feeding service** `M` (`072`): web and phone feedings take the same path. It draws the stock there is and always saves the feeding. A shortfall, a typed feed name from an old phone, or a farm without the inventory module is flagged, never refused and never counted as cost 0. A supervisor settles it: draw the rest, link a stock issue already made, or state why no stock was used. Also stops finance from counting a feed transfer to a herd twice.
-- [ ] **2. Pick feed from the stock list** `M`: on web and phone, with a "not in the list" choice, so feeding is never blocked. New list of unsettled feedings for supervisors.
 - [ ] **3. Held lots are never issued** `M` (`073`): hold and release a stock lot with a reason. A hold on a harvest lot also blocks the stock made from it, even after drying or mixing. If only held feed was there, the feeding is saved and shown first.
 - [ ] **4. Species traits and private profiles** `M` (`074`): purpose, tracking unit, harvest mode and outputs on species profile versions; beef, dairy, broiler and layer profiles as unconfirmed values. Closes a leak: any signed-in user can read every company's crop, soil and species profile versions through the database. Also fixes zones without soil, which look able to break the zone list (seen in the code, not run).
 - [ ] **5. Dated herd profiles** `M` (`075`): give a herd a profile from a date; earlier days keep the old one. Herds without a profile get the same results as today. Weight-gain feed conversion is skipped for layers and dairy. New fish herds are refused, since fish belong to aquaculture.

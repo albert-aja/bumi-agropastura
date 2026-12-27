@@ -865,5 +865,6 @@
   "@fireFwiLine": {"placeholders": {"value": {"type": "String"}, "date": {"type": "String"}}},
   "fireFwiSettling": "masih stabilisasi",
   "fireFwiOld": "data lama",
-  "alertsUnconfirmedNote": "Sebagian batas adalah nilai contoh. Periksa di lapangan sebelum bertindak."
+  "alertsUnconfirmedNote": "Sebagian batas adalah nilai contoh. Periksa di lapangan sebelum bertindak.",
+  "opsFeedNotInList": "Tidak ada di daftar (ketik nama)"
 }

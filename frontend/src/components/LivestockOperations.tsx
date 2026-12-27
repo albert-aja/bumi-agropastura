@@ -9,6 +9,8 @@ import type {
   BreedingEvent, LivestockGrazing, LivestockMating, Ration, Vaccination,
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } from './ui'
+import UnsettledFeedings from './livestock/UnsettledFeedings'
+import { makeIdempotencyKey } from '../lib/wizard'
 
 /** Whole days from one yyyy-mm-dd date to another (negative when 	o is earlier). */
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
@@ -32,6 +34,8 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
   const [tickedShots, setTickedShots] = useState<string[]>([])
   const [form, setForm] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
+  const [feedNote, setFeedNote] = useState('')
+  const [feedCustom, setFeedCustom] = useState(false)
   const [itemsError, setItemsError] = useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -260,14 +264,76 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
           {ration.length > 0 && <TableCard><thead><tr><th>{t(locale, 'livestock.feedItem')}</th><th>{t(locale, 'livestock.kgPerHeadDay')}</th><th>{t(locale, 'livestock.dailyGroupNeed')}</th><th>{t(locale, 'livestock.validFrom')}</th></tr></thead>
             <tbody>{ration.map((line) => <tr key={line.itemId}><td>{line.itemCode}</td><td>{fmtNum(line.kgPerHeadDay, locale)}</td><td>{fmtNum(line.kgPerDay, locale)}</td><td>{fmtDate(line.validFrom, locale)}</td></tr>)}</tbody></TableCard>}
           <h4 className="mt-4">{t(locale, 'livestock.recordFeeding')}</h4>
-          <form className="form-grid" onSubmit={(e) => void submit(e, () => api.recordLivestockFeeding(farm.id, {
-            groupId, itemId: value('feedItem'), quantity: Number(value('feedQuantity')), fedOn: value('fedOn', today),
-          }))}>
-            {select('feedItem', t(locale, 'livestock.feedItem'), items.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name} ({item.uomCode})</option>), items[0]?.id)}
-            {field('feedQuantity', t(locale, 'livestock.quantity'), { type: 'number', min: 0.001, step: 'any', required: true })}
-            {field('fedOn', t(locale, 'livestock.fedOn'), { type: 'date', required: true, max: today })}
-            <Button type="submit" variant="primary" disabled={busy || items.length === 0 || !groupId}>{t(locale, 'livestock.recordFeeding')}</Button>
-          </form>
+          {feedNote && <Notice tone="warn">{feedNote}</Notice>}
+          {(() => {
+            const feedItems = items.filter((item) => item.category === 'feed')
+            const useTyped = feedCustom || !!itemsError || feedItems.length === 0
+            return (
+              <>
+                {feedItems.length > 0 && !itemsError && (
+                  <p className="mb-2">
+                    <Button variant="secondary" onClick={() => setFeedCustom((v) => !v)}>
+                      {t(locale, feedCustom ? 'feed.useStockItem' : 'feed.notInList')}
+                    </Button>
+                  </p>
+                )}
+                {(!!itemsError || feedItems.length === 0) && (
+                  <p className="muted mb-2">{t(locale, 'feed.stockFallback')}</p>
+                )}
+                <form className="form-grid" onSubmit={(e) => void submit(e, async () => {
+                  if (useTyped) {
+                    const qty = Number(value('feedQuantity'))
+                    await api.recordGroupEvent(farm.id, groupId, {
+                      id: crypto.randomUUID(),
+                      type: 'feeding',
+                      item: value('feedItemName').trim(),
+                      quantity: qty,
+                      uom: value('feedUom', 'kg'),
+                      observedAt: `${value('fedOn', today)}T08:00:00Z`,
+                    })
+                    setFeedNote(t(locale, 'feed.status.unlinked'))
+                    return
+                  }
+                  const res = await api.recordLivestockFeeding(farm.id, {
+                    groupId,
+                    itemId: value('feedItem', feedItems[0]?.id),
+                    quantity: Number(value('feedQuantity')),
+                    fedOn: value('fedOn', today),
+                  }, makeIdempotencyKey())
+                  if (res.stockStatus === 'short') {
+                    const asked = res.requestedKg ?? 0
+                    const missing = Math.max(0, Number((asked - res.issuedKg).toFixed(4)))
+                    setFeedNote(t(locale, 'feed.status.short', { asked, issued: res.issuedKg, missing }))
+                  } else if (res.stockStatus === 'inventory_off') {
+                    setFeedNote(t(locale, 'feed.status.inventory_off', { asked: res.requestedKg ?? 0 }))
+                  } else if (res.stockStatus === 'unlinked') {
+                    setFeedNote(t(locale, 'feed.status.unlinked'))
+                  } else {
+                    setFeedNote(t(locale, 'feed.status.posted', { issued: res.issuedKg }))
+                  }
+                })}>
+                  {useTyped ? (
+                    <>
+                      {field('feedItemName', t(locale, 'livestock.feedItem'), { required: true })}
+                      {select('feedUom', t(locale, 'livestock.unit'), <>
+                        <option value="kg">kg</option>
+                        <option value="l">l</option>
+                        <option value="piece">piece</option>
+                      </>, 'kg')}
+                    </>
+                  ) : (
+                    select('feedItem', t(locale, 'livestock.feedItem'), feedItems.map((item) =>
+                      <option key={item.id} value={item.id}>{item.code} · {item.name} ({item.uomCode})</option>), feedItems[0]?.id)
+                  )}
+                  {field('feedQuantity', t(locale, 'livestock.quantity'), { type: 'number', min: 0.001, step: 'any', required: true })}
+                  {field('fedOn', t(locale, 'livestock.fedOn'), { type: 'date', required: true, max: today })}
+                  <Button type="submit" variant="primary" disabled={busy || !groupId}>{t(locale, 'livestock.recordFeeding')}</Button>
+                </form>
+                {!useTyped && <p className="muted mt-1">{t(locale, 'feed.unitAuto')}</p>}
+              </>
+            )
+          })()}
+          <UnsettledFeedings farm={farm} locale={locale} revision={revision} onChanged={() => setRevision((n) => n + 1)} />
           {performance && <dl className="mt-4 report-answers">
             <div><dt>{t(locale, 'livestock.averageDailyGain')}</dt><dd>{performance.adgKg == null ? '—' : `${fmtNum(performance.adgKg, locale)} kg/day`}</dd></div>
             <div><dt>{t(locale, 'livestock.feedKg')}</dt><dd>{performance.feedKg == null ? '—' : `${fmtNum(performance.feedKg, locale)} kg`}</dd></div>
