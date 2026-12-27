@@ -21,6 +21,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | code of all tasks on `main` | checks a person must do (see "Resume here") | `049` to `052`, used | FIRMS key, phone, Firebase project |
 | [Movement trips, part B](2026-12-26-movement-trips-part-b.md) | 0 of 9 | all | `056` | a real run of vaccination part A (advised) |
 | [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | first H2 slices on branches, not on `main` | the rest; each slice needs its own plan | chosen at merge | merging the slice branches |
+| [Aquaculture, phases 2 to 4](2026-12-27-aquaculture-next-phases.md) | 0 of 8 | all | `076` to `080` | owner's go; task 4 waits for the feeding plan, task 8 for expert figures |
 
 ## 2. Plans already built
 

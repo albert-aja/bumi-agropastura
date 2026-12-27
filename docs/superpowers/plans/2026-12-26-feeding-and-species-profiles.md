@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** planned, nothing built. One PR at a time; report to the owner after each PR and wait before the next.
+**Status:** PR 0 test run done; no feature built. One PR at a time; report to the owner after each PR and wait before the next.
 
 **Goal:** Every feeding is kept and tied to stock, held feed is never issued, and each herd can carry a dated profile such as layer or broiler.
 
@@ -66,10 +66,10 @@ cd mobile && flutter gen-l10n && flutter analyze && flutter test
 
 **State on 26 December 2026:** the merge is done by another session (`49a43e1`). The migration is `071` and no number is used twice. The full server suite was not run after it.
 
-- [ ] **Step 1:** Run all server, web and phone tests above on `main`.
-- [ ] **Step 2:** For each failure, run the same test on `780ce46` (before the merge) and record whether it is old or new. New failures are fixed before Task 1.
-- [ ] **Step 3:** Check that `docs/api/openapi.json` holds the post-production, commerce and aquaculture routes; `ContractTest` passes.
-- [ ] **Step 4:** Report the counts to the owner. Stop.
+- [x] **Step 1:** All server, web and phone tests run on `449680a`: server 1,430 run, 4 not passing; web 280/280 and build; phone 201 passed, 1 failed.
+- [x] **Step 2:** All five failures also happen on `780ce46`. None is new.
+- [ ] **Step 3:** `ContractTest` passes, but `docs/api/openapi.json` lacks the post-production (15) and commerce (23) routes. This gap is older than the merge; not fixed.
+- [x] **Step 4:** Reported on 27 December 2026. Details in `about_project.md` §3.6.
 
 A database that already ran the aquaculture file as `065` must be recreated or repaired by hand: Flyway sees a changed history. Ask the owner whether any such database exists.
 
@@ -315,5 +315,5 @@ newFishHerd_isRefused()
 ## After Phase 1
 
 - **Phase 2:** feed nutrient specs (D11), automatic QA hold for harvest feed, `fauna.ration@2`, mixing on top of `pp_processing_runs`.
-- **Phase 3:** stock-linked aquaculture feeding (`inv_ledger.reference_type` needs a cohort value), then BSF and mushrooms.
+- **Phase 3:** stock-linked aquaculture feeding (`inv_ledger.reference_type` needs a cohort value), then BSF and mushrooms. The aquaculture feeding part is planned as Task 4 of [the aquaculture plan](2026-12-27-aquaculture-next-phases.md); build it once, there.
 - **Not covered:** creature checks through `field_report_templates` need a herd link on `field_reports`; today reports link only to a zone.
