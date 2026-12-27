@@ -1,4 +1,5 @@
 import { alertText } from '../lib/alertText'
+import { getPlaybook, type AlertPlaybook } from '../lib/alertPlaybooks'
 import { fmtDate } from '../lib/locale'
 import { useCallback, useEffect, useState } from 'react'
 import { api, getUserId } from '../api/client'
@@ -10,6 +11,50 @@ import UnconfirmedNotice from './UnconfirmedNotice'
 import { BellOff } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, Notice, TableCard } from './ui'
 import { formatEnumLabel } from '../lib/format'
+
+export function AlertPlaybookBlock({
+  playbook,
+  locale,
+  canCreateWorkOrder,
+  busy = false,
+  created = false,
+  onCreateWorkOrder,
+}: {
+  playbook: AlertPlaybook
+  locale: Locale
+  canCreateWorkOrder: boolean
+  busy?: boolean
+  created?: boolean
+  onCreateWorkOrder: () => void
+}) {
+  return (
+    <details className="mt-2 rounded border p-2 text-xs">
+      <summary className="cursor-pointer font-semibold">
+        {t(locale, 'playbook.toggle')} — {playbook.title[locale]}
+      </summary>
+      <div className="mt-2 space-y-2">
+        <p className="muted">{t(locale, 'playbook.disclaimer')}</p>
+        <ol className="list-decimal space-y-1 pl-5">
+          {playbook.steps[locale].map((step, i) => (
+            <li key={i}>{step}</li>
+          ))}
+        </ol>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <a href="#/help" className="underline">{t(locale, 'playbook.openEncyclopedia')}</a>
+          {canCreateWorkOrder && (
+            created ? (
+              <Badge tone="ok">{t(locale, 'playbook.workOrderCreated')}</Badge>
+            ) : (
+              <Button disabled={busy} onClick={onCreateWorkOrder}>
+                {t(locale, 'playbook.createWorkOrder')}
+              </Button>
+            )
+          )}
+        </div>
+      </div>
+    </details>
+  )
+}
 
 export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, locale = 'en' }: {
   farmId: string
@@ -27,7 +72,29 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   const [historyErr, setHistoryErr] = useState('')
   const [userId, setUserId] = useState<string | null>(null)
   const [asking, setAsking] = useState<{ verb: 'acknowledge' | 'resolve'; alert: Alert } | null>(null)
+  const [woBusyId, setWoBusyId] = useState<string | null>(null)
+  const [woCreatedIds, setWoCreatedIds] = useState<Record<string, boolean>>({})
   const ask = (verb: 'acknowledge' | 'resolve', alert: Alert) => setAsking({ verb, alert })
+
+  const createWorkOrder = async (a: Alert, pb: AlertPlaybook) => {
+    setWoBusyId(a.id)
+    setErr('')
+    try {
+      await api.createWorkOrder(farmId, {
+        zoneId: a.zoneId ?? (zoneId || null),
+        title: `${pb.title[locale]} (${formatEnumLabel(a.code, locale)})`.slice(0, 200),
+        description: alertText(a, locale).slice(0, 2000),
+        priority: a.severity === 'CRITICAL' ? 'high' : 'normal',
+        checklist: pb.steps[locale].map((label) => ({ label: label.slice(0, 200), required: false })),
+      })
+      setWoCreatedIds((cur) => ({ ...cur, [a.id]: true }))
+      onChanged()
+    } catch (e) {
+      setErr(String((e as Error).message))
+    } finally {
+      setWoBusyId(null)
+    }
+  }
 
   useEffect(() => {
     if (!historyOf) return
@@ -69,10 +136,25 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
             </tr>
           </thead>
           <tbody>
-            {alerts.map((a) => (
+            {alerts.map((a) => {
+              const pb = getPlaybook(a.code)
+              return (
               <tr key={a.id}>
                 <td><Badge tone={a.severity}>{formatEnumLabel(a.severity, locale)}</Badge></td>
-                <td><strong>{formatEnumLabel(a.code, locale)}</strong><div className="muted">{alertText(a, locale)}</div></td>
+                <td>
+                  <strong>{formatEnumLabel(a.code, locale)}</strong>
+                  <div className="muted">{alertText(a, locale)}</div>
+                  {pb && (
+                    <AlertPlaybookBlock
+                      playbook={pb}
+                      locale={locale}
+                      canCreateWorkOrder={canAct}
+                      busy={woBusyId === a.id}
+                      created={Boolean(woCreatedIds[a.id])}
+                      onCreateWorkOrder={() => void createWorkOrder(a, pb)}
+                    />
+                  )}
+                </td>
                 <td><Badge tone={a.status}>{formatEnumLabel(a.status, locale)}</Badge></td>
                 <td>{fmtDate(a.firstSeenDate, locale)} → {fmtDate(a.lastSeenDate, locale)} ({a.occurrenceCount}×)</td>
                 <td>
@@ -81,7 +163,8 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
                   {canAct && a.status !== 'RESOLVED' && <Button onClick={() => ask('resolve', a)}>{t(locale, 'alerts.resolve')}</Button>}
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </TableCard>
       )}

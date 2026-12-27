@@ -1,0 +1,371 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/tri_state_number_field.dart';
+import '../../l10n/app_localizations.dart';
+import '../work/field_work_controller.dart';
+import 'aqua_models.dart';
+
+String aquaEventLabel(AppLocalizations l10n, String type) => switch (type) {
+      'stocking' => l10n.aquaEventStocking,
+      'sampling' => l10n.aquaEventSampling,
+      'mortality' => l10n.aquaEventMortality,
+      'feeding' => l10n.aquaEventFeeding,
+      'treatment' => l10n.aquaEventTreatment,
+      'cutting_harvest' => l10n.aquaEventCuttingHarvest,
+      'full_harvest' => l10n.aquaEventFullHarvest,
+      'drying_yield' => l10n.aquaEventDryingYield,
+      _ => type,
+    };
+
+class AquaWaterForm extends ConsumerStatefulWidget {
+  const AquaWaterForm({super.key, required this.units});
+
+  final List<WaterUnit> units;
+
+  @override
+  ConsumerState<AquaWaterForm> createState() => _AquaWaterFormState();
+}
+
+class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
+  String? _unitId;
+  TriStateReadingValue _tempC = const TriStateReadingValue.missing();
+  TriStateReadingValue _doMgL = const TriStateReadingValue.missing();
+  TriStateReadingValue _ph = const TriStateReadingValue.missing();
+  TriStateReadingValue _salinityPsu = const TriStateReadingValue.missing();
+  TriStateReadingValue _nh3MgL = const TriStateReadingValue.missing();
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _unitId = widget.units.firstOrNull?.id;
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    final unitId = _unitId;
+    if (unitId == null) return;
+
+    final allMissing = isAllWaterMeasurementsMissing(
+      tempC: _tempC,
+      doMgL: _doMgL,
+      ph: _ph,
+      salinityPsu: _salinityPsu,
+      nh3MgL: _nh3MgL,
+    );
+    if (allMissing) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.aquaNothingMeasuredTitle),
+          content: Text(l10n.aquaNothingMeasuredBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.opsSave),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final body = buildWaterReadingBody(
+        readingAt: DateTime.now(),
+        tempC: _tempC,
+        doMgL: _doMgL,
+        ph: _ph,
+        salinityPsu: _salinityPsu,
+        nh3MgL: _nh3MgL,
+      );
+      await ref
+          .read(fieldWorkProvider.notifier)
+          .queueAquaReading(unitId, body);
+      if (!mounted) return;
+      setState(() {
+        _tempC = const TriStateReadingValue.missing();
+        _doMgL = const TriStateReadingValue.missing();
+        _ph = const TriStateReadingValue.missing();
+        _salinityPsu = const TriStateReadingValue.missing();
+        _nh3MgL = const TriStateReadingValue.missing();
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.aquaSavedQueued)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    if (widget.units.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpace.screen),
+        child: Text(l10n.aquaNoUnits),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(AppSpace.screen),
+      children: [
+        DropdownButtonFormField<String>(
+          initialValue: _unitId,
+          decoration: InputDecoration(labelText: l10n.aquaWaterUnit),
+          items: [
+            for (final u in widget.units)
+              DropdownMenuItem(value: u.id, child: Text('${u.code} · ${u.name}')),
+          ],
+          onChanged: (v) => setState(() => _unitId = v),
+        ),
+        const SizedBox(height: 12),
+        TriStateNumberField(
+          label: l10n.aquaTemp,
+          unit: '°C',
+          value: _tempC,
+          onChanged: (v) => setState(() => _tempC = v),
+        ),
+        const SizedBox(height: 8),
+        TriStateNumberField(
+          label: l10n.aquaDo,
+          unit: 'mg/L',
+          value: _doMgL,
+          onChanged: (v) => setState(() => _doMgL = v),
+        ),
+        const SizedBox(height: 8),
+        TriStateNumberField(
+          label: l10n.aquaPh,
+          unit: 'pH',
+          value: _ph,
+          onChanged: (v) => setState(() => _ph = v),
+        ),
+        const SizedBox(height: 8),
+        TriStateNumberField(
+          label: l10n.aquaSalinity,
+          unit: 'psu',
+          value: _salinityPsu,
+          onChanged: (v) => setState(() => _salinityPsu = v),
+        ),
+        const SizedBox(height: 8),
+        TriStateNumberField(
+          label: l10n.aquaNh3,
+          unit: 'mg/L',
+          value: _nh3MgL,
+          onChanged: (v) => setState(() => _nh3MgL = v),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _saving || _unitId == null ? null : _save,
+          child: Text(l10n.opsSave),
+        ),
+      ],
+    );
+  }
+}
+
+class AquaEventForm extends ConsumerStatefulWidget {
+  const AquaEventForm({super.key, required this.cohorts});
+
+  final List<AquaCohort> cohorts;
+
+  @override
+  ConsumerState<AquaEventForm> createState() => _AquaEventFormState();
+}
+
+class _AquaEventFormState extends ConsumerState<AquaEventForm> {
+  String? _cohortId;
+  String? _eventType;
+  final _countCtrl = TextEditingController();
+  final _weightCtrl = TextEditingController();
+  final _avgWeightCtrl = TextEditingController();
+  final _moistureCtrl = TextEditingController();
+  final _withdrawalCtrl = TextEditingController();
+  final _notesCtrl = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final first = widget.cohorts.firstOrNull;
+    _cohortId = first?.id;
+    _eventType = first == null ? null : eventTypesForCohort(first).firstOrNull;
+  }
+
+  @override
+  void dispose() {
+    _countCtrl.dispose();
+    _weightCtrl.dispose();
+    _avgWeightCtrl.dispose();
+    _moistureCtrl.dispose();
+    _withdrawalCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  AquaCohort? get _selectedCohort =>
+      widget.cohorts.where((c) => c.id == _cohortId).firstOrNull;
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    final cohort = _selectedCohort;
+    final type = _eventType;
+    if (cohort == null || type == null) return;
+    if (isEventTypeDisabled(cohort, type)) return;
+
+    setState(() => _saving = true);
+    try {
+      final body = buildCohortEventBody(
+        eventAt: DateTime.now(),
+        eventType: type,
+        countQty: int.tryParse(_countCtrl.text.trim()),
+        weightKg: double.tryParse(_weightCtrl.text.trim()),
+        avgWeightG: double.tryParse(_avgWeightCtrl.text.trim()),
+        moisturePct: double.tryParse(_moistureCtrl.text.trim()),
+        withdrawalDays: int.tryParse(_withdrawalCtrl.text.trim()),
+        notes: _notesCtrl.text,
+      );
+      await ref
+          .read(fieldWorkProvider.notifier)
+          .queueAquaEvent(
+            cohort.id,
+            body,
+            holdOnRefusal: shouldHoldAquaEventOnRefusal(type),
+          );
+      if (!mounted) return;
+      _countCtrl.clear();
+      _weightCtrl.clear();
+      _avgWeightCtrl.clear();
+      _moistureCtrl.clear();
+      _withdrawalCtrl.clear();
+      _notesCtrl.clear();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.aquaSavedQueued)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    if (widget.cohorts.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpace.screen),
+        child: Text(l10n.aquaNoCohorts),
+      );
+    }
+    final cohort = _selectedCohort ?? widget.cohorts.first;
+    final allowedTypes = eventTypesForCohort(cohort);
+    final selectedType = allowedTypes.contains(_eventType)
+        ? _eventType!
+        : allowedTypes.first;
+    final harvestBlocked = isEventTypeDisabled(cohort, selectedType);
+
+    return ListView(
+      padding: const EdgeInsets.all(AppSpace.screen),
+      children: [
+        DropdownButtonFormField<String>(
+          initialValue: cohort.id,
+          decoration: InputDecoration(labelText: l10n.aquaCohort),
+          items: [
+            for (final c in widget.cohorts)
+              DropdownMenuItem(
+                value: c.id,
+                child: Text('${c.code} · ${c.profileCode} (${c.waterUnitCode})'),
+              ),
+          ],
+          onChanged: (v) {
+            if (v == null) return;
+            final next = widget.cohorts.firstWhere((c) => c.id == v);
+            final types = eventTypesForCohort(next);
+            setState(() {
+              _cohortId = v;
+              _eventType = types.contains(_eventType) ? _eventType : types.first;
+            });
+          },
+        ),
+        if (cohort.withdrawalActive && cohort.withdrawalUntilDate != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).extension<AppColors>()!.warningTint,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              l10n.aquaWithdrawalUntil(cohort.withdrawalUntilDate!),
+              style: TextStyle(
+                color: Theme.of(context).extension<AppColors>()!.warningDark,
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: selectedType,
+          decoration: InputDecoration(labelText: l10n.aquaEventType),
+          items: [
+            for (final t in allowedTypes)
+              DropdownMenuItem(
+                value: t,
+                enabled: !isEventTypeDisabled(cohort, t),
+                child: Text(aquaEventLabel(l10n, t)),
+              ),
+          ],
+          onChanged: (v) => setState(() => _eventType = v),
+        ),
+        const SizedBox(height: 12),
+        if (selectedType == 'stocking' ||
+            selectedType == 'mortality' ||
+            aquaHarvestTypes.contains(selectedType))
+          TextField(
+            controller: _countCtrl,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: l10n.aquaCountQty),
+          ),
+        if (selectedType != 'sampling' && selectedType != 'treatment')
+          TextField(
+            controller: _weightCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.aquaWeightKg),
+          ),
+        if (selectedType == 'sampling')
+          TextField(
+            controller: _avgWeightCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.aquaAvgWeightG),
+          ),
+        if (selectedType == 'drying_yield')
+          TextField(
+            controller: _moistureCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.aquaMoisturePct),
+          ),
+        if (selectedType == 'treatment')
+          TextField(
+            controller: _withdrawalCtrl,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: l10n.aquaWithdrawalDays),
+          ),
+        TextField(
+          controller: _notesCtrl,
+          maxLines: 2,
+          decoration: InputDecoration(labelText: l10n.aquaNotes),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _saving || harvestBlocked ? null : _save,
+          child: Text(l10n.opsSave),
+        ),
+      ],
+    );
+  }
+}

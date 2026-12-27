@@ -101,8 +101,10 @@ insert into aqua_profiles (code, name, commodity_group, uses_feed) values
     ('CARP',    'Common carp (Ikan Mas)', 'finfish_fresh_brackish', true)
 on conflict do nothing;
 
-insert into aqua_profile_versions (aqua_profile_id, version_no, effective_from, notes)
-select p.id, 1, '1970-01-01', 'PLACEHOLDER pending aquaculture review — water-quality limits intentionally unset'
+-- All water-quality limits remain NULL (aqua_profile_versions has no notes column;
+-- NULL limits trigger the PR 1 "no water-quality limits configured" warning).
+insert into aqua_profile_versions (aqua_profile_id, version_no, effective_from)
+select p.id, 1, '1970-01-01'
   from aqua_profiles p
  where p.organization_id is null
    and p.code in ('TILAPIA', 'GURAME', 'PATIN', 'CARP')

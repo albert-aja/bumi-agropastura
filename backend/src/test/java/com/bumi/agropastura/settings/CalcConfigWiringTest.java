@@ -142,4 +142,15 @@ class CalcConfigWiringTest {
         assertThat(parsed.get(0).firstAgeDays()).isEqualTo(120);
         assertThat(parsed.get(0).dose2GapDays()).isEqualTo(30);
     }
+
+    @Test
+    void vaccineRules_effectiveSoonDays_usesConfigOrFallsBackTo14() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForList(contains("calc_config_versions"), eq(String.class), eq("livestock.calendar"), eq(DAY), eq(FARM)))
+                .thenReturn(List.of("{\"heat_grace_days\":7,\"due_overdue_grace_days\":60,\"vaccine_due_soon_days\":21}"))
+                .thenReturn(List.of());
+
+        assertThat(com.bumi.agropastura.livestock.vaccine.VaccineRules.effectiveSoonDays(jdbc, FARM, DAY)).isEqualTo(21);
+        assertThat(com.bumi.agropastura.livestock.vaccine.VaccineRules.effectiveSoonDays(jdbc, FARM, DAY)).isEqualTo(14);
+    }
 }

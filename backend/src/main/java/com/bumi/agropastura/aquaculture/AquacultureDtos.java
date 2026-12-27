@@ -27,6 +27,26 @@ public final class AquacultureDtos {
                                  BigDecimal nh3MaxMgL, String stockingUnit, BigDecimal maxStockingDensity,
                                  BigDecimal targetFcr, BigDecimal expectedMoistureLossPct) {}
 
+    public record ProfileVersionRequest(
+            @NotNull LocalDate effectiveFrom,
+            @DecimalMin("-5") @DecimalMax("60") BigDecimal tempMinC,
+            @DecimalMin("-5") @DecimalMax("60") BigDecimal tempMaxC,
+            @DecimalMin("0") @DecimalMax("50") BigDecimal doMinMgL,
+            @DecimalMin("0") @DecimalMax("14") BigDecimal phMin,
+            @DecimalMin("0") @DecimalMax("14") BigDecimal phMax,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal salinityMinPsu,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal salinityMaxPsu,
+            @DecimalMin("0") @DecimalMax("1000") BigDecimal nh3MaxMgL,
+            @Pattern(regexp = "head_per_m3|kg_per_m3|head_per_m2|kg_per_m2|kg_per_line_m")
+            String stockingUnit,
+            @Positive BigDecimal maxStockingDensity,
+            @Positive BigDecimal targetFcr,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal expectedMoistureLossPct) {}
+
+    public record MoveProfileRequest(
+            @NotNull UUID profileVersionId,
+            @NotBlank @Size(max = 500) String reason) {}
+
     public record WaterUnitDto(UUID id, String code, String name, String unitType, String waterType,
                                BigDecimal volumeM3, BigDecimal areaM2, BigDecimal depthM, BigDecimal lineLengthM,
                                boolean active) {}
@@ -44,7 +64,8 @@ public final class AquacultureDtos {
 
     /** densityStatus: ok, exceeded, or unknown (no limit, no dimension or no stocking figure). Never a block. */
     public record AquaCohortDto(UUID id, String code, UUID waterUnitId, String waterUnitCode, String unitType,
-                                String profileCode, String commodityGroup, boolean usesFeed, String status,
+                                String profileCode, UUID profileVersionId, int profileVersionNo,
+                                String commodityGroup, boolean usesFeed, String status,
                                 String cultureMode, String subSlotKey, LocalDate startDate, LocalDate endDate,
                                 Long initialCount, BigDecimal initialBiomassKg, UUID originLotId,
                                 LocalDate withdrawalUntilDate, boolean withdrawalActive, String densityStatus,

@@ -353,6 +353,17 @@ export const api = {
   invCostSummary: (farmId: string, from: string, to: string) =>
     request<InvCostSummary>(`/farms/${farmId}/inventory/cost-summary?from=${from}&to=${to}`),
   aquaProfiles: (farmId: string) => request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles`),
+  aquaProfileVersions: (farmId: string, profileId: string) =>
+    request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles/${profileId}/versions`),
+  copyAquaProfile: (farmId: string, profileId: string) =>
+    post<AquaProfile>(`/farms/${farmId}/aquaculture/aqua-profiles/${profileId}/copy`, {}),
+  addAquaProfileVersion: (farmId: string, profileId: string, body: unknown) =>
+    post<AquaProfile>(`/farms/${farmId}/aquaculture/aqua-profiles/${profileId}/versions`, body),
+  moveAquaCohortProfile: (farmId: string, cohortId: string, profileVersionId: string, reason: string) =>
+    request<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/profile-version`, {
+      method: 'PATCH',
+      body: JSON.stringify({ profileVersionId, reason }),
+    }),
   waterUnits: (farmId: string) => request<WaterUnit[]>(`/farms/${farmId}/aquaculture/water-units`),
   createWaterUnit: (farmId: string, body: unknown) => post<WaterUnit>(`/farms/${farmId}/aquaculture/water-units`, body),
   aquaCohorts: (farmId: string) => request<AquaCohort[]>(`/farms/${farmId}/aquaculture/cohorts`),
