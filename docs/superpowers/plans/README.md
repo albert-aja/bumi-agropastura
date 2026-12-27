@@ -16,7 +16,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Prove what is built](2026-12-26-prove-what-is-built.md) | 0 of 7 | all; task 1 (tests on `main`) first | none | owner's review; a phone for task 6 |
 | [Biogas and manure](2026-12-26-biogas-and-manure.md) | **all 5 tasks done** (API, web + tests, offline phone + tests) | browser, real-phone & Docker DB check | `040` | Docker DB / real phone |
 | [Phone safety](2026-12-26-phone-safety.md) | parts of tasks 6 and 7 | tasks 1 to 5 and 8, rest of 6 and 7; **D1 first** | none | owner's review; a phone for task 8 |
-| [Security before a customer](2026-12-26-security-before-customer.md) | tasks 4 and 5 | 1, 2, 3, 6, 7 | `055` | owner's review |
+| [Security before a customer](2026-12-26-security-before-customer.md) | tasks 1, 2, 3, 4, 5 done; task 6 migration written (`082_api_role.sql`) | Docker DB run for `ApiRoleSchemaTest`, task 7 (`BUMI_DB_RLS_ROLE=bumi_api` default flip) | `082` | Docker DB |
 | [Start without SQL, slices B to D](../specs/2026-12-26-start-without-sql-design.md) | slice A on `main` (`054`); team scope editing (`764610c`) on `main` | B (rest of team invites), C, D; no plans yet | none yet | owner's go |
 | [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | code of all tasks on `main` | checks a person must do (see "Resume here") | `049` to `052`, used | FIRMS key, phone, Firebase project |
 | [Movement trips, part B](2026-12-26-movement-trips-part-b.md) | 0 of 9 | all | `056` | a real run of vaccination part A (advised) |

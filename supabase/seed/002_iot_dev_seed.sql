@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- Bumi Agropastura F1 - LOCAL DEV seed: simulated IoT devices. Repeatable: fixed UUIDs + ON CONFLICT DO NOTHING.
 -- Run AFTER 001_v1_dev_seed.sql and migrations/003_iot.sql (device types are seeded there).
 -- Never run this against production: the device keys below are public dev keys.

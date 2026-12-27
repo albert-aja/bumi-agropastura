@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- 003_gis_dev_seed.sql: LOCAL DEV GIS seed. Repeatable (fixed UUIDs / ON CONFLICT DO NOTHING).
 -- Demonstrates multi-UTM-zone Indonesia estates:
 --   Farm ALPHA: West Java (EPSG:32748, UTM Zone 48S)

@@ -413,7 +413,7 @@ Section numbers are **permanent names**: plans, branches and code comments point
 | [**🗺️ Map & Geospatial**](#area-f) | ✅ [2.11](#s-2-11) Spatial Foundation · ✅ [2.12](#s-2-12) Import and Export Formats · ✅ [2.13](#s-2-13) Interactive Farm Map · ✅ [2.14](#s-2-14) Irrigation Network on the Map · ✅ [2.15](#s-2-15) Terrain · ✅ [2.16](#s-2-16) Satellite Indices · ✅ [2.17](#s-2-17) Farm Digital Twin · ✅ [2.23](#s-2-23) Farm Comparison (Benchmark) |
 | [**🌦️ Weather & Fire**](#area-g) | ✅ [2.52](#s-2-52) Weather Forecast and Import · 🧪 [2.59](#s-2-59) Fire Watch |
 | [**🌾 Crops, Harvest & Compliance**](#area-h) | ✅ [2.26](#s-2-26) Crop and Herd Records in the Field · ✅ [2.63](#s-2-63) Oil Palm Harvest (Panen) · ✅ [2.67](#s-2-67) Waiting Periods after Spraying and Treatment · ✅ [2.75](#s-2-75) Harvest Reconciliation · ✅ [2.76](#s-2-76) Fresh Fruit Bunch Delivery · 🟡 [2.77](#s-2-77) Circular Soil Nutrient Balance (`flora.npk@1`) · 🧪 [2.79](#s-2-79) Production Lots · 🧪 [2.83](#s-2-83) Scouting and Health Records · 🧪 [2.84](#s-2-84) Plantation and Nursery · 🧪 [2.85](#s-2-85) Garden and Hydroponics |
-| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · ✅ [2.73](#s-2-73) Manure, Digesters and Gas |
+| [**🐄 Livestock**](#area-i) | ✅ [2.30](#s-2-30) Animals, Breeding, Weights, Feed and Grazing · ✅ [2.61](#s-2-61) Qurban Planner · 🟡 [2.68](#s-2-68) Pen Heat Stress and Crowding · 🟡 [2.71](#s-2-71) Herd Ration and Feed Efficiency · 🧪 [2.72](#s-2-72) Vaccination: Schedules, Due List and Shots · ✅ [2.73](#s-2-73) Manure, Digesters and Gas · 🧪 [2.92](#s-2-92) Movement Trips and Papers |
 | [**🛠️ Work & Equipment**](#area-j) | ✅ [2.20](#s-2-20) Work Orders, Reports and Photos · ✅ [2.27](#s-2-27) Equipment and Facilities · ✅ [2.51](#s-2-51) Work Screens: Server Side · 🟡 [2.64](#s-2-64) Equipment Service Reminders · 🧪 [2.80](#s-2-80) Crews and Attendance |
 | [**📦 Inventory & Fertilizer**](#area-k) | ✅ [2.29](#s-2-29) Inventory Ledger · ✅ [2.33](#s-2-33) Web Inventory Page · ✅ [2.35](#s-2-35) Stock on the Phone · ✅ [2.43](#s-2-43) Safe Stock Retries and Consumer Checks · 🟡 [2.21](#s-2-21) Homemade Fertilizer · 🟡 [2.38](#s-2-38) Fertilizer Sale and Expiry Alerts · 🟡 [2.74](#s-2-74) Block Nutrient Balance · 🧪 [2.81](#s-2-81) Stock and Machine Cost · 🧪 [2.82](#s-2-82) Circular Internal Transfers · 🧪 [2.86](#s-2-86) Budgets and Margin |
 | [**🖥️ Web App**](#area-l) | ✅ [2.46](#s-2-46) Web App Guide, Page by Page · ✅ [2.69](#s-2-69) Operations Menus · ✅ [2.42](#s-2-42) Web Design System · ✅ [2.32](#s-2-32) QR Label Printing · 🗄️ [2.9](#s-2-9) First Web App (replaced) |
@@ -660,6 +660,42 @@ Every oil palm harvest, general crop harvest, and livestock output (milk, egg, w
   - Backend (seeded PostGIS DB, 54 migrations incl. `057` + regenerated `docs/api/openapi.json`): `ProductionLotApiTest` 9/9, `ContractTest` 4/4, `ManureApiTest` 28/28, `FertilizerApiTest` 18/18, `HarvestRunTest` 21/21, plus `HarvestCountsTest`, `LivestockApiTest`, `OpenApiTest` — 0 failures, 0 errors.
   - Frontend: `tsc --noEmit`, `npm run build`, `vitest` 248/248 effective (incl. `LotsPanel.test.tsx` 4/4, `i18n.test.ts`, `theme.test.ts`).
   - Phone (Flutter 3.50.1): `gen-l10n`, `flutter analyze` (0 issues on modified files), `flutter test` 19/19 (`production_lot_test`, `ops_test`, `field_ops_test`).
+
+</details>
+
+<a id="s-2-92"></a>
+
+#### 🟡 2.92 Security Hardening: Safe Uploads, Rate Limits, Seed Guard & API DB Role
+
+Protects the API and database before real customers onboard: fake or oversized photos are rejected, request floods are throttled per user and per device, demo seed files refuse to run outside development databases, and migration `082_api_role.sql` prepares the restricted `bumi_api` database role to remove direct Supabase writes.
+
+<details>
+<summary>Technical detail</summary>
+
+*Plan: `docs/superpowers/plans/2026-12-26-security-before-customer.md`. Migration: `supabase/migrations/082_api_role.sql` (numbered `082` because `055_notifications.sql` already exists and `076`–`080` are reserved for aquaculture phases 2–4).*
+
+- **Safe uploads (S7, Task 1):**
+  - `PhotoCheck.require(Path, String)` verifies magic bytes (`FF D8 FF` for JPEG, `89 50 4E 47 0D 0A 1A 0A` for PNG) against the claimed content type and checks width/height via `ImageIO` reader headers only (no full decode), rejecting images over 50 MP with `NotAPhotoException` → HTTP `400` `code: "NOT_A_PHOTO"`.
+  - `AttachmentService.complete` runs `PhotoCheck.require` after checksum validation; on failure, deletes the pending row and staged file.
+  - `AttachmentService.init` enforces 24-hour per-user limits (`bumi.attachments.daily-max-count: 300`, `daily-max-bytes: 1073741824`; `0` disables) returning HTTP `429`. Idempotent retries of an existing `clientId` remain allowed.
+  - `AttachmentCleanup` runs daily at 03:30 (guarded by `bumi.jobs.enabled`, scheduler pool raised from 15 to 16) deleting abandoned `pending` uploads older than `bumi.attachments.pending-max-age-days` (default 7): row first, then staged file.
+  - Mobile `AttachmentUploader` keeps `429` photos `pending` and pauses the upload round instead of marking them rejected.
+- **Request rate limits (S6, Task 2):**
+  - In-memory token-bucket `RateLimiter` (`perMinute <= 0` disables, prunes keys idle > 10 minutes) and `RateLimitFilter` registered after `TenantContextFilter`.
+  - Authenticated requests are limited per user (`bumi.limits.user-per-minute: 600`); `/api/v1/ingest` and `/api/v1/ingest/positions` are limited per `(X-Device-Serial, remoteAddr)` (`bumi.limits.device-per-minute: 120`) so spoofing a known serial cannot block the real device; `/actuator/health` is never limited.
+  - Throttled responses return HTTP `429`, `Retry-After` header (exposed via CORS), and JSON `code: "TOO_MANY_REQUESTS"`. General test profile disables limits (`0`).
+  - Mobile `SyncEngine` supports `MutationOutcome.retryableError(..., stopQueue: true)` and `ApiClient.send` sets it on HTTP `429` so records stay queued and the sync round stops cleanly.
+- **Demo seed guard (S10, Task 3):**
+  - All 14 files under `supabase/seed/*.sql` now start with a `do $$ begin` check refusing execution unless `bumi.allow_demo_seed = 'on'`.
+  - `scripts/scratch-db.sh` sets `alter database postgres set bumi.allow_demo_seed = 'on';` before applying seeds.
+  - Offline test `SeedGuardTest` verifies every seed file carries the guard and clean `$$` quoting.
+- **API database role (S5, Task 6 — code ready, DB check pending Docker):**
+  - `supabase/migrations/082_api_role.sql` creates `bumi_api` (`nologin inherit`), grants `authenticated` to it and `bumi_api` to `postgres`, revokes default write rights from `authenticated`/`anon`, and defines idempotent `public.apply_api_policies()` which moves write/`ALL` policies to `bumi_api`, fills missing CRUD policies (`auth_has_farm_role`/`auth_has_org_role`/`true`), grants DML to `bumi_api`, and revokes write grants from `authenticated`/`anon`.
+  - `ApiRoleSchemaTest` (`@EnabledIfEnvironmentVariable(named = "BUMI_IT_SEEDED", matches = "1")`) verifies no direct writes for `authenticated`, full CRUD policies on every RLS table, and idempotency of calling `apply_api_policies()` twice.
+  - `BUMI_DB_RLS_ROLE` default stays empty (off) until Task 7 Step 1 runs against a live Postgres DB.
+- **Verification (2026-12-28):**
+  - Backend: `PhotoCheckTest` 4/4, `RateLimiterTest` 3/3, `RateLimitFilterTest` 3/3, `SeedGuardTest` 1/1 — all pass; `ApiRoleSchemaTest` 3 skipped (no Docker DB). Unrelated pre-existing `ContractTest` failures (2/4 on `livestock/trips` routes) left untouched.
+  - Mobile: `rate_limit_sync_test.dart` 2/2 pass; `flutter analyze` clean on all 4 touched files.
 
 </details>
 
@@ -2108,7 +2144,7 @@ Which animal needs which PMK or LSD shot, and when. The crew records shots per e
 <details>
 <summary>Technical detail</summary>
 
-*`039_vaccination.sql`, `backend/.../livestock/vaccine/`. Design: [vaccination and movement](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), part A. Part B (trips and papers) is not built, see [§4.3](#s-4-3).*
+*`039_vaccination.sql`, `backend/.../livestock/vaccine/`. Design: [vaccination and movement](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), part A. Part B (trips and papers) is built in [§2.92](#s-2-92); shot history now follows `lvs_animal_line(uuid)` across farms.*
 
 **Schedules**
 - One schedule per farm and disease. Saved versions never change; the newest one that has started applies. Turning a schedule off also cancels versions saved for a later date. Turning it on again replaces planned "off" days after the new start date; later versions that are on stay. A start date older than the version in force is refused with `409`.
@@ -3943,6 +3979,36 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
 
+<a id="s-2-92"></a>
+
+#### 🧪 2.92 Movement Trips and Papers (Part B)
+
+*`056_movement_trips.sql`, `backend/.../livestock/HerdLedger.java`, `backend/.../livestock/trip/`, `frontend/src/components/livestock/TripsPanel.tsx` (+ `TripEditor`, `TripPapers`, `TripView`, `TripLeave`, `TripArrival`, `TripPrint`), `mobile/lib/features/ops/{trips_screen,trip_detail_screen}.dart`. Design: [vaccination and movement](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), section 5. Builds on Vaccination Part A ([§2.72](#s-2-72)).*
+
+- **Database (`056_movement_trips.sql`):**
+  - `lvs_trips` (client UUID, `organization_id`, `farm_id`, unique `code` `T-<n>`, `purpose` in `sale|slaughter|own_farm|there_and_back`, `route` in `within_regency|between_regencies|between_provinces|between_islands`, `species`, `dest_farm_id` required iff `own_farm` and ≠ `farm_id`, destination text, vehicle/driver, `planned_on`, `note`, `status` in `draft|left|closed|cancelled`, `left_on`, `left_by`, `left_warnings jsonb`, `closed_on`, `closed_by`).
+  - `lvs_trip_animals` (`open` partial unique index on `animal_id` so one animal cannot be on two open trips; `outcome` in `came_back|arrived|died|missing`, `outcome_reason`, `new_animal_id`).
+  - `lvs_trip_heads` (untagged head counts per herd with `came_back`, `arrived`, `lost`, `lost_reason`; sum ≤ `heads`).
+  - `lvs_trip_papers` (`type` in `vet_certificate|entry_letter|exit_letter|quarantine|health_letter|other`; `vet_certificate` requires `issued_on` and `valid_until` ≤ `issued_on + 30` days; `other` requires `name`).
+  - `livestock_events.trip_id` FK with partial index.
+  - `lvs_animals.previous_id` unique self-FK, `status` adds `'moved'`, unique `(farm_id, tag)` and `(organization_id, rfid)` replaced with active-only partial unique indexes so returning or arriving animals keep their tag history.
+  - `lvs_animal_line(uuid)` recursive SQL function returning an animal and all earlier records across farms.
+  - `attachments.subject_type` check extended to allow `trip_paper` while preserving `mill_ticket` from `041`. Max 5 photos per paper with row lock in `AttachmentService`.
+  - Triggers: trips are never deleted, `closed`/`cancelled` trips are frozen, `left_on`/`left_by`/`left_warnings` are immutable once set, papers are immutable on update, and child rows can only be deleted while `status = 'draft'`.
+  - RLS: `field_operator` select on `farm_id`; `lvs_trips`, `lvs_trip_animals`, `lvs_trip_heads` also readable by `dest_farm_id`.
+- **Shared Ledger & Part A Link:**
+  - `HerdLedger` extracted from `LivestockService` with `today`, `lockGroup`, `insertEvent(..., tripId, ...)`, `at`, `window`, `requireNotFuture`, `requireNotQuarantined`, `requireNoWithdrawal`, `requireFreeToLeave`, `isQuarantined`, `isUnderWithdrawal`, `requireNotAway`, `untaggedAway`, `untaggedAvailable`, `insertLinkedAnimal`.
+  - `LivestockService.headEvent` checks `requireNotAway` for non-death events and `move` checks `requireNotAway` for the source herd.
+  - `VaccinationService.liveShots(farmId)` merges prior-farm shots via `previous_id` in one extra recursive query (deduplicated by `shotId:rootId`), and adds `lastShots(Collection<UUID>)` for trips.
+  - `HerdOnDay.requireAnimals` treats `transfer_out` with non-null `trip_id` as leaving the farm; plain `transfer_out` stays an internal herd move.
+- **Sale Block:** `LivestockService.headEvent` rejects `sale` and `HerdEventService.record` rejects `output` with `product = 'live_animal'` (after the retry check) with `ConflictException`: `"Sales are recorded as a trip by a supervisor on the web. / Penjualan dicatat sebagai perjalanan oleh supervisor di web."`.
+- **Paper Rules (`PaperRules`) & Checks (`TripChecks`):** Permentan 17/2023 (articles 4, 14, 27): `within_regency` (none; `health_letter` optional), `between_regencies` (`vet_certificate`, `entry_letter`), `between_provinces` (`vet_certificate`, `entry_letter`, `exit_letter`), `between_islands` (`vet_certificate`, `quarantine`). Blocks: `NO_ANIMALS`, `QUARANTINE`, `WITHDRAWAL` (skipped for `there_and_back`), `ANIMAL_GONE`, `ANIMAL_MOVED`, `NOT_ENOUGH_HEADS`, `AWAY`. Warnings: `PAPER_MISSING`, `PAPER_EXPIRED`, `CERTIFICATE_REUSED`, `SHOT_LATE`, `SHOT_UNKNOWN` (from `VaccinationService.due`).
+- **Routes (`/api/v1/farms/{farmId}/livestock/trips`):** `GET /` (`?all=true`), `GET /destinations`, `GET /arriving`, `GET /{id}?on=date`, `POST /`, `PUT /{id}`, `POST /{id}/cancel`, `POST /{id}/papers`, `DELETE /{id}/papers/{paperId}`, `POST /{id}/leave`, `POST /{id}/close`, `POST /{id}/came-back`, `POST /{id}/arrive`. Read: `FIELD_OPERATOR`; write: `SUPERVISOR` with scope `livestock`; `leave`/`close`/`came-back`/`arrive` require `Idempotency-Key`. Lock order: trip row → herds in `TreeSet<UUID>` order → animals.
+- **Web (`Trips` tab in `LivestockPanel`):** `TripsPanel` (arriving section on top when non-empty, list, open in place), `TripEditor` (client UUID retained on retry, destination farm picker for `own_farm`, route regulation source line), `TripPapers` (status badges, auto `+30d` on `vet_certificate`), `TripLeave` (re-checks on date change, disables on blocks, per-warning tick boxes, summary of heads recorded as sold/moved/away), `TripArrival` (receiving herd, per-animal outcome with `newTag`/reason, untagged head count + lost reason), `TripView` (checks, animals + `lastShots`, close/came-back/cancel), `TripPrint` (A4 Bahasa Indonesia default with independent English switch, always prints `"Bukan sertifikat resmi. Disiapkan oleh peternakan."`, missing facts print `"belum ada data"`, repeating `thead`). Print CSS uses `body.printing-trip` so labels and morning sheet print rules are untouched.
+- **Phone (Flutter):** removed `live_animal` from `OpsAction.output` options (kept labels so old queued records remain readable/discardable); cached trips as `trip` docs in their own `try/catch` (older server won't break sync); added `TripsScreen` (`/trips`), `TripDetailScreen` (`/trips/:id`) with launcher tile; paper photos cached at `getDatabasesPath()/trip_photos/<attachmentId>` and wiped on `clearAll()`; new photos queued with `queuePhoto('trip_paper', paperId, path)` showing waiting state.
+- **Existing tests affected by sale block:** any test recording a direct `sale` or `live_animal` output without a trip (e.g. `LivestockApiTest`, `CoreOpsApiTest`, `ComplianceLocksTest`, `mobile/test/ops_test.dart`) needs updating or skipping to go through trips.
+- **Limits:** app tracks and prints papers only — it never issues official certificates. Weights, matings, Qurban reservations, and trackers are not copied to linked animal rows on return/arrival.
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4085,7 +4151,7 @@ State on 28 December 2026. Other sessions are working, so check again before act
 | `053` | January safety, in `main` |
 | `054` | setup codes, setup wizard, in `main` |
 | `055` | security: database role for the API (planned) |
-| `056` | movement trips and papers, vaccination part B (planned) |
+| `056` | movement trips and papers, vaccination part B (`056_movement_trips.sql`, [§2.92](#s-2-92)) |
 | `057` | production lots, in `main` |
 | `058` | crews and attendance, in `main` |
 | `059` | stock and machine cost, in `main` |
@@ -4211,13 +4277,10 @@ The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, a
 
 **Security**
 
-Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (`055`, waiting for review).
+Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (Tasks 1–5 done, `082_api_role.sql` written; DB checks left).
 
-- [ ] **Remove direct database writes** `M` (S5): the API becomes the only way to write.
-- [ ] **Run requests under the restricted database role by default** `M` (S4), after testing every screen with it.
-- [ ] **Rate limits** `M` (S6): ingest and uploads first.
-- [ ] **Safe uploads** `M` (S7): check that the content is an image, limit per user, clean up half uploads.
-- [ ] **Guard the demo seeds** `S` (S10): refuse to load them outside a development database.
+- [ ] **Verify `082_api_role.sql` on Postgres** `S` (S5, Task 6): run `ApiRoleSchemaTest` with Docker/Supabase to confirm `authenticated` has no direct writes and `apply_api_policies()` is idempotent.
+- [ ] **Run requests under `bumi_api` by default** `M` (S4, Task 7), after running the full server suite with `BUMI_DB_RLS_ROLE=bumi_api` on a real DB and testing every screen.
 - [ ] **Keep the phone database out of iOS backup** `S` (S8 leftover): set the "do not back up" flag on `bumi_agropastura.db`, and build SQLCipher on iOS once the `Podfile` exists.
 - [ ] 💡 **Two-step sign-in for owners and managers** `M`.
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.
@@ -4258,8 +4321,8 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 ### 🏗️ 4.3 Finish what is in progress
 
 - [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `039` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
+- [ ] **Movement trips: DB/runtime checks and extras** `S` ([§2.92](#s-2-92)): run migration `056` + backend `mvn test-compile` (Maven not installed on this machine), test leave/arrive/came-back and print in browser and phone, update `openapi.json`, update tests that recorded a direct `sale` without a trip (`LivestockApiTest`, `CoreOpsApiTest`, `ComplianceLocksTest`, `mobile/test/ops_test.dart`). Ideas: buyer and price on a sale trip, expiry warning days before a certificate ends, QR code on the printed list opening the trip.
 - [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
-- [ ] **Movement trips and papers (part B)** `L` ([plan with status](docs/superpowers/plans/2026-12-26-movement-trips-part-b.md), [design](docs/superpowers/specs/2026-12-26-vaccination-and-movement-design.md), `056`): plan a trip, store and check its papers, print an animal list for the vet office. Once live, a sale is only possible through a trip.
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
 - [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.

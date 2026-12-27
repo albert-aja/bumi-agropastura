@@ -49,6 +49,7 @@ for f in $(printf '%s\n' "${MIGRATIONS[@]}" | sort); do
   psql_in < "$f"
 done
 
+psql_in -c "alter database postgres set bumi.allow_demo_seed = 'on';"
 for f in $(printf '%s\n' "${SEEDS[@]}" | sort); do
   # 43 extra devices make SimulatorE2ETest's aggregation about three times slower, so they are opt-in
   if [[ "$f" == *_iot_devices_seed.sql && "${BUMI_SIM_FARM:-}" != 1 ]]; then

@@ -11,6 +11,7 @@ import com.bumi.agropastura.storage.AttachmentStorage;
 import com.bumi.agropastura.storage.AttachmentStores;
 import lombok.extern.slf4j.Slf4j;
 import com.bumi.agropastura.dto.FieldOpsDtos.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,12 +42,23 @@ public class AttachmentService {
     private final JdbcTemplate jdbc;
     private final AttachmentStores stores;
     private final Path root;
+    private final int dailyMaxCount;
+    private final long dailyMaxBytes;
 
+    public AttachmentService(JdbcTemplate jdbc, AttachmentStores stores, String dir) {
+        this(jdbc, stores, dir, 300, 1024L * 1024L * 1024L);
+    }
+
+    @Autowired
     public AttachmentService(JdbcTemplate jdbc, AttachmentStores stores,
-                             @Value("${bumi.attachments.dir:data/attachments}") String dir) {
+                             @Value("${bumi.attachments.dir:data/attachments}") String dir,
+                             @Value("${bumi.attachments.daily-max-count:300}") int dailyMaxCount,
+                             @Value("${bumi.attachments.daily-max-bytes:1073741824}") long dailyMaxBytes) {
         this.jdbc = jdbc;
         this.stores = stores;
         this.root = Path.of(dir);
+        this.dailyMaxCount = dailyMaxCount;
+        this.dailyMaxBytes = dailyMaxBytes;
     }
 
     private record Row(UUID id, UUID uploadedBy, long byteSize, long received, String sha256, String status) {
@@ -63,6 +75,7 @@ public class AttachmentService {
             case "work_order" -> "work_orders";
             case "fire_stop" -> "fire_patrol_stops";
             case "mill_ticket" -> "mill_tickets";
+            case "trip_paper" -> "lvs_trip_papers";
             default -> "field_reports";
         };
         Integer subject = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?",
@@ -75,6 +88,35 @@ public class AttachmentService {
                             + " and subject_type = 'fire_stop' and subject_id = ? and client_id <> ?",
                     Integer.class, farmId, r.subjectId(), r.clientId());
             if (others != null && others >= 3) throw new ConflictException("a stop takes at most 3 photos");
+        }
+        if (r.subjectType().equals("trip_paper")) {
+            // lock the paper so two uploads cannot both take the last place
+            jdbc.query("select id from lvs_trip_papers where id = ? for update", rs -> { }, r.subjectId());
+            Integer others = jdbc.queryForObject("select count(*) from attachments where farm_id = ?"
+                            + " and subject_type = 'trip_paper' and subject_id = ? and client_id <> ?",
+                    Integer.class, farmId, r.subjectId(), r.clientId());
+            if (others != null && others >= 5) throw new ConflictException("a trip paper takes at most 5 photos");
+        }
+        // Idempotent retry for an already-created clientId must not be blocked by daily limits.
+        List<Row> existing = jdbc.query(
+                "select id, uploaded_by, byte_size, received_bytes, sha256, status from attachments"
+                        + " where farm_id = ? and client_id = ?",
+                (rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getObject("uploaded_by", UUID.class),
+                        rs.getLong("byte_size"), rs.getLong("received_bytes"), rs.getString("sha256"),
+                        rs.getString("status")), farmId, r.clientId());
+        if (existing.isEmpty() && (dailyMaxCount > 0 || dailyMaxBytes > 0)) {
+            Integer usedCount = jdbc.queryForObject(
+                    "select count(*) from attachments where uploaded_by = ? and created_at >= now() - interval '24 hours'",
+                    Integer.class, user);
+            Long usedBytes = jdbc.queryForObject(
+                    "select coalesce(sum(byte_size), 0) from attachments where uploaded_by = ? and created_at >= now() - interval '24 hours'",
+                    Long.class, user);
+            if (dailyMaxCount > 0 && usedCount != null && usedCount >= dailyMaxCount) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "daily photo upload count limit reached");
+            }
+            if (dailyMaxBytes > 0 && usedBytes != null && usedBytes + r.byteSize() > dailyMaxBytes) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "daily photo upload byte limit reached");
+            }
         }
         jdbc.update("insert into attachments (client_id, farm_id, subject_type, subject_id, file_name, content_type,"
                         + " byte_size, sha256, uploaded_by) values (?,?,?,?,?,?,?,?,?)"
@@ -132,12 +174,20 @@ public class AttachmentService {
             jdbc.update("update attachments set received_bytes = 0 where id = ? and status = 'pending'", id);
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "checksum mismatch; upload again");
         }
+        String contentType = jdbc.queryForObject("select content_type from attachments where id = ?",
+                String.class, id);
+        try {
+            PhotoCheck.require(path(id), contentType);
+        } catch (NotAPhotoException e) {
+            jdbc.update("delete from attachments where id = ? and status = 'pending'", id);
+            removeStaged(id);
+            throw e;
+        }
         AttachmentStorage store = stores.active();
         boolean remote = !store.provider().equals("local");
         String key = remote ? farmId + "/" + id : id.toString();
         try {
-            store.put(key, path(id), jdbc.queryForObject("select content_type from attachments where id = ?",
-                    String.class, id));
+            store.put(key, path(id), contentType);
         } catch (RuntimeException e) {
             log.warn("attachment {} not stored: {}", id, e.toString());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "photo storage is not reachable; try again");
@@ -195,6 +245,22 @@ public class AttachmentService {
         }
         return new Content(file.contentType, file.byteSize,
                 body.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "photo file is missing")));
+    }
+
+    /** Deletes stale pending uploads (row first, then staged file) older than {@code maxAgeDays}. */
+    public int cleanupPending(int maxAgeDays) {
+        List<UUID> stale = jdbc.query(
+                "select id from attachments where status = 'pending' and created_at < now() - make_interval(days => ?)",
+                (rs, i) -> rs.getObject("id", UUID.class), maxAgeDays);
+        int removed = 0;
+        for (UUID id : stale) {
+            int deleted = jdbc.update("delete from attachments where id = ? and status = 'pending'", id);
+            if (deleted > 0) {
+                removeStaged(id);
+                removed++;
+            }
+        }
+        return removed;
     }
 
     private void removeStaged(UUID id) {

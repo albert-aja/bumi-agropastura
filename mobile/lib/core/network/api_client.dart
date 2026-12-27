@@ -89,6 +89,25 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return Map<String, Object?>.from(res.data! as Map);
   }
 
+  /// Movement trips summary list for the farm.
+  Future<List<Map<String, Object?>>> trips(String farmId) =>
+      _list('/farms/$farmId/livestock/trips');
+
+  /// Single movement trip detail with animals, untagged heads, and papers.
+  Future<Map<String, Object?>> trip(String farmId, String id) async {
+    final res = await _dio.get<Object?>('/farms/$farmId/livestock/trips/$id');
+    return Map<String, Object?>.from(res.data! as Map);
+  }
+
+  /// Downloads attachment bytes (used for caching trip paper photos offline).
+  Future<List<int>> downloadAttachment(String farmId, String attachmentId) async {
+    final res = await _dio.get<List<int>>(
+      '/farms/$farmId/attachments/$attachmentId/content',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return res.data ?? const [];
+  }
+
   Future<List<Map<String, Object?>>> equipment(String farmId) =>
       _list('/farms/$farmId/equipment');
 
@@ -202,6 +221,7 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
       }
       return switch (status) {
         409 => MutationOutcome.conflict(message),
+        429 => MutationOutcome.retryableError(message, stopQueue: true),
         400 || 403 || 404 || 422 => MutationOutcome.rejected(message),
         _ => MutationOutcome.retryableError(message),
       };

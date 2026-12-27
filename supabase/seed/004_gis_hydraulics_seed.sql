@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- 004_gis_hydraulics_seed.sql: Repeatable LOCAL DEV hydraulic topology seed.
 -- Demonstrates decoupled explicit connectivity:
 --   Farm ALPHA (EPSG:32748): WS-01 -> P-1/P-2 -> M-1/M-2 -> L-A/L-B/L-C -> Z-CORN-01 / Z-NAPIER-01 / Z-CORN-02

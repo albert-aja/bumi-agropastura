@@ -1,0 +1,86 @@
+package com.bumi.agropastura.security;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Verifies 082_api_role.sql (bumi_api role + apply_api_policies()).
+ * Needs BUMI_IT_DB_URL and BUMI_IT_SEEDED=1 on a Postgres DB with all migrations applied.
+ */
+@SpringBootTest(properties = "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456")
+@EnabledIfEnvironmentVariable(named = "BUMI_IT_SEEDED", matches = "1")
+@Transactional
+class ApiRoleSchemaTest {
+
+    @DynamicPropertySource
+    static void db(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> System.getenv("BUMI_IT_DB_URL"));
+        r.add("spring.datasource.username", () -> System.getenv("BUMI_IT_DB_USER"));
+        r.add("spring.datasource.password", () -> System.getenv("BUMI_IT_DB_PASSWORD"));
+    }
+
+    @Autowired JdbcTemplate jdbc;
+
+    @Test
+    void directUser_cannotWriteAnyTable() {
+        List<String> tables = jdbc.queryForList(
+                "select tablename from pg_tables where schemaname = 'public' order by tablename",
+                String.class);
+        assertFalse(tables.isEmpty());
+        for (String table : tables) {
+            Boolean ins = jdbc.queryForObject(
+                    "select has_table_privilege('authenticated', 'public.' || ?, 'INSERT')", Boolean.class, table);
+            Boolean upd = jdbc.queryForObject(
+                    "select has_table_privilege('authenticated', 'public.' || ?, 'UPDATE')", Boolean.class, table);
+            Boolean del = jdbc.queryForObject(
+                    "select has_table_privilege('authenticated', 'public.' || ?, 'DELETE')", Boolean.class, table);
+            assertFalse(Boolean.TRUE.equals(ins), "authenticated must not INSERT into " + table);
+            assertFalse(Boolean.TRUE.equals(upd), "authenticated must not UPDATE " + table);
+            assertFalse(Boolean.TRUE.equals(del), "authenticated must not DELETE from " + table);
+        }
+    }
+
+    @Test
+    void everyRlsTable_hasPoliciesForApiRole() {
+        List<String> missing = jdbc.queryForList("""
+                select c.relname
+                from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname = 'public'
+                  and c.relkind in ('r', 'p')
+                  and c.relrowsecurity = true
+                  and (
+                    not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polcmd in ('r', '*'))
+                    or not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polcmd in ('a', '*'))
+                    or not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polcmd in ('w', '*'))
+                    or not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polcmd in ('d', '*'))
+                  )
+                order by c.relname
+                """, String.class);
+        assertTrue(missing.isEmpty(), "RLS tables missing CRUD policies: " + missing);
+    }
+
+    @Test
+    void runningTwice_changesNothing() {
+        List<String> before = jdbc.queryForList(
+                "select tablename || ':' || policyname || ':' || cmd from pg_policies"
+                        + " where schemaname = 'public' order by 1",
+                String.class);
+        jdbc.execute("call public.apply_api_policies()");
+        List<String> after = jdbc.queryForList(
+                "select tablename || ':' || policyname || ':' || cmd from pg_policies"
+                        + " where schemaname = 'public' order by 1",
+                String.class);
+        assertEquals(before, after);
+    }
+}

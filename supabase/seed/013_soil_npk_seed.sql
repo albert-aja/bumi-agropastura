@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- flora.npk@1 baseline for the dev zones (elemental kg/ha). Dated more than a year before the 2027 test days so
 -- its EC_e is too old for flora.salinity (soil_test_max_age_days 365) while its N/P/K still starts the balance.
 insert into soil_tests (id, farm_id, zone_id, sample_date, ec_e_ds_m, available_n_kg_ha, available_p_kg_ha,

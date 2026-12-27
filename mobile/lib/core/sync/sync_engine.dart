@@ -45,23 +45,27 @@ bool holdsOnRefusal(SyncRecord record) => record.payload['holdOnRefusal'] != fal
 class MutationOutcome {
   const MutationOutcome.success({this.serverId})
       : status = MutationStatus.success,
-        message = null;
+        message = null,
+        stopQueue = false;
 
   const MutationOutcome.conflict(this.message)
       : status = MutationStatus.conflict,
-        serverId = null;
+        serverId = null,
+        stopQueue = false;
 
   const MutationOutcome.rejected(this.message)
       : status = MutationStatus.rejected,
-        serverId = null;
+        serverId = null,
+        stopQueue = false;
 
-  const MutationOutcome.retryableError(this.message)
+  const MutationOutcome.retryableError(this.message, {this.stopQueue = false})
       : status = MutationStatus.retryableError,
         serverId = null;
 
   final MutationStatus status;
   final String? serverId;
   final String? message;
+  final bool stopQueue;
 }
 
 enum MutationStatus { success, conflict, rejected, retryableError }
@@ -193,6 +197,14 @@ class SyncEngine {
             now: ts,
           );
           retried++;
+          if (outcome.stopQueue) {
+            return SyncFlushResult(
+              synced: synced,
+              conflicts: conflicts,
+              rejected: rejected,
+              retried: retried,
+            );
+          }
       }
       if (group != null &&
           (outcome.status == MutationStatus.retryableError || holdsOnRefusal(record))) {

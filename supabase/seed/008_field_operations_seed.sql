@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- Repeatable LOCAL DEV seed: Phase 2 report templates and two work orders on farm ALPHA.
 
 insert into field_report_templates (id, organization_id, code, version, kind, name_en, name_id, fields) values

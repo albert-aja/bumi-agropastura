@@ -70,6 +70,13 @@ public class ApiExceptionHandler {
         return body;
     }
 
+    @ExceptionHandler(com.bumi.agropastura.service.NotAPhotoException.class)
+    ProblemDetail notAPhoto(com.bumi.agropastura.service.NotAPhotoException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        body.setProperty("code", "NOT_A_PHOTO");
+        return body;
+    }
+
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());

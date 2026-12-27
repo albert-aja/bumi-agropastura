@@ -27,10 +27,10 @@ spring:
   task:
     scheduling:
       # One thread per @Scheduled method (jobs, nightly, field modules, analytics, fauna, aggregation, terrain,
-      # satellite, weather forecasts and actuals, outbox, fertilizer expiry) so heavy catch-up or raster runs
-      # never starve calc jobs or schedulers.
+      # satellite, weather forecasts and actuals, outbox, fertilizer expiry, attachment cleanup) so heavy catch-up
+      # or raster runs never starve calc jobs or schedulers.
       pool:
-        size: 15
+        size: 16
 
 springdoc:
   api-docs:
@@ -58,6 +58,10 @@ bumi:
     # Used by /api/v1/auth/* so mobile never connects directly to Supabase.
     supabase-url: ${SUPABASE_URL:}
     supabase-anon-key: ${SUPABASE_ANON_KEY:}
+  limits:
+    # Per-minute token buckets in memory; 0 switches a limit off.
+    user-per-minute: ${BUMI_LIMIT_USER_PER_MINUTE:600}
+    device-per-minute: ${BUMI_LIMIT_DEVICE_PER_MINUTE:120}
   jobs:
     # Scheduled calc-job worker (every 30 s). Off in tests (src/test/resources/application.properties).
     enabled: ${BUMI_JOBS_ENABLED:true}
@@ -81,6 +85,11 @@ bumi:
   attachments:
     # where chunks are staged, and where photos stay when storage is local
     dir: ${BUMI_ATTACHMENTS_DIR:data/attachments}
+    # Per-user 24-hour upload limits; 0 switches a limit off.
+    daily-max-count: ${BUMI_ATTACHMENTS_DAILY_MAX_COUNT:300}
+    daily-max-bytes: ${BUMI_ATTACHMENTS_DAILY_MAX_BYTES:1073741824}
+    # Half-uploaded pending photos older than this are removed daily.
+    pending-max-age-days: ${BUMI_ATTACHMENTS_PENDING_MAX_AGE_DAYS:7}
     # local | s3 (any S3-compatible service, Supabase Storage included; keep the bucket private)
     storage: ${BUMI_ATTACHMENTS_STORAGE:local}
     s3:

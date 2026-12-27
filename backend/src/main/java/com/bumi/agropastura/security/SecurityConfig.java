@@ -29,6 +29,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.List;
 
 /**
@@ -41,10 +42,17 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, @Value("${bumi.api-docs:false}") boolean apiDocs)
+    SecurityFilterChain filterChain(
+            HttpSecurity http,
+            @Value("${bumi.api-docs:false}") boolean apiDocs,
+            @Value("${bumi.limits.user-per-minute:600}") int userPerMinute,
+            @Value("${bumi.limits.device-per-minute:120}") int devicePerMinute)
             throws Exception {
         String[] docs = apiDocs
                 ? new String[]{"/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"} : new String[0];
+        RateLimitFilter rateLimitFilter = new RateLimitFilter(
+                new RateLimiter(userPerMinute, Clock.systemUTC()),
+                new RateLimiter(devicePerMinute, Clock.systemUTC()));
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -58,7 +66,8 @@ public class SecurityConfig {
                                 .anyMatch(d -> new AntPathRequestMatcher(d).matches(request))).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
-                .addFilterAfter(new TenantContextFilter(), BearerTokenAuthenticationFilter.class);
+                .addFilterAfter(new TenantContextFilter(), BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(rateLimitFilter, TenantContextFilter.class);
         return http.build();
     }
 
@@ -93,6 +102,7 @@ public class SecurityConfig {
         c.setAllowedOrigins(p.allowedOrigins() == null ? List.of() : p.allowedOrigins());
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", "X-Client-Platform"));
+        c.setExposedHeaders(List.of("Retry-After"));
         UrlBasedCorsConfigurationSource s = new UrlBasedCorsConfigurationSource();
         s.registerCorsConfiguration("/api/**", c);
         return s;

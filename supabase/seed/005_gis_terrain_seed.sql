@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- 005_gis_terrain_seed.sql: Repeatable LOCAL DEV terrain seed (Copernicus GLO-30 & DEMNAS samples).
 --   Farm ALPHA (West Java highland ~760-782 m, gently sloping to moderate)
 --   Farm BRAVO (Central Kalimantan lowland ~22-26 m, flat to gentle)

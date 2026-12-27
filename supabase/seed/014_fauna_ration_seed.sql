@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- Repeatable LOCAL DEV seed: a feed item with stock, a ration plan and recent feedings for DAIRY-A (fauna.ration@1).
 insert into inv_warehouses (id, organization_id, farm_id, code, name, created_by)
 select '00000000-0000-0000-0013-000000000001', organization_id, id, 'WH-FEED', 'Feed shed',

@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- Bumi Agropastura v1 - LOCAL DEV seed. Repeatable: fixed UUIDs + ON CONFLICT DO NOTHING.
 -- Run AFTER supabase/migrations/001_v1_schema.sql (which already seeds the immutable profile versions
 -- OIL_PALM, CORN, NAPIER_GRASS, CATTLE, GOAT, clay, loam, sandy and calc config v1).

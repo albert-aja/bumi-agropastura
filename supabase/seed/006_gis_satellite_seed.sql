@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- 006_gis_satellite_seed.sql: Repeatable LOCAL DEV Copernicus Sentinel-2 L2A seed.
 -- Demonstrates historical comparison AND cloud-masked missingness (cloudy != stressed).
 --   Farm ALPHA: 2026-02-15 (clear), 2026-02-25 (heavy cloud -> NULL indices on 2 zones), 2026-03-01 (clear growth)

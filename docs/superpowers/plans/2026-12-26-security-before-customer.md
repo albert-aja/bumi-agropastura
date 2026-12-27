@@ -14,17 +14,18 @@
 
 Written 26 December 2026 from reading the code on `2438abf`.
 
-**Update 26 December 2026, `main` at `c355d7f`** (read from commits and code; no tests run for this note, boxes not ticked):
+**Update 28 December 2026:** Tasks 1, 2, 3 implemented and unit-tested offline (`PhotoCheckTest`, `RateLimiterTest`, `RateLimitFilterTest`, `SeedGuardTest`, mobile `rate_limit_sync_test.dart`). Task 6 migration written as **`082_api_role.sql`** (since `055_notifications.sql` already exists and `076`–`080` are reserved for aquaculture phases 2–4) with `ApiRoleSchemaTest`. Live Postgres runs (Task 6 schema test + Task 7 `BUMI_DB_RLS_ROLE=bumi_api` measurement before flipping default) remain pending Docker.
 
 | Task | State |
 |---|---|
-| 1 Safe uploads (S7) | not started |
-| 2 Request limits (S6) | not started |
-| 3 Demo seed guard (S10) | not started |
+| 1 Safe uploads (S7) | **done** (`PhotoCheck`, `AttachmentCleanup`, daily count/bytes limits, 400 `NOT_A_PHOTO`, mobile 429 retry/stop); `PhotoCheckTest` 4/4 |
+| 2 Request limits (S6) | **done** (`RateLimiter`, `RateLimitFilter`, CORS `Retry-After`, mobile 429 stop); `RateLimiterTest` 3/3, `RateLimitFilterTest` 3/3 |
+| 3 Demo seed guard (S10) | **done** (all 14 `supabase/seed/*.sql` files guarded, `scratch-db.sh` sets `bumi.allow_demo_seed = 'on'`, `SeedGuardTest` 1/1) |
 | 4 PIN, sign-out, backup, fingerprint | done (`30cee98`, `c355d7f`, `6e1de27`), **but differs from decision 5:** 100,000 rounds, not 210,000, and a new PIN may still have 4 or 5 digits. iOS backup exclusion and the unlock time on a phone are not confirmed |
 | 5 Encrypted phone database (S8) | done (`c355d7f`, `sqflite_sqlcipher`); the update test on a real phone (Step 4) is not recorded |
-| 6, 7 Database role (S5, S4) | not started |
-| 8 Documents | per task |
+| 6 API DB role (S5) | **code done** (`082_api_role.sql`, `ApiRoleSchemaTest`); **DB run pending Docker** |
+| 7 Requests run under `bumi_api` (S4) | **not enabled yet** — run Step 1 with `BUMI_DB_RLS_ROLE=bumi_api` on a real DB before flipping default |
+| 8 Documents | updated 28 December 2026 |
 
 January safety is built, so the order condition below is met. Left: tasks 1, 2, 3, 6, 7.
 

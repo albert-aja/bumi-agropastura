@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- =====================================================================
 -- 007_h1_foundation_seed.sql
 -- Repeatable LOCAL DEV seed: universal plant systems (gardens, orchards,

@@ -66,7 +66,7 @@ class AttachmentUploader {
         final code = e.response?.statusCode;
         final refused = code == 400 || code == 403 || code == 413;
         await _db.markAttachment(a.id, refused ? 'rejected' : 'pending', error: e.message);
-        if (e.response == null) return; // offline: stop, try again later
+        if (e.response == null || code == 429) return; // offline or throttled: stop, try again later
       }
     }
   }

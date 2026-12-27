@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- Repeatable LOCAL DEV seed: pens and animal groups on farm ALPHA.
 insert into livestock_pens (id, farm_id, code, name, is_quarantine) values
 ('00000000-0000-0000-0012-000000000001', 'c0000000-0000-0000-0000-000000000001', 'P1', 'Barn 1', false),
