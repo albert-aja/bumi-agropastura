@@ -54,6 +54,7 @@ public class LivestockService {
     private final com.bumi.agropastura.service.WithdrawalAuditService audit;
     private final VaccinationService vaccinations;
     private final com.bumi.agropastura.service.FaunaRationTrigger rations;
+    private final FeedingService feeding;
 
     private record Group(UUID id, String species) {
     }
@@ -298,27 +299,25 @@ public class LivestockService {
                 }, farmId, groupId, LocalDate.now(zone(farmId)));
     }
 
-    /** Logs the feed and draws the same quantity from inventory, both or neither. */
+    /** Logs the feed and draws available FEFO stock from inventory (or records shortfall). */
     @Transactional
-    public IdDto feed(UUID farmId, UUID orgId, UUID user, FeedingRequest r, String key) {
-        return once(farmId, user, "livestock/feedings", key, r, () -> {
-            requireNotFuture(farmId, r.fedOn());
-            Group group = lockGroup(farmId, r.groupId());
-            int heads = herds.headCount(group.id());
-            if (heads <= 0) {
-                throw conflict("group has no animals to feed");
-            }
-            BigDecimal kg = r.quantity().multiply(kgFactor(orgId, r.itemId())).setScale(4, RoundingMode.HALF_UP);
-            inventory.issue(farmId, orgId, user,
-                    new IssueRequest(r.itemId(), r.quantity(), "herd", group.id(), null));
-            UUID eventId = jdbc.queryForObject(
-                    "insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item,"
-                            + " item_id, observed_at, recorded_by) values (gen_random_uuid(),?,?,'feeding',?,?,'kg',"
-                            + " (select name from inv_items where id = ?),?,?,?) returning id",
-                    UUID.class, farmId, group.id(), heads, kg, r.itemId(), r.itemId(), at(farmId, r.fedOn()), user);
-            published(farmId, eventId, group.id(), "feeding");
-            return new IdDto(eventId);
-        });
+    public FeedingDto feed(UUID farmId, UUID orgId, UUID user, FeedingRequest r) {
+        requireNotFuture(farmId, r.fedOn());
+        Group group = lockGroup(farmId, r.groupId());
+        int heads = herds.headCount(group.id());
+        if (heads <= 0) {
+            throw conflict("group has no animals to feed");
+        }
+        return feeding.record(farmId, orgId, user, new FeedingService.FeedingCommand(
+                null, group.id(), r.itemId(), null, r.quantity(), null,
+                at(farmId, r.fedOn()).toInstant().atOffset(zone(farmId).getRules().getOffset(java.time.Instant.now())),
+                heads, null));
+    }
+
+    @Transactional
+    public FeedingDto feed(UUID farmId, UUID orgId, UUID user, FeedingRequest r, String key) {
+        return idempotency.executeAtomic(farmId, user, "POST /livestock/feedings", key, r, 201,
+                () -> feed(farmId, orgId, user, r), FeedingDto.class);
     }
 
     /**

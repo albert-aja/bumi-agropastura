@@ -3179,6 +3179,32 @@ Read-only executive analytics and stateless what-if margin simulation built dire
 
 </details>
 
+<a id="s-2-92"></a>
+
+#### 🧪 2.92 Unified Feeding Service & Stock Shortfall Ledger
+
+Routes both web (`POST /api/v1/farms/{farmId}/livestock/feedings`) and mobile (`POST /api/v1/farms/{farmId}/animal-groups/{id}/events`, type `feeding`, optional `itemId`) through one transactional `FeedingService` (`072_feeding_stock.sql`). Never rejects field truth when feed stock is short, unlinked (free-text phone entry), or when the `inventory` module is switched off. *(Built on `feat/feeding-stock`, PR 1 of the feeding & species profiles plan; awaiting PR 2 web/phone forms and merge.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: Feeding PR 1 (`072_feeding_stock.sql`, `FeedingService.java`, `FeedingController.java`)*
+
+- **Database (`supabase/migrations/072_feeding_stock.sql`):**
+  - Append-only `lvs_feeding_stock_entries` (`forbid_mutation()`, `status` in `posted | short | unlinked | inventory_off | settled`, `settle_mode` in `draw | link_existing | no_stock`, `no_stock` requires non-blank `reason`) and `lvs_feeding_ledger_links` (unique `inv_ledger_id` so one stock issue pairs with at most one feeding).
+  - Security-invoker view `current_lvs_feeding_stock` returns the latest entry per `event_id`. Pre-`072` feedings have no entry and are not flagged in bulk.
+- **Inventory & Feeding (`InventoryService.issueAvailable`, `FeedingService`, `FeedingController`):**
+  - Locks `animal_groups` row, checks duplicate `eventId` / `Idempotency-Key` (`executeAtomic` on `/livestock/feedings`), then locks `inv_items` and draws `min(wanted, unreserved usable stock)` in FEFO order.
+  - **Known limit:** Lot expiry is judged on the farm-local feeding day (so backdated offline feedings still draw stock that was good on that day), while the `inv_ledger` row is dated `now()`, so its cost falls on the sync day in finance rollups.
+  - Free-text phone feedings (`itemId == null`) save as `unlinked`; `inventory` module off saves as `inventory_off`.
+  - Supervisor endpoints: `GET /api/v1/farms/{farmId}/livestock/feedings/unsettled` (unsettled feedings + unlinked `feed` herd issues) and `POST /api/v1/farms/{farmId}/livestock/feedings/{eventId}/settle` (`draw | link_existing | no_stock`, `Idempotency-Key`).
+- **Finance (`FinanceService.marginSummary`):**
+  - Herds with `short`, `unlinked`, or `inventory_off` feedings in `[from, to)` add `"unsettled_feedings"` to `missingReasons` and mark `incomplete: true`.
+  - Transfer rollup excludes stock-moving transfers (`and inv_ledger_id is null`) so herd costs come strictly from `inv_ledger` without double-counting.
+- **Verified on scratch Postgres (`bumi-pg-pr1`, 27 December 2026):** 77/77 tests passed (`ContractTest`, `FeedingServiceTest`, `FeedingApiTest`, `FinanceApiTest`, `LivestockApiTest`, `CoreOpsApiTest`, `InventoryApiTest`, `TransfersApiTest`, `FaunaRationServiceTest`).
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -3934,6 +3960,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h4-post-production` | H4 slices 11–13: bulk storage, grading, mass-balanced processing, CoA, recall, PT Surya Boga Nusantara handoff (switch `post_production`, off by default) ([§2.89](#s-2-89)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `065`–`067` | merged |
 | `feat/h5-commerce` | H5 slices 14–16: contacts, contracts, quotes, orders, weighbridge tickets, lot dispatch, commercial invoices, repeat-safe CSV export (switch `commerce_b2b`, off by default) ([§2.90](#s-2-90)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `068`–`070` | merged |
 | `feat/h6-company-analytics` | H6 slices 17–20: season comparison, what-if planning, machine failure warning, sustainability report ([§2.91](#s-2-91)) | 🧪 merged into `main` (DB test & OpenAPI pending Docker) | none | merged |
+| `feat/feeding-stock` | Feeding PR 1: unified `FeedingService`, append-only shortfall ledger, settle routes, finance missing-flag & transfer double-count fix ([§2.92](#s-2-92)) | 🧪 77/77 scratch-DB tests + OpenAPI pass (open PR) | `072` | open |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3963,7 +3990,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` (DB tests pending Docker) |
 | `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (DB tests pending Docker) |
 | `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.91](#s-2-91)) |
-| `072` to `075` | planned, nothing built: feeding stock, lot holds, species traits, herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
+| `072` | feeding stock entries & ledger links, on `feat/feeding-stock` (PR 1 verified on scratch DB; pending merge) ([§2.92](#s-2-92)) |
+| `073` to `075` | planned, nothing built: lot holds, species traits, herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
 | `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 

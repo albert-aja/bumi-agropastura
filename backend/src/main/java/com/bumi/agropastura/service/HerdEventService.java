@@ -3,6 +3,8 @@ package com.bumi.agropastura.service;
 import java.util.Map;
 import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
+import com.bumi.agropastura.livestock.FeedingService;
+import com.bumi.agropastura.mapper.FarmMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,7 +27,7 @@ import java.util.UUID;
 public class HerdEventService {
 
     /** Opening head plus every ledger event; the SQL function (017) is the only definition of the sign. */
-    private static final String HEAD_COUNT = "g.initial_head + coalesce((select sum(livestock_head_delta(e))"
+    public static final String HEAD_COUNT = "g.initial_head + coalesce((select sum(livestock_head_delta(e))"
             + " from livestock_events e where e.group_id = g.id), 0)";
 
     private final JdbcTemplate jdbc;
@@ -34,6 +36,8 @@ public class HerdEventService {
     private final FaunaRecalcService fauna;
     private final com.bumi.agropastura.lots.ProductionLotService lots;
     private final java.time.Clock clock;
+    private final FeedingService feeding;
+    private final FarmMapper farms;
 
     @Value("${bumi.livestock.aquaculture-enabled:false}")
     private boolean aquacultureEnabled;
@@ -129,6 +133,14 @@ public class HerdEventService {
 
     @Transactional
     public UUID record(UUID farmId, UUID groupId, LivestockEventRequest r, UUID user) {
+        if ("feeding".equals(r.type())) {
+            validate(r);
+            var farm = farms.selectById(farmId);
+            if (farm == null) throw new AccessDeniedException("access denied");
+            return feeding.record(farmId, farm.getOrganizationId(), user, new FeedingService.FeedingCommand(
+                    r.id(), groupId, r.itemId(), r.item(), r.quantity(), r.uom(),
+                    r.observedAt(), r.head(), r.note())).id();
+        }
         UUID pen = lockGroup(farmId, groupId);
         // checked after the lock, so a concurrent retry of the same event is seen here
         List<Boolean> existing = jdbc.queryForList(
@@ -274,7 +286,8 @@ public class HerdEventService {
 
     static void validate(LivestockEventRequest r) {
         String missing = switch (r.type()) {
-            case "feeding" -> r.quantity() == null || r.uom() == null || r.item() == null ? "item, quantity, uom" : null;
+            case "feeding" -> r.quantity() == null || r.uom() == null || (r.item() == null && r.itemId() == null)
+                    ? "item, quantity, uom" : null;
             case "weighing" -> r.quantity() == null ? "quantity" : null;
             case "health" -> r.note() == null || r.note().isBlank() ? "note" : null;
             case "treatment" -> r.item() == null || r.withdrawalDays() == null ? "item, withdrawalDays" : null;

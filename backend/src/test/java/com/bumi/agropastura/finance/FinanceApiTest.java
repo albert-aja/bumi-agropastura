@@ -234,4 +234,49 @@ class FinanceApiTest {
                         .param("from", today.toString()).param("to", today.toString()))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void shortFeeding_marksHerdCostIncomplete_andTransferIssuedToHerd_isCostedOnce() throws Exception {
+        LocalDate today = LocalDate.now();
+        UUID penId = jdbc.queryForObject("insert into livestock_pens (farm_id, code, name) values (?, 'FP1', 'Fin Pen') returning id",
+                UUID.class, farmA);
+        UUID groupId = jdbc.queryForObject(
+                "insert into animal_groups (farm_id, pen_id, code, name, species, initial_head) values (?, ?, 'FG1', 'Fin Herd', 'cattle', 10) returning id",
+                UUID.class, farmA, penId);
+        UUID evId = UUID.randomUUID();
+        jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item, observed_at, recorded_by)"
+                + " values (?, ?, ?, 'feeding', 10, 10, 'kg', 'Hay', now(), ?)", evId, farmA, groupId, managerA);
+        jdbc.update("insert into lvs_feeding_stock_entries (farm_id, event_id, status, requested_kg, issued_kg, recorded_by)"
+                + " values (?, ?, 'short', 10, 0, ?)", farmA, evId, managerA);
+
+        // Also record a stock-moving transfer (inv_ledger_id non-null) and matching ledger issue of 50,000
+        UUID itemId = jdbc.queryForObject(
+                "insert into inv_items (organization_id, code, name, category, uom_code, created_by) values (?, 'FINF1', 'Fin Feed', 'feed', 'kg', ?) returning id",
+                UUID.class, orgA, managerA);
+        UUID whId = jdbc.queryForObject(
+                "insert into inv_warehouses (organization_id, farm_id, code, name, created_by) values (?, ?, 'FW1', 'Fin WH', ?) returning id",
+                UUID.class, orgA, farmA, managerA);
+        UUID binId = jdbc.queryForObject(
+                "insert into inv_bins (farm_id, warehouse_id, code, created_by) values (?, ?, 'FB1', ?) returning id",
+                UUID.class, farmA, whId, managerA);
+        UUID lotId = jdbc.queryForObject(
+                "insert into inv_lots (organization_id, farm_id, item_id, lot_code, created_by) values (?, ?, ?, 'FL1', ?) returning id",
+                UUID.class, orgA, farmA, itemId, managerA);
+        UUID ledgerId = jdbc.queryForObject(
+                "insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity, reference_type, reference_id, unit_cost_idr, total_cost_idr, recorded_by)"
+                        + " values (?, ?, ?, ?, 'issue', -10, 'herd', ?, 5000, 50000, ?) returning id",
+                UUID.class, farmA, itemId, lotId, binId, groupId, managerA);
+        jdbc.update("insert into internal_transfers (id, organization_id, farm_id, transfer_date, origin_domain, dest_domain, dest_entity_id, transfer_kind, item_label, quantity, uom_code, unit_cost, total_cost, inv_ledger_id, stock_action, recorded_by)"
+                        + " values (?, ?, ?, ?, 'inventory', 'livestock', ?, 'other', 'Fin Feed', 10, 'kg', 5000, 50000, ?, 'issue', ?)",
+                UUID.randomUUID(), orgA, farmA, java.sql.Date.valueOf(today), groupId, ledgerId, managerA);
+
+        mvc.perform(get("/api/v1/farms/" + farmA + "/finance/margin")
+                        .with(jwt().jwt(j -> j.subject(managerA.toString())))
+                        .param("from", today.minusDays(1).toString())
+                        .param("to", today.plusDays(1).toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.incomplete").value(true))
+                .andExpect(jsonPath("$.missingReasons[?(@ == 'unsettled_feedings')]").exists())
+                .andExpect(jsonPath("$.knownTotalCostIdr").value(50000));
+    }
 }

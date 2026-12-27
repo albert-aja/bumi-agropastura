@@ -118,6 +118,48 @@ public final class LivestockDtos {
             @NotNull LocalDate fedOn) {
     }
 
+    public record FeedingDto(UUID id, String stockStatus, BigDecimal requestedKg, BigDecimal issuedKg) {
+    }
+
+    public record SettleRequest(
+            @NotBlank String mode,
+            UUID itemId,
+            List<UUID> ledgerIds,
+            @Size(max = 500) String reason) {
+    }
+
+    public record UnsettledFeedingDto(
+            UUID eventId,
+            UUID groupId,
+            String groupCode,
+            String groupName,
+            String itemText,
+            UUID itemId,
+            BigDecimal quantity,
+            String uom,
+            BigDecimal requestedKg,
+            BigDecimal issuedKg,
+            String stockStatus,
+            java.time.OffsetDateTime observedAt) {
+    }
+
+    public record UnlinkedHerdIssueDto(
+            UUID ledgerId,
+            UUID itemId,
+            String itemCode,
+            String itemName,
+            BigDecimal quantity,
+            String uomCode,
+            UUID groupId,
+            String groupCode,
+            java.time.OffsetDateTime createdAt) {
+    }
+
+    public record UnsettledFeedingsResponse(
+            List<UnsettledFeedingDto> feedings,
+            List<UnlinkedHerdIssueDto> unlinkedIssues) {
+    }
+
     public record GrazingRequest(
             @NotNull UUID groupId,
             @NotNull UUID blockId,

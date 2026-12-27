@@ -208,6 +208,39 @@ public class InventoryService {
         return new IssueLedgerResult(dto, firstLedgerId);
     }
 
+    public record PartialIssue(BigDecimal issued, List<UUID> ledgerIds) {}
+
+    /**
+     * Issues {@code min(wanted, free usable stock)} in FEFO order on {@code usableOn}, returning 0 if nothing is free.
+     */
+    @Transactional
+    public PartialIssue issueAvailable(UUID farmId, UUID orgId, UUID user, UUID itemId,
+                                       BigDecimal wanted, UUID herdId, LocalDate usableOn) {
+        if (wanted == null || wanted.signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "quantity must be > 0");
+        }
+        lockItem(orgId, itemId);
+        requireConsumer(farmId, "herd", herdId);
+        LocalDate day = usableOn != null ? usableOn : LocalDate.now();
+        List<LotStock> stock = stockLots(farmId, itemId);
+        BigDecimal free = FefoAllocator.usable(stock, day)
+                .subtract(activeReserved(farmId, itemId, null))
+                .max(BigDecimal.ZERO);
+        BigDecimal toIssue = wanted.min(free);
+        if (toIssue.signum() <= 0) {
+            return new PartialIssue(BigDecimal.ZERO, List.of());
+        }
+        List<UUID> ledgerIds = new ArrayList<>();
+        for (FefoAllocator.Allocation a : FefoAllocator.allocate(stock, toIssue, day)) {
+            BigDecimal unitCost = lotUnitCost(farmId, a.lotId());
+            BigDecimal lineCost = unitCost == null ? null : a.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
+            UUID ledId = insertLedger(farmId, itemId, a.lotId(), a.binId(), "issue", a.quantity().negate(),
+                    "herd", herdId, null, unitCost, lineCost, user);
+            ledgerIds.add(ledId);
+        }
+        return new PartialIssue(toIssue, ledgerIds);
+    }
+
     @Transactional
     public UUID transfer(UUID farmId, UUID orgId, UUID user, TransferRequest r) {
         lockItem(orgId, r.itemId());

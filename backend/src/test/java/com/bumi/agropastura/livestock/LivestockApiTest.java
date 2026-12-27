@@ -278,7 +278,9 @@ class LivestockApiTest {
         read(INV + "/items/" + feed + "/lots").andExpect(jsonPath("$[0].onHand").value(1.1));
 
         send(OPERATOR, BASE + "/feedings", "{'groupId':'" + a + "','itemId':'" + feed
-                + "','quantity':5,'fedOn':'" + TODAY + "'}").andExpect(status().isConflict());
+                + "','quantity':5,'fedOn':'" + TODAY + "'}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stockStatus").value("short"));
     }
 
     void weigh(String group, LocalDate on, int heads, int totalKg) throws Exception {

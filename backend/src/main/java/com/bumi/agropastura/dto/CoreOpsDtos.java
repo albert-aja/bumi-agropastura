@@ -113,12 +113,21 @@ public final class CoreOpsDtos {
             /* a tagged animal that died or was sold; head is then 1 */
             UUID animalId,
             UUID invLotId,
-            UUID invLedgerId) {
+            UUID invLedgerId,
+            UUID itemId) {
         public LivestockEventRequest(UUID id, String type, Integer head, BigDecimal quantity, String uom,
                                      String item, String product, UUID toPenId, Integer withdrawalDays,
                                      String note, OffsetDateTime observedAt, UUID animalId) {
             this(id, type, head, quantity, uom, item, product, toPenId, withdrawalDays, note, observedAt,
-                    animalId, null, null);
+                    animalId, null, null, null);
+        }
+
+        public LivestockEventRequest(UUID id, String type, Integer head, BigDecimal quantity, String uom,
+                                     String item, String product, UUID toPenId, Integer withdrawalDays,
+                                     String note, OffsetDateTime observedAt, UUID animalId,
+                                     UUID invLotId, UUID invLedgerId) {
+            this(id, type, head, quantity, uom, item, product, toPenId, withdrawalDays, note, observedAt,
+                    animalId, invLotId, invLedgerId, null);
         }
     }
 
