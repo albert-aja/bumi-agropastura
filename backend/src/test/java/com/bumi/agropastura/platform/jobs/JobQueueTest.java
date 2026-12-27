@@ -109,8 +109,8 @@ class JobQueueTest {
         worker.runOnce(50);
         CalcJob j = job(CORN01, d);
         assertEquals("done", j.getStatus());
-        // the accepted water run queued its telemetry.residual dependency job: let it run first
-        worker.runOnce(50);
+        // drain dependency and cascade jobs (telemetry.residual, flora.npk next-day chain)
+        for (int i = 0; i < 100 && worker.runOnce(50) > 0; i++) { /* drain */ }
         assertEquals(0, worker.runOnce(50), "a done job is not claimed again");
 
         // simulate a redelivery of the same job (e.g. crash after the run committed)

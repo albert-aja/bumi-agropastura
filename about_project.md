@@ -4123,7 +4123,7 @@ State on 28 December 2026. Other sessions are working, so check again before act
 
 **Plans ready, not started** (in `docs/superpowers/plans/`): [business horizons](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md) (approved), [fire watch follow-ups](docs/superpowers/plans/2026-12-26-fire-watch-follow-ups.md). Setup wizard slice A is merged into `main` ([plan](docs/superpowers/plans/2026-12-26-start-without-sql-a.md)).
 
-**Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`, `feat/biogas-manure`, `feat/fertilizer-follow-ups`, `feat/harvest-reconciliation`, `feat/flora-npk`, `feat/nfc-and-pen-qr`.
+**Already in `main`, can be cleaned up:** `feat/iot-gps`, `feat/new-web-menus`, `merge/open-branches`, `feature/qurban-planner`, `feat/field-ops-banners`, `feat/phase3-bridge`, `feat/phase4a-compliance`, `feat/phase4b-fauna`, `feat/phase4d-ration`, `feat/vaccination`, `feat/biogas-manure`, `feat/fertilizer-follow-ups`, `feat/flora-npk`, `feat/nfc-and-pen-qr`.
 
 <a id="s-3-5"></a>
 
@@ -4177,9 +4177,9 @@ Run on a clean copy of `main` with a new scratch database (every migration and d
 | Old failure | Cause |
 |---|---|
 | `OpenApiTest.savedCopyListsTheSameRoutes` | `docs/api/openapi.json` lacks 15 post-production and 23 commerce routes. Aquaculture routes are in it |
-| `JobQueueTest.worker_isIdempotentOnRetry` | known, see [§4.1](#s-4-1) |
+| `JobQueueTest.worker_isIdempotentOnRetry` | fixed: drains dependency/cascade jobs (`telemetry.residual`, `flora.npk` next-day chain) in a bounded loop before asserting no done job is re-claimed (unverified against scratch DB here: `mvn` and `BUMI_IT_SEEDED=1` unavailable) |
 | `PostProductionApiTest` (both tests) | the test writes an e-mail into `auth.users`, which the scratch database does not have, so **post-production has never been tested on a database** |
-| `crop_treatment_test.dart`, held zone case (phone) | known, see [§4.1](#s-4-1) |
+| `crop_treatment_test.dart`, held zone case (phone) | fixed: migrated import to `package:material_ui/material_ui.dart`; `flutter analyze` clean, 6/6 tests pass |
 
 `ContractTest` passed (4 of 4). Commit `764610c` (team scopes) landed during the run and is **not** covered.
 
@@ -4200,10 +4200,7 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 
 The `water_balance@1` pin, unconfirmed value labels, S1/S2 direct-write fixes, and R1 time zone hardening are implemented on `main` ([§2.79](#s-2-79), migration `053`; apply before 2027-01-01 00:00 farm time).
 
-- [ ] **Commit the paused `feat/harvest-reconciliation` work if any** `S` ([§3.4](#s-3-4)).
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `032_flora_npk_balance.sql`. *Needs a person: agronomist.*
-- [ ] **Fix pre-existing `JobQueueTest.worker_isIdempotentOnRetry` failure** `S`: `flora.npk` now cascades from `water_balance` alongside `telemetry.residual`, so the third `worker.runOnce(50)` claims 1 job when `BUMI_IT_SEEDED=1`.
-- [ ] **Migrate `mobile/test/crop_treatment_test.dart` to `package:material_ui/material_ui.dart`** `S`: line 10 imports deprecated `package:flutter/material.dart`, causing 1 `flutter analyze` info and 1 failing widget test (`harvest form warns for a held zone and still saves`).
 - [ ] **Wire phone alert note to `/unconfirmed-modules` or remove once confirmed** `S`: `AlertsScreen` currently shows a fixed `alertsUnconfirmedNote` card so no download is required.
 - [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
 - [ ] 💡 **P/K unit label on season nutrient plans** `S`: `block_nutrient_plans` targets currently carry no `pk_unit` and `NutrientBalanceService` sums mixed units without conversion.
