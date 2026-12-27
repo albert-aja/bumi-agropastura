@@ -901,5 +901,13 @@
   "tripNoEndDate": "Tanpa tanggal berakhir",
   "tripPhotoWaiting": "Menunggu dikirim",
   "tripPhotoOfflineMissing": "Belum diunduh. Sambungkan internet untuk melihat foto.",
-  "tripAddPhoto": "Tambah foto"
+  "tripAddPhoto": "Tambah foto",
+  "careGuideTitle": "Panduan perawatan",
+  "careGuideDisclaimer": "Hanya referensi saran — bukan diagnosis dokter hewan atau agronom.",
+  "careGuideSearch": "Cari spesies atau tanaman…",
+  "careGuideAll": "Semua",
+  "careGuideCrop": "Tanaman",
+  "careGuideLivestock": "Ternak",
+  "careGuideAquaculture": "Akuakultur",
+  "careGuideWarning": "Tanda peringatan dini"
 }

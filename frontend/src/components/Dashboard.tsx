@@ -9,6 +9,7 @@ import type { QueueItem } from './ActionQueue'
 import ForecastRiskSection from './ForecastRiskSection'
 import QueueCard, { queueCounts } from './QueueCard'
 import RoleDashboardSection from './RoleDashboardSection'
+import ShiftHandoverPanel from './ShiftHandoverPanel'
 import { Traceable } from './TraceDrawer'
 import UnconfirmedNotice from './UnconfirmedNotice'
 import { Badge, Button, Card, DataTable, EmptyState, KpiCard, Progress, SectionHeader } from './ui'
@@ -96,6 +97,11 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
           )}
         </Card>
       </div>
+      {farms.length > 0 && (
+        <div className="mt-6">
+          <ShiftHandoverPanel farmId={farms[0].id} locale={locale} />
+        </div>
+      )}
     </div>
   )
 }

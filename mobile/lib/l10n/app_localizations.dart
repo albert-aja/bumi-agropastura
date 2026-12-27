@@ -4786,6 +4786,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add photo'**
   String get tripAddPhoto;
+
+  /// No description provided for @careGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Care guide'**
+  String get careGuideTitle;
+
+  /// No description provided for @careGuideDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Advisory reference only — not a veterinary or agronomic diagnosis.'**
+  String get careGuideDisclaimer;
+
+  /// No description provided for @careGuideSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search species or crop…'**
+  String get careGuideSearch;
+
+  /// No description provided for @careGuideAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get careGuideAll;
+
+  /// No description provided for @careGuideCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crops'**
+  String get careGuideCrop;
+
+  /// No description provided for @careGuideLivestock.
+  ///
+  /// In en, this message translates to:
+  /// **'Livestock'**
+  String get careGuideLivestock;
+
+  /// No description provided for @careGuideAquaculture.
+  ///
+  /// In en, this message translates to:
+  /// **'Aquaculture'**
+  String get careGuideAquaculture;
+
+  /// No description provided for @careGuideWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Early warning signs'**
+  String get careGuideWarning;
 }
 
 class _AppLocalizationsDelegate

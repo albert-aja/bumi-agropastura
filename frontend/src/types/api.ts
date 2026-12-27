@@ -2164,6 +2164,47 @@ export interface OrgSettings {
   updatedBy: string | null
 }
 
+export type OrgProfileDomain = 'crop' | 'soil' | 'species'
+
+export interface OrgProfileSummary {
+  profileId: string
+  domain: string
+  code: string
+  name: string
+  source: string
+  speciesKey: string | null
+  purpose: string | null
+  latestVersionId: string
+  latestVersionNo: number
+  notes: string | null
+  createdAt: string
+  params: Record<string, unknown>
+  hasOrgCopy: boolean
+}
+
+export interface OrgProfileVersion {
+  versionId: string
+  profileId: string
+  versionNo: number
+  notes: string | null
+  createdAt: string
+  params: Record<string, unknown>
+}
+
+export interface ShiftHandover {
+  id: string
+  farmId: string
+  shiftLabel: string
+  domain: string
+  note: string
+  recordedBy: string
+  recordedByName: string | null
+  createdAt: string
+  openCriticalAlerts: number
+  unsettledFeedings: number
+  pendingIrrigationPlans: number
+}
+
 export interface Bootstrap {
   userId: string
   defaultLocale: string

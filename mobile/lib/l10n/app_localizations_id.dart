@@ -2631,4 +2631,29 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tripAddPhoto => 'Tambah foto';
+
+  @override
+  String get careGuideTitle => 'Panduan perawatan';
+
+  @override
+  String get careGuideDisclaimer =>
+      'Hanya referensi saran — bukan diagnosis dokter hewan atau agronom.';
+
+  @override
+  String get careGuideSearch => 'Cari spesies atau tanaman…';
+
+  @override
+  String get careGuideAll => 'Semua';
+
+  @override
+  String get careGuideCrop => 'Tanaman';
+
+  @override
+  String get careGuideLivestock => 'Ternak';
+
+  @override
+  String get careGuideAquaculture => 'Akuakultur';
+
+  @override
+  String get careGuideWarning => 'Tanda peringatan dini';
 }

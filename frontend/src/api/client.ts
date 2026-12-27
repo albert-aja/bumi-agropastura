@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { BreedingEvent, AquaCohort, AquaProfile, CalcConfigSummary, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
+import type { BreedingEvent, AquaCohort, AquaProfile, CalcConfigSummary, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -826,6 +826,23 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(body),
     }),
+  listOrgProfiles: (orgId: string, domain: OrgProfileDomain) =>
+    request<OrgProfileSummary[]>(`/organizations/${orgId}/profiles/${domain}`),
+  listOrgProfileVersions: (orgId: string, domain: OrgProfileDomain, profileId: string) =>
+    request<OrgProfileVersion[]>(`/organizations/${orgId}/profiles/${domain}/${profileId}/versions`),
+  copyOrgProfile: (orgId: string, domain: OrgProfileDomain, profileId: string, body?: { name?: string; notes?: string }) =>
+    post<OrgProfileSummary>(`/organizations/${orgId}/profiles/${domain}/${profileId}/copy`, body ?? {}),
+  publishOrgProfileVersion: (
+    orgId: string,
+    domain: OrgProfileDomain,
+    profileId: string,
+    body: { params: Record<string, unknown>; notes?: string },
+  ) =>
+    post<OrgProfileVersion>(`/organizations/${orgId}/profiles/${domain}/${profileId}/versions`, body),
+  listShiftHandovers: (farmId: string, limit = 20) =>
+    request<ShiftHandover[]>(`/farms/${farmId}/shift-handovers?limit=${limit}`),
+  createShiftHandover: (farmId: string, body: { shiftLabel: string; domain: string; note: string }, key?: string) =>
+    post<ShiftHandover>(`/farms/${farmId}/shift-handovers`, body, key ? { 'Idempotency-Key': key } : undefined),
   inviteOrgMember: (
     orgId: string,
     body: { email: string; orgRole: string; farmId?: string | null; farmRole?: string | null; scopes?: string[] },

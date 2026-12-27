@@ -1033,5 +1033,13 @@
   "tripNoEndDate": "No end date given",
   "tripPhotoWaiting": "Waiting to send",
   "tripPhotoOfflineMissing": "Not downloaded yet. Connect to view this photo.",
-  "tripAddPhoto": "Add photo"
+  "tripAddPhoto": "Add photo",
+  "careGuideTitle": "Care guide",
+  "careGuideDisclaimer": "Advisory reference only — not a veterinary or agronomic diagnosis.",
+  "careGuideSearch": "Search species or crop…",
+  "careGuideAll": "All",
+  "careGuideCrop": "Crops",
+  "careGuideLivestock": "Livestock",
+  "careGuideAquaculture": "Aquaculture",
+  "careGuideWarning": "Early warning signs"
 }

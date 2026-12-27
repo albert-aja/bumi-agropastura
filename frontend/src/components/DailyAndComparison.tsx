@@ -7,6 +7,7 @@ import { fmtDate } from '../lib/locale'
 import { t, type Locale } from '../i18n'
 import type { CropStageTimeline, Farm, IrrigationPlan, ReadingRequest, Snapshot, WorkOrder, ZoneSummary } from '../types/api'
 import { Button, Card, EmptyState, Notice, PageHeader, TableCard } from './ui'
+import CareEncyclopediaPanel from './CareEncyclopediaPanel'
 
 type ReadingValues = { rain: string; temp: string; et0: string; soil: string }
 const emptyReading = (): ReadingValues => ({ rain: '', temp: '', et0: '', soil: '' })
@@ -198,6 +199,7 @@ export function FieldGuide({ locale }: { locale: Locale }) {
       ))}
       <Notice tone="warn">{t(locale, 'help.advisory')}</Notice>
     </div>
+    <CareEncyclopediaPanel locale={locale} />
   </section>
 }
 

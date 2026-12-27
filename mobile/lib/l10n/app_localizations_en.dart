@@ -2613,4 +2613,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripAddPhoto => 'Add photo';
+
+  @override
+  String get careGuideTitle => 'Care guide';
+
+  @override
+  String get careGuideDisclaimer =>
+      'Advisory reference only — not a veterinary or agronomic diagnosis.';
+
+  @override
+  String get careGuideSearch => 'Search species or crop…';
+
+  @override
+  String get careGuideAll => 'All';
+
+  @override
+  String get careGuideCrop => 'Crops';
+
+  @override
+  String get careGuideLivestock => 'Livestock';
+
+  @override
+  String get careGuideAquaculture => 'Aquaculture';
+
+  @override
+  String get careGuideWarning => 'Early warning signs';
 }

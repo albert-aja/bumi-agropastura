@@ -204,6 +204,9 @@ class ContractTest {
         pairs.put("SpeciesProfileOption", com.bumi.agropastura.livestock.HerdProfileService.ProfileOptionDto.class);
         pairs.put("CalcConfigSummary", com.bumi.agropastura.settings.CalcConfigDtos.CalcConfigSummaryDto.class);
         pairs.put("OrgSettings", com.bumi.agropastura.settings.CalcConfigDtos.OrgSettingsDto.class);
+        pairs.put("OrgProfileSummary", com.bumi.agropastura.profiles.OrgProfileDtos.OrgProfileSummaryDto.class);
+        pairs.put("OrgProfileVersion", com.bumi.agropastura.profiles.OrgProfileDtos.OrgProfileVersionDto.class);
+        pairs.put("ShiftHandover", com.bumi.agropastura.handover.ShiftHandoverDtos.ShiftHandoverDto.class);
         pairs.put("SetupProgress", com.bumi.agropastura.setup.SetupDtos.SetupProgressDto.class);
         pairs.put("SetupBlock", com.bumi.agropastura.setup.SetupDtos.BlockDto.class);
         pairs.put("SoilOption", com.bumi.agropastura.setup.SetupDtos.SoilOption.class);
@@ -406,6 +409,9 @@ class ContractTest {
                                 || path.equals("/organizations/{organizationId}/calc-configs")
                                 || path.equals("/organizations/{organizationId}/calc-configs/{moduleKey}")
                                 || path.equals("/organizations/{organizationId}/settings")
+                                || path.equals("/organizations/{organizationId}/profiles/{domain}")
+                                || path.equals("/organizations/{organizationId}/profiles/{domain}/{profileId}/versions")
+                                || path.equals("/organizations/{organizationId}/profiles/{domain}/{profileId}/copy")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")
