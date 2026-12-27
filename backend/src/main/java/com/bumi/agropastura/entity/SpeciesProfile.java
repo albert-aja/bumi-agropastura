@@ -20,4 +20,6 @@ public class SpeciesProfile extends BaseEntity {
     private String code;
     private String name;
     private String category;
+    private String speciesKey;
+    private String purpose;
 }

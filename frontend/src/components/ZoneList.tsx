@@ -63,13 +63,15 @@ export default function ZoneList({ zones, selectedId, onSelect, locale = 'en', s
           </span>
           {z.activePhiUntilDate && <Badge tone="WARNING">{t(locale, 'phi.badge', { date: z.activePhiUntilDate })}</Badge>}
           <span className="meta">
-            {z.farmName} · {z.cropCode ? formatEnumLabel(z.cropCode, locale) : t(locale, 'zones.noActiveBatch')} · {formatEnumLabel(z.soilCode, locale)} · {z.areaM2} m²
+            {z.farmName} · {z.cropCode ? formatEnumLabel(z.cropCode, locale) : t(locale, 'zones.noActiveBatch')} · {z.soilCode ? formatEnumLabel(z.soilCode, locale) : t(locale, 'zones.soilless')} · {z.areaM2} m²
           </span>
           <Progress label={t(locale, 'zone.moisture')} tone={waterTone(z.latestWaterStatus)}
             value={availableShare(z.latestClosingMm, z.wiltingPointMm, z.fieldCapacityMm)} />
           <span className="meta">
             {z.latestClosingMm == null
               ? t(locale, 'zones.noSnapshotYet')
+              : z.fieldCapacityMm == null || z.wiltingPointMm == null
+              ? t(locale, 'zones.soilless')
               : t(locale, 'zones.lastReading', { mm: fmtNum(z.latestClosingMm, locale), date: z.latestSnapshotDate ? fmtDate(z.latestSnapshotDate, locale) : '', fc: fmtNum(z.fieldCapacityMm, locale), wp: fmtNum(z.wiltingPointMm, locale) })}
             {z.openAlertCount > 0 && <> · {t(locale, z.openAlertCount > 1 ? 'zones.alertMany' : 'zones.alertOne', { count: z.openAlertCount })}</>}
           </span>

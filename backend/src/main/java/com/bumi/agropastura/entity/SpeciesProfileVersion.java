@@ -3,6 +3,7 @@ package com.bumi.agropastura.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import com.bumi.agropastura.entity.handler.StringArrayTypeHandler;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -22,5 +23,16 @@ public class SpeciesProfileVersion extends BaseEntity {
     @TableField(typeHandler = JacksonTypeHandler.class)
     private Map<String, Object> params;
     private String notes;
+    private String trackingMode;
+    private String trackingUnit;
+    private Boolean usesFeed;
+    private String feedMode;
+    private String harvestMode;
+    @TableField(typeHandler = StringArrayTypeHandler.class)
+    private String[] outputTypes;
+    @TableField(typeHandler = StringArrayTypeHandler.class)
+    private String[] allowedEventTypes;
+    @TableField(typeHandler = StringArrayTypeHandler.class)
+    private String[] enabledCalcModules;
     private OffsetDateTime createdAt;
 }

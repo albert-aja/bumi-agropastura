@@ -3180,6 +3180,125 @@ Read-only executive analytics and stateless what-if margin simulation built dire
 
 </details>
 
+<a id="s-2-92"></a>
+
+#### 🧪 2.92 Unified Feeding Service & Stock Shortfall Ledger
+
+Routes both web (`POST /api/v1/farms/{farmId}/livestock/feedings`) and mobile (`POST /api/v1/farms/{farmId}/animal-groups/{id}/events`, type `feeding`, optional `itemId`) through one transactional `FeedingService` (`072_feeding_stock.sql`). Never rejects field truth when feed stock is short, unlinked (free-text phone entry), or when the `inventory` module is switched off. *(Built on `feat/feeding-stock` PR 1 and `feat/feeding-ui` PR 2 of the feeding & species profiles plan; awaiting PR 3–5 and merge.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: Feeding PR 1 (`072_feeding_stock.sql`, `FeedingService.java`, `FeedingController.java`) and PR 2 (web & mobile feed picker + unsettled feedings view)*
+
+- **Database (`supabase/migrations/072_feeding_stock.sql`):**
+  - Append-only `lvs_feeding_stock_entries` (`forbid_mutation()`, `status` in `posted | short | unlinked | inventory_off | settled`, `settle_mode` in `draw | link_existing | no_stock`, `no_stock` requires non-blank `reason`) and `lvs_feeding_ledger_links` (unique `inv_ledger_id` so one stock issue pairs with at most one feeding).
+  - Security-invoker view `current_lvs_feeding_stock` returns the latest entry per `event_id`. Pre-`072` feedings have no entry and are not flagged in bulk.
+- **Inventory & Feeding (`InventoryService.issueAvailable`, `FeedingService`, `FeedingController`):**
+  - Locks `animal_groups` row, checks duplicate `eventId` / `Idempotency-Key` (`executeAtomic` on `/livestock/feedings`), then locks `inv_items` and draws `min(wanted, unreserved usable stock)` in FEFO order.
+  - **Known limit:** Lot expiry is judged on the farm-local feeding day (so backdated offline feedings still draw stock that was good on that day), while the `inv_ledger` row is dated `now()`, so its cost falls on the sync day in finance rollups.
+  - Free-text phone feedings (`itemId == null`) save as `unlinked`; `inventory` module off saves as `inventory_off`.
+  - Supervisor endpoints: `GET /api/v1/farms/{farmId}/livestock/feedings/unsettled` (unsettled feedings + unlinked `feed` herd issues) and `POST /api/v1/farms/{farmId}/livestock/feedings/{eventId}/settle` (`draw | link_existing | no_stock`, `Idempotency-Key`).
+- **Finance (`FinanceService.marginSummary`):**
+  - Herds with `short`, `unlinked`, or `inventory_off` feedings in `[from, to)` add `"unsettled_feedings"` to `missingReasons` and mark `incomplete: true`.
+  - Transfer rollup excludes stock-moving transfers (`and inv_ledger_id is null`) so herd costs come strictly from `inv_ledger` without double-counting.
+- **Web (`feat/feeding-ui`, PR 2):**
+  - `frontend/src/types/api.ts` adds `FeedingResult`, `UnsettledFeeding`, `UnlinkedHerdIssue`, and `UnsettledFeedingsResponse`; `frontend/src/api/client.ts` updates `recordLivestockFeeding` (returns `FeedingResult`, optional `Idempotency-Key`) and adds `unsettledFeedings` / `settleFeeding`.
+  - `LivestockOperations.tsx` filters inventory items to `category === 'feed'`, auto-fills unit, includes a "Not in the list" toggle (with graceful fallback to typed name + unit when inventory is unavailable/empty), shows a plain-word shortfall notice after saving, and renders `<UnsettledFeedings />`.
+  - `components/livestock/UnsettledFeedings.tsx` (+ pure SSR `UnsettledFeedings.test.tsx`) shows asked/drawn/missing kg, hides settle controls from `field_operator`, requires a reason for `no_stock`, and supports `draw`, `link_existing`, and `no_stock`.
+  - `FieldDataPages.tsx` removes `'feeding'` from the generic herd event `<select>`, defaults to `'weighing'`, and links to the Livestock tab (`feed.movedHint`). All 23 `feed.*` strings are matched in `en.ts` and `id.ts`.
+- **Mobile (`feat/feeding-ui`, PR 2):**
+  - `ApiClient.invItems(farmId)` and `FieldWorkController` cache `category == 'feed'` items locally as `'feed_item'` (`feedItems`).
+  - `ops_forms.dart` adds `FieldKind.feedItem` and `unlistedFeed` (`'__unlisted__'`), sending `itemId` + item unit when picked and omitting `itemId` when unlisted or replaying legacy queued payloads. `ops_screen.dart` hides the dropdown when the cache is empty so typed fields show; `ops_labels.dart` maps `'itemId'`; `app_en.arb` / `app_id.arb` add `opsFeedNotInList`.
+  - `mobile/test/ops_test.dart` covers picked item, unlisted feed, and legacy queued feeding replay.
+- **Verified:**
+  - PR 1 scratch Postgres (`bumi-pg-pr1`, 27 December 2026): 77/77 tests passed (`ContractTest`, `FeedingServiceTest`, `FeedingApiTest`, `FinanceApiTest`, `LivestockApiTest`, `CoreOpsApiTest`, `InventoryApiTest`, `TransfersApiTest`, `FaunaRationServiceTest`) + `OpenApiTest` 3/3.
+  - PR 2 web (27 December 2026): `tsc --noEmit` 0 errors, Vitest 67/67 files (291/291 tests, incl. `UnsettledFeedings.test.tsx` 3/3 & `i18n.test.ts` 3/3), `npm run build` 22.00s.
+  - PR 2 mobile (27 December 2026): `flutter gen-l10n` passed, `flutter analyze` 0 issues in PR 2 files (1 pre-existing info lint in `test/crop_treatment_test.dart:10:1`), `flutter test` 204 passed / 1 pre-existing failure in `test/crop_treatment_test.dart` (matches PR 0 baseline 201 passed, 1 failed).
+
+</details>
+
+<a id="s-2-93"></a>
+
+#### 🧪 2.93 Inventory Lot Holds & Trace-Lot Quarantine Propagation
+
+Blocks held inventory lots from FEFO issue, reservation, feeding, and ration runway using a single database definition (`inv_lot_blocked(uuid)` / `inv_lot_block_reason(uuid)`). A quarantine or void on a linked `trace_lot` or any of its ancestors through `trace_lot_edges` propagates automatically to stock lots already received into inventory. *(Built on `feat/lot-holds`, PR 3 of the feeding & species profiles plan, stacked on `feat/feeding-ui`; awaiting PR 4–5 and merge.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: Feeding PR 3 (`073_inventory_lot_holds.sql`, `LotHoldTest.java`)*
+
+- **Database (`supabase/migrations/073_inventory_lot_holds.sql`):**
+  - Append-only `inv_lot_hold_events` (`forbid_mutation()`, `action` in `hold | release`, non-blank `reason` up to 500 chars) and append-only `inv_lot_trace_links` (`primary key (inv_lot_id, trace_lot_id)`), backfilled from `internal_transfers` rows where `stock_action = 'receive'`.
+  - Stable SQL functions `inv_lot_block_reason(p_lot uuid)` (`'manual' | 'trace_lot' | null`) and `inv_lot_blocked(p_lot uuid)`. Walks `trace_lot_edges` ancestors with recursive `union` (not `union all`) so cycles terminate.
+  - Adds `held_stock_present boolean not null default false` to `lvs_feeding_stock_entries` and refreshes `current_lvs_feeding_stock` (`security_invoker = true`). Read-only RLS policies for `field_operator`.
+- **Backend (`InventoryService`, `InventoryController`, `TransferService`, `FaunaRationService`, `FeedingService`):**
+  - `POST /api/v1/farms/{farmId}/inventory/lots/{lotId}/hold` and `/release` (supervisor+, body `{reason}`). Cross-farm lot ids return `403`. Manual release never lifts a trace-lot hold.
+  - `InventoryService.stockLots`, `InventoryService.stock`, and `FaunaRationService.stock` all exclude `inv_lot_blocked(l.lot_id)` so issue, reserve, feeding, and ration runway agree. Bin transfers, counts, and negative adjustments remain allowed.
+  - `TransferService` calls `inventory.linkTraceLot` for both the transfer lot and `sourceTraceLotId` on `receive` transfers.
+  - `LotDto` gains `blocked` and `blockReason`; `FeedingDto` and `UnsettledFeedingDto` gain `heldStockPresent`. Feeding when only held stock is available saves as `short` with `heldStockPresent = true` and sorts first in the unsettled list.
+- **Web (`feat/lot-holds`, PR 3):**
+  - `InventoryPanel.tsx` renders `LotListSection` with held badges (`inv.heldManual` / `inv.heldTrace`) and inline supervisor Hold / Release controls (Release shown only for manual holds). `UnsettledFeedings.tsx` displays the `feed.heldStockPresent` warning badge. All EN/ID strings matched in `en.ts` and `id.ts`.
+- **Verified (27 December 2026):**
+  - Scratch Postgres (`bumi-pg-pr3`, `55435`, `001`–`073` + `081`): `LotHoldTest` **9/9** + `InventoryApiTest`, `TransfersApiTest`, `FaunaRationServiceTest`, `FeedingServiceTest`, `FeedingApiTest`, `OpenApiTest` (**42/42**) — **51/51 backend tests passed**.
+  - Web: `tsc --noEmit` 0 errors, Vitest **67/67 files (293/293 tests)**, `npm run build` **27.99s**.
+
+</details>
+
+<a id="s-2-94"></a>
+
+#### 🧪 2.94 Species Traits, Private Org Profile Versions & Soilless Zones
+
+Closes the cross-organization RLS read leak on `crop_profile_versions`, `soil_profile_versions`, and `species_profile_versions`, adds optional biological trait columns to `species_profile_versions` (Tier 1 seeds only, unconfirmed placeholders), and makes soilless zones safe across the zone list, water balance, and nightly scheduler. *(Built on `feat/species-traits`, PR 4 of the feeding & species profiles plan, stacked on `feat/lot-holds`.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: Feeding PR 4 (`074_species_traits.sql`, `SpeciesProfileSchemaTest.java`, `SoillessZoneTest.java`)*
+
+- **Database (`supabase/migrations/074_species_traits.sql`):**
+  - Replaces `crop_v_read`, `soil_v_read`, and `spec_v_read` so versions are readable only when the parent profile is global (`organization_id is null`) or the signed-in user belongs to its organization, and grants `select` on the profile/version tables to `authenticated`.
+  - Adds `species_key` (required, same check list as `animal_groups.species`) and nullable `purpose` (`meat | egg | dairy | breeder`) on `species_profiles`; backfills `cattle` and `goat`.
+  - Adds nullable traits on `species_profile_versions`: `tracking_mode`, `tracking_unit` (includes `'colony'`), `uses_feed`, `feed_mode` (`uses_feed = false` permits only `none` or null), `harvest_mode`, `output_types` (locked to `'milk' | 'egg' | 'wool' | 'live_animal'` matching `ck_livestock_events_product`), `allowed_event_types`, and `enabled_calc_modules` (rejects entries containing `@`).
+  - Seeds Tier 1 global versions only (`CATTLE` v2, `GOAT` v2, plus `CATTLE_BEEF`, `CATTLE_DAIRY`, `POULTRY_BROILER`, `POULTRY_LAYER` v1, all marked `"PLACEHOLDER pending veterinary/husbandry review"`). All v1 rows remain untouched with null traits.
+- **Backend & Web:**
+  - `SpeciesProfile` and `SpeciesProfileVersion` map the new columns (`StringArrayTypeHandler` for `text[]`).
+  - `QueryService.zoneSummaries` returns null `soilCode`, `fieldCapacityMm`, and `wiltingPointMm` for soilless zones; `RunService.resolveDay` throws `RunFailure("zone has no soil profile")` (captured as `status = "failed"`, `errorDetail = "zone has no soil profile"`); `NightlyScheduler` skips zones without a soil profile.
+  - Web `types/api.ts` allows nullable soil fields; `ZoneList.tsx` and `ZoneWorkspace.tsx` display `zones.soilless` (EN `"Soilless"`, ID `"Tanpa tanah"`) and omit FC/WP reference lines when null.
+- **Verified (27 December 2026):**
+  - Scratch Postgres (`bumi-pg-pr4`, `55436`, `001`–`074` + `081` + seeds): `ContractTest` **4/4**, `SeedSmokeTest` (**11 → 15** profiles), `SpeciesProfileSchemaTest` **4/4**, `SoillessZoneTest` **4/4**.
+  - Web: `tsc --noEmit` 0 errors, Vitest **67/67 files (293/293 tests)**, `npm run build` **31.97s**.
+
+</details>
+
+<a id="s-2-95"></a>
+
+#### 🧪 2.95 Dated Herd Profiles & Purpose-Aware Analytics
+
+Assigns an immutable `species_profile_version` to a herd from an effective date so earlier days preserve their prior profile. Skips weight-gain FCR for non-terminal herds (e.g. layers, dairy), resolves threshold keys cleanly with species fallback, cites `species_profile_version` in run provenance, and unconditionally refuses new `fish` herds in livestock. *(Built on `feat/herd-profiles`, PR 5 of the feeding & species profiles plan, stacked on `feat/species-traits`.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: Feeding PR 5 (`075_herd_profile_assignments.sql`, `HerdProfileService.java`, `HerdProfileTest.java`)*
+
+- **Database (`supabase/migrations/075_herd_profile_assignments.sql`):**
+  - Append-only `herd_profile_assignments` (`forbid_mutation()`), validated by `guard_herd_profile_assignment()` trigger enforcing herd belongs to farm, profile belongs to global or same org, and `species_profiles.species_key = animal_groups.species`. Read-only RLS for `field_operator`.
+  - Widens `run_input_refs_ref_type_check` to include `'species_profile_version'`.
+- **Backend (`HerdProfileService`, `LivestockController`, `Fauna*`, `HerdEventService`):**
+  - `GET /api/v1/farms/{farmId}/livestock/profiles`, `GET` / `POST /api/v1/farms/{farmId}/livestock/groups/{groupId}/profile` (POST: supervisor+). Assigning queues `fauna.ration`, `fauna.thi`, and `fauna.stocking` from `effective_from` through today (bounded by `maxCascadeDays`, reason `'manual'`).
+  - `FaunaStockingModule.Group` and `FaunaRationModule.RationInput` gain optional `thresholdKey` (and `harvestMode` on ration) with legacy overloads so herds without a profile produce identical outputs with no `thresholdKey` emitted. Non-terminal herds skip weight-gain FCR with `"weight-gain feed conversion does not fit this herd's purpose"`; appetite and feed runway continue to run.
+  - `FaunaAnalyticsService` omits a herd from a pen module only if its profile's `enabled_calc_modules` explicitly excludes that module. Both analytics and ration services cite `species_profile_version` in `run_input_refs`.
+  - `HerdEventService.createGroup` removes `bumi.livestock.aquaculture-enabled` and always returns `400` pointing new `fish` herds to the aquaculture module. Existing fish herds remain readable.
+- **Web (`feat/herd-profiles`, PR 5):**
+  - `HerdIntelligence.tsx` adds exported `SpeciesProfileSelect` (default `"Not set"` / `"Belum diatur"`, filtered by species) inside the herd creation drawer, assigning the chosen profile dated today on save. Matched EN/ID keys in `en.ts` and `id.ts`.
+- **Verified (27 December 2026):**
+  - Scratch Postgres (`bumi-pg-pr5`, `55437`, `001`–`075` + `081` + seeds): `HerdProfileTest` **8/8**, `LivestockApiTest` **22/22**, `FaunaRationServiceTest` **7/7**, `ContractTest` **4/4**, `FaunaRationModuleTest`, `FaunaStockingModuleTest`, `OpenApiTest` — all passed.
+  - Web: `tsc --noEmit` 0 errors, Vitest **67/67 files (294/294 tests)**, `npm run build` **27.34s**.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -3935,6 +4054,11 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/h4-post-production` | H4 slices 11–13: bulk storage, grading, mass-balanced processing, CoA, recall, PT Surya Boga Nusantara handoff (switch `post_production`, off by default) ([§2.89](#s-2-89)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `065`–`067` | merged |
 | `feat/h5-commerce` | H5 slices 14–16: contacts, contracts, quotes, orders, weighbridge tickets, lot dispatch, commercial invoices, repeat-safe CSV export (switch `commerce_b2b`, off by default) ([§2.90](#s-2-90)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `068`–`070` | merged |
 | `feat/h6-company-analytics` | H6 slices 17–20: season comparison, what-if planning, machine failure warning, sustainability report ([§2.91](#s-2-91)) | 🧪 merged into `main` (DB test & OpenAPI pending Docker) | none | merged |
+| `feat/feeding-stock` | Feeding PR 1: unified `FeedingService`, append-only shortfall ledger, settle routes, finance missing-flag & transfer double-count fix ([§2.92](#s-2-92)) | 🧪 77/77 scratch-DB tests + OpenAPI pass (open PR) | `072` | open |
+| `feat/feeding-ui` | Feeding PR 2: web/mobile feed stock picker ("Not in the list" fallback), supervisor unsettled feedings view, EN/ID l10n (stacked on `feat/feeding-stock`) ([§2.92](#s-2-92)) | 🧪 web 291/291 + build; mobile 204/205 (1 pre-existing) (open PR) | none | open |
+| `feat/lot-holds` | Feeding PR 3: manual & trace-lot inventory holds, `inv_lot_blocked`, ration/feeding agreement, `heldStockPresent` badge (stacked on `feat/feeding-ui`) ([§2.93](#s-2-93)) | 🧪 51/51 scratch-DB tests; web 293/293 + build (open PR) | `073` | open |
+| `feat/species-traits` | Feeding PR 4: private org profile RLS, species trait columns & Tier 1 seeds, soilless zone fixes (stacked on `feat/lot-holds`) ([§2.94](#s-2-94)) | 🧪 scratch-DB + SeedSmokeTest (15) + web 293/293 (open PR) | `074` | open |
+| `feat/herd-profiles` | Feeding PR 5: dated herd profile assignments, purpose-aware FCR skip, `species_profile_version` refs, unconditional fish refusal (stacked on `feat/species-traits`) ([§2.95](#s-2-95)) | 🧪 scratch-DB + web 294/294 + build (open PR) | `075` | open |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -3964,7 +4088,10 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` (DB tests pending Docker) |
 | `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (DB tests pending Docker) |
 | `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.91](#s-2-91)) |
-| `072` to `075` | planned, nothing built: feeding stock, lot holds, species traits, herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
+| `072` | feeding stock entries & ledger links, on `feat/feeding-stock` (PR 1 verified on scratch DB; pending merge) ([§2.92](#s-2-92)) |
+| `073` | inventory lot holds & trace-lot links, on `feat/lot-holds` (PR 3 verified on scratch DB; pending merge) ([§2.93](#s-2-93)) |
+| `074` | species traits, private org profile RLS & Tier 1 seeds, on `feat/species-traits` (PR 4 verified on scratch DB; pending merge) ([§2.94](#s-2-94)) |
+| `075` | dated herd profile assignments & `species_profile_version` refs, on `feat/herd-profiles` (PR 5 verified on scratch DB; pending merge) ([§2.95](#s-2-95)) |
 | `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 
@@ -4133,11 +4260,6 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 *Why:* a feeding logged on the phone or in the web event form counts toward feed conversion but draws no stock; a pesticide hold does not reach corn already in stock; and a layer hen is judged by the same limits as a broiler.
 
-- [ ] **1. One feeding service** `M` (`072`): web and phone feedings take the same path. It draws the stock there is and always saves the feeding. A shortfall, a typed feed name from an old phone, or a farm without the inventory module is flagged, never refused and never counted as cost 0. A supervisor settles it: draw the rest, link a stock issue already made, or state why no stock was used. Also stops finance from counting a feed transfer to a herd twice.
-- [ ] **2. Pick feed from the stock list** `M`: on web and phone, with a "not in the list" choice, so feeding is never blocked. New list of unsettled feedings for supervisors.
-- [ ] **3. Held lots are never issued** `M` (`073`): hold and release a stock lot with a reason. A hold on a harvest lot also blocks the stock made from it, even after drying or mixing. If only held feed was there, the feeding is saved and shown first.
-- [ ] **4. Species traits and private profiles** `M` (`074`): purpose, tracking unit, harvest mode and outputs on species profile versions; beef, dairy, broiler and layer profiles as unconfirmed values. Closes a leak: any signed-in user can read every company's crop, soil and species profile versions through the database. Also fixes zones without soil, which look able to break the zone list (seen in the code, not run).
-- [ ] **5. Dated herd profiles** `M` (`075`): give a herd a profile from a date; earlier days keep the old one. Herds without a profile get the same results as today. Weight-gain feed conversion is skipped for layers and dairy. New fish herds are refused, since fish belong to aquaculture.
 - [ ] **Later, phase 2** `L`: feed nutrient values, automatic quality hold on home-grown feed, `fauna.ration@2` on dry matter, feed mixing on top of processing runs.
 - [ ] **Later, phase 3** `L`: aquaculture feedings that draw stock, then maggots (BSF) and mushrooms.
 

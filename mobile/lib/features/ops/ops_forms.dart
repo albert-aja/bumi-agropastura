@@ -38,7 +38,15 @@ List<OpsAction> equipmentActions(String? category) => [
 ];
 
 /// zone, line, group and pen are picked from cached lists. `animals` is a list of ids. `measure` is a tri-state number.
-enum FieldKind { zone, block, line, group, animal, animals, pen, equipment, date, time, choice, number, whole, measure, text }
+enum FieldKind { zone, block, line, group, animal, animals, pen, equipment, feedItem, date, time, choice, number, whole, measure, text }
+
+/// Sentinel picked when the feed is not in the cached inventory list.
+const String unlistedFeed = '__unlisted__';
+
+bool _isUnlistedFeed(Map<String, Object?> v) {
+  final picked = v['itemId'];
+  return picked == null || picked == '' || picked == unlistedFeed;
+}
 
 class OpsField {
   const OpsField(this.key, this.kind, {this.required = false, this.options = const [], this.when});
@@ -147,9 +155,10 @@ final Map<OpsAction, List<OpsField>> opsFields = {
   ],
   OpsAction.feed: const [
     _group,
-    OpsField('item', FieldKind.text, required: true),
+    OpsField('itemId', FieldKind.feedItem),
+    OpsField('item', FieldKind.text, required: true, when: _isUnlistedFeed),
     OpsField('quantity', FieldKind.number, required: true),
-    OpsField('uom', FieldKind.choice, required: true, options: ['kg', 'l', 'piece']),
+    OpsField('uom', FieldKind.choice, required: true, options: ['kg', 'l', 'piece'], when: _isUnlistedFeed),
     _note,
   ],
   OpsAction.weight: const [
@@ -357,6 +366,15 @@ OpsRequest buildRequest(
       OpsAction.movement => 'movement',
       _ => given.remove('type')! as String,
     };
+    if (action == OpsAction.feed) {
+      final rawItemId = given['itemId'];
+      if (rawItemId == null || rawItemId == '' || rawItemId == unlistedFeed) {
+        given.remove('itemId');
+      } else {
+        if (values['uom'] != null) given['uom'] = values['uom'];
+        if (values['item'] != null) given['item'] = values['item'];
+      }
+    }
     final disease = given.remove('disease');
     if (type == 'vaccination' && disease != otherDisease) {
       return OpsRequest(

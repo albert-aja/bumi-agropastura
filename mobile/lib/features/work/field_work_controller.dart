@@ -87,6 +87,7 @@ class FieldWorkState {
     this.animals = const [],
     this.equipment = const [],
     this.stock = const [],
+    this.feedItems = const [],
     this.mapFeatures,
     this.vaccinationDue,
     this.fire,
@@ -102,6 +103,9 @@ class FieldWorkState {
 
   /// Warehouse balance per item, as last downloaded.
   final List<Map<String, Object?>> stock;
+
+  /// Stock items with category `feed`, as last downloaded.
+  final List<Map<String, Object?>> feedItems;
 
   final List<Map<String, Object?>> zones;
   final List<Map<String, Object?>> blocks;
@@ -238,6 +242,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final equipment = await db.readDocs(farm.id, 'equipment');
     final map = await db.readDocs(farm.id, 'map');
     final stock = await db.readDocs(farm.id, 'stock');
+    final feedItems = await db.readDocs(farm.id, 'feed_item');
     final vaccinationDue = await db.readDocs(farm.id, 'vaccination_due');
     final fire = await db.readDocs(farm.id, 'fire_summary');
     final firePoints = await db.readDocs(farm.id, 'fire_points');
@@ -258,6 +263,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       animals: animals,
       equipment: equipment,
       stock: stock,
+      feedItems: feedItems,
       mapFeatures: map.firstOrNull,
       vaccinationDue: vaccinationDue.firstOrNull,
       fire: fire.isEmpty ? null : FireSummary.fromJson(fire.first),
@@ -372,6 +378,16 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         }
         if (farm.isModuleEnabled('inventory')) {
           await db.cacheDocs(farm.id, 'stock', await api.stock(farm.id));
+          try {
+            final items = await api.invItems(farm.id);
+            await db.cacheDocs(
+              farm.id,
+              'feed_item',
+              items.where((i) => i['category'] == 'feed').toList(),
+            );
+          } catch (_) {
+            // older server or failure: feeding form falls back to typed name
+          }
         }
         await db.cacheDocs(farm.id, 'map', [
           {...await api.mapFeatures(farm.id), 'id': 'features'},

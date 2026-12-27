@@ -22,7 +22,12 @@ public class FaunaStockingModule extends TelemetryModule {
     public static final String PER_KG = "kg_per_m2";
 
     /** @param avgWeightKg average of the latest group weighing; null when never weighed */
-    public record Group(String groupId, String code, String species, long headCount, Double avgWeightKg) {}
+    public record Group(String groupId, String code, String species, long headCount, Double avgWeightKg,
+                        String thresholdKey) {
+        public Group(String groupId, String code, String species, long headCount, Double avgWeightKg) {
+            this(groupId, code, species, headCount, avgWeightKg, null);
+        }
+    }
 
     public record SpeciesLimit(String unit, double maxDensity) {}
 
@@ -99,16 +104,18 @@ public class FaunaStockingModule extends TelemetryModule {
             if (in.areaM2() == null) missing.add("pen area_m2");
             double sum = 0;
             for (Group g : in.groups()) {
-                SpeciesLimit limit = in.config().species().get(g.species());
+                String key = g.thresholdKey() != null ? g.thresholdKey() : g.species();
+                SpeciesLimit limit = in.config().species().get(key);
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("groupId", g.groupId());
                 row.put("code", g.code());
                 row.put("species", g.species());
+                if (g.thresholdKey() != null) row.put("thresholdKey", g.thresholdKey());
                 row.put("headCount", g.headCount());
                 row.put("avgWeightKg", g.avgWeightKg());
                 breakdown.add(row);
                 if (limit == null) {
-                    missing.add("stocking limit for species " + g.species());
+                    missing.add("stocking limit for species " + key);
                     continue;
                 }
                 row.put("unit", limit.unit());

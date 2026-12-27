@@ -4570,6 +4570,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some limits are example values. Check in the field before you act.'**
   String get alertsUnconfirmedNote;
+
+  /// No description provided for @opsFeedNotInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the list (type name)'**
+  String get opsFeedNotInList;
 }
 
 class _AppLocalizationsDelegate

@@ -6,6 +6,7 @@ import com.bumi.agropastura.livestock.LivestockDtos.*;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.IdempotencyService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,8 @@ public class LivestockController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final LivestockService livestock;
+    private final HerdProfileService profiles;
+    private final IdempotencyService idempotency;
 
     private record Caller(UUID user, UUID organizationId) {
     }
@@ -78,6 +81,30 @@ public class LivestockController {
     public List<BlockDto> blocks(Authentication auth, @PathVariable UUID farmId) {
         reader(auth, farmId);
         return livestock.blocks(farmId);
+    }
+
+    // ------------------------------------------------------------------ herd profiles
+
+    @GetMapping("/farms/{farmId}/livestock/profiles")
+    public List<HerdProfileService.ProfileOptionDto> profiles(Authentication auth, @PathVariable UUID farmId) {
+        Caller c = reader(auth, farmId);
+        return profiles.availableProfiles(c.organizationId());
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/groups/{groupId}/profile")
+    public List<HerdProfileService.HerdProfileAssignmentDto> groupProfile(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId) {
+        reader(auth, farmId);
+        return profiles.history(farmId, groupId);
+    }
+
+    @PostMapping("/farms/{farmId}/livestock/groups/{groupId}/profile")
+    @ResponseStatus(HttpStatus.CREATED)
+    public HerdProfileService.HerdProfileAssignmentDto assignGroupProfile(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId,
+            @Valid @RequestBody HerdProfileService.AssignProfileRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return profiles.assign(farmId, c.organizationId(), c.user(), groupId, r);
     }
 
     // ------------------------------------------------------------------ head count
@@ -158,14 +185,12 @@ public class LivestockController {
 
     @PostMapping("/farms/{farmId}/livestock/feedings")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto feed(Authentication auth, @PathVariable UUID farmId,
-                      @RequestHeader(value = "Idempotency-Key", required = false) String key,
-                      @Valid @RequestBody FeedingRequest r) {
+    public FeedingDto feed(Authentication auth, @PathVariable UUID farmId,
+                           @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                           @Valid @RequestBody FeedingRequest r) {
         Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
-        if (!modules.isEnabled(c.organizationId(), "inventory")) {
-            throw new AccessDeniedException("module not enabled: inventory");
-        }
-        return livestock.feed(farmId, c.organizationId(), c.user(), r, key);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /livestock/feedings", key, r, 201,
+                () -> livestock.feed(farmId, c.organizationId(), c.user(), r), FeedingDto.class);
     }
 
     @GetMapping("/farms/{farmId}/livestock/groups/{groupId}/performance")

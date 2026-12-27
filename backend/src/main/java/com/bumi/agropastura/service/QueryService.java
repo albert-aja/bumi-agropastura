@@ -41,8 +41,9 @@ public class QueryService {
         Map<UUID, String> farmNames = farms.stream().collect(Collectors.toMap(Farm::getId, Farm::getName));
         return zones.selectList(new LambdaQueryWrapper<Zone>().in(Zone::getFarmId, farmNames.keySet())
                         .eq(Zone::getIsActive, true).orderByAsc(Zone::getCode)).stream().map(z -> {
-            SoilProfileVersion sv = soilVersions.selectById(z.getSoilProfileVersionId());
-            SoilProfile sp = soils.selectById(sv.getSoilProfileId());
+            SoilProfileVersion sv = z.getSoilProfileVersionId() == null ? null
+                    : soilVersions.selectById(z.getSoilProfileVersionId());
+            SoilProfile sp = sv == null ? null : soils.selectById(sv.getSoilProfileId());
             Batch b = batches.selectOne(new LambdaQueryWrapper<Batch>().eq(Batch::getZoneId, z.getId())
                     .eq(Batch::getSubareaKey, "").eq(Batch::getStatus, "active").orderByDesc(Batch::getStartDate).last("limit 1"));
             String cropCode = null;
@@ -57,7 +58,9 @@ public class QueryService {
                     .in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED")
                     .apply("code not like 'HARVEST\\_%'"));
             return new ZoneSummaryDto(z.getId(), z.getFarmId(), farmNames.get(z.getFarmId()), z.getCode(), z.getName(),
-                    z.getAreaM2(), sp.getCode(), sv.getFieldCapacityMm(), sv.getWiltingPointMm(),
+                    z.getAreaM2(), sp == null ? null : sp.getCode(),
+                    sv == null ? null : sv.getFieldCapacityMm(),
+                    sv == null ? null : sv.getWiltingPointMm(),
                     cropCode, b == null ? null : b.getStage(),
                     s == null ? null : s.getId(), s == null ? null : s.getRunId(), s == null ? null : s.getSnapshotDate(),
                     s == null ? null : s.getClosingMm(), s == null ? null : s.getWaterStatus(), open, activePhi(z.getId()));

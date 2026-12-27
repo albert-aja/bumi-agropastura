@@ -21,7 +21,7 @@ export function ZoneHeader({ zone, history, locale, staleFrom = null }: {
         <h2 className="m-0">{zone.code} · {zone.name}</h2>
         <div className="mt-1 flex flex-wrap gap-2">
           <span className="zone-pill">{zone.cropCode ? formatEnumLabel(zone.cropCode, locale) : t(locale, 'zones.noActiveBatch')}{zone.stage ? ` · ${formatEnumLabel(zone.stage, locale)}` : ''}</span>
-          <span className="zone-pill">{formatEnumLabel(zone.soilCode, locale)}</span>
+          <span className="zone-pill">{zone.soilCode ? formatEnumLabel(zone.soilCode, locale) : t(locale, 'zones.soilless')}</span>
           {zone.activePhiUntilDate && <Badge tone="WARNING">{t(locale, 'phi.badge', { date: zone.activePhiUntilDate })}</Badge>}
           <span className="zone-pill">{fmtNum(zone.areaM2, locale)} m²</span>
         </div>
@@ -97,10 +97,10 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, 
               <LineChart data={series} margin={{ top: 22, right: 16, bottom: 0, left: -12 }}>
                 <CartesianGrid stroke="var(--c-line)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(v) => fmtDate(String(v), locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} />
-                <YAxis tickFormatter={(v) => fmtNum(v, locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={[(min: number) => Math.floor(Math.min(min, zone.wiltingPointMm)), (max: number) => Math.ceil(Math.max(max, zone.fieldCapacityMm))]} />
+                <YAxis tickFormatter={(v) => fmtNum(v, locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={zone.wiltingPointMm != null && zone.fieldCapacityMm != null ? [(min: number) => Math.floor(Math.min(min, zone.wiltingPointMm!)), (max: number) => Math.ceil(Math.max(max, zone.fieldCapacityMm!))] : ['auto', 'auto']} />
                 <Tooltip />
-                <ReferenceLine y={zone.fieldCapacityMm} stroke="var(--c-okDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.fc'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideBottomRight' }} />
-                <ReferenceLine y={zone.wiltingPointMm} stroke="var(--c-badDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.wp'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideTopRight' }} />
+                {zone.fieldCapacityMm != null && <ReferenceLine y={zone.fieldCapacityMm} stroke="var(--c-okDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.fc'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideBottomRight' }} />}
+                {zone.wiltingPointMm != null && <ReferenceLine y={zone.wiltingPointMm} stroke="var(--c-badDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.wp'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideTopRight' }} />}
                 {firstStale && lastVisible && (
                   <ReferenceArea
                     x1={firstStale}

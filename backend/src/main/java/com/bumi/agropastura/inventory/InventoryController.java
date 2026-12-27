@@ -198,6 +198,20 @@ public class InventoryController {
         return inventory.lots(farmId, itemId, c.role().atLeast(Role.SUPERVISOR));
     }
 
+    @PostMapping("/farms/{farmId}/inventory/lots/{lotId}/hold")
+    public LotDto holdLot(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID lotId,
+                          @Valid @RequestBody LotHoldRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return inventory.holdLot(farmId, c.organizationId(), c.user(), lotId, r.reason());
+    }
+
+    @PostMapping("/farms/{farmId}/inventory/lots/{lotId}/release")
+    public LotDto releaseLot(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID lotId,
+                             @Valid @RequestBody LotHoldRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return inventory.releaseLot(farmId, c.organizationId(), c.user(), lotId, r.reason());
+    }
+
     @GetMapping("/farms/{farmId}/inventory/cost-summary")
     public InventoryCostSummaryDto costSummary(
             Authentication auth, @PathVariable UUID farmId,

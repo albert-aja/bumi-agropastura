@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { canManageHerds, herdKpis, rationState } from '../lib/herd'
 import type { Alert, AnimalGroup, GroupAnalytics, LivestockEvent, PenAnalytics } from '../types/api'
-import { HerdKpis, HerdsTable, HerdTimeline, PensTable } from './HerdIntelligence'
+import { HerdKpis, HerdsTable, HerdTimeline, PensTable, SpeciesProfileSelect } from './HerdIntelligence'
 
 const herd: AnimalGroup = {
   id: 'g1', code: 'DAIRY-A', name: 'Dairy A', species: 'cattle', penId: 'p1', headCount: 10, quarantined: true,
@@ -74,5 +74,21 @@ describe('herd screen', () => {
       observedAt: '2026-06-01T02:00:00Z' } as unknown as LivestockEvent
     expect(renderToString(<HerdTimeline events={[event]} locale="en" />)).toContain('Death')
     expect(renderToString(<HerdTimeline events={[event]} locale="id" />)).toContain('Kematian')
+  })
+
+  it('defaults species profile selector to Not set and filters by species', () => {
+    const html = renderToString(<SpeciesProfileSelect
+      species="poultry"
+      value=""
+      locale="en"
+      onChange={none}
+      profiles={[
+        { versionId: 'v1', code: 'POULTRY_LAYER', name: 'Layer Poultry', speciesKey: 'poultry', purpose: 'egg', version: 1, harvestMode: 'recurring' },
+        { versionId: 'v2', code: 'CATTLE_BEEF', name: 'Beef Cattle', speciesKey: 'cattle', purpose: 'meat', version: 1, harvestMode: 'terminal' },
+      ]}
+    />)
+    expect(html).toContain('Not set')
+    expect(html).toContain('Layer Poultry')
+    expect(html).not.toContain('Beef Cattle')
   })
 })

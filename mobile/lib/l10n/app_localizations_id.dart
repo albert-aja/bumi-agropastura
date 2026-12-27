@@ -2519,4 +2519,7 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get alertsUnconfirmedNote =>
       'Sebagian batas adalah nilai contoh. Periksa di lapangan sebelum bertindak.';
+
+  @override
+  String get opsFeedNotInList => 'Tidak ada di daftar (ketik nama)';
 }

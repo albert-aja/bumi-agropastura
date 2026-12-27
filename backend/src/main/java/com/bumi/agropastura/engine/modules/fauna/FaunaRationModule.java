@@ -69,7 +69,13 @@ public class FaunaRationModule extends TelemetryModule {
      */
     public record RationInput(String species, long headCount, boolean dayClosed, List<DayInput> window,
                               List<Item> items, List<Stock> stock, String stockSkipReason, Gain gain,
-                              RationConfig config) {
+                              RationConfig config, String thresholdKey, String harvestMode) {
+        public RationInput(String species, long headCount, boolean dayClosed, List<DayInput> window,
+                           List<Item> items, List<Stock> stock, String stockSkipReason, Gain gain,
+                           RationConfig config) {
+            this(species, headCount, dayClosed, window, items, stock, stockSkipReason, gain, config, null, null);
+        }
+
         public RationInput {
             window = List.copyOf(window);
             items = List.copyOf(items);
@@ -77,6 +83,10 @@ public class FaunaRationModule extends TelemetryModule {
 
         DayInput today() {
             return window.get(window.size() - 1);
+        }
+
+        String limitKey() {
+            return thresholdKey != null ? thresholdKey : species;
         }
     }
 
@@ -125,8 +135,8 @@ public class FaunaRationModule extends TelemetryModule {
                 ctx.halt("herd is empty");
                 return;
             }
-            if (!in.config().maxFcr().containsKey(in.species())) {
-                incomplete(ctx, "no ration thresholds for species " + in.species());
+            if (!in.config().maxFcr().containsKey(in.limitKey())) {
+                incomplete(ctx, "no ration thresholds for species " + in.limitKey());
                 return;
             }
             if (in.items().isEmpty()) {
@@ -257,7 +267,7 @@ public class FaunaRationModule extends TelemetryModule {
             Gain g = in.gain();
             double gainKg = (g.lastAvgKg() - g.firstAvgKg()) * g.meanHeads();
             fcr = g.feedKg() / gainKg;
-            double max = in.config().maxFcr().get(in.species());
+            double max = in.config().maxFcr().get(in.limitKey());
             boolean over = fcr > max;
             // missing feed days only make the ratio look better: enough to raise, never enough to clear
             if (over || g.everyDayLogged()) evaluated.add(FCR);
@@ -280,6 +290,9 @@ public class FaunaRationModule extends TelemetryModule {
 
     private String fcrBlocker() {
         Gain g = in.gain();
+        if (in.harvestMode() != null && !"terminal".equals(in.harvestMode())) {
+            return "weight-gain feed conversion does not fit this herd's purpose";
+        }
         if (!in.dayClosed()) return "the day is not over";
         if (g == null || g.firstAvgKg() == null || g.lastAvgKg() == null) return "fewer than two weighing days";
         if (ChronoUnit.DAYS.between(g.firstDay(), g.lastDay()) < in.config().fcrMinSpanDays()) {
@@ -308,6 +321,7 @@ public class FaunaRationModule extends TelemetryModule {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("headCount", in.headCount());
         out.put("species", in.species());
+        if (in.thresholdKey() != null) out.put("thresholdKey", in.thresholdKey());
         out.put("baseFeedKg", baseKg == null ? null : r(baseKg));
         out.put("heatStatus", today.heat().name());
         out.put("heatFactor", factor);

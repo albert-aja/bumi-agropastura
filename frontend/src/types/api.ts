@@ -37,9 +37,9 @@ export interface ZoneSummary {
   code: string
   name: string
   areaM2: number
-  soilCode: string
-  fieldCapacityMm: number
-  wiltingPointMm: number
+  soilCode: string | null
+  fieldCapacityMm: number | null
+  wiltingPointMm: number | null
   cropCode: string | null
   stage: string | null
   latestSnapshotId: string | null
@@ -1305,6 +1305,8 @@ export interface InvLot {
   onHand: number
   unitCostIdr: number | null
   currency: string | null
+  blocked?: boolean
+  blockReason?: 'manual' | 'trace_lot' | null
 }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
 export interface InvMovement {
@@ -3503,6 +3505,66 @@ export interface CohortEvent {
   correctsEventId: string | null
   recordedBy: string
   superseded: boolean
+}
+
+export interface FeedingResult {
+  id: string
+  stockStatus: string
+  requestedKg: number | null
+  issuedKg: number
+  heldStockPresent?: boolean
+}
+
+export interface UnsettledFeeding {
+  eventId: string
+  groupId: string
+  groupCode: string
+  groupName: string
+  itemText: string | null
+  itemId: string | null
+  quantity: number
+  uom: string
+  requestedKg: number | null
+  issuedKg: number
+  stockStatus: string
+  heldStockPresent?: boolean
+  observedAt: string
+}
+
+export interface UnlinkedHerdIssue {
+  ledgerId: string
+  itemId: string
+  itemCode: string
+  itemName: string
+  quantity: number
+  uomCode: string
+  groupId: string
+  groupCode: string
+  createdAt: string
+}
+
+export interface UnsettledFeedingsResponse {
+  feedings: UnsettledFeeding[]
+  unlinkedIssues: UnlinkedHerdIssue[]
+}
+
+export interface SpeciesProfileOption {
+  versionId: string
+  code: string
+  name: string
+  speciesKey: string
+  purpose: string | null
+  version: number
+  harvestMode: string | null
+}
+
+export interface HerdProfileAssignment {
+  id: string
+  groupId: string
+  speciesProfileVersionId: string
+  code: string
+  effectiveFrom: string
+  createdAt: string
 }
 
 export interface SeasonMetrics {

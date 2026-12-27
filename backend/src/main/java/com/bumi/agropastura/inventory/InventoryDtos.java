@@ -112,8 +112,16 @@ public final class InventoryDtos {
             BigDecimal available) {
     }
 
+    public record LotHoldRequest(
+            @NotBlank @Size(max = 500) String reason) {
+    }
+
     public record LotDto(UUID lotId, String lotCode, LocalDate expiresOn, boolean expired, BigDecimal onHand,
-                         BigDecimal unitCostIdr, String currency) {
+                         BigDecimal unitCostIdr, String currency, boolean blocked, String blockReason) {
+        public LotDto(UUID lotId, String lotCode, LocalDate expiresOn, boolean expired, BigDecimal onHand,
+                      BigDecimal unitCostIdr, String currency) {
+            this(lotId, lotCode, expiresOn, expired, onHand, unitCostIdr, currency, false, null);
+        }
     }
 
     public record MovementDto(UUID id, UUID itemId, String itemCode, String itemName, UUID lotId, String lotCode,

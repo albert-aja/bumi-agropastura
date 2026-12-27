@@ -278,7 +278,9 @@ class LivestockApiTest {
         read(INV + "/items/" + feed + "/lots").andExpect(jsonPath("$[0].onHand").value(1.1));
 
         send(OPERATOR, BASE + "/feedings", "{'groupId':'" + a + "','itemId':'" + feed
-                + "','quantity':5,'fedOn':'" + TODAY + "'}").andExpect(status().isConflict());
+                + "','quantity':5,'fedOn':'" + TODAY + "'}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stockStatus").value("short"));
     }
 
     void weigh(String group, LocalDate on, int heads, int totalKg) throws Exception {
@@ -300,11 +302,11 @@ class LivestockApiTest {
     }
 
     @Test
-    void aquacultureIsOffByDefault() throws Exception {
+    void fishHerdIsRefused() throws Exception {
         String pen = idOf(send(SUPERVISOR, FARM_API + "/pens", "{'code':'P-" + suffix()
                 + "','name':'Pond','quarantine':false}"));
         send(SUPERVISOR, FARM_API + "/animal-groups", "{'code':'F-" + suffix() + "','name':'Pond','species':'fish',"
-                + "'penId':'" + pen + "','initialHead':0}").andExpect(status().isForbidden());
+                + "'penId':'" + pen + "','initialHead':0}").andExpect(status().isBadRequest());
     }
 
     @Test

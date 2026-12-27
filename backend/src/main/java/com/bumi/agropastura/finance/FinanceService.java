@@ -552,11 +552,11 @@ public class FinanceService {
         overheadPool = overheadPool.add(equipmentTotal);
         if (((Number) eqRow.get("unpriced")).intValue() > 0) farmMissing.add("unpriced_equipment_logs");
 
-        // 5. Internal transfers (assign to destination unit without inflating farm total)
+        // 5. Internal transfers (assign to destination unit without inflating farm total; exclude stock-moving transfers costed via inv_ledger)
         List<Map<String, Object>> transfers = jdbc.queryForList("""
                 select dest_domain, dest_entity_id, total_cost
                   from current_internal_transfers
-                 where farm_id = ? and transfer_date between ? and ?
+                 where farm_id = ? and transfer_date between ? and ? and inv_ledger_id is null
                 """, farmId, Date.valueOf(from), Date.valueOf(to));
         for (Map<String, Object> row : transfers) {
             String destDomain = (String) row.get("dest_domain");
@@ -572,6 +572,24 @@ public class FinanceService {
             if (target != null) {
                 if (cost == null) target.missing.add("unpriced_transfers");
                 else target.transferCost = target.transferCost.add(cost);
+            }
+        }
+
+        // 5b. Unsettled feedings mark affected herds and the farm incomplete
+        List<UUID> unsettledHerds = jdbc.queryForList("""
+                select distinct e.group_id
+                  from current_lvs_feeding_stock c
+                  join livestock_events e on e.id = c.event_id
+                 where c.farm_id = ?
+                   and c.status in ('short', 'unlinked', 'inventory_off')
+                   and e.observed_at >= ? and e.observed_at < ?
+                """, UUID.class, farmId, tsFrom, tsTo);
+        if (!unsettledHerds.isEmpty()) {
+            farmMissing.add("unsettled_feedings");
+            for (UUID gid : unsettledHerds) {
+                if (herds.containsKey(gid)) {
+                    herds.get(gid).missing.add("unsettled_feedings");
+                }
             }
         }
 
