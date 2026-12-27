@@ -202,6 +202,8 @@ class ContractTest {
         pairs.put("DeviceTypeRef", com.bumi.agropastura.reference.ReferenceDtos.DeviceTypeDto.class);
         pairs.put("ReferenceLists", com.bumi.agropastura.reference.ReferenceDtos.ReferenceListsDto.class);
         pairs.put("SpeciesProfileOption", com.bumi.agropastura.livestock.HerdProfileService.ProfileOptionDto.class);
+        pairs.put("CalcConfigSummary", com.bumi.agropastura.settings.CalcConfigDtos.CalcConfigSummaryDto.class);
+        pairs.put("OrgSettings", com.bumi.agropastura.settings.CalcConfigDtos.OrgSettingsDto.class);
         pairs.put("SetupProgress", com.bumi.agropastura.setup.SetupDtos.SetupProgressDto.class);
         pairs.put("SetupBlock", com.bumi.agropastura.setup.SetupDtos.BlockDto.class);
         pairs.put("SoilOption", com.bumi.agropastura.setup.SetupDtos.SoilOption.class);
@@ -401,6 +403,9 @@ class ContractTest {
                                 || path.equals("/organizations/{organizationId}/team")
                                 || path.equals("/organizations/{organizationId}/team/invites")
                                 || path.equals("/organizations/{organizationId}/team/invites/{inviteId}/revoke")
+                                || path.equals("/organizations/{organizationId}/calc-configs")
+                                || path.equals("/organizations/{organizationId}/calc-configs/{moduleKey}")
+                                || path.equals("/organizations/{organizationId}/settings")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")
@@ -410,7 +415,10 @@ class ContractTest {
                 boolean pumpList = path.equals("/farms/{farmId}/pumps") && m.getAnnotation(GetMapping.class) != null;
                 // a fire patrol "stop" is a checkpoint the patrol walked past, not something that switches equipment
                 boolean patrolStop = path.matches("/farms/\\{farmId}/fire/patrols/\\{id}/stops");
-                assertFalse(!pumpList && !patrolStop && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+                // closing a there_and_back movement trip records its return, not an actuator command
+                boolean tripClose = path.equals("/farms/{farmId}/livestock/trips/{id}/close")
+                        && m.getAnnotation(PostMapping.class) != null;
+                assertFalse(!pumpList && !patrolStop && !tripClose && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
             }
         }
     }

@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { BreedingEvent, AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
+import type { BreedingEvent, AquaCohort, AquaProfile, CalcConfigSummary, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -468,7 +468,9 @@ export const api = {
   trips: (farmId: string, all = false) =>
     request<import('../types/api').TripSummary[]>(`/farms/${farmId}/livestock/trips${all ? '?all=true' : ''}`),
   trip: (farmId: string, id: string, on?: string) =>
-    request<import('../types/api').Trip>(`/farms/${farmId}/livestock/trips/${id}${on ? `?on=${encodeURIComponent(on)}` : ''}`),
+    request<import('../types/api').Trip>(
+      `/farms/${farmId}/livestock/trips/${id}` + (on ? `?on=${encodeURIComponent(on)}` : ''),
+    ),
   tripDestinations: (farmId: string) =>
     request<import('../types/api').TripDestinationFarm[]>(`/farms/${farmId}/livestock/trips/destinations`),
   arrivingTrips: (farmId: string) =>
@@ -815,6 +817,15 @@ export const api = {
     }),
   getOrgTeam: (orgId: string) => request<OrgTeam>(`/organizations/${orgId}/team`),
   getReferenceLists: (farmId: string) => request<ReferenceLists>(`/farms/${farmId}/reference-lists`),
+  listCalcConfigs: (orgId: string) => request<CalcConfigSummary[]>(`/organizations/${orgId}/calc-configs`),
+  publishCalcConfig: (orgId: string, moduleKey: string, body: { effectiveFrom: string; config: Record<string, unknown>; notes?: string }) =>
+    post<CalcConfigSummary>(`/organizations/${orgId}/calc-configs/${moduleKey}`, body),
+  getOrgSettings: (orgId: string) => request<OrgSettings>(`/organizations/${orgId}/settings`),
+  updateOrgSettings: (orgId: string, body: { defaultHandoffBuyerName: string | null }) =>
+    request<OrgSettings>(`/organizations/${orgId}/settings`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
   inviteOrgMember: (
     orgId: string,
     body: { email: string; orgRole: string; farmId?: string | null; farmRole?: string | null; scopes?: string[] },
