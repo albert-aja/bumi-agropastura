@@ -30,6 +30,7 @@ import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 import DeviceAdmin from './components/DeviceAdmin'
 import FinancePanel from './components/FinancePanel'
 import CommercePanel from './components/CommercePanel'
+import CompanyAnalyticsPanel from './components/CompanyAnalyticsPanel'
 import FertilizerPanel from './components/FertilizerPanel'
 import LivestockPanel from './components/LivestockPanel'
 import { viewsFor } from './lib/harvest'
@@ -360,10 +361,14 @@ function Workspace({ email }: { email: string }) {
     ...(!postProdEnabled ? ['PostProd' as View] : []),
     ...(!atLeast(activeRole, 'manager') || activeModules?.ag_business === false ? ['Finance' as View] : []),
     ...(!commerceEnabled ? ['Commerce' as View] : []),
+    ...(!atLeast(activeRole, 'supervisor') ? ['Company' as View] : []),
     ...(!viewsFor(['Harvest'], activeRole).includes('Harvest') ? ['Harvest' as View] : []),
   ]
   useEffect(() => {
     if (view === 'Harvest' && loaded && !atLeast(activeRole, 'supervisor')) {
+      setView('Dashboard')
+    }
+    if (view === 'Company' && loaded && !atLeast(activeRole, 'supervisor')) {
       setView('Dashboard')
     }
     if (view === 'Finance' && loaded && !atLeast(activeRole, 'manager')) {
@@ -475,6 +480,10 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Commerce' ? (
         active && activeModules?.commerce_b2b === true
           ? <CommercePanel key={active.id} farm={active} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Company' ? (
+        active && atLeast(active.role, 'supervisor')
+          ? <CompanyAnalyticsPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fertilizer' ? (
         <FertilizerPanel key={active?.id} farms={shownFarms} locale={locale} />

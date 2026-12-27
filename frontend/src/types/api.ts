@@ -3487,3 +3487,138 @@ export interface CohortEvent {
   recordedBy: string
   superseded: boolean
 }
+
+export interface SeasonMetrics {
+  from: string
+  to: string
+  lotCount: number
+  yieldKg: number
+  incomeIdr: number | null
+  knownCostIdr: number | null
+  totalCostIdr: number | null
+  marginIdr: number | null
+  costPerKgIdr: number | null
+  marginPerKgIdr: number | null
+  incomplete: boolean
+}
+
+export interface FarmSeasonComparison {
+  farmId: string
+  farmCode: string
+  farmName: string
+  seasonA: SeasonMetrics
+  seasonB: SeasonMetrics
+  yieldDeltaPct: number | null
+  costDeltaPct: number | null
+  marginDeltaIdr: number | null
+}
+
+export interface SeasonComparison {
+  organizationId: string
+  currency: string
+  orgSeasonA: SeasonMetrics
+  orgSeasonB: SeasonMetrics
+  orgYieldDeltaPct: number | null
+  orgCostDeltaPct: number | null
+  orgMarginDeltaIdr: number | null
+  farms: FarmSeasonComparison[]
+}
+
+export interface WhatIfResult {
+  from: string
+  to: string
+  currency: string
+  farmCount: number
+  incomplete: boolean
+  missingReasons: string[]
+  baselineIncomeIdr: number
+  baselineWaterCostIdr: number
+  baselineFeedCostIdr: number
+  baselineOtherCostIdr: number
+  baselineKnownCostIdr: number
+  baselineTotalCostIdr: number | null
+  baselineMarginIdr: number | null
+  projectedIncomeIdr: number
+  projectedWaterCostIdr: number
+  projectedFeedCostIdr: number
+  projectedOtherCostIdr: number
+  projectedKnownCostIdr: number
+  projectedTotalCostIdr: number | null
+  projectedMarginIdr: number | null
+  incomeDeltaIdr: number
+  knownCostDeltaIdr: number
+  marginDeltaIdr: number | null
+}
+
+export interface MachineRiskItem {
+  equipmentId: string
+  code: string
+  name: string
+  category: string
+  location: string | null
+  logCount: number
+  spanDays: number
+  sufficientHistory: boolean
+  latestHours: number
+  hoursInWindow: number
+  breakdownCount: number
+  repairCount: number
+  maintenanceCount: number
+  currentlyDown: boolean
+  estimatedDowntimeHours: number
+  daysSinceLastMaintenance: number | null
+  riskScore: number
+  riskLevel: string
+  reasonCodes: string[]
+}
+
+export interface MachineRiskReport {
+  farmId: string
+  asOf: string
+  lookbackDays: number
+  totalMachines: number
+  highRiskCount: number
+  mediumRiskCount: number
+  currentlyDownCount: number
+  insufficientHistoryCount: number
+  machines: MachineRiskItem[]
+}
+
+export interface FarmSustainability {
+  farmId: string
+  farmCode: string
+  farmName: string
+  outputTonnes: number
+  waterAppliedM3: number
+  purchasedNutrientKg: number
+  reusedNutrientKg: number
+  circularReuseKg: number
+  circularTransferCount: number
+  waterM3PerTonne: number | null
+  purchasedNutrientKgPerTonne: number | null
+  reusedNutrientKgPerTonne: number | null
+  circularReuseKgPerTonne: number | null
+  nutrientReuseSharePct: number | null
+  incomplete: boolean
+  missingNotes: string[]
+}
+
+export interface SustainabilityReport {
+  organizationId: string
+  from: string
+  to: string
+  farmCount: number
+  totalOutputTonnes: number
+  totalWaterAppliedM3: number
+  totalPurchasedNutrientKg: number
+  totalReusedNutrientKg: number
+  totalCircularReuseKg: number
+  totalCircularTransfers: number
+  orgWaterM3PerTonne: number | null
+  orgPurchasedNutrientKgPerTonne: number | null
+  orgReusedNutrientKgPerTonne: number | null
+  orgCircularReuseKgPerTonne: number | null
+  orgNutrientReuseSharePct: number | null
+  incomplete: boolean
+  farms: FarmSustainability[]
+}

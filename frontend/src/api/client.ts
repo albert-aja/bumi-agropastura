@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, ManagerDashboard, Member, NutrientReading, Order, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReportTemplate, StorageSensorPoint, StorageUnit, SupervisorDashboard, WeighbridgeTicket, WorkOrder,
+import type { AquaCohort, AquaProfile, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReportTemplate, SeasonComparison, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -978,4 +978,17 @@ export const api = {
     request<ExportBatchItem[]>(`/farms/${farmId}/commerce/export-batches/${batchId}/rows`),
   createCommerceExportBatch: (farmId: string, body: unknown, key: string) =>
     post<ExportBatch>(`/farms/${farmId}/commerce/export-batches`, body, { 'Idempotency-Key': key }),
+
+  // H6 Slices 17-20: Whole company analytics (read-only & stateless what-if)
+  companySeasonComparison: (farmId: string, aFrom: string, aTo: string, bFrom: string, bTo: string) =>
+    request<SeasonComparison>(`/farms/${farmId}/company/season-comparison?aFrom=${aFrom}&aTo=${aTo}&bFrom=${bFrom}&bTo=${bTo}`),
+  companyWhatIf: (farmId: string, body: unknown) =>
+    post<WhatIfResult>(`/farms/${farmId}/company/what-if`, body),
+  companyMachineRisk: (farmId: string, asOf?: string, lookbackDays = 365) => {
+    const q = new URLSearchParams({ lookbackDays: String(lookbackDays) })
+    if (asOf) q.set('asOf', asOf)
+    return request<MachineRiskReport>(`/farms/${farmId}/company/machine-risk?${q}`)
+  },
+  companySustainability: (farmId: string, from: string, to: string) =>
+    request<SustainabilityReport>(`/farms/${farmId}/company/sustainability?from=${from}&to=${to}`),
 }
