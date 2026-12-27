@@ -3977,6 +3977,18 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 
 **Left out on purpose.** Feeding does not take stock from inventory. No calculation engine or sensor hook. No harvest grading screen. No phone screen or phone text.
 
+**Task 1 — Profile limits and module switch (`076_aqua_profile_changes.sql`).**
+- **Schema (`076_aqua_profile_changes.sql`):** append-only table `aqua_cohort_profile_changes` (`id`, `farm_id`, `cohort_id` composite FK to `aqua_cohorts`, `from_version_id`, `to_version_id`, non-blank `reason`, `changed_by`, `created_at`, `forbid_mutation()` trigger, read-only RLS with `aquaculture` scope).
+- **Backend (`AquaProfileService.java`):** `profiles(farmId)` moved out of `AquacultureService`. Added:
+  - `GET /api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/versions` (field operator) — lists versions visible to the organization, newest first.
+  - `POST /api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/copy` (farm owner) — copies a global starter profile into an organization-owned profile with version 1; second copy returns 409; other organization's profile returns 403.
+  - `POST /api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/versions` (farm owner) — appends an immutable version to an organization-owned profile (global profiles refused with 403; `min > max` refused with 400; empty limits stay `NULL`). Running cohorts remain pinned to their existing version.
+  - `PATCH /api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/profile-version` (supervisor) — moves a `planned`, `active`, or `quarantined` cohort to another visible version in the same `commodity_group`, inserts an audit row in `aqua_cohort_profile_changes`, and returns updated density status.
+- **DTO:** `AquaCohortDto` (and TS `AquaCohort`) now includes `profileVersionId` and `profileVersionNo`.
+- **Module switch:** reused the existing owner-only `ModulesPanel.tsx` and `GET/PUT /api/v1/organizations/{orgId}/modules` added in `c029830` (no duplicate screen created).
+- **Web UI (`ProfileLimits.tsx`, `AquaculturePanel.tsx`):** added **Profiles** tab for copying global starter profiles and adding versioned limits (blank fields serialized as `null`, never `0`). Cohorts table shows `v{profileVersionNo}` and a supervisor **Move version** action with required reason. EN/ID strings added with full key parity.
+- **Owner-confirmed references:** water-quality and stocking limits will come from Indonesian SNI / KKP guidelines (reviewed by aquaculture lead); feeding/growth tables for Task 8 remain blocked until signed-off feed supplier technical manuals are provided. Initial Phase 2 testing targets `CATFISH`.
+
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
 
 <a id="s-2-92"></a>
@@ -4489,7 +4501,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 2, daily use:*
 
-- [ ] **1. Profile limits and module switch** `M` (`076`): an organization copies a starter profile and adds its own expert-confirmed limits; a screen for the owner to switch modules (reuses the org module switch screen in [§4.11](#s-4-11) #2 and missing-limits warning in #1). Running cohorts keep their old limits until a supervisor moves them.
 - [ ] **2. Water-limit alerts** `M`: an alert when a new reading is outside the limits of any live cohort in the unit. It closes when the water is good again.
 - [ ] **3. Phone screens** `M`: water readings and cohort events, also without signal.
 

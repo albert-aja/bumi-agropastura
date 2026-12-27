@@ -2,7 +2,6 @@ package com.bumi.agropastura.aquaculture;
 
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortRequest;
-import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
@@ -53,30 +52,7 @@ public class AquacultureService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
-    // ------------------------------------------------------------------ profiles and water units
-
-    /** Global profiles and the organization's own, each with the version in force today. */
-    public List<AquaProfileDto> profiles(UUID farmId) {
-        return jdbc.query("select distinct on (p.code, p.id) p.id, p.organization_id, p.code, p.name,"
-                + " p.commodity_group, p.uses_feed, v.id as version_id, v.version_no, v.effective_from,"
-                + " v.temp_min_c, v.temp_max_c, v.do_min_mg_l, v.ph_min, v.ph_max, v.salinity_min_psu,"
-                + " v.salinity_max_psu, v.nh3_max_mg_l, v.stocking_unit, v.max_stocking_density, v.target_fcr,"
-                + " v.expected_moisture_loss_pct"
-                + " from farms f join aqua_profiles p on p.organization_id is null"
-                + "   or p.organization_id = f.organization_id"
-                + " join aqua_profile_versions v on v.aqua_profile_id = p.id and v.effective_from <= ?"
-                + " where f.id = ? order by p.code, p.id, v.effective_from desc, v.version_no desc",
-                (rs, i) -> new AquaProfileDto(uuid(rs, "id"), uuid(rs, "organization_id"), rs.getString("code"),
-                        rs.getString("name"), rs.getString("commodity_group"), rs.getBoolean("uses_feed"),
-                        uuid(rs, "version_id"), rs.getInt("version_no"), date(rs, "effective_from"),
-                        rs.getBigDecimal("temp_min_c"), rs.getBigDecimal("temp_max_c"),
-                        rs.getBigDecimal("do_min_mg_l"), rs.getBigDecimal("ph_min"), rs.getBigDecimal("ph_max"),
-                        rs.getBigDecimal("salinity_min_psu"), rs.getBigDecimal("salinity_max_psu"),
-                        rs.getBigDecimal("nh3_max_mg_l"), rs.getString("stocking_unit"),
-                        rs.getBigDecimal("max_stocking_density"), rs.getBigDecimal("target_fcr"),
-                        rs.getBigDecimal("expected_moisture_loss_pct")),
-                Date.valueOf(today(farmId)), farmId);
-    }
+    // ------------------------------------------------------------------ water units
 
     public List<WaterUnitDto> waterUnits(UUID farmId) {
         return jdbc.query("select * from water_units where farm_id = ? order by code",
@@ -107,7 +83,8 @@ public class AquacultureService {
     // ------------------------------------------------------------------ cohorts
 
     private static final String COHORTS = "select c.*, u.code as unit_code, u.unit_type, u.volume_m3, u.area_m2,"
-            + " u.line_length_m, p.code as profile_code, p.commodity_group, p.uses_feed, v.stocking_unit,"
+            + " u.line_length_m, p.code as profile_code, v.id as profile_version_id, v.version_no as profile_version_no,"
+            + " p.commodity_group, p.uses_feed, v.stocking_unit,"
             + " v.max_stocking_density from aqua_cohorts c"
             + " join water_units u on u.id = c.water_unit_id"
             + " join aqua_profile_versions v on v.id = c.aqua_profile_version_id"
@@ -118,7 +95,7 @@ public class AquacultureService {
         return jdbc.query(COHORTS + " order by c.start_date desc, c.code", (rs, i) -> cohort(rs, today), farmId);
     }
 
-    private AquaCohortDto cohortById(UUID farmId, UUID cohortId) {
+    AquaCohortDto cohortById(UUID farmId, UUID cohortId) {
         LocalDate today = today(farmId);
         return jdbc.queryForObject(COHORTS + " and c.id = ?", (rs, i) -> cohort(rs, today), farmId, cohortId);
     }
@@ -219,6 +196,7 @@ public class AquacultureService {
         LocalDate withdrawal = date(rs, "withdrawal_until_date");
         return new AquaCohortDto(uuid(rs, "id"), rs.getString("code"), uuid(rs, "water_unit_id"),
                 rs.getString("unit_code"), rs.getString("unit_type"), rs.getString("profile_code"),
+                uuid(rs, "profile_version_id"), rs.getInt("profile_version_no"),
                 rs.getString("commodity_group"), rs.getBoolean("uses_feed"), rs.getString("status"),
                 rs.getString("culture_mode"), rs.getString("sub_slot_key"), date(rs, "start_date"),
                 date(rs, "end_date"), count, biomass, uuid(rs, "origin_lot_id"), withdrawal,

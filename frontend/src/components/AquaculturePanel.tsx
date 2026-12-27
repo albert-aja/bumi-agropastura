@@ -5,6 +5,7 @@ import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { AquaCohort, AquaProfile, CohortEvent, Farm, WaterReading, WaterUnit } from '../types/api'
+import ProfileLimits from './aquaculture/ProfileLimits'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
 
 const UNIT_TYPES = ['earthen_pond', 'biofloc_tank', 'ras_tank', 'marine_cage', 'raft_rack', 'longline_plot']
@@ -33,7 +34,7 @@ const nowLocal = () => {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 type Values = Record<string, string>
-type Tab = 'units' | 'water' | 'events'
+type Tab = 'units' | 'water' | 'events' | 'profiles'
 
 export const WATER_LIMIT_FIELDS = [
   'tempMinC',
@@ -105,11 +106,12 @@ export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale:
       <p className="muted text-sm">{t(locale, 'aqua.advisory')}</p>
       <MissingLimitsNotice profiles={relevantProfiles} locale={locale} />
       <SegmentedTabs<Tab> label={t(locale, 'nav.aquaculture')} value={tab} onChange={(v) => { setErr(''); setTab(v) }}
-        tabs={(['units', 'water', 'events'] as const).map((id) => ({ id, label: t(locale, `aqua.tab.${id}`) }))} />
+        tabs={(['units', 'water', 'events', 'profiles'] as const).map((id) => ({ id, label: t(locale, `aqua.tab.${id}`) }))} />
       {err && <Notice tone="error">{err}</Notice>}
       {tab === 'units' && <UnitsTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} canManage={canManage} run={run} />}
       {tab === 'water' && <WaterTab farm={farm} locale={locale} units={units} onError={setErr} />}
       {tab === 'events' && <EventsTab farm={farm} locale={locale} cohorts={cohorts} run={run} onError={setErr} />}
+      {tab === 'profiles' && <ProfileLimits farm={farm} locale={locale} profiles={profiles} onChanged={load} />}
     </div>
   )
 }
@@ -121,7 +123,30 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
 }) {
   const [unit, setUnit] = useState<Values>({})
   const [cohort, setCohort] = useState<Values>({})
+  const [moving, setMoving] = useState<AquaCohort | null>(null)
+  const [moveOptions, setMoveOptions] = useState<AquaProfile[]>([])
+  const [moveTargetId, setMoveTargetId] = useState('')
+  const [moveReason, setMoveReason] = useState('')
   const poly = cohort.cultureMode === 'polyculture'
+
+  const openMove = async (c: AquaCohort) => {
+    setMoving(c)
+    setMoveTargetId('')
+    setMoveReason('')
+    const matching = profiles.filter((p) => p.commodityGroup === c.commodityGroup)
+    const lists = await Promise.all(matching.map((p) => api.aquaProfileVersions(farm.id, p.id)))
+    setMoveOptions(lists.flat().filter((v) => v.versionId !== c.profileVersionId))
+  }
+
+  const submitMove = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!moving || !moveTargetId || !moveReason.trim()) return
+    const ok = await run(() => api.moveAquaCohortProfile(farm.id, moving.id, moveTargetId, moveReason.trim()))
+    if (ok) {
+      setMoving(null)
+      setMoveOptions([])
+    }
+  }
   const field = (values: Values, set: (v: Values) => void, key: string, label: string, props: Record<string, unknown> = {}) => (
     <label>{t(locale, label)}
       <input value={values[key] ?? ''} onChange={(e) => set({ ...values, [key]: e.target.value })} {...props} />
@@ -244,7 +269,7 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
                 <td>{c.code}</td>
                 <td>{c.waterUnitCode} · {t(locale, `aqua.unitTypeName.${c.unitType}`)}</td>
                 <td>
-                  {c.profileCode}
+                  {c.profileCode} v{c.profileVersionNo}
                   {profile && !hasWaterQualityLimits(profile) && (
                     <div className="text-xs"><Badge tone="warn">{t(locale, 'aqua.missingLimitsBadge')}</Badge></div>
                   )}
@@ -263,12 +288,46 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
                   {canManage && (NEXT[c.status] ?? []).map((s) => (
                     <Button key={s} onClick={() => void run(() => api.setAquaCohortStatus(farm.id, c.id, s))}>{t(locale, `aqua.action.${s}`)}</Button>
                   ))}
+                  {canManage && ['planned', 'active', 'quarantined'].includes(c.status) && (
+                    <Button onClick={() => void openMove(c)}>{t(locale, 'aqua.moveVersion')}</Button>
+                  )}
                 </td>
               </tr>
               )
             })}
           </tbody>
         </TableCard>
+      )}
+
+      {canManage && moving && (
+        <Card>
+          <SectionHeader title={t(locale, 'aqua.moveVersionTitle', { code: moving.code })} />
+          <form className="form-grid" onSubmit={(e) => void submitMove(e)}>
+            <label>{t(locale, 'aqua.profile')}
+              <select required value={moveTargetId} onChange={(e) => setMoveTargetId(e.target.value)}>
+                <option value="">{t(locale, 'aqua.choose')}</option>
+                {moveOptions.map((v) => (
+                  <option key={v.versionId} value={v.versionId}>
+                    {v.code} v{v.versionNo} ({v.organizationId === null ? t(locale, 'aqua.scopeGlobal') : t(locale, 'aqua.scopeOrg')})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>{t(locale, 'aqua.moveReason')}
+              <input
+                required
+                maxLength={500}
+                value={moveReason}
+                onChange={(e) => setMoveReason(e.target.value)}
+                placeholder={t(locale, 'aqua.moveReasonPlaceholder')}
+              />
+            </label>
+            <div className="row gap-2">
+              <Button type="submit" variant="primary">{t(locale, 'aqua.confirmMove')}</Button>
+              <Button type="button" onClick={() => setMoving(null)}>{t(locale, 'aqua.cancel')}</Button>
+            </div>
+          </form>
+        </Card>
       )}
     </>
   )

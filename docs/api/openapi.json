@@ -49,10 +49,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : {
-                    "type" : "boolean"
-                  }
+                  "$ref" : "#/components/schemas/OrgModuleConfigDto"
                 }
               }
             }
@@ -182,6 +179,92 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MemberDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/{id}" : {
+      "get" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "get",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "on",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "update",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TripRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDto"
                 }
               }
             }
@@ -1212,7 +1295,7 @@
     "/api/v1/farms/{farmId}/transfers" : {
       "get" : {
         "tags" : [ "transfer-controller" ],
-        "operationId" : "list",
+        "operationId" : "list_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -2933,7 +3016,7 @@
     "/api/v1/farms/{farmId}/manure/lots" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -3552,6 +3635,367 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips" : {
+      "get" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "all",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TripSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TripRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/{id}/papers" : {
+      "post" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "addPaper",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaperRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaperDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/{id}/leave" : {
+      "post" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "leave",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LeaveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/{id}/close" : {
+      "post" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "close",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/{id}/cancel" : {
+      "post" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "cancel_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/{id}/came-back" : {
+      "post" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "cameBack",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CameBackRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/{id}/arrive" : {
+      "post" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "arrive",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ArriveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDto"
                 }
               }
             }
@@ -8180,7 +8624,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8208,7 +8652,7 @@
       },
       "post" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8406,7 +8850,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8442,7 +8886,7 @@
       },
       "post" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -10610,6 +11054,122 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/versions" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "profileVersions",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AquaProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "addProfileVersion",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfileVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/aquaculture/aqua-profiles/{profileId}/copy" : {
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "copyProfile",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/animal-groups" : {
       "get" : {
         "tags" : [ "core-ops-controller" ],
@@ -11602,6 +12162,81 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/profile-version" : {
+      "patch" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "moveCohortProfile",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cohortId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaCohortDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/modules" : {
+      "get" : {
+        "tags" : [ "org-module-controller" ],
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrgModuleConfigDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/bootstrap" : {
       "get" : {
         "tags" : [ "api-controller" ],
@@ -12558,7 +13193,7 @@
     "/api/v1/farms/{farmId}/lots" : {
       "get" : {
         "tags" : [ "lot-controller" ],
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -12725,6 +13360,66 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DueListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/destinations" : {
+      "get" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "destinations",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DestinationFarmDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/arriving" : {
+      "get" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "arriving",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TripDto"
+                  }
                 }
               }
             }
@@ -15321,6 +16016,42 @@
           }
         }
       }
+    },
+    "/api/v1/farms/{farmId}/livestock/trips/{id}/papers/{paperId}" : {
+      "delete" : {
+        "tags" : [ "trip-controller" ],
+        "operationId" : "deletePaper",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "paperId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -15331,6 +16062,28 @@
         "properties" : {
           "enabled" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "OrgModuleConfigDto" : {
+        "type" : "object",
+        "properties" : {
+          "moduleKey" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "defaultEnabled" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedBy" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -15390,6 +16143,413 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "HeadsRequest" : {
+        "required" : [ "groupId" ],
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "heads" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "TripRequest" : {
+        "required" : [ "id", "purpose", "route" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "purpose" : {
+            "pattern" : "sale|slaughter|own_farm|there_and_back",
+            "type" : "string"
+          },
+          "route" : {
+            "pattern" : "within_regency|between_regencies|between_provinces|between_islands",
+            "type" : "string"
+          },
+          "destFarmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "destName" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "destAddress" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "destRegency" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "destProvince" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "vehicleType" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "vehiclePlate" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "driver" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "plannedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "animalIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "untagged" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HeadsRequest"
+            }
+          }
+        }
+      },
+      "AttachmentRefDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "contentType" : {
+            "type" : "string"
+          },
+          "byteSize" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "Finding" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "animalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "paperType" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LastShot" : {
+        "type" : "object",
+        "properties" : {
+          "disease" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : "string"
+          },
+          "givenOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "PaperDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "issuer" : {
+            "type" : "string"
+          },
+          "issuedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AttachmentRefDto"
+            }
+          }
+        }
+      },
+      "PaperState" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "needed" : {
+            "type" : "boolean"
+          },
+          "state" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TripAnimalDto" : {
+        "type" : "object",
+        "properties" : {
+          "animalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupName" : {
+            "type" : "string"
+          },
+          "tag" : {
+            "type" : "string"
+          },
+          "species" : {
+            "type" : "string"
+          },
+          "sex" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "outcomeReason" : {
+            "type" : "string"
+          },
+          "newAnimalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastShots" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LastShot"
+            }
+          }
+        }
+      },
+      "TripChecksDto" : {
+        "type" : "object",
+        "properties" : {
+          "on" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "blocks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Finding"
+            }
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Finding"
+            }
+          },
+          "papers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PaperState"
+            }
+          }
+        }
+      },
+      "TripDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "route" : {
+            "type" : "string"
+          },
+          "species" : {
+            "type" : "string"
+          },
+          "destFarmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "destName" : {
+            "type" : "string"
+          },
+          "destAddress" : {
+            "type" : "string"
+          },
+          "destRegency" : {
+            "type" : "string"
+          },
+          "destProvince" : {
+            "type" : "string"
+          },
+          "vehicleType" : {
+            "type" : "string"
+          },
+          "vehiclePlate" : {
+            "type" : "string"
+          },
+          "driver" : {
+            "type" : "string"
+          },
+          "plannedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "leftOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "closedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "animals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TripAnimalDto"
+            }
+          },
+          "untagged" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TripHeadsDto"
+            }
+          },
+          "papers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PaperDto"
+            }
+          },
+          "checks" : {
+            "$ref" : "#/components/schemas/TripChecksDto"
+          },
+          "leftWarnings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Finding"
+            }
+          }
+        }
+      },
+      "TripHeadsDto" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupName" : {
+            "type" : "string"
+          },
+          "heads" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cameBack" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "arrived" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lost" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lostReason" : {
+            "type" : "string"
           }
         }
       },
@@ -16008,25 +17168,6 @@
             "maxLength" : 2000,
             "minLength" : 0,
             "type" : "string"
-          }
-        }
-      },
-      "AttachmentRefDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "fileName" : {
-            "type" : "string"
-          },
-          "contentType" : {
-            "type" : "string"
-          },
-          "byteSize" : {
-            "type" : "integer",
-            "format" : "int64"
           }
         }
       },
@@ -19066,6 +20207,189 @@
           "untilOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PaperRequest" : {
+        "required" : [ "id", "type" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "pattern" : "vet_certificate|entry_letter|exit_letter|quarantine|health_letter|other",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "number" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "issuer" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "issuedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "LeaveRequest" : {
+        "required" : [ "on" ],
+        "type" : "object",
+        "properties" : {
+          "on" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "animalIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "untagged" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HeadsRequest"
+            }
+          },
+          "confirmedWarnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "CloseRequest" : {
+        "required" : [ "on" ],
+        "type" : "object",
+        "properties" : {
+          "on" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "CameBackRequest" : {
+        "required" : [ "reason" ],
+        "type" : "object",
+        "properties" : {
+          "animals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReturnedAnimal"
+            }
+          },
+          "untagged" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HeadsRequest"
+            }
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ReturnedAnimal" : {
+        "required" : [ "animalId" ],
+        "type" : "object",
+        "properties" : {
+          "animalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "newTag" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ArriveRequest" : {
+        "required" : [ "on", "toGroupId" ],
+        "type" : "object",
+        "properties" : {
+          "on" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "toGroupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "animals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ArrivedAnimal"
+            }
+          },
+          "untagged" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ArrivedHeads"
+            }
+          }
+        }
+      },
+      "ArrivedAnimal" : {
+        "required" : [ "animalId", "outcome" ],
+        "type" : "object",
+        "properties" : {
+          "animalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "outcome" : {
+            "pattern" : "arrived|died|missing",
+            "type" : "string"
+          },
+          "newTag" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ArrivedHeads" : {
+        "required" : [ "fromGroupId" ],
+        "type" : "object",
+        "properties" : {
+          "fromGroupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "arrived" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "reason" : {
             "maxLength" : 500,
@@ -24918,7 +26242,7 @@
             "format" : "uuid"
           },
           "subjectType" : {
-            "pattern" : "work_order|field_report|fire_stop|mill_ticket",
+            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper",
             "type" : "string"
           },
           "subjectId" : {
@@ -25185,6 +26509,14 @@
           "profileCode" : {
             "type" : "string"
           },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileVersionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "commodityGroup" : {
             "type" : "string"
           },
@@ -25342,6 +26674,162 @@
           },
           "superseded" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "ProfileVersionRequest" : {
+        "required" : [ "effectiveFrom" ],
+        "type" : "object",
+        "properties" : {
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "tempMinC" : {
+            "maximum" : 60,
+            "exclusiveMaximum" : false,
+            "minimum" : -5,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "tempMaxC" : {
+            "maximum" : 60,
+            "exclusiveMaximum" : false,
+            "minimum" : -5,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "doMinMgL" : {
+            "maximum" : 50,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "phMin" : {
+            "maximum" : 14,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "phMax" : {
+            "maximum" : 14,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "salinityMinPsu" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "salinityMaxPsu" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "nh3MaxMgL" : {
+            "maximum" : 1000,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "stockingUnit" : {
+            "pattern" : "head_per_m3|kg_per_m3|head_per_m2|kg_per_m2|kg_per_line_m",
+            "type" : "string"
+          },
+          "maxStockingDensity" : {
+            "type" : "number"
+          },
+          "targetFcr" : {
+            "type" : "number"
+          },
+          "expectedMoistureLossPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "AquaProfileDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "commodityGroup" : {
+            "type" : "string"
+          },
+          "usesFeed" : {
+            "type" : "boolean"
+          },
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "versionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "tempMinC" : {
+            "type" : "number"
+          },
+          "tempMaxC" : {
+            "type" : "number"
+          },
+          "doMinMgL" : {
+            "type" : "number"
+          },
+          "phMin" : {
+            "type" : "number"
+          },
+          "phMax" : {
+            "type" : "number"
+          },
+          "salinityMinPsu" : {
+            "type" : "number"
+          },
+          "salinityMaxPsu" : {
+            "type" : "number"
+          },
+          "nh3MaxMgL" : {
+            "type" : "number"
+          },
+          "stockingUnit" : {
+            "type" : "string"
+          },
+          "maxStockingDensity" : {
+            "type" : "number"
+          },
+          "targetFcr" : {
+            "type" : "number"
+          },
+          "expectedMoistureLossPct" : {
+            "type" : "number"
           }
         }
       },
@@ -25759,6 +27247,21 @@
           "endDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "MoveProfileRequest" : {
+        "required" : [ "profileVersionId", "reason" ],
+        "type" : "object",
+        "properties" : {
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       },
@@ -27401,6 +28904,72 @@
           }
         }
       },
+      "TripSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "route" : {
+            "type" : "string"
+          },
+          "species" : {
+            "type" : "string"
+          },
+          "destFarmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "destName" : {
+            "type" : "string"
+          },
+          "plannedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "leftOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "closedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "totalHeads" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paperState" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DestinationFarmDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
       "ProfileOptionDto" : {
         "type" : "object",
         "properties" : {
@@ -28394,47 +29963,6 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/GradingLine"
-            }
-          }
-        }
-      },
-      "TripDto" : {
-        "type" : "object",
-        "properties" : {
-          "rootId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "load" : {
-            "$ref" : "#/components/schemas/TruckLoadDto"
-          },
-          "ticket" : {
-            "$ref" : "#/components/schemas/TicketDto"
-          },
-          "comparison" : {
-            "type" : "string"
-          },
-          "expectedKg" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "gapPct" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "beyondLimit" : {
-            "type" : "boolean"
-          },
-          "calculating" : {
-            "type" : "boolean"
-          },
-          "weighedBeforeLoaded" : {
-            "type" : "boolean"
-          },
-          "alerts" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/AnomalyAlertDto"
             }
           }
         }
@@ -32389,79 +33917,6 @@
           },
           "voided" : {
             "type" : "boolean"
-          }
-        }
-      },
-      "AquaProfileDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "organizationId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "commodityGroup" : {
-            "type" : "string"
-          },
-          "usesFeed" : {
-            "type" : "boolean"
-          },
-          "versionId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "versionNo" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "effectiveFrom" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "tempMinC" : {
-            "type" : "number"
-          },
-          "tempMaxC" : {
-            "type" : "number"
-          },
-          "doMinMgL" : {
-            "type" : "number"
-          },
-          "phMin" : {
-            "type" : "number"
-          },
-          "phMax" : {
-            "type" : "number"
-          },
-          "salinityMinPsu" : {
-            "type" : "number"
-          },
-          "salinityMaxPsu" : {
-            "type" : "number"
-          },
-          "nh3MaxMgL" : {
-            "type" : "number"
-          },
-          "stockingUnit" : {
-            "type" : "string"
-          },
-          "maxStockingDensity" : {
-            "type" : "number"
-          },
-          "targetFcr" : {
-            "type" : "number"
-          },
-          "expectedMoistureLossPct" : {
-            "type" : "number"
           }
         }
       },

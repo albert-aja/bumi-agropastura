@@ -6,6 +6,8 @@ import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.MoveProfileRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.ProfileVersionRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto;
@@ -43,6 +45,7 @@ public class AquacultureController {
     private final ModuleConfigService modules;
     private final FarmMapper farms;
     private final AquacultureService service;
+    private final AquaProfileService profileService;
     private final IdempotencyService idempotency;
 
     private UUID require(Authentication auth, UUID farmId, Role min) {
@@ -62,7 +65,39 @@ public class AquacultureController {
     @GetMapping("/aqua-profiles")
     public List<AquaProfileDto> profiles(Authentication auth, @PathVariable UUID farmId) {
         require(auth, farmId, Role.FIELD_OPERATOR);
-        return service.profiles(farmId);
+        return profileService.profiles(farmId);
+    }
+
+    @GetMapping("/aqua-profiles/{profileId}/versions")
+    public List<AquaProfileDto> profileVersions(Authentication auth, @PathVariable UUID farmId,
+                                                @PathVariable UUID profileId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return profileService.versions(farmId, profileId);
+    }
+
+    @PostMapping("/aqua-profiles/{profileId}/copy")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AquaProfileDto copyProfile(Authentication auth, @PathVariable UUID farmId,
+                                      @PathVariable UUID profileId) {
+        require(auth, farmId, Role.OWNER);
+        return profileService.copy(farmId, profileId);
+    }
+
+    @PostMapping("/aqua-profiles/{profileId}/versions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AquaProfileDto addProfileVersion(Authentication auth, @PathVariable UUID farmId,
+                                            @PathVariable UUID profileId,
+                                            @Valid @RequestBody ProfileVersionRequest req) {
+        require(auth, farmId, Role.OWNER);
+        return profileService.addVersion(farmId, profileId, req);
+    }
+
+    @PatchMapping("/cohorts/{cohortId}/profile-version")
+    public AquaCohortDto moveCohortProfile(Authentication auth, @PathVariable UUID farmId,
+                                           @PathVariable UUID cohortId,
+                                           @Valid @RequestBody MoveProfileRequest req) {
+        UUID user = require(auth, farmId, Role.SUPERVISOR);
+        return profileService.moveCohort(farmId, cohortId, req, user);
     }
 
     @GetMapping("/water-units")

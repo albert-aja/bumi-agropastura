@@ -3466,6 +3466,8 @@ export interface AquaCohort {
   waterUnitCode: string
   unitType: string
   profileCode: string
+  profileVersionId: string
+  profileVersionNo: number
   commodityGroup: string
   usesFeed: boolean
   status: string
