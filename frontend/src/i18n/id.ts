@@ -1130,6 +1130,7 @@ export const id: Record<TranslationKey, string> = {
   'zones.alertOne': '{count} peringatan',
   'zones.alertMany': '{count} peringatan',
   'zones.noActiveBatch': 'belum ada siklus aktif',
+  'zones.soilless': 'Tanpa tanah',
   'zones.noSnapshotYet': 'belum ada snapshot diterima',
   'zones.lastReading': '{mm} mm pada {date} (FC {fc} / WP {wp})',
 

@@ -1128,6 +1128,7 @@ export const en = {
   'zones.alertOne': '{count} alert',
   'zones.alertMany': '{count} alerts',
   'zones.noActiveBatch': 'no active batch',
+  'zones.soilless': 'Soilless',
   'zones.noSnapshotYet': 'no accepted snapshot yet',
   'zones.lastReading': '{mm} mm on {date} (FC {fc} / WP {wp})',
 

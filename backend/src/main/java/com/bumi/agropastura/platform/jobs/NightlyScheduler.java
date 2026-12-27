@@ -76,7 +76,7 @@ public class NightlyScheduler {
                 .eq(Zone::getFarmId, farm.getId()).eq(Zone::getIsActive, true));
         int count = 0;
         for (Zone z : active) {
-            if (!hasActiveBatch(z, target) || nightlyExists(z, target)) continue;
+            if (z.getSoilProfileVersionId() == null || !hasActiveBatch(z, target) || nightlyExists(z, target)) continue;
             if (queue.enqueue(new JobRequest(farm.getId(), MODULE, SUBJECT, z.getId(), target, target, "nightly")))
                 count++;
         }

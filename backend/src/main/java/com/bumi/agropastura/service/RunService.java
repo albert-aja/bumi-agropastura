@@ -210,7 +210,13 @@ public class RunService {
     }
 
     private ZoneDay resolveDay(Zone zone, LocalDate date, CalculationRun run, List<RunInputRef> refList) {
+        if (zone.getSoilProfileVersionId() == null) {
+            throw new RunFailure("zone has no soil profile");
+        }
         SoilProfileVersion soil = soilVersions.selectById(zone.getSoilProfileVersionId());
+        if (soil == null) {
+            throw new RunFailure("zone has no soil profile");
+        }
         refList.add(ref(run, "soil_profile_version", soil.getId(), Map.of("version", soil.getVersion())));
         spatialDao.findZoneVersionIdForDate(zone.getFarmId(), zone.getId(), date)
                 .ifPresent(sfvId -> refList.add(ref(run, "spatial_feature_version", sfvId, Map.of())));

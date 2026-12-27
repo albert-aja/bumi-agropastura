@@ -37,9 +37,9 @@ export interface ZoneSummary {
   code: string
   name: string
   areaM2: number
-  soilCode: string
-  fieldCapacityMm: number
-  wiltingPointMm: number
+  soilCode: string | null
+  fieldCapacityMm: number | null
+  wiltingPointMm: number | null
   cropCode: string | null
   stage: string | null
   latestSnapshotId: string | null

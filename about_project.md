@@ -3245,6 +3245,32 @@ Blocks held inventory lots from FEFO issue, reservation, feeding, and ration run
 
 </details>
 
+<a id="s-2-94"></a>
+
+#### 🧪 2.94 Species Traits, Private Org Profile Versions & Soilless Zones
+
+Closes the cross-organization RLS read leak on `crop_profile_versions`, `soil_profile_versions`, and `species_profile_versions`, adds optional biological trait columns to `species_profile_versions` (Tier 1 seeds only, unconfirmed placeholders), and makes soilless zones safe across the zone list, water balance, and nightly scheduler. *(Built on `feat/species-traits`, PR 4 of the feeding & species profiles plan, stacked on `feat/lot-holds`.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: Feeding PR 4 (`074_species_traits.sql`, `SpeciesProfileSchemaTest.java`, `SoillessZoneTest.java`)*
+
+- **Database (`supabase/migrations/074_species_traits.sql`):**
+  - Replaces `crop_v_read`, `soil_v_read`, and `spec_v_read` so versions are readable only when the parent profile is global (`organization_id is null`) or the signed-in user belongs to its organization, and grants `select` on the profile/version tables to `authenticated`.
+  - Adds `species_key` (required, same check list as `animal_groups.species`) and nullable `purpose` (`meat | egg | dairy | breeder`) on `species_profiles`; backfills `cattle` and `goat`.
+  - Adds nullable traits on `species_profile_versions`: `tracking_mode`, `tracking_unit` (includes `'colony'`), `uses_feed`, `feed_mode` (`uses_feed = false` permits only `none` or null), `harvest_mode`, `output_types` (locked to `'milk' | 'egg' | 'wool' | 'live_animal'` matching `ck_livestock_events_product`), `allowed_event_types`, and `enabled_calc_modules` (rejects entries containing `@`).
+  - Seeds Tier 1 global versions only (`CATTLE` v2, `GOAT` v2, plus `CATTLE_BEEF`, `CATTLE_DAIRY`, `POULTRY_BROILER`, `POULTRY_LAYER` v1, all marked `"PLACEHOLDER pending veterinary/husbandry review"`). All v1 rows remain untouched with null traits.
+- **Backend & Web:**
+  - `SpeciesProfile` and `SpeciesProfileVersion` map the new columns (`StringArrayTypeHandler` for `text[]`).
+  - `QueryService.zoneSummaries` returns null `soilCode`, `fieldCapacityMm`, and `wiltingPointMm` for soilless zones; `RunService.resolveDay` throws `RunFailure("zone has no soil profile")` (captured as `status = "failed"`, `errorDetail = "zone has no soil profile"`); `NightlyScheduler` skips zones without a soil profile.
+  - Web `types/api.ts` allows nullable soil fields; `ZoneList.tsx` and `ZoneWorkspace.tsx` display `zones.soilless` (EN `"Soilless"`, ID `"Tanpa tanah"`) and omit FC/WP reference lines when null.
+- **Verified (27 December 2026):**
+  - Scratch Postgres (`bumi-pg-pr4`, `55436`, `001`–`074` + `081` + seeds): `ContractTest` **4/4**, `SeedSmokeTest` (**11 → 15** profiles), `SpeciesProfileSchemaTest` **4/4**, `SoillessZoneTest` **4/4**.
+  - Web: `tsc --noEmit` 0 errors, Vitest **67/67 files (293/293 tests)**, `npm run build` **31.97s**.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -4003,6 +4029,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `feat/feeding-stock` | Feeding PR 1: unified `FeedingService`, append-only shortfall ledger, settle routes, finance missing-flag & transfer double-count fix ([§2.92](#s-2-92)) | 🧪 77/77 scratch-DB tests + OpenAPI pass (open PR) | `072` | open |
 | `feat/feeding-ui` | Feeding PR 2: web/mobile feed stock picker ("Not in the list" fallback), supervisor unsettled feedings view, EN/ID l10n (stacked on `feat/feeding-stock`) ([§2.92](#s-2-92)) | 🧪 web 291/291 + build; mobile 204/205 (1 pre-existing) (open PR) | none | open |
 | `feat/lot-holds` | Feeding PR 3: manual & trace-lot inventory holds, `inv_lot_blocked`, ration/feeding agreement, `heldStockPresent` badge (stacked on `feat/feeding-ui`) ([§2.93](#s-2-93)) | 🧪 51/51 scratch-DB tests; web 293/293 + build (open PR) | `073` | open |
+| `feat/species-traits` | Feeding PR 4: private org profile RLS, species trait columns & Tier 1 seeds, soilless zone fixes (stacked on `feat/lot-holds`) ([§2.94](#s-2-94)) | 🧪 scratch-DB + SeedSmokeTest (15) + web 293/293 (open PR) | `074` | open |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -4034,7 +4061,8 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.91](#s-2-91)) |
 | `072` | feeding stock entries & ledger links, on `feat/feeding-stock` (PR 1 verified on scratch DB; pending merge) ([§2.92](#s-2-92)) |
 | `073` | inventory lot holds & trace-lot links, on `feat/lot-holds` (PR 3 verified on scratch DB; pending merge) ([§2.93](#s-2-93)) |
-| `074` to `075` | planned, nothing built: species traits, herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
+| `074` | species traits, private org profile RLS & Tier 1 seeds, on `feat/species-traits` (PR 4 verified on scratch DB; pending merge) ([§2.94](#s-2-94)) |
+| `075` | planned, nothing built: dated herd profiles ([plan](docs/superpowers/plans/2026-12-26-feeding-and-species-profiles.md)). Take the next free number when merging |
 | `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 
@@ -4203,7 +4231,6 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 
 *Why:* a feeding logged on the phone or in the web event form counts toward feed conversion but draws no stock; a pesticide hold does not reach corn already in stock; and a layer hen is judged by the same limits as a broiler.
 
-- [ ] **4. Species traits and private profiles** `M` (`074`): purpose, tracking unit, harvest mode and outputs on species profile versions; beef, dairy, broiler and layer profiles as unconfirmed values. Closes a leak: any signed-in user can read every company's crop, soil and species profile versions through the database. Also fixes zones without soil, which look able to break the zone list (seen in the code, not run).
 - [ ] **5. Dated herd profiles** `M` (`075`): give a herd a profile from a date; earlier days keep the old one. Herds without a profile get the same results as today. Weight-gain feed conversion is skipped for layers and dairy. New fish herds are refused, since fish belong to aquaculture.
 - [ ] **Later, phase 2** `L`: feed nutrient values, automatic quality hold on home-grown feed, `fauna.ration@2` on dry matter, feed mixing on top of processing runs.
 - [ ] **Later, phase 3** `L`: aquaculture feedings that draw stock, then maggots (BSF) and mushrooms.
