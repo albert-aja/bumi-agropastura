@@ -4834,6 +4834,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Early warning signs'**
   String get careGuideWarning;
+
+  /// No description provided for @profileCareGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Care guide (offline)'**
+  String get profileCareGuideTitle;
+
+  /// No description provided for @profileCareGuideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Species & crop operational notes — advisory only'**
+  String get profileCareGuideSubtitle;
 }
 
 class _AppLocalizationsDelegate

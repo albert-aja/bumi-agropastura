@@ -2638,4 +2638,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get careGuideWarning => 'Early warning signs';
+
+  @override
+  String get profileCareGuideTitle => 'Care guide (offline)';
+
+  @override
+  String get profileCareGuideSubtitle =>
+      'Species & crop operational notes — advisory only';
 }

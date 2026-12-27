@@ -2656,4 +2656,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get careGuideWarning => 'Tanda peringatan dini';
+
+  @override
+  String get profileCareGuideTitle => 'Panduan perawatan (luring)';
+
+  @override
+  String get profileCareGuideSubtitle =>
+      'Catatan operasional spesies & tanaman — hanya saran';
 }

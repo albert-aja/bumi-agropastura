@@ -909,5 +909,7 @@
   "careGuideCrop": "Tanaman",
   "careGuideLivestock": "Ternak",
   "careGuideAquaculture": "Akuakultur",
-  "careGuideWarning": "Tanda peringatan dini"
+  "careGuideWarning": "Tanda peringatan dini",
+  "profileCareGuideTitle": "Panduan perawatan (luring)",
+  "profileCareGuideSubtitle": "Catatan operasional spesies & tanaman — hanya saran"
 }

@@ -4009,6 +4009,46 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 - **Existing tests affected by sale block:** any test recording a direct `sale` or `live_animal` output without a trip (e.g. `LivestockApiTest`, `CoreOpsApiTest`, `ComplianceLocksTest`, `mobile/test/ops_test.dart`) needs updating or skipping to go through trips.
 - **Limits:** app tracks and prints papers only — it never issues official certificates. Weights, matings, Qurban reservations, and trackers are not copied to linked animal rows on return/arrival.
 
+<a id="s-2-93"></a>
+
+#### 2.93 Web Menu Registry, Role/Scope/Module Gating & Aquaculture Missing-Limits Notice
+
+*`frontend/src/lib/menuRegistry.ts`, `frontend/src/components/shell/AppShell.tsx`, `frontend/src/components/QuickSearch.tsx`, `frontend/src/App.tsx`, `frontend/src/components/AquaculturePanel.tsx`. Built in Wave 1 PR 1 (no SQL migration).*
+
+- **Single Source of Truth (`menuRegistry.ts`):** All 31 web views are defined in one typed registry across 6 navigation groups (`today`, `land_water`, `crops`, `animals`, `work_stock`, `company`), with `minRole`, optional `scopes`, optional `modules`, and `singleFarm`.
+- **Three Synchronized Surfaces:** `getVisibleMenuGroups` drives the collapsible sidebar in `AppShell`, `canAccessMenuItem` guards hash routes in `App.tsx` (preventing unauthorized panels from mounting or firing API calls), and `getVisibleMenuItems` drives `Ctrl/Cmd+K` Quick Search navigation hits. An optional `hiddenIds` hook can only exclude views, never grant access.
+- **Zero-vs-Missing Integrity (`AquaculturePanel.tsx`):** `hasWaterQualityLimits` and `MissingLimitsNotice` display an explicit EN/ID advisory warning banner whenever an active cohort's profile has all water-quality limit bounds unset (`null`), plus a compact `No limits` badge on affected cohort rows.
+
+<a id="s-2-94"></a>
+
+#### 2.94 Organization Module Switches, Team Management & Reference Lists
+
+*`083_team_memberships.sql`, `OrgModuleController`, `ModuleConfigService`, `OrgTeamController`, `OrgTeamService`, `FarmScope`, `ReferenceController`, `ReferenceService`, `EnumParityTest`, `ModulesPanel.tsx`, `TeamPanel.tsx`, `DeviceAdmin.tsx`. Built in Wave 1 PRs 2–4.*
+
+- **Organization Module Switches (PR 2):** Adds `GET /api/v1/organizations/{organizationId}/modules` (org `manager+`) alongside owner-only `PUT /{moduleKey}` returning `OrgModuleConfigDto` (`moduleKey`, `enabled`, `defaultEnabled`, `updatedAt`, `updatedBy`). The owner-only **Modules** page refreshes `/api/v1/me/bootstrap` immediately after toggling so sidebar groups, route guards, and Quick Search update live. Switches `water_iot` and `health_biosecurity` carry honest informational badges noting they do not gate backend routes yet.
+- **Team & Memberships (PR 3, `083_team_memberships.sql`):** Adds soft revocation (`revoked_at`, `revoked_by`) to `organization_memberships` and `farm_memberships`, adds lowercased-indexed `user_profiles.email`, updates all four `auth_*` RLS helpers (`auth_farm_role_rank`, `auth_has_farm_role`, `auth_has_org_role`, `auth_has_farm_scope`) to enforce `revoked_at IS NULL`, and adds DB-only `org_member_invites` (no Supabase Auth Admin API calls). Owner-only endpoints under `/api/v1/organizations/{organizationId}/team` support listing, adding existing users immediately, creating pending invites auto-claimed transactionally on `GET /api/v1/me/bootstrap`, revoking pending invites, updating org roles/deactivation (with `409 LAST_OWNER_REQUIRED` protection and cascade to farm memberships), and assigning farms with the 12 domain scopes.
+- **Reference Lists & Enum Parity (PR 4):** Consolidates the 12 scope tokens into `FarmScope` enum and adds `GET /api/v1/farms/{farmId}/reference-lists` (`field_operator+`) serving sorted `uom_definitions`, `device_types` (including GPS trackers `ANIMAL_COLLAR` and `TRACTOR_TRACKER`), `stockCategories`, `roles`, and `scopes`. `DeviceAdmin` consumes the endpoint and adds EN/ID labels for both GPS tracker types. `EnumParityTest` statically verifies exact role and scope parity across SQL, Java, TypeScript, and Dart.
+
+<a id="s-2-95"></a>
+
+#### 2.95 Versioned Profile Traits, Calculation Settings & Org Profile Editor
+
+*`084_profile_breeding_and_palm_traits.sql`, `085_calc_settings_and_org_defaults.sql`, `RuntimeCalcConfig`, `CalcConfigController`/`Service`, `OrgProfileController`/`Service`, `SettingsPanel.tsx`, `ProfilesPanel.tsx`. Built in Wave 2 PRs 5–7.*
+
+- **Breeding & Oil-Palm Age Traits (PR 5, `084`):** Adds nullable `gestation_days` and `oestrous_cycle_days` to `species_profile_versions` and nullable `age_band_rules jsonb` to `crop_profile_versions`, appending new immutable global versions marked `PLACEHOLDER` without modifying existing rows. Removes dead `horse` and `rabbit` constants from `LivestockMath`. `LivestockService` resolves traits in order: dated `herd_profile_assignments`, latest global `species_profile_versions` (keeping explicit `NULL`), then fallback constants for unseeded species (`buffalo`, `sheep`, `pig`). `PlantationService` resolves `OIL_PALM` `age_band_rules` (org override, global, then default `3/7/18/24`).
+- **Calculation Settings & Org Defaults (PR 6 & 6b, `085`):** Tightens `calc_config_versions` RLS (`cfg_read`) to block cross-org reads, seeds 7 global placeholder configs (`iot.sensor_limits`, `iot.paddock_alarm`, `forecast.risk`, `company.machine_risk`, `fire.dry_day`, `livestock.calendar`, `livestock.vaccine_drafts`), creates `org_settings` (`default_handoff_buyer_name`), removes the hardcoded `"PT Surya Boga Nusantara"` default from `PostProductionService` and `PostProductionPanel`, and rewires all 7 consumers via `RuntimeCalcConfig` with org-override precedence and safe fallbacks. The manager **Settings** page views active configs and appends new org versions without altering historical runs.
+- **Company Profile Editor (PR 7):** Adds `/api/v1/organizations/{organizationId}/profiles/{domain}` (`crop | soil | species`) for listing global and org profiles, viewing immutable version history, cloning global profiles into org-owned `v1` (`409` on duplicate), and appending validated `version = max + 1` onto org-owned profiles (`403` on global/cross-org). **Profiles** UI provides Crops / Soils / Livestock species tabs and points aquatic profiles to Aquaculture → Profile Limits.
+
+<a id="s-2-96"></a>
+
+#### 2.96 Indonesian Tier 2 Seeds, Care Encyclopedia, Alert Playbooks & Shift Handover
+
+*`086_indonesian_seeds_and_shift_handover.sql`, `ShiftHandoverController`/`Service`, `careEncyclopedia.ts`, `CareEncyclopediaPanel.tsx`, `alertPlaybooks.ts`, `AlertsPanel.tsx`, `ShiftHandoverPanel.tsx`, `mobile/lib/features/help/care_guide_{data,screen}.dart`. Built in Wave 2 PR 8 & PR 8b.*
+
+- **Tier 2 Seeds & Shift Handovers (`086`):** Seeds 9 crops (`PADI`, `RUBBER`, `COCOA`, `COFFEE`, `COCONUT`, `CASSAVA`, `CHILI`, `SHALLOT`, `BANANA`), 5 soils (`peat`, `ultisol`, `latosol`, `andosol`, `alluvial`), 6 species (`BUFFALO`, `SHEEP`, `POULTRY_KAMPUNG`, `DUCK`, `QUAIL`, opt-in non-Halal `PIG`), 4 aqua profiles (`TILAPIA`, `GURAME`, `PATIN`, `CARP` with all water-quality limits kept `NULL`), and 5 local Indonesian trade UOMs (`kuintal`, `sak`, `karung`, `kg_ha`, `L_ha`). All new profile versions carry `PLACEHOLDER` notes; Luwak, Crocodile, and field Wheat are excluded. Adds append-only `shift_handovers` (`forbid_mutation()`, `SELECT` RLS for `field_operator+`, writes revoked from `authenticated`).
+- **Shift Handover API & Today Card:** `GET`/`POST /api/v1/farms/{farmId}/shift-handovers` (`field_operator+`, `Idempotency-Key` supported) stores server-computed live counts (`openCriticalAlerts`, `unsettledFeedings`, `pendingIrrigationPlans`) in `snapshot_json` and renders on the **Today** dashboard.
+- **Care Encyclopedia & Alert Playbooks (Web + Mobile):** Adds 20 bilingual (EN/ID) entries in `Field guide (#/help)` with domain filters, search, Halal exclusion note on `PIG`, and non-diagnostic disclaimer. Adds 6 bilingual 3–5 step response playbooks in `AlertsPanel` with `#/help` link and supervisor+ "Create work order from playbook" shortcut. Bundles an offline read-only `/care-guide` screen in the mobile app accessible from the Profile screen.
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4031,8 +4071,8 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 
 ### 3.2 Prepared only
 
-- `species_profiles` feeds nothing yet, and `product_profiles` is empty. They wait for the livestock and cold-chain modules.
-- Module switches `water_iot` and `health_biosecurity` turn nothing off yet (`ag_business` and `post_production` already gate routes).
+- Module switches `water_iot` and `health_biosecurity` are informational only and turn nothing off yet (`ag_business`, `post_production`, `commerce_b2b`, `aquaculture`, `crop_plantation`, `livestock`, `inventory`, and `field_ops` already gate routes).
+- `product_profiles` is still empty. `species_profiles` now supplies breeding traits and is editable via org clones in **Profiles**.
 - Events for fertilizer credits, stock issues and harvests are published, but only written to the log. Herd events are the only ones that trigger work (pen checks).
 
 <a id="s-3-3"></a>
@@ -4173,6 +4213,11 @@ State on 28 December 2026. Other sessions are working, so check again before act
 | `075` | dated herd profile assignments & `species_profile_version` refs, in `main` (`a4b875c` / `820778e`; PR 5 verified on scratch DB) ([§2.95](#s-2-95)) |
 | `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
+| `082` | API DB role (`082_api_role.sql`), built, in `main` |
+| `083` | soft membership revocation, `user_profiles.email`, RLS updates & `org_member_invites` (Wave 1 PR 3; verified on scratch DB) ([§2.94](#s-2-94)) |
+| `084` | breeding traits on `species_profile_versions` & `age_band_rules` on `crop_profile_versions` (Wave 2 PR 5; verified on scratch DB) ([§2.95](#s-2-95)) |
+| `085` | `calc_config_versions` RLS hardening, 7 global placeholder configs & `org_settings` (Wave 2 PR 6; verified on scratch DB) ([§2.95](#s-2-95)) |
+| `086` | Tier 2 Indonesian placeholder seeds (35 total crop/soil/species profiles, 4 NULL-limit aqua profiles, 5 trade UOMs) & append-only `shift_handovers` (Wave 2 PR 8; verified on scratch DB) ([§2.96](#s-2-96)) |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4520,24 +4565,7 @@ Nobody has scheduled these. Check any outside data source or regulation before b
 
 **Master data, access & care encyclopedia**
 
-Two-wave, 8-PR roadmap from the codebase audit. Migrations start at `082`+ (`076`–`080` stay reserved for Aquaculture in [§4.9](#s-4-9)). Preserves all Bumi invariants: immutable `*_profile_versions`, append-only history, advisory-only / non-diagnostic guidance, placeholder transparency, and no silent fallbacks.
-
-*Wave 1 — System master data & access (no migration risk, removes SQL chores):*
-
-- [ ] **1. Menu registry, gating & Aquaculture missing-limits notice** `M` *(web only, no migration)*: replace the 27 flat views with one typed registry (`id`, `group`, `minRole`, `scopes`, `modules`, `singleFarm`) driving the 6-group sidebar ([§4.5](#s-4-5)), route guard, and `Ctrl+K` search so disabled-module and out-of-scope pages (`Company`, `Palm`, `Harvest`, `Inventory`, `Fire`) stay hidden; org preferences may only hide, never grant. Add a visible "no limits configured" warning on Aquaculture when a profile's water bands are empty so blank limits never look healthy.
-- [ ] **2. Organization module switch screen** `S`: add `GET` alongside the existing owner `PUT` on `org_module_configs` and expose a Company toggle page (registering new org-level routes in `ContractTest`).
-- [ ] **3. Team & membership management page** `M`: owner-only org/farm member list, invite, role change, farm assignment, deactivate, and the existing 12-scope editor (`all` + 11 domain tokens) — consolidates **Team page** in [§4.4](#s-4-4) and removes SQL chores for onboarding users. Keep the 4 canonical roles (`owner`, `manager`, `supervisor`, `field_operator`) and 12 scope tokens pinned in the RLS/RBAC security core rather than building arbitrary custom roles.
-- [ ] **4. Reference lists API & enum match tests** `S`: one farm-scoped read endpoint for `uom_definitions` and `device_types` (automatically surfacing the 2 GPS tracker types currently missing from the web register list), plus automated match tests keeping the 4 roles and 12 scopes aligned across SQL, Java, TypeScript, and Dart.
-
-*Wave 2 — Domain de-hardcoding, richer seeds & care encyclopedia (migrations `082`+):*
-
-- [ ] **5. Breeding & palm traits in profile versions** `M`: move `gestation_days`, `oestrous_cycle_days`, and oil-palm age bands out of Java (`LivestockMath`, `PlantationService`) into nullable columns on immutable `*_profile_versions` (dropping unused horse/rabbit constants); never recompute historical due dates or past runs when new versions are published.
-- [ ] **6. Calculation settings & org defaults** `M`: move hardcoded limits (`SensorLimits`, `PaddockAlarmService`, `ForecastService`, `CompanyAnalyticsService` machine risk, `DryDayCounter` wet-day mm, and vaccine calendar/draft defaults) into `calc_config_versions`; move the hardcoded default bulk-handoff buyer (`PT Surya Boga Nusantara`) out of code/SQL into an org-level setting pointing to `com_counterparties`; add a manager **Calculation settings** edit screen ([§4.4](#s-4-4)).
-- [ ] **7. Company profile editor UI** `M`: allow managers/owners to clone a global `crop`, `soil`, `species`, or `aqua` profile into an org-owned immutable version and publish it (insert-only, never update in place; owner/manager RLS enforced in both API and DB; expands **Company profiles** in [§4.4](#s-4-4)).
-- [ ] **8. Indonesian seed packs & Species/Crop Care Encyclopedia (Web `#/help` + offline mobile)** `L`:
-  - Seed Tier 2 Indonesian master data (consolidates **Biological catalog** below: crops such as padi, rubber, cocoa, coffee, coconut, cassava, chili, shallot; soils such as peat/*gambut*, Ultisol, latosol, andosol, alluvial; species such as buffalo, sheep, ayam kampung, duck, quail, bees, opt-in pig; populated aquaculture bands and additional species; `product_profiles` starters; local UOMs like `kuintal`, `sak`, `karung`) — all marked `PLACEHOLDER` until expert review.
-  - Expand **Field guide (`#/help`)** and bundle offline mobile assets as a bilingual (EN/ID) **Species, Crop & Care Encyclopedia** covering behaviour, comfort signs, feeding rhythm, housing/pond/field care, biosecurity, and early visual warning signs; dynamically display the farm's active `*_profile_version` thresholds alongside the prose so guidance and calculations never drift (strictly operational reference, not veterinary or agronomic diagnosis).
-  - Pair with **alert-to-encyclopedia response playbooks** (3–5 step checklist + supervisor "Create work order" shortcut) and a lightweight append-only **shift handover logbook** (consolidates **Handover note between shifts** below).
+All 8 Wave 1–2 PRs are implemented and verified on scratch PostGIS (`001`–`086`; see [§2.93](#s-2-93)–[§2.96](#s-2-96)). `076`–`080` remain reserved for Aquaculture Phases 2–4 ([§4.9](#s-4-9)). Remaining follow-ups: expert sign-off on `PLACEHOLDER` seeds and config values, and populating safe water-quality limits for the 4 Tier 2 aquaculture profiles.
 
 **Oil palm**
 - [ ] **Two tickets for one trip** `M`: allow split weighings when one load goes across two mill tickets.

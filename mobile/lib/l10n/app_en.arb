@@ -1041,5 +1041,7 @@
   "careGuideCrop": "Crops",
   "careGuideLivestock": "Livestock",
   "careGuideAquaculture": "Aquaculture",
-  "careGuideWarning": "Early warning signs"
+  "careGuideWarning": "Early warning signs",
+  "profileCareGuideTitle": "Care guide (offline)",
+  "profileCareGuideSubtitle": "Species & crop operational notes — advisory only"
 }

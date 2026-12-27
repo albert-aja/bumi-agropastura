@@ -10,6 +10,13 @@ import java.util.Set;
 public final class VaccineRules {
     public static final int SOON_DAYS = 14;
 
+    /** Resolves vaccine_due_soon_days from livestock.calendar config, falling back to SOON_DAYS (14). */
+    public static int effectiveSoonDays(org.springframework.jdbc.core.JdbcTemplate jdbc, java.util.UUID farmId, LocalDate day) {
+        var raw = com.bumi.agropastura.settings.RuntimeCalcConfig
+                .forFarm(jdbc, "livestock.calendar", day, farmId).orElse(null);
+        return com.bumi.agropastura.settings.RuntimeCalcConfig.parseLivestockCalendar(raw).vaccineDueSoonDays();
+    }
+
     private static final String FIRST = "first";
     private static final String SECOND = "second";
     private static final String REPEAT = "repeat";

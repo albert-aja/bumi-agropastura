@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/db/local_database.dart';
 import '../../core/sync/sync_engine.dart';
@@ -547,6 +548,32 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               const OfflinePinTile(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        BumiCard(
+          onTap: () => context.push('/care-guide'),
+          child: Row(
+            children: [
+              const Icon(Icons.menu_book_outlined, color: AppColors.brand),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.profileCareGuideTitle,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(
+                      l10n.profileCareGuideSubtitle,
+                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
         ),
