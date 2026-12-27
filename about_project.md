@@ -3154,7 +3154,7 @@ B2B commercial records and repeat-safe plain CSV accounting export, strictly gat
 
 #### 🧪 2.91 Horizon 6 — Whole Company Analytics (Slices 17–20)
 
-Read-only executive analytics and stateless what-if margin simulation built directly over existing H1–H5 records (**no new SQL migration**): **Season Comparison** (Slice 17), **What-If Planning** (Slice 18), **Machine Failure Warning** (Slice 19, advisory only — **zero money fields**, visible to supervisors), and **Sustainability Report** (Slice 20, water & nutrient intensity per tonne + circular reuse share). Missing costs and zero-output denominators stay `null` / `incomplete: true` (never coerced to `0`). Advisory & cost-management only — no banking, no payment processing, no general ledger, no equipment control. *(Built on `feat/h6-company-analytics` from `main` `449680a`; not merged, not tried in a browser.)*
+Read-only executive analytics and stateless what-if margin simulation built directly over existing H1–H5 records (**no new SQL migration**): **Season Comparison** (Slice 17), **What-If Planning** (Slice 18), **Machine Failure Warning** (Slice 19, advisory only — **zero money fields**, visible to supervisors), and **Sustainability Report** (Slice 20, water & nutrient intensity per tonne + circular reuse share). Missing costs and zero-output denominators stay `null` / `incomplete: true` (never coerced to `0`). Advisory & cost-management only — no banking, no payment processing, no general ledger, no equipment control. *(Merged into `main`; DB test & OpenAPI pending Docker; not tried in a browser.)*
 
 <details>
 <summary>Technical detail</summary>
@@ -3932,7 +3932,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `merge/h2-h3-slices-5-10` | H3 slice 10: yield/forage/milk/egg range forecasts & unusual-value risk flags ([§2.88](#s-2-88)) + H2/H3 integration | 🧪 merged into local `main` (DB tests & OpenAPI pending Docker) | none | merged |
 | `feat/h4-post-production` | H4 slices 11–13: bulk storage, grading, mass-balanced processing, CoA, recall, PT Surya Boga Nusantara handoff (switch `post_production`, off by default) ([§2.89](#s-2-89)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `065`–`067` | merged |
 | `feat/h5-commerce` | H5 slices 14–16: contacts, contracts, quotes, orders, weighbridge tickets, lot dispatch, commercial invoices, repeat-safe CSV export (switch `commerce_b2b`, off by default) ([§2.90](#s-2-90)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `068`–`070` | merged |
-| `feat/h6-company-analytics` | H6 slices 17–20: season comparison, what-if planning, machine failure warning, sustainability report ([§2.91](#s-2-91)) | 🧪 offline tests pass (DB test & OpenAPI pending Docker) | none | open |
+| `feat/h6-company-analytics` | H6 slices 17–20: season comparison, what-if planning, machine failure warning, sustainability report ([§2.91](#s-2-91)) | 🧪 merged into `main` (DB test & OpenAPI pending Docker) | none | merged |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -4308,7 +4308,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. All 20 slices are built: Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), **H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)), **H4** ([§2.89](#s-2-89)), and **H5** ([§2.90](#s-2-90)) are merged into `main`; **H6** ([§2.91](#s-2-91)) is built on `feat/h6-company-analytics` (pending merge). DB tests & `openapi.json` regen for Slices 4–20 pending Docker Desktop.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. All 20 slices are merged into `main`: Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), **H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)), **H4** ([§2.89](#s-2-89)), **H5** ([§2.90](#s-2-90)), and **H6** ([§2.91](#s-2-91)). DB tests & `openapi.json` regen for Slices 4–20 pending Docker Desktop.
 
 <a id="s-4-11"></a>
 
