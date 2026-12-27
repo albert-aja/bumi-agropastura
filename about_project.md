@@ -3146,6 +3146,34 @@ B2B commercial records and repeat-safe plain CSV accounting export, strictly gat
 
 </details>
 
+<a id="s-2-91"></a>
+
+#### 🧪 2.91 Horizon 6 — Whole Company Analytics (Slices 17–20)
+
+Read-only executive analytics and stateless what-if margin simulation built directly over existing H1–H5 records (**no new SQL migration**): **Season Comparison** (Slice 17), **What-If Planning** (Slice 18), **Machine Failure Warning** (Slice 19, advisory only — **zero money fields**, visible to supervisors), and **Sustainability Report** (Slice 20, water & nutrient intensity per tonne + circular reuse share). Missing costs and zero-output denominators stay `null` / `incomplete: true` (never coerced to `0`). Advisory & cost-management only — no banking, no payment processing, no general ledger, no equipment control. *(Built on `feat/h6-company-analytics` from `main` `449680a`; not merged, not tried in a browser.)*
+
+<details>
+<summary>Technical detail</summary>
+
+*First recorded as: H6 Slices 17–20 Whole Company (`backend/.../company/`, web **Company** view `CompanyAnalyticsPanel.tsx`)*
+
+- **Backend (`backend/src/main/java/com/bumi/agropastura/company/`):**
+  - Base path `/api/v1/farms/{farmId}/company` (zero actuator words). No new SQL migrations.
+  - `GET /season-comparison?aFrom=&aTo=&bFrom=&bTo=` (`Role.MANAGER` + operational scope + `ag_business`): compares Season A vs Season B yield (`trace_lots.weight_kg`), income, known/exact cost, margin, `costPerKgIdr`, `marginPerKgIdr`, and deltas across `accessibleFarmsInSameOrganization` for org managers/owners (or single farm). Propagates `incomplete`.
+  - `POST /what-if` (`Role.MANAGER` + operational scope + `ag_business`): stateless simulation over `FinanceService.marginSummary()` plus `current_farm_expenses` (`utilities` as water cost, `feed` as feed cost, remainder floored at `0` as other known cost). Applies bounded deltas (`waterCostDeltaPct` `-80..300`, `feedCostDeltaPct` `-80..300`, `priceDeltaPct` `-80..300`, `yieldDeltaPct` `-80..200`); keeps `projectedTotalCostIdr`, `projectedMarginIdr`, and `marginDeltaIdr` as `null` when baseline is incomplete while still computing `knownCostDeltaIdr`.
+  - `GET /machine-risk?asOf=&lookbackDays=365` (`Role.SUPERVISOR` + `equipment | field_ops | crop | livestock` scope; **no `ag_business` gate, zero money fields**): advisory `0..100` risk score over non-retired `equipment` + `equipment_logs` (`CURRENTLY_DOWN` +45, `FREQUENT_BREAKDOWNS` +18/+30, `HIGH_DOWNTIME` +12/+25, `OVERDUE_MAINTENANCE` +10/+20, `HIGH_USAGE_HOURS` +15). Sparse records (`< 3` logs or `< 30d` span, not down) return `insufficient_data`.
+  - `GET /sustainability?from=&to=` (`Role.MANAGER` + operational scope): aggregates `trace_lots` tonnes, `irrigation_events` (`volume_l / 1000`, non-voided), `block_nutrient_entries` (`purchased_input`, non-voided), `fertilizer_nutrient_credits` (reused NPK `kg`), and `current_internal_transfers` (`manure_to_soil`, `residue_to_feed`, `byproduct_to_feed` converting `t`/`kg`), computing `m³/t`, `kg/t`, and `nutrientReuseSharePct` (`null` on zero denominator).
+  - Pure math helpers tested offline in `CompanyAnalyticsMathTest`; registers 8 DTO pairs in `ContractTest`; adds DB test `CompanyAnalyticsApiTest`.
+- **Web UI (`frontend/src/components/CompanyAnalyticsPanel.tsx`, `AppShell.tsx`, `App.tsx`, `types/api.ts`, `api/client.ts`, `en.ts`, `id.ts`):**
+  - **Company** nav view (`Building2` icon) hidden and redirected to `Dashboard` for `field_operator`.
+  - Role-aware tabs: supervisors see **Machine Risk** only; managers & owners see **Season Comparison**, **What-If Planning**, **Machine Risk**, and **Sustainability** with formula-safe CSV downloads (`downloadCsv`) and advisory banners.
+  - Pure `CompanyAnalyticsView` SSR tests (`CompanyAnalyticsPanel.test.tsx`) and full EN/ID localization (`nav.company`, `h6.*`).
+- **Verified offline (27 December 2026):** backend 494 main + 175 test Java compiled, `CompanyAnalyticsMathTest` **5/5**, `ContractTest` **4/4**; frontend `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **65/65 files (283/283 tests)**, `npm run build` pass (20.54s).
+- **Pending verification:** DB test `CompanyAnalyticsApiTest` and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Design and plan:** `docs/superpowers/specs/2026-12-27-h6-company-analytics-design.md`, `docs/superpowers/plans/2026-12-27-h6-company-analytics.md`.
+
+</details>
+
 <a id="area-l"></a>
 
 ### 🖥️ Web App
@@ -3900,6 +3928,7 @@ State on 26 December 2026. Other sessions are working, so check again before act
 | `merge/h2-h3-slices-5-10` | H3 slice 10: yield/forage/milk/egg range forecasts & unusual-value risk flags ([§2.88](#s-2-88)) + H2/H3 integration | 🧪 merged into local `main` (DB tests & OpenAPI pending Docker) | none | merged |
 | `feat/h4-post-production` | H4 slices 11–13: bulk storage, grading, mass-balanced processing, CoA, recall, PT Surya Boga Nusantara handoff (switch `post_production`, off by default) ([§2.89](#s-2-89)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `065`–`067` | merged |
 | `feat/h5-commerce` | H5 slices 14–16: contacts, contracts, quotes, orders, weighbridge tickets, lot dispatch, commercial invoices, repeat-safe CSV export (switch `commerce_b2b`, off by default) ([§2.90](#s-2-90)) | 🧪 merged into `main` (DB tests & OpenAPI pending Docker) | `068`–`070` | merged |
+| `feat/h6-company-analytics` | H6 slices 17–20: season comparison, what-if planning, machine failure warning, sustainability report ([§2.91](#s-2-91)) | 🧪 offline tests pass (DB test & OpenAPI pending Docker) | none | open |
 
 **Migration number register.** On 26 December 2026 the migration files were numbered again, because no lasting database had run them yet. They now run from `001` to `048` without gaps. The eleven empty placeholder files are gone. The order and the SQL did not change.
 
@@ -4245,9 +4274,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **all of H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), **all of H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)), **all of H4** ([§2.89](#s-2-89)), and **all of H5** ([§2.90](#s-2-90)) are merged into `main`. DB tests & `openapi.json` regen for Slices 4–16 pending Docker Desktop.
-
-- [ ] **H6 Whole company** `L`: season comparison, what-if planning, machine failure warning, sustainability report.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. All 20 slices are built: Gate 0 ([§2.1](#s-2-1), [§2.78](#s-2-78)), **H2** ([§2.79](#s-2-79)–[§2.86](#s-2-86)), **H3** ([§2.87](#s-2-87)–[§2.88](#s-2-88)), **H4** ([§2.89](#s-2-89)), and **H5** ([§2.90](#s-2-90)) are merged into `main`; **H6** ([§2.91](#s-2-91)) is built on `feat/h6-company-analytics` (pending merge). DB tests & `openapi.json` regen for Slices 4–20 pending Docker Desktop.
 
 <a id="s-4-11"></a>
 
@@ -4265,6 +4292,10 @@ Nobody has scheduled these. Check any outside data source or regulation before b
 - [ ] **Stale bunch weight sample reminder** `S`: flag blocks whose latest `bunch_weights` sample is outdated.
 - [ ] **Field review of placeholder harvest thresholds & real-ticket check** `S`: validate the 3% / 10% gap, 24 h ticket delay, 2-day uncollected limits, and 3–5 real mill tickets from every mill used.
 - [ ] **Palms per hectare and yield per palm** `S`: add `palm_count` to blocks.
+
+**Company Analytics (`H6`)**
+- [ ] **Saved what-if scenario presets** `S`: allow managers to store and compare named scenarios (e.g., drought, fertilizer spike) in localStorage or a small table.
+- [ ] **Preventive maintenance reminders from machine risk** `S`: surface high-risk machines on the Supervisor Morning Round screen to schedule work orders earlier.
 
 **Commerce (`commerce_b2b`)**
 - [ ] **Contract & quote create forms in UI** `S`: add inline creation forms for contracts/quotes and multi-line order builder in `CommercePanel`.

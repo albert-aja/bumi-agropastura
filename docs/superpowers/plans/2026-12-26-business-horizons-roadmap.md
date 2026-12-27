@@ -116,10 +116,10 @@ The branch `feat/harvest-reconciliation` already holds trip and weight-gap work.
 
 | # | Slice | Delivers | Needs |
 |---|---|---|---|
-| 17 | **Season comparison** | cost, yield and margin across farms and seasons | 8, two seasons |
-| 18 | **What-if planning** | change water, feed or price and see the margin | 10, 17 |
-| 19 | **Machine failure warning** | risk from hours, repairs and downtime | 3, one year of logs |
-| 20 | **Sustainability report** | water, nutrients and reuse per tonne | 4, 8 |
+| 17 | **Season comparison** | cost, yield and margin across farms and seasons — **built on `feat/h6-company-analytics` (no migration; `ContractTest` 4/4, `CompanyAnalyticsMathTest` 5/5, web 65/65 / 283/283 + build pass; DB test pending Docker)** | 8, two seasons |
+| 18 | **What-if planning** | change water, feed or price and see the margin — **built on `feat/h6-company-analytics` (no migration; offline pass; DB test pending Docker)** | 10, 17 |
+| 19 | **Machine failure warning** | risk from hours, repairs and downtime — **built on `feat/h6-company-analytics` (no migration; zero money fields; offline pass; DB test pending Docker)** | 3, one year of logs |
+| 20 | **Sustainability report** | water, nutrients and reuse per tonne — **built on `feat/h6-company-analytics` (no migration; offline pass; DB test pending Docker)** | 4, 8 |
 
 ## First slice in more detail: production lots
 
