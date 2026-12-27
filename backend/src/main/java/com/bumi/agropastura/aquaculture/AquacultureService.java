@@ -51,6 +51,7 @@ public class AquacultureService {
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final WaterLimitAlerts waterLimitAlerts;
 
     // ------------------------------------------------------------------ water units
 
@@ -165,6 +166,7 @@ public class AquacultureService {
         boolean closing = r.status().equals("harvested") || r.status().equals("cancelled");
         if (!closing) {
             jdbc.update("update aqua_cohorts set status = ? where id = ?", r.status(), cohortId);
+            waterLimitAlerts.check(farmId, cohortUnit(cohortId));
             return cohortById(farmId, cohortId);
         }
         LocalDate today = today(farmId);
@@ -176,6 +178,7 @@ public class AquacultureService {
         if (r.status().equals("harvested")) requireNoWithdrawal(cohortId, c.zone(), end);
         jdbc.update("update aqua_cohorts set status = ?, end_date = ? where id = ?",
                 r.status(), Date.valueOf(end), cohortId);
+        waterLimitAlerts.check(farmId, cohortUnit(cohortId));
         return cohortById(farmId, cohortId);
     }
 
@@ -236,6 +239,7 @@ public class AquacultureService {
                         + " values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 id, farmId, unitId, at, r.tempC(), r.doMgL(), r.ph(), r.salinityPsu(), r.nh3MgL(), r.source(),
                 quality, last == null ? 1 : last + 1, user);
+        waterLimitAlerts.check(farmId, unitId);
         return jdbc.queryForObject("select * from water_quality_readings where id = ?", (rs, i) -> reading(rs), id);
     }
 
@@ -296,11 +300,13 @@ public class AquacultureService {
 
         if (type.equals("stocking") && c.status().equals("planned")) {
             jdbc.update("update aqua_cohorts set status = 'active' where id = ?", cohortId);
+            waterLimitAlerts.check(farmId, cohortUnit(cohortId));
         }
         // a full harvest closes the cohort; correcting it later does not reopen it
         if (type.equals("full_harvest") && !correction) {
             jdbc.update("update aqua_cohorts set status = 'harvested', end_date = ? where id = ?",
                     Date.valueOf(day), cohortId);
+            waterLimitAlerts.check(farmId, cohortUnit(cohortId));
         }
         if (type.equals("treatment")) {
             jdbc.update("update aqua_cohorts set withdrawal_until_date = (select max((e.event_at at time zone ?)::date"
@@ -388,6 +394,10 @@ public class AquacultureService {
                 cohortId, farmId);
         if (rows.isEmpty()) throw new AccessDeniedException("access denied");
         return rows.get(0);
+    }
+
+    private UUID cohortUnit(UUID cohortId) {
+        return jdbc.queryForObject("select water_unit_id from aqua_cohorts where id = ?", UUID.class, cohortId);
     }
 
     private LocalDate today(UUID farmId) {

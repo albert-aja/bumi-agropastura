@@ -65,6 +65,48 @@ export function MissingLimitsNotice({ profiles, locale }: {
   return <Notice tone="warn">{t(locale, 'aqua.missingLimits', { profiles: names })}</Notice>
 }
 
+export type WaterBand = Partial<Record<(typeof MEASURES)[number][0], { min: number | null; max: number | null }>>
+
+const METRIC_BOUNDS: Record<(typeof MEASURES)[number][0], { min?: keyof AquaProfile; max?: keyof AquaProfile }> = {
+  tempC: { min: 'tempMinC', max: 'tempMaxC' },
+  doMgL: { min: 'doMinMgL' },
+  ph: { min: 'phMin', max: 'phMax' },
+  salinityPsu: { min: 'salinityMinPsu', max: 'salinityMaxPsu' },
+  nh3MgL: { max: 'nh3MaxMgL' },
+}
+
+/** Strictest water-quality band across all live (active/quarantined) cohorts in a water unit. */
+export function strictestWaterBand(cohorts: AquaCohort[], profiles: AquaProfile[], unitId: string): WaterBand {
+  const byVersion = new Map(profiles.map((p) => [p.versionId, p]))
+  const live = cohorts.filter((c) => c.waterUnitId === unitId && (c.status === 'active' || c.status === 'quarantined'))
+  const band: WaterBand = {}
+  for (const [metric] of MEASURES) {
+    const keys = METRIC_BOUNDS[metric]
+    let min: number | null = null
+    let max: number | null = null
+    for (const c of live) {
+      const p = byVersion.get(c.profileVersionId)
+      if (!p) continue
+      const pMin = keys.min ? (p[keys.min] as number | null) : null
+      const pMax = keys.max ? (p[keys.max] as number | null) : null
+      if (pMin != null) min = min == null ? pMin : Math.max(min, pMin)
+      if (pMax != null) max = max == null ? pMax : Math.min(max, pMax)
+    }
+    if (min != null || max != null) band[metric] = { min, max }
+  }
+  return band
+}
+
+export function waterValueStatus(
+  value: number | null,
+  bounds: { min: number | null; max: number | null } | undefined,
+): 'ok' | 'low' | 'high' {
+  if (value == null || !bounds) return 'ok'
+  if (bounds.min != null && value < bounds.min) return 'low'
+  if (bounds.max != null && value > bounds.max) return 'high'
+  return 'ok'
+}
+
 export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale: Locale }) {
   const [tab, setTab] = useState<Tab>('units')
   const [units, setUnits] = useState<WaterUnit[]>([])
@@ -109,7 +151,7 @@ export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale:
         tabs={(['units', 'water', 'events', 'profiles'] as const).map((id) => ({ id, label: t(locale, `aqua.tab.${id}`) }))} />
       {err && <Notice tone="error">{err}</Notice>}
       {tab === 'units' && <UnitsTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} canManage={canManage} run={run} />}
-      {tab === 'water' && <WaterTab farm={farm} locale={locale} units={units} onError={setErr} />}
+      {tab === 'water' && <WaterTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} onError={setErr} />}
       {tab === 'events' && <EventsTab farm={farm} locale={locale} cohorts={cohorts} run={run} onError={setErr} />}
       {tab === 'profiles' && <ProfileLimits farm={farm} locale={locale} profiles={profiles} onChanged={load} />}
     </div>
@@ -333,10 +375,13 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
   )
 }
 
-function WaterTab({ farm, locale, units, onError }: { farm: Farm; locale: Locale; units: WaterUnit[]; onError: (e: string) => void }) {
+function WaterTab({ farm, locale, units, cohorts, profiles, onError }: {
+  farm: Farm; locale: Locale; units: WaterUnit[]; cohorts: AquaCohort[]; profiles: AquaProfile[]; onError: (e: string) => void
+}) {
   const [unitId, setUnitId] = useState('')
   const [rows, setRows] = useState<WaterReading[]>([])
   const [values, setValues] = useState<Values>({})
+  const band = unitId ? strictestWaterBand(cohorts, profiles, unitId) : {}
 
   const load = useCallback(async () => {
     setRows(unitId ? await api.waterReadings(farm.id, unitId) : [])
@@ -405,7 +450,21 @@ function WaterTab({ farm, locale, units, onError }: { farm: Farm; locale: Locale
             {rows.map((r) => (
               <tr key={r.id}>
                 <td>{new Date(r.readingAt).toLocaleString(locale)}</td>
-                {MEASURES.map(([k]) => <td key={k}>{r[k] === null ? '—' : fmtNum(r[k], locale)}</td>)}
+                {MEASURES.map(([k]) => {
+                  const status = r.source === 'simulated' ? 'ok' : waterValueStatus(r[k], band[k])
+                  return (
+                    <td key={k}>
+                      {r[k] === null ? '—' : fmtNum(r[k], locale)}
+                      {status !== 'ok' && (
+                        <div className="text-xs">
+                          <Badge tone="warn">
+                            {t(locale, status === 'low' ? 'aqua.belowMin' : 'aqua.aboveMax')}
+                          </Badge>
+                        </div>
+                      )}
+                    </td>
+                  )
+                })}
                 <td>{t(locale, `aqua.sourceName.${r.source}`)}</td>
                 <td>{t(locale, `aqua.qualityName.${r.quality}`)}</td>
               </tr>

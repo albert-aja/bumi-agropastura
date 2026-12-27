@@ -3989,6 +3989,14 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 - **Web UI (`ProfileLimits.tsx`, `AquaculturePanel.tsx`):** added **Profiles** tab for copying global starter profiles and adding versioned limits (blank fields serialized as `null`, never `0`). Cohorts table shows `v{profileVersionNo}` and a supervisor **Move version** action with required reason. EN/ID strings added with full key parity.
 - **Owner-confirmed references:** water-quality and stocking limits will come from Indonesian SNI / KKP guidelines (reviewed by aquaculture lead); feeding/growth tables for Task 8 remain blocked until signed-off feed supplier technical manuals are provided. Initial Phase 2 testing targets `CATFISH`.
 
+**Task 2 — Water-limit alerts (no new migration).**
+- **Backend (`WaterLimitAlerts.java`):** farm-level `WARNING` alert (`AQUA_WATER_LIMIT`, dedup key `{farmId}:AQUA_WATER_LIMIT:{waterUnitId}:{metric}`) checked in the same transaction as `AquacultureService.addReading`, `changeStatus`, `record` (on `stocking` activation and `full_harvest` close), and `AquaProfileService.moveCohort`.
+  - Metrics checked: `temp_c`, `do_mg_l`, `ph`, `salinity_psu`, `nh3_mg_l`. Details include `waterUnitId`, `unitCode`, `metric`, `value`, `min`, `max`, `readingAt`, and `cohortCodes`.
+  - Band rule (polyculture A3): strictest band across all live cohorts (`active` or `quarantined`) in the unit — highest non-null minimum and lowest non-null maximum. Unset limits are ignored; values equal to a limit are valid.
+  - Reading rule: evaluates only the newest current non-simulated reading within the last 24 hours that **has** that metric. Older late-synced bad readings do not raise alerts. Missing metrics (or no fresh reading) keep any open alert open rather than falsely resolving it.
+  - Resolution: closes via `AlertPlanApplier` + `AlertLifecycle.plan` when the judged value returns inside the band or no live cohort remains in the unit.
+- **Web & mobile:** `AquaculturePanel.tsx` highlights out-of-band non-simulated water-quality cells with `Low`/`High` (`Rendah`/`Tinggi`) text badges as well as color (`strictestWaterBand`, `waterValueStatus`). Added `alertMsg.AQUA_WATER_LIMIT` to web `en.ts`/`id.ts` and `alertMsgAquaWaterLimit` to mobile `app_en.arb`/`app_id.arb`.
+
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
 
 <a id="s-2-92"></a>
@@ -4501,7 +4509,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 2, daily use:*
 
-- [ ] **2. Water-limit alerts** `M`: an alert when a new reading is outside the limits of any live cohort in the unit. It closes when the water is good again.
 - [ ] **3. Phone screens** `M`: water readings and cohort events, also without signal.
 
 *Phase 3, stock, lots and cost:*

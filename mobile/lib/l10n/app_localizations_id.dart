@@ -2294,6 +2294,11 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String alertMsgAquaWaterLimit(String unitCode, String metric, String value) {
+    return 'Unit air $unitCode: $metric sebesar $value (di luar batas).';
+  }
+
+  @override
   String get actionPalmHarvest => 'Panen Kelapa Sawit';
 
   @override

@@ -44,6 +44,7 @@ public class AquaProfileService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final AquacultureService aquaculture;
+    private final WaterLimitAlerts waterLimitAlerts;
 
     /** Global profiles and the organization's own, each with the version in force today. */
     public List<AquaProfileDto> profiles(UUID farmId) {
@@ -182,6 +183,7 @@ public class AquaProfileService {
         jdbc.update("insert into aqua_cohort_profile_changes (farm_id, cohort_id, from_version_id,"
                         + " to_version_id, reason, changed_by) values (?,?,?,?,?,?)",
                 farmId, cohortId, c.versionId(), r.profileVersionId(), r.reason().trim(), user);
+        waterLimitAlerts.check(farmId, cohortUnit(cohortId));
         return aquaculture.cohortById(farmId, cohortId);
     }
 
@@ -202,6 +204,10 @@ public class AquaProfileService {
 
     private AquaProfileDto versionById(UUID versionId) {
         return jdbc.queryForObject(PROFILE_SELECT + " where v.id = ?", (rs, i) -> profile(rs), versionId);
+    }
+
+    private UUID cohortUnit(UUID cohortId) {
+        return jdbc.queryForObject("select water_unit_id from aqua_cohorts where id = ?", UUID.class, cohortId);
     }
 
     private UUID orgId(UUID farmId) {

@@ -925,6 +925,8 @@
   "alertMsgFirePatrolSmoke": "Patrol reports smoke or fire.",
   "alertMsgFirePatrolSmokeNote": "Patrol reports smoke or fire: {note}",
   "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}},
+  "alertMsgAquaWaterLimit": "Water unit {unitCode}: {metric} is {value} (outside limit).",
+  "@alertMsgAquaWaterLimit": {"placeholders": {"unitCode": {"type": "String"}, "metric": {"type": "String"}, "value": {"type": "String"}}},
   "actionPalmHarvest": "Oil Palm Harvest",
   "opsFieldBlockId": "Block",
   "opsFieldBunchCount": "Bunch count",

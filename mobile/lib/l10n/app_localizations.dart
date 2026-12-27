@@ -4175,6 +4175,12 @@ abstract class AppLocalizations {
   /// **'Patrol reports smoke or fire: {note}'**
   String alertMsgFirePatrolSmokeNote(String note);
 
+  /// No description provided for @alertMsgAquaWaterLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Water unit {unitCode}: {metric} is {value} (outside limit).'**
+  String alertMsgAquaWaterLimit(String unitCode, String metric, String value);
+
   /// No description provided for @actionPalmHarvest.
   ///
   /// In en, this message translates to:

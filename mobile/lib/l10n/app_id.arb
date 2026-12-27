@@ -796,6 +796,8 @@
   "alertMsgFirePatrolSmoke": "Patroli melaporkan asap atau api.",
   "alertMsgFirePatrolSmokeNote": "Patroli melaporkan asap atau api: {note}",
   "@alertMsgFirePatrolSmokeNote": {"placeholders": {"note": {"type": "String"}}},
+  "alertMsgAquaWaterLimit": "Unit air {unitCode}: {metric} sebesar {value} (di luar batas).",
+  "@alertMsgAquaWaterLimit": {"placeholders": {"unitCode": {"type": "String"}, "metric": {"type": "String"}, "value": {"type": "String"}}},
   "actionPalmHarvest": "Panen Kelapa Sawit",
   "opsFieldBlockId": "Blok",
   "opsFieldBunchCount": "Jumlah tandan",
