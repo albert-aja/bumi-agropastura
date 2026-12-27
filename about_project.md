@@ -688,6 +688,7 @@ Crop, soil and species values are kept as versions that never change, so an old 
   - `species_profiles` / `species_profile_versions` — schema-ready, seeded with `CATTLE`, `GOAT` (no calculations yet).
   - `product_profiles` / `product_profile_versions` — schema-ready (F0), unseeded (for F6 cold chain/carcass).
   - `calc_config_versions` — extended in F0 (`002_calc_platform.sql`) with `effective_from` (`1970-01-01` for initial v1 rows, default `2026-01-01` for new rows) and `module_version`.
+  - **Biological Catalog (data-driven `*_profile_versions` rule):** New crops and creatures are added as immutable `*_profile_versions` rows (no hardcoded species branches) across `crop_plantation`, `horticulture_hydroponics`, `livestock`, `aquaculture` (opt-in), plus reserved Phase 3 `bioconversion_substrate`. **Active Tier 1 on `main`:** `crop_plantation` (Oil Palm, Corn/Maize, Napier Grass); `horticulture_hydroponics` (starter Hydroponic Fruits & Veggies in `hort_cycles`); `livestock` (Cow beef/dairy, Goat, Sheep, Buffalo, Chicken broiler/layer); `aquaculture` opt-in (Catfish, Bandeng, Kakap, Kerapu, Shrimp Vannamei, Lobster, Green Mussel/Shell, Seaweed Cottonii/Gracilaria). **Exclusions & boundaries:** Luwak and Crocodile are out of scope (BKSDA/wildlife/biosecurity/PR risk); Wheat is post-production/grain-milling raw material only (never a field crop); `PIG` is strictly excluded from Halal estates and PT Surya Boga Nusantara supply chains.
 - **Shared N:M Hydraulic Topology:**
   - `pumps` ↔ `manifolds` ↔ `irrigation_lines` ↔ `zones` via `pump_manifold_links`, `manifold_line_links`, and `zone_irrigation_lines`.
   - Constraint trigger `trg_line_allocation` enforces that `SUM(allocation_fraction)` across zones sharing an `irrigation_line_id` never exceeds `1.0` (with `1.0001` rounding margin).
@@ -4339,6 +4340,35 @@ Nobody has scheduled these. Check any outside data source or regulation before b
 - [ ] **Peat water table** `M`: readings per block with limits.
 - [ ] 💡 **Harvest round planner** `M`: next blocks to cut, crew and trucks needed, from rotation and crop forecast.
 - [ ] 💡 **Ripeness check by photo** `L`: help the crew grade bunches, advice only.
+
+**Business, commercial & supply chain**
+- [ ] **Commodity price board (via Maitre D + manual fallback)** `M`: consume official Indonesian reference prices (Kemendag SP2KP, KKP fish prices, optional Bapanas producer prices) from Maitre D into an append-only reference table, paired with manual entry for provincial Disbun TBS/FFB and local buyer quotes; tag by `market_level` (`producer` | `wholesale` | `retail`), show read-only benchmarks on Margin, Quotes, Harvest, and Aquaculture screens, and add manager price-threshold alerts (reference-only; never revalues posted stock, transfers, or invoices).
+- [ ] **Contract farming (*inti–plasma* / *kemitraan*)** `L`: support partner-operated blocks, herds, and ponds (`ownership_mode`, `partner_id` linked to `com_counterparties`), tracking input advances (*saprodi*, DOC, feed) and netting them against harvest/output settlements as management records.
+- [ ] **Procurement & supplier scoring (PR → PO → GRN)** `L`: extend purchase requests (`Stock, work and people`) with advisory draft PRs from low stock/feed runway, purchase orders, Goods Receipt Notes (GRN) with quantity/quality variance checks, and supplier lead-time/rejection scorecards.
+- [ ] **Agrifinance & parametric insurance dossiers** `M`: read-only, tamper-evident export packs (yield history, head-count ledger, weather/drought history, margin summary) for KUR/bank underwriting or parametric weather claims (export records only; no banking, lending, or payment execution).
+- [ ] **Land tenure, leases & legal documents** `M`: extend `Document store` (`Rules and audits`) with HGU/SHM/lease parcel boundaries and land-lease cost allocation across blocks and estates.
+
+**Scientific & biological depth**
+- [ ] **Cold chain & carcass physics (F6)** `L`: activate `product_profiles` with `meat.carcass@1` (live weight → HCW → CCW → saleable yield with mass-balance check) and `cold.heat_load@1` / `cold.storage@1` / `cold.unit_cost@1` (compounding shrink, Mean Kinetic Temperature, remaining shelf-life %, mass-day cost allocation).
+- [ ] **Extended flora agronomy (F4)** `L`: add `flora.gdd@1` (Growing Degree Days), `flora.vpd@1` (Vapor Pressure Deficit for greenhouses/polyhouses), `flora.disease@1` (leaf-wetness fungal risk), and FAO-33 `flora.yield@1` (water-stress yield impact).
+- [ ] **Shared-space & polyculture cost allocation** `M`: explicit input and cost-splitting rules (`slot_share_pct` or biomass share) for co-located systems such as cattle grazing under oil palm (silvopasture), *mina padi*, and polyculture ponds (e.g., shrimp + bandeng).
+- [ ] **Self-calibrating profile suggestions** `M`: when actual weighbridge, harvest, or slaughter outcomes (or soil probes) persistently diverge from model predictions, prompt managers with an advisory diff to mint a new immutable `*_profile_version` (human confirmation required; never mutates old versions).
+
+**Compliance, certification & sustainability**
+- [ ] **Certification audit packs (ISPO / RSPO / IndoGAP / Halal / NKV)** `M`: bundle existing immutable lot genealogy, PHI/withdrawal logs, vaccination history, attendance, and CoAs into structured auditor-ready exports with completeness checklists (extending `Rules and audits`).
+- [ ] **Carbon, methane & circularity ledger** `M`: turn existing biogas production meters, manure-to-fertilizer nutrient credits, and synthetic-fertilizer offsets into estate emissions-intensity and circularity reports.
+
+**Ecosystem & external integrations**
+- [ ] **Direct Indonesian accounting connectors** `M`: extend `domain_events_outbox` beyond plain CSV batches to push idempotent journal, invoice, and cost summaries directly to Accurate Online, Mekari Jurnal, or Odoo (management & accounting export only; no payment execution).
+- [ ] **Advisory computer-vision ingestion hook** `M`: standardized endpoint for external cameras or drones (barn head count, leaf disease, and FFB ripeness/bunch count) landing detections as confidence-tagged draft observations requiring human confirmation (advisory only).
+- [ ] **WhatsApp / Telegram manager digest & alert bot** `M`: extend `WhatsApp messages` (`Messages and insight`) with Telegram support, daily morning-round digests (critical alerts, water deficits, fire-watch hits, missing readings), and interactive priority checks or alert acknowledgements from chat.
+
+**Biological catalog (Tier 2 — approved future profiles, add as `*_profile_versions` data later)**
+- [ ] **Crop plantation (Tier 2)** `M`: Coconut, Cacao (Chocolate), Coffee, Rubber (wet-lump → DRC), Orange (Citrus), Durian, Avocado, Banana, Pineapple, Mango, Paddy Rice (flooded/water-level variant), Chili, Shallots, Ginger/Turmeric, Black Pepper (excludes Wheat, tracked only as post-production raw material).
+- [ ] **Horticulture & hydroponics (Tier 2)** `S`: Grapes, Strawberry, and expanded Hydroponic Fruits & Veggies.
+- [ ] **Livestock (Tier 2)** `M`: Duck, Quail (*Puyuh*), Bees (*Trigona* / Honeybees with `tracking_unit = 'colony'`, `uses_feed = false`), and **Pig** (opt-in multi-tenant profile only; strictly disabled at org/farm level for Halal estates and PT Surya Boga Nusantara supply chains so feed mills, transport, and manure loops never cross-contaminate).
+- [ ] **Aquaculture opt-in (Tier 2)** `S`: Nila (Tilapia), Ikan Mas (Carp), Eel (*Sidat* / *Belut*), Oyster.
+- [ ] **Bioconversion & substrate (`bioconversion_substrate`, Phase 3)** `L`: Maggot (BSF — organic waste → QA-gated protein feed lot for poultry/fish + frass) and Mushrooms (*Jamur Tiram* / *Merang*). (Luwak and Crocodile remain permanently out of scope.)
 
 **Rules and audits**
 - [ ] **Spraying and fertilizing records** `M` for ISPO and RSPO: product, dose, protective equipment, re-entry and waiting days.

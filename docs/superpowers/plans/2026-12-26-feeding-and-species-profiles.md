@@ -231,16 +231,16 @@ holdOnLotOfOtherFarm_isRefused()               // 403
 **Schema:**
 - Replace `spec_v_read`, `crop_v_read` and `soil_v_read`: readable when the parent profile is global or the user has a role in its organization.
 - `species_profiles` gains `species_key` (same list as `animal_groups.species`; required) and `purpose` null in `meat | egg | dairy | breeder`. Fill `cattle` and `goat` for the two old rows.
-- `species_profile_versions` gains, all nullable: `tracking_mode` (`individual | batch_flock | colony | area_mass`), `tracking_unit` (`head | kg | colony | tray | bag | line_m | unit`), `uses_feed` boolean, `feed_mode` (`dmi_ration | fcr_batch | substrate_waste | none`), `harvest_mode` (`terminal | recurring | mixed`), `output_types text[]`, `allowed_event_types text[]`, `enabled_calc_modules text[]`.
+- `species_profile_versions` gains, all nullable: `tracking_mode` (`individual | batch_flock | colony | area_mass`), `tracking_unit` (`head | kg | colony | tray | bag | line_m | unit`), `uses_feed` boolean, `feed_mode` (`dmi_ration | fcr_batch | substrate_waste | none`), `harvest_mode` (`terminal | recurring | mixed`), `output_types text[]` (locked to `'milk' | 'egg' | 'wool' | 'live_animal'` matching `ck_livestock_events_product`; extend both later when bees/honey land), `allowed_event_types text[]`, `enabled_calc_modules text[]`.
 - Checks: `uses_feed = false` allows only `feed_mode` `none` or null; no `enabled_calc_modules` entry contains `@`.
 - No stocking or capacity columns: units and limits stay in `calc_config_versions` (D5).
-- Seeds, global: version 2 of `CATTLE` and `GOAT`, and four new profiles at version 1. Notes say "PLACEHOLDER pending veterinary/husbandry review".
+- Seeds, global: Tier 1 only — version 2 of `CATTLE` and `GOAT`, and four new profiles at version 1. Notes say "PLACEHOLDER pending veterinary/husbandry review".
 
 | Code | species_key | purpose | harvest_mode | output_types | feed_mode |
 |---|---|---|---|---|---|
-| `CATTLE_BEEF` | cattle | meat | terminal | `{liveweight}` | dmi_ration |
+| `CATTLE_BEEF` | cattle | meat | terminal | `{live_animal}` | dmi_ration |
 | `CATTLE_DAIRY` | cattle | dairy | recurring | `{milk}` | dmi_ration |
-| `POULTRY_BROILER` | poultry | meat | terminal | `{liveweight}` | fcr_batch |
+| `POULTRY_BROILER` | poultry | meat | terminal | `{live_animal}` | fcr_batch |
 | `POULTRY_LAYER` | poultry | egg | recurring | `{egg}` | fcr_batch |
 
 **Soilless rules:**

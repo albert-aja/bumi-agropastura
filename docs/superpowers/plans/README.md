@@ -1,8 +1,8 @@
 # Plan index and build order
 
-Snapshot of 26 December 2026, `main` at `c355d7f`. This file maps the todo list in [about_project.md §4](../../../about_project.md) to the plan files, and gives a proposed order. Details stay in §4 and in each plan. The order is a **proposal**; the product owner has not approved it.
+Snapshot updated **27 December 2026** (`origin/main` at `f2c5dcc`). This file maps the todo list in [about_project.md §4](../../../about_project.md) to the plan files, and gives a proposed order. Details stay in §4 and in each plan. The order is a **proposal**; the product owner has not approved it.
 
-Migration files run from `001` to `048` without gaps since 26 December 2026. A new file takes the next free number when its branch is merged. The register and the list of old numbers are in about_project.md §3.4.
+Migration files run from `001` to `048` without gaps, plus `049`–`054`, `057`–`071`, and `081` (`055`, `056`, and `072`–`080` reserved/planned). A new file takes the next free number when its branch is merged. The register and the list of old numbers are in about_project.md §3.4.
 
 Plans live in this folder. Designs live in [../specs](../specs/). All of them are in the main folder.
 
@@ -17,11 +17,12 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Biogas and manure](2026-12-26-biogas-and-manure.md) | tasks 1 to 3 of 5; 4 (web) built, not reviewed or tested; all in `main` | review and test 4, build 5 (phone) | `040` | a full test run on `main` |
 | [Phone safety](2026-12-26-phone-safety.md) | parts of tasks 6 and 7 | tasks 1 to 5 and 8, rest of 6 and 7; **D1 first** | none | owner's review; a phone for task 8 |
 | [Security before a customer](2026-12-26-security-before-customer.md) | tasks 4 and 5 | 1, 2, 3, 6, 7 | `055` | owner's review |
-| [Start without SQL, slices B to D](../specs/2026-12-26-start-without-sql-design.md) | slice A on `main` | B (team), C, D; no plans yet | none yet | owner's go |
+| [Start without SQL, slices B to D](../specs/2026-12-26-start-without-sql-design.md) | slice A on `main` (`054`); team scope editing (`764610c`) on `main` | B (rest of team invites), C, D; no plans yet | none yet | owner's go |
 | [Fire watch follow-ups](2026-12-26-fire-watch-follow-ups.md) | code of all tasks on `main` | checks a person must do (see "Resume here") | `049` to `052`, used | FIRMS key, phone, Firebase project |
 | [Movement trips, part B](2026-12-26-movement-trips-part-b.md) | 0 of 9 | all | `056` | a real run of vaccination part A (advised) |
-| [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | first H2 slices on branches, not on `main` | the rest; each slice needs its own plan | chosen at merge | merging the slice branches |
-| [Aquaculture, phases 2 to 4](2026-12-27-aquaculture-next-phases.md) | 0 of 8 | all | `076` to `080` | owner's go; task 4 waits for the feeding plan, task 8 for expert figures |
+| [Business horizons H2 to H6](2026-12-26-business-horizons-roadmap.md) | **all 20 slices (H2–H6) built & on `main`** (`057`–`070`; offline backend/web tests & builds pass) | Docker DB tests (`*ApiTest` for slices 4–20), `OpenApiTest` regen, manual browser check | `057`–`070` | Docker Desktop & browser check |
+| [Feeding, feed holds and species profiles](2026-12-26-feeding-and-species-profiles.md) | PR 0 test run done | feature PRs | planned | owner's go |
+| [Aquaculture, phases 2 to 4](2026-12-27-aquaculture-next-phases.md) | Phase 1 on `main` (`071`); 0 of 8 in phases 2–4 | all in phases 2–4 | `076` to `080` | owner's go; task 4 waits for the feeding plan, task 8 for expert figures |
 
 ## 2. Plans already built
 
@@ -36,6 +37,12 @@ Code is in `main`; leftovers are in §4.
 - [Vaccination part A](2026-12-26-vaccination-part-a.md): never run on a database
 - [January safety](2026-12-26-january-safety.md) (`053`) and [start without SQL, slice A](2026-12-26-start-without-sql-a.md) (`054`)
 - [Harvest reconciliation](2026-12-25-harvest-reconciliation.md) (`041`), [fruit bunch delivery](2026-12-26-fruit-bunch-delivery.md) (`046`), [UI gaps](2026-12-26-ui-gaps-hardening.md) (`013`), [daily NPK](2026-12-26-flora-npk-phase4c.md) (`032`, `047`): state of testing in about_project.md §2
+- **Business roadmap H2–H6 (code on `main`, DB tests & browser check pending Docker):**
+  - H2: [production lots](2026-12-26-h2-production-lots.md) (`057`), [crews & attendance](2026-12-26-h2-crews-attendance.md) (`058`), [stock & machine cost](2026-12-26-h2-stock-machine-cost.md) (`059`), [transfers](2026-12-26-h2-transfers.md) (`060`), [scouting & health](2026-12-26-h2-scouting-health.md) (`061`), [plantation & nursery](2026-12-26-h2-plantation-nursery.md) (`062`), [garden & hydroponics](2026-12-26-h2-garden-hydroponics.md) (`063`), [budgets & margin](2026-12-26-h2-budgets-margin.md) (`064`)
+  - H3: [role dashboards](2026-12-26-h3-role-dashboards.md) (no migration), [forecasts & risk](2026-12-26-h3-forecasts-risk.md) (no migration)
+  - H4: [post-production](2026-12-26-h4-post-production.md) (`065`–`067`, off by default)
+  - H5: [commerce & B2B selling](2026-12-26-h5-commerce.md) (`068`–`070`, off by default)
+  - H6: [whole company analytics](2026-12-27-h6-company-analytics.md) (no migration)
 
 ## 3. Proposed order
 
@@ -92,7 +99,7 @@ Code is in `main`; leftovers are in §4.
 
 ### Wave 6: business roadmap
 
-H2 slices 1, 2, 3 and 6 first (they do not depend on each other), then 4, 5 and 7, then 8. H3 to H6 follow. Pick ideas from §4.11 only after this order is agreed.
+**Built & merged on `main`:** all 20 slices across H2–H6 (code + offline tests/builds pass; DB integration tests for slices 4–20, `OpenApiTest` regen, and browser check still pending Docker Desktop). Pick ideas from §4.11 after DB verification.
 
 ## 4. Overlaps to settle
 
@@ -101,7 +108,7 @@ H2 slices 1, 2, 3 and 6 first (they do not depend on each other), then 4, 5 and 
 | Security task 6 closes tables to direct writers | every later migration with a new table ends with `call apply_api_policies();` |
 | Phone "Push messages" (§4.6) and fire tasks 5 to 7 | build push once, in the fire plan; other alerts reuse it |
 | "Pages for long lists" (R4) and UI gaps | UI gaps did alerts, snapshots and movements; R4 keeps the rest |
-| "Palms per hectare" (§4.11) and H2.6 | add `palm_count` once, in H2.6 or earlier |
+| "Palms per hectare" (§4.11) and H2.6 | **done on `main`** (`081_block_palm_count.sql`, commit `811439d`) |
 | "Module switches" (§4.4) and "Grouped menu" (§4.5) | one rule decides which pages show; build it with the menu |
 | "Spraying records" and "Evidence folder" (§4.11), and H2.5 | plan them together |
 | "Origin statement" (§4.11) and H2.1 | needs production lots first |
