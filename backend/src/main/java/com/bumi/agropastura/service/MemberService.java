@@ -6,10 +6,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Who works on a farm, and the name to show for them. */
@@ -20,8 +23,14 @@ public class MemberService {
 
     private static final int MAX_NAME = 100;
 
+    /** Same list as the ck_fm_scopes check constraint. */
+    public static final Set<String> SCOPE_TOKENS = Set.of("all", "crop", "livestock", "inventory", "equipment",
+            "post_production", "commerce", "water", "sensors", "map", "field_ops", "aquaculture");
+
     /** Same rule as FarmAccessGuard: an org owner or manager is on every farm; others need a farm membership. */
-    private static final String MEMBERS = "select om.user_id, p.display_name, case when om.role = 'owner' then 'owner'"
+    private static final String MEMBERS = "select om.user_id, p.display_name,"
+            + " case when om.role in ('owner', 'manager') then array['all']::text[] else fm.scopes end as scopes,"
+            + " case when om.role = 'owner' then 'owner'"
             + " when om.role = 'manager' or fm.role = 'manager' then 'manager' else fm.role end as role"
             + " from farms f join organization_memberships om on om.organization_id = f.organization_id"
             + " left join farm_memberships fm on fm.farm_id = f.id and fm.user_id = om.user_id"
@@ -33,8 +42,27 @@ public class MemberService {
     public List<MemberDto> list(UUID farmId) {
         return jdbc.query(MEMBERS + " order by p.display_name nulls last, om.user_id",
                 (rs, i) -> new MemberDto(rs.getObject("user_id", UUID.class), rs.getString("role"),
-                        rs.getString("display_name")),
+                        rs.getString("display_name"), scopes(rs.getArray("scopes"))),
                 farmId);
+    }
+
+    /** Replaces the scopes of an existing farm membership; the member is returned as listed. */
+    public MemberDto setScopes(UUID farmId, UUID userId, List<String> scopes) {
+        if (scopes == null || scopes.isEmpty()) throw new IllegalArgumentException("scopes must not be empty");
+        List<String> clean = scopes.stream().distinct().toList();
+        if (!SCOPE_TOKENS.containsAll(clean)) throw new IllegalArgumentException("unknown scope");
+        // tokens are checked against the fixed list above, so joining them is safe
+        int rows = jdbc.update("update farm_memberships set scopes = string_to_array(?, ',') where farm_id = ? and user_id = ?",
+                String.join(",", clean), farmId, userId);
+        if (rows == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "member has no farm membership");
+        return list(farmId).stream().filter(m -> userId.equals(m.userId())).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "member not found"));
+    }
+
+    private static List<String> scopes(java.sql.Array array) throws java.sql.SQLException {
+        if (array == null) return List.of("all");
+        String[] raw = (String[]) array.getArray();
+        return raw.length == 0 ? List.of("all") : List.of(raw);
     }
 
     public boolean isMember(UUID farmId, UUID userId) {

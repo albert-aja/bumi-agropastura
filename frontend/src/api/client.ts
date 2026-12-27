@@ -499,6 +499,8 @@ export const api = {
     post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/complete`, { at, note }),
   cancelWorkOrder: (farmId: string, id: string) => post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/cancel`),
   members: (farmId: string) => request<Member[]>(`/farms/${farmId}/members`),
+  setMemberScopes: (farmId: string, userId: string, scopes: string[]) =>
+    request<Member>(`/farms/${farmId}/members/${userId}/scopes`, { method: 'PUT', body: JSON.stringify({ scopes }) }),
   fieldReports: (farmId: string) => request<FieldReport[]>(`/farms/${farmId}/field-reports`),
   reportTemplates: (farmId: string, all = false) => request<ReportTemplate[]>(`/farms/${farmId}/report-templates?all=${all}`),
   publishTemplate: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/report-templates`, body),

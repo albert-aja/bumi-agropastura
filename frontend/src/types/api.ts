@@ -1465,6 +1465,8 @@ export interface Member {
   userId: string
   role: Role
   displayName: string | null
+  /** `['all']` for owners, managers and memberships without an explicit list. */
+  scopes: string[]
 }
 
 export interface Pen {

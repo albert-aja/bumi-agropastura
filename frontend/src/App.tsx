@@ -39,6 +39,7 @@ import AquaculturePanel from './components/AquaculturePanel'
 import PalmHarvestPanel from './components/PalmHarvestPanel'
 import PostProductionPanel from './components/PostProductionPanel'
 import SetupPanel from './components/SetupPanel'
+import TeamScopes from './components/TeamScopes'
 import CodeStep from './components/setup/CodeStep'
 import SetupWizard from './components/setup/SetupWizard'
 import GettingStarted, { type ChecklistTarget } from './components/GettingStarted'
@@ -499,6 +500,7 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Fire' ? (
         active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} />
       ) : view === 'Setup' ? (
+        <>
         <SetupPanel
           key={active?.id}
           farms={shownFarms}
@@ -509,6 +511,10 @@ function Workspace({ email }: { email: string }) {
           onOpenWizard={(f) => setWizardState({ open: true, farmId: f.id, orgId: f.organizationId })}
           onAddFarm={() => setWizardState({ open: true, farmId: null, orgId: active?.organizationId ?? ownerOrg?.id })}
         />
+        {active && atLeast(active.role, 'owner') && (
+          <section className="page"><TeamScopes key={active.id} farmId={active.id} locale={locale} /></section>
+        )}
+        </>
       ) : view === 'Sensors' ? (
         <SensorsPage key={active?.id} farms={shownFarms} locale={locale} />
       ) : view === 'Labels' ? (
