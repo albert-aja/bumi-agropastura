@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
@@ -20,6 +20,7 @@ class _CareGuideScreenState extends State<CareGuideScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final isId = Localizations.localeOf(context).languageCode == 'id';
     final items = filterCareGuide(_query, _domain);
 
@@ -31,13 +32,13 @@ class _CareGuideScreenState extends State<CareGuideScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.warnSoft,
+              color: colors.warningTint,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.warn),
+              border: Border.all(color: colors.warning),
             ),
             child: Text(
               l10n.careGuideDisclaimer,
-              style: const TextStyle(color: AppColors.warn, fontSize: 13),
+              style: TextStyle(color: colors.warningDark, fontSize: 13),
             ),
           ),
           const SizedBox(height: 12),
@@ -78,14 +79,14 @@ class _CareGuideScreenState extends State<CareGuideScreen> {
                   ),
                   Text(
                     item.code,
-                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    style: TextStyle(color: colors.muted, fontSize: 12),
                   ),
                   if (item.halalNote(isId) != null) ...[
                     const SizedBox(height: 6),
                     Text(
                       item.halalNote(isId)!,
-                      style: const TextStyle(
-                        color: AppColors.warn,
+                      style: TextStyle(
+                        color: colors.warningDark,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
                       ),
@@ -96,7 +97,7 @@ class _CareGuideScreenState extends State<CareGuideScreen> {
                   const SizedBox(height: 6),
                   Text(
                     '${l10n.careGuideWarning}: ${item.warning(isId)}',
-                    style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+                    style: TextStyle(color: colors.secondary, fontSize: 13),
                   ),
                 ],
               ),

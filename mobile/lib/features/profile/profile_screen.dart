@@ -556,7 +556,7 @@ class ProfileScreen extends ConsumerWidget {
           onTap: () => context.push('/care-guide'),
           child: Row(
             children: [
-              const Icon(Icons.menu_book_outlined, color: AppColors.brand),
+              Icon(Icons.menu_book_outlined, color: context.colors.brand),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -568,12 +568,12 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     Text(
                       l10n.profileCareGuideSubtitle,
-                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: TextStyle(color: context.colors.muted, fontSize: 12),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
+              Icon(Icons.chevron_right, color: context.colors.muted),
             ],
           ),
         ),
