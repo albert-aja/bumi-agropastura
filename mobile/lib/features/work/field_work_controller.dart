@@ -87,6 +87,8 @@ class FieldWorkState {
     this.animals = const [],
     this.digesters = const [],
     this.manureLots = const [],
+    this.waterUnits = const [],
+    this.aquaCohorts = const [],
     this.equipment = const [],
     this.stock = const [],
     this.feedItems = const [],
@@ -120,6 +122,8 @@ class FieldWorkState {
   final List<Map<String, Object?>> animals;
   final List<Map<String, Object?>> digesters;
   final List<Map<String, Object?>> manureLots;
+  final List<Map<String, Object?>> waterUnits;
+  final List<Map<String, Object?>> aquaCohorts;
 
   /// Tagged animals of a herd still on the farm, leaving out those named in a report not yet sent.
   List<Map<String, Object?>> taggedAnimals(String? groupId) {
@@ -247,6 +251,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final animals = await db.readDocs(farm.id, 'animal');
     final digesters = await db.readDocs(farm.id, 'digester');
     final manureLots = await db.readDocs(farm.id, 'manure_lot');
+    final waterUnits = await db.readDocs(farm.id, 'water_unit');
+    final aquaCohorts = await db.readDocs(farm.id, 'aqua_cohort');
     final equipment = await db.readDocs(farm.id, 'equipment');
     final map = await db.readDocs(farm.id, 'map');
     final stock = await db.readDocs(farm.id, 'stock');
@@ -272,6 +278,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       animals: animals,
       digesters: digesters,
       manureLots: manureLots,
+      waterUnits: waterUnits,
+      aquaCohorts: aquaCohorts,
       equipment: equipment,
       stock: stock,
       feedItems: feedItems,
@@ -416,6 +424,23 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             await api.equipment(farm.id),
           );
         }
+        if (farm.isModuleEnabled('aquaculture') &&
+            farm.hasScope('aquaculture')) {
+          try {
+            await db.cacheDocs(
+              farm.id,
+              'water_unit',
+              await api.waterUnits(farm.id),
+            );
+            await db.cacheDocs(
+              farm.id,
+              'aqua_cohort',
+              await api.aquaCohorts(farm.id),
+            );
+          } catch (_) {
+            // an older server has no aquaculture routes: must not fail the sync
+          }
+        }
         if (farm.isModuleEnabled('inventory')) {
           await db.cacheDocs(farm.id, 'stock', await api.stock(farm.id));
           try {
@@ -522,6 +547,29 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       'at': _now(),
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
     },
+  );
+
+  Future<void> queueAquaReading(
+    String waterUnitId,
+    Map<String, Object?> body,
+  ) => _enqueue(
+    'aqua_reading',
+    waterUnitId,
+    '/aquaculture/water-units/$waterUnitId/water-quality',
+    body,
+    extra: {'holdOnRefusal': false},
+  );
+
+  Future<void> queueAquaEvent(
+    String cohortId,
+    Map<String, Object?> body, {
+    required bool holdOnRefusal,
+  }) => _enqueue(
+    'aqua_event',
+    cohortId,
+    '/aquaculture/cohorts/$cohortId/events',
+    body,
+    extra: {'holdOnRefusal': holdOnRefusal},
   );
 
   Future<String?> submitOp(OpsAction action, Map<String, Object?> values) async {

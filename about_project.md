@@ -3997,6 +3997,11 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
   - Resolution: closes via `AlertPlanApplier` + `AlertLifecycle.plan` when the judged value returns inside the band or no live cohort remains in the unit.
 - **Web & mobile:** `AquaculturePanel.tsx` highlights out-of-band non-simulated water-quality cells with `Low`/`High` (`Rendah`/`Tinggi`) text badges as well as color (`strictestWaterBand`, `waterValueStatus`). Added `alertMsg.AQUA_WATER_LIMIT` to web `en.ts`/`id.ts` and `alertMsgAquaWaterLimit` to mobile `app_en.arb`/`app_id.arb`.
 
+**Task 3 — Phone screens (no new SQLite table, no new migration).**
+- **Models & pure rules (`mobile/lib/features/aquaculture/aqua_models.dart`):** `WaterUnit`, `AquaCohort`, `canShowAquacultureMenu` (module `aquaculture` enabled AND scope `aquaculture` or `all`), `eventTypesForCohort` (`feeding` hidden when `usesFeed == false`; `drying_yield` only for `macroalgae`), `isEventTypeDisabled` (harvest disabled while `withdrawalActive`), `shouldHoldAquaEventOnRefusal` (`treatment`, `mortality`, `cutting_harvest`, `full_harvest`), `buildWaterReadingBody` (empty `TriStateReadingValue` omitted; typed `0` sent as `0`), and `buildCohortEventBody`.
+- **Forms & screen (`aqua_forms.dart`, `aqua_screen.dart`):** 3 tabs (`Water`, `Events`, `Held`). Water form uses five `TriStateNumberField`s and asks "Nothing measured?" before saving when all are blank. Event form shows the withdrawal end date and disables harvest during active withdrawal. Held tab lists refused (`syncStatus == 'conflict'`) `aqua_reading`/`aqua_event` records. Creating units and cohorts stays on the web.
+- **Offline sync & launcher:** `api_client.dart` adds `waterUnits`/`aquaCohorts`. `field_work_controller.dart` caches them in existing `cached_docs` (`water_unit`, `aqua_cohort`), exposes them on `FieldWorkState`, and queues `aqua_reading` (group = unit id) and `aqua_event` (group = cohort id) with `holdOnRefusal`. Launcher shows **Aquaculture** (`/aquaculture` in `app.dart`) only when enabled and scoped. Full EN/ID ARB key parity regenerated with `flutter gen-l10n`.
+
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
 
 <a id="s-2-92"></a>
@@ -4509,7 +4514,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 2, daily use:*
 
-- [ ] **3. Phone screens** `M`: water readings and cohort events, also without signal.
+*(All Phase 2 tasks complete; pending combined web + phone manual smoke test.)*
 
 *Phase 3, stock, lots and cost:*
 

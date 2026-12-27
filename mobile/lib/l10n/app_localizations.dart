@@ -4181,6 +4181,210 @@ abstract class AppLocalizations {
   /// **'Water unit {unitCode}: {metric} is {value} (outside limit).'**
   String alertMsgAquaWaterLimit(String unitCode, String metric, String value);
 
+  /// No description provided for @aquaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Aquaculture'**
+  String get aquaTitle;
+
+  /// No description provided for @aquaTabWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get aquaTabWater;
+
+  /// No description provided for @aquaTabEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get aquaTabEvents;
+
+  /// No description provided for @aquaTabHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held'**
+  String get aquaTabHeld;
+
+  /// No description provided for @aquaWaterUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Water unit'**
+  String get aquaWaterUnit;
+
+  /// No description provided for @aquaCohort.
+  ///
+  /// In en, this message translates to:
+  /// **'Cohort'**
+  String get aquaCohort;
+
+  /// No description provided for @aquaNoUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'No water units cached yet. Sync while online first.'**
+  String get aquaNoUnits;
+
+  /// No description provided for @aquaNoCohorts.
+  ///
+  /// In en, this message translates to:
+  /// **'No cohorts cached yet. Sync while online first.'**
+  String get aquaNoCohorts;
+
+  /// No description provided for @aquaNoHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'No refused records.'**
+  String get aquaNoHeld;
+
+  /// No description provided for @aquaHeldRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused by server. Review before re-entering.'**
+  String get aquaHeldRefused;
+
+  /// No description provided for @aquaTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get aquaTemp;
+
+  /// No description provided for @aquaDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Dissolved oxygen'**
+  String get aquaDo;
+
+  /// No description provided for @aquaPh.
+  ///
+  /// In en, this message translates to:
+  /// **'pH'**
+  String get aquaPh;
+
+  /// No description provided for @aquaSalinity.
+  ///
+  /// In en, this message translates to:
+  /// **'Salinity'**
+  String get aquaSalinity;
+
+  /// No description provided for @aquaNh3.
+  ///
+  /// In en, this message translates to:
+  /// **'Ammonia NH3'**
+  String get aquaNh3;
+
+  /// No description provided for @aquaNothingMeasuredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing measured?'**
+  String get aquaNothingMeasuredTitle;
+
+  /// No description provided for @aquaNothingMeasuredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All five fields are blank. Save this reading as missing?'**
+  String get aquaNothingMeasuredBody;
+
+  /// No description provided for @aquaSavedQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved locally. It will sync when online.'**
+  String get aquaSavedQueued;
+
+  /// No description provided for @aquaEventType.
+  ///
+  /// In en, this message translates to:
+  /// **'Event type'**
+  String get aquaEventType;
+
+  /// No description provided for @aquaEventStocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocking'**
+  String get aquaEventStocking;
+
+  /// No description provided for @aquaEventSampling.
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling'**
+  String get aquaEventSampling;
+
+  /// No description provided for @aquaEventMortality.
+  ///
+  /// In en, this message translates to:
+  /// **'Mortality'**
+  String get aquaEventMortality;
+
+  /// No description provided for @aquaEventFeeding.
+  ///
+  /// In en, this message translates to:
+  /// **'Feeding'**
+  String get aquaEventFeeding;
+
+  /// No description provided for @aquaEventTreatment.
+  ///
+  /// In en, this message translates to:
+  /// **'Treatment'**
+  String get aquaEventTreatment;
+
+  /// No description provided for @aquaEventCuttingHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial harvest'**
+  String get aquaEventCuttingHarvest;
+
+  /// No description provided for @aquaEventFullHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Full harvest'**
+  String get aquaEventFullHarvest;
+
+  /// No description provided for @aquaEventDryingYield.
+  ///
+  /// In en, this message translates to:
+  /// **'Drying yield'**
+  String get aquaEventDryingYield;
+
+  /// No description provided for @aquaCountQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get aquaCountQty;
+
+  /// No description provided for @aquaWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight (kg)'**
+  String get aquaWeightKg;
+
+  /// No description provided for @aquaAvgWeightG.
+  ///
+  /// In en, this message translates to:
+  /// **'Average weight (g)'**
+  String get aquaAvgWeightG;
+
+  /// No description provided for @aquaMoisturePct.
+  ///
+  /// In en, this message translates to:
+  /// **'Moisture (%)'**
+  String get aquaMoisturePct;
+
+  /// No description provided for @aquaWithdrawalDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days'**
+  String get aquaWithdrawalDays;
+
+  /// No description provided for @aquaNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get aquaNotes;
+
+  /// No description provided for @aquaWithdrawalUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal active until {date}. Harvest is disabled.'**
+  String aquaWithdrawalUntil(String date);
+
   /// No description provided for @actionPalmHarvest.
   ///
   /// In en, this message translates to:

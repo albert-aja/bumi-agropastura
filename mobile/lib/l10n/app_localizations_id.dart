@@ -2299,6 +2299,114 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get aquaTitle => 'Akuakultur';
+
+  @override
+  String get aquaTabWater => 'Air';
+
+  @override
+  String get aquaTabEvents => 'Kejadian';
+
+  @override
+  String get aquaTabHeld => 'Tertahan';
+
+  @override
+  String get aquaWaterUnit => 'Unit air';
+
+  @override
+  String get aquaCohort => 'Kohort';
+
+  @override
+  String get aquaNoUnits =>
+      'Belum ada unit air tersimpan. Sinkronkan saat online dulu.';
+
+  @override
+  String get aquaNoCohorts =>
+      'Belum ada kohort tersimpan. Sinkronkan saat online dulu.';
+
+  @override
+  String get aquaNoHeld => 'Tidak ada catatan yang ditolak.';
+
+  @override
+  String get aquaHeldRefused => 'Ditolak server. Periksa sebelum input ulang.';
+
+  @override
+  String get aquaTemp => 'Suhu';
+
+  @override
+  String get aquaDo => 'Oksigen terlarut';
+
+  @override
+  String get aquaPh => 'pH';
+
+  @override
+  String get aquaSalinity => 'Salinitas';
+
+  @override
+  String get aquaNh3 => 'Amonia NH3';
+
+  @override
+  String get aquaNothingMeasuredTitle => 'Tidak ada yang diukur?';
+
+  @override
+  String get aquaNothingMeasuredBody =>
+      'Kelima kolom kosong. Simpan pembacaan ini sebagai tidak ada data?';
+
+  @override
+  String get aquaSavedQueued =>
+      'Tersimpan lokal. Akan disinkronkan saat online.';
+
+  @override
+  String get aquaEventType => 'Jenis kejadian';
+
+  @override
+  String get aquaEventStocking => 'Tebar';
+
+  @override
+  String get aquaEventSampling => 'Sampling';
+
+  @override
+  String get aquaEventMortality => 'Kematian';
+
+  @override
+  String get aquaEventFeeding => 'Pemberian pakan';
+
+  @override
+  String get aquaEventTreatment => 'Pengobatan';
+
+  @override
+  String get aquaEventCuttingHarvest => 'Panen sebagian';
+
+  @override
+  String get aquaEventFullHarvest => 'Panen total';
+
+  @override
+  String get aquaEventDryingYield => 'Hasil pengeringan';
+
+  @override
+  String get aquaCountQty => 'Jumlah';
+
+  @override
+  String get aquaWeightKg => 'Berat (kg)';
+
+  @override
+  String get aquaAvgWeightG => 'Berat rata-rata (g)';
+
+  @override
+  String get aquaMoisturePct => 'Kadar air (%)';
+
+  @override
+  String get aquaWithdrawalDays => 'Hari tunggu panen';
+
+  @override
+  String get aquaNotes => 'Catatan';
+
+  @override
+  String aquaWithdrawalUntil(String date) {
+    return 'Masa tunggu aktif hingga $date. Panen dinonaktifkan.';
+  }
+
+  @override
   String get actionPalmHarvest => 'Panen Kelapa Sawit';
 
   @override
