@@ -7,14 +7,14 @@ import { atLeast } from '../lib/roles'
 import type { Farm, ManagerDashboard, OwnerDashboard, PenHeatCard, Role, SupervisorDashboard } from '../types/api'
 import { AlertTriangle, BellRing, ClipboardList, Coins, PackageCheck, ThermometerSun, TrendingUp, Users, Wallet, Wrench } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
+import { addDays } from '../lib/dates'
 
 export type RoleDashTab = 'owner' | 'manager' | 'supervisor'
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-const defaultRange = () => {
-  const to = new Date().toISOString().slice(0, 10)
-  const d = new Date()
-  d.setUTCDate(d.getUTCDate() - 29)
-  return { from: d.toISOString().slice(0, 10), to }
+const defaultRange = (timeZone?: string) => {
+  const to = farmTodayIso(timeZone)
+  return { from: addDays(to, -29), to }
 }
 const money = (v: number | null, currency: string, locale: Locale) =>
   v === null ? '—' : `${fmtNum(v, locale, 0)} ${currency}`
@@ -214,7 +214,7 @@ function tabsForRole(role: Role): RoleDashTab[] {
 export default function RoleDashboardSection({ farms, locale }: { farms: Farm[]; locale: Locale }) {
   const farm = farms[0]
   const allowed = farm ? tabsForRole(farm.role) : []
-  const init = defaultRange()
+  const init = defaultRange(farm?.timezone)
   const [tab, setTab] = useState<RoleDashTab>(() => allowed[0] ?? 'supervisor')
   const [from, setFrom] = useState(init.from)
   const [to, setTo] = useState(init.to)

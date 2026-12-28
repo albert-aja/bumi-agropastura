@@ -3,6 +3,7 @@ import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import type { Farm, AnimalGroup, Trip } from '../../types/api'
 import { Button, Card, Notice } from '../ui'
+import { farmTodayIso } from '../../lib/farmDate'
 
 interface Props {
   farm: Farm
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export default function TripArrival({ farm, locale, trip, onArrived, onCancel }: Props) {
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(farmTodayIso(farm.timezone))
   const [toGroupId, setToGroupId] = useState('')
   const [groups, setGroups] = useState<AnimalGroup[]>([])
   const [outcomes, setOutcomes] = useState<Record<string, 'arrived' | 'died' | 'missing'>>(() => {

@@ -3,6 +3,7 @@ import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import type { Farm, Trip, TripChecks } from '../../types/api'
 import { Button, Card, Notice } from '../ui'
+import { farmTodayIso } from '../../lib/farmDate'
 
 interface Props {
   farm: Farm
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export default function TripLeave({ farm, locale, trip, onLeft, onCancel }: Props) {
-  const [date, setDate] = useState(trip.plannedOn ?? new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(trip.plannedOn ?? farmTodayIso(farm.timezone))
   const [checks, setChecks] = useState<TripChecks | null>(trip.checks)
   const [ack, setAck] = useState<Record<string, boolean>>({})
   const [key] = useState(() => crypto.randomUUID())

@@ -103,7 +103,7 @@ export function FireSummaryView({ summary, locale, when }: { summary: FireSummar
   )
 }
 
-export default function FireWatchPage({ farmId, locale }: { farmId: string; locale: Locale }) {
+export default function FireWatchPage({ farmId, locale, timeZone }: { farmId: string; locale: Locale; timeZone?: string }) {
   const [summary, setSummary] = useState<FireSummary>()
   const [patrols, setPatrols] = useState<FirePatrol[]>([])
   const [detail, setDetail] = useState<FirePatrolDetail>()
@@ -164,7 +164,7 @@ export default function FireWatchPage({ farmId, locale }: { farmId: string; loca
           )}
 
           <SectionHeader title={tr('patrols')} />
-          <PatrolPointsCard farmId={farmId} farmLat={summary.lat} farmLon={summary.lon} locale={locale} when={when} />
+          <PatrolPointsCard farmId={farmId} farmLat={summary.lat} farmLon={summary.lon} locale={locale} when={when} timeZone={timeZone} />
           {patrols.length === 0 ? <EmptyState icon={Footprints}>{tr('noPatrols')}</EmptyState> : (
             <Card>
               {patrols.map((p) => (

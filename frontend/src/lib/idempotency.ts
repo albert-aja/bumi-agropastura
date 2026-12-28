@@ -32,3 +32,32 @@ export async function sendOnce(held: Held | null, post: (key: string) => Promise
     return { held: sent, result: { kind: 'unknown', error } }
   }
 }
+
+const unanswered = new Map<string, Held>()
+
+/**
+ * The same entry, whatever a form stamps on it per click (record id, "now" timestamps). Those are left out so a second
+ * press after a lost reply is still recognised.
+ */
+const fingerprint = (body: string) => body && JSON.stringify(JSON.parse(body), (key, value) =>
+  key === 'id' || (typeof value === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(value)) ? undefined : value)
+
+/**
+ * `sendOnce` for any keyed write: while the result of an entry is unknown, sending the same entry to the same path
+ * again uses the first key. A changed entry takes the new key. If the server answers that the first send was recorded,
+ * the error is thrown with `IDEMPOTENCY_KEY_REUSED`.
+ */
+export async function sendHeld<T>(path: string, body: string, key: string, send: (key: string) => Promise<T>): Promise<T> {
+  const slot = `${path}\n${fingerprint(body)}`
+  let reply: { value: T } | { error: unknown } | undefined
+  const { held, result } = await sendOnce(unanswered.get(slot) ?? { key }, async (used) => {
+    try { reply = { value: await send(used) } } catch (error) { reply = { error }; throw error }
+  })
+  // a refusal says nothing about an earlier unanswered send, so what is held stays as it was
+  if (result.kind !== 'refused') {
+    if (held) unanswered.set(slot, held)
+    else unanswered.delete(slot)
+  }
+  if ('error' in reply!) throw reply.error
+  return reply!.value
+}

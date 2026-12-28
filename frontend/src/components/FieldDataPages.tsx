@@ -223,7 +223,7 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           </TableCard>
         </>}
         {atLeast(farm.role, 'manager') && (
-          <EquipmentCostSection farmId={farm.id} locale={locale} revision={revision} />
+          <EquipmentCostSection farmId={farm.id} timeZone={farm.timezone} locale={locale} revision={revision} />
         )}
       </>}
 

@@ -3,8 +3,9 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { CalcConfigSummary, OrgSettings } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
-const todayIso = () => new Date().toISOString().slice(0, 10)
+const todayIso = () => farmTodayIso() // organization-level: no farm, so the browser day
 
 export function SettingsView({
   organizationName,

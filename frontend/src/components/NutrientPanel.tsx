@@ -7,6 +7,7 @@ import { atLeast } from '../lib/roles'
 import type { BlockBalance, FertPolicy, Farm, Npk, NutrientEntry, PlanCoverage } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm from './ApiForm'
+import { farmTodayIso } from '../lib/farmDate'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const npk = (v: Npk, locale: Locale) => [v.n, v.p, v.k].map((x) => fmtNum(x, locale)).join(' / ')
@@ -122,7 +123,7 @@ export default function NutrientPanel({ farm, blocks, locale, reload }: {
   const actions = (Object.keys(NUTRIENT) as NutrientAction[]).filter((a) => atLeast(farm.role, NUTRIENT[a].role) && (a !== 'policy' || canEditPolicy))
   const active = actions.includes(action) ? action : actions[0]
   const blockName = (b: string) => blocks.find(([x]) => x === b)?.[1] ?? b
-  const today = new Date().toLocaleDateString('en-CA')
+  const today = farmTodayIso(farm.timezone)
 
   useEffect(() => { setBalances([]); setPlans([]); setEntries([]); setPolicy(null); setCanEditPolicy(false); setBlock('') }, [id])
   useEffect(() => {

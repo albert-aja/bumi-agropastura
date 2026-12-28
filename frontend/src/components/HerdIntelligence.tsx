@@ -14,6 +14,7 @@ import type {
 import TraceDrawer from './TraceDrawer'
 import UnconfirmedNotice from './UnconfirmedNotice'
 import { Badge, Button, EmptyState, KpiCard, Notice, Progress, SlideOverDrawer, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const dash = (v: number | null, locale: Locale) => (v === null ? '—' : fmtNum(v, locale))
@@ -292,8 +293,8 @@ export function SpeciesProfileSelect({
   )
 }
 
-function SetupDrawer({ farmId, form, pens, locale, onClose, onSaved }: {
-  farmId: string; form: Form; pens: PenAnalytics[]; locale: Locale; onClose: () => void; onSaved: () => void
+function SetupDrawer({ farmId, timeZone, form, pens, locale, onClose, onSaved }: {
+  farmId: string; timeZone?: string; form: Form; pens: PenAnalytics[]; locale: Locale; onClose: () => void; onSaved: () => void
 }) {
   const [values, setValues] = useState<Record<string, string>>(
     form.kind === 'area' ? { areaM2: form.pen.areaM2 === null ? '' : String(form.pen.areaM2) } : { species: 'cattle', profileVersionId: '' })
@@ -333,7 +334,7 @@ function SetupDrawer({ farmId, form, pens, locale, onClose, onSaved }: {
         if (values.profileVersionId && created?.id) {
           await api.assignHerdProfile(farmId, created.id, {
             speciesProfileVersionId: values.profileVersionId,
-            effectiveFrom: new Date().toISOString().slice(0, 10),
+            effectiveFrom: farmTodayIso(timeZone),
           })
         }
       }
@@ -439,7 +440,7 @@ export default function HerdIntelligence({ farm, tab, locale }: { farm: Farm; ta
           onClose={() => setOpenId('')} onChanged={changed} />
       )}
       {form && (
-        <SetupDrawer farmId={farm.id} form={form} pens={data.pens} locale={locale} onClose={() => setForm(null)}
+        <SetupDrawer farmId={farm.id} timeZone={farm.timezone} form={form} pens={data.pens} locale={locale} onClose={() => setForm(null)}
           onSaved={changed} />
       )}
       {runId && <TraceDrawer farmId={farm.id} runId={runId} locale={locale} onClose={() => setRunId('')} />}

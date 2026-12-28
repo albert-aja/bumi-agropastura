@@ -13,6 +13,8 @@ import type {
   WhatIfResult,
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
+import { addDays } from '../lib/dates'
 
 export type CompanyTab = 'seasons' | 'whatif' | 'machines' | 'sustainability'
 
@@ -30,11 +32,7 @@ function fmtMetric(v: number | null, locale: Locale, digits = 2, suffix = ''): s
   return v === null ? '—' : `${fmtNum(v, locale, digits)}${suffix}`
 }
 
-function isoDaysAgo(days: number): string {
-  const d = new Date()
-  d.setUTCDate(d.getUTCDate() - days)
-  return d.toISOString().slice(0, 10)
-}
+const isoDaysAgo = (days: number, timeZone?: string) => addDays(farmTodayIso(timeZone), -days)
 
 /** Pure presentational view exported for SSR tests. */
 export function CompanyAnalyticsView({
@@ -326,13 +324,13 @@ export default function CompanyAnalyticsPanel({ farm, locale }: { farm: Farm; lo
   const isManager = atLeast(farm.role, 'manager')
   const [tab, setTab] = useState<CompanyTab>(isManager ? 'seasons' : 'machines')
 
-  const [aFrom, setAFrom] = useState(() => isoDaysAgo(180))
-  const [aTo, setATo] = useState(() => isoDaysAgo(91))
-  const [bFrom, setBFrom] = useState(() => isoDaysAgo(90))
-  const [bTo, setBTo] = useState(() => isoDaysAgo(0))
+  const [aFrom, setAFrom] = useState(() => isoDaysAgo(180, farm.timezone))
+  const [aTo, setATo] = useState(() => isoDaysAgo(91, farm.timezone))
+  const [bFrom, setBFrom] = useState(() => isoDaysAgo(90, farm.timezone))
+  const [bTo, setBTo] = useState(() => isoDaysAgo(0, farm.timezone))
 
-  const [wfFrom, setWfFrom] = useState(() => isoDaysAgo(90))
-  const [wfTo, setWfTo] = useState(() => isoDaysAgo(0))
+  const [wfFrom, setWfFrom] = useState(() => isoDaysAgo(90, farm.timezone))
+  const [wfTo, setWfTo] = useState(() => isoDaysAgo(0, farm.timezone))
   const [waterPct, setWaterPct] = useState('0')
   const [feedPct, setFeedPct] = useState('0')
   const [pricePct, setPricePct] = useState('0')
@@ -341,8 +339,8 @@ export default function CompanyAnalyticsPanel({ farm, locale }: { farm: Farm; lo
 
   const [lookback, setLookback] = useState(365)
 
-  const [susFrom, setSusFrom] = useState(() => isoDaysAgo(180))
-  const [susTo, setSusTo] = useState(() => isoDaysAgo(0))
+  const [susFrom, setSusFrom] = useState(() => isoDaysAgo(180, farm.timezone))
+  const [susTo, setSusTo] = useState(() => isoDaysAgo(0, farm.timezone))
 
   const [seasons, setSeasons] = useState<SeasonComparison | null>(null)
   const [whatIf, setWhatIf] = useState<WhatIfResult | null>(null)

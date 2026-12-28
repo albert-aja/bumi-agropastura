@@ -4188,6 +4188,32 @@ Work recorded on a phone is only ever sent by the person who recorded it, and si
   - Adds `TAN (mg/L TAN)` optional input field and updates NH3 label explicitly to `NH3-N (mg/L NH3-N)` in EN and ID; updates `WaterUnitChart.test.tsx`.
 - **Verification:** `089_aqua_water_quality_calc.sql` applied clean on scratch PostGIS (`001`–`089` + seeds); backend **103/103** passed (`AquaWaterQualityGoldenTest` 3/3, `AquacultureWaterQualityCalcTest` 1/1, `AquacultureAlertTest`, `AquacultureProbeTest`, all other `Aquaculture*Test`, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest OK, `npm run build` OK.
 
+---
+
+<a id="s-2-109"></a>
+
+#### 2.109 Data Correctness: Safe Retries, Farm Dates & Honest Loading
+
+Sending the same entry twice now saves it once, dates follow the farm's clock, and the web says what really failed.
+
+<details>
+<summary>Technical detail</summary>
+
+*No database migration and no API shape change.*
+
+- **Claim the key first (D2):** `IdempotencyService.execute` now claims the `Idempotency-Key` in the same transaction as the work, so it behaves like `executeAtomic`. This covers readings, irrigation events and plans, storage baselines, livestock head events, movements, births and weighings, fertilizer transfers and dispatches, nutrient entries and voids, and trip leave, close, came-back and arrive. A blank key still runs directly.
+- **Farm date for expiry (D8):** `FertilizerExpiryAlerts` checks each farm against its own timezone and skips, with a log line, a farm whose timezone is unusable.
+- **Web retries (D3):** every keyed web request goes through `sendHeld`: the same entry sent again after a lost reply or server error keeps its key. Record ids and timestamps stamped per click are ignored in that comparison. A changed entry gets a new key, and Inventory keeps its stricter hold. Held keys do not survive a page reload.
+- **Farm-local dates (D5):** `farmTodayIso` in `frontend/src/lib/farmDate.ts` sets date defaults and filters on farm screens.
+- **Zone switching (D6):** late history and alert replies for the previous zone are dropped.
+- **Loading (W2):** farms load one by one; a banner names a failed farm and offers Retry. "Connection problem" shows only when no reply came back.
+- **Not done:** fertilizer batch, QA log, disposition, pack size, packing run and reservation writes take no `Idempotency-Key` at all. Not checked in a browser.
+- **Verification (2026-12-29):** backend suite 1627 tests, 11 failing exactly as on `main` without this change; web `tsc` 0 errors, 354 tests passed, build succeeded.
+
+</details>
+
+---
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4240,11 +4266,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| D2 | 🟠 | Two retries at the same moment can write a reading, irrigation event, plan or baseline twice, because the key is saved after the work | `ApiController` |
-| D3 | 🟠 | In web forms other than Inventory, editing an entry after a lost reply makes a new key, so it can be saved twice | `ApiForm.tsx:52` |
-| D5 | 🟠 | The web daily input starts on the UTC date, so before 07:00 in Jakarta it shows yesterday. The palm date filter does the same | `DailyInputForm.tsx:58` |
-| D6 | 🟠 | Switching zones quickly can show the previous zone's history or alerts | `App.tsx:205`, `AlertsPanel.tsx:43` |
-| D8 | 🟡 | Fertilizer expiry uses the server's date, not the farm's | `FertilizerExpiryAlerts` |
 | D12 | 🟠 | The zone list fails for a farm with a zone without soil (hydroponics): the server always looks up a soil template *(found by reading, not tried)* | `QueryService.java:43` |
 
 **Reliability and speed**
@@ -4263,7 +4284,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue |
 |---|---|---|
-| W2 | 🟠 | One farm failing blanks "All farms"; any top-level error reads as "Offline"; no Retry button |
 | W3 | 🟠 | Every page is shown to every role and company, also when nothing in it is allowed |
 | W4 | 🟠 | Dialogs do not keep keyboard focus inside. The page language is always announced as English |
 | W5 | 🟡 | All pages load at once: about 1.4 MB of script before compression, plus 0.8 MB for the map |
@@ -4451,12 +4471,6 @@ Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a
 - [ ] **Keep the phone database out of iOS backup** `S` (S8 leftover): set the "do not back up" flag on `bumi_agropastura.db`, and build SQLCipher on iOS once the `Podfile` exists.
 - [ ] 💡 **Two-step sign-in for owners and managers** `M`.
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.
-
-**Data**
-- [ ] **Claim the key first everywhere** `M` (D2): readings, irrigation events, plans, baselines, livestock and fertilizer.
-- [ ] **Edited retries in the other web forms** `S` (D3): use `sendOnce` as in Inventory.
-- [ ] **Web correctness pass** `M` (D5, D6, W2): farm date, ignore late replies, load farms one by one, real error text, Retry button.
-- [ ] **Farm date for fertilizer expiry** `S` (D8).
 
 **Phone**
 
