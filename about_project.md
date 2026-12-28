@@ -588,7 +588,7 @@ Developers can read every API route on a generated page. It is off by default.
 <details>
 <summary>Technical detail</summary>
 
-> **Update:** the tests have now run ([§3.6](#s-3-6)). The saved file is behind the code: 181 of 202 operations.
+> **Update:** regenerated via `BUMI_WRITE_API_DOCS=1 mvn test -Dtest=OpenApiTest` during the Wave 1–2 checkpoint. `docs/api/openapi.json` covers **333 paths / 431 operations**.
 
 Developers can read every API route without reading the Java code.
 
@@ -3141,7 +3141,7 @@ Statistical range projections for **crop yield** (`kg`), **forage** (`kg`), **mi
 
 #### 🧪 2.89 Post-Production: Bulk Storage, Processing, Quality & Recall
 
-Complete **H4 (Slices 11–13)** behind organization module switch **`post_production` (OFF by default)** and scope **`post_production`**: bulk storage units (silos, tanks, cold rooms, warehouse bays) with advisory sensor history, grading/packing splits, mass-balanced processing runs (`input = output + loss`), append-only Certificates of Analysis (CoA), forward/backward recall trace with downstream quarantine cascade, and bulk handoff defaulting to **PT Surya Boga Nusantara**. Records and CSV export only — no banking or payment disbursement; sensor alerts advise only. *(Merged into `main`; DB tests & OpenAPI pending Docker; not tried in a browser.)*
+Complete **H4 (Slices 11–13)** behind organization module switch **`post_production` (OFF by default)** and scope **`post_production`**: bulk storage units (silos, tanks, cold rooms, warehouse bays) with advisory sensor history, grading/packing splits, mass-balanced processing runs (`input = output + loss`), append-only Certificates of Analysis (CoA), forward/backward recall trace with downstream quarantine cascade, and bulk handoff with an optional per-organization default buyer stored in `org_settings.default_handoff_buyer_name` (replaced the former hardcoded `"PT Surya Boga Nusantara"` default in Wave 2 PR 6). Records and CSV export only — no banking or payment disbursement; sensor alerts advise only. *(Merged into `main`.)*
 
 <details>
 <summary>Technical detail</summary>
@@ -3151,7 +3151,7 @@ Complete **H4 (Slices 11–13)** behind organization module switch **`post_produ
 - **Database:**
   - `supabase/migrations/065_post_production_storage.sql`: `pp_storage_units` (optional FK to `cold_rooms`/`tanks`), append-only `pp_storage_movements`, `pp_grading_runs`, and `pp_grading_outputs`.
   - `supabase/migrations/066_post_production_processing.sql`: append-only `pp_processing_runs` (SQL mass-balance check `abs(total_input_kg - (total_output_kg + loss_kg)) <= 0.001`), `pp_processing_inputs`, and `pp_processing_outputs`.
-  - `supabase/migrations/067_post_production_quality_recall.sql`: append-only `pp_coa_records` (`current_pp_coa_records` view), `pp_bulk_handoffs` (default recipient `PT Surya Boga Nusantara`), and `pp_bulk_handoff_lots`.
+  - `supabase/migrations/067_post_production_quality_recall.sql`: append-only `pp_coa_records` (`current_pp_coa_records` view), `pp_bulk_handoffs` (recipient default now read from `org_settings.default_handoff_buyer_name`, nullable; Wave 2 PR 6 removed hardcoded `"PT Surya Boga Nusantara"`), and `pp_bulk_handoff_lots`.
   - RLS enabled on all 10 tables (read-only `field_operator`; direct writes revoked from `authenticated`).
 - **Backend (`backend/src/main/java/com/bumi/agropastura/postproduction/`):**
   - Routes under `/api/v1/farms/{farmId}/post-production` enforce `Role` + `post_production` scope + `modules.requireEnabled(orgId, "post_production")`.
@@ -3161,7 +3161,7 @@ Complete **H4 (Slices 11–13)** behind organization module switch **`post_produ
   - Registers 9 DTOs in `ContractTest`; adds offline `PostProductionMathTest` and DB `PostProductionApiTest`.
 - **Web UI (`frontend/src/components/PostProductionPanel.tsx`, `AppShell.tsx`, `App.tsx`):**
   - **Post-prod** nav view hidden (and redirected to Dashboard) unless `modulesByFarm[farmId].post_production === true`.
-  - Tabs: **Storage & grading**, **Processing** (with live mass-balance badge), **Quality & CoA**, **Recall trace** (upstream/downstream + Manager+ quarantine cascade), **Bulk handoff** (default recipient PT Surya Boga Nusantara, CSV export).
+  - Tabs: **Storage & grading**, **Processing** (with live mass-balance badge), **Quality & CoA**, **Recall trace** (upstream/downstream + Manager+ quarantine cascade), **Bulk handoff** (recipient prefilled only if `org_settings.default_handoff_buyer_name` is set, CSV export).
   - Pure `PostProductionView` SSR tests (`PostProductionPanel.test.tsx`), full EN/ID localization (`nav.postprod`, `pp.*`).
 - **Verified offline (26 December 2026):** backend 484 main + 170 test Java compiled, `ContractTest` **4/4**, `PostProductionMathTest` **3/3**; frontend `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **62/62 files (275/275 tests)** (after `'80.0%'` → `'80%'` test assertion fix), `npm run build` pass (51.18s).
 - **Pending verification:** migrations `065`–`067`, `PostProductionApiTest`, and `docs/api/openapi.json` regen (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
@@ -3363,22 +3363,22 @@ Every page: what it shows, and what each role can do there.
 <details>
 <summary>Technical detail</summary>
 
-The sidebar holds twenty pages. The top bar has the farm picker, connection status, theme picker ([§2.49](#s-2-49)), quick search (Ctrl/Cmd+K) and the `EN | ID` switch. The open page is kept in the address (`#/zones`), so back, refresh and links work.
+The sidebar holds **31 views across 6 groups** (`today`, `land_water`, `crops`, `animals`, `work_stock`, `company`), driven by the single typed registry in `frontend/src/lib/menuRegistry.ts` together with the hash-route guard and Quick Search (`Ctrl/Cmd+K`). Empty groups are hidden automatically. The top bar has the farm picker, connection status, theme picker ([§2.49](#s-2-49)), quick search (Ctrl/Cmd+K) and the `EN | ID` switch. The open page is kept in the address (`#/zones`), so back, refresh and links work.
 
 "Everyone" means no role limit was found on the page; the server still checks each request.
 
 | Page (address) | What you see | What you can do, and from which role |
 |---|---|---|
 | Sign in | logo, farm photo, language | email and password |
-| **Today** (`dashboard`) | role dashboards (Owner org rollup, Manager margin/ops, Supervisor ops with zero money), advisory pen heat stress, getting-started checklist, key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts | open the record behind each line; role tabs follow access level; continue setup & refresh weather: manager |
-| **Alerts** (`alerts`) | all farms, also closed ones, with filters and history | acknowledge, resolve: supervisor |
+| **Today** (`dashboard`) | role dashboards (Owner org rollup, Manager margin/ops, Supervisor ops with zero money), advisory pen heat stress, getting-started checklist, key figures, forecast, missing readings, plans waiting for approval, overdue work, coming crop stages, open alerts, shift handover logbook (`ShiftHandoverPanel`) | open the record behind each line; log shift handover: everyone; role tabs follow access level; continue setup & refresh weather: manager |
+| **Alerts** (`alerts`) | all farms, also closed ones, with filters, history, and collapsible bilingual **Response playbook** checklists (`alertPlaybooks.ts`) with `#/help` Care Encyclopedia links | acknowledge, resolve, and create work order from playbook: supervisor |
 | **Irrigation** (`irrigation`) | planned, done and advised water per month and zone | propose a plan: everyone; approve: supervisor |
 | **Crops** (`crops`) | scouting, pest scouting & audit evidence pack, harvests, stage timeline, yields, garden & hydroponic short cycles, growing media, nutrient readings | record & nutrient readings: everyone; void scouting & short cycles: supervisor; stage length, growing media & audit evidence pack/CSV: manager |
 | **Work** (`work`) | work orders, equipment and logs (with cost/vendor), machine cost summary, pens, herds, quarantine, crews, contractors, attendance, piece-rate output, earnings | start, finish, log: everyone; create and cancel, equipment cost fields, crews/attendance/piece entries: supervisor; machine cost summary, pay rates, earnings summary, payroll CSV export: manager |
 | **Reports** (`reports`) | submitted field reports with photos, templates | publish a template: manager |
 | **Morning round** (`morning`) | one grid with all zones, printable day sheet | save readings: everyone; also calculate: supervisor |
 | **Compare** (`compare`) | soil moisture of up to four zones side by side | choose zones |
-| **Field guide** (`help`) | plain explanations of field terms | read |
+| **Field guide** (`help`) | plain explanations of field terms plus searchable bilingual **Species & Crop Care Encyclopedia** (advisory, non-diagnostic) showing active farm profile numbers | read |
 | **Zones** (`zones`) | zone cards, soil water history, calculation trace, next 48 hours, alerts | daily input: everyone; calculate, handle alerts: supervisor |
 | **Map** (`map`) | satellite map with layers, water network, terrain, satellite indices, digital twin, animals and tractors | measure: everyone; export: supervisor; draw and import: manager |
 | **Sensors** (`sensors`) | live cards per place, charts for 24 hours, 7 and 30 days | tanks and cold rooms: manager |
@@ -3388,7 +3388,11 @@ The sidebar holds twenty pages. The top bar has the farm picker, connection stat
 | **Finance** (`finance`) | budgets vs actual, manual expenses & income, overhead allocation policy, batch/herd/farm margin rollup, CSV export (no banking/payments) | manager and owner only |
 | **Palm harvest** (`palm`) | bunches, average bunch weight, yield, losses, rotation, by block and planting year | record a harvest: everyone; block details: supervisor |
 | **Lots** (`lots`) | production lots from oil palm, crop harvests, and livestock outputs; filters, trace links, quarantine holds | view: everyone; release & backfill: manager |
-| **Post-production** (`postprod`, **off by default**) | bulk storage units & advisory sensors, grading/packing splits, mass-balanced processing, CoA quality papers, forward/backward recall + quarantine, bulk handoff to PT Surya Boga Nusantara, CSV export | gated by `post_production` switch + scope; view: everyone (costs/values masked); grading/processing/CoA: supervisor; storage units, recall quarantine, handoff: manager |
+| **Post-production** (`postprod`, **off by default**) | bulk storage units & advisory sensors, grading/packing splits, mass-balanced processing, CoA quality papers, forward/backward recall + quarantine, bulk handoff (configurable default buyer in `org_settings`), CSV export | gated by `post_production` switch + scope; view: everyone (costs/values masked); grading/processing/CoA: supervisor; storage units, recall quarantine, handoff: manager |
+| **Modules** (`modules`) | organization module switches (all 11 keys; `water_iot` and `health_biosecurity` labeled informational/idle) with disable confirmation and live bootstrap refresh | owner only (no module gate) |
+| **Team** (`team`) | organization members, DB-only pending invites (auto-claimed on bootstrap), role edits, farm assignments, 12-scope editor, soft deactivation with last-owner protection | owner only |
+| **Settings** (`settings`) | active calculation configs (`calc_config_versions`) and org operational defaults (`org_settings.default_handoff_buyer_name`); appends new immutable versions | manager and owner |
+| **Profiles** (`profiles`) | biological profile editor for `crop`, `soil`, and `species` (clone global profile, publish immutable versions with validation; read-only note for Aquaculture → Profile Limits) | manager and owner |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas, vet visits | weigh, feed, graze: everyone; the rest & vet visits (view costs/record/void/CSV): supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
 | **Setup** (`setup`) | eleven forms: irrigation done, plan, treatment, soil water start, soil test, zone values, farm location, line values, power; buttons for Setup wizard and Add a farm | by form, from field operator to manager; wizard: manager; add farm: owner |
@@ -4083,7 +4087,6 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 | Gap | Today | Effect |
 |---|---|---|
 | **Creating the basics** | no route or screen creates organizations, farms, blocks, zones, crop batches, pumps, manifolds, lines or memberships | a new customer needs SQL. **The biggest product gap** |
-| **Team and modules** | members can be listed, not invited or edited; module switches can only be read | the same |
 | **Audit log** | data is recorded, nothing shows it | auditors need SQL |
 | **Fertilizer sale dispatch** | API only | a reserved sale cannot leave from the web |
 | **Pen heat and crowding** | API and a web client call exist, no page uses them; pen area has no field | results are visible only as alerts |
