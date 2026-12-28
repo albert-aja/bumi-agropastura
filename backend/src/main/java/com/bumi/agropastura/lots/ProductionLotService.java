@@ -34,6 +34,7 @@ public class ProductionLotService {
     public static final String ORIGIN_PALM = "palm_harvest";
     public static final String ORIGIN_HARVEST = "harvest_report";
     public static final String ORIGIN_LIVESTOCK = "livestock_output";
+    public static final String ORIGIN_AQUACULTURE = "aquaculture_output";
 
     private static final String LOT_SELECT =
             "select l.id, l.lot_code, l.lot_kind, l.origin_domain, l.origin_entity_id, l.product_code,"
@@ -175,6 +176,74 @@ public class ProductionLotService {
         return new HarvestWriteDto(eventId, saved.id(), saved.code(), saved.status());
     }
 
+    /** Creates or resolves the lot for an aquaculture harvest event, inside the caller's transaction. */
+    @Transactional
+    public HarvestWriteDto onAquacultureOutput(UUID farmId, UUID eventId, UUID cohortId,
+                                               BigDecimal weightKg, Long count, OffsetDateTime harvestedAt,
+                                               UUID correctsEventId, UUID userId) {
+        UUID orgId = farmOrgId(farmId);
+        UUID oldLotId = null;
+        if (correctsEventId != null) {
+            Optional<LotRef> prev = findByOrigin(farmId, ORIGIN_AQUACULTURE, correctsEventId);
+            if (prev.isPresent()) {
+                oldLotId = prev.get().id();
+                voidLot(farmId, oldLotId, userId);
+            }
+        }
+
+        Map<String, Object> cohort = jdbc.queryForMap(
+                "select p.code as profile_code, c.origin_lot_id from aqua_cohorts c"
+                        + " join aqua_profile_versions v on v.id = c.aqua_profile_version_id"
+                        + " join aqua_profiles p on p.id = v.aqua_profile_id"
+                        + " where c.id = ? and c.farm_id = ?",
+                cohortId, farmId);
+        String profileCode = (String) cohort.get("profile_code");
+        UUID originLotId = (UUID) cohort.get("origin_lot_id");
+
+        LocalDate day = LocalDate.ofInstant(harvestedAt.toInstant(), farmZone(farmId));
+        boolean byWeight = weightKg != null;
+        BigDecimal qty = byWeight ? weightKg : BigDecimal.valueOf(count);
+        String uom = byWeight ? "kg" : "head";
+        // Count-only harvests keep weight_kg NULL (never 0).
+        BigDecimal lotWeightKg = byWeight ? weightKg : null;
+        String code = lotCode("AQU", day, eventId);
+
+        UUID lotId = insertLotIdempotent(orgId, farmId, code, "aquaculture_output", ORIGIN_AQUACULTURE, eventId,
+                profileCode, qty, uom, BigDecimal.ZERO, lotWeightKg, null,
+                "active", null, day, null, null, null, null, oldLotId, userId);
+
+        if (oldLotId != null && !oldLotId.equals(lotId)) {
+            insertEdgeIfAbsent(orgId, farmId, oldLotId, lotId, "correction", ORIGIN_AQUACULTURE, eventId, qty, uom);
+        }
+        if (originLotId != null && !originLotId.equals(lotId)) {
+            insertEdgeIfAbsent(orgId, farmId, originLotId, lotId, "harvest_origin",
+                    ORIGIN_AQUACULTURE, eventId, qty, uom);
+        }
+
+        LotRef saved = findByOrigin(farmId, ORIGIN_AQUACULTURE, eventId).orElseThrow();
+        return new HarvestWriteDto(eventId, saved.id(), saved.code(), saved.status());
+    }
+
+    /**
+     * Retroactive aquaculture treatment puts already-recorded active harvest lots of that cohort
+     * whose harvest day falls inside [treatedDay, treatedDay + withdrawalDays) under quarantine.
+     */
+    @Transactional
+    public void quarantineLotsForRetroactiveAquaTreatment(UUID farmId, UUID cohortId,
+                                                          LocalDate treatedDay, int withdrawalDays) {
+        if (withdrawalDays <= 0) return;
+        LocalDate endExclusive = treatedDay.plusDays(withdrawalDays);
+        jdbc.update(
+                "update trace_lots l set status = 'quarantined', quarantine_reason = 'RETRO_WITHDRAWAL_HOLD'"
+                        + " where l.farm_id = ? and l.origin_domain = ? and l.status = 'active'"
+                        + " and l.harvested_on >= ? and l.harvested_on < ?"
+                        + " and exists (select 1 from aqua_cohort_events e"
+                        + "   where e.id = l.origin_entity_id and e.cohort_id = ?"
+                        + "   and e.event_type in ('cutting_harvest', 'full_harvest')"
+                        + "   and not exists (select 1 from aqua_cohort_events n where n.corrects_event_id = e.id))",
+                farmId, ORIGIN_AQUACULTURE, Date.valueOf(treatedDay), Date.valueOf(endExclusive), cohortId);
+    }
+
     /** Returns the existing lot metadata for an idempotent resend of a harvest write. */
     public HarvestWriteDto existingForOrigin(UUID farmId, String originDomain, UUID sourceId) {
         return findByOrigin(farmId, originDomain, sourceId)
@@ -207,7 +276,14 @@ public class ProductionLotService {
         Boolean usedFert = jdbc.queryForObject(
                 "select exists (select 1 from fertilizer_bom_lines where farm_id = ? and source_trace_lot_id = ?)",
                 Boolean.class, farmId, lotId);
-        if (Boolean.TRUE.equals(usedEdge) || Boolean.TRUE.equals(usedTransfer) || Boolean.TRUE.equals(usedFert)) {
+        Boolean usedDispatch = jdbc.queryForObject(
+                "select exists (select 1 from com_lot_dispatches where farm_id = ? and trace_lot_id = ?)",
+                Boolean.class, farmId, lotId);
+        Boolean usedProcessing = jdbc.queryForObject(
+                "select exists (select 1 from pp_processing_inputs where farm_id = ? and input_lot_id = ?)",
+                Boolean.class, farmId, lotId);
+        if (Boolean.TRUE.equals(usedEdge) || Boolean.TRUE.equals(usedTransfer) || Boolean.TRUE.equals(usedFert)
+                || Boolean.TRUE.equals(usedDispatch) || Boolean.TRUE.equals(usedProcessing)) {
             throw new LotInUseException(lotId);
         }
     }

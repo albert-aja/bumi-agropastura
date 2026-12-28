@@ -4012,6 +4012,12 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 - **Web & mobile:** `AquaculturePanel.tsx` adds a `feed` (`kg`) item selector with *"Not in the list (leave unlinked)"*, stock status badges on feeding rows, and `AquaUnsettledFeedings.tsx` (supervisor-only settle controls with `priorLedgerLines` for corrections). Mobile `aqua_forms.dart` / `aqua_models.dart` reuse cached `fieldWorkProvider.feedItems` filtered to `kg` and send `itemId` only when selected on a `feeding`.
 - **Contract & OpenAPI:** `CohortEvent`, `AquaLedgerLine`, `AquaUnsettledFeeding`, `AquaUnsettledFeedingsResponse`, and `AquaSettleResult` registered in `ContractTest.java`; `docs/api/openapi.json` regenerated with `BUMI_WRITE_API_DOCS=1`.
 
+**Task 5 — Harvest lots and size grades (`078_aqua_harvest_lots.sql`).**
+- **Schema (`078_aqua_harvest_lots.sql`):** widens `trace_lots_lot_kind_check` to include `'aquaculture_output'` (preserving all existing values); creates append-only `aqua_harvest_grades` (`id`, `farm_id`, `event_id` FK to `aqua_cohort_events`, `size_class` 1–40 chars, `weight_kg > 0`, optional `count_qty > 0`, unique `(event_id, size_class)`, `forbid_mutation()`, read-only RLS with `aquaculture` scope).
+- **Lot integration (`ProductionLotService.java`, `LotController.java`):** adds `ORIGIN_AQUACULTURE = "aquaculture_output"`, `onAquacultureOutput(...)` (code prefix `AQU`, product = profile code; count-only harvests keep `weight_kg = NULL`, `uom_code = 'head'`; links `origin_lot_id` with `harvest_origin` edge; corrections void old lot and add `correction` edge, refusing with 409 `LOT_IN_USE` when already used in `trace_lot_edges`, `internal_transfers`, `fertilizer_bom_lines`, `com_lot_dispatches`, or `pp_processing_inputs`), and `quarantineLotsForRetroactiveAquaTreatment(...)` (`status = 'quarantined'`, `quarantine_reason = 'RETRO_WITHDRAWAL_HOLD'` for active harvest lots inside `[treatedDay, treatedDay + withdrawalDays)`). `LotController` enforces `aquaculture` (or `post_production`/`commerce`/`all`) scope on `list`, `detail`, and `release` of `aquaculture_output` lots (an operator with only `livestock` scope receives 403).
+- **Events & validation (`AquacultureService.java`, `AquacultureDtos.java`):** `CohortEventRequest` accepts optional `grades` (`HarvestGrade`); `CohortEventDto` returns `lotId`, `lotCode`, `lotStatus`, and `grades`. Grades are allowed only on `cutting_harvest` / `full_harvest`, require a harvest weight, forbid duplicate `sizeClass`, and must not exceed `weightKg` (remainder shown as ungraded). `drying_yield` makes no lot. Old harvests get no lot in bulk.
+- **Web UI (`AquaculturePanel.tsx`, `LotsPanel.tsx`, EN/ID):** adds harvest size-grade input rows, shows `lotCode` / `lotStatus` / grade breakdown + ungraded remainder in the events table, and adds `aquaculture_output` to the lot kind filter and labels.
+
 **Still open.** Combined web and phone manual smoke test (see [§4.9](#s-4-9)).
 
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
@@ -4225,7 +4231,8 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 | `075` | dated herd profile assignments & `species_profile_version` refs, in `main` (`a4b875c` / `820778e`; PR 5 verified on scratch DB) ([§2.95](#s-2-95)) |
 | `076` | aquaculture cohort profile change log (`076_aqua_profile_changes.sql`), built, in `main` ([§2.98](#s-2-98)) |
 | `077` | aquaculture feed from stock (`077_aqua_feeding_stock.sql`), built, in `main` ([§2.98](#s-2-98)) |
-| `078` to `080` | planned, nothing built: aquaculture phases 3 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
+| `078` | aquaculture harvest lots & size grades (`078_aqua_harvest_lots.sql`), built, in `main` ([§2.98](#s-2-98)) |
+| `079` to `080` | planned, nothing built: aquaculture phase 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 | `082` | API DB role (`082_api_role.sql`), built, in `main` |
 | `083` | soft membership revocation, `user_profiles.email`, RLS updates & `org_member_invites` (Wave 1 PR 3; verified on scratch DB) ([§2.102](#s-2-102)) |
@@ -4535,7 +4542,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 3, stock, lots and cost:*
 
-- [ ] **5. Harvest lots and size grades** `M` (`078`): each harvest makes a traceable lot. A treatment recorded late puts that lot on hold.
 - [ ] **6. Feed conversion and cohort cost** `M`: survival, standing weight, feed conversion and feed cost per cohort. A missing part is named, not guessed.
 
 *Phase 4, sensors and advice:*

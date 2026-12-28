@@ -485,10 +485,12 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
   const [feedItems, setFeedItems] = useState<InvItem[]>([])
   const [unsettled, setUnsettled] = useState<AquaUnsettledFeedingsResponse>({ feedings: [], unlinkedIssues: [] })
   const [values, setValues] = useState<Values>({})
+  const [grades, setGrades] = useState<Array<{ sizeClass: string; weightKg: string; countQty: string }>>([])
   const [settling, setSettling] = useState(false)
   const cohort = cohorts.find((c) => c.id === cohortId)
   const types = eventTypesFor(cohort)
   const type = values.eventType && types.includes(values.eventType) ? values.eventType : types[0]
+  const isHarvest = type === 'cutting_harvest' || type === 'full_harvest'
 
   const load = useCallback(async () => {
     setRows(cohortId ? await api.cohortEvents(farm.id, cohortId) : [])
@@ -528,6 +530,15 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const weighed = counted || type === 'feeding' || type === 'drying_yield'
+    const cleanGrades = isHarvest
+      ? grades
+          .filter((g) => g.sizeClass.trim() !== '' && g.weightKg.trim() !== '')
+          .map((g) => ({
+            sizeClass: g.sizeClass.trim(),
+            weightKg: Number(g.weightKg),
+            countQty: num(g.countQty),
+          }))
+      : []
     const ok = await run(() => api.addCohortEvent(farm.id, cohortId, {
       eventType: type,
       eventAt: new Date(values.eventAt ?? nowLocal()).toISOString(),
@@ -539,9 +550,11 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
       notes: values.notes?.trim() || undefined,
       correctsEventId: values.correctsEventId || undefined,
       itemId: type === 'feeding' && values.itemId ? values.itemId : undefined,
+      grades: cleanGrades.length > 0 ? cleanGrades : undefined,
     }, makeIdempotencyKey()))
     if (ok) {
       setValues({})
+      setGrades([])
       await Promise.all([load(), loadSupport()]).catch((ex) => onError(message(ex)))
     }
   }
@@ -593,6 +606,48 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
           {type === 'drying_yield' && input('moisturePct', 'aqua.moisture', { ...quantity, max: '100', required: true })}
           {type === 'treatment' && input('withdrawalDays', 'aqua.withdrawalDays', { type: 'number', min: '0', step: '1', required: true })}
           {input('notes', 'aqua.notes', { maxLength: 2000, required: type === 'treatment' })}
+          {isHarvest && (
+            <div className="stack gap-2">
+              <div className="row gap-2">
+                <span className="text-sm font-medium">{t(locale, 'aqua.grades')}</span>
+                <Button
+                  type="button"
+                  onClick={() => setGrades([...grades, { sizeClass: '', weightKg: '', countQty: '' }])}
+                >
+                  {t(locale, 'aqua.addGrade')}
+                </Button>
+              </div>
+              {grades.map((g, idx) => (
+                <div key={idx} className="row gap-2">
+                  <input
+                    placeholder={t(locale, 'aqua.gradeSize')}
+                    maxLength={40}
+                    value={g.sizeClass}
+                    onChange={(e) => setGrades(grades.map((x, i) => (i === idx ? { ...x, sizeClass: e.target.value } : x)))}
+                  />
+                  <input
+                    type="number"
+                    step="any"
+                    min="0.001"
+                    placeholder={t(locale, 'aqua.weight')}
+                    value={g.weightKg}
+                    onChange={(e) => setGrades(grades.map((x, i) => (i === idx ? { ...x, weightKg: e.target.value } : x)))}
+                  />
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    placeholder={t(locale, 'aqua.count')}
+                    value={g.countQty}
+                    onChange={(e) => setGrades(grades.map((x, i) => (i === idx ? { ...x, countQty: e.target.value } : x)))}
+                  />
+                  <Button type="button" onClick={() => setGrades(grades.filter((_, i) => i !== idx))}>
+                    {t(locale, 'aqua.remove')}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
           {values.correctsEventId && <Notice tone="warn">{t(locale, 'aqua.correcting')}</Notice>}
           <Button type="submit" variant="primary" disabled={!cohortId}>{t(locale, 'aqua.save')}</Button>
         </form>
@@ -610,10 +665,15 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
       {rows.length === 0 ? <EmptyState>{t(locale, 'aqua.noEvents')}</EmptyState> : (
         <TableCard>
           <thead>
-            <tr>{['aqua.eventAt', 'aqua.eventType', 'aqua.count', 'aqua.weight', 'aqua.feed.askedIssued', 'aqua.notes'].map((k) => <th key={k}>{t(locale, k)}</th>)}<th /></tr>
+            <tr>{['aqua.eventAt', 'aqua.eventType', 'aqua.count', 'aqua.weight', 'aqua.feed.askedIssued', 'aqua.lot', 'aqua.notes'].map((k) => <th key={k}>{t(locale, k)}</th>)}<th /></tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows.map((r) => {
+              const gradedKg = (r.grades ?? []).reduce((sum, g) => sum + g.weightKg, 0)
+              const ungradedKg = r.weightKg != null && (r.grades ?? []).length > 0
+                ? Math.max(0, Math.round((r.weightKg - gradedKg) * 1000) / 1000)
+                : null
+              return (
               <tr key={r.id}>
                 <td>{new Date(r.eventAt).toLocaleString(locale)}</td>
                 <td>{t(locale, `aqua.eventName.${r.eventType}`)}</td>
@@ -631,6 +691,20 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
                     </div>
                   ) : '—'}
                 </td>
+                <td>
+                  {r.lotCode ? (
+                    <div className="stack gap-1">
+                      <span className="text-sm">{r.lotCode}</span>
+                      {r.lotStatus && <Badge tone={r.lotStatus === 'quarantined' ? 'warn' : 'flag'}>{r.lotStatus}</Badge>}
+                      {(r.grades ?? []).length > 0 && (
+                        <div className="text-xs muted">
+                          {r.grades.map((g) => `${g.sizeClass}: ${fmtNum(g.weightKg, locale)} kg`).join(' · ')}
+                          {ungradedKg !== null && ungradedKg > 0 && ` · ${t(locale, 'aqua.ungraded')}: ${fmtNum(ungradedKg, locale)} kg`}
+                        </div>
+                      )}
+                    </div>
+                  ) : '—'}
+                </td>
                 <td>{r.notes ?? '—'}</td>
                 <td>
                   {r.superseded
@@ -638,7 +712,8 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
                     : <Button onClick={() => setValues({ correctsEventId: r.id, eventType: r.eventType })}>{t(locale, 'aqua.correct')}</Button>}
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </TableCard>
       )}
