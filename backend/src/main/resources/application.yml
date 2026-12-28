@@ -27,10 +27,11 @@ spring:
   task:
     scheduling:
       # One thread per @Scheduled method (jobs, nightly, field modules, analytics, fauna, aggregation, terrain,
-      # satellite, weather forecasts and actuals, outbox, fertilizer expiry, attachment cleanup) so heavy catch-up
-      # or raster runs never starve calc jobs or schedulers.
+      # satellite, weather forecasts and actuals, fire feeds and hotspots, outbox, delivery, fertilizer expiry and
+      # plans, vaccination, paddock alarms, attachment cleanup) so heavy catch-up or raster runs never starve calc
+      # jobs or schedulers. ApplicationConfigTest counts the methods.
       pool:
-        size: 16
+        size: 19
 
 springdoc:
   api-docs:

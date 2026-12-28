@@ -209,14 +209,22 @@ class IotSchemaTest {
                 ((Number) c.get("interval_s")).intValue()));
     }
 
-    /** The backend is the sole writer of devices and attachments: only select policies exist for users. */
+    /**
+     * The backend is the sole writer of devices and attachments: users hold select policies only. Since 082 the
+     * write policies belong to the backend role bumi_api.
+     */
     @Test
     void devicesAndAttachments_haveNoUserWritePolicies() {
         List<Map<String, Object>> policies = jdbc.queryForList("""
                 select tablename, cmd from pg_policies
-                where schemaname = 'public' and tablename in ('devices', 'device_attachments')""");
+                where schemaname = 'public' and tablename in ('devices', 'device_attachments')
+                  and roles <> array['bumi_api']::name[]""");
         assertEquals(2, policies.size(), policies.toString());
         policies.forEach(p -> assertEquals("SELECT", p.get("cmd"), p.toString()));
+        assertEquals(0, jdbc.queryForObject("""
+                select count(*) from unnest(array['devices', 'device_attachments']) t(name),
+                     unnest(array['insert', 'update', 'delete']) p(priv)
+                where has_table_privilege('authenticated', 'public.' || t.name, p.priv)""", Integer.class));
     }
 
     @Test
@@ -230,8 +238,9 @@ class IotSchemaTest {
     void aggregationRequests_backendOnly() {
         assertEquals(Boolean.TRUE, jdbc.queryForObject(
                 "select relrowsecurity from pg_class where relname = 'aggregation_requests'", Boolean.class));
-        assertEquals(0, jdbc.queryForObject(
-                "select count(*) from pg_policies where tablename = 'aggregation_requests'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("""
+                select count(*) from pg_policies
+                where tablename = 'aggregation_requests' and roles <> array['bumi_api']::name[]""", Integer.class));
     }
 
     @Autowired org.apache.ibatis.session.SqlSessionFactory sqlSessionFactory;

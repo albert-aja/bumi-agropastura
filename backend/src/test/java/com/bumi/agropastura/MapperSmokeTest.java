@@ -52,7 +52,7 @@ class MapperSmokeTest {
     @Test
     void seedProfiles_readWithJsonbAndNumerics() {
         List<SoilProfileVersion> soils = soilV.selectList(null);
-        assertEquals(3, soils.size());
+        assertEquals(8, soils.size()); // 3 dev seed + 5 Indonesian soils from 086
         assertNotNull(soils.get(0).getId());
         assertTrue(soils.get(0).getFieldCapacityMm().compareTo(BigDecimal.ZERO) > 0);
         CropProfileVersion crop = cropV.selectList(null).get(0);

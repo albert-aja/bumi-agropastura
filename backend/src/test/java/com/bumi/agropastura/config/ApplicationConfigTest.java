@@ -2,8 +2,12 @@ package com.bumi.agropastura.config;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.util.ClassUtils;
 
+import java.util.Arrays;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,7 +20,16 @@ class ApplicationConfigTest {
         YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
         yaml.setResources(new ClassPathResource("application.yml"));
         Properties p = yaml.getObject();
-        assertEquals("15", p.getProperty("spring.task.scheduling.pool.size"));
+        assertEquals(String.valueOf(scheduledMethods()), p.getProperty("spring.task.scheduling.pool.size"));
         assertEquals("PT60S", p.getProperty("bumi.aggregation.time-budget"));
+    }
+
+    private static long scheduledMethods() {
+        var scan = new ClassPathScanningCandidateComponentProvider(true);
+        return scan.findCandidateComponents("com.bumi.agropastura").stream()
+                .map(d -> ClassUtils.resolveClassName(d.getBeanClassName(), null))
+                .flatMap(c -> Arrays.stream(c.getDeclaredMethods()))
+                .filter(m -> m.isAnnotationPresent(Scheduled.class))
+                .count();
     }
 }

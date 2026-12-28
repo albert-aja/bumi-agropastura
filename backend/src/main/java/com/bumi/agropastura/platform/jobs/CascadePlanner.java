@@ -45,6 +45,9 @@ public final class CascadePlanner {
         List<JobRequest> jobs = new ArrayList<>();
         if (propagates) {
             for (ModuleDescriptor dep : registry.dependentsOf(c.moduleKey())) {
+                // the job reuses this subject, so a dependent on another subject type (flora.yield, on batches)
+                // cannot run from here
+                if (!dep.subjectType().equals(c.subjectType())) continue;
                 JobRequest j = new JobRequest(c.farmId(), dep.key(), c.subjectType(), c.subjectId(), c.periodDate(),
                         c.originDate(), "dependency");
                 if (!jobs.contains(j)) jobs.add(j); // one job per module, even if several versions depend on it

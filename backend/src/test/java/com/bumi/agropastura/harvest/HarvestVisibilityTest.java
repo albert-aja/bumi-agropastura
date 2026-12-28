@@ -140,11 +140,11 @@ class HarvestVisibilityTest {
                 + " tare_kg, weighed_at, recorded_by) values (?, ?, ?, ?, ?, 'T-V', 8000, 3000, now(), ?)",
                 ticket, FARM, ticket, load, mill, OPERATOR);
 
-        byte[] bytes = new byte[]{1, 2, 3, 4};
+        byte[] bytes = com.bumi.agropastura.TestPhotos.jpeg();
         String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         String initJson = ("{\"clientId\":\"%s\",\"subjectType\":\"mill_ticket\",\"subjectId\":\"%s\","
-                + "\"fileName\":\"ticket.jpg\",\"contentType\":\"image/jpeg\",\"byteSize\":4,\"sha256\":\"%s\"}")
-                .formatted(UUID.randomUUID(), ticket, sha);
+                + "\"fileName\":\"ticket.jpg\",\"contentType\":\"image/jpeg\",\"byteSize\":%d,\"sha256\":\"%s\"}")
+                .formatted(UUID.randomUUID(), ticket, bytes.length, sha);
 
         String resp = mvc.perform(post(BASE + "/attachments/init")
                         .with(jwt().jwt(j -> j.subject(OPERATOR.toString())))
