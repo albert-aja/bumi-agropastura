@@ -6381,6 +6381,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/horticulture/cycles/{cycleId}/solution-advice/run" : {
+      "post" : {
+        "tags" : [ "horticulture-controller" ],
+        "operationId" : "runSolutionAdvice",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cycleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Outcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/health/vet-visits" : {
       "get" : {
         "tags" : [ "health-controller" ],
@@ -10787,6 +10822,201 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/cold-chain/lots" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "listLots",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ColdChainLotDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "createLot",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ColdChainLotCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColdChainLotDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/lots/{lotId}/movements" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "listMovements",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ColdLotMovementDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "addMovement",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ColdLotMovementCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColdLotMovementDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/lots/{lotId}/carcass/run" : {
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "runCarcass",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Outcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/bunch-weights" : {
       "get" : {
         "tags" : [ "harvest-controller" ],
@@ -14802,6 +15032,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/horticulture/cycles/{cycleId}/solution-advice" : {
+      "get" : {
+        "tags" : [ "horticulture-controller" ],
+        "operationId" : "solutionAdvice",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cycleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HydroSolutionAdviceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/health/audit-pack" : {
       "get" : {
         "tags" : [ "health-controller" ],
@@ -16552,6 +16817,71 @@
                   "items" : {
                     "$ref" : "#/components/schemas/ExportBatchItemDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/product-profiles" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "productProfiles",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProductProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/lots/{lotId}/carcass" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "carcassAnalysis",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CarcassAnalysisDto"
                 }
               }
             }
@@ -23233,6 +23563,25 @@
           }
         }
       },
+      "Outcome" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "replayed" : {
+            "type" : "boolean"
+          },
+          "resultId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "VetVisitRequest" : {
         "required" : [ "id", "observedAt", "reason", "vetName" ],
         "type" : "object",
@@ -27488,6 +27837,206 @@
           }
         }
       },
+      "ColdChainLotCreateRequest" : {
+        "required" : [ "id", "productProfileVersionId", "slaughteredOrPackedOn" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productProfileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sourceGroupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceAnimalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "slaughteredOrPackedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "headCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "liveWeightKg" : {
+            "type" : "number"
+          },
+          "entryTempC" : {
+            "type" : "number"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ColdChainLotDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "traceLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "productProfileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productCode" : {
+            "type" : "string"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "sourceGroupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceAnimalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "slaughteredOrPackedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "headCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "liveWeightKg" : {
+            "type" : "number"
+          },
+          "entryTempC" : {
+            "type" : "number"
+          },
+          "currentBalanceKg" : {
+            "type" : "number"
+          },
+          "notes" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ColdLotMovementCreateRequest" : {
+        "required" : [ "id", "movedAt", "movementType", "quantityKg" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "coldRoomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "movementType" : {
+            "pattern" : "PROCESS_OUT|CHILL_IN|DISPATCH_OUT|RETURN_IN|REVERSAL",
+            "type" : "string"
+          },
+          "movedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "calcDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quantityKg" : {
+            "minimum" : -999999,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "cutBreakdown" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "entryTempC" : {
+            "type" : "number"
+          },
+          "reversesMovementId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ColdLotMovementDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "coldRoomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "movementType" : {
+            "type" : "string"
+          },
+          "movedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "calcDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quantityKg" : {
+            "type" : "number"
+          },
+          "cutBreakdown" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "entryTempC" : {
+            "type" : "number"
+          },
+          "reversesMovementId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
       "BunchWeightRequest" : {
         "required" : [ "avgKg", "effectiveFrom", "id", "sampleBunches", "zoneId" ],
         "type" : "object",
@@ -27888,25 +28437,6 @@
           "revision" : {
             "type" : "integer",
             "format" : "int32"
-          }
-        }
-      },
-      "Outcome" : {
-        "type" : "object",
-        "properties" : {
-          "runId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "replayed" : {
-            "type" : "boolean"
-          },
-          "resultId" : {
-            "type" : "string",
-            "format" : "uuid"
           }
         }
       },
@@ -31772,6 +32302,66 @@
           },
           "totalYieldKg" : {
             "type" : "number"
+          }
+        }
+      },
+      "HydroSolutionAdviceDto" : {
+        "type" : "object",
+        "properties" : {
+          "cycleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ec25MsCm" : {
+            "type" : "number"
+          },
+          "targetEcMid" : {
+            "type" : "number"
+          },
+          "stockAMl" : {
+            "type" : "number"
+          },
+          "stockBMl" : {
+            "type" : "number"
+          },
+          "drainReplaceL" : {
+            "type" : "number"
+          },
+          "dilutionMethod" : {
+            "type" : "string"
+          },
+          "phDirection" : {
+            "type" : "string"
+          },
+          "daysSinceFlush" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "flushIntervalDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : "boolean"
           }
         }
       },
@@ -35830,6 +36420,118 @@
           },
           "name" : {
             "type" : "string"
+          }
+        }
+      },
+      "ProductProfileDto" : {
+        "type" : "object",
+        "properties" : {
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          },
+          "params" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "notes" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CarcassAnalysisDto" : {
+        "type" : "object",
+        "properties" : {
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "shrunkLwKg" : {
+            "type" : "number"
+          },
+          "predictedHcwKg" : {
+            "type" : "number"
+          },
+          "predictedCcwKg" : {
+            "type" : "number"
+          },
+          "predictedSaleableKg" : {
+            "type" : "number"
+          },
+          "predictedBoneKg" : {
+            "type" : "number"
+          },
+          "predictedTrimKg" : {
+            "type" : "number"
+          },
+          "predictedOffalKg" : {
+            "type" : "number"
+          },
+          "massBalanceDeltaKg" : {
+            "type" : "number"
+          },
+          "actualHcwKg" : {
+            "type" : "number"
+          },
+          "actualCcwKg" : {
+            "type" : "number"
+          },
+          "acceptedBuyerKg" : {
+            "type" : "number"
+          },
+          "costPerKgHcw" : {
+            "type" : "number"
+          },
+          "costPerKgCcw" : {
+            "type" : "number"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : "boolean"
           }
         }
       },

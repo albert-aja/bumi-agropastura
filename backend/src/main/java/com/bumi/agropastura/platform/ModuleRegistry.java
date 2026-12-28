@@ -171,5 +171,11 @@ public class ModuleRegistry {
         ModuleDescriptor floraHydroSolutionV1() {
             return new ModuleDescriptor("flora.hydro_solution", 1, "hort_cycle", List.of(), Set.of());
         }
+
+        /** Per lot: carcass yield, mass-balance check and 3-way predicted/actual/accepted comparison. */
+        @Bean
+        ModuleDescriptor meatCarcassV1() {
+            return new ModuleDescriptor("meat.carcass", 1, "lot", List.of(), Set.of());
+        }
     }
 }

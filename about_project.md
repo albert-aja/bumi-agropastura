@@ -4252,6 +4252,24 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Added `hydroFlag*` EN/ID translations in `mobile/lib/l10n/app_{en,id}.arb`.
 - **Verification:** Offline backend `FloraHydroSolutionGoldenTest` + `ContractTest` **7/7 passed**; Web `tsc --noEmit` 0 errors, Vitest OK (incl. `HydroSolutionCard.test.tsx` 2/2), `npm run build` OK (23.05s); Mobile `flutter gen-l10n` OK, `flutter analyze` 0 issues, `l10n_parity_test.dart` **1/1 passed**. **Pending Docker Desktop:** migration `091` apply, `HorticultureApiTest`, and `OpenApiTest` (`docs/api/openapi.json` regen) could not run because Docker Desktop daemon was offline (`npipe:////./pipe/dockerDesktopLinuxEngine` not found).
 
+<a id="s-2-112"></a>
+
+#### 2.112 F6 Cold Chain Part A: Product Profiles, Simple Lot Entry & `meat.carcass@1` (`092`)
+
+- **Schema (`supabase/migrations/092_carcass_and_cold_lots.sql`):**
+  - Extends `product_profile_versions` with `effective_from` and `is_placeholder` generated column; seeds 5 global `PLACEHOLDER` templates (`BEEF_CARCASS`, `GOAT_SHEEP_CARCASS`, `POULTRY_CARCASS`, `CHILLED_MILK`, `FRESH_PRODUCE`) using `where not exists` to respect the existing partial unique index on `(code, organization_id)`.
+  - Creates `cold_chain_lots` (1:1 backed by `trace_lots`) and append-only `cold_lot_movements` (`forbid_mutation()`, `cut_breakdown jsonb` typo fixed, `ux_cold_shrink_per_day` partial unique index for idempotent daily shrink posting, `recorded_by` nullable only for run-backed `SHRINK_ADJ`).
+  - Widens `run_input_refs_ref_type_check` with `'product_profile_version'`, `'cold_chain_lot'`, `'cold_lot_movement'`; seeds `meat.carcass@1` (`mass_tolerance_kg: 0.5`, `PLACEHOLDER pending veterinary review`); ends with `call public.apply_api_policies();`.
+- **Pure engine (`MeatCarcassModule`, `meat.carcass@1`, subject `lot`):**
+  - `LW_shrunk = LW * (1 - shrink_pct)` → `HCW = LW_shrunk * dressing_pct_of_shrunk_lw` → `CCW = HCW * (1 - s_cooler)` → predicted `saleable`, `bone`, `trim`, `offal`.
+  - Mass-balance check (`|CCW - (saleable + bone + trim)| <= mass_tolerance_kg`, else `MASS_BALANCE_MISMATCH`); 3-way predicted vs `PROCESS_OUT` actual vs `DISPATCH_OUT.buyer_accepted_kg`; `costPerKgHcw` / `costPerKgCcw` (`null` when cost incomplete).
+- **Module gating & API (`ColdChainController`, `ColdChainService`):**
+  - **Zero dependency on `post_production` or `water_iot`:** `meat.carcass@1` routes require `livestock` module + `livestock` scope; lot/movement routes accept `inventory`, `sensors`, or `livestock` scope; cost fields masked to `null` below `MANAGER`.
+  - Routes under `/api/v1/farms/{farmId}/cold-chain`: `GET /product-profiles`, `GET/POST /lots`, `GET/POST /lots/{lotId}/movements`, `GET /lots/{lotId}/carcass`, `POST /lots/{lotId}/carcass/run`.
+- **Web (`ColdChainLotsCard.tsx`, `types/api.ts`, `api/client.ts`, `en.ts`, `id.ts`):**
+  - Reusable `CarcassYieldBody` with 3-way comparison, `MASS_BALANCE_MISMATCH` badge, placeholder badge, `Traceable` link, 100% EN/ID parity, token colors only.
+- **Verification:** Scratch PostGIS (`bumi-pg-f6a`, port `55492`, `?stringtype=unspecified`) applied `001`–`092` (including `091` from Slice 3B!) + all seeds cleanly; backend **13/13 passed** (`MeatCarcassGoldenTest` 3/3, `ColdChainApiTest` 1/1 after `trace_lots.status = 'active'` fix, `HorticultureApiTest` catch-up from Slice 3B, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **88/88 files (362/362 tests)**, `npm run build` OK (34.16s).
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4644,7 +4662,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
-- [ ] **F6 cold chain** `L`: `meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`, with simple lot entry.
+- [ ] **F6 cold chain (Part B)** `M`: `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`. Part A (`meat.carcass@1`, product profiles, simple lot entry) is done ([§2.112](#s-2-112)).
 - [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.
 - [ ] **Compliance follow-ups** `M`: hold the stock of a held harvest; take waiting days from the product list.
