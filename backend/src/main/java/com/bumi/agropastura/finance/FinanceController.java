@@ -31,6 +31,7 @@ public class FinanceController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final FinanceService finance;
+    private final CostingBatchService costing;
     private final IdempotencyService idempotency;
 
     private record Caller(UUID user, UUID organizationId) {}
@@ -143,5 +144,32 @@ public class FinanceController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         Caller c = requireFinance(auth, farmId);
         return finance.marginSummary(farmId, c.organizationId(), from, to);
+    }
+
+    @GetMapping("/costing/{subjectType}/{subjectId}")
+    public CostingBatchDtos.CostingBatchAnalysisDto costingAnalysis(
+            Authentication auth, @PathVariable UUID farmId,
+            @PathVariable String subjectType, @PathVariable UUID subjectId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) Double quotedPricePerKg,
+            @RequestParam(required = false) Double targetMarginPct) {
+        requireFinance(auth, farmId);
+        return costing.analyze(farmId, subjectType, subjectId, from, to, quotedPricePerKg, targetMarginPct);
+    }
+
+    @PostMapping("/costing/{subjectType}/{subjectId}/run")
+    @ResponseStatus(HttpStatus.CREATED)
+    public com.bumi.agropastura.service.ModuleRunRecorder.Outcome runCosting(
+            Authentication auth, @PathVariable UUID farmId,
+            @PathVariable String subjectType, @PathVariable UUID subjectId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) Double quotedPricePerKg,
+            @RequestParam(required = false) Double targetMarginPct) {
+        Caller c = requireFinance(auth, farmId);
+        return costing.runForSubject(farmId, subjectType, subjectId, from, to,
+                quotedPricePerKg, targetMarginPct, key, c.user());
     }
 }

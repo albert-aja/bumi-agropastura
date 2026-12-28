@@ -8253,6 +8253,87 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/finance/costing/{subjectType}/{subjectId}/run" : {
+      "post" : {
+        "tags" : [ "finance-controller" ],
+        "operationId" : "runCosting",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "subjectType",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "subjectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "quotedPricePerKg",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }, {
+          "name" : "targetMarginPct",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Outcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/finance/budgets" : {
       "get" : {
         "tags" : [ "finance-controller" ],
@@ -16536,6 +16617,80 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FinanceMarginSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/finance/costing/{subjectType}/{subjectId}" : {
+      "get" : {
+        "tags" : [ "finance-controller" ],
+        "operationId" : "costingAnalysis",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "subjectType",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "subjectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "quotedPricePerKg",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }, {
+          "name" : "targetMarginPct",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CostingBatchAnalysisDto"
                 }
               }
             }
@@ -35432,6 +35587,96 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "CostingBatchAnalysisDto" : {
+        "type" : "object",
+        "properties" : {
+          "subjectType" : {
+            "type" : "string"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stockCost" : {
+            "type" : "number"
+          },
+          "laborCost" : {
+            "type" : "number"
+          },
+          "equipmentCost" : {
+            "type" : "number"
+          },
+          "internalTransfersCost" : {
+            "type" : "number"
+          },
+          "coldStorageCost" : {
+            "type" : "number"
+          },
+          "directExpensesCost" : {
+            "type" : "number"
+          },
+          "overheadCost" : {
+            "type" : "number"
+          },
+          "totalCost" : {
+            "type" : "number"
+          },
+          "outputKg" : {
+            "type" : "number"
+          },
+          "unitCostPerKg" : {
+            "type" : "number"
+          },
+          "breakevenPricePerKg" : {
+            "type" : "number"
+          },
+          "primaryRevenue" : {
+            "type" : "number"
+          },
+          "byProductRevenue" : {
+            "type" : "number"
+          },
+          "marginAmount" : {
+            "type" : "number"
+          },
+          "marginPct" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : "boolean"
           }
         }
       },

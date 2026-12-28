@@ -202,5 +202,11 @@ public class ModuleRegistry {
         ModuleDescriptor circularCompostV1() {
             return new ModuleDescriptor("circular.compost", 1, "fertilizer_batch", List.of(), Set.of());
         }
+
+        /** Per production unit (batch/herd/lot/aqua_cohort): unit cost, break-even floor price and margin. */
+        @Bean
+        ModuleDescriptor costingBatchV1() {
+            return new ModuleDescriptor("costing.batch", 1, "batch", List.of(), Set.of());
+        }
     }
 }

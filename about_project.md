@@ -4308,6 +4308,24 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Click-to-open `TraceDrawer` (`Traceable`), placeholder/estimated/flag badges, 100% EN/ID parity, token colors only.
 - **Verification:** Scratch PostGIS (`localhost:55432`, `?stringtype=unspecified`) applied `001`–`094` + all seeds cleanly; backend **38/38 passed** (`CircularCompostGoldenTest`, `CircularCompostApiTest`, `*Fertilizer*Test`, `*Transfer*Test`, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **90/90 files (366/366 tests)**, `npm run build` OK (42.29s). Windows junction unlinked (`Test-Path` = `False`).
 
+#### 2.115 F7 Circular & Cost Part B: Batch Costing & Break-Even (`costing.batch@1`, `095`)
+
+- **Schema (`supabase/migrations/095_costing_batch_calc.sql`):**
+  - Widens `run_input_refs_ref_type_check` with `'farm_expense'`, `'farm_income'`, `'internal_transfer'`, `'inv_ledger'`, `'finance_allocation_policy'` (preserving all `094` values).
+  - Seeds `calc_config_versions` for `costing.batch@1` (`currency: "IDR"`, `default_target_margin_pct: 0.0`) marked `PLACEHOLDER pending finance and pricing review`; ends with `call public.apply_api_policies();`.
+- **Pure engine (`CostingBatchModule`, `costing.batch@1`, registered in `ModuleRegistry.java`):**
+  - Zero DB/clock/network calls; rolls up `stock + labor + equipment + internalTransfers + coldStorage + directExpenses + overhead`.
+  - **No double-counting & separate by-products:** excludes `inv_ledger_id`-linked equipment logs; keeps `byProductRevenue` strictly separate from primary lot cost (never silently discounted).
+  - **Strict zero-vs-missing:** missing cost bucket or `missingReasons` returns `null` + `incomplete`; zero/missing `outputKg` skips `unit_cost` without divide-by-zero (`null`, no `NaN`/`Infinity`).
+  - **Guardrails:** computes `unitCostPerKg` and `breakevenPricePerKg` (`P_breakeven`), flagging `QUOTE_BELOW_BREAKEVEN` and `NEGATIVE_MARGIN`.
+- **Service & API (`CostingBatchService`, `CostingBatchDtos`, `FinanceController`):**
+  - **Strictly `MANAGER+` gated** via `requireFinance(auth, farmId)` (`403` for lower roles).
+  - Routes: `GET /api/v1/farms/{farmId}/finance/costing/{subjectType}/{subjectId}` and `POST .../run` (supporting `batch`, `herd`, `lot`, `aqua_cohort`).
+  - Uses exact `current_farm_expenses.expense_date`, `current_farm_income.income_date`, and `equipment_logs.observed_at` columns.
+- **Web (`BatchCostingCard.tsx`, `types/api.ts`, `api/client.ts`, `en.ts`, `id.ts`):**
+  - Manager-only batch costing & break-even view with separate by-product line, `QUOTE_BELOW_BREAKEVEN` / `NEGATIVE_MARGIN` / placeholder badges, `Traceable` link, 100% EN/ID parity, token colors only.
+- **Verification:** Scratch PostGIS (`bumi-pg`, `localhost:55432`, `?stringtype=unspecified`) applied `001`–`095` + all seeds cleanly; backend **25/25 passed** (`CostingBatchGoldenTest` 3/3, `CostingBatchApiTest` 1/1, `*Finance*Test`, `*Commerce*Test`, `ContractTest` 4/4, `OpenApiTest` 3/3 with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **91/91 files (368/368 tests)**, `npm run build` OK (49.97s). Windows junction unlinked (`Test-Path` = `False`).
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4700,7 +4718,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
-- [ ] **F7 circular and cost (Part B)** `M`: `costing.batch@1`. Part A (`circular.compost@1`) is done ([§2.114](#s-2-114)).
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.
 - [ ] **Compliance follow-ups** `M`: hold the stock of a held harvest; take waiting days from the product list.
 - [ ] **Skip unchanged runs** `S`: yesterday's dew point is stored again all day, and incomplete results on every pass.
