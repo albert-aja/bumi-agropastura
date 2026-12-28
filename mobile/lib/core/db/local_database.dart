@@ -28,8 +28,11 @@ class SyncRecord {
     this.retryCount = 0,
     this.nextRetryAt,
     this.lastError,
+    this.userId = '',
   });
 
+  /// Who queued it. Empty means the database stamps its current [LocalDatabase.owner].
+  final String userId;
   final String localId;
   final String? serverId;
   final String tenantId;
@@ -64,6 +67,7 @@ class SyncRecord {
     'retry_count': retryCount,
     'next_retry_at': nextRetryAt?.toUtc().toIso8601String(),
     'last_error': lastError,
+    'user_id': userId,
   };
 
   factory SyncRecord.fromRow(Map<String, Object?> row) => SyncRecord(
@@ -89,6 +93,7 @@ class SyncRecord {
         ? null
         : DateTime.parse(row['next_retry_at']! as String),
     lastError: row['last_error'] as String?,
+    userId: row['user_id'] as String? ?? '',
   );
 }
 
@@ -106,7 +111,10 @@ class PendingAttachment {
     required this.createdAt,
     this.status = 'pending',
     this.lastError,
+    this.userId = '',
   });
+
+  final String userId;
 
   /// Also the server `clientId`, which makes upload init repeatable.
   final String id;
@@ -133,6 +141,7 @@ class PendingAttachment {
     'created_at': createdAt.toUtc().toIso8601String(),
     'upload_status': status,
     'last_error': lastError,
+    'user_id': userId,
   };
 
   factory PendingAttachment.fromRow(Map<String, Object?> r) => PendingAttachment(
@@ -147,6 +156,7 @@ class PendingAttachment {
     createdAt: DateTime.parse(r['created_at']! as String),
     status: r['upload_status']! as String,
     lastError: r['last_error'] as String?,
+    userId: r['user_id'] as String? ?? '',
   );
 }
 
@@ -155,7 +165,10 @@ class LocalDatabase {
   LocalDatabase._(this._db);
 
   final Database _db;
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
+
+  /// The person signed in. Queue reads and counts only ever see this person's rows.
+  String owner = '';
 
   /// Opens the phone database.
   ///
@@ -167,6 +180,7 @@ class LocalDatabase {
     DatabaseFactory? factory,
     String? pathOverride,
     SecureKeyValueStore? keyStore,
+    String? legacyOwner,
   }) async {
     final encrypted = factory == null;
     assert(!encrypted || keyStore != null, 'keyStore is needed to encrypt');
@@ -183,6 +197,8 @@ class LocalDatabase {
           if (from < 2) await _upgradeToV2(db);
           if (from < 3) await _upgradeToV3(db);
           if (from < 4) await _upgradeToV4(db);
+          // Rows from before belong to whoever signed in last on this phone.
+          if (from < 5) await _upgradeToV5(db, legacyOwner ?? '');
         },
         onCreate: (db, version) async {
           await db.execute('''
@@ -264,13 +280,16 @@ class LocalDatabase {
           await _upgradeToV2(db);
           await _upgradeToV3(db);
           await _upgradeToV4(db);
+          await _upgradeToV5(db, '');
         },
     );
     if (!encrypted) {
-      return LocalDatabase._(await factory.openDatabase(dbPath, options: options));
+      return LocalDatabase._(await factory.openDatabase(dbPath, options: options))
+        ..owner = legacyOwner ?? '';
     }
     final key = await _databaseKey(keyStore!);
-    return LocalDatabase._(await _openEncrypted(dbPath, key, options));
+    return LocalDatabase._(await _openEncrypted(dbPath, key, options))
+      ..owner = legacyOwner ?? '';
   }
 
   static Future<String> _databaseKey(SecureKeyValueStore store) async {
@@ -370,6 +389,19 @@ class LocalDatabase {
     await db.execute(
       "ALTER TABLE attachment_queue ADD COLUMN subject_type TEXT NOT NULL DEFAULT ''",
     );
+  }
+
+  static Future<void> _upgradeToV5(Database db, String legacyOwner) async {
+    for (final table in ['sync_records', 'attachment_queue']) {
+      final columns = await db.rawQuery('PRAGMA table_info($table)');
+      if (columns.isEmpty || columns.any((c) => c['name'] == 'user_id')) continue;
+      await db.execute("ALTER TABLE $table ADD COLUMN user_id TEXT NOT NULL DEFAULT ''");
+      await db.update(table, {'user_id': legacyOwner});
+    }
+    await db.update('cached_docs', {'kind': 'fire_patrol:$legacyOwner'}, where: "kind = 'fire_patrol'");
+    if ((await db.rawQuery('PRAGMA table_info(sync_records)')).isNotEmpty) {
+      await db.execute('CREATE INDEX IF NOT EXISTS ix_sync_owner ON sync_records (user_id, sync_status)');
+    }
   }
 
   /// Small choices that outlive a sign-out (language, last farm per person).
@@ -487,10 +519,11 @@ class LocalDatabase {
   }
 
   /// Every mutation not yet accepted by the server, oldest first.
-  Future<List<SyncRecord>> unsyncedRecords() async {
+  Future<List<SyncRecord>> unsyncedRecords({String? userId}) async {
     final rows = await _db.query(
       'sync_records',
-      where: "sync_status != 'synced'",
+      where: "sync_status != 'synced' AND user_id = ?",
+      whereArgs: [userId ?? owner],
       orderBy: 'created_at ASC, rowid ASC',
     );
     return rows.map(SyncRecord.fromRow).toList();
@@ -506,13 +539,17 @@ class LocalDatabase {
   }
 
   Future<void> enqueueAttachment(PendingAttachment a) async {
-    await _db.insert('attachment_queue', a.toRow());
+    await _db.insert('attachment_queue', {
+      ...a.toRow(),
+      if (a.userId.isEmpty) 'user_id': owner,
+    });
   }
 
-  Future<List<PendingAttachment>> pendingAttachments() async {
+  Future<List<PendingAttachment>> pendingAttachments({String? userId}) async {
     final rows = await _db.query(
       'attachment_queue',
-      where: "upload_status != 'uploaded'",
+      where: "upload_status != 'uploaded' AND user_id = ?",
+      whereArgs: [userId ?? owner],
       orderBy: 'created_at ASC',
     );
     return rows.map(PendingAttachment.fromRow).toList();
@@ -534,17 +571,17 @@ class LocalDatabase {
   Future<void> enqueue(SyncRecord record) async {
     await _db.insert(
       'sync_records',
-      record.toRow(),
+      {...record.toRow(), if (record.userId.isEmpty) 'user_id': owner},
       conflictAlgorithm: ConflictAlgorithm.abort,
     );
   }
 
-  Future<List<SyncRecord>> pendingRecords({required DateTime now}) async {
+  Future<List<SyncRecord>> pendingRecords({required DateTime now, String? userId}) async {
     final nowIso = now.toUtc().toIso8601String();
     final rows = await _db.query(
       'sync_records',
-      where: "sync_status IN ('pending','failed') AND (next_retry_at IS NULL OR next_retry_at <= ?)",
-      whereArgs: [nowIso],
+      where: "sync_status IN ('pending','failed') AND (next_retry_at IS NULL OR next_retry_at <= ?) AND user_id = ?",
+      whereArgs: [nowIso, userId ?? owner],
       orderBy: 'created_at ASC',
     );
     return rows.map(SyncRecord.fromRow).toList();
@@ -626,18 +663,18 @@ class LocalDatabase {
     );
   }
 
-  Future<int> unsyncedCount() async {
-    final res = await _db.rawQuery(
-      "SELECT (SELECT COUNT(*) FROM sync_records WHERE sync_status != 'synced') + "
-      "(SELECT COUNT(*) FROM attachment_queue WHERE upload_status != 'uploaded') AS cnt",
-    );
-    return Sqflite.firstIntValue(res) ?? 0;
-  }
+  Future<int> unsyncedCount() => _count("sync_status != 'synced'", "upload_status != 'uploaded'", '=');
 
-  Future<int> conflictCount() async {
+  Future<int> conflictCount() => _count("sync_status = 'conflict'", "upload_status = 'rejected'", '=');
+
+  /// Unsent work of other people on this phone. Only the number is ever shown.
+  Future<int> othersUnsyncedCount() => _count("sync_status != 'synced'", "upload_status != 'uploaded'", '!=');
+
+  Future<int> _count(String records, String files, String who) async {
     final res = await _db.rawQuery(
-      "SELECT (SELECT COUNT(*) FROM sync_records WHERE sync_status = 'conflict') + "
-      "(SELECT COUNT(*) FROM attachment_queue WHERE upload_status = 'rejected') AS cnt",
+      'SELECT (SELECT COUNT(*) FROM sync_records WHERE $records AND user_id $who ?) + '
+      '(SELECT COUNT(*) FROM attachment_queue WHERE $files AND user_id $who ?) AS cnt',
+      [owner, owner],
     );
     return Sqflite.firstIntValue(res) ?? 0;
   }
@@ -692,6 +729,22 @@ class LocalDatabase {
     await batch.commit(noResult: true);
   }
 
+  /// The server's open list is the truth: an alert closed elsewhere disappears here too.
+  Future<void> replaceAlerts(String farmId, List<Map<String, Object?>> alerts, DateTime now) async {
+    await _db.transaction((txn) async {
+      await txn.delete('cached_alerts', where: 'farm_id = ?', whereArgs: [farmId]);
+      for (final a in alerts) {
+        await txn.insert('cached_alerts', {
+          'id': a['id']! as String,
+          'farm_id': farmId,
+          'status': a['status']! as String,
+          'data_json': jsonEncode(a),
+          'updated_at': now.toUtc().toIso8601String(),
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
   Future<List<Map<String, Object?>>> readCachedAlerts(String farmId) async {
     final rows = await _db.query('cached_alerts', where: 'farm_id = ?', whereArgs: [farmId]);
     return rows
@@ -717,17 +770,20 @@ class LocalDatabase {
     );
   }
 
-  /// Wipes all cached farm data, sync queue, cursors, and attachments (only after logout confirmation).
-  Future<void> clearAll() async {
+  /// Drops what was downloaded. Queued records, photos and open patrols stay for their owner.
+  Future<void> clearCaches() async {
     await _db.transaction((txn) async {
-      await txn.delete('sync_records');
-      await txn.delete('cached_farms');
-      await txn.delete('cached_zones');
-      await txn.delete('cached_alerts');
-      await txn.delete('sync_cursors');
-      await txn.delete('attachment_queue');
-      await txn.delete('cached_docs');
-      await txn.delete('cached_weather_forecasts');
+      for (final table in [
+        'cached_farms',
+        'cached_zones',
+        'cached_alerts',
+        'sync_cursors',
+        'cached_weather_forecasts',
+      ]) {
+        await txn.delete(table);
+      }
+      await txn.delete('cached_docs', where: "kind NOT LIKE 'fire_patrol:%'");
+      await txn.delete('app_settings', where: "key LIKE 'synced:%'");
     });
     // Next to the database file, so the folder follows the factory that opened it.
     if (_db.path == inMemoryDatabasePath) return;
@@ -735,6 +791,23 @@ class LocalDatabase {
     if (await tripPhotos.exists()) {
       await tripPhotos.delete(recursive: true);
     }
+  }
+
+  /// Deletes this person's unsent work and returns the photo files to remove.
+  Future<List<String>> deleteOwnQueue() async {
+    final files = [for (final a in await pendingAttachments()) a.filePath];
+    await _db.delete('sync_records', where: 'user_id = ?', whereArgs: [owner]);
+    await _db.delete('attachment_queue', where: 'user_id = ?', whereArgs: [owner]);
+    await _db.delete('cached_docs', where: 'kind = ?', whereArgs: ['fire_patrol:$owner']);
+    return files;
+  }
+
+  /// Everything, everyone's. Only for tests and a full reset.
+  Future<void> clearAll() async {
+    await clearCaches();
+    await _db.delete('sync_records');
+    await _db.delete('attachment_queue');
+    await _db.delete('cached_docs');
   }
 
   Future<void> close() => _db.close();

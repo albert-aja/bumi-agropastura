@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/network/api_problem.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/photo_banner.dart';
@@ -67,8 +68,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             password: _passwordCtrl.text,
           );
       if (mounted) context.go('/home');
-    } catch (_) {
-      setState(() => _error = l10n.loginInvalid);
+    } catch (e) {
+      setState(() => _error = problemText(l10n, problemOf(e, signingIn: true)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/enum_formatter.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/data_as_of.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/kpi_card.dart';
 import '../../core/widgets/photo_banner.dart';
@@ -285,6 +286,7 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              DataAsOf(state.dataAsOf),
               if (state.weather case final weather?
                   when weather.farmId == farm.id) ...[
                 SectionHeader(l10n.weatherTitle),

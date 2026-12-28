@@ -35,7 +35,10 @@ abstract class UploadTransport {
 /// Uploads queued photos after data has synced. A broken connection resumes from the
 /// offset the server reports; a refused file is kept and shown to the user.
 class AttachmentUploader {
-  AttachmentUploader({required this._db, required this._transport});
+  AttachmentUploader({required this._db, required this._transport, this.userId, this.stillCurrent});
+
+  final String? userId;
+  final bool Function()? stillCurrent;
 
   final LocalDatabase _db;
   final UploadTransport _transport;
@@ -43,15 +46,16 @@ class AttachmentUploader {
   Future<void> flush() async {
     // A photo of a report or patrol stop that has not reached the server yet has nothing to attach to.
     // photos are read first: a photo in this list was queued after its stop record, so the record is seen
-    final pending = await _db.pendingAttachments();
+    final pending = await _db.pendingAttachments(userId: userId);
     final unsentReports = {
-      for (final r in await _db.unsyncedRecords())
+      for (final r in await _db.unsyncedRecords(userId: userId))
         if (r.recordType == 'field_report') r.payload['group'],
       // stops share their patrol's group, so a stop is matched by its own id
-      for (final r in await _db.unsyncedRecords())
+      for (final r in await _db.unsyncedRecords(userId: userId))
         if (r.recordType == 'fire_stop' || r.recordType == 'mill_ticket') r.localId,
     };
     for (final a in pending) {
+      if (stillCurrent?.call() == false) return;
       if (a.status == 'rejected' || unsentReports.contains(a.subjectId)) continue;
       final file = File(a.filePath);
       if (!file.existsSync()) {

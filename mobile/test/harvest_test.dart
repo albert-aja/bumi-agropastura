@@ -19,9 +19,9 @@ class _FakeDb implements LocalDatabase {
   final List<String> marked = [];
 
   @override
-  Future<List<PendingAttachment>> pendingAttachments() async => _attachments;
+  Future<List<PendingAttachment>> pendingAttachments({String? userId}) async => _attachments;
   @override
-  Future<List<SyncRecord>> unsyncedRecords() async => _records;
+  Future<List<SyncRecord>> unsyncedRecords({String? userId}) async => _records;
   @override
   Future<void> markAttachment(String id, String status, {String? error}) async {
     marked.add('$id:$status');

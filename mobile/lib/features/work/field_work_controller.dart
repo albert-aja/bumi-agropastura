@@ -12,6 +12,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/db/local_database.dart';
 import '../../core/sync/attachment_uploader.dart';
 import '../../core/sync/sync_engine.dart';
+import '../../core/sync/sync_steps.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../ops/ops_forms.dart';
 import 'work_models.dart';
@@ -225,6 +226,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       _ref.read(sessionControllerProvider.notifier);
   SessionState get _sessionState => _ref.read(sessionControllerProvider);
   Future<LocalDatabase> get _db => _ref.read(localDatabaseProvider.future);
+  String get _patrolKind => 'fire_patrol:${_sessionState.userId}';
 
   /// Cached data plus queued actions.
   Future<void> load() async {
@@ -261,7 +263,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final trips = await db.readDocs(farm.id, 'trip');
     final fire = await db.readDocs(farm.id, 'fire_summary');
     final firePoints = await db.readDocs(farm.id, 'fire_points');
-    final patrol = await db.readDocs(farm.id, 'fire_patrol');
+    final patrol = await db.readDocs(farm.id, _patrolKind);
     if (!mounted) return;
     state = FieldWorkState(
       orders: applyPending(orders, records),
@@ -312,19 +314,42 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
 
   Future<void> _syncOnce() async {
     final farm = _sessionState.activeFarm;
-    if (farm == null) return;
+    final userId = _sessionState.userId;
+    if (farm == null || userId == null) return;
+    final session = _session;
     final db = await _db;
-    try {
-      if (await _session.ensureFreshToken()) {
-        final api = _session.apiClient;
-        final queued = await db.unsyncedRecords();
-        await SyncEngine(
-          db: db,
-          tokenRefresher: _Ready(),
-          transport: api,
-        ).flushQueue();
-        await keepSent(db, queued);
-        await AttachmentUploader(db: db, transport: api).flush();
+    bool current() => mounted && session.isSyncCurrent(userId);
+    if (!await session.ensureFreshToken() || !current()) {
+      await session.refreshCounts();
+      if (mounted) await load();
+      return;
+    }
+    final api = session.syncClient(userId);
+    final farms = _sessionState.farms;
+
+    Future<void> send() async {
+      final queued = await db.unsyncedRecords(userId: userId);
+      await SyncEngine(
+        db: db,
+        tokenRefresher: _Ready(),
+        transport: api,
+        userId: userId,
+        stillCurrent: current,
+      ).flushQueue();
+      await keepSent(db, queued);
+      await AttachmentUploader(db: db, transport: api, userId: userId, stillCurrent: current).flush();
+    }
+
+    final steps = <SyncStep>[
+      SyncStep('send', send),
+      for (final f in farms)
+        SyncStep('alerts:${f.id}', () async {
+          final alerts = await api.openAlerts(f.id);
+          if (current()) {
+            await db.replaceAlerts(f.id, [for (final a in alerts) a.toJson()], DateTime.now());
+          }
+        }),
+      SyncStep('field_ops', () async {
         if (farm.isModuleEnabled('field_ops')) {
           await db.cacheDocs(
             farm.id,
@@ -337,6 +362,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             await api.reportTemplates(farm.id),
           );
         }
+      }),
+      SyncStep('crop', () async {
         if (farm.hasScope('crop') &&
             (farm.isModuleEnabled('crop_plantation') ||
                 farm.isModuleEnabled('horticulture_hydroponics'))) {
@@ -348,6 +375,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
           // zones carry the pre-harvest hold date, which a just-sent treatment changes
           await db.cacheZones(farm.id, await api.zones(farm.id), DateTime.now());
         }
+      }),
+      SyncStep('palm', () async {
         if (farm.hasScope('crop') && farm.isModuleEnabled('crop_plantation')) {
           await db.cacheDocs(
             farm.id,
@@ -369,6 +398,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             // an older server has no harvest reconciliation endpoints yet
           }
         }
+      }),
+      SyncStep('livestock', () async {
         if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
           await db.cacheDocs(farm.id, 'pen', await api.pens(farm.id));
           await db.cacheDocs(
@@ -417,6 +448,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             // an older server has no manure/biogas endpoints yet
           }
         }
+      }),
+      SyncStep('equipment', () async {
         if (farm.hasScope('equipment') && farm.isModuleEnabled('field_ops')) {
           await db.cacheDocs(
             farm.id,
@@ -424,6 +457,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             await api.equipment(farm.id),
           );
         }
+      }),
+      SyncStep('aquaculture', () async {
         if (farm.isModuleEnabled('aquaculture') &&
             farm.hasScope('aquaculture')) {
           try {
@@ -441,6 +476,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             // an older server has no aquaculture routes: must not fail the sync
           }
         }
+      }),
+      SyncStep('inventory', () async {
         if (farm.isModuleEnabled('inventory')) {
           await db.cacheDocs(farm.id, 'stock', await api.stock(farm.id));
           try {
@@ -454,9 +491,13 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             // older server or failure: feeding form falls back to typed name
           }
         }
+      }),
+      SyncStep('map', () async {
         await db.cacheDocs(farm.id, 'map', [
           {...await api.mapFeatures(farm.id), 'id': 'features'},
         ]);
+      }),
+      SyncStep('fire', () async {
         if (farm.isModuleEnabled('field_ops')) {
           try {
             await db.cacheDocs(farm.id, 'fire_summary', [
@@ -478,14 +519,28 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             // older server without patrol points
           }
         }
-        _session.recordSyncResult(success: true);
-        await _session.refreshWeather(farm.id);
+      }),
+    ];
+
+    try {
+      final report = await runSteps(steps, stillCurrent: current);
+      if (!current()) return;
+      final reached = report.stop == null;
+      if (reached) await session.recordServerContact();
+      if (report.complete) {
+        final now = DateTime.now().toUtc().toIso8601String();
+        await db.setSetting('synced:${farm.id}', now);
       }
-    } catch (_) {
-      _session.setOnline(false); // queued work stays; next trigger retries
-      _session.recordSyncResult(success: false);
+      // One refused download is not "offline": only a missing reply is.
+      if (report.stop == SyncStop.serverUnreachable) session.setOnline(false);
+      session.recordSyncResult(success: reached);
+      if (reached) await session.refreshWeather(farm.id);
+    } finally {
+      session.releaseSyncClient(api);
+      api.close();
     }
-    await _session.refreshCounts();
+    if (!current()) return;
+    await session.reloadFarmData();
     await load();
   }
 
@@ -689,14 +744,14 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   Future<void> _startPatrol() async {
     final farm = _sessionState.activeFarm!;
     final db = await _db;
-    if ((await db.readDocs(farm.id, 'fire_patrol')).isNotEmpty) return;
+    if ((await db.readDocs(farm.id, _patrolKind)).isNotEmpty) return;
     final id = _uuid.v4();
     final at = _now();
     await _enqueue('fire_patrol', id, '/fire/patrols', {
       'id': id,
       'startedAt': at,
     }, recordId: id);
-    await db.cacheDocs(farm.id, 'fire_patrol', [
+    await db.cacheDocs(farm.id, _patrolKind, [
       {'id': id, 'startedAt': at, 'stops': <Object?>[]},
     ]);
     await load();
@@ -712,7 +767,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   }) async {
     final farm = _sessionState.activeFarm!;
     final db = await _db;
-    final patrol = (await db.readDocs(farm.id, 'fire_patrol')).firstOrNull;
+    final patrol = (await db.readDocs(farm.id, _patrolKind)).firstOrNull;
     if (patrol == null) return;
     final patrolId = patrol['id']! as String;
     final id = _uuid.v4();
@@ -740,7 +795,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     for (final photo in photos.take(3)) {
       await queuePhoto('fire_stop', id, photo);
     }
-    await db.cacheDocs(farm.id, 'fire_patrol', [
+    await db.cacheDocs(farm.id, _patrolKind, [
       {
         ...patrol,
         'stops': [...patrol['stops'] as List<Object?>, id],
@@ -753,13 +808,13 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   Future<void> finishPatrol() async {
     final farm = _sessionState.activeFarm!;
     final db = await _db;
-    final patrol = (await db.readDocs(farm.id, 'fire_patrol')).firstOrNull;
+    final patrol = (await db.readDocs(farm.id, _patrolKind)).firstOrNull;
     if (patrol == null) return;
     final patrolId = patrol['id']! as String;
     await _enqueue('fire_finish', patrolId, '/fire/patrols/$patrolId/finish', {
       'at': _now(),
     });
-    await db.cacheDocs(farm.id, 'fire_patrol', const []);
+    await db.cacheDocs(farm.id, _patrolKind, const []);
     await load();
     unawaited(sync());
   }
@@ -773,9 +828,6 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     List<CapturedPhoto> photos = const [],
   }) async {
     final id = _uuid.v4();
-    for (final photo in photos) {
-      await queuePhoto('field_report', id, photo);
-    }
     await _enqueue('field_report', id, '/field-reports', {
       'id': id,
       'templateId': templateId,
@@ -788,6 +840,10 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       },
       'observedAt': _now(),
     });
+    // after the report, so the uploader always knows the photo still waits for it
+    for (final photo in photos) {
+      await queuePhoto('field_report', id, photo);
+    }
     return id;
   }
 

@@ -9,6 +9,12 @@ class AppConfig {
 
   static const int offlineShiftGraceHours = int.fromEnvironment(
     'OFFLINE_SHIFT_GRACE_HOURS',
-    defaultValue: 12,
+    defaultValue: 72,
   );
+
+  /// A release build must talk to a real server over https.
+  static bool releaseUrlOk(String url) {
+    final uri = Uri.tryParse(url);
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+  }
 }

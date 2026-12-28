@@ -2787,4 +2787,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aquaFeedNotInList => 'Not in the list (leave unlinked)';
+
+  @override
+  String logoutKeepBody(int count) {
+    return '$count records are not sent yet. They stay on this phone until you sign in here again.';
+  }
+
+  @override
+  String get logoutKeep => 'Sign out and keep';
+
+  @override
+  String get logoutDelete => 'Delete and sign out';
+
+  @override
+  String logoutDeleteConfirm(int count) {
+    return 'Delete $count unsent records? This cannot be undone.';
+  }
+
+  @override
+  String othersUnsent(int count) {
+    return '$count records from another person wait on this phone. That person must sign in here to send them.';
+  }
+
+  @override
+  String dataAsOf(String time) {
+    return 'Data from $time';
+  }
+
+  @override
+  String get discardTitle => 'Discard this?';
+
+  @override
+  String discardBody(String kind, String time) {
+    return '$kind from $time will be deleted. This cannot be undone.';
+  }
+
+  @override
+  String get discardPhoto => 'Photo';
+
+  @override
+  String get errServerUnreachable =>
+      'Server not reachable. Check the signal and try again.';
+
+  @override
+  String get errNoPermission => 'You do not have permission for this.';
+
+  @override
+  String get errTooMany => 'Too many tries. Wait a moment.';
+
+  @override
+  String get errUnknown => 'This did not work. Try again.';
+
+  @override
+  String get configProblem =>
+      'This app was built without a secure server address. Ask the person who installed it.';
 }

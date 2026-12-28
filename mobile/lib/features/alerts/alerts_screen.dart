@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_models.dart';
+import '../../core/network/api_problem.dart';
+import '../../core/widgets/data_as_of.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/enum_formatter.dart';
@@ -103,9 +105,24 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     );
     ctrl.dispose();
     if (reason != null && mounted) {
-      await ref
-          .read(sessionControllerProvider.notifier)
-          .resolveAlert(alert.id, reason: reason);
+      await _act(
+        () => ref
+            .read(sessionControllerProvider.notifier)
+            .resolveAlert(alert.id, reason: reason),
+      );
+    }
+  }
+
+  /// A failed action says why; the alert stays as it was.
+  Future<void> _act(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(problemText(l10n, problemOf(e)))),
+      );
     }
   }
 
@@ -136,9 +153,11 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     );
     ctrl.dispose();
     if (note != null && mounted) {
-      await ref
-          .read(sessionControllerProvider.notifier)
-          .acknowledgeAlert(alert.id, reason: note);
+      await _act(
+        () => ref
+            .read(sessionControllerProvider.notifier)
+            .acknowledgeAlert(alert.id, reason: note),
+      );
     }
   }
 
@@ -173,6 +192,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
         PageTitle(l10n.alertsTitle),
+        DataAsOf(state.dataAsOf),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(

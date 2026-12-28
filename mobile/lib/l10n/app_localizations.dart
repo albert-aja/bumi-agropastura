@@ -5110,6 +5110,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not in the list (leave unlinked)'**
   String get aquaFeedNotInList;
+
+  /// No description provided for @logoutKeepBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} records are not sent yet. They stay on this phone until you sign in here again.'**
+  String logoutKeepBody(int count);
+
+  /// No description provided for @logoutKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out and keep'**
+  String get logoutKeep;
+
+  /// No description provided for @logoutDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete and sign out'**
+  String get logoutDelete;
+
+  /// No description provided for @logoutDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count} unsent records? This cannot be undone.'**
+  String logoutDeleteConfirm(int count);
+
+  /// No description provided for @othersUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} records from another person wait on this phone. That person must sign in here to send them.'**
+  String othersUnsent(int count);
+
+  /// No description provided for @dataAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from {time}'**
+  String dataAsOf(String time);
+
+  /// No description provided for @discardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this?'**
+  String get discardTitle;
+
+  /// No description provided for @discardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} from {time} will be deleted. This cannot be undone.'**
+  String discardBody(String kind, String time);
+
+  /// No description provided for @discardPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get discardPhoto;
+
+  /// No description provided for @errServerUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Server not reachable. Check the signal and try again.'**
+  String get errServerUnreachable;
+
+  /// No description provided for @errNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this.'**
+  String get errNoPermission;
+
+  /// No description provided for @errTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a moment.'**
+  String get errTooMany;
+
+  /// No description provided for @errUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This did not work. Try again.'**
+  String get errUnknown;
+
+  /// No description provided for @configProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'This app was built without a secure server address. Ask the person who installed it.'**
+  String get configProblem;
 }
 
 class _AppLocalizationsDelegate

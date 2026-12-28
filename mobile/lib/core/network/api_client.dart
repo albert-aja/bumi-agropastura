@@ -10,6 +10,26 @@ import 'api_models.dart';
 /// Thin REST client wrapping `/api/v1`.
 /// Always sends `X-Client-Platform: mobile` and Bearer JWT when available.
 /// Never duplicates authoritative backend calculations or RBAC checks.
+/// Fills the values [body] leaves out from the reading already stored.
+Map<String, Object?> mergeReading(Map<String, Object?> body, Map<Object?, Object?> current) {
+  final merged = Map<String, Object?>.from(body);
+  for (final (key, prefix) in const [
+    ('rainfallMm', 'rainfall'),
+    ('tempMaxC', 'tempMax'),
+    ('et0Mm', 'et0'),
+    ('soilMoistureMm', 'soilMoisture'),
+    ('tempMinC', 'tempMin'),
+    ('rhMeanPct', 'rhMean'),
+    ('et0ForecastMm', 'et0Forecast'),
+  ]) {
+    if (merged[key] != null || current[key] == null) continue;
+    merged[key] = current[key];
+    merged['${prefix}Source'] = current['${prefix}Source'];
+    merged['${prefix}Quality'] = current['${prefix}Quality'];
+  }
+  return merged;
+}
+
 class ApiClient implements MutationTransport, UploadTransport, PushApi {
   ApiClient({
     required this._tokenProvider,
@@ -40,6 +60,31 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
 
   final Future<String?> Function() _tokenProvider;
   final Dio _dio;
+
+  /// Drops requests in flight.
+  void close() => _dio.close(force: true);
+
+  /// Every alert still open on the farm. No time filter: the phone clock may be wrong.
+  Future<List<AlertItem>> openAlerts(String farmId) async {
+    const page = 200;
+    final all = <AlertItem>[];
+    while (true) {
+      final batch = await alerts(farmId, offset: all.length);
+      all.addAll(batch);
+      if (batch.length < page) return all;
+    }
+  }
+
+  /// A daily reading carries only what was entered. A new revision replaces the
+  /// day, so what is already stored is sent along again.
+  Future<Object?> _readingBody(SyncRecord record) async {
+    final body = Map<String, Object?>.from(record.payload['body']! as Map);
+    final res = await _dio.get<Object?>(
+      '/farms/${record.farmId}/zones/${body['zoneId']}/readings/${body['readingDate']}',
+    );
+    final current = res.data;
+    return current is Map ? mergeReading(body, current) : body;
+  }
 
   Future<List<Map<String, Object?>>> workOrders(String farmId) =>
       _list('/farms/$farmId/work-orders');
@@ -205,7 +250,7 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     try {
       await _dio.post<Object?>(
         record.payload['path']! as String,
-        data: record.payload['body'],
+        data: record.recordType == 'field_reading' ? await _readingBody(record) : record.payload['body'],
         options: Options(headers: {'Idempotency-Key': record.idempotencyKey}),
       );
       return const MutationOutcome.success();
@@ -285,12 +330,14 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     String farmId, {
     bool includeResolved = false,
     String? updatedSince,
+    int offset = 0,
   }) async {
     final res = await _dio.get<List<dynamic>>(
       '/farms/$farmId/alerts',
       queryParameters: {
         'includeResolved': includeResolved,
         'updatedSince': ?updatedSince,
+        if (offset > 0) 'offset': offset,
       },
     );
     return (res.data ?? const [])
