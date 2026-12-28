@@ -3437,4 +3437,469 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get fcWhyDataIncCheck =>
       'Lengkapi bacaan lapangan yang kosong atau cek apakah sensor stasiun sedang offline.';
+
+  @override
+  String get fdHubTitle => 'Latihan Lapangan 60 Detik';
+
+  @override
+  String get fdHubSubtitle =>
+      'Penyegar singkat SOP & keselamatan offline — hanya panduan';
+
+  @override
+  String fdBadgesEarnedCount(int earned, int total) {
+    return '$earned / $total Lencana Diraih';
+  }
+
+  @override
+  String get fdProfileTileTitle => 'Latihan Lapangan';
+
+  @override
+  String get fdProfileTileSubtitle =>
+      'Penyegar 60 detik offline & lencana keahlian';
+
+  @override
+  String fdProfileBadgeCount(int earned, int total) {
+    return '$earned / $total lencana';
+  }
+
+  @override
+  String get fdCareGuideCta => 'Coba Latihan 60 Detik';
+
+  @override
+  String get fdDurationTag => '~60 dtk';
+
+  @override
+  String get fdBadgeEarned => 'Lencana Diraih';
+
+  @override
+  String get fdNotStarted => 'Belum mulai';
+
+  @override
+  String fdBestScore(int score, int total) {
+    return 'Terbaik: $score/$total';
+  }
+
+  @override
+  String get fdStartButton => 'Mulai';
+
+  @override
+  String get fdPracticeAgainButton => 'Latih Lagi';
+
+  @override
+  String fdQuestionProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get fdFeedbackCorrect => 'Tepat sekali!';
+
+  @override
+  String get fdFeedbackReview => 'Cek bagus — ini alasannya:';
+
+  @override
+  String get fdNextButton => 'Lanjut';
+
+  @override
+  String get fdFinishButton => 'Lihat Hasil';
+
+  @override
+  String get fdResultTitlePassed => 'Lencana Keahlian Diraih!';
+
+  @override
+  String get fdResultTitleRetry => 'Usaha Bagus — Terus Berlatih';
+
+  @override
+  String fdResultScore(int score, int total) {
+    return 'Skor: $score / $total';
+  }
+
+  @override
+  String get fdResultPassedBody =>
+      'Anda meraih skor 3/3 dan mendapatkan lencana keahlian lokal ini.';
+
+  @override
+  String get fdResultRetryBody =>
+      'Raih skor 3/3 untuk mendapatkan lencana. Tinjau langkahnya dan coba lagi kapan saja.';
+
+  @override
+  String get fdTryAgainButton => 'Coba Lagi';
+
+  @override
+  String get fdDoneButton => 'Selesai';
+
+  @override
+  String get fdOpenCareGuideButton => 'Buka Panduan Rawat';
+
+  @override
+  String get fdDomainCrop => 'Tanaman';
+
+  @override
+  String get fdDomainLivestock => 'Ternak';
+
+  @override
+  String get fdDomainAqua => 'Akuakultur';
+
+  @override
+  String get fdDomainRecords => 'Catatan Lapangan';
+
+  @override
+  String get fdD1Title => 'Penyemprotan Aman & Masa Tunggu Panen';
+
+  @override
+  String get fdD1Badge => 'Penyemprot Aman';
+
+  @override
+  String get fdD1Q1 =>
+      'Sebelum membuka kemasan semprotan tanaman, apa cek keselamatan pertama?';
+
+  @override
+  String get fdD1Q1A =>
+      'Pakai APD lengkap: sarung tangan, masker/respirator, kacamata, dan sepatu bot.';
+
+  @override
+  String get fdD1Q1B =>
+      'Aduk pekatan langsung dengan tangan kosong untuk cek kekentalan.';
+
+  @override
+  String get fdD1Q1C => 'Baru pakai masker setelah selesai menyemprot.';
+
+  @override
+  String get fdD1Q1Why =>
+      'Bahan semprot pekat paling cepat menyerap lewat kulit dan mata saat mencampur.';
+
+  @override
+  String get fdD1Q2 => 'Kapan Anda harus menunda penyemprotan di zona tanaman?';
+
+  @override
+  String get fdD1Q2A => 'Pagi hari saat daun kering dan angin tenang.';
+
+  @override
+  String get fdD1Q2B => 'Saat angin kencang atau menjelang hujan deras.';
+
+  @override
+  String get fdD1Q2C => 'Saat tangki punggung terisi setengah.';
+
+  @override
+  String get fdD1Q2Why =>
+      'Angin membawa semprotan ke blok lain, dan hujan membilas bahan sebelum bekerja.';
+
+  @override
+  String get fdD1Q3 =>
+      'Apa arti status masa tunggu panen (PHI) yang masih aktif?';
+
+  @override
+  String get fdD1Q3A => 'Semprot ulang blok satu kali lagi sebelum dipetik.';
+
+  @override
+  String get fdD1Q3B =>
+      'Tunggu hingga tanggal selesai PHI lewat sebelum memanen.';
+
+  @override
+  String get fdD1Q3C =>
+      'Campur peti panen dari zona PHI dengan zona yang sudah aman.';
+
+  @override
+  String get fdD1Q3Why =>
+      'PHI memberi waktu residu perlakuan terurai agar hasil panen tetap aman.';
+
+  @override
+  String get fdD2Title => 'Pemberian Pakan Ternak yang Benar';
+
+  @override
+  String get fdD2Badge => 'Pemberi Pakan Cermat';
+
+  @override
+  String get fdD2Q1 =>
+      'Bagaimana urutan yang benar saat memberi hijauan dan konsentrat pada ruminansia?';
+
+  @override
+  String get fdD2Q1A => 'Berikan hijauan sebelum konsentrat.';
+
+  @override
+  String get fdD2Q1B => 'Tuang konsentrat di atas sisa pakan yang basah.';
+
+  @override
+  String get fdD2Q1C =>
+      'Lewati hijauan sama sekali saat ternak terlihat lapar.';
+
+  @override
+  String get fdD2Q1Why =>
+      'Hijauan lebih dulu menjaga pH rumen stabil dan mencegah gangguan cerna akibat konsentrat.';
+
+  @override
+  String get fdD2Q2 =>
+      'Sebelum menuang pakan baru ke palung, apa yang wajib diperiksa?';
+
+  @override
+  String get fdD2Q2A =>
+      'Sisa pakan basi atau berjamur dibuang bersih dan air minum terisi penuh.';
+
+  @override
+  String get fdD2Q2B => 'Pastikan tidak ada air minum di dekat palung.';
+
+  @override
+  String get fdD2Q2C => 'Pastikan kandang lain belum diberi makan.';
+
+  @override
+  String get fdD2Q2Why =>
+      'Sisa pakan berjamur merusak pakan baru, dan kurang air langsung menurunkan nafsu makan.';
+
+  @override
+  String get fdD2Q3 =>
+      'Lebih dari 20% pakan sebelumnya masih tersisa di palung. Apa tindakan Anda?';
+
+  @override
+  String get fdD2Q3A => 'Tumpuk porsi ganda di atas sisa pakan.';
+
+  @override
+  String get fdD2Q3B =>
+      'Catat sisa pakan dan cek air minum, panas kandang, serta nafsu makan ternak.';
+
+  @override
+  String get fdD2Q3C => 'Catat 0 kg pakan tanpa memeriksa kandang.';
+
+  @override
+  String get fdD2Q3Why =>
+      'Sisa pakan >20% mendadak sering menjadi tanda awal stres panas, masalah air, atau gangguan kesehatan.';
+
+  @override
+  String get fdD3Title => 'Stres Panas & Masa Henti Obat';
+
+  @override
+  String get fdD3Badge => 'Pelindung Ternak';
+
+  @override
+  String get fdD3Q1 => 'Mana tanda awal stres panas pada sapi atau kambing?';
+
+  @override
+  String get fdD3Q1A => 'Mengunyah tenang sambil beristirahat di tempat teduh.';
+
+  @override
+  String get fdD3Q1B =>
+      'Napas terengah-engah cepat dan berkumpul di dekat tempat minum.';
+
+  @override
+  String get fdD3Q1C => 'Pertambahan bobot stabil setelah pakan pagi.';
+
+  @override
+  String get fdD3Q1Why =>
+      'Napas terengah dan berkerumun di tempat minum menandakan beban panas sebelum kelelahan berat.';
+
+  @override
+  String get fdD3Q2 =>
+      'Nafsu makan ternak turun mendadak di siang panas. Apa yang pertama dicek?';
+
+  @override
+  String get fdD3Q2A =>
+      'Pindahkan seluruh kelompok melintasi kebun saat tengah hari.';
+
+  @override
+  String get fdD3Q2B =>
+      'Cek naungan, aliran udara, dan akses air minum bersih yang sejuk.';
+
+  @override
+  String get fdD3Q2C => 'Cabut air minum sampai sore hari.';
+
+  @override
+  String get fdD3Q2Why =>
+      'Naungan, ventilasi, dan air sejuk segera meredakan beban panas tanpa stres pemindahan.';
+
+  @override
+  String get fdD3Q3 =>
+      'Mengapa susu, telur, atau penjualan ternak diblokir saat masa henti obat aktif?';
+
+  @override
+  String get fdD3Q3A =>
+      'Residu obat butuh waktu keluar agar produk pangan tetap aman.';
+
+  @override
+  String get fdD3Q3B => 'Untuk menghemat bahan bakar angkut minggu ini.';
+
+  @override
+  String get fdD3Q3C =>
+      'Karena timbangan tidak bisa menimbang ternak yang diobati.';
+
+  @override
+  String get fdD3Q3Why =>
+      'Masa henti melindungi konsumen dan menjaga kepatuhan mutu lot kebun.';
+
+  @override
+  String get fdD4Title => 'Kematangan TBS & Brondolan';
+
+  @override
+  String get fdD4Badge => 'Penilai TBS Sawit';
+
+  @override
+  String get fdD4Q1 => 'Fraksi TBS mana yang optimal untuk panen kelapa sawit?';
+
+  @override
+  String get fdD4Q1A => 'Fraksi 00 (hitam pekat, nol brondolan).';
+
+  @override
+  String get fdD4Q1B =>
+      'Fraksi 2–3 (oranye-merah cerah dengan 10–50% buah luar membrondol).';
+
+  @override
+  String get fdD4Q1C => 'Fraksi 5 (busuk, >75% membrondol).';
+
+  @override
+  String get fdD4Q1Why =>
+      'Fraksi 2–3 menghasilkan rendemen minyak puncak tanpa asam lemak bebas tinggi.';
+
+  @override
+  String get fdD4Q2 =>
+      'Setelah memotong tandan matang, apa yang harus dilakukan pada brondolan?';
+
+  @override
+  String get fdD4Q2A => 'Biarkan di tumpukan pelepah agar terurai.';
+
+  @override
+  String get fdD4Q2B =>
+      'Kutip seluruh brondolan dari piringan dan tumpukan pelepah.';
+
+  @override
+  String get fdD4Q2C => 'Hanya kutip brondolan setiap hari Jumat.';
+
+  @override
+  String get fdD4Q2Why =>
+      'Brondolan memiliki kandungan minyak tertinggi; membiarkannya adalah kehilangan hasil langsung.';
+
+  @override
+  String get fdD4Q3 =>
+      'Sebelum memuat tandan dari blok sawit, apa yang harus dipastikan?';
+
+  @override
+  String get fdD4Q3A =>
+      'Tidak ada masa tunggu PHI aktif di blok atau zona tersebut.';
+
+  @override
+  String get fdD4Q3B => 'Gagang tandan dibiarkan minimal 15 cm.';
+
+  @override
+  String get fdD4Q3C =>
+      'Buah mentah Fraksi 00 ikut dimuat untuk memenuhi truk.';
+
+  @override
+  String get fdD4Q3Why =>
+      'Kepastian bebas PHI mencegah hasil dari blok berperlakuan tercampur ke pengiriman pabrik.';
+
+  @override
+  String get fdD5Title => 'Air Tambak & Stres Ikan/Udang';
+
+  @override
+  String get fdD5Badge => 'Penjaga Kolam';
+
+  @override
+  String get fdD5Q1 =>
+      'Kapan waktu terbaik mengukur Oksigen Terlarut (DO) kolam untuk cek titik terendah harian?';
+
+  @override
+  String get fdD5Q1A => 'Pagi hari sebelum matahari terbit atau saat fajar.';
+
+  @override
+  String get fdD5Q1B => 'Siang hari di bawah terik matahari.';
+
+  @override
+  String get fdD5Q1C => 'Hanya setelah pemberian pakan siang.';
+
+  @override
+  String get fdD5Q1Why =>
+      'Alga dan biota kolam memakai oksigen semalaman, sehingga DO subuh adalah cek keselamatan terpenting.';
+
+  @override
+  String get fdD5Q2 =>
+      'Ikan mengapung mengambil udara di permukaan saat fajar. Apa yang pertama dilakukan?';
+
+  @override
+  String get fdD5Q2A =>
+      'Tabur pakan dua kali lipat untuk mengalihkan perhatian.';
+
+  @override
+  String get fdD5Q2B =>
+      'Pastikan kincir/aerator menyala, hentikan pakan sementara, dan ukur DO.';
+
+  @override
+  String get fdD5Q2C => 'Isi 0 untuk DO karena tidak membawa alat ukur.';
+
+  @override
+  String get fdD5Q2Why =>
+      'Ikan di permukaan menandakan DO rendah; menyalakan aerator dan menahan pakan mencegah oksigen makin turun.';
+
+  @override
+  String get fdD5Q3 =>
+      'Air kolam berubah hijau sangat pekat berbusa atau mendadak kemerahan-karat. Apa peringatannya?';
+
+  @override
+  String get fdD5Q3A => 'Plankton sangat seimbang untuk tambah tebar.';
+
+  @override
+  String get fdD5Q3B =>
+      'Ledakan atau kolaps plankton yang berisiko menurunkan DO malam dan menaikkan NH3.';
+
+  @override
+  String get fdD5Q3C => 'Suhu air membeku.';
+
+  @override
+  String get fdD5Q3Why =>
+      'Plankton terlalu pekat atau mati massal membuat DO dan amonia cepat tidak stabil.';
+
+  @override
+  String get fdD6Title => 'Catatan Lapangan Akurat: Nol vs. Kosong';
+
+  @override
+  String get fdD6Badge => 'Penjaga Data';
+
+  @override
+  String get fdD6Q1 =>
+      'Anda tidak mengukur amonia (NH3) kolam hari ini karena reagen habis. Apa yang harus dicatat?';
+
+  @override
+  String get fdD6Q1A =>
+      'Biarkan berstatus Kosong/Missing, jangan pernah isi 0.';
+
+  @override
+  String get fdD6Q1B => 'Ketik 0 agar formulir terlihat lengkap.';
+
+  @override
+  String get fdD6Q1C => 'Salin angka kemarin tanpa mengukur.';
+
+  @override
+  String get fdD6Q1Why =>
+      '0 berarti terukur nol amonia; Kosong/Missing memberi tahu sistem bahwa pengukuran tidak dilakukan.';
+
+  @override
+  String get fdD6Q2 =>
+      'Mengapa tanggal penyemprotan dan pengobatan harus dicatat sesuai hari kejadian?';
+
+  @override
+  String get fdD6Q2A =>
+      'Agar masa PHI dan masa henti terhitung akurat tanpa konflik mundur.';
+
+  @override
+  String get fdD6Q2B => 'Karena ponsel offline tidak bisa menyimpan tanggal.';
+
+  @override
+  String get fdD6Q2C => 'Agar grafik terlihat lebih rapi.';
+
+  @override
+  String get fdD6Q2Why =>
+      'Tanggal akurat mencegah panen tidak sengaja di dalam masa tunggu keselamatan.';
+
+  @override
+  String get fdD6Q3 =>
+      'Anda menyimpan catatan lapangan saat offline tanpa sinyal. Apa yang harus dilakukan?';
+
+  @override
+  String get fdD6Q3A => 'Hapus lalu ketik ulang tiga kali saat sinyal kembali.';
+
+  @override
+  String get fdD6Q3B =>
+      'Biarkan di antrean offline — data akan tersinkron aman sekali dengan kunci idempotensi.';
+
+  @override
+  String get fdD6Q3C => 'Segera matikan ponsel.';
+
+  @override
+  String get fdD6Q3Why =>
+      'Catatan di antrean membawa kunci unik sehingga sinkronisasi ulang tidak pernah menggandakan data.';
 }

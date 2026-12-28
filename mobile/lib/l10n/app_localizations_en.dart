@@ -3413,4 +3413,465 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fcWhyDataIncCheck =>
       'Log the missing field readings or check whether the station sensor is offline.';
+
+  @override
+  String get fdHubTitle => '60-Second Field Drills';
+
+  @override
+  String get fdHubSubtitle =>
+      'Short offline safety & SOP refreshers — advisory only';
+
+  @override
+  String fdBadgesEarnedCount(int earned, int total) {
+    return '$earned / $total Badges Earned';
+  }
+
+  @override
+  String get fdProfileTileTitle => 'Field Drills';
+
+  @override
+  String get fdProfileTileSubtitle =>
+      '60-second offline refreshers & skill badges';
+
+  @override
+  String fdProfileBadgeCount(int earned, int total) {
+    return '$earned / $total badges';
+  }
+
+  @override
+  String get fdCareGuideCta => 'Try a 60s Field Drill';
+
+  @override
+  String get fdDurationTag => '~60s';
+
+  @override
+  String get fdBadgeEarned => 'Badge Earned';
+
+  @override
+  String get fdNotStarted => 'Not started';
+
+  @override
+  String fdBestScore(int score, int total) {
+    return 'Best: $score/$total';
+  }
+
+  @override
+  String get fdStartButton => 'Start';
+
+  @override
+  String get fdPracticeAgainButton => 'Practice Again';
+
+  @override
+  String fdQuestionProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get fdFeedbackCorrect => 'Right on!';
+
+  @override
+  String get fdFeedbackReview => 'Good check — here is why:';
+
+  @override
+  String get fdNextButton => 'Next';
+
+  @override
+  String get fdFinishButton => 'See Result';
+
+  @override
+  String get fdResultTitlePassed => 'Skill Badge Earned!';
+
+  @override
+  String get fdResultTitleRetry => 'Good Effort — Keep Practicing';
+
+  @override
+  String fdResultScore(int score, int total) {
+    return 'Score: $score / $total';
+  }
+
+  @override
+  String get fdResultPassedBody =>
+      'You scored 3/3 and earned this local skill badge.';
+
+  @override
+  String get fdResultRetryBody =>
+      'Score 3/3 to earn the badge. Review the steps and try again anytime.';
+
+  @override
+  String get fdTryAgainButton => 'Try Again';
+
+  @override
+  String get fdDoneButton => 'Done';
+
+  @override
+  String get fdOpenCareGuideButton => 'Open Care Guide';
+
+  @override
+  String get fdDomainCrop => 'Crops';
+
+  @override
+  String get fdDomainLivestock => 'Livestock';
+
+  @override
+  String get fdDomainAqua => 'Aquaculture';
+
+  @override
+  String get fdDomainRecords => 'Field Records';
+
+  @override
+  String get fdD1Title => 'Safe Spraying & PHI';
+
+  @override
+  String get fdD1Badge => 'Safe Sprayer';
+
+  @override
+  String get fdD1Q1 =>
+      'Before opening a crop spray bottle, what is the first safety check?';
+
+  @override
+  String get fdD1Q1A =>
+      'Put on full PPE: gloves, mask/respirator, goggles, and boots.';
+
+  @override
+  String get fdD1Q1B =>
+      'Mix the concentrate directly with bare hands to feel thickness.';
+
+  @override
+  String get fdD1Q1C => 'Wait until after spraying to put on a mask.';
+
+  @override
+  String get fdD1Q1Why =>
+      'Concentrated spray products absorb fastest through skin and eyes during mixing.';
+
+  @override
+  String get fdD1Q2 => 'When should you hold off on spraying a crop zone?';
+
+  @override
+  String get fdD1Q2A => 'Early morning when leaves are dry and wind is calm.';
+
+  @override
+  String get fdD1Q2B => 'During strong wind or right before heavy rain.';
+
+  @override
+  String get fdD1Q2C => 'When the knapsack tank is half full.';
+
+  @override
+  String get fdD1Q2Why =>
+      'Wind carries drift onto neighboring blocks, and rain washes product off before it works.';
+
+  @override
+  String get fdD1Q3 =>
+      'What does an active PHI (Pre-Harvest Interval) hold mean?';
+
+  @override
+  String get fdD1Q3A => 'Spray the block one more time before picking.';
+
+  @override
+  String get fdD1Q3B =>
+      'Wait until the PHI release date passes before harvesting.';
+
+  @override
+  String get fdD1Q3C =>
+      'Mix harvested crates from held and cleared zones together.';
+
+  @override
+  String get fdD1Q3Why =>
+      'PHI gives treatment residues time to break down so harvested produce stays safe.';
+
+  @override
+  String get fdD2Title => 'Smart Livestock Feeding';
+
+  @override
+  String get fdD2Badge => 'Smart Feeder';
+
+  @override
+  String get fdD2Q1 =>
+      'In what order should ruminants receive forage and concentrate?';
+
+  @override
+  String get fdD2Q1A => 'Offer forage before concentrate.';
+
+  @override
+  String get fdD2Q1B => 'Dump concentrate on top of wet leftover feed.';
+
+  @override
+  String get fdD2Q1C => 'Skip forage completely when animals look hungry.';
+
+  @override
+  String get fdD2Q1Why =>
+      'Forage first buffers rumen pH and prevents digestive upset from sudden concentrate.';
+
+  @override
+  String get fdD2Q2 =>
+      'Before pouring fresh feed into a trough, what must you check?';
+
+  @override
+  String get fdD2Q2A =>
+      'That yesterday\'s sour or moldy leftovers are cleared and clean water is full.';
+
+  @override
+  String get fdD2Q2B =>
+      'That the trough is completely dry of drinking water nearby.';
+
+  @override
+  String get fdD2Q2C => 'That no other pen has been fed yet.';
+
+  @override
+  String get fdD2Q2Why =>
+      'Moldy leftovers spoil fresh feed and low water immediately cuts feed intake.';
+
+  @override
+  String get fdD2Q3 =>
+      'More than 20% of the prior meal is still in the trough. What should you do?';
+
+  @override
+  String get fdD2Q3A => 'Pile double the usual ration on top.';
+
+  @override
+  String get fdD2Q3B =>
+      'Note the leftover feed and check water, heat, and herd appetite.';
+
+  @override
+  String get fdD2Q3C => 'Log 0 kg fed without checking the pen.';
+
+  @override
+  String get fdD2Q3Why =>
+      'Sudden >20% refusals are an early signal of heat stress, water trouble, or health stress.';
+
+  @override
+  String get fdD3Title => 'Heat Stress & Withdrawal Safety';
+
+  @override
+  String get fdD3Badge => 'Herd Protector';
+
+  @override
+  String get fdD3Q1 =>
+      'Which sign is an early cue of heat stress in cattle or goats?';
+
+  @override
+  String get fdD3Q1A => 'Calm chewing while resting in shade.';
+
+  @override
+  String get fdD3Q1B => 'Rapid open-mouth panting and crowding near water.';
+
+  @override
+  String get fdD3Q1C => 'Steady weight gain after morning feeding.';
+
+  @override
+  String get fdD3Q1Why =>
+      'Rapid panting and bunching near drinkers show heat load before severe exhaustion sets in.';
+
+  @override
+  String get fdD3Q2 =>
+      'A herd\'s appetite drops suddenly on a hot afternoon. What is the first check?';
+
+  @override
+  String get fdD3Q2A => 'Move the whole herd across the farm at midday.';
+
+  @override
+  String get fdD3Q2B =>
+      'Check shade, airflow, and cool clean drinking water access.';
+
+  @override
+  String get fdD3Q2C => 'Remove drinking water until evening.';
+
+  @override
+  String get fdD3Q2Why =>
+      'Immediate shade, ventilation, and cool water relieve heat load without extra handling stress.';
+
+  @override
+  String get fdD3Q3 =>
+      'Why are milk, eggs, or live sales blocked during an active withdrawal period?';
+
+  @override
+  String get fdD3Q3A =>
+      'Medicine residues need time to clear so food products remain safe.';
+
+  @override
+  String get fdD3Q3B => 'To save transport fuel for the week.';
+
+  @override
+  String get fdD3Q3C => 'Because the scale cannot weigh treated animals.';
+
+  @override
+  String get fdD3Q3Why =>
+      'Withdrawal windows protect consumers and keep farm lots compliant.';
+
+  @override
+  String get fdD4Title => 'Oil Palm Ripeness & Loose Fruit';
+
+  @override
+  String get fdD4Badge => 'Palm Grader';
+
+  @override
+  String get fdD4Q1 => 'Which FFB fraction is optimal for oil palm harvesting?';
+
+  @override
+  String get fdD4Q1A => 'Fraksi 00 (all black, zero loose fruits).';
+
+  @override
+  String get fdD4Q1B =>
+      'Fraksi 2–3 (bright orange-red with 10–50% outer fruit detached).';
+
+  @override
+  String get fdD4Q1C => 'Fraksi 5 (rotten, >75% detached).';
+
+  @override
+  String get fdD4Q1Why =>
+      'Fraksi 2–3 gives peak oil extraction without high free fatty acids.';
+
+  @override
+  String get fdD4Q2 =>
+      'After cutting a ripe bunch, what must happen to the loose fruits (brondolan)?';
+
+  @override
+  String get fdD4Q2A => 'Leave them in the frond stack so they decompose.';
+
+  @override
+  String get fdD4Q2B =>
+      'Collect every brondolan from the circle and frond piles.';
+
+  @override
+  String get fdD4Q2C => 'Only collect brondolan on Fridays.';
+
+  @override
+  String get fdD4Q2Why =>
+      'Brondolan carries the highest oil content; leaving it behind is direct yield loss.';
+
+  @override
+  String get fdD4Q3 =>
+      'Before loading harvested bunches from a palm block, what should you confirm?';
+
+  @override
+  String get fdD4Q3A => 'That no active PHI hold applies to the block or zone.';
+
+  @override
+  String get fdD4Q3B => 'That the stalk is left at least 15 cm long.';
+
+  @override
+  String get fdD4Q3C =>
+      'That unripe Fraksi 00 bunches are added to fill the truck.';
+
+  @override
+  String get fdD4Q3Why =>
+      'PHI clearance ensures treated blocks are never mixed into mill deliveries.';
+
+  @override
+  String get fdD5Title => 'Pond Water & Fish/Shrimp Stress';
+
+  @override
+  String get fdD5Badge => 'Pond Steward';
+
+  @override
+  String get fdD5Q1 =>
+      'When is the best time to sample pond Dissolved Oxygen (DO) for daily low?';
+
+  @override
+  String get fdD5Q1A => 'Early morning before sunrise or just at dawn.';
+
+  @override
+  String get fdD5Q1B => 'Mid-afternoon in bright sunlight.';
+
+  @override
+  String get fdD5Q1C => 'Only after heavy feeding at noon.';
+
+  @override
+  String get fdD5Q1Why =>
+      'Algae and pond life consume oxygen all night, making dawn DO the critical safety check.';
+
+  @override
+  String get fdD5Q2 =>
+      'Fish are gasping at the surface at dawn. What should you check first?';
+
+  @override
+  String get fdD5Q2A => 'Pour double feed to distract them.';
+
+  @override
+  String get fdD5Q2B =>
+      'Verify aerators are running, pause feed, and measure DO.';
+
+  @override
+  String get fdD5Q2C => 'Enter 0 for DO because you did not bring the meter.';
+
+  @override
+  String get fdD5Q2Why =>
+      'Surface piping signals low DO; running aerators and pausing feed prevents further oxygen drop.';
+
+  @override
+  String get fdD5Q3 =>
+      'Pond water turns very dark green with surface scum or suddenly reddish-rust. What does this warn?';
+
+  @override
+  String get fdD5Q3A => 'Plankton is perfectly balanced for extra stocking.';
+
+  @override
+  String get fdD5Q3B =>
+      'Heavy bloom or bloom crash risking night DO drop and NH3 stress.';
+
+  @override
+  String get fdD5Q3C => 'Water temperature is frozen.';
+
+  @override
+  String get fdD5Q3Why =>
+      'Over-dense or crashing blooms destabilize DO and ammonia quickly.';
+
+  @override
+  String get fdD6Title => 'Honest Field Records (Zero vs. Missing)';
+
+  @override
+  String get fdD6Badge => 'Data Steward';
+
+  @override
+  String get fdD6Q1 =>
+      'You did not measure pond ammonia (NH3) today because the kit ran out. What should you record?';
+
+  @override
+  String get fdD6Q1A => 'Leave it marked Missing (blank), never type 0.';
+
+  @override
+  String get fdD6Q1B => 'Type 0 so the form looks complete.';
+
+  @override
+  String get fdD6Q1C => 'Copy yesterday\'s number without measuring.';
+
+  @override
+  String get fdD6Q1Why =>
+      '0 means measured zero ammonia; Missing tells the farm system no test was done.';
+
+  @override
+  String get fdD6Q2 =>
+      'Why must treatment and spray dates be logged on the actual day they happened?';
+
+  @override
+  String get fdD6Q2A =>
+      'So PHI and withdrawal holds calculate accurately without retroactive conflicts.';
+
+  @override
+  String get fdD6Q2B => 'Because offline phones cannot save dates.';
+
+  @override
+  String get fdD6Q2C => 'To make the chart look prettier.';
+
+  @override
+  String get fdD6Q2Why =>
+      'Accurate dates prevent accidental harvests inside an active safety hold.';
+
+  @override
+  String get fdD6Q3 =>
+      'You save a field log while offline with zero signal. What should you do?';
+
+  @override
+  String get fdD6Q3A =>
+      'Delete it and re-enter it three times when signal returns.';
+
+  @override
+  String get fdD6Q3B =>
+      'Leave it in the offline queue — it syncs safely once with its idempotency key.';
+
+  @override
+  String get fdD6Q3C => 'Turn off the phone immediately.';
+
+  @override
+  String get fdD6Q3Why =>
+      'Queued records carry a unique key so syncing later never creates duplicates.';
 }

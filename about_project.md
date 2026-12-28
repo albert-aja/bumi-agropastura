@@ -4324,7 +4324,11 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Surfaced via `SprayerDilutionSheet` (`15 L` / `16 L` / `20 L` quick chips + custom tank volume, dose/L, tank count) in Crop Treatment, and `RationSplitSheet` (headcount pre-filled from selected herd if cached, or total kg mode + forage %) in Livestock Feeding with an explicit **"Copy total to form"** button that only populates `quantity` when tapped with a valid non-null result.
 - ***"Why Did This Flag?"* Micro-Explainers (`flag_explainers.dart`, `why_flag_expander.dart`):**
   - Bilingual lookup (`lookupFlagExplainer`) covering PHI/withdrawal holds (`PHI_HOLD_ACTIVE`, `PHI_CONFLICT_ON_HARVEST`, `RETROACTIVE_PHI_CONFLICT`, `WITHDRAWAL_HOLD_ACTIVE`, `RETROACTIVE_WITHDRAWAL_CONFLICT`), livestock/aqua alerts (`FAUNA_HEAT_MILD`, `FAUNA_HEAT_CRITICAL`, `APPETITE_DROP_ALERT`, `OVERCROWDING_WARN`, `AQUA_HIGH_AMMONIA`, `AQUA_LOW_DO`, `AQUA_PH_OUT_OF_RANGE`), and crop/water alerts (`MOISTURE_DROP_ANOMALY`, `SUSPECT_CLOG_OR_LEAK`, `NUTRIENT_DEFICIT`, `DATA_INCOMPLETE`), wired to `AlertsScreen` cards and PHI/withdrawal banners in `OpsScreen` and `AquaEventForm`.
-- **Localization & Verification:** 100% EN/ID parity in `app_en.arb` and `app_id.arb` (`flutter gen-l10n`), `flutter analyze --no-pub` 0 issues, `field_coach_test.dart`, `l10n_parity_test.dart`, and `theme_test.dart` passing (250/250 mobile tests).
+- **60-Second Offline Field Drills & Local Skill Badges (`drills/`):**
+  - Pure catalog & scoring engine (`drill_data.dart`, `drill_engine.dart`): 6 bilingual 3-question (~60s) advisory drills (*Safe Spraying & PHI*, *Smart Livestock Feeding*, *Heat Stress & Withdrawal Safety*, *Oil Palm Ripeness & Loose Fruit*, *Pond Water & Fish/Shrimp Stress*, *Honest Field Records: Zero vs. Missing*) with 3/3 badge pass logic and non-regressing retry merge (`mergeDrillProgress`).
+  - User-scoped local persistence (`drill_progress_store.dart`): stores `DrillProgress` per `userId` in `LocalDatabase` (`app_settings` key `field_drills:<userId>`) and wipes cleanly on `SessionController.signOut()`.
+  - Hub & Runner UI (`field_drills_screen.dart`, `drill_runner_screen.dart`): `/field-drills` hub (`X / 6` badges, `BumiStatusBadge`, `>= 48dp` targets), 3-step runner with immediate **Why** feedback, summary badge/retry card, and entry points on `ProfileScreen` (live badge count) and `CareGuideScreen` (*Try a 60s Field Drill*).
+- **Localization & Verification:** 100% EN/ID parity in `app_en.arb` and `app_id.arb` (`flutter gen-l10n`), `flutter analyze --no-pub` 0 issues, `field_coach_test.dart`, `field_drills_test.dart`, `l10n_parity_test.dart`, and `theme_test.dart` passing.
 
 </details>
 
@@ -4906,4 +4910,4 @@ Wave 1–2 is built ([§2.101](#s-2-101) to [§2.104](#s-2-104)). `078`–`080` 
 
 **💡 Worker mastery & offline field coaching (mobile)**
 - [ ] 💡 **"Common mistakes" tips on work-order checklists** `S`: an optional one-line *"Watch out for…"* hint per checklist step, turning daily work orders into repetition training.
-- [ ] 💡 **60-second offline field drills & skill badges** `M`: short three-question bilingual onboarding and refresher quizzes tied to the Care Encyclopedia, with completion badges visible to supervisors.
+- [ ] 💡 **Sync drill completion badges to Web for supervisor visibility** `S`: optional sync of local Field Drill skill badges to the backend so supervisors can view team completion on Web.

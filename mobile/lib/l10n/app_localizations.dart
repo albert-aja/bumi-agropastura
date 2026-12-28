@@ -6160,6 +6160,798 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log the missing field readings or check whether the station sensor is offline.'**
   String get fcWhyDataIncCheck;
+
+  /// No description provided for @fdHubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'60-Second Field Drills'**
+  String get fdHubTitle;
+
+  /// No description provided for @fdHubSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Short offline safety & SOP refreshers — advisory only'**
+  String get fdHubSubtitle;
+
+  /// No description provided for @fdBadgesEarnedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{earned} / {total} Badges Earned'**
+  String fdBadgesEarnedCount(int earned, int total);
+
+  /// No description provided for @fdProfileTileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Drills'**
+  String get fdProfileTileTitle;
+
+  /// No description provided for @fdProfileTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'60-second offline refreshers & skill badges'**
+  String get fdProfileTileSubtitle;
+
+  /// No description provided for @fdProfileBadgeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{earned} / {total} badges'**
+  String fdProfileBadgeCount(int earned, int total);
+
+  /// No description provided for @fdCareGuideCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a 60s Field Drill'**
+  String get fdCareGuideCta;
+
+  /// No description provided for @fdDurationTag.
+  ///
+  /// In en, this message translates to:
+  /// **'~60s'**
+  String get fdDurationTag;
+
+  /// No description provided for @fdBadgeEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Badge Earned'**
+  String get fdBadgeEarned;
+
+  /// No description provided for @fdNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get fdNotStarted;
+
+  /// No description provided for @fdBestScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {score}/{total}'**
+  String fdBestScore(int score, int total);
+
+  /// No description provided for @fdStartButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get fdStartButton;
+
+  /// No description provided for @fdPracticeAgainButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice Again'**
+  String get fdPracticeAgainButton;
+
+  /// No description provided for @fdQuestionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String fdQuestionProgress(int current, int total);
+
+  /// No description provided for @fdFeedbackCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Right on!'**
+  String get fdFeedbackCorrect;
+
+  /// No description provided for @fdFeedbackReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Good check — here is why:'**
+  String get fdFeedbackReview;
+
+  /// No description provided for @fdNextButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get fdNextButton;
+
+  /// No description provided for @fdFinishButton.
+  ///
+  /// In en, this message translates to:
+  /// **'See Result'**
+  String get fdFinishButton;
+
+  /// No description provided for @fdResultTitlePassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill Badge Earned!'**
+  String get fdResultTitlePassed;
+
+  /// No description provided for @fdResultTitleRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Effort — Keep Practicing'**
+  String get fdResultTitleRetry;
+
+  /// No description provided for @fdResultScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score: {score} / {total}'**
+  String fdResultScore(int score, int total);
+
+  /// No description provided for @fdResultPassedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You scored 3/3 and earned this local skill badge.'**
+  String get fdResultPassedBody;
+
+  /// No description provided for @fdResultRetryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Score 3/3 to earn the badge. Review the steps and try again anytime.'**
+  String get fdResultRetryBody;
+
+  /// No description provided for @fdTryAgainButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get fdTryAgainButton;
+
+  /// No description provided for @fdDoneButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get fdDoneButton;
+
+  /// No description provided for @fdOpenCareGuideButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Care Guide'**
+  String get fdOpenCareGuideButton;
+
+  /// No description provided for @fdDomainCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crops'**
+  String get fdDomainCrop;
+
+  /// No description provided for @fdDomainLivestock.
+  ///
+  /// In en, this message translates to:
+  /// **'Livestock'**
+  String get fdDomainLivestock;
+
+  /// No description provided for @fdDomainAqua.
+  ///
+  /// In en, this message translates to:
+  /// **'Aquaculture'**
+  String get fdDomainAqua;
+
+  /// No description provided for @fdDomainRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Records'**
+  String get fdDomainRecords;
+
+  /// No description provided for @fdD1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Spraying & PHI'**
+  String get fdD1Title;
+
+  /// No description provided for @fdD1Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe Sprayer'**
+  String get fdD1Badge;
+
+  /// No description provided for @fdD1Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'Before opening a crop spray bottle, what is the first safety check?'**
+  String get fdD1Q1;
+
+  /// No description provided for @fdD1Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on full PPE: gloves, mask/respirator, goggles, and boots.'**
+  String get fdD1Q1A;
+
+  /// No description provided for @fdD1Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix the concentrate directly with bare hands to feel thickness.'**
+  String get fdD1Q1B;
+
+  /// No description provided for @fdD1Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until after spraying to put on a mask.'**
+  String get fdD1Q1C;
+
+  /// No description provided for @fdD1Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Concentrated spray products absorb fastest through skin and eyes during mixing.'**
+  String get fdD1Q1Why;
+
+  /// No description provided for @fdD1Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'When should you hold off on spraying a crop zone?'**
+  String get fdD1Q2;
+
+  /// No description provided for @fdD1Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Early morning when leaves are dry and wind is calm.'**
+  String get fdD1Q2A;
+
+  /// No description provided for @fdD1Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'During strong wind or right before heavy rain.'**
+  String get fdD1Q2B;
+
+  /// No description provided for @fdD1Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'When the knapsack tank is half full.'**
+  String get fdD1Q2C;
+
+  /// No description provided for @fdD1Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Wind carries drift onto neighboring blocks, and rain washes product off before it works.'**
+  String get fdD1Q2Why;
+
+  /// No description provided for @fdD1Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'What does an active PHI (Pre-Harvest Interval) hold mean?'**
+  String get fdD1Q3;
+
+  /// No description provided for @fdD1Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray the block one more time before picking.'**
+  String get fdD1Q3A;
+
+  /// No description provided for @fdD1Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the PHI release date passes before harvesting.'**
+  String get fdD1Q3B;
+
+  /// No description provided for @fdD1Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix harvested crates from held and cleared zones together.'**
+  String get fdD1Q3C;
+
+  /// No description provided for @fdD1Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'PHI gives treatment residues time to break down so harvested produce stays safe.'**
+  String get fdD1Q3Why;
+
+  /// No description provided for @fdD2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Livestock Feeding'**
+  String get fdD2Title;
+
+  /// No description provided for @fdD2Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Feeder'**
+  String get fdD2Badge;
+
+  /// No description provided for @fdD2Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'In what order should ruminants receive forage and concentrate?'**
+  String get fdD2Q1;
+
+  /// No description provided for @fdD2Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer forage before concentrate.'**
+  String get fdD2Q1A;
+
+  /// No description provided for @fdD2Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'Dump concentrate on top of wet leftover feed.'**
+  String get fdD2Q1B;
+
+  /// No description provided for @fdD2Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip forage completely when animals look hungry.'**
+  String get fdD2Q1C;
+
+  /// No description provided for @fdD2Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Forage first buffers rumen pH and prevents digestive upset from sudden concentrate.'**
+  String get fdD2Q1Why;
+
+  /// No description provided for @fdD2Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'Before pouring fresh feed into a trough, what must you check?'**
+  String get fdD2Q2;
+
+  /// No description provided for @fdD2Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'That yesterday\'s sour or moldy leftovers are cleared and clean water is full.'**
+  String get fdD2Q2A;
+
+  /// No description provided for @fdD2Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'That the trough is completely dry of drinking water nearby.'**
+  String get fdD2Q2B;
+
+  /// No description provided for @fdD2Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'That no other pen has been fed yet.'**
+  String get fdD2Q2C;
+
+  /// No description provided for @fdD2Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Moldy leftovers spoil fresh feed and low water immediately cuts feed intake.'**
+  String get fdD2Q2Why;
+
+  /// No description provided for @fdD2Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'More than 20% of the prior meal is still in the trough. What should you do?'**
+  String get fdD2Q3;
+
+  /// No description provided for @fdD2Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Pile double the usual ration on top.'**
+  String get fdD2Q3A;
+
+  /// No description provided for @fdD2Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'Note the leftover feed and check water, heat, and herd appetite.'**
+  String get fdD2Q3B;
+
+  /// No description provided for @fdD2Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'Log 0 kg fed without checking the pen.'**
+  String get fdD2Q3C;
+
+  /// No description provided for @fdD2Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Sudden >20% refusals are an early signal of heat stress, water trouble, or health stress.'**
+  String get fdD2Q3Why;
+
+  /// No description provided for @fdD3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Heat Stress & Withdrawal Safety'**
+  String get fdD3Title;
+
+  /// No description provided for @fdD3Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Herd Protector'**
+  String get fdD3Badge;
+
+  /// No description provided for @fdD3Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'Which sign is an early cue of heat stress in cattle or goats?'**
+  String get fdD3Q1;
+
+  /// No description provided for @fdD3Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm chewing while resting in shade.'**
+  String get fdD3Q1A;
+
+  /// No description provided for @fdD3Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'Rapid open-mouth panting and crowding near water.'**
+  String get fdD3Q1B;
+
+  /// No description provided for @fdD3Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady weight gain after morning feeding.'**
+  String get fdD3Q1C;
+
+  /// No description provided for @fdD3Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Rapid panting and bunching near drinkers show heat load before severe exhaustion sets in.'**
+  String get fdD3Q1Why;
+
+  /// No description provided for @fdD3Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'A herd\'s appetite drops suddenly on a hot afternoon. What is the first check?'**
+  String get fdD3Q2;
+
+  /// No description provided for @fdD3Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the whole herd across the farm at midday.'**
+  String get fdD3Q2A;
+
+  /// No description provided for @fdD3Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'Check shade, airflow, and cool clean drinking water access.'**
+  String get fdD3Q2B;
+
+  /// No description provided for @fdD3Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove drinking water until evening.'**
+  String get fdD3Q2C;
+
+  /// No description provided for @fdD3Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Immediate shade, ventilation, and cool water relieve heat load without extra handling stress.'**
+  String get fdD3Q2Why;
+
+  /// No description provided for @fdD3Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are milk, eggs, or live sales blocked during an active withdrawal period?'**
+  String get fdD3Q3;
+
+  /// No description provided for @fdD3Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine residues need time to clear so food products remain safe.'**
+  String get fdD3Q3A;
+
+  /// No description provided for @fdD3Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'To save transport fuel for the week.'**
+  String get fdD3Q3B;
+
+  /// No description provided for @fdD3Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'Because the scale cannot weigh treated animals.'**
+  String get fdD3Q3C;
+
+  /// No description provided for @fdD3Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal windows protect consumers and keep farm lots compliant.'**
+  String get fdD3Q3Why;
+
+  /// No description provided for @fdD4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil Palm Ripeness & Loose Fruit'**
+  String get fdD4Title;
+
+  /// No description provided for @fdD4Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Palm Grader'**
+  String get fdD4Badge;
+
+  /// No description provided for @fdD4Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'Which FFB fraction is optimal for oil palm harvesting?'**
+  String get fdD4Q1;
+
+  /// No description provided for @fdD4Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 00 (all black, zero loose fruits).'**
+  String get fdD4Q1A;
+
+  /// No description provided for @fdD4Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 2–3 (bright orange-red with 10–50% outer fruit detached).'**
+  String get fdD4Q1B;
+
+  /// No description provided for @fdD4Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 5 (rotten, >75% detached).'**
+  String get fdD4Q1C;
+
+  /// No description provided for @fdD4Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 2–3 gives peak oil extraction without high free fatty acids.'**
+  String get fdD4Q1Why;
+
+  /// No description provided for @fdD4Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'After cutting a ripe bunch, what must happen to the loose fruits (brondolan)?'**
+  String get fdD4Q2;
+
+  /// No description provided for @fdD4Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave them in the frond stack so they decompose.'**
+  String get fdD4Q2A;
+
+  /// No description provided for @fdD4Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect every brondolan from the circle and frond piles.'**
+  String get fdD4Q2B;
+
+  /// No description provided for @fdD4Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'Only collect brondolan on Fridays.'**
+  String get fdD4Q2C;
+
+  /// No description provided for @fdD4Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Brondolan carries the highest oil content; leaving it behind is direct yield loss.'**
+  String get fdD4Q2Why;
+
+  /// No description provided for @fdD4Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'Before loading harvested bunches from a palm block, what should you confirm?'**
+  String get fdD4Q3;
+
+  /// No description provided for @fdD4Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'That no active PHI hold applies to the block or zone.'**
+  String get fdD4Q3A;
+
+  /// No description provided for @fdD4Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'That the stalk is left at least 15 cm long.'**
+  String get fdD4Q3B;
+
+  /// No description provided for @fdD4Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'That unripe Fraksi 00 bunches are added to fill the truck.'**
+  String get fdD4Q3C;
+
+  /// No description provided for @fdD4Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'PHI clearance ensures treated blocks are never mixed into mill deliveries.'**
+  String get fdD4Q3Why;
+
+  /// No description provided for @fdD5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pond Water & Fish/Shrimp Stress'**
+  String get fdD5Title;
+
+  /// No description provided for @fdD5Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Pond Steward'**
+  String get fdD5Badge;
+
+  /// No description provided for @fdD5Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'When is the best time to sample pond Dissolved Oxygen (DO) for daily low?'**
+  String get fdD5Q1;
+
+  /// No description provided for @fdD5Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Early morning before sunrise or just at dawn.'**
+  String get fdD5Q1A;
+
+  /// No description provided for @fdD5Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'Mid-afternoon in bright sunlight.'**
+  String get fdD5Q1B;
+
+  /// No description provided for @fdD5Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'Only after heavy feeding at noon.'**
+  String get fdD5Q1C;
+
+  /// No description provided for @fdD5Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Algae and pond life consume oxygen all night, making dawn DO the critical safety check.'**
+  String get fdD5Q1Why;
+
+  /// No description provided for @fdD5Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish are gasping at the surface at dawn. What should you check first?'**
+  String get fdD5Q2;
+
+  /// No description provided for @fdD5Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Pour double feed to distract them.'**
+  String get fdD5Q2A;
+
+  /// No description provided for @fdD5Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify aerators are running, pause feed, and measure DO.'**
+  String get fdD5Q2B;
+
+  /// No description provided for @fdD5Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 for DO because you did not bring the meter.'**
+  String get fdD5Q2C;
+
+  /// No description provided for @fdD5Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Surface piping signals low DO; running aerators and pausing feed prevents further oxygen drop.'**
+  String get fdD5Q2Why;
+
+  /// No description provided for @fdD5Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'Pond water turns very dark green with surface scum or suddenly reddish-rust. What does this warn?'**
+  String get fdD5Q3;
+
+  /// No description provided for @fdD5Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Plankton is perfectly balanced for extra stocking.'**
+  String get fdD5Q3A;
+
+  /// No description provided for @fdD5Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy bloom or bloom crash risking night DO drop and NH3 stress.'**
+  String get fdD5Q3B;
+
+  /// No description provided for @fdD5Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'Water temperature is frozen.'**
+  String get fdD5Q3C;
+
+  /// No description provided for @fdD5Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Over-dense or crashing blooms destabilize DO and ammonia quickly.'**
+  String get fdD5Q3Why;
+
+  /// No description provided for @fdD6Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Honest Field Records (Zero vs. Missing)'**
+  String get fdD6Title;
+
+  /// No description provided for @fdD6Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Steward'**
+  String get fdD6Badge;
+
+  /// No description provided for @fdD6Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'You did not measure pond ammonia (NH3) today because the kit ran out. What should you record?'**
+  String get fdD6Q1;
+
+  /// No description provided for @fdD6Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it marked Missing (blank), never type 0.'**
+  String get fdD6Q1A;
+
+  /// No description provided for @fdD6Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'Type 0 so the form looks complete.'**
+  String get fdD6Q1B;
+
+  /// No description provided for @fdD6Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy yesterday\'s number without measuring.'**
+  String get fdD6Q1C;
+
+  /// No description provided for @fdD6Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'0 means measured zero ammonia; Missing tells the farm system no test was done.'**
+  String get fdD6Q1Why;
+
+  /// No description provided for @fdD6Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'Why must treatment and spray dates be logged on the actual day they happened?'**
+  String get fdD6Q2;
+
+  /// No description provided for @fdD6Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'So PHI and withdrawal holds calculate accurately without retroactive conflicts.'**
+  String get fdD6Q2A;
+
+  /// No description provided for @fdD6Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'Because offline phones cannot save dates.'**
+  String get fdD6Q2B;
+
+  /// No description provided for @fdD6Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'To make the chart look prettier.'**
+  String get fdD6Q2C;
+
+  /// No description provided for @fdD6Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Accurate dates prevent accidental harvests inside an active safety hold.'**
+  String get fdD6Q2Why;
+
+  /// No description provided for @fdD6Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'You save a field log while offline with zero signal. What should you do?'**
+  String get fdD6Q3;
+
+  /// No description provided for @fdD6Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete it and re-enter it three times when signal returns.'**
+  String get fdD6Q3A;
+
+  /// No description provided for @fdD6Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it in the offline queue — it syncs safely once with its idempotency key.'**
+  String get fdD6Q3B;
+
+  /// No description provided for @fdD6Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the phone immediately.'**
+  String get fdD6Q3C;
+
+  /// No description provided for @fdD6Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued records carry a unique key so syncing later never creates duplicates.'**
+  String get fdD6Q3Why;
 }
 
 class _AppLocalizationsDelegate

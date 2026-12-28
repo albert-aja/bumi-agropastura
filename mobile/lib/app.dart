@@ -9,6 +9,7 @@ import 'features/auth/login_screen.dart';
 import 'features/auth/offline_pin_screen.dart';
 import 'features/farm_context/farm_context_provider.dart';
 import 'features/fire/fire_screen.dart';
+import 'features/field_coach/drills/field_drills_screen.dart';
 import 'features/help/care_guide_screen.dart';
 import 'features/field_ops/field_ops_launcher_screen.dart';
 import 'features/harvest/mill_ticket_screen.dart';
@@ -109,6 +110,10 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
       GoRoute(path: '/fire', builder: (_, _) => const FireScreen()),
       GoRoute(path: '/care-guide', builder: (_, _) => const CareGuideScreen()),
+      GoRoute(
+        path: '/field-drills',
+        builder: (_, _) => const FieldDrillsScreen(),
+      ),
       ShellRoute(
         builder: (_, _, child) => MobileShell(child: child),
         routes: [
