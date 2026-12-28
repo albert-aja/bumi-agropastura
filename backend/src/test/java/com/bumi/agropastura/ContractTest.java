@@ -263,6 +263,7 @@ class ContractTest {
         pairs.put("HortCycle", com.bumi.agropastura.horticulture.HorticultureDtos.HortCycleDto.class);
         pairs.put("NutrientReading", com.bumi.agropastura.horticulture.HorticultureDtos.NutrientReadingDto.class);
         pairs.put("HortSummary", com.bumi.agropastura.horticulture.HorticultureDtos.HortSummaryDto.class);
+        pairs.put("HydroSolutionAdvice", com.bumi.agropastura.horticulture.HorticultureDtos.HydroSolutionAdviceDto.class);
         pairs.put("AllocationPolicy", com.bumi.agropastura.finance.FinanceDtos.AllocationPolicyDto.class);
         pairs.put("FarmExpense", com.bumi.agropastura.finance.FinanceDtos.FarmExpenseDto.class);
         pairs.put("FarmIncome", com.bumi.agropastura.finance.FinanceDtos.FarmIncomeDto.class);

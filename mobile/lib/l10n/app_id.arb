@@ -977,5 +977,12 @@
   "errNoPermission": "Anda tidak memiliki izin untuk ini.",
   "errTooMany": "Terlalu banyak percobaan. Tunggu sebentar.",
   "errUnknown": "Tidak berhasil. Coba lagi.",
-  "configProblem": "Aplikasi ini dibuat tanpa alamat server yang aman. Hubungi orang yang memasangnya."
+  "configProblem": "Aplikasi ini dibuat tanpa alamat server yang aman. Hubungi orang yang memasangnya.",
+  "hydroFlagEcLow": "EC di bawah target",
+  "hydroFlagEcHigh": "EC di atas target",
+  "hydroFlagSourceEcTooHigh": "EC air baku sama atau di atas EC target",
+  "hydroFlagPhOutOfBand": "pH di luar batas",
+  "hydroFlagSolutionWarm": "Larutan terlalu hangat",
+  "hydroFlagDoLow": "Oksigen terlarut rendah",
+  "hydroFlagFlushDue": "Waktunya kuras reservoir"
 }

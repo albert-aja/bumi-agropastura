@@ -5194,6 +5194,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This app was built without a secure server address. Ask the person who installed it.'**
   String get configProblem;
+
+  /// No description provided for @hydroFlagEcLow.
+  ///
+  /// In en, this message translates to:
+  /// **'EC below target'**
+  String get hydroFlagEcLow;
+
+  /// No description provided for @hydroFlagEcHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'EC above target'**
+  String get hydroFlagEcHigh;
+
+  /// No description provided for @hydroFlagSourceEcTooHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Source water EC is at or above target EC'**
+  String get hydroFlagSourceEcTooHigh;
+
+  /// No description provided for @hydroFlagPhOutOfBand.
+  ///
+  /// In en, this message translates to:
+  /// **'pH out of band'**
+  String get hydroFlagPhOutOfBand;
+
+  /// No description provided for @hydroFlagSolutionWarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Solution too warm'**
+  String get hydroFlagSolutionWarm;
+
+  /// No description provided for @hydroFlagDoLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Dissolved oxygen low'**
+  String get hydroFlagDoLow;
+
+  /// No description provided for @hydroFlagFlushDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Reservoir flush due'**
+  String get hydroFlagFlushDue;
 }
 
 class _AppLocalizationsDelegate

@@ -3040,6 +3040,24 @@ export interface HortSummary {
   totalYieldKg: number
 }
 
+export interface HydroSolutionAdvice {
+  cycleId: string
+  runId: string | null
+  ec25MsCm: number | null
+  targetEcMid: number | null
+  stockAMl: number | null
+  stockBMl: number | null
+  drainReplaceL: number | null
+  dilutionMethod: string
+  phDirection: string | null
+  daysSinceFlush: number | null
+  flushIntervalDays: number | null
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+  placeholder: boolean
+}
+
 export interface AllocationPolicy {
   organizationId: string
   cropBasis: string
