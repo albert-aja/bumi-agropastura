@@ -2885,4 +2885,28 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get hydroFlagFlushDue => 'Waktunya kuras reservoir';
+
+  @override
+  String get coldFlagCapacityShort => 'Kapasitas refrigerasi harian kurang';
+
+  @override
+  String get coldFlagPulldownShort => 'Kapasitas puncak pendinginan kurang';
+
+  @override
+  String get coldFlagTempOutOfBand => 'Suhu ruang dingin di luar batas';
+
+  @override
+  String get coldFlagDefrostNormal => 'Siklus defrost normal';
+
+  @override
+  String get coldFlagHumidityLow => 'Risiko susut kelembapan rendah';
+
+  @override
+  String get coldFlagDoorOpenSpike => 'Lonjakan pintu terbuka';
+
+  @override
+  String get coldFlagHoldAgingWarn => 'Peringatan lama simpan';
+
+  @override
+  String get coldFlagTelemetryStale => 'Telemetri ruang dingin kedaluwarsa';
 }

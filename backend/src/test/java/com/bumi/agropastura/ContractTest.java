@@ -268,6 +268,13 @@ class ContractTest {
         pairs.put("ColdChainLot", com.bumi.agropastura.coldchain.ColdChainDtos.ColdChainLotDto.class);
         pairs.put("ColdLotMovement", com.bumi.agropastura.coldchain.ColdChainDtos.ColdLotMovementDto.class);
         pairs.put("CarcassAnalysis", com.bumi.agropastura.coldchain.ColdChainDtos.CarcassAnalysisDto.class);
+        pairs.put("ColdRoomSummary", com.bumi.agropastura.coldchain.ColdStorageDtos.ColdRoomSummaryDto.class);
+        pairs.put("ColdRoomSpec", com.bumi.agropastura.coldchain.ColdStorageDtos.ColdRoomSpecDto.class);
+        pairs.put("ColdRoomRate", com.bumi.agropastura.coldchain.ColdStorageDtos.ColdRoomRateDto.class);
+        pairs.put("ColdRoomEnergyLog", com.bumi.agropastura.coldchain.ColdStorageDtos.ColdRoomEnergyLogDto.class);
+        pairs.put("ColdHeatLoadAnalysis", com.bumi.agropastura.coldchain.ColdStorageDtos.HeatLoadAnalysisDto.class);
+        pairs.put("ColdStorageAnalysis", com.bumi.agropastura.coldchain.ColdStorageDtos.ColdStorageAnalysisDto.class);
+        pairs.put("ColdUnitCostAnalysis", com.bumi.agropastura.coldchain.ColdStorageDtos.ColdUnitCostAnalysisDto.class);
         pairs.put("AllocationPolicy", com.bumi.agropastura.finance.FinanceDtos.AllocationPolicyDto.class);
         pairs.put("FarmExpense", com.bumi.agropastura.finance.FinanceDtos.FarmExpenseDto.class);
         pairs.put("FarmIncome", com.bumi.agropastura.finance.FinanceDtos.FarmIncomeDto.class);

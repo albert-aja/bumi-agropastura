@@ -5236,6 +5236,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reservoir flush due'**
   String get hydroFlagFlushDue;
+
+  /// No description provided for @coldFlagCapacityShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily refrigeration capacity short'**
+  String get coldFlagCapacityShort;
+
+  /// No description provided for @coldFlagPulldownShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak pull-down capacity short'**
+  String get coldFlagPulldownShort;
+
+  /// No description provided for @coldFlagTempOutOfBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold-room temperature out of band'**
+  String get coldFlagTempOutOfBand;
+
+  /// No description provided for @coldFlagDefrostNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Defrost cycle normal'**
+  String get coldFlagDefrostNormal;
+
+  /// No description provided for @coldFlagHumidityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low humidity shrink risk'**
+  String get coldFlagHumidityLow;
+
+  /// No description provided for @coldFlagDoorOpenSpike.
+  ///
+  /// In en, this message translates to:
+  /// **'Door-open spike'**
+  String get coldFlagDoorOpenSpike;
+
+  /// No description provided for @coldFlagHoldAgingWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Holding aging warning'**
+  String get coldFlagHoldAgingWarn;
+
+  /// No description provided for @coldFlagTelemetryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold-room telemetry stale'**
+  String get coldFlagTelemetryStale;
 }
 
 class _AppLocalizationsDelegate

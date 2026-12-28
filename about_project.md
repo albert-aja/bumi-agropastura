@@ -4270,6 +4270,24 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Reusable `CarcassYieldBody` with 3-way comparison, `MASS_BALANCE_MISMATCH` badge, placeholder badge, `Traceable` link, 100% EN/ID parity, token colors only.
 - **Verification:** Scratch PostGIS (`bumi-pg-f6a`, port `55492`, `?stringtype=unspecified`) applied `001`–`092` (including `091` from Slice 3B!) + all seeds cleanly; backend **13/13 passed** (`MeatCarcassGoldenTest` 3/3, `ColdChainApiTest` 1/1 after `trace_lots.status = 'active'` fix, `HorticultureApiTest` catch-up from Slice 3B, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **88/88 files (362/362 tests)**, `npm run build` OK (34.16s).
 
+#### 2.113 F6 Cold Chain Part B: Cold Room Physics, MKT & Unit Cost (`093`)
+
+- **Schema (`supabase/migrations/093_cold_storage_physics.sql`):**
+  - Effective-dated, append-only `cold_room_spec_versions` (`forbid_mutation()`, `is_placeholder` generated column, `compressor_run_time_h` 1–24, `surfaces jsonb`, `defrost_windows jsonb`, `defrost_heat_kwh_day`) and `cold_room_rate_versions` (`forbid_mutation()`, `is_placeholder` generated column, `tariff_per_kwh`, `maintenance_per_day`, `labor_per_day`, `currency`).
+  - Append-only `cold_room_energy_logs` (manual daily `kwh` fallback when no IoT kWh channel is attached).
+  - Widens `run_input_refs_ref_type_check` with `'cold_room_spec_version'`, `'cold_room_rate_version'`, `'cold_room_energy_log'`; seeds `calc_config_versions` for `cold.heat_load@1`, `cold.storage@1`, and `cold.unit_cost@1` (`PLACEHOLDER pending refrigeration review`); ends with `call public.apply_api_policies();`.
+- **Pure engine (`engine/modules/cold/`, subject `cold_room`, registered in `ModuleRegistry`):**
+  - `ColdHeatLoadModule` (`cold.heat_load@1`): transmission (`Q_trans`), psychrometric moist-air infiltration (`Q_inf`, kJ/kg → J/kg ×1000), product pull-down (sensible above/below freezing + latent freezing load), internal equipment load, daily capacity check (`REFRIGERATION_CAPACITY_SHORT`), and peak pull-down check (`PULLDOWN_CAPACITY_SHORT`).
+  - `ColdStorageModule` (`cold.storage@1`): Mean Kinetic Temperature (MKT, ΔH = 83.144 kJ/mol), scheduled defrost-window suppression (`DEFROST_CYCLE_NORMAL` suppresses `TEMP_OUT_OF_BAND`), `HUMIDITY_LOW_SHRINK_RISK`, `DOOR_OPEN_SPIKE`, `HOLD_AGING_WARN`, `TELEMETRY_STALE`, and strict no-double-shrink compounding (`balance_open_day * daily_storage_shrink_pct` strictly *after* entry date).
+  - `ColdUnitCostModule` (`cold.unit_cost@1`): daily mass-day allocation across active lots; empty room retains fixed cost with `lotAllocations: []` (no divide-by-zero); missing `kwh_day` or `tariff_per_kwh` returns `incomplete`.
+- **Service & API (`ColdStorageService`, `ColdStorageDtos`, `ColdChainController`):**
+  - Routes under `/api/v1/farms/{farmId}/cold-chain`: `GET /rooms`, `GET/POST /rooms/{roomId}/specs`, `GET/POST /rooms/{roomId}/rates`, `GET/POST /rooms/{roomId}/energy-logs`, `GET/POST /rooms/{roomId}/heat-load(/run)`, `GET/POST /rooms/{roomId}/storage(/run)`, `GET/POST /rooms/{roomId}/unit-cost(/run)`.
+  - Open **without** `post_production` or `water_iot` module gates; cost fields masked to `null` below `MANAGER`; `ModuleRunRecorder.after(...)` posts at most one idempotent `SHRINK_ADJ` movement per `(lot_id, calc_date)` using `ux_cold_shrink_per_day`.
+- **Web & Mobile:**
+  - Web `ColdChainPanel.tsx` (+ `ColdChainPanel.test.tsx`) with tabs *Carcass & Cold Lots*, *Cold Room Physics & MKT*, and *Specs & Product Profiles*, `Traceable` links, 100% EN/ID parity in `en.ts`/`id.ts`, token colors only.
+  - Mobile EN/ID cold-storage alert labels (`coldFlag*`) added to `app_en.arb`/`app_id.arb` with regenerated `app_localizations*.dart`.
+- **Verification:** Scratch PostGIS (`localhost:55432`, `?stringtype=unspecified`) applied `001`–`093` + all seeds cleanly; backend **12/12 passed** (`ColdStorageGoldenTest` 3/3, `ColdChainApiTest` 1/1, `OpenApiTest` 3/3 with regenerated `docs/api/openapi.json`, `ColdStorageApiTest` 1/1, `ContractTest` 4/4); Web `tsc --noEmit` 0 errors, Vitest **89/89 files (364/364 tests)**, `npm run build` OK (1m 2s); Mobile `flutter gen-l10n` OK, `flutter analyze` 0 issues, `l10n_parity_test.dart` 1/1.
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4662,7 +4680,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
-- [ ] **F6 cold chain (Part B)** `M`: `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`. Part A (`meat.carcass@1`, product profiles, simple lot entry) is done ([§2.112](#s-2-112)).
 - [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.
 - [ ] **Compliance follow-ups** `M`: hold the stock of a held harvest; take waiting days from the product list.
