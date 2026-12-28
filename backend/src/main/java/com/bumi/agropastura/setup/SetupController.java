@@ -2,6 +2,7 @@ package com.bumi.agropastura.setup;
 
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.TenantContext;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.IdempotencyService;
 import jakarta.validation.Valid;
@@ -27,7 +28,8 @@ public class SetupController {
     @PostMapping("/setup-codes/redeem")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto redeem(Authentication auth, @Valid @RequestBody SetupDtos.RedeemRequest req) {
-        return new IdDto(companies.redeem(req.code(), req.companyName(), FarmAccessGuard.userId(auth)));
+        UUID user = FarmAccessGuard.userId(auth);
+        return new IdDto(TenantContext.asServer(() -> companies.redeem(req.code(), req.companyName(), user)));
     }
 
     @PostMapping("/organizations/{organizationId}/farms")

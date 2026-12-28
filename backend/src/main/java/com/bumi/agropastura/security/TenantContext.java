@@ -1,6 +1,7 @@
 package com.bumi.agropastura.security;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Per-request authenticated user UUID propagated to Postgres via {@code set_config('request.jwt.claim.sub', ...)}
@@ -21,6 +22,22 @@ public final class TenantContext {
 
     public static UUID currentUserId() {
         return USER_ID.get();
+    }
+
+    /**
+     * Runs one step as the server itself: no request user, so no restricted database role.
+     * Only for writes that happen before the caller has a membership (company setup, invite claim)
+     * and only after Java has verified the caller. Call it outside a transaction, because the role
+     * is bound when the connection is taken.
+     */
+    public static <T> T asServer(Supplier<T> step) {
+        UUID user = USER_ID.get();
+        USER_ID.remove();
+        try {
+            return step.get();
+        } finally {
+            setUserId(user);
+        }
     }
 
     public static void clear() {

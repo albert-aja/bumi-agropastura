@@ -689,13 +689,17 @@ Protects the API and database before real customers onboard: fake or oversized p
   - All 14 files under `supabase/seed/*.sql` now start with a `do $$ begin` check refusing execution unless `bumi.allow_demo_seed = 'on'`.
   - `scripts/scratch-db.sh` sets `alter database postgres set bumi.allow_demo_seed = 'on';` before applying seeds.
   - Offline test `SeedGuardTest` verifies every seed file carries the guard and clean `$$` quoting.
-- **API database role (S5, Task 6 — code ready, DB check pending Docker):**
+- **API database role (S5, Task 6 — verified on scratch Postgres):**
   - `supabase/migrations/082_api_role.sql` creates `bumi_api` (`nologin inherit`), grants `authenticated` to it and `bumi_api` to `postgres`, revokes default write rights from `authenticated`/`anon`, and defines idempotent `public.apply_api_policies()` which moves write/`ALL` policies to `bumi_api`, fills missing CRUD policies (`auth_has_farm_role`/`auth_has_org_role`/`true`), grants DML to `bumi_api`, and revokes write grants from `authenticated`/`anon`.
   - `ApiRoleSchemaTest` (`@EnabledIfEnvironmentVariable(named = "BUMI_IT_SEEDED", matches = "1")`) verifies no direct writes for `authenticated`, full CRUD policies on every RLS table, and idempotency of calling `apply_api_policies()` twice.
-  - `BUMI_DB_RLS_ROLE` default stays empty (off) until Task 7 Step 1 runs against a live Postgres DB.
+  - `supabase/migrations/087_api_role_post082_grants.sql` covers what `082` could not: `org_member_invites`, `org_settings` and `shift_handovers` (created by `083`–`086`) had no grants or write policies, with owner-only, manager and append-only rules. It also adds `bumi_api`-only policies for rows the server writes or reads on behalf of any farm member (trace lots and edges, alert transitions, calculation jobs and results, block profiles, field readings, harvest tickets, membership lists). Java remains the role and scope check for these.
+  - `TenantContext.asServer()` runs company setup (`/setup-codes/redeem`) and the invite claim on `/me/bootstrap` without the restricted role, because the caller has no membership yet.
+  - `BUMI_DB_RLS_ROLE` still defaults to empty (off). Setting it to `bumi_api` is ready for browser and phone smoke testing before the default is changed.
+  - Limit: most API tests are `@Transactional`, so they take their connection before the request user is known and never switch role. The role was checked with a temporary, uncommitted change that applied it per statement. Row security can also hide rows without an error, so routes no test covers may still misbehave with the role on.
 - **Verification (2026-12-28):**
   - Backend: `PhotoCheckTest` 4/4, `RateLimiterTest` 3/3, `RateLimitFilterTest` 3/3, `SeedGuardTest` 1/1 — all pass; `ApiRoleSchemaTest` 3 skipped (no Docker DB). Unrelated pre-existing `ContractTest` failures (2/4 on `livestock/trips` routes) left untouched.
   - Mobile: `rate_limit_sync_test.dart` 2/2 pass; `flutter analyze` clean on all 4 touched files.
+- **Verification of the API role (2026-12-28):** scratch Postgres with all migrations through `087`. `ApiRoleSchemaTest` 5/5, `InviteClaimApiRoleTest` 1/1, `ContractTest` 4/4. Of 207 tests in the affected classes, 2 fail (`CoreOpsApiTest.headCountIsDerived_andCannotGoNegative`, `ComplianceLocksTest.lateTreatment_…`), and they fail the same way with the role off.
 
 </details>
 
@@ -4151,7 +4155,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | ID | | Issue | Where |
 |---|---|---|---|
 | S4 | 🟠 | The server uses a privileged database role and the restricted role is off by default, so one forgotten Java check exposes data | `application.yml` |
-| S5 | 🟠 | Operators may insert readings and irrigation events directly, which skips validation, retry protection and possibly recalculation | `001_v1_schema.sql:640` |
 | S6 | 🟠 | No rate limit anywhere. Ingest at least checks the device key first and caps size | whole API |
 | S7 | 🟠 | Uploaded photos are checked for size and checksum, not for being a real image. No limit per user, no clean-up of half uploads | `AttachmentService` |
 | S10 | 🟠 | Demo seeds hold a known password and public device keys. Only a comment keeps them out of production | `supabase/seed` |
@@ -4254,6 +4257,7 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 | `084` | breeding traits on `species_profile_versions` & `age_band_rules` on `crop_profile_versions` (Wave 2 PR 5; verified on scratch DB) ([§2.103](#s-2-103)) |
 | `085` | `calc_config_versions` RLS hardening, 7 global placeholder configs & `org_settings` (Wave 2 PR 6; verified on scratch DB) ([§2.103](#s-2-103)) |
 | `086` | Tier 2 Indonesian placeholder seeds (35 total crop/soil/species profiles, 4 NULL-limit aqua profiles, 5 trade UOMs) & append-only `shift_handovers` (Wave 2 PR 8; verified on scratch DB) ([§2.104](#s-2-104)) |
+| `087` | API role grants and policies for tables and writes after `082` (`087_api_role_post082_grants.sql`), built |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4357,10 +4361,9 @@ Migration `053` (the `water_balance@1` pin, unconfirmed labels and hardening, [�
 
 **Security**
 
-Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (Tasks 1–5 done, `082_api_role.sql` written; DB checks left).
+Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a customer](docs/superpowers/plans/2026-12-26-security-before-customer.md) (Tasks 1–6 done; Task 7 open).
 
-- [ ] **Verify `082_api_role.sql` on Postgres** `S` (S5, Task 6): run `ApiRoleSchemaTest` with Docker/Supabase to confirm `authenticated` has no direct writes and `apply_api_policies()` is idempotent.
-- [ ] **Run requests under `bumi_api` by default** `M` (S4, Task 7), after running the full server suite with `BUMI_DB_RLS_ROLE=bumi_api` on a real DB and testing every screen.
+- [ ] **Run requests under `bumi_api` by default** `M` (S4, Task 7): first set `BUMI_DB_RLS_ROLE=bumi_api` on a real database, open every web page and do one phone sync, then change the default.
 - [ ] **Keep the phone database out of iOS backup** `S` (S8 leftover): set the "do not back up" flag on `bumi_agropastura.db`, and build SQLCipher on iOS once the `Podfile` exists.
 - [ ] 💡 **Two-step sign-in for owners and managers** `M`.
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.
