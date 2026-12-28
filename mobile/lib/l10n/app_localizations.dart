@@ -5056,6 +5056,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Species & crop operational notes — advisory only'**
   String get profileCareGuideSubtitle;
+
+  /// No description provided for @aquaFeedItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed item (kg, from stock)'**
+  String get aquaFeedItem;
+
+  /// No description provided for @aquaFeedNotInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the list (leave unlinked)'**
+  String get aquaFeedNotInList;
 }
 
 class _AppLocalizationsDelegate

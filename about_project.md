@@ -4006,6 +4006,12 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 - **Forms & screen (`aqua_forms.dart`, `aqua_screen.dart`):** 3 tabs (`Water`, `Events`, `Held`). Water form uses five `TriStateNumberField`s and asks "Nothing measured?" before saving when all are blank. Event form shows the withdrawal end date and disables harvest during active withdrawal. Held tab lists refused (`syncStatus == 'conflict'`) `aqua_reading`/`aqua_event` records. Creating units and cohorts stays on the web.
 - **Offline sync & launcher:** `api_client.dart` adds `waterUnits`/`aquaCohorts`. `field_work_controller.dart` caches them in existing `cached_docs` (`water_unit`, `aqua_cohort`), exposes them on `FieldWorkState`, and queues `aqua_reading` (group = unit id) and `aqua_event` (group = cohort id) with `holdOnRefusal`. Launcher shows **Aquaculture** (`/aquaculture` in `app.dart`) only when enabled and scoped. Full EN/ID ARB key parity regenerated with `flutter gen-l10n`.
 
+**Task 4 — Feed from stock (`077_aqua_feeding_stock.sql`).**
+- **Schema (`077_aqua_feeding_stock.sql`):** widens `ck_inv_ledger_reference_type` to include `'aqua_cohort'` (leaving `inv_reservations` unchanged); creates append-only `aqua_feeding_stock_entries` (`forbid_mutation()`, `status` in `posted | short | unlinked | inventory_off | settled`, `settle_mode` in `draw | link_existing | no_stock`, `held_stock_present`, `no_stock` requires non-blank `reason`) and `aqua_feeding_ledger_links` (unique `inv_ledger_id`, `forbid_mutation()`); adds `current_aqua_feeding_stock` (`security_invoker = true`) view with read-only RLS (`field_operator`).
+- **Backend (`AquaFeedingService.java`, `InventoryService.java`, `AquacultureService.java`, `AquacultureController.java`):** generalizes `InventoryService.issueAvailable` to accept `(referenceType, referenceId)` with `"aqua_cohort"` registered in `CONSUMERS` (`FeedingService` passes `"herd"`). `CohortEventRequest` gains optional `itemId` (allowed only on `feeding`, must be category `feed` with unit `kg`). Short stock saves the feeding with status `short` and never refuses it; held lots are never drawn. Corrections (`correctsEventId != null`) draw or return nothing automatically and are saved as `unlinked` with the ancestor event's stock lines surfaced in `priorLedgerLines` (Review Focus #4). Supervisor endpoints: `GET /api/v1/farms/{farmId}/aquaculture/feedings/unsettled` and `POST /api/v1/farms/{farmId}/aquaculture/feedings/{eventId}/settle` (`draw | link_existing | no_stock`, `Idempotency-Key`); `link_existing` on a correction accepts ledger lines already linked to the superseded ancestor without duplicating the unique `aqua_feeding_ledger_links` row. Feedings recorded before `077` have no stock entry and display as `Not checked`.
+- **Web & mobile:** `AquaculturePanel.tsx` adds a `feed` (`kg`) item selector with *"Not in the list (leave unlinked)"*, stock status badges on feeding rows, and `AquaUnsettledFeedings.tsx` (supervisor-only settle controls with `priorLedgerLines` for corrections). Mobile `aqua_forms.dart` / `aqua_models.dart` reuse cached `fieldWorkProvider.feedItems` filtered to `kg` and send `itemId` only when selected on a `feeding`.
+- **Contract & OpenAPI:** `CohortEvent`, `AquaLedgerLine`, `AquaUnsettledFeeding`, `AquaUnsettledFeedingsResponse`, and `AquaSettleResult` registered in `ContractTest.java`; `docs/api/openapi.json` regenerated with `BUMI_WRITE_API_DOCS=1`.
+
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
 
 <a id="s-2-92"></a>
@@ -4239,7 +4245,9 @@ State on 28 December 2026. Other sessions are working, so check again before act
 | `073` | inventory lot holds & trace-lot links, in `main` (`a4b875c` / `922d2e5`; PR 3 verified on scratch DB) ([§2.93](#s-2-93)) |
 | `074` | species traits, private org profile RLS & Tier 1 seeds, in `main` (`a4b875c` / `c64b7fa`; PR 4 verified on scratch DB) ([§2.94](#s-2-94)) |
 | `075` | dated herd profile assignments & `species_profile_version` refs, in `main` (`a4b875c` / `820778e`; PR 5 verified on scratch DB) ([§2.95](#s-2-95)) |
-| `076` to `080` | planned, nothing built: aquaculture phases 2 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
+| `076` | aquaculture cohort profile change log (`076_aqua_profile_changes.sql`), built, in `main` ([§2.91](#s-2-91)) |
+| `077` | aquaculture feed from stock (`077_aqua_feeding_stock.sql`), built on `feat/aqua-phase3-task4` ([§2.91](#s-2-91)) |
+| `078` to `080` | planned, nothing built: aquaculture phases 3 to 4 ([plan](docs/superpowers/plans/2026-12-27-aquaculture-next-phases.md)). Take the next free number when merging |
 | `081` | block palm count (`blocks.palm_count`), built, in `main` (palm harvest, `PalmHarvestPanel`) |
 | `082` | API DB role (`082_api_role.sql`), built, in `main` |
 | `083` | soft membership revocation, `user_profiles.email`, RLS updates & `org_member_invites` (Wave 1 PR 3; verified on scratch DB) ([§2.94](#s-2-94)) |
@@ -4566,7 +4574,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 3, stock, lots and cost:*
 
-- [ ] **4. Feed from stock** `M` (`077`): a feeding draws feed from the warehouse; a shortfall is flagged, never refused. Waits for tasks 1 and 3 of the feeding plan.
 - [ ] **5. Harvest lots and size grades** `M` (`078`): each harvest makes a traceable lot. A treatment recorded late puts that lot on hold.
 - [ ] **6. Feed conversion and cohort cost** `M`: survival, standing weight, feed conversion and feed cost per cohort. A missing part is named, not guessed.
 

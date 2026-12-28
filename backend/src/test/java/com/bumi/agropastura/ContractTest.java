@@ -78,6 +78,10 @@ class ContractTest {
         pairs.put("AquaCohort", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto.class);
         pairs.put("WaterReading", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto.class);
         pairs.put("CohortEvent", com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto.class);
+        pairs.put("AquaLedgerLine", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaLedgerLineDto.class);
+        pairs.put("AquaUnsettledFeeding", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaUnsettledFeedingDto.class);
+        pairs.put("AquaUnsettledFeedingsResponse", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaUnsettledFeedingsResponse.class);
+        pairs.put("AquaSettleResult", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaSettleResultDto.class);
         pairs.put("BlockHold", com.bumi.agropastura.fertilizer.FertilizerDtos.BlockHoldDto.class);
         pairs.put("NutrientCredit", com.bumi.agropastura.fertilizer.FertilizerDtos.NutrientCreditDto.class);
         pairs.put("SoilTest", ApiDtos.SoilTestDto.class);

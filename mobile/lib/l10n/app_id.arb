@@ -948,5 +948,7 @@
   "careGuideAquaculture": "Akuakultur",
   "careGuideWarning": "Tanda peringatan dini",
   "profileCareGuideTitle": "Panduan perawatan (luring)",
-  "profileCareGuideSubtitle": "Catatan operasional spesies & tanaman — hanya saran"
+  "profileCareGuideSubtitle": "Catatan operasional spesies & tanaman — hanya saran",
+  "aquaFeedItem": "Item pakan (kg, dari stok)",
+  "aquaFeedNotInList": "Tidak ada di daftar (biarkan tidak tertaut)"
 }

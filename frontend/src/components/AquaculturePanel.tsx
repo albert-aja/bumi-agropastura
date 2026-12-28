@@ -4,7 +4,8 @@ import { t, type Locale } from '../i18n'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
-import type { AquaCohort, AquaProfile, CohortEvent, Farm, WaterReading, WaterUnit } from '../types/api'
+import type { AquaCohort, AquaProfile, AquaUnsettledFeedingsResponse, CohortEvent, Farm, InvItem, WaterReading, WaterUnit } from '../types/api'
+import { AquaStockBadge, AquaUnsettledFeedingsView } from './aquaculture/AquaUnsettledFeedings'
 import ProfileLimits from './aquaculture/ProfileLimits'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
 
@@ -152,7 +153,7 @@ export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale:
       {err && <Notice tone="error">{err}</Notice>}
       {tab === 'units' && <UnitsTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} canManage={canManage} run={run} />}
       {tab === 'water' && <WaterTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} onError={setErr} />}
-      {tab === 'events' && <EventsTab farm={farm} locale={locale} cohorts={cohorts} run={run} onError={setErr} />}
+      {tab === 'events' && <EventsTab farm={farm} locale={locale} cohorts={cohorts} canManage={canManage} run={run} onError={setErr} />}
       {tab === 'profiles' && <ProfileLimits farm={farm} locale={locale} profiles={profiles} onChanged={load} />}
     </div>
   )
@@ -476,12 +477,15 @@ function WaterTab({ farm, locale, units, cohorts, profiles, onError }: {
   )
 }
 
-function EventsTab({ farm, locale, cohorts, run, onError }: {
-  farm: Farm; locale: Locale; cohorts: AquaCohort[]; run: Run; onError: (e: string) => void
+function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
+  farm: Farm; locale: Locale; cohorts: AquaCohort[]; canManage: boolean; run: Run; onError: (e: string) => void
 }) {
   const [cohortId, setCohortId] = useState('')
   const [rows, setRows] = useState<CohortEvent[]>([])
+  const [feedItems, setFeedItems] = useState<InvItem[]>([])
+  const [unsettled, setUnsettled] = useState<AquaUnsettledFeedingsResponse>({ feedings: [], unlinkedIssues: [] })
   const [values, setValues] = useState<Values>({})
+  const [settling, setSettling] = useState(false)
   const cohort = cohorts.find((c) => c.id === cohortId)
   const types = eventTypesFor(cohort)
   const type = values.eventType && types.includes(values.eventType) ? values.eventType : types[0]
@@ -490,9 +494,29 @@ function EventsTab({ farm, locale, cohorts, run, onError }: {
     setRows(cohortId ? await api.cohortEvents(farm.id, cohortId) : [])
   }, [farm.id, cohortId])
 
+  const loadSupport = useCallback(async () => {
+    try {
+      const items = await api.invItems(farm.id)
+      setFeedItems(items.filter((i) => i.category === 'feed' && i.uomCode === 'kg'))
+    } catch {
+      setFeedItems([])
+    }
+    if (canManage) {
+      try {
+        setUnsettled(await api.aquaUnsettledFeedings(farm.id))
+      } catch {
+        setUnsettled({ feedings: [], unlinkedIssues: [] })
+      }
+    }
+  }, [farm.id, canManage])
+
   useEffect(() => {
     load().catch((e) => onError(message(e)))
   }, [load, onError])
+
+  useEffect(() => {
+    void loadSupport()
+  }, [loadSupport])
 
   const counted = ['stocking', 'mortality', 'cutting_harvest', 'full_harvest'].includes(type)
   const input = (key: string, label: string, props: Record<string, unknown> = {}) => (
@@ -514,10 +538,23 @@ function EventsTab({ farm, locale, cohorts, run, onError }: {
       withdrawalDays: type === 'treatment' ? num(values.withdrawalDays) : undefined,
       notes: values.notes?.trim() || undefined,
       correctsEventId: values.correctsEventId || undefined,
+      itemId: type === 'feeding' && values.itemId ? values.itemId : undefined,
     }, makeIdempotencyKey()))
     if (ok) {
       setValues({})
-      await load().catch((ex) => onError(message(ex)))
+      await Promise.all([load(), loadSupport()]).catch((ex) => onError(message(ex)))
+    }
+  }
+
+  const settle = async (eventId: string, body: Record<string, unknown>) => {
+    setSettling(true)
+    try {
+      const ok = await run(() => api.settleAquaFeeding(farm.id, eventId, body, makeIdempotencyKey()))
+      if (ok) {
+        await Promise.all([load(), loadSupport()])
+      }
+    } finally {
+      setSettling(false)
     }
   }
 
@@ -540,6 +577,16 @@ function EventsTab({ farm, locale, cohorts, run, onError }: {
           <label>{t(locale, 'aqua.eventAt')}
             <input type="datetime-local" required value={values.eventAt ?? nowLocal()} onChange={(e) => setValues({ ...values, eventAt: e.target.value })} />
           </label>
+          {type === 'feeding' && (
+            <label>{t(locale, 'aqua.feed.item')}
+              <select value={values.itemId ?? ''} onChange={(e) => setValues({ ...values, itemId: e.target.value })}>
+                <option value="">{t(locale, 'aqua.feed.notInList')}</option>
+                {feedItems.map((item) => (
+                  <option key={item.id} value={item.id}>{item.code} · {item.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {counted && input('countQty', 'aqua.count', { type: 'number', min: '1', step: '1' })}
           {(counted || type === 'feeding' || type === 'drying_yield') && input('weightKg', 'aqua.weight', { ...quantity, required: !counted })}
           {type === 'sampling' && input('avgWeightG', 'aqua.avgWeight', { ...quantity, min: '0.001', required: true })}
@@ -550,10 +597,20 @@ function EventsTab({ farm, locale, cohorts, run, onError }: {
           <Button type="submit" variant="primary" disabled={!cohortId}>{t(locale, 'aqua.save')}</Button>
         </form>
       </Card>
+      {canManage && (
+        <AquaUnsettledFeedingsView
+          locale={locale}
+          feedings={unsettled.feedings}
+          unlinkedIssues={unsettled.unlinkedIssues}
+          canSettle={canManage}
+          busy={settling}
+          onSettle={settle}
+        />
+      )}
       {rows.length === 0 ? <EmptyState>{t(locale, 'aqua.noEvents')}</EmptyState> : (
         <TableCard>
           <thead>
-            <tr>{['aqua.eventAt', 'aqua.eventType', 'aqua.count', 'aqua.weight', 'aqua.notes'].map((k) => <th key={k}>{t(locale, k)}</th>)}<th /></tr>
+            <tr>{['aqua.eventAt', 'aqua.eventType', 'aqua.count', 'aqua.weight', 'aqua.feed.askedIssued', 'aqua.notes'].map((k) => <th key={k}>{t(locale, k)}</th>)}<th /></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
@@ -562,6 +619,18 @@ function EventsTab({ farm, locale, cohorts, run, onError }: {
                 <td>{t(locale, `aqua.eventName.${r.eventType}`)}</td>
                 <td>{r.countQty === null ? '—' : fmtNum(r.countQty, locale)}</td>
                 <td>{r.weightKg === null ? '—' : fmtNum(r.weightKg, locale)}</td>
+                <td>
+                  {r.eventType === 'feeding' ? (
+                    <div className="stack gap-1">
+                      <AquaStockBadge status={r.stockStatus} locale={locale} />
+                      {r.requestedKg !== null && (
+                        <span className="text-xs muted">
+                          {fmtNum(r.requestedKg, locale)} / {fmtNum(r.issuedKg ?? 0, locale)} kg
+                        </span>
+                      )}
+                    </div>
+                  ) : '—'}
+                </td>
                 <td>{r.notes ?? '—'}</td>
                 <td>
                   {r.superseded

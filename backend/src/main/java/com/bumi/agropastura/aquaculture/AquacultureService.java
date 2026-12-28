@@ -52,6 +52,7 @@ public class AquacultureService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final WaterLimitAlerts waterLimitAlerts;
+    private final AquaFeedingService feedingService;
 
     // ------------------------------------------------------------------ water units
 
@@ -260,7 +261,10 @@ public class AquacultureService {
     // ------------------------------------------------------------------ cohort events
 
     private static final String EVENTS = "select e.*, exists (select 1 from aqua_cohort_events n"
-            + " where n.corrects_event_id = e.id) as superseded from aqua_cohort_events e";
+            + " where n.corrects_event_id = e.id) as superseded,"
+            + " s.status as stock_status, s.requested_kg, s.issued_kg"
+            + " from aqua_cohort_events e"
+            + " left join current_aqua_feeding_stock s on s.event_id = e.id";
 
     public List<CohortEventDto> events(UUID farmId, UUID cohortId) {
         if (jdbc.queryForList("select 1 from aqua_cohorts where id = ? and farm_id = ?", cohortId, farmId)
@@ -279,8 +283,14 @@ public class AquacultureService {
         if (type.equals("feeding") && !c.usesFeed()) {
             throw new IllegalArgumentException("this commodity is not fed");
         }
+        if (r.itemId() != null && !type.equals("feeding")) {
+            throw new IllegalArgumentException("itemId is only for feeding");
+        }
         if (type.equals("drying_yield") && !c.group().equals("macroalgae")) {
             throw new IllegalArgumentException("drying yield is only for seaweed");
+        }
+        if (type.equals("feeding") && r.itemId() != null) {
+            feedingService.validateFeedItem(c.orgId(), r.itemId());
         }
         boolean correction = r.correctsEventId() != null;
         if (correction) requireCorrectable(cohortId, r);
@@ -297,6 +307,11 @@ public class AquacultureService {
                         + " corrects_event_id, recorded_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 id, farmId, cohortId, at, type, r.countQty(), r.weightKg(), r.avgWeightG(), r.moisturePct(),
                 r.withdrawalDays(), r.referenceId(), r.notes(), r.correctsEventId(), user);
+
+        if (type.equals("feeding")) {
+            feedingService.recordFeedingStock(farmId, c.orgId(), cohortId, id, r.itemId(), r.weightKg(),
+                    day, r.correctsEventId(), user);
+        }
 
         if (type.equals("stocking") && c.status().equals("planned")) {
             jdbc.update("update aqua_cohorts set status = 'active' where id = ?", cohortId);
@@ -376,21 +391,24 @@ public class AquacultureService {
                 rs.getString("event_type"), (Long) rs.getObject("count_qty"), rs.getBigDecimal("weight_kg"),
                 rs.getBigDecimal("avg_weight_g"), rs.getBigDecimal("moisture_pct"),
                 (Integer) rs.getObject("withdrawal_days"), uuid(rs, "reference_id"), rs.getString("notes"),
-                uuid(rs, "corrects_event_id"), uuid(rs, "recorded_by"), rs.getBoolean("superseded"));
+                uuid(rs, "corrects_event_id"), uuid(rs, "recorded_by"), rs.getBoolean("superseded"),
+                rs.getString("stock_status"), rs.getBigDecimal("requested_kg"), rs.getBigDecimal("issued_kg"));
     }
 
     // ------------------------------------------------------------------ shared
 
-    private record Cohort(String status, LocalDate start, boolean usesFeed, String group, ZoneId zone) {}
+    private record Cohort(UUID orgId, String status, LocalDate start, boolean usesFeed, String group, ZoneId zone) {}
 
     private Cohort lockCohort(UUID farmId, UUID cohortId) {
-        List<Cohort> rows = jdbc.query("select c.status, c.start_date, p.uses_feed, p.commodity_group, f.timezone"
+        List<Cohort> rows = jdbc.query("select f.organization_id, c.status, c.start_date, p.uses_feed,"
+                        + " p.commodity_group, f.timezone"
                         + " from aqua_cohorts c join farms f on f.id = c.farm_id"
                         + " join aqua_profile_versions v on v.id = c.aqua_profile_version_id"
                         + " join aqua_profiles p on p.id = v.aqua_profile_id"
                         + " where c.id = ? and c.farm_id = ? for update of c",
-                (rs, i) -> new Cohort(rs.getString("status"), date(rs, "start_date"), rs.getBoolean("uses_feed"),
-                        rs.getString("commodity_group"), ZoneId.of(rs.getString("timezone"))),
+                (rs, i) -> new Cohort(uuid(rs, "organization_id"), rs.getString("status"), date(rs, "start_date"),
+                        rs.getBoolean("uses_feed"), rs.getString("commodity_group"),
+                        ZoneId.of(rs.getString("timezone"))),
                 cohortId, farmId);
         if (rows.isEmpty()) throw new AccessDeniedException("access denied");
         return rows.get(0);

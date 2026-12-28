@@ -127,7 +127,7 @@ public class FeedingService {
         }
 
         PartialIssue issued = inventory.issueAvailable(
-                farmId, orgId, user, item.id(), c.quantity(), c.groupId(), feedingDay);
+                farmId, orgId, user, item.id(), c.quantity(), "herd", c.groupId(), feedingDay);
         BigDecimal issuedKg = issued.issued().multiply(item.toBaseFactor()).setScale(4, RoundingMode.HALF_UP);
         for (UUID ledgerId : issued.ledgerIds()) {
             jdbc.update("""
@@ -240,7 +240,8 @@ public class FeedingService {
                 }
                 BigDecimal wantedUnits = missingKg.divide(item.toBaseFactor(), 4, RoundingMode.HALF_UP);
                 LocalDate feedingDay = ((Timestamp) ev.get("observed_at")).toInstant().atZone(zone(farmId)).toLocalDate();
-                PartialIssue pi = inventory.issueAvailable(farmId, orgId, user, targetItemId, wantedUnits, groupId, feedingDay);
+                PartialIssue pi = inventory.issueAvailable(
+                        farmId, orgId, user, targetItemId, wantedUnits, "herd", groupId, feedingDay);
                 BigDecimal addKg = pi.issued().multiply(item.toBaseFactor()).setScale(4, RoundingMode.HALF_UP);
                 for (UUID ledgerId : pi.ledgerIds()) {
                     jdbc.update("insert into lvs_feeding_ledger_links (farm_id, event_id, inv_ledger_id) values (?, ?, ?)",

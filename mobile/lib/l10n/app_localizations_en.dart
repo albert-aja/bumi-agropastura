@@ -2756,4 +2756,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileCareGuideSubtitle =>
       'Species & crop operational notes — advisory only';
+
+  @override
+  String get aquaFeedItem => 'Feed item (kg, from stock)';
+
+  @override
+  String get aquaFeedNotInList => 'Not in the list (leave unlinked)';
 }

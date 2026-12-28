@@ -3,6 +3,8 @@ package com.bumi.agropastura.aquaculture;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaSettleResultDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaUnsettledFeedingsResponse;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
@@ -12,6 +14,7 @@ import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitRequest;
+import com.bumi.agropastura.livestock.LivestockDtos.SettleRequest;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
@@ -46,6 +49,7 @@ public class AquacultureController {
     private final FarmMapper farms;
     private final AquacultureService service;
     private final AquaProfileService profileService;
+    private final AquaFeedingService feedingService;
     private final IdempotencyService idempotency;
 
     private UUID require(Authentication auth, UUID farmId, Role min) {
@@ -165,5 +169,23 @@ public class AquacultureController {
         UUID user = require(auth, farmId, Role.FIELD_OPERATOR);
         return idempotency.executeAtomic(farmId, user, "POST /aquaculture/cohorts/" + cohortId + "/events",
                 requireKey(key), req, 201, () -> service.record(farmId, cohortId, req, user), CohortEventDto.class);
+    }
+
+    @GetMapping("/feedings/unsettled")
+    public AquaUnsettledFeedingsResponse unsettledFeedings(Authentication auth, @PathVariable UUID farmId) {
+        require(auth, farmId, Role.SUPERVISOR);
+        return feedingService.unsettled(farmId);
+    }
+
+    @PostMapping("/feedings/{eventId}/settle")
+    public AquaSettleResultDto settleFeeding(Authentication auth, @PathVariable UUID farmId,
+                                             @PathVariable UUID eventId,
+                                             @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                             @Valid @RequestBody SettleRequest req) {
+        UUID user = require(auth, farmId, Role.SUPERVISOR);
+        UUID orgId = farms.selectById(farmId).getOrganizationId();
+        return idempotency.executeAtomic(farmId, user, "POST /aquaculture/feedings/" + eventId + "/settle",
+                requireKey(key), req, 200, () -> feedingService.settle(farmId, orgId, user, eventId, req),
+                AquaSettleResultDto.class);
     }
 }
