@@ -2143,7 +2143,7 @@ Two advisory checks per livestock pen. They never control fans or misters and ar
 
 #### 🧪 2.72 Vaccination: Schedules, Due List and Shots
 
-Which animal needs which PMK or LSD shot, and when. The crew records shots per ear tag or per head count, on the web or offline on the phone, and an alert opens when a shot is due. **Never run yet:** the code compiles, but no test was run, no database query was executed and no screen was opened.
+Which animal needs which PMK or LSD shot, and when. The crew records shots per ear tag or per head count, on the web or offline on the phone, and an alert opens when a shot is due. **Checked:** the database tests pass (28 December 2026, [§3.6](#s-3-6)); no screen was opened.
 
 <details>
 <summary>Technical detail</summary>
@@ -2439,7 +2439,7 @@ not paged or searchable. The gas log period is at most 366 days. Not checked in 
 
 **Web tests:** none were written for this screen and none were run for this task (skipped on the user's request). Only
 the type check and production build (`npm --prefix frontend run build`) passed. The four new `ContractTest.java` pairs
-(`ManureLot`, `Digester`, `GasLog`, `BiogasSummary`) have never been run.
+(`ManureLot`, `Digester`, `GasLog`, `BiogasSummary`) pass (28 December 2026, [§3.6](#s-3-6)).
 
 </details>
 
@@ -2953,7 +2953,7 @@ Internal farm loops linking crop, horticulture/hydroponics, livestock, post-prod
 
 **Verification (26 December 2026, branch `feat/h2-transfers` stacked on `feat/h2-stock-machine-cost`):**
 - Ran before skip: 58 migrations (`001`–`054`, `057`–`060`) + seeds applied, Java compiled, `tsc --noEmit` 0 errors.
-- **Skipped per user request:** backend test suite (`TransfersApiTest` etc.), `ContractTest`, `docs/api/openapi.json` regeneration, frontend `vitest` & `npm run build`. Not tried in a browser (no local Supabase Auth stack).
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-transfers-design.md`, `docs/superpowers/plans/2026-12-26-h2-transfers.md`.
 
 </details>
@@ -2991,7 +2991,7 @@ Structured pest scouting, veterinarian visit logs, inventory stock-lot links on 
 **Verification (26 December 2026, branch `feat/h2-scouting-health` from `main` `f3830d5`, not merged/pushed):**
 - Backend compile & contracts: 465 main + 161 test Java files compiled cleanly; `ContractTest` **4/4** passed.
 - Frontend: `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **261/261** passed (including `HealthRecords.test.tsx`, `i18n.test.ts`, `theme.test.ts`), `npm run build` passed (16.75s).
-- **Not run (Docker Desktop daemon stopped on host):** migration `061` execution on Postgres, `HealthAuditApiTest`, `TransfersApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`). Run those when Docker Desktop is up before merging.
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - Not tried in a browser (no local Supabase Auth stack). No mobile screens in this slice.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-scouting-health-design.md`, `docs/superpowers/plans/2026-12-26-h2-scouting-health.md`.
 
@@ -3032,7 +3032,7 @@ Plantation stands grouped by planting age (`immature`, `young_mature`, `prime`, 
 **Verification (26 December 2026, branch `feat/h2-plantation-nursery` from `main` `f3830d5`, not merged/pushed):**
 - Backend compile & contracts: 465 main + 161 test Java files compiled cleanly; `ContractTest` **4/4** passed.
 - Frontend: `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **260/260** passed (including `PlantationSection.test.tsx`, `i18n.test.ts`, `theme.test.ts`), `npm run build` passed (15.78s).
-- **Not run (Docker Desktop daemon stopped on host):** migration `062` execution on Postgres, `PlantationApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`).
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - Not tried in a browser (no local Supabase Auth stack). No mobile screens in this slice.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-plantation-nursery-design.md`, `docs/superpowers/plans/2026-12-26-h2-plantation-nursery.md`.
 
@@ -3060,7 +3060,7 @@ Short-cycle garden beds, greenhouse soil, and hydroponic systems (NFT, DWC, drip
 - **Web UI (`frontend/src/components/HorticultureSection.tsx`, `OperationsPages.tsx`):**
   - Adds **Garden & Hydro** tab to **Crops** with sub-tabs (`Cycles`, `Nutrient readings`, `Growing media`), KPI summary, advisory notice, out-of-range badges, formula-safe CSV export (`downloadCsv`), cycle creation & completion with yield prompt, reading logging & append-only voiding, manager medium creation, pure `HorticultureView` SSR tests (`HorticultureSection.test.tsx`), and full EN/ID localization (`crop.garden`, `hort.*`).
 - **Verified offline (26 December 2026):** backend 465 main + 161 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` 56/56 files (**262/262** tests), `npm run build` pass (48.55s).
-- **Pending verification:** migration `063`, `HorticultureApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-garden-hydroponics-design.md`, `docs/superpowers/plans/2026-12-26-h2-garden-hydroponics.md`.
 
 </details>
@@ -3088,7 +3088,7 @@ Manager/owner-only cost and margin management across the farm: append-only manua
 - **Web UI (`frontend/src/components/FinancePanel.tsx`, `AppShell.tsx`, `App.tsx`):**
   - Adds manager-only **Finance** nav page hidden when role < `manager` or `ag_business` is disabled, with tabs (`Margin`, `Expenses`, `Income`, `Budgets`, `Cost policy`), money-management disclaimer, incomplete-cost warning banners & badges, formula-safe CSV export (`downloadCsv`), pure `FinanceView` SSR tests (`FinancePanel.test.tsx`), and full EN/ID localization (`nav.finance`, `fin.*`).
 - **Verified offline (26 December 2026):** backend 465 main + 161 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` **262 passed, 0 failed**, `npm run build` pass (16.71s).
-- **Pending verification:** migration `064`, `FinanceApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h2-budgets-margin-design.md`, `docs/superpowers/plans/2026-12-26-h2-budgets-margin.md`.
 
 </details>
@@ -3112,7 +3112,7 @@ Read-only role-based overviews built from H2 records and `FaunaAnalyticsService`
 - **Web UI (`frontend/src/components/RoleDashboardSection.tsx`, `Dashboard.tsx`):**
   - Pure `RoleDashboardView` for SSR testing (`RoleDashboardSection.test.tsx`), role-gated tabs, date/range filters, incomplete-cost warning banners, advisory **Pen Heat Stress** table, formula-safe CSV export (`downloadCsv`), and full EN/ID localization (`roledash.*`).
 - **Verified offline (26 December 2026):** backend 468 main + 162 test Java compiled, `ContractTest` 4/4 pass; frontend `npm ci` (205 pkgs), `tsc --noEmit` 0 errors, `vitest` 57/57 files (**265/265** tests), `npm run build` pass (18.41s).
-- **Pending verification:** `RoleDashboardApiTest` and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h3-role-dashboards-design.md`, `docs/superpowers/plans/2026-12-26-h3-role-dashboards.md`.
 
 </details>
@@ -3136,7 +3136,7 @@ Statistical range projections for **crop yield** (`kg`), **forage** (`kg`), **mi
 - **Web UI (`frontend/src/components/ForecastRiskSection.tsx`, `Dashboard.tsx`):**
   - Embedded below `RoleDashboardSection` on **Today** for supervisors and above, with horizon selector (`14/30/60/90d`), advisory notice, range table, unusual-value flags table, formula-safe CSV export (`downloadCsv`), pure `ForecastRiskView` SSR tests (`ForecastRiskSection.test.tsx`), and full EN/ID localization (`forecast.*`).
 - **Verified offline (26 December 2026, full combined tree `merge/h2-h3-slices-5-10`):** backend 481 main + 168 test Java compiled, `ContractTest` **4/4**, `ForecastMathTest` **4/4**; frontend `tsc --noEmit` **0 errors**, `vitest` 61/61 files (**273/273** tests), `npm run build` pass (19.68s).
-- **Pending verification:** DB test `ForecastApiTest` and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h3-forecasts-risk-design.md`, `docs/superpowers/plans/2026-12-26-h3-forecasts-risk.md`.
 
 </details>
@@ -3168,7 +3168,7 @@ Complete **H4 (Slices 11–13)** behind organization module switch **`post_produ
   - Tabs: **Storage & grading**, **Processing** (with live mass-balance badge), **Quality & CoA**, **Recall trace** (upstream/downstream + Manager+ quarantine cascade), **Bulk handoff** (recipient prefilled only if `org_settings.default_handoff_buyer_name` is set, CSV export).
   - Pure `PostProductionView` SSR tests (`PostProductionPanel.test.tsx`), full EN/ID localization (`nav.postprod`, `pp.*`).
 - **Verified offline (26 December 2026):** backend 484 main + 170 test Java compiled, `ContractTest` **4/4**, `PostProductionMathTest` **3/3**; frontend `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **62/62 files (275/275 tests)** (after `'80.0%'` → `'80%'` test assertion fix), `npm run build` pass (51.18s).
-- **Pending verification:** migrations `065`–`067`, `PostProductionApiTest`, and `docs/api/openapi.json` regen (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h4-post-production-design.md`, `docs/superpowers/plans/2026-12-26-h4-post-production.md`.
 
 </details>
@@ -3200,7 +3200,7 @@ B2B commercial records and repeat-safe plain CSV accounting export, strictly gat
   - 5 role-aware tabs: **Contacts & Contracts**, **Orders & Dispatch**, **Weighbridge**, **Invoices**, **Accounting Export** (one-click formula-safe plain CSV download via `downloadCsv`), plus explicit `Notice tone="warn"` non-banking/no-payment disclaimer.
   - Pure `CommerceView` SSR tests (`CommercePanel.test.tsx`) and full EN/ID localization (`nav.commerce`, `com.*`).
 - **Verified offline (26 December 2026):** backend 484 main + 170 test Java compiled, `CommerceMathTest` **6/6**, `ContractTest` **4/4**; frontend `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` 62/62 files (**276/276** tests), `npm run build` pass (24.88s).
-- **Pending verification:** migrations `068`–`070`, `CommerceApiTest`, and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-26-h5-commerce-design.md`, `docs/superpowers/plans/2026-12-26-h5-commerce.md`.
 
 </details>
@@ -3228,7 +3228,7 @@ Read-only executive analytics and stateless what-if margin simulation built dire
   - Role-aware tabs: supervisors see **Machine Risk** only; managers & owners see **Season Comparison**, **What-If Planning**, **Machine Risk**, and **Sustainability** with formula-safe CSV downloads (`downloadCsv`) and advisory banners.
   - Pure `CompanyAnalyticsView` SSR tests (`CompanyAnalyticsPanel.test.tsx`) and full EN/ID localization (`nav.company`, `h6.*`).
 - **Verified offline (27 December 2026):** backend 494 main + 175 test Java compiled, `CompanyAnalyticsMathTest` **5/5**, `ContractTest` **4/4**; frontend `npm ci` (205 pkgs), `tsc --noEmit` **0 errors**, `vitest` **65/65 files (283/283 tests)**, `npm run build` pass (20.54s).
-- **Pending verification:** DB test `CompanyAnalyticsApiTest` and `docs/api/openapi.json` regeneration (`OpenApiTest`) require Docker Desktop. Not tried in a browser.
+- **Database tests and saved API description:** verified on scratch PostGIS, 28 December 2026 ([§3.6](#s-3-6)). Not tried in a browser.
 - **Design and plan:** `docs/superpowers/specs/2026-12-27-h6-company-analytics-design.md`, `docs/superpowers/plans/2026-12-27-h6-company-analytics.md`.
 
 </details>
@@ -4375,18 +4375,18 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 | `057` | production lots, in `main` |
 | `058` | crews and attendance, in `main` |
 | `059` | stock and machine cost, in `main` |
-| `060` | circular internal transfers, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `061` | scouting and health records, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `062` | plantation and nursery, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `063` | garden and hydroponics, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `064` | budgets and margin, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `065` | post-production bulk storage & grading, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `066` | post-production processing mass balance, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `067` | post-production CoA, recall & bulk handoff, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `068` | H5 commerce contacts, contracts & quotes, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
-| `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.98](#s-2-98)) |
+| `060` | circular internal transfers, in `main` |
+| `061` | scouting and health records, in `main` |
+| `062` | plantation and nursery, in `main` |
+| `063` | garden and hydroponics, in `main` |
+| `064` | budgets and margin, in `main` |
+| `065` | post-production bulk storage & grading, in `main` |
+| `066` | post-production processing mass balance, in `main` |
+| `067` | post-production CoA, recall & bulk handoff, in `main` |
+| `068` | H5 commerce contacts, contracts & quotes, in `main` |
+| `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` |
+| `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` |
+| `071` | aquaculture foundation, in `main` ([§2.98](#s-2-98)) |
 | `072` | feeding stock entries & ledger links, in `main` (`a4b875c` / `cff3a40`; PR 1 verified on scratch DB) ([§2.92](#s-2-92)) |
 | `073` | inventory lot holds & trace-lot links, in `main` (`a4b875c` / `922d2e5`; PR 3 verified on scratch DB) ([§2.93](#s-2-93)) |
 | `074` | species traits, private org profile RLS & Tier 1 seeds, in `main` (`a4b875c` / `c64b7fa`; PR 4 verified on scratch DB) ([§2.94](#s-2-94)) |
@@ -4402,6 +4402,8 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 | `085` | `calc_config_versions` RLS hardening, 7 global placeholder configs & `org_settings` (Wave 2 PR 6; verified on scratch DB) ([§2.103](#s-2-103)) |
 | `086` | Tier 2 Indonesian placeholder seeds (35 total crop/soil/species profiles, 4 NULL-limit aqua profiles, 5 trade UOMs) & append-only `shift_handovers` (Wave 2 PR 8; verified on scratch DB) ([§2.104](#s-2-104)) |
 | `087` | API role grants and policies for tables and writes after `082` (`087_api_role_post082_grants.sql`), built |
+| `088` to `092` | irrigation planner, aquaculture water quality, crop agronomy, nutrient solution, carcass and cold lots, in `main` |
+| `093` | repair only: puts back three `run_input_refs` types dropped by `089` to `092` (`093_restore_run_input_ref_types.sql`), on branch `fix/p3-green-backend-baseline` |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4433,6 +4435,26 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 <a id="s-3-6"></a>
 
 ### 3.6 What has been checked
+
+**Latest full server run (28 December 2026, branch `fix/p3-green-backend-baseline` from `main` at `194f21c`)**
+
+Fresh scratch PostGIS 16-3.4 (`bumi-pg-p3`), migrations `001` to `093` with the demo seeds, `BUMI_IT_SEEDED=1`, `BUMI_IT_DB_URL` ending in `?stringtype=unspecified`.
+
+| Part | Run | Failed | Errors | Skipped |
+|---|---:|---:|---:|---:|
+| All server tests, including the simulator end-to-end test | 1,648 | 0 | 0 | 0 |
+| of which `OpenApiTest` (saved API description unchanged) | 3 | 0 | 0 | 0 |
+| of which `ContractTest` | 4 | 0 | 0 | 0 |
+
+Web and phone tests were not run for this check.
+
+The run before the fixes had 18 failures. Three were faults in the server:
+
+- **Calculation inputs refused (`089` to `092`).** Those migrations rewrote the list of allowed input types in `run_input_refs` and dropped `fertilizer_nutrient_credit`, `block_nutrient_entry` and `species_profile_version`, so a fertilizer (NPK) calculation with a credit or nutrient entry failed, and so would a calculation citing a species profile. `093_restore_run_input_ref_types.sql` puts them back, and `RunInputRefTypesTest` fails if a later migration drops a type the code writes.
+- **Yield jobs that could never run.** A finished water balance queued `flora.yield`, which works on a planting batch, against a zone, so the job always failed. `CascadePlanner` now queues only dependents of the same subject type.
+- **Too few scheduler threads.** There are 19 scheduled jobs and the pool had 16. It now has 19, and `ApplicationConfigTest` counts the jobs itself.
+
+The rest were tests behind the code: upload tests sent bytes that are not a picture, three database-rule tests did not know that writes belong to the `bumi_api` role since `082`, and one counted the soil profiles from before `086`.
 
 **Run for this review, on `a45f69a`:**
 
@@ -4470,9 +4492,6 @@ Run on a clean copy of `main` with a new scratch database (every migration and d
 
 | Old failure | Cause |
 |---|---|
-| `OpenApiTest.savedCopyListsTheSameRoutes` | `docs/api/openapi.json` lacks 15 post-production and 23 commerce routes. Aquaculture routes are in it |
-| `JobQueueTest.worker_isIdempotentOnRetry` | fixed: drains dependency/cascade jobs (`telemetry.residual`, `flora.npk` next-day chain) in a bounded loop before asserting no done job is re-claimed (unverified against scratch DB here: `mvn` and `BUMI_IT_SEEDED=1` unavailable) |
-| `PostProductionApiTest` (both tests) | the test writes an e-mail into `auth.users`, which the scratch database does not have, so **post-production has never been tested on a database** |
 | `crop_treatment_test.dart`, held zone case (phone) | fixed: migrated import to `package:material_ui/material_ui.dart`; `flutter analyze` clean, 6/6 tests pass |
 
 `ContractTest` passed (4 of 4). Commit `764610c` (team scopes) landed during the run and is **not** covered.
@@ -4558,12 +4577,12 @@ Since the agent can't test on a physical phone, run this quick 10-minute smoke p
 
 ### 🏗️ 4.3 Finish what is in progress
 
-- [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `039` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
-- [ ] **Movement trips: browser/phone checks and extras** `S` ([§2.99](#s-2-99)): backend DB checks green in Phase 3 PR 1 (`LivestockApiTest`, `CoreOpsApiTest`, `ComplianceLocksTest` updated for the `056` sale-trip guard). Still left: test leave/arrive/came-back and print in browser and phone, update `mobile/test/ops_test.dart`. Ideas: buyer and price on a sale trip, expiry warning days before a certificate ends, QR code on the printed list opening the trip.
+- [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): database tests pass. Still left: open the web and phone screens in both languages with real data, and write tests for the parts the current ones do not cover.
+- [ ] **Movement trips: browser/phone checks and extras** `S` ([§2.99](#s-2-99)): database tests pass. Still left: test leave/arrive/came-back and print in browser and phone, update `mobile/test/ops_test.dart`. Ideas: buyer and price on a sale trip, expiry warning days before a certificate ends, QR code on the printed list opening the trip.
 - [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
-- [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): full server test run with database tests, phone tests, and a try of the Herds and Pens screens in a browser with real data.
+- [ ] **Check the ration feature** `S` ([§2.71](#s-2-71)): phone tests, and a try of the Herds and Pens screens in a browser with real data.
 - [ ] 💡 **Biogas energy value** `M`: price per m³ and kWh by date, monthly savings, optional credit to batch cost.
 - [ ] 💡 **Low-gas alert** `S`: alert when daily gas falls well below a digester's own recent average.
 - [ ] 💡 **Manure per head per day** `S`: compare collected manure by pen against head count to spot missed collections.
@@ -4657,6 +4676,8 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 🔬 4.7 Calculations
 
+- [ ] **Run the yield forecast by itself** `S`: `flora.yield` works on planting batches, and nothing queues it when a water balance changes. Queue it for the batches of that zone.
+
 - [ ] **Run the tests on the block nutrient work** `S` ([§2.74](#s-2-74)): nothing ran after the review fixes and the P/K label. Also try the web screens in a browser.
 - [ ] **Confirm the P/K unit of older entries and batches** `S`, and stop the balance adding element to oxide.
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
@@ -4720,7 +4741,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 ### 📈 4.10 Business roadmap (H2 to H6)
 
-[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. All 20 slices are merged into `main` (details in [§2.1](#s-2-1), [§2.78](#s-2-78) and [§2.79](#s-2-79) to [§2.91](#s-2-91)). DB tests & `openapi.json` regen for Slices 4–20 pending Docker Desktop.
+[Approved plan](docs/superpowers/plans/2026-12-26-business-horizons-roadmap.md): 20 slices, cost and margin only, no general ledger. All 20 slices are merged into `main` (details in [§2.1](#s-2-1), [§2.78](#s-2-78) and [§2.79](#s-2-79) to [§2.91](#s-2-91)). Database tests and `openapi.json` pass (28 December 2026); screens are not tried in a browser.
 
 <a id="s-4-11"></a>
 

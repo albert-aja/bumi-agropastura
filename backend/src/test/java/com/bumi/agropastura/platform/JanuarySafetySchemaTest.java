@@ -177,6 +177,7 @@ class JanuarySafetySchemaTest {
         assertEquals(0, changed);
     }
 
+    // Membership writes belong to the backend role since 082, so the policies are checked as bumi_api.
     @Test
     void farmManager_cannotChangeOwnScopes() {
         UUID user = UUID.randomUUID();
@@ -187,9 +188,7 @@ class JanuarySafetySchemaTest {
                 insert into farm_memberships (farm_id, user_id, role, scopes)
                 values (?, ?, 'manager', array['water']::text[])""", ALPHA, user);
 
-        jdbc.execute("grant select, insert, update, delete on farm_memberships to authenticated");
-        jdbc.execute("grant select on farms, organizations, organization_memberships to authenticated");
-        jdbc.execute("set local role authenticated");
+        jdbc.execute("set local role bumi_api");
         jdbc.execute("set local \"request.jwt.claim.sub\" = '" + user + "'");
 
         int changed = jdbc.update(
@@ -206,9 +205,7 @@ class JanuarySafetySchemaTest {
                 insert into farm_memberships (farm_id, user_id, role, scopes)
                 values (?, ?, 'field_operator', array['water']::text[])""", ALPHA, target);
 
-        jdbc.execute("grant select, insert, update, delete on farm_memberships to authenticated");
-        jdbc.execute("grant select on farms, organizations, organization_memberships to authenticated");
-        jdbc.execute("set local role authenticated");
+        jdbc.execute("set local role bumi_api");
         jdbc.execute("set local \"request.jwt.claim.sub\" = '" + OWNER + "'");
 
         int changed = jdbc.update(

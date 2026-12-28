@@ -72,9 +72,9 @@ class AttachmentCompleteTest {
         Remote remote = new Remote();
         AttachmentService service = new AttachmentService(jdbc, new AttachmentStores(remote, Map.of("s3", remote)),
                 dir.toString());
-        byte[] file = {1, 2, 3};
+        byte[] file = TestPhotos.jpeg();
         UUID id = service.init(FARM, new AttachmentInitRequest(UUID.randomUUID(), "work_order", ORDER, "a.jpg",
-                "image/jpeg", 3, IdempotencyService.sha256Hex(file)), OPERATOR).id();
+                "image/jpeg", file.length, IdempotencyService.sha256Hex(file)), OPERATOR).id();
         service.chunk(FARM, id, 0, file, OPERATOR);
 
         ResponseStatusException refused = assertThrows(ResponseStatusException.class,

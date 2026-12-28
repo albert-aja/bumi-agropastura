@@ -115,6 +115,7 @@ class FieldOpsApiTest {
     void upload_resumesByOffset_andChecksHash() throws Exception {
         byte[] file = new byte[300 * 1024];
         new java.util.Random(7).nextBytes(file);
+        System.arraycopy(PHOTO, 0, file, 0, PHOTO.length); // a readable photo, padded to span two chunks
         String init = """
                 {"clientId":"%s","subjectType":"work_order","subjectId":"00000000-0000-0000-0010-000000000101",
                  "fileName":"a.jpg","contentType":"image/jpeg","byteSize":%d,"sha256":"%s"}
@@ -240,7 +241,7 @@ class FieldOpsApiTest {
     }
 
     static final String ORDER_ID = "00000000-0000-0000-0010-000000000101";
-    static final byte[] PHOTO = {(byte) 0xFF, (byte) 0xD8, 1, 2, 3};
+    static final byte[] PHOTO = TestPhotos.jpeg();
 
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
