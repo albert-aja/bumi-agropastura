@@ -5,13 +5,13 @@ plugins {
 }
 
 // Firebase push needs google-services.json from the Firebase console.
-// Without it the app still builds and push stays off.
+// Without it, or with a file made for another app ID, the app still builds and push stays off.
 val hasGoogleServices = listOf(
     "google-services.json",
     "src/debug/google-services.json",
     "src/profile/google-services.json",
     "src/release/google-services.json",
-).any { file(it).exists() }
+).any { file(it).exists() && file(it).readText().contains("\"com.bumi.agropastura.") }
 if (hasGoogleServices) {
     apply(plugin = "com.google.gms.google-services")
 }
@@ -28,7 +28,7 @@ android {
 
     defaultConfig {
         // Build types append .dev (debug/profile) or .prd (release) to match Firebase client configs.
-        applicationId = "bumi.agropastura"
+        applicationId = "com.bumi.agropastura"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

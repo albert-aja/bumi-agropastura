@@ -91,12 +91,16 @@ class OfflineSessionManager {
     return hash != null && hash.isNotEmpty;
   }
 
-  static bool isValidPin(String pin) =>
+  /// Rule for a new PIN.
+  static bool isValidPin(String pin) => RegExp(r'^\d{6}$').hasMatch(pin.trim());
+
+  /// What may be typed to unlock: PINs made before the 6 digit rule still open.
+  static bool isValidPinEntry(String pin) =>
       RegExp(r'^\d{4,6}$').hasMatch(pin.trim());
 
   Future<void> setPin(String pin) async {
     if (!isValidPin(pin)) {
-      throw ArgumentError('PIN must be 4 to 6 digits');
+      throw ArgumentError('PIN must be 6 digits');
     }
     final rnd = Random.secure();
     final saltBytes = List<int>.generate(16, (_) => rnd.nextInt(256));

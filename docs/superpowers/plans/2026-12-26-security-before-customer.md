@@ -21,7 +21,7 @@ Written 26 December 2026 from reading the code on `2438abf`.
 | 1 Safe uploads (S7) | **done** (`PhotoCheck`, `AttachmentCleanup`, daily count/bytes limits, 400 `NOT_A_PHOTO`, mobile 429 retry/stop); `PhotoCheckTest` 4/4 |
 | 2 Request limits (S6) | **done** (`RateLimiter`, `RateLimitFilter`, CORS `Retry-After`, mobile 429 stop); `RateLimiterTest` 3/3, `RateLimitFilterTest` 3/3 |
 | 3 Demo seed guard (S10) | **done** (all 14 `supabase/seed/*.sql` files guarded, `scratch-db.sh` sets `bumi.allow_demo_seed = 'on'`, `SeedGuardTest` 1/1) |
-| 4 PIN, sign-out, backup, fingerprint | done (`30cee98`, `c355d7f`, `6e1de27`), **but differs from decision 5:** 100,000 rounds, not 210,000, and a new PIN may still have 4 or 5 digits. iOS backup exclusion and the unlock time on a phone are not confirmed |
+| 4 PIN, sign-out, backup, fingerprint | done (`30cee98`, `c355d7f`, `6e1de27`); new PINs need 6 digits since 28 December. **Still differs from decision 5:** 100,000 rounds, not 210,000. iOS backup exclusion and the unlock time on a phone are not confirmed |
 | 5 Encrypted phone database (S8) | done (`c355d7f`, `sqflite_sqlcipher`); the update test on a real phone (Step 4) is not recorded |
 | 6 API DB role (S5) | **code done** (`082_api_role.sql`, `ApiRoleSchemaTest`); **DB run pending Docker** |
 | 7 Requests run under `bumi_api` (S4) | **not enabled yet** — run Step 1 with `BUMI_DB_RLS_ROLE=bumi_api` on a real DB before flipping default |

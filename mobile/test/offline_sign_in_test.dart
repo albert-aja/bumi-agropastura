@@ -59,7 +59,7 @@ void main() {
   setUpAll(() => OfflineSessionManager.hashInline = true);
   tearDownAll(() => OfflineSessionManager.hashInline = false);
   test('another user signing in removes the old PIN', () async {
-    final store = await _signedIn(pin: '1234');
+    final store = await _signedIn(pin: '123456');
     final mgr = OfflineSessionManager(store: store);
     await mgr.recordOnlineAuth(userId: 'u1', now: DateTime.now());
     expect(await mgr.hasPin(), isTrue);
@@ -68,22 +68,22 @@ void main() {
   });
 
   test('five wrong PINs in a row remove the PIN', () async {
-    final mgr = OfflineSessionManager(store: await _signedIn(pin: '1234'));
+    final mgr = OfflineSessionManager(store: await _signedIn(pin: '123456'));
     for (var i = 0; i < 4; i++) {
       expect(await mgr.verifyPin('0000'), isFalse);
     }
-    expect(await mgr.verifyPin('1234'), isTrue);
+    expect(await mgr.verifyPin('123456'), isTrue);
     for (var i = 0; i < 5; i++) {
       expect(await mgr.verifyPin('0000'), isFalse);
     }
     expect(await mgr.hasPin(), isFalse);
-    expect(await mgr.verifyPin('1234'), isFalse);
+    expect(await mgr.verifyPin('123456'), isFalse);
   });
 
   testWidgets('app opens on the PIN screen, and email sign-in stays open', (
     tester,
   ) async {
-    await _open(tester, await _signedIn(pin: '1234'), '/login');
+    await _open(tester, await _signedIn(pin: '123456'), '/login');
     expect(find.byType(OfflinePinScreen), findsOneWidget);
 
     await tester.tap(find.text('Sign in with email instead'));
@@ -112,15 +112,21 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), '1234');
+    await tester.enterText(find.byType(TextField).at(1), '1234');
+    await tester.tap(find.text('Save PIN'));
+    await tester.pumpAndSettle();
+    expect(find.text('PIN must be 6 digits.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).at(0), '123456');
     await tester.enterText(find.byType(TextField).at(1), '9999');
     await tester.tap(find.text('Save PIN'));
     await tester.pumpAndSettle();
     expect(find.text('PINs do not match.'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).at(1), '1234');
+    await tester.enterText(find.byType(TextField).at(1), '123456');
     await tester.tap(find.text('Save PIN'));
     await tester.pumpAndSettle();
-    expect(await OfflineSessionManager(store: store).verifyPin('1234'), isTrue);
+    expect(await OfflineSessionManager(store: store).verifyPin('123456'), isTrue);
     expect(find.text('Offline shift PIN ready'), findsOneWidget);
     expect(find.text('Change PIN'), findsOneWidget);
   });

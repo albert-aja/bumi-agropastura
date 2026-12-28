@@ -136,7 +136,7 @@ class _PinSetupDialogState extends ConsumerState<_PinSetupDialog> {
     final l10n = AppLocalizations.of(context)!;
     final pin = _pin.text.trim();
     if (!OfflineSessionManager.isValidPin(pin)) {
-      setState(() => _error = l10n.pinInvalidLength);
+      setState(() => _error = l10n.pinNewLength);
       return;
     }
     if (pin != _confirm.text.trim()) {

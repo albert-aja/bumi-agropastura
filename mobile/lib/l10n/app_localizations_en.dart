@@ -46,14 +46,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinUnlockSubtitle =>
-      'Enter your 4–6 digit shift PIN to access cached assignments offline.';
+      'Enter your shift PIN to access cached assignments offline.';
 
   @override
   String get pinSetupTitle => 'Set Offline Shift PIN';
 
   @override
   String get pinSetupSubtitle =>
-      'Create a 4–6 digit PIN to unlock your session offline during field shifts.';
+      'Create a 6 digit PIN to unlock your session offline during field shifts.';
 
   @override
   String get pinLabel => 'Shift PIN';
@@ -75,6 +75,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinInvalidLength => 'PIN must be 4 to 6 digits.';
+
+  @override
+  String get pinNewLength => 'PIN must be 6 digits.';
 
   @override
   String get pinGraceExpired =>

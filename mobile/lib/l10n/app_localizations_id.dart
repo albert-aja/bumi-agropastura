@@ -46,14 +46,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pinUnlockSubtitle =>
-      'Masukkan PIN 4–6 digit untuk mengakses tugas tersimpan secara offline.';
+      'Masukkan PIN shift untuk mengakses tugas tersimpan secara offline.';
 
   @override
   String get pinSetupTitle => 'Atur PIN Shift Offline';
 
   @override
   String get pinSetupSubtitle =>
-      'Buat PIN 4–6 digit untuk membuka sesi offline selama shift lapangan.';
+      'Buat PIN 6 digit untuk membuka sesi offline selama shift lapangan.';
 
   @override
   String get pinLabel => 'PIN Shift';
@@ -75,6 +75,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pinInvalidLength => 'PIN harus terdiri dari 4 hingga 6 angka.';
+
+  @override
+  String get pinNewLength => 'PIN harus 6 digit.';
 
   @override
   String get pinGraceExpired =>

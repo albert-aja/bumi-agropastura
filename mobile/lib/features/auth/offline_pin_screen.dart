@@ -68,7 +68,7 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
     final l10n = AppLocalizations.of(context)!;
     final mgr = ref.read(offlineSessionManagerProvider);
     final pin = _pinCtrl.text.trim();
-    if (!OfflineSessionManager.isValidPin(pin)) {
+    if (!OfflineSessionManager.isValidPinEntry(pin)) {
       setState(() => _error = l10n.pinInvalidLength);
       return;
     }
