@@ -4438,6 +4438,8 @@ The offline and freshness items are built ([§2.105](#s-2-105)); testing on real
 
 **Manual Field Test Checklist (For You After PR 2 Merges — §4.2)**
 
+Printable checklist and run log: [docs/manual-field-test-checklist.md](docs/manual-field-test-checklist.md).
+
 Since the agent can't test on a physical phone, run this quick 10-minute smoke pass once PR 2 is on `main`:
 
 - **Browser (Web):** Sign in as owner, toggle a module, open Audit Log, check a Zone's Salinity/Line results + TraceDrawer, dispatch a Fertilizer batch, and confirm the lazy-loaded pages and Error Boundary behave cleanly.
