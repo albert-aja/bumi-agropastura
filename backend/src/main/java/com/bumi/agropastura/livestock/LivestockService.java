@@ -115,8 +115,8 @@ public class LivestockService {
             }
             requireNotFuture(farmId, r.eventDate());
             HerdLedger.Group group = lockGroup(farmId, r.groupId());
-            if (!"death".equals(r.eventType())) {
-                ledger.requireNotAway(group.id(), r.animalId(), r.heads());
+            if ("cull".equals(r.eventType()) || (adjustment && r.heads() < 0)) {
+                ledger.requireNotAway(group.id(), r.animalId(), Math.abs(r.heads()));
             }
             if (r.animalId() != null) {
                 if (!ANIMAL_STATUS.containsKey(r.eventType()) || r.heads() != 1) {

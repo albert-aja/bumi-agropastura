@@ -111,7 +111,8 @@ class CoreOpsApiTest {
     void headCountIsDerived_andCannotGoNegative() throws Exception {
         event("birth", "01", ",\"head\":2").andExpect(status().isCreated());
         event("mortality", "02", ",\"head\":13").andExpect(status().isConflict());
-        event("output", "02", ",\"product\":\"live_animal\",\"head\":3").andExpect(status().isCreated());
+        event("output", "02", ",\"product\":\"live_animal\",\"head\":3").andExpect(status().isConflict());
+        event("mortality", "02", ",\"head\":3").andExpect(status().isCreated());
         event("feeding", "02", ",\"quantity\":5").andExpect(status().isBadRequest());
         mvc.perform(get(ALPHA + "/animal-groups").with(jwt().jwt(j -> j.subject(OPERATOR))))
                 .andExpect(status().isOk())

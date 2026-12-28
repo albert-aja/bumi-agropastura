@@ -4228,17 +4228,17 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 | `057` | production lots, in `main` |
 | `058` | crews and attendance, in `main` |
 | `059` | stock and machine cost, in `main` |
-| `060` | circular internal transfers, in `main` (tests skipped) |
-| `061` | scouting and health records, in `main` (DB tests pending Docker) |
-| `062` | plantation and nursery, in `main` (DB tests pending Docker) |
-| `063` | garden and hydroponics, in `main` (DB tests pending Docker) |
-| `064` | budgets and margin, in `main` (DB tests pending Docker) |
-| `065` | post-production bulk storage & grading, in `main` (DB tests pending Docker) |
-| `066` | post-production processing mass balance, in `main` (DB tests pending Docker) |
-| `067` | post-production CoA, recall & bulk handoff, in `main` (DB tests pending Docker) |
-| `068` | H5 commerce contacts, contracts & quotes, in `main` (DB tests pending Docker) |
-| `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` (DB tests pending Docker) |
-| `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (DB tests pending Docker) |
+| `060` | circular internal transfers, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `061` | scouting and health records, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `062` | plantation and nursery, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `063` | garden and hydroponics, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `064` | budgets and margin, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `065` | post-production bulk storage & grading, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `066` | post-production processing mass balance, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `067` | post-production CoA, recall & bulk handoff, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `068` | H5 commerce contacts, contracts & quotes, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `069` | H5 commerce orders, weighbridge tickets & lot dispatch, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
+| `070` | H5 commerce invoices & repeat-safe CSV export batches, in `main` (verified on scratch DB `bumi-pg-p3`, Phase 3 PR 1) |
 | `071` | aquaculture foundation, in `main` (full server suite not run) ([§2.98](#s-2-98)) |
 | `072` | feeding stock entries & ledger links, in `main` (`a4b875c` / `cff3a40`; PR 1 verified on scratch DB) ([§2.92](#s-2-92)) |
 | `073` | inventory lot holds & trace-lot links, in `main` (`a4b875c` / `922d2e5`; PR 3 verified on scratch DB) ([§2.93](#s-2-93)) |
@@ -4331,6 +4331,22 @@ Run on a clean copy of `main` with a new scratch database (every migration and d
 
 **Never tried so far:** a real phone, a real sensor or tracker, a real MQTT broker, S3 photo storage, a NASA key for hot spots, and most signed-in web pages in a browser with real data.
 
+**Phase 3 PR 1 DB Verification Sweep (28 December 2026, `feat/p3-db-sweep`)**
+
+Run against an isolated fresh PostGIS 16-3.4 container (`bumi-pg-p3`, port `55478`, all 86 migrations `001`–`054`, `056`–`086` + demo seeds applied cleanly, `BUMI_IT_DB_URL` with `?stringtype=unspecified`, `BUMI_IT_SEEDED=1`).
+
+| Suite / Area | Classes | Run | Failed | Errors | Skipped |
+|---|---|---:|---:|---:|---:|
+| H2–H6 (`060`–`070`) | `TransfersApiTest` (3), `HealthAuditApiTest` (3), `PlantationApiTest` (2), `HorticultureApiTest` (2), `FinanceApiTest` (4), `PostProductionApiTest` (2), `PostProductionMathTest` (3), `CommerceApiTest` (4), `CommerceMathTest` (6) | 29 | 0 | 0 | 0 |
+| Vaccination (`039`) & Movement Trips (`056`) | `VaccinationSchemaTest` (5), `LivestockApiTest` (22), `CoreOpsApiTest` (8), `ComplianceLocksTest` (14) | 49 | 0 | 0 | 0 |
+| Core contracts & jobs | `ContractTest` (4), `OpenApiTest` (3), `EnumParityTest` (2), `SeedSmokeTest` (5), `JobQueueTest` (8) | 22 | 0 | 0 | 0 |
+| **Total** | **18 test classes** | **100** | **0** | **0** | **0** |
+
+Fixes made during the sweep:
+- `PostProductionApiTest.java`: inserted `(id)` only into `auth.users` (matching all other DB tests, since adding `email` to `scripts/scratch-db.sh` triggers the full GoTrue branch in `001_v1_dev_seed.sql`).
+- `LivestockService.java` (real bug): `requireNotAway()` was running on `purchase` and positive `adjustment` events, blocking adding heads to an empty herd with `409 Conflict`. Restricted the check to `cull` and negative `adjustment`.
+- `ComplianceLocksTest`, `CoreOpsApiTest`, `LivestockApiTest`: updated pre-`056` assertions that posted direct `sale` or `live_animal` output events without a movement trip (keeping the `056` sale-trip guard intact).
+
 ---
 
 <a id="s-4"></a>
@@ -4394,14 +4410,20 @@ All items here except the real-phone test of older features, plus D1, D4 and D7 
 - [ ] **Data retention rule** `M` (R3): keep full sensor detail for some months, then summaries only. Positions add about 10,000 rows a day for six trackers.
 - [ ] **Stuck map jobs** `S` (R2): count the attempt in its own transaction.
 - [ ] **Licences for real use** `S`: Open-Meteo's free plan is non-commercial; check the terms of Esri's satellite pictures.
-- [ ] **Make the server tests green** `S` ([§3.6](#s-3-6)): write `openapi.json` again with `BUMI_WRITE_API_DOCS=1` (post-production and commerce routes), fix `PostProductionApiTest`, and the `JobQueueTest` item in [§4.1](#s-4-1).
+
+**Manual Field Test Checklist (For You After PR 2 Merges — §4.2)**
+
+Since the agent can't test on a physical phone, run this quick 10-minute smoke pass once PR 2 is on `main`:
+
+- **Browser (Web):** Sign in as owner, toggle a module, open Audit Log, check a Zone's Salinity/Line results + TraceDrawer, dispatch a Fertilizer batch, and confirm the lazy-loaded pages and Error Boundary behave cleanly.
+- **Physical Android/iOS (Offline Field Test):** Put the phone in Airplane Mode, log one Aquaculture water reading (leaving oxygen blank and typing 0 for NH₃) + one Field report/photo, turn signal back on, confirm sync succeeds with zero duplicates, and verify both records appear on the Web screen.
 
 <a id="s-4-3"></a>
 
 ### 🏗️ 4.3 Finish what is in progress
 
 - [ ] **Vaccination: try it for real** `M` ([§2.72](#s-2-72)): run migration `039` and every query on a real database, write the missing tests, update the saved OpenAPI file, open the web and phone screens in both languages. The scheduler thread count (`application.yml`, 15) does not count the new hourly job yet.
-- [ ] **Movement trips: DB/runtime checks and extras** `S` ([§2.99](#s-2-99)): run migration `056` + backend `mvn test-compile` (Maven not installed on this machine), test leave/arrive/came-back and print in browser and phone, update `openapi.json`, update tests that recorded a direct `sale` without a trip (`LivestockApiTest`, `CoreOpsApiTest`, `ComplianceLocksTest`, `mobile/test/ops_test.dart`). Ideas: buyer and price on a sale trip, expiry warning days before a certificate ends, QR code on the printed list opening the trip.
+- [ ] **Movement trips: browser/phone checks and extras** `S` ([§2.99](#s-2-99)): backend DB checks green in Phase 3 PR 1 (`LivestockApiTest`, `CoreOpsApiTest`, `ComplianceLocksTest` updated for the `056` sale-trip guard). Still left: test leave/arrive/came-back and print in browser and phone, update `mobile/test/ops_test.dart`. Ideas: buyer and price on a sale trip, expiry warning days before a certificate ends, QR code on the printed list opening the trip.
 - [ ] **Vaccination: vet check** `S`: a vet confirms or corrects the PMK and LSD drafts, and the "mother unknown" rule. *Needs a person: vet.*
 - [ ] 💡 **Vaccination comforts** `S`: "select all" in the due list, correct a voided shot without a second herd event, edit and resend a refused shot on the phone, name an animal that has left since the shot on the phone (needs a leaving date from the server), use the farm's time zone on the phone, mark the phone list as old when a refresh fails after sending.
 - [ ] 💡 **Vaccine stock** `M`: draw doses from inventory when a shot is recorded, and show how many doses the next 30 days need.
