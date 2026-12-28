@@ -1229,6 +1229,65 @@ export interface SoilTest {
   quality: string
   notes: string | null
 }
+export interface GddSummary {
+  runId: string | null
+  date: string | null
+  skipped: boolean
+  incomplete: boolean
+  gddDay: number | null
+  gddCum: number | null
+  targetGdd: number | null
+  flags: string[]
+  missing: string[]
+}
+
+export interface VpdSummary {
+  runId: string | null
+  date: string | null
+  incomplete: boolean
+  esKpa: number | null
+  eaKpa: number | null
+  vpdKpa: number | null
+  resultQuality: string | null
+  flags: string[]
+  missing: string[]
+}
+
+export interface DiseaseSummary {
+  runId: string | null
+  date: string | null
+  skipped: boolean
+  incomplete: boolean
+  profileCode: string | null
+  riskIndex: number | null
+  wetHours: number | null
+  validHours: number | null
+  flags: string[]
+  missing: string[]
+}
+
+export interface YieldSummary {
+  runId: string | null
+  date: string | null
+  incomplete: boolean
+  relativeYieldRatio: number | null
+  forecastYieldKgHa: number | null
+  forecastTotalYieldKg: number | null
+  heatPenaltyFraction: number | null
+  flags: string[]
+  missing: string[]
+}
+
+export interface ZoneAgronomy {
+  zoneId: string
+  batchId: string | null
+  placeholder: boolean
+  gdd: GddSummary | null
+  vpd: VpdSummary | null
+  disease: DiseaseSummary | null
+  yield: YieldSummary | null
+}
+
 export interface ZoneNutrientBalance {
   zoneId: string
   date: string | null

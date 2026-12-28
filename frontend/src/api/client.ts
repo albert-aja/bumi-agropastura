@@ -97,6 +97,7 @@ import type {
   ZoneAreaSyncResult,
   ZoneSummary,
   SoilTest,
+  ZoneAgronomy,
   ZoneNutrientBalance,
   ZoneTerrainStat,
 } from '../types/api'
@@ -308,6 +309,8 @@ export const api = {
     request<SoilTest[]>(`/farms/${farmId}/zones/${zoneId}/soil-tests`),
   zoneNutrientBalance: (farmId: string, zoneId: string) =>
     request<ZoneNutrientBalance>(`/farms/${farmId}/zones/${zoneId}/nutrient-balance`),
+  zoneAgronomy: (farmId: string, zoneId: string) =>
+    request<ZoneAgronomy>(`/farms/${farmId}/zones/${zoneId}/agronomy`),
   nutrientPlans: (farmId: string) => request<PlanCoverage[]>(`/farms/${farmId}/fertilizer/nutrient-plans`),
   nutrientCreatePlan: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-plans`, body),
   nutrientCancelPlan: (farmId: string, id: string) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-plans/${id}/cancel`),

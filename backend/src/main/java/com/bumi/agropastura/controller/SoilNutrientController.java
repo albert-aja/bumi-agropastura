@@ -40,6 +40,7 @@ public class SoilNutrientController {
     private final ModuleConfigService modules;
     private final SoilTestService soilTests;
     private final NutrientService nutrients;
+    private final com.bumi.agropastura.service.FloraAgronomyService agronomy;
 
     @PostMapping("/farms/{farmId}/soil-tests")
     @ResponseStatus(HttpStatus.CREATED)
@@ -57,6 +58,12 @@ public class SoilNutrientController {
     @GetMapping("/farms/{farmId}/zones/{zoneId}/nutrient-balance")
     public NutrientBalanceDto balance(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
         return nutrients.balance(zone(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR));
+    }
+
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/agronomy")
+    public com.bumi.agropastura.dto.FloraAgronomyDtos.ZoneAgronomyDto agronomy(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
+        return agronomy.summary(zone(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR));
     }
 
     /** Role and crop scope on the farm, the zone on that farm, and the organization's crop module. */

@@ -141,5 +141,29 @@ public class ModuleRegistry {
         ModuleDescriptor aquaWaterQualityV1() {
             return new ModuleDescriptor("aqua.water_quality", 1, "water_unit", List.of(), Set.of());
         }
+
+        /** Per batch: daily and cumulative Growing Degree Days (forward day-by-day cascade on temp edits). */
+        @Bean
+        ModuleDescriptor floraGddV1() {
+            return new ModuleDescriptor("flora.gdd", 1, "batch", List.of(), Set.of("temp_c"));
+        }
+
+        /** Per zone: daily Vapor Pressure Deficit (FAO-56 eq. 17 or RH_mean fallback eq. 19). */
+        @Bean
+        ModuleDescriptor floraVpdV1() {
+            return new ModuleDescriptor("flora.vpd", 1, "zone", List.of(), Set.of("temp_c", "rh_pct"));
+        }
+
+        /** Per zone: rolling-window microclimate risk index (advisory, non-diagnostic). */
+        @Bean
+        ModuleDescriptor floraDiseaseV1() {
+            return new ModuleDescriptor("flora.disease", 1, "zone", List.of(), Set.of("leaf_wetness_pct", "temp_c"));
+        }
+
+        /** Per batch: FAO-33 multiplicative yield forecast (strict water_balance@2 transpiration only). */
+        @Bean
+        ModuleDescriptor floraYieldV1() {
+            return new ModuleDescriptor("flora.yield", 1, "batch", List.of("water_balance"), Set.of());
+        }
     }
 }
