@@ -4478,7 +4478,7 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 | `086` | Tier 2 Indonesian placeholder seeds (35 total crop/soil/species profiles, 4 NULL-limit aqua profiles, 5 trade UOMs) & append-only `shift_handovers` (Wave 2 PR 8; verified on scratch DB) ([§2.104](#s-2-104)) |
 | `087` | API role grants and policies for tables and writes after `082` (`087_api_role_post082_grants.sql`), built |
 | `088` to `095` | irrigation planner, aquaculture water quality, crop agronomy, nutrient solution, carcass and cold lots, cold room physics, circular compost, batch costing, in `main` |
-| `096` | repair only: puts back three `run_input_refs` types dropped by `089` to `095` (`096_restore_run_input_ref_types.sql`), on branch `fix/p3-green-backend-baseline` |
+| `096` | repair only: puts back three `run_input_refs` types dropped by `089` to `095` (`096_restore_run_input_ref_types.sql`), in `main` |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
