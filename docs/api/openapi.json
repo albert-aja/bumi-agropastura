@@ -5205,6 +5205,13 @@
             "type" : "boolean",
             "default" : false
           }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -5254,6 +5261,96 @@
         "responses" : {
           "201" : {
             "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/irrigation-plans/{planId}/replace" : {
+      "post" : {
+        "tags" : [ "api-controller" ],
+        "operationId" : "replacePlan",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "planId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IrrigationPlanReplaceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/irrigation-plans/{planId}/reject" : {
+      "post" : {
+        "tags" : [ "api-controller" ],
+        "operationId" : "rejectPlan",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "planId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IrrigationPlanRejectRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -22145,6 +22242,56 @@
           }
         }
       },
+      "IrrigationPlanReplaceRequest" : {
+        "required" : [ "planDate", "plannedDepthMm", "reason" ],
+        "type" : "object",
+        "properties" : {
+          "irrigationLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "planDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "plannedDepthMm" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "startTime" : {
+            "$ref" : "#/components/schemas/LocalTime"
+          },
+          "durationMin" : {
+            "maximum" : 1440,
+            "exclusiveMaximum" : false,
+            "minimum" : 0.1,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "IrrigationPlanRejectRequest" : {
+        "required" : [ "reason" ],
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
       "IrrigationPlanCancelRequest" : {
         "type" : "object",
         "properties" : {
@@ -30787,6 +30934,24 @@
           }
         }
       },
+      "CandidateLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "lineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "flowLMin" : {
+            "type" : "number"
+          },
+          "estimatedDurationMin" : {
+            "type" : "number"
+          }
+        }
+      },
       "IrrigationPlanDto" : {
         "type" : "object",
         "properties" : {
@@ -30818,8 +30983,66 @@
           "status" : {
             "type" : "string"
           },
+          "source" : {
+            "type" : "string"
+          },
+          "sourceSnapshotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "note" : {
             "type" : "string"
+          },
+          "approvedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "approvedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rejectedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rejectedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rejectReason" : {
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cancelledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "supersededByPlanId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supersededBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supersededAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "replaceReason" : {
+            "type" : "string"
+          },
+          "candidateLines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CandidateLineDto"
+            }
           }
         }
       },

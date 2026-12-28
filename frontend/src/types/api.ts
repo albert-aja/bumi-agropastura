@@ -208,6 +208,29 @@ export interface IrrigationPlanCancelRequest {
   reason?: string | null
 }
 
+/** POST irrigation-plans/{planId}/reject. */
+export interface IrrigationPlanRejectRequest {
+  reason: string
+}
+
+/** POST irrigation-plans/{planId}/replace. */
+export interface IrrigationPlanReplaceRequest {
+  irrigationLineId: string | null
+  planDate: string
+  plannedDepthMm: number
+  startTime: string | null
+  durationMin: number | null
+  note: string | null
+  reason: string
+}
+
+export interface CandidateLine {
+  lineId: string
+  code: string
+  flowLMin: number | null
+  estimatedDurationMin: number | null
+}
+
 export interface IrrigationPlan {
   id: string
   zoneId: string
@@ -217,7 +240,22 @@ export interface IrrigationPlan {
   startTime: string | null
   durationMin: number | null
   status: string
+  source: string
+  sourceSnapshotId: string | null
   note: string | null
+  approvedBy: string | null
+  approvedAt: string | null
+  rejectedBy: string | null
+  rejectedAt: string | null
+  rejectReason: string | null
+  cancelledBy: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+  supersededByPlanId: string | null
+  supersededBy: string | null
+  supersededAt: string | null
+  replaceReason: string | null
+  candidateLines: CandidateLine[]
 }
 
 export interface CropStageForecast {

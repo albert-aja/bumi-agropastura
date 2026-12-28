@@ -108,6 +108,10 @@ class ContractTest {
         pairs.put("RunResult", ApiDtos.RunResultDto.class);
         pairs.put("ReadingRequest", ApiDtos.ReadingRequest.class);
         pairs.put("IrrigationPlanCancelRequest", ApiDtos.IrrigationPlanCancelRequest.class);
+        pairs.put("IrrigationPlanRejectRequest", ApiDtos.IrrigationPlanRejectRequest.class);
+        pairs.put("IrrigationPlanReplaceRequest", ApiDtos.IrrigationPlanReplaceRequest.class);
+        pairs.put("CandidateLine", ApiDtos.CandidateLineDto.class);
+        pairs.put("IrrigationPlan", ApiDtos.IrrigationPlanDto.class);
         pairs.put("TraceEntry", TraceEntry.class);
         pairs.put("TraceStepV2", com.bumi.agropastura.engine.trace.TraceStep.class);
         pairs.put("Device", com.bumi.agropastura.dto.IotDtos.DeviceDto.class);

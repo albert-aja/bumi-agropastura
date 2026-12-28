@@ -227,9 +227,27 @@ public final class ApiDtos {
 
     public record IrrigationPlanCancelRequest(@Size(max = 500) String reason) {}
 
+    public record IrrigationPlanRejectRequest(@NotBlank @Size(max = 500) String reason) {}
+
+    public record IrrigationPlanReplaceRequest(
+            UUID irrigationLineId,
+            @NotNull LocalDate planDate,
+            @NotNull @DecimalMin("0") BigDecimal plannedDepthMm,
+            LocalTime startTime,
+            @DecimalMin("0.1") @DecimalMax("1440") BigDecimal durationMin,
+            @Size(max = 500) String note,
+            @NotBlank @Size(max = 500) String reason) {}
+
+    public record CandidateLineDto(UUID lineId, String code, BigDecimal flowLMin, BigDecimal estimatedDurationMin) {}
+
     public record IrrigationPlanDto(UUID id, UUID zoneId, UUID irrigationLineId, LocalDate planDate,
                                     BigDecimal plannedDepthMm, java.time.LocalTime startTime,
-                                    BigDecimal durationMin, String status, String note) {}
+                                    BigDecimal durationMin, String status, String source, UUID sourceSnapshotId,
+                                    String note, UUID approvedBy, OffsetDateTime approvedAt,
+                                    UUID rejectedBy, OffsetDateTime rejectedAt, String rejectReason,
+                                    UUID cancelledBy, OffsetDateTime cancelledAt, String cancelReason,
+                                    UUID supersededByPlanId, UUID supersededBy, OffsetDateTime supersededAt,
+                                    String replaceReason, List<CandidateLineDto> candidateLines) {}
 
     public record IrrigationEventDto(UUID id, UUID zoneId, UUID irrigationLineId, UUID planId,
                                      LocalDate eventDate, BigDecimal durationMin, BigDecimal volumeL,

@@ -63,6 +63,7 @@ public class RunService {
     private final SpatialQueryDao spatialDao;
     private final WaterBalanceV2Resolver v2Resolver;
     private final HydraulicsLineService hydraulics;
+    private final IrrigationPlannerService planner;
     private final CalculationEngine engine;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
@@ -166,8 +167,13 @@ public class RunService {
         if (res.accepted() && calc.soleLine() != null && !calc.undecidedCodes().contains(WaterBalanceV2Module.SUSPECT_CLOG_OR_LEAK))
             hydraulics.closeLineSuspicion(zone.getFarmId(), calc.soleLine(), date, run.getId());
 
+        WaterBalanceSnapshot savedSnap = snapshots.selectById(snap.getId());
+        if (res.accepted()) {
+            planner.suggestFromSnapshot(zone, savedSnap);
+        }
+
         return new RunResultDto(run.getId(), run.getStatus(), false, null, run.getSupersedesRunId(),
-                toDto(snapshots.selectById(snap.getId())), openAlerts(zone.getId()));
+                toDto(savedSnap), openAlerts(zone.getId()));
     }
 
     // ------------------------------------------------------------------ input resolution

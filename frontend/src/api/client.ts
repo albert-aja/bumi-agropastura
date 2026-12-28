@@ -7,7 +7,7 @@ import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnse
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
-import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
+import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
   InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan,
   Alert,
@@ -238,8 +238,11 @@ export const api = {
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
   penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
-  irrigationPlans: (farmId: string, upcoming = false) => request<IrrigationPlan[]>(
-    `/farms/${farmId}/irrigation-plans?upcoming=${upcoming}`),
+  irrigationPlans: (farmId: string, upcoming = false, status?: string) => {
+    const params = new URLSearchParams({ upcoming: String(upcoming) })
+    if (status) params.set('status', status)
+    return request<IrrigationPlan[]>(`/farms/${farmId}/irrigation-plans?${params.toString()}`)
+  },
   irrigationEvents: (farmId: string) => request<IrrigationEvent[]>(`/farms/${farmId}/irrigation-events`),
   cropObservations: (farmId: string) => request<CropObservation[]>(`/farms/${farmId}/crop-observations`),
   harvestReports: (farmId: string) => request<HarvestReport[]>(`/farms/${farmId}/harvest-reports`),
@@ -280,6 +283,10 @@ export const api = {
   },
   cancelIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanCancelRequest = {}) =>
     post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/cancel`, body),
+  rejectIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanRejectRequest) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/reject`, body),
+  replaceIrrigationPlan: (farmId: string, planId: string, body: IrrigationPlanReplaceRequest) =>
+    post<{ id: string }>(`/farms/${farmId}/irrigation-plans/${planId}/replace`, body),
   registerDevice: (farmId: string, body: unknown) =>
     post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),
   rotateKey: (farmId: string, id: string) => post<{ apiKey: string }>(`/farms/${farmId}/devices/${id}/rotate-key`),
