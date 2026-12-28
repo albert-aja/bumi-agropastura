@@ -203,7 +203,7 @@ class IotSchemaTest {
     void batteryChannel_hasHourlyInterval_onEveryType() {
         List<Map<String, Object>> battery = typeVersions.selectList(null).stream()
                 .flatMap(v -> v.getChannels().stream()).filter(c -> "battery_v".equals(c.get("channel"))).toList();
-        assertEquals(18, battery.size());
+        assertEquals(19, battery.size());
         // the simulator sends battery at this interval: seed and generator must agree
         battery.forEach(c -> assertEquals(com.bumi.agropastura.simulator.generators.GenContext.BATTERY_INTERVAL_S,
                 ((Number) c.get("interval_s")).intValue()));

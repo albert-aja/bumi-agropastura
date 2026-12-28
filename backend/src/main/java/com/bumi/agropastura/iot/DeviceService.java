@@ -95,6 +95,7 @@ public class DeviceService {
             case "warehouse" -> "inv_warehouses";
             case "animal" -> "lvs_animals";
             case "equipment" -> "equipment";
+            case "water_unit" -> "water_units";
             default -> throw new IllegalArgumentException("unknown attachment target");
         };
         if (r.meterRole() != null && !r.targetType().equals("zone") && !r.targetType().equals("irrigation_line")) {
@@ -206,7 +207,8 @@ public class DeviceService {
               when 'herd_pen' then (select name from livestock_pens where id = a.target_id)
               when 'warehouse' then (select name from inv_warehouses where id = a.target_id)
               when 'animal' then (select tag from lvs_animals where id = a.target_id)
-              when 'equipment' then (select name from equipment where id = a.target_id) end""";
+              when 'equipment' then (select name from equipment where id = a.target_id)
+              when 'water_unit' then (select name from water_units where id = a.target_id) end""";
 
     private static AttachmentDto attachment(ResultSet rs) throws SQLException {
         return new AttachmentDto(rs.getString("target_type"), rs.getObject("target_id", UUID.class),

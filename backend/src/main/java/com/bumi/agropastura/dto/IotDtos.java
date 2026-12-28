@@ -18,7 +18,7 @@ public final class IotDtos {
 
     public record ApiKeyDto(String apiKey) {}
 
-    public record AttachRequest(@NotNull @Pattern(regexp = "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment") String targetType,
+    public record AttachRequest(@NotNull @Pattern(regexp = "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment|water_unit") String targetType,
                                 @NotNull UUID targetId,
                                 @Pattern(regexp = "line_meter|zone_meter") String meterRole,
                                 @NotNull OffsetDateTime from) {}

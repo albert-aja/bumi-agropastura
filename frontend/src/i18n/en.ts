@@ -166,6 +166,7 @@ export const en = {
   'aqua.perf.reason.noGain': 'Biomass gain is zero or negative; FCR cannot be calculated.',
   'aqua.perf.reason.unsettledFeedings': 'Some feedings are short, unlinked, or recorded with inventory off.',
   'aqua.perf.reason.overheadNotAllocated': 'Farm overhead is not allocated to aquaculture cohorts yet.',
+  'aqua.chart.title': 'Water quality trend',
   'aqua.feed.item': 'Feed item (kg, from stock)',
   'aqua.feed.notInList': 'Not in the list (leave unlinked)',
   'aqua.feed.status.posted': 'Drawn',

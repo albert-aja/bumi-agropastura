@@ -17,7 +17,7 @@ export function registerFields(deviceTypes?: readonly string[]): FieldSpec[] {
 }
 
 export const ATTACH_FIELDS: FieldSpec[] = [
-  { key: 'targetType', kind: 'select', options: ['zone', 'irrigation_line', 'tank', 'cold_room', 'herd_pen', 'warehouse', 'pump'] },
+  { key: 'targetType', kind: 'select', options: ['zone', 'irrigation_line', 'tank', 'cold_room', 'herd_pen', 'warehouse', 'pump', 'water_unit'] },
   { key: 'targetId', kind: 'select' },
   { key: 'meterRole', kind: 'select', options: ['line_meter', 'zone_meter'], optional: true },
   { key: 'from', kind: 'datetime' },

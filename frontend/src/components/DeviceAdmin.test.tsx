@@ -19,9 +19,9 @@ describe('device management', () => {
     expect(body).not.toHaveProperty('meterRole')
   })
   it('offers every target type and lists that farm\'s rows', () => {
-    expect(ATTACH_FIELDS[0].options).toEqual(['zone', 'irrigation_line', 'tank', 'cold_room', 'herd_pen', 'warehouse', 'pump'])
+    expect(ATTACH_FIELDS[0].options).toEqual(['zone', 'irrigation_line', 'tank', 'cold_room', 'herd_pen', 'warehouse', 'pump', 'water_unit'])
     const row = { id: 'x1', code: 'C', name: 'N' }
-    for (const type of ['tank', 'cold_room', 'herd_pen', 'warehouse', 'pump']) {
+    for (const type of ['tank', 'cold_room', 'herd_pen', 'warehouse', 'pump', 'water_unit']) {
       expect(targetChoices(type, 'f1', { zones: [], lines: [], places: { [type]: [row] } })).toEqual([['x1', 'C · N']])
     }
     const zones = [{ id: 'z1', farmId: 'f1', code: 'A', name: 'One' }, { id: 'z2', farmId: 'f2', code: 'B', name: 'Two' }]
@@ -31,7 +31,7 @@ describe('device management', () => {
   it('loads only the list of the picked target type', async () => {
     const asked: string[] = []
     const list = (name: string) => async () => { asked.push(name); return [] }
-    const from = { tanks: list('tanks'), coldRooms: list('coldRooms'), pens: list('pens'), invWarehouses: list('warehouses'), pumps: list('pumps') }
+    const from = { tanks: list('tanks'), coldRooms: list('coldRooms'), pens: list('pens'), invWarehouses: list('warehouses'), pumps: list('pumps'), waterUnits: list('waterUnits') }
     await loadRows('tank', 'f1', from)
     expect(asked).toEqual(['tanks'])
     expect(loadRows('zone', 'f1', from)).toBeNull()

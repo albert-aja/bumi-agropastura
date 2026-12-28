@@ -2,6 +2,7 @@ package com.bumi.agropastura.iot.agg;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.bumi.agropastura.aquaculture.ProbeReadings;
 import com.bumi.agropastura.entity.DeviceTypeVersion;
 import com.bumi.agropastura.entity.TelemetryFeature;
 import com.bumi.agropastura.iot.agg.FeatureMath.ChannelSpec;
@@ -112,6 +113,7 @@ public class AggregationService {
     private final JobQueue queue;
     private final ConfigResolver configs;
     private final LineRecalcService lineRecalc;
+    private final ProbeReadings probeReadings;
     private final Clock clock;
     private final TransactionTemplate tx;
     private final boolean enabled;
@@ -121,7 +123,8 @@ public class AggregationService {
     private final java.util.concurrent.atomic.AtomicLong lateScanned = new java.util.concurrent.atomic.AtomicLong();
 
     public AggregationService(JdbcTemplate jdbc, TelemetryFeatureMapper features, DeviceTypeVersionMapper typeVersions,
-                              ModuleRegistry registry, JobQueue queue, ConfigResolver configs, LineRecalcService lineRecalc, Clock clock,
+                              ModuleRegistry registry, JobQueue queue, ConfigResolver configs, LineRecalcService lineRecalc,
+                              ProbeReadings probeReadings, Clock clock,
                               PlatformTransactionManager txm, @Value("${bumi.jobs.enabled:true}") boolean enabled,
                               @Value("${bumi.aggregation.time-budget:PT60S}") Duration timeBudget) {
         this.jdbc = jdbc;
@@ -131,6 +134,7 @@ public class AggregationService {
         this.queue = queue;
         this.configs = configs;
         this.lineRecalc = lineRecalc;
+        this.probeReadings = probeReadings;
         this.clock = clock;
         // explicit template, not @Transactional: scheduled() -> runOnce() are self-calls that bypass the proxy
         this.tx = new TransactionTemplate(txm);
@@ -614,6 +618,9 @@ public class AggregationService {
                 written++;
                 if ("day".equals(t.periodType())) enqueueConsumers(t, channel);
             }
+        }
+        if (written > 0 && "hour".equals(t.periodType()) && "water_unit".equals(t.subjectType())) {
+            probeReadings.fromHour(t.farmId(), t.subjectId(), t.start().atOffset(ZoneOffset.UTC));
         }
         return written;
     }

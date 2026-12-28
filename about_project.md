@@ -4023,6 +4023,11 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 - **Finance integration (`FinanceService.java`, `FinanceDtos.java`):** adds `aquaCohorts` (`unitType = "aqua_cohort"`) to `FinanceMarginSummaryDto`, summing direct `inv_ledger` issues with `reference_type = 'aqua_cohort'` (finance roles only). Unsettled feedings (`short`, `unlinked`, `inventory_off`) add `unsettled_feedings`; each cohort carries `overhead_not_allocated` since farm overhead is not spread over aquaculture cohorts in this task.
 - **Web UI (`CohortPerformance.tsx`, `AquaculturePanel.tsx`, EN/ID):** renders survival, standing weight with `sampledOn` + `Old sample` warning badge, FCR vs target (hidden for `usesFeed = false`), and plain-language EN/ID labels for every missing reason. Registered `CohortPerformance` in `ContractTest.java`.
 
+**Task 7 — Water probes (`079_water_probes.sql`).**
+- **Schema (`079_water_probes.sql`):** widens `device_attachments_target_type_check` to include `'water_unit'` (preserving all existing values); seeds `WATER_QUALITY` **v2** (v1 already exists for irrigation/hydroponics with `water_ph`/`water_ec_ds_m`/`water_temp_c`) with channels `temp_c` (−5 to 60), `do_mg_l` (0 to 50), `ph` (0 to 14), `salinity_psu` (0 to 100), and `battery_v` (no NH3 channel — stays manual/lab), `sample_interval_s = 900`, `stale_after_min = 60`; makes `water_quality_readings.recorded_by` nullable with CHECK constraint `ck_wqr_recorded_by` (`recorded_by is not null or source = 'iot_sensor'`).
+- **Backend (`ProbeReadings.java`, `AggregationService.java`, `DeviceService.java`, `DeviceController.java`, `IotDtos.java`):** `ProbeReadings.fromHour(...)` converts completed hourly `telemetry_features` means into one `water_quality_readings` row (`source = 'iot_sensor'`, `recorded_by = null`, `nh3_mg_l = null`), creates a new revision only on changed values, never overwrites manual/lab/imported/simulated readings at the same timestamp, skips empty hours, and triggers `WaterLimitAlerts.check`. `AggregationService` invokes `fromHour` after hourly aggregation for `water_unit`. `DeviceController.attach` enforces both `sensors` and `aquaculture` (role + scope + module enabled) for `water_unit` attachments.
+- **Web UI (`WaterUnitChart.tsx`, `AquaculturePanel.tsx`, `DeviceAdmin.tsx`, `deviceAdmin.ts`, EN/ID):** per-metric SVG trend charts (`tempC`, `doMgL`, `ph`, `salinityPsu`, `nh3MgL`) using `theme/colors.ts` tokens (`ui.okSoft`, `ui.water`) with the strictest live-cohort band shaded and null readings left as visible gaps (never bridged or coerced to 0). Adds `water_unit` to the device attachment target selector.
+
 **Still open.** Combined web and phone manual smoke test (see [§4.9](#s-4-9)).
 
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
@@ -4553,8 +4558,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 4, sensors and advice:*
 
-- [ ] **7. Water probes** `M` (`079`): hourly probe values become water readings and can raise alerts.
-- [ ] **8. Biomass and feed advice** `L` (`080`): daily growth estimate and feed amount. Waits for figures from a named expert.
+- [ ] **8. Biomass and feed advice** `L` (`080`): daily growth estimate and feed amount. **Blocked** until signed-off feed supplier technical manual tables (feeding rate by body weight and daily growth rate per profile) are supplied.
 - [ ] 💡 **Pond preparation and water exchange log** `S`.
 - [ ] 💡 **Fish health records** `M` in the health module.
 

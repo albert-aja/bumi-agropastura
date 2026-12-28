@@ -25676,7 +25676,7 @@
         "type" : "object",
         "properties" : {
           "targetType" : {
-            "pattern" : "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment",
+            "pattern" : "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment|water_unit",
             "type" : "string"
           },
           "targetId" : {

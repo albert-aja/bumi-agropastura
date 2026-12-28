@@ -168,6 +168,7 @@ export const id: Record<TranslationKey, string> = {
   'aqua.perf.reason.noGain': 'Pertambahan biomassa nol atau negatif; FCR tidak dapat dihitung.',
   'aqua.perf.reason.unsettledFeedings': 'Sebagian pemberian pakan kurang stok, belum tertaut, atau saat inventaris nonaktif.',
   'aqua.perf.reason.overheadNotAllocated': 'Overhead kebun belum dialokasikan ke kohort akuakultur.',
+  'aqua.chart.title': 'Tren kualitas air',
   'aqua.feed.item': 'Item pakan (kg, dari stok)',
   'aqua.feed.notInList': 'Tidak ada di daftar (biarkan tidak tertaut)',
   'aqua.feed.status.posted': 'Diambil',

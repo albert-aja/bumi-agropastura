@@ -8,6 +8,7 @@ import type { AquaCohort, AquaProfile, AquaUnsettledFeedingsResponse, CohortEven
 import { AquaStockBadge, AquaUnsettledFeedingsView } from './aquaculture/AquaUnsettledFeedings'
 import CohortPerformanceCard from './aquaculture/CohortPerformance'
 import ProfileLimits from './aquaculture/ProfileLimits'
+import WaterUnitChart from './aquaculture/WaterUnitChart'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
 
 const UNIT_TYPES = ['earthen_pond', 'biofloc_tank', 'ras_tank', 'marine_cage', 'raft_rack', 'longline_plot']
@@ -444,7 +445,9 @@ function WaterTab({ farm, locale, units, cohorts, profiles, onError }: {
         </form>
       </Card>
       {rows.length === 0 ? <EmptyState>{t(locale, 'aqua.noReadings')}</EmptyState> : (
-        <TableCard>
+        <>
+          <WaterUnitChart readings={rows} band={band} locale={locale} />
+          <TableCard>
           <thead>
             <tr>{['aqua.readingAt', ...MEASURES.map(([, l]) => l), 'aqua.source', 'aqua.quality'].map((k) => <th key={k}>{t(locale, k)}</th>)}</tr>
           </thead>
@@ -473,6 +476,7 @@ function WaterTab({ farm, locale, units, cohorts, profiles, onError }: {
             ))}
           </tbody>
         </TableCard>
+        </>
       )}
     </>
   )
