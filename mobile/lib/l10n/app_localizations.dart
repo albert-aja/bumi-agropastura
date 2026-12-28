@@ -5236,6 +5236,930 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reservoir flush due'**
   String get hydroFlagFlushDue;
+
+  /// No description provided for @coldFlagCapacityShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily refrigeration capacity short'**
+  String get coldFlagCapacityShort;
+
+  /// No description provided for @coldFlagPulldownShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak pull-down capacity short'**
+  String get coldFlagPulldownShort;
+
+  /// No description provided for @coldFlagTempOutOfBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold-room temperature out of band'**
+  String get coldFlagTempOutOfBand;
+
+  /// No description provided for @coldFlagDefrostNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Defrost cycle normal'**
+  String get coldFlagDefrostNormal;
+
+  /// No description provided for @coldFlagHumidityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low humidity shrink risk'**
+  String get coldFlagHumidityLow;
+
+  /// No description provided for @coldFlagDoorOpenSpike.
+  ///
+  /// In en, this message translates to:
+  /// **'Door-open spike'**
+  String get coldFlagDoorOpenSpike;
+
+  /// No description provided for @coldFlagHoldAgingWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Holding aging warning'**
+  String get coldFlagHoldAgingWarn;
+
+  /// No description provided for @coldFlagTelemetryStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold-room telemetry stale'**
+  String get coldFlagTelemetryStale;
+
+  /// No description provided for @fcCaraBenarChip.
+  ///
+  /// In en, this message translates to:
+  /// **'How-To (Cara Benar)'**
+  String get fcCaraBenarChip;
+
+  /// No description provided for @fcSopWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch out for...'**
+  String get fcSopWatchOut;
+
+  /// No description provided for @fcAdvisoryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational best-practice guide only — not a veterinary or agronomic diagnosis.'**
+  String get fcAdvisoryNote;
+
+  /// No description provided for @fcCareGuideLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Care Guide'**
+  String get fcCareGuideLink;
+
+  /// No description provided for @fcSopFeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Livestock Feeding SOP'**
+  String get fcSopFeedTitle;
+
+  /// No description provided for @fcSopFeedStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean the feed trough and remove any stale, wet, or moldy leftovers first.'**
+  String get fcSopFeedStep1;
+
+  /// No description provided for @fcSopFeedStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer forage before concentrate so digestion and rumen pH stay steady.'**
+  String get fcSopFeedStep2;
+
+  /// No description provided for @fcSopFeedStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify clean drinking water is full and flowing before leaving the pen.'**
+  String get fcSopFeedStep3;
+
+  /// No description provided for @fcSopFeedStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'If more than 20% of the prior meal remains, note it and check herd appetite.'**
+  String get fcSopFeedStep4;
+
+  /// No description provided for @fcSopFeedWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Never dump fresh concentrate on top of sour or moldy leftover feed.'**
+  String get fcSopFeedWatchOut;
+
+  /// No description provided for @fcSopFeedNoteRuminant.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruminants (cattle/goat/sheep): keep 60–80% forage base and introduce concentrate gradually.'**
+  String get fcSopFeedNoteRuminant;
+
+  /// No description provided for @fcSopFeedNotePig.
+  ///
+  /// In en, this message translates to:
+  /// **'Swine: keep wet/dry feeders clean and ensure constant nipple-drinker flow.'**
+  String get fcSopFeedNotePig;
+
+  /// No description provided for @fcSopFeedNotePoultry.
+  ///
+  /// In en, this message translates to:
+  /// **'Poultry: spread feed evenly across pans/lines so all birds eat without crowding.'**
+  String get fcSopFeedNotePoultry;
+
+  /// No description provided for @fcSopSprayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Spraying & Treatment SOP'**
+  String get fcSopSprayTitle;
+
+  /// No description provided for @fcSopSprayStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear full PPE (gloves, mask/respirator, goggles, boots) before opening containers.'**
+  String get fcSopSprayStep1;
+
+  /// No description provided for @fcSopSprayStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Check wind speed and rain window — avoid spraying in strong wind or before rain.'**
+  String get fcSopSprayStep2;
+
+  /// No description provided for @fcSopSprayStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Check nozzle spray pattern and verify tank volume before mixing.'**
+  String get fcSopSprayStep3;
+
+  /// No description provided for @fcSopSprayStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Record exact PHI days and mark the treated zone boundary clearly.'**
+  String get fcSopSprayStep4;
+
+  /// No description provided for @fcSopSprayWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Never spray against the wind or skip triple-rinsing the tank and nozzle afterward.'**
+  String get fcSopSprayWatchOut;
+
+  /// No description provided for @fcSopWaterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Aquaculture Water Reading SOP'**
+  String get fcSopWaterTitle;
+
+  /// No description provided for @fcSopWaterStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample 30–50 cm below the surface, away from aerators and water inlets.'**
+  String get fcSopWaterStep1;
+
+  /// No description provided for @fcSopWaterStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Log DO early morning (daily low) and pH/temperature in the afternoon (daily peak).'**
+  String get fcSopWaterStep2;
+
+  /// No description provided for @fcSopWaterStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Rinse the probe or test vial twice with pond water before taking a reading.'**
+  String get fcSopWaterStep3;
+
+  /// No description provided for @fcSopWaterStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Observe surface gasping, lethargy, and water color while sampling.'**
+  String get fcSopWaterStep4;
+
+  /// No description provided for @fcSopWaterWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Never enter 0 for an unmeasured parameter — leave it marked Missing.'**
+  String get fcSopWaterWatchOut;
+
+  /// No description provided for @fcSopHarvestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Harvest SOP'**
+  String get fcSopHarvestTitle;
+
+  /// No description provided for @fcSopHarvestStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm any Pre-Harvest Interval (PHI) hold on this zone has cleared before cutting.'**
+  String get fcSopHarvestStep1;
+
+  /// No description provided for @fcSopHarvestStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest at target maturity and place produce in clean crates off bare soil.'**
+  String get fcSopHarvestStep2;
+
+  /// No description provided for @fcSopHarvestStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort out damaged, pest-bored, or off-grade produce at the field edge.'**
+  String get fcSopHarvestStep3;
+
+  /// No description provided for @fcSopHarvestStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Weigh or count crates accurately and log the harvest immediately.'**
+  String get fcSopHarvestStep4;
+
+  /// No description provided for @fcSopHarvestWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Never mix produce from a PHI-held zone with cleared harvest lots.'**
+  String get fcSopHarvestWatchOut;
+
+  /// No description provided for @fcSopPalmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil Palm FFB Harvest SOP'**
+  String get fcSopPalmTitle;
+
+  /// No description provided for @fcSopPalmStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Check ripeness (Fraksi 2–3 optimal: at least 1–2 loose fruits per kg or 10+ on the ground).'**
+  String get fcSopPalmStep1;
+
+  /// No description provided for @fcSopPalmStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut ripe bunches with a clean short stalk (under 2.5 cm) and stack pruned fronds neatly.'**
+  String get fcSopPalmStep2;
+
+  /// No description provided for @fcSopPalmStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect every loose fruit (brondolan) from the weeded circle and frond piles.'**
+  String get fcSopPalmStep3;
+
+  /// No description provided for @fcSopPalmStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm no active PHI hold on the block or zone before loading.'**
+  String get fcSopPalmStep4;
+
+  /// No description provided for @fcSopPalmWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Never cut unripe black bunches (Fraksi 00) or leave brondolan uncollected.'**
+  String get fcSopPalmWatchOut;
+
+  /// No description provided for @fcGuideBcsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'BCS 1–5 Guide'**
+  String get fcGuideBcsButton;
+
+  /// No description provided for @fcGuideBcsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Body Condition Score (BCS 1–5)'**
+  String get fcGuideBcsTitle;
+
+  /// No description provided for @fcGuideBcsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual and tactile check on ribs, spine, and tailhead (advisory)'**
+  String get fcGuideBcsSubtitle;
+
+  /// No description provided for @fcBcs1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'1 · Emaciated'**
+  String get fcBcs1Title;
+
+  /// No description provided for @fcBcs1Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp spine & ribs visible; deep hollow at tailhead'**
+  String get fcBcs1Cue;
+
+  /// No description provided for @fcBcs1Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual ribs, transverse processes, and hip bones protrude sharply with no palpable fat cover. Review feed intake, water access, and parasite/health checks.'**
+  String get fcBcs1Detail;
+
+  /// No description provided for @fcBcs2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'2 · Thin'**
+  String get fcBcs2Title;
+
+  /// No description provided for @fcBcs2Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribs & hip bones easily felt; light muscle over spine'**
+  String get fcBcs2Cue;
+
+  /// No description provided for @fcBcs2Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribs are visible or felt with zero pressure; slight hollow around tailhead. Consider increasing energy/forage density if herd is growing or lactating.'**
+  String get fcBcs2Detail;
+
+  /// No description provided for @fcBcs3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'3 · Ideal'**
+  String get fcBcs3Title;
+
+  /// No description provided for @fcBcs3Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribs felt with gentle pressure; smooth spine & tailhead'**
+  String get fcBcs3Cue;
+
+  /// No description provided for @fcBcs3Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced fat cover over ribs and pelvis; smooth topline without deep hollows or patchy fat. Target range for healthy maintenance and breeding.'**
+  String get fcBcs3Detail;
+
+  /// No description provided for @fcBcs4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'4 · Fat'**
+  String get fcBcs4Title;
+
+  /// No description provided for @fcBcs4Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribs hard to feel; thick fat pad around tailhead'**
+  String get fcBcs4Cue;
+
+  /// No description provided for @fcBcs4Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Firm pressure needed to feel ribs; noticeable fat deposits around tailhead and brisket. Watch concentrate share to avoid metabolic strain.'**
+  String get fcBcs4Detail;
+
+  /// No description provided for @fcBcs5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'5 · Obese'**
+  String get fcBcs5Title;
+
+  /// No description provided for @fcBcs5Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribs buried; heavy patchy fat & blocky frame'**
+  String get fcBcs5Cue;
+
+  /// No description provided for @fcBcs5Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribs and hip bones cannot be felt; heavy fat rolls at tailhead and brisket. Rebalance ration toward higher forage and lower concentrate.'**
+  String get fcBcs5Detail;
+
+  /// No description provided for @fcGuidePalmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 00–5 Guide'**
+  String get fcGuidePalmButton;
+
+  /// No description provided for @fcGuidePalmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil Palm FFB Ripeness (Fraksi 00–5)'**
+  String get fcGuidePalmTitle;
+
+  /// No description provided for @fcGuidePalmSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check fruit color and loose-fruit (brondolan) count before cutting'**
+  String get fcGuidePalmSubtitle;
+
+  /// No description provided for @fcPalmOptimalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Optimal'**
+  String get fcPalmOptimalBadge;
+
+  /// No description provided for @fcPalmF00Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 00 · Very Unripe'**
+  String get fcPalmF00Title;
+
+  /// No description provided for @fcPalmF00Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Black/dark purple fruit · 0 loose fruits · Do not cut'**
+  String get fcPalmF00Cue;
+
+  /// No description provided for @fcPalmF01Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 0 · Unripe'**
+  String get fcPalmF01Title;
+
+  /// No description provided for @fcPalmF01Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark orange-black · 1–2 loose fruits · Leave on palm'**
+  String get fcPalmF01Cue;
+
+  /// No description provided for @fcPalmF1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 1 · Under-ripe'**
+  String get fcPalmF1Title;
+
+  /// No description provided for @fcPalmF1Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Red-orange outer fruit · <10 loose fruits · Wait if possible'**
+  String get fcPalmF1Cue;
+
+  /// No description provided for @fcPalmF2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 2 · Optimal Ripe'**
+  String get fcPalmF2Title;
+
+  /// No description provided for @fcPalmF2Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright orange-red · 10–25% outer fruit detached · Cut now'**
+  String get fcPalmF2Cue;
+
+  /// No description provided for @fcPalmF3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 3 · Optimal Ripe'**
+  String get fcPalmF3Title;
+
+  /// No description provided for @fcPalmF3Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep orange-red · 25–50% outer fruit detached · Cut now'**
+  String get fcPalmF3Cue;
+
+  /// No description provided for @fcPalmF4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 4 · Over-ripe'**
+  String get fcPalmF4Title;
+
+  /// No description provided for @fcPalmF4Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'50–75% fruit detached · High free fatty acid risk · Collect all brondolan'**
+  String get fcPalmF4Cue;
+
+  /// No description provided for @fcPalmF5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraksi 5 · Rotten / Over-aged'**
+  String get fcPalmF5Title;
+
+  /// No description provided for @fcPalmF5Cue.
+  ///
+  /// In en, this message translates to:
+  /// **'>75% fruit detached · Inner fruits loose · Segregate & clean circle'**
+  String get fcPalmF5Cue;
+
+  /// No description provided for @fcGuidePondButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Water Color Guide'**
+  String get fcGuidePondButton;
+
+  /// No description provided for @fcGuidePondTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pond Water Color & Behavior'**
+  String get fcGuidePondTitle;
+
+  /// No description provided for @fcGuidePondSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Eyes-first check alongside DO, pH, and NH3 readings'**
+  String get fcGuidePondSubtitle;
+
+  /// No description provided for @fcPondGreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright Green / Olive Green'**
+  String get fcPondGreenTitle;
+
+  /// No description provided for @fcPondGreenCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy phytoplankton balance — keep normal aeration & feeding.'**
+  String get fcPondGreenCue;
+
+  /// No description provided for @fcPondBrownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Brownish-Green / Tea Brown'**
+  String get fcPondBrownTitle;
+
+  /// No description provided for @fcPondBrownCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy diatom/mixed bloom — common in well-buffered shrimp & fish ponds.'**
+  String get fcPondBrownCue;
+
+  /// No description provided for @fcPondDarkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Very Dark Green / Scum'**
+  String get fcPondDarkTitle;
+
+  /// No description provided for @fcPondDarkCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy algae bloom — high risk of night DO crash and afternoon pH spike.'**
+  String get fcPondDarkCue;
+
+  /// No description provided for @fcPondClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear / Pale Water'**
+  String get fcPondClearTitle;
+
+  /// No description provided for @fcPondClearCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Low plankton — sunlight reaches bottom, raising weed/benthic algae & temp swings.'**
+  String get fcPondClearCue;
+
+  /// No description provided for @fcPondRedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reddish / Rust / Milky'**
+  String get fcPondRedTitle;
+
+  /// No description provided for @fcPondRedCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Bloom crash or suspended clay/organic load — check DO & NH3 immediately.'**
+  String get fcPondRedCue;
+
+  /// No description provided for @fcPondBehaviorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish & Shrimp Behavior Cues'**
+  String get fcPondBehaviorTitle;
+
+  /// No description provided for @fcPondBehaviorHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy: active swimming mid-water, steady feed-tray clearing.'**
+  String get fcPondBehaviorHealthy;
+
+  /// No description provided for @fcPondBehaviorGasping.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: morning surface piping/gasping — check DO & aerators now.'**
+  String get fcPondBehaviorGasping;
+
+  /// No description provided for @fcPondBehaviorLethargy.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: crowding inlets, slow escape, or uneaten feed on tray.'**
+  String get fcPondBehaviorLethargy;
+
+  /// No description provided for @fcHelperButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Helper'**
+  String get fcHelperButton;
+
+  /// No description provided for @fcSprayCalcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Knapsack Sprayer Dilution'**
+  String get fcSprayCalcTitle;
+
+  /// No description provided for @fcSprayCalcSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure offline math — blank inputs stay empty'**
+  String get fcSprayCalcSubtitle;
+
+  /// No description provided for @fcSprayTankVol.
+  ///
+  /// In en, this message translates to:
+  /// **'Tank volume (L)'**
+  String get fcSprayTankVol;
+
+  /// No description provided for @fcSprayDosePerL.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose per liter (ml/L)'**
+  String get fcSprayDosePerL;
+
+  /// No description provided for @fcSprayTankCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of tanks'**
+  String get fcSprayTankCount;
+
+  /// No description provided for @fcSprayMlPerTank.
+  ///
+  /// In en, this message translates to:
+  /// **'Product per tank'**
+  String get fcSprayMlPerTank;
+
+  /// No description provided for @fcSprayTotalMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Total product / spray mix'**
+  String get fcSprayTotalMix;
+
+  /// No description provided for @fcRationCalcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ration Split Helper'**
+  String get fcRationCalcTitle;
+
+  /// No description provided for @fcRationCalcSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forage & concentrate split by headcount or total kg'**
+  String get fcRationCalcSubtitle;
+
+  /// No description provided for @fcRationModeHead.
+  ///
+  /// In en, this message translates to:
+  /// **'By headcount'**
+  String get fcRationModeHead;
+
+  /// No description provided for @fcRationModeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'By total kg'**
+  String get fcRationModeTotal;
+
+  /// No description provided for @fcRationHeadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Head count'**
+  String get fcRationHeadCount;
+
+  /// No description provided for @fcRationKgPerHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed per head (kg)'**
+  String get fcRationKgPerHead;
+
+  /// No description provided for @fcRationTotalInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Total feed (kg)'**
+  String get fcRationTotalInput;
+
+  /// No description provided for @fcRationForagePct.
+  ///
+  /// In en, this message translates to:
+  /// **'Forage share (%)'**
+  String get fcRationForagePct;
+
+  /// No description provided for @fcRationTotalOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Total ration'**
+  String get fcRationTotalOut;
+
+  /// No description provided for @fcRationForageOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Forage'**
+  String get fcRationForageOut;
+
+  /// No description provided for @fcRationConcOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Concentrate'**
+  String get fcRationConcOut;
+
+  /// No description provided for @fcCopyTotalToForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy total to form'**
+  String get fcCopyTotalToForm;
+
+  /// No description provided for @fcCopiedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total copied to quantity field'**
+  String get fcCopiedTotal;
+
+  /// No description provided for @fcWhyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Why?'**
+  String get fcWhyButton;
+
+  /// No description provided for @fcWhyMattersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this matters'**
+  String get fcWhyMattersLabel;
+
+  /// No description provided for @fcWhatToCheckLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What to check next'**
+  String get fcWhatToCheckLabel;
+
+  /// No description provided for @fcWhyPhiHoldWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop treatment residues take time to break down before safe harvest.'**
+  String get fcWhyPhiHoldWhy;
+
+  /// No description provided for @fcWhyPhiHoldCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the PHI release date on this zone and delay harvest until cleared.'**
+  String get fcWhyPhiHoldCheck;
+
+  /// No description provided for @fcWhyPhiConflictWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvesting inside an active Pre-Harvest Interval risks unsafe residue in the lot.'**
+  String get fcWhyPhiConflictWhy;
+
+  /// No description provided for @fcWhyPhiConflictCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify the spray date and PHI days, and isolate any prematurely cut produce.'**
+  String get fcWhyPhiConflictCheck;
+
+  /// No description provided for @fcWhyRetroPhiWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'A backdated treatment overlaps a harvest already recorded in that PHI window.'**
+  String get fcWhyRetroPhiWhy;
+
+  /// No description provided for @fcWhyRetroPhiCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the exact spray date and alert your supervisor to review the affected lot.'**
+  String get fcWhyRetroPhiCheck;
+
+  /// No description provided for @fcWhyWithdrawalWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Veterinary medicine or vaccine withdrawal protects food safety and export compliance.'**
+  String get fcWhyWithdrawalWhy;
+
+  /// No description provided for @fcWhyWithdrawalCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the withdrawal date passes before sending milk, eggs, or stock.'**
+  String get fcWhyWithdrawalCheck;
+
+  /// No description provided for @fcWhyRetroWithdrawalWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'A backdated treatment overlaps an output or harvest already logged in the hold window.'**
+  String get fcWhyRetroWithdrawalWhy;
+
+  /// No description provided for @fcWhyRetroWithdrawalCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify the treatment date and notify your supervisor to quarantine the lot.'**
+  String get fcWhyRetroWithdrawalCheck;
+
+  /// No description provided for @fcWhyHeatMildWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Elevated heat-index reduces feed intake and slows weight gain or milk yield.'**
+  String get fcWhyHeatMildWhy;
+
+  /// No description provided for @fcWhyHeatMildCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check shade, airflow, and cool clean drinking water in the pen.'**
+  String get fcWhyHeatMildCheck;
+
+  /// No description provided for @fcWhyHeatCritWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Severe heat load can rapidly exhaust livestock and reduce survival.'**
+  String get fcWhyHeatCritWhy;
+
+  /// No description provided for @fcWhyHeatCritCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide immediate shade, ventilation, and cool water; avoid handling at midday.'**
+  String get fcWhyHeatCritCheck;
+
+  /// No description provided for @fcWhyAppetiteWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'A sudden drop in feed intake is often an early sign of heat, water, or pen stress.'**
+  String get fcWhyAppetiteWhy;
+
+  /// No description provided for @fcWhyAppetiteCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect trough cleanliness, water flow, and individual animals for lethargy.'**
+  String get fcWhyAppetiteCheck;
+
+  /// No description provided for @fcWhyOvercrowdWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'High stocking density increases competition, heat buildup, and disease pressure.'**
+  String get fcWhyOvercrowdWhy;
+
+  /// No description provided for @fcWhyOvercrowdCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check pen headcount against capacity and plan a split or movement.'**
+  String get fcWhyOvercrowdCheck;
+
+  /// No description provided for @fcWhyAmmoniaWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Un-ionized ammonia (NH3) rises with pH and temperature and stresses gills fast.'**
+  String get fcWhyAmmoniaWhy;
+
+  /// No description provided for @fcWhyAmmoniaCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause or reduce feeding, check aeration, and review water exchange.'**
+  String get fcWhyAmmoniaCheck;
+
+  /// No description provided for @fcWhyDoWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Low dissolved oxygen starves fish/shrimp and triggers surface gasping.'**
+  String get fcWhyDoWhy;
+
+  /// No description provided for @fcWhyDoCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify aerators are running, reduce feed, and re-check DO at dawn.'**
+  String get fcWhyDoCheck;
+
+  /// No description provided for @fcWhyPhWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp pH swings stress gill function and increase ammonia toxicity.'**
+  String get fcWhyPhWhy;
+
+  /// No description provided for @fcWhyPhCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare morning vs. afternoon pH and check plankton density or alkalinity.'**
+  String get fcWhyPhCheck;
+
+  /// No description provided for @fcWhyMoistureDropWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'A sudden soil moisture drop means water is leaving the root zone faster than expected.'**
+  String get fcWhyMoistureDropWhy;
+
+  /// No description provided for @fcWhyMoistureDropCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect irrigation lines for leaks, missed schedules, or sensor seating.'**
+  String get fcWhyMoistureDropCheck;
+
+  /// No description provided for @fcWhyClogLeakWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Flow or pressure outside normal range points to a clogged emitter or burst line.'**
+  String get fcWhyClogLeakWhy;
+
+  /// No description provided for @fcWhyClogLeakCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk the line to inspect valves, filters, emitters, and pressure gauges.'**
+  String get fcWhyClogLeakCheck;
+
+  /// No description provided for @fcWhyNutrientDefWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied nutrients are below crop demand for the current growth stage.'**
+  String get fcWhyNutrientDefWhy;
+
+  /// No description provided for @fcWhyNutrientDefCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recent fertilizer logs and confirm the next planned application.'**
+  String get fcWhyNutrientDefCheck;
+
+  /// No description provided for @fcWhyDataIncWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing readings prevent reliable daily water, climate, or yield calculations.'**
+  String get fcWhyDataIncWhy;
+
+  /// No description provided for @fcWhyDataIncCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Log the missing field readings or check whether the station sensor is offline.'**
+  String get fcWhyDataIncCheck;
 }
 
 class _AppLocalizationsDelegate

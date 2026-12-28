@@ -3125,6 +3125,196 @@ export interface CarcassAnalysis {
   placeholder: boolean
 }
 
+export interface ColdRoomSummary {
+  id: string
+  code: string
+  name: string
+  activeLotCount: number
+  totalBalanceKg: number
+  hasSpec: boolean
+  hasPlaceholderSpec: boolean
+}
+
+export interface ColdRoomSurfaceSpec {
+  surface: string
+  uWM2K: number
+  areaM2: number
+}
+
+export interface ColdRoomDefrostWindow {
+  startTime: string
+  durationMin: number
+}
+
+export interface ColdRoomSpec {
+  id: string
+  coldRoomId: string
+  version: number
+  effectiveFrom: string
+  volumeM3: number
+  surfaces: ColdRoomSurfaceSpec[]
+  designTempC: number
+  designRhPct: number | null
+  installedCapacityW: number | null
+  compressorRunTimeH: number
+  achPerDay: number
+  equipLoadW: number
+  pulldownHours: number
+  defrostWindows: ColdRoomDefrostWindow[]
+  defrostHeatKwhDay: number
+  placeholder: boolean
+  notes: string | null
+}
+
+export interface ColdRoomRate {
+  id: string
+  coldRoomId: string
+  version: number
+  effectiveFrom: string
+  tariffPerKwh: number | null
+  maintenancePerDay: number
+  laborPerDay: number
+  currency: string
+  placeholder: boolean
+  notes: string | null
+}
+
+export interface ColdRoomEnergyLog {
+  id: string
+  coldRoomId: string
+  logDate: string
+  kwh: number
+  source: string
+  notes: string | null
+}
+
+export interface ColdHeatLoadAnalysis {
+  coldRoomId: string
+  calcDate: string
+  runId: string | null
+  qTransW: number | null
+  qInfW: number | null
+  qEquipW: number | null
+  qProductDayKwh: number | null
+  qProductPeakW: number | null
+  qDefrostKwh: number | null
+  qDailyKwh: number | null
+  requiredCapacityW: number | null
+  peakPulldownW: number | null
+  installedCapacityW: number | null
+  dailyUtilizationPct: number | null
+  peakUtilizationPct: number | null
+  ambientEnthalpyKjKg: number | null
+  roomEnthalpyKjKg: number | null
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+  placeholder: boolean
+}
+
+export interface ColdLotShrinkPosting {
+  lotId: string
+  shrinkKg: number
+  holdDays: number
+  agingWarn: boolean
+}
+
+export interface ColdStorageAnalysis {
+  coldRoomId: string
+  calcDate: string
+  runId: string | null
+  mktC: number | null
+  tempMinObservedC: number | null
+  tempMaxObservedC: number | null
+  rhMeanPct: number | null
+  doorOpenTotalMin: number | null
+  defrostExcursionHours: number
+  nonDefrostExcursionHours: number
+  totalShrinkKg: number
+  shrinkPostings: ColdLotShrinkPosting[]
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+}
+
+export interface ColdLotCostAllocation {
+  lotId: string
+  openingMassKg: number
+  massSharePct: number
+  allocatedCost: number
+  costPerKgDay: number
+}
+
+export interface ColdUnitCostAnalysis {
+  coldRoomId: string
+  calcDate: string
+  runId: string | null
+  energyCost: number | null
+  maintenanceCost: number | null
+  laborCost: number | null
+  totalDailyCost: number | null
+  totalMassKg: number | null
+  avgCostPerKgDay: number | null
+  currency: string
+  lotAllocations: ColdLotCostAllocation[]
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+}
+
+export interface CircularCompostAnalysis {
+  batchId: string
+  runId: string | null
+  totalMassKg: number | null
+  inputNKg: number | null
+  inputPKg: number | null
+  inputKKg: number | null
+  curedNKg: number | null
+  curedPKg: number | null
+  curedKKg: number | null
+  estNPct: number | null
+  estPPct: number | null
+  estKPct: number | null
+  nOrgAfterFieldLossKg: number | null
+  blendedCnRatio: number | null
+  meanMoisturePct: number | null
+  thermophilicDays: number
+  thermophilicOk: boolean
+  estimated: boolean
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+  placeholder: boolean
+}
+
+export interface CostingBatchAnalysis {
+  subjectType: string
+  subjectId: string
+  from: string
+  to: string
+  runId: string | null
+  stockCost: number | null
+  laborCost: number | null
+  equipmentCost: number | null
+  internalTransfersCost: number | null
+  coldStorageCost: number | null
+  directExpensesCost: number | null
+  overheadCost: number | null
+  totalCost: number | null
+  outputKg: number | null
+  unitCostPerKg: number | null
+  breakevenPricePerKg: number | null
+  primaryRevenue: number | null
+  byProductRevenue: number | null
+  marginAmount: number | null
+  marginPct: number | null
+  currency: string
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+  placeholder: boolean
+}
+
 export interface AllocationPolicy {
   organizationId: string
   cropBasis: string

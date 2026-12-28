@@ -4270,6 +4270,81 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Reusable `CarcassYieldBody` with 3-way comparison, `MASS_BALANCE_MISMATCH` badge, placeholder badge, `Traceable` link, 100% EN/ID parity, token colors only.
 - **Verification:** Scratch PostGIS (`bumi-pg-f6a`, port `55492`, `?stringtype=unspecified`) applied `001`–`092` (including `091` from Slice 3B!) + all seeds cleanly; backend **13/13 passed** (`MeatCarcassGoldenTest` 3/3, `ColdChainApiTest` 1/1 after `trace_lots.status = 'active'` fix, `HorticultureApiTest` catch-up from Slice 3B, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **88/88 files (362/362 tests)**, `npm run build` OK (34.16s).
 
+#### 2.113 F6 Cold Chain Part B: Cold Room Physics, MKT & Unit Cost (`093`)
+
+- **Schema (`supabase/migrations/093_cold_storage_physics.sql`):**
+  - Effective-dated, append-only `cold_room_spec_versions` (`forbid_mutation()`, `is_placeholder` generated column, `compressor_run_time_h` 1–24, `surfaces jsonb`, `defrost_windows jsonb`, `defrost_heat_kwh_day`) and `cold_room_rate_versions` (`forbid_mutation()`, `is_placeholder` generated column, `tariff_per_kwh`, `maintenance_per_day`, `labor_per_day`, `currency`).
+  - Append-only `cold_room_energy_logs` (manual daily `kwh` fallback when no IoT kWh channel is attached).
+  - Widens `run_input_refs_ref_type_check` with `'cold_room_spec_version'`, `'cold_room_rate_version'`, `'cold_room_energy_log'`; seeds `calc_config_versions` for `cold.heat_load@1`, `cold.storage@1`, and `cold.unit_cost@1` (`PLACEHOLDER pending refrigeration review`); ends with `call public.apply_api_policies();`.
+- **Pure engine (`engine/modules/cold/`, subject `cold_room`, registered in `ModuleRegistry`):**
+  - `ColdHeatLoadModule` (`cold.heat_load@1`): transmission (`Q_trans`), psychrometric moist-air infiltration (`Q_inf`, kJ/kg → J/kg ×1000), product pull-down (sensible above/below freezing + latent freezing load), internal equipment load, daily capacity check (`REFRIGERATION_CAPACITY_SHORT`), and peak pull-down check (`PULLDOWN_CAPACITY_SHORT`).
+  - `ColdStorageModule` (`cold.storage@1`): Mean Kinetic Temperature (MKT, ΔH = 83.144 kJ/mol), scheduled defrost-window suppression (`DEFROST_CYCLE_NORMAL` suppresses `TEMP_OUT_OF_BAND`), `HUMIDITY_LOW_SHRINK_RISK`, `DOOR_OPEN_SPIKE`, `HOLD_AGING_WARN`, `TELEMETRY_STALE`, and strict no-double-shrink compounding (`balance_open_day * daily_storage_shrink_pct` strictly *after* entry date).
+  - `ColdUnitCostModule` (`cold.unit_cost@1`): daily mass-day allocation across active lots; empty room retains fixed cost with `lotAllocations: []` (no divide-by-zero); missing `kwh_day` or `tariff_per_kwh` returns `incomplete`.
+- **Service & API (`ColdStorageService`, `ColdStorageDtos`, `ColdChainController`):**
+  - Routes under `/api/v1/farms/{farmId}/cold-chain`: `GET /rooms`, `GET/POST /rooms/{roomId}/specs`, `GET/POST /rooms/{roomId}/rates`, `GET/POST /rooms/{roomId}/energy-logs`, `GET/POST /rooms/{roomId}/heat-load(/run)`, `GET/POST /rooms/{roomId}/storage(/run)`, `GET/POST /rooms/{roomId}/unit-cost(/run)`.
+  - Open **without** `post_production` or `water_iot` module gates; cost fields masked to `null` below `MANAGER`; `ModuleRunRecorder.after(...)` posts at most one idempotent `SHRINK_ADJ` movement per `(lot_id, calc_date)` using `ux_cold_shrink_per_day`.
+- **Web & Mobile:**
+  - Web `ColdChainPanel.tsx` (+ `ColdChainPanel.test.tsx`) with tabs *Carcass & Cold Lots*, *Cold Room Physics & MKT*, and *Specs & Product Profiles*, `Traceable` links, 100% EN/ID parity in `en.ts`/`id.ts`, token colors only.
+  - Mobile EN/ID cold-storage alert labels (`coldFlag*`) added to `app_en.arb`/`app_id.arb` with regenerated `app_localizations*.dart`.
+- **Verification:** Scratch PostGIS (`localhost:55432`, `?stringtype=unspecified`) applied `001`–`093` + all seeds cleanly; backend **12/12 passed** (`ColdStorageGoldenTest` 3/3, `ColdChainApiTest` 1/1, `OpenApiTest` 3/3 with regenerated `docs/api/openapi.json`, `ColdStorageApiTest` 1/1, `ContractTest` 4/4); Web `tsc --noEmit` 0 errors, Vitest **89/89 files (364/364 tests)**, `npm run build` OK (1m 2s); Mobile `flutter gen-l10n` OK, `flutter analyze` 0 issues, `l10n_parity_test.dart` 1/1.
+
+#### 2.114 F7 Circular & Cost Part A: Compost Curing & Nutrient Balance (`circular.compost@1`, `094`)
+
+- **Schema (`supabase/migrations/094_circular_compost_calc.sql`):**
+  - Reuses existing `fertilizer_batches`, `fertilizer_bom_lines`, `manure_lots`, and `fertilizer_qa_logs` (zero duplicate batch/ledger tables).
+  - Adds nullable `feedstock_type`, `cn_ratio`, and `moisture_pct` columns on `fertilizer_bom_lines` (`NULL` stays `NULL`).
+  - Widens `subject_type` on `calculation_runs`, `calculation_results`, `calc_jobs` with `'fertilizer_batch'` and `run_input_refs_ref_type_check` with `'fertilizer_batch'`, `'manure_lot'`, `'fertilizer_qa_log'` (preserving all `091`/`093` values).
+  - Seeds `calc_config_versions` for `circular.compost@1` (`volatilization_n_loss_fraction`, `thermophilic_min_temp_c`, `thermophilic_min_days`, `cn_target_min/max`, `moisture_min/max_pct`, `n_field_volatilization_loss`, and `feedstock_defaults`) marked `PLACEHOLDER pending agronomic and composting review`; ends with `call public.apply_api_policies();`.
+- **Pure engine (`CircularCompostModule`, `circular.compost@1`, subject `fertilizer_batch`):**
+  - Registered in `ModuleRegistry.java`; zero DB/clock/network calls; reuses `NutrientUnitConverter` for `element` vs `oxide` conversion.
+  - Strict zero-vs-missing integrity: unmeasured lines with a configured feedstock default set `estimated = true` and `MANURE_NUTRIENT_ESTIMATED`; unmeasured lines without a default return `incomplete` (never `0`/`NaN`/`Infinity`).
+  - Computes curing N loss vs conserved P/K, cured elemental `%`, `n_org_after_field_loss_kg` matching `flora.npk@1` to 4 decimals, blended C:N ratio, mean moisture, and distinct thermophilic QA days (`>= 55 °C`).
+  - Flags: `COMPOST_CN_IMBALANCE`, `COMPOST_THERMOPHILIC_SHORT`, `MANURE_NUTRIENT_ESTIMATED`, `COMPOST_MOISTURE_OUT_OF_BAND`.
+- **Service & API (`CircularCompostService`, `CircularCompostDtos`, `FertilizerController`):**
+  - **No double-counting in `flora.npk@1`:** never posts a second row into `fertilizer_nutrient_credits`.
+  - Endpoints: `GET /api/v1/farms/{farmId}/fertilizer/batches/{id}/compost-analysis` and `POST .../compost-analysis/run`, gated by existing `FertilizerAccess`.
+  - Fixed `loadLatestConfig()` to parse `config::text` via `ObjectMapper` instead of casting PGobject to `Map`.
+- **Web (`CompostAnalysisCard.tsx`, `types/api.ts`, `api/client.ts`, `en.ts`, `id.ts`):**
+  - Click-to-open `TraceDrawer` (`Traceable`), placeholder/estimated/flag badges, 100% EN/ID parity, token colors only.
+- **Verification:** Scratch PostGIS (`localhost:55432`, `?stringtype=unspecified`) applied `001`–`094` + all seeds cleanly; backend **38/38 passed** (`CircularCompostGoldenTest`, `CircularCompostApiTest`, `*Fertilizer*Test`, `*Transfer*Test`, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **90/90 files (366/366 tests)**, `npm run build` OK (42.29s). Windows junction unlinked (`Test-Path` = `False`).
+
+#### 2.115 Mobile "Field Coach" (Just-in-Time SOPs, Offline Visual Guides, Mixing/Ration Helper & "Why Did This Flag?" Micro-Explainers)
+
+100% offline-first, advisory-only operational coaching embedded directly into mobile field forms and alerts (`mobile/` only — zero SQL migrations, backend, or web changes).
+
+<details><summary>Technical detail</summary>
+
+- **Just-in-Time *"Cara Benar"* SOP Drawer (`sop_data.dart`, `cara_benar_sheet.dart`):**
+  - `FieldCoachChip` + `CaraBenarSheet` (`BumiBottomSheet`, 48dp+ touch targets, `context.colors` tokens only) attached to **Livestock Feeding** (tailored by selected group `species`/`purpose`), **Crop Spraying**, **Aquaculture Water Reading**, **Crop Harvest**, and **Oil Palm Harvest**, with 4 numbered steps, a 1-line **"Watch out for..."** (*Hindari kesalahan ini*) warning card, and a direct link to the offline `CareGuideScreen`.
+- **Offline Visual Field Guides (`visual_guides_sheet.dart`):**
+  - Pure-Flutter vector/swatch cheat sheets with zero remote image URLs: **Body Condition Score (BCS 1–5)** (`BcsGuideSheet`, interactive 1–5 gauge bars + tap-to-inspect detail on Livestock Weighing & Health), **Oil Palm FFB Ripeness (*Fraksi 00–5*)** (`PalmFraksiGuideSheet`, optimal *Fraksi 2–3* badges on Palm Harvest), and **Pond Water Color & Fish/Shrimp Behavior** (`PondWaterGuideSheet`, swatches + gasping/lethargy cues on Aquaculture Water Reading).
+- **Pure Mixing & Ration Split Helper (`field_coach_math.dart`, `mixing_ration_sheet.dart`):**
+  - Zero-UI/zero-DB math helpers (`calculateSprayerDilution`, `calculateRationByHead`, `calculateRationFromTotal`) rejecting `null`, `<= 0`, `NaN`, and `Infinity` without auto-filling or coercing blank inputs to `0`.
+  - Surfaced via `SprayerDilutionSheet` (`15 L` / `16 L` / `20 L` quick chips + custom tank volume, dose/L, tank count) in Crop Treatment, and `RationSplitSheet` (headcount pre-filled from selected herd if cached, or total kg mode + forage %) in Livestock Feeding with an explicit **"Copy total to form"** button that only populates `quantity` when tapped with a valid non-null result.
+- ***"Why Did This Flag?"* Micro-Explainers (`flag_explainers.dart`, `why_flag_expander.dart`):**
+  - Bilingual lookup (`lookupFlagExplainer`) covering PHI/withdrawal holds (`PHI_HOLD_ACTIVE`, `PHI_CONFLICT_ON_HARVEST`, `RETROACTIVE_PHI_CONFLICT`, `WITHDRAWAL_HOLD_ACTIVE`, `RETROACTIVE_WITHDRAWAL_CONFLICT`), livestock/aqua alerts (`FAUNA_HEAT_MILD`, `FAUNA_HEAT_CRITICAL`, `APPETITE_DROP_ALERT`, `OVERCROWDING_WARN`, `AQUA_HIGH_AMMONIA`, `AQUA_LOW_DO`, `AQUA_PH_OUT_OF_RANGE`), and crop/water alerts (`MOISTURE_DROP_ANOMALY`, `SUSPECT_CLOG_OR_LEAK`, `NUTRIENT_DEFICIT`, `DATA_INCOMPLETE`), wired to `AlertsScreen` cards and PHI/withdrawal banners in `OpsScreen` and `AquaEventForm`.
+- **Localization & Verification:** 100% EN/ID parity in `app_en.arb` and `app_id.arb` (`flutter gen-l10n`), `flutter analyze --no-pub` 0 issues, `field_coach_test.dart`, `l10n_parity_test.dart`, and `theme_test.dart` passing (250/250 mobile tests).
+
+</details>
+
+#### 2.116 F7 Circular & Cost Part B: Batch Costing & Break-Even (`costing.batch@1`, `095`)
+
+- **Schema (`supabase/migrations/095_costing_batch_calc.sql`):**
+  - Widens `run_input_refs_ref_type_check` with `'farm_expense'`, `'farm_income'`, `'internal_transfer'`, `'inv_ledger'`, `'finance_allocation_policy'` (preserving all `094` values).
+  - Seeds `calc_config_versions` for `costing.batch@1` (`currency: "IDR"`, `default_target_margin_pct: 0.0`) marked `PLACEHOLDER pending finance and pricing review`; ends with `call public.apply_api_policies();`.
+- **Pure engine (`CostingBatchModule`, `costing.batch@1`, registered in `ModuleRegistry.java`):**
+  - Zero DB/clock/network calls; rolls up `stock + labor + equipment + internalTransfers + coldStorage + directExpenses + overhead`.
+  - **No double-counting & separate by-products:** excludes `inv_ledger_id`-linked equipment logs; keeps `byProductRevenue` strictly separate from primary lot cost (never silently discounted).
+  - **Strict zero-vs-missing:** missing cost bucket or `missingReasons` returns `null` + `incomplete`; zero/missing `outputKg` skips `unit_cost` without divide-by-zero (`null`, no `NaN`/`Infinity`).
+  - **Guardrails:** computes `unitCostPerKg` and `breakevenPricePerKg` (`P_breakeven`), flagging `QUOTE_BELOW_BREAKEVEN` and `NEGATIVE_MARGIN`.
+- **Service & API (`CostingBatchService`, `CostingBatchDtos`, `FinanceController`):**
+  - **Strictly `MANAGER+` gated** via `requireFinance(auth, farmId)` (`403` for lower roles).
+  - Routes: `GET /api/v1/farms/{farmId}/finance/costing/{subjectType}/{subjectId}` and `POST .../run` (supporting `batch`, `herd`, `lot`, `aqua_cohort`).
+  - Uses exact `current_farm_expenses.expense_date`, `current_farm_income.income_date`, and `equipment_logs.observed_at` columns.
+- **Web (`BatchCostingCard.tsx`, `types/api.ts`, `api/client.ts`, `en.ts`, `id.ts`):**
+  - Manager-only batch costing & break-even view with separate by-product line, `QUOTE_BELOW_BREAKEVEN` / `NEGATIVE_MARGIN` / placeholder badges, `Traceable` link, 100% EN/ID parity, token colors only.
+- **Verification:** Scratch PostGIS (`bumi-pg`, `localhost:55432`, `?stringtype=unspecified`) applied `001`–`095` + all seeds cleanly; backend **25/25 passed** (`CostingBatchGoldenTest` 3/3, `CostingBatchApiTest` 1/1, `*Finance*Test`, `*Commerce*Test`, `ContractTest` 4/4, `OpenApiTest` 3/3 with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **91/91 files (368/368 tests)**, `npm run build` OK (49.97s). Windows junction unlinked (`Test-Path` = `False`).
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4683,8 +4758,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
-- [ ] **F6 cold chain (Part B)** `M`: `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`. Part A (`meat.carcass@1`, product profiles, simple lot entry) is done ([§2.112](#s-2-112)).
-- [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.
 - [ ] **Compliance follow-ups** `M`: hold the stock of a held harvest; take waiting days from the product list.
 - [ ] **Skip unchanged runs** `S`: yesterday's dew point is stored again all day, and incomplete results on every pass.
@@ -4843,9 +4916,5 @@ Wave 1–2 is built ([§2.101](#s-2-101) to [§2.104](#s-2-104)). `078`–`080` 
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, flock or aquaculture cohort closes (`harvested`), generate a read-only scorecard comparing planned and actual duration, survival or yield, FCR, cost per kg and the top 3 alerts, to guide next-cycle `*_profile_versions` tuning (complements `Self-calibrating profile suggestions`).
 
 **💡 Worker mastery & offline field coaching (mobile)**
-- [ ] 💡 **Just-in-time "How to do this right" drawer (`Cara Benar`)** `S`: a contextual one-tap SOP card inside the mobile Feeding, Spraying, Water-Reading and Harvest forms, pinned to the active species, crop and stage and pulled from the offline Care Guide ([§2.104](#s-2-104)). Non-diagnostic.
-- [ ] 💡 **Offline visual field guides (eyes-first cheat sheets)** `M`: bundled offline visual scales beside mobile inputs: cattle and goat Body Condition Score (BCS 1–5), oil palm FFB ripeness fractions (*Fraksi 00–5*), and an aquaculture pond water colour and behaviour guide.
-- [ ] 💡 **"Why did this flag?" micro-explainers** `S`: a two-line plain EN/ID biology or safety explanation on mobile warnings (withdrawal locks, PHI holds, water limits, appetite drop), so workers learn why each guardrail exists.
 - [ ] 💡 **"Common mistakes" tips on work-order checklists** `S`: an optional one-line *"Watch out for…"* hint per checklist step, turning daily work orders into repetition training.
-- [ ] 💡 **Offline mixing & ration split helper** `S`: an advisory calculator inside the mobile Spray and Feeding forms (for example knapsack tank dilution rate, or forage-to-concentrate split by head count) to prevent errors from estimating by eye.
 - [ ] 💡 **60-second offline field drills & skill badges** `M`: short three-question bilingual onboarding and refresher quizzes tied to the Care Encyclopedia, with completion badges visible to supervisors.

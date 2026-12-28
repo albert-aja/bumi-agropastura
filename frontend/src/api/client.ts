@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnsettledFeedingsResponse, CalcConfigSummary, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, CarcassAnalysis, ColdChainLot, ColdLotMovement, ColdProductProfile, HydroSolutionAdvice, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
+import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnsettledFeedingsResponse, CalcConfigSummary, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, CarcassAnalysis, CircularCompostAnalysis, CostingBatchAnalysis, ColdRoomSummary, ColdRoomSpec, ColdRoomEnergyLog, ColdHeatLoadAnalysis, ColdStorageAnalysis, ColdUnitCostAnalysis, ColdChainLot, ColdLotMovement, ColdProductProfile, HydroSolutionAdvice, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -308,6 +308,8 @@ export const api = {
   attachDevice: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/devices/${id}/attachments`, body),
   retireDevice: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/devices/${id}/retire`),
   fertBatches: (farmId: string) => request<FertBatch[]>(`/farms/${farmId}/fertilizer/batches`),
+  fertCompostAnalysis: (farmId: string, batchId: string) =>
+    request<CircularCompostAnalysis>(`/farms/${farmId}/fertilizer/batches/${batchId}/compost-analysis`),
   nutrientCredits: (farmId: string) => request<NutrientCredit[]>(`/farms/${farmId}/fertilizer/nutrient-credits`),
   fertHolds: (farmId: string) => request<BlockHold[]>(`/farms/${farmId}/fertilizer/reservations`),
   nutrientBalances: (farmId: string) => request<BlockBalance[]>(`/farms/${farmId}/fertilizer/nutrient-balances`),
@@ -1028,6 +1030,24 @@ export const api = {
     request<ColdLotMovement[]>(`/farms/${farmId}/cold-chain/lots/${lotId}/movements`),
   coldCarcassAnalysis: (farmId: string, lotId: string) =>
     request<CarcassAnalysis>(`/farms/${farmId}/cold-chain/lots/${lotId}/carcass`),
+  coldChainRooms: (farmId: string) =>
+    request<ColdRoomSummary[]>(`/farms/${farmId}/cold-chain/rooms`),
+  coldRoomSpecs: (farmId: string, roomId: string) =>
+    request<ColdRoomSpec[]>(`/farms/${farmId}/cold-chain/rooms/${roomId}/specs`),
+  coldRoomEnergyLogs: (farmId: string, roomId: string) =>
+    request<ColdRoomEnergyLog[]>(`/farms/${farmId}/cold-chain/rooms/${roomId}/energy-logs`),
+  coldHeatLoad: (farmId: string, roomId: string, date?: string) => {
+    const q = date ? `?date=${encodeURIComponent(date)}` : ''
+    return request<ColdHeatLoadAnalysis>(`/farms/${farmId}/cold-chain/rooms/${roomId}/heat-load${q}`)
+  },
+  coldStorage: (farmId: string, roomId: string, date?: string) => {
+    const q = date ? `?date=${encodeURIComponent(date)}` : ''
+    return request<ColdStorageAnalysis>(`/farms/${farmId}/cold-chain/rooms/${roomId}/storage${q}`)
+  },
+  coldUnitCost: (farmId: string, roomId: string, date?: string) => {
+    const q = date ? `?date=${encodeURIComponent(date)}` : ''
+    return request<ColdUnitCostAnalysis>(`/farms/${farmId}/cold-chain/rooms/${roomId}/unit-cost${q}`)
+  },
   // H2 Slice 8: Budgets & Margin
   allocationPolicy: (farmId: string) => request<AllocationPolicy>(`/farms/${farmId}/finance/allocation-policy`),
   updateAllocationPolicy: (farmId: string, body: { cropBasis: string; livestockBasis: string; overheadSplit: string }) =>
@@ -1064,6 +1084,14 @@ export const api = {
     request<BudgetVariance[]>(`/farms/${farmId}/finance/budgets/variance?from=${from}&to=${to}`),
   financeMargin: (farmId: string, from: string, to: string) =>
     request<FinanceMarginSummary>(`/farms/${farmId}/finance/margin?from=${from}&to=${to}`),
+  costingBatchAnalysis: (farmId: string, subjectType: string, subjectId: string, from?: string, to?: string) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    const base = `/farms/${farmId}/finance/costing/${subjectType}/${subjectId}`
+    const path = q.toString() ? `${base}?${q}` : base
+    return request<CostingBatchAnalysis>(path)
+  },
 
   // H3 Slice 9: Role dashboards
   supervisorDashboard: (farmId: string, date?: string) => {

@@ -2885,4 +2885,556 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get hydroFlagFlushDue => 'Waktunya kuras reservoir';
+
+  @override
+  String get coldFlagCapacityShort => 'Kapasitas refrigerasi harian kurang';
+
+  @override
+  String get coldFlagPulldownShort => 'Kapasitas puncak pendinginan kurang';
+
+  @override
+  String get coldFlagTempOutOfBand => 'Suhu ruang dingin di luar batas';
+
+  @override
+  String get coldFlagDefrostNormal => 'Siklus defrost normal';
+
+  @override
+  String get coldFlagHumidityLow => 'Risiko susut kelembapan rendah';
+
+  @override
+  String get coldFlagDoorOpenSpike => 'Lonjakan pintu terbuka';
+
+  @override
+  String get coldFlagHoldAgingWarn => 'Peringatan lama simpan';
+
+  @override
+  String get coldFlagTelemetryStale => 'Telemetri ruang dingin kedaluwarsa';
+
+  @override
+  String get fcCaraBenarChip => 'Cara Benar (SOP)';
+
+  @override
+  String get fcSopWatchOut => 'Hindari kesalahan ini';
+
+  @override
+  String get fcAdvisoryNote =>
+      'Panduan praktik operasional saja — bukan diagnosis medis hewan atau agronomi.';
+
+  @override
+  String get fcCareGuideLink => 'Buka Panduan Rawat';
+
+  @override
+  String get fcSopFeedTitle => 'SOP Pemberian Pakan Ternak';
+
+  @override
+  String get fcSopFeedStep1 =>
+      'Bersihkan palung pakan dan buang sisa pakan yang basi, basah, atau berjamur.';
+
+  @override
+  String get fcSopFeedStep2 =>
+      'Berikan hijauan sebelum konsentrat agar pencernaan dan pH rumen tetap stabil.';
+
+  @override
+  String get fcSopFeedStep3 =>
+      'Pastikan air minum bersih terisi penuh dan mengalir lancar sebelum meninggalkan kandang.';
+
+  @override
+  String get fcSopFeedStep4 =>
+      'Jika sisa pakan sebelumnya lebih dari 20%, catat dan cek nafsu makan ternak.';
+
+  @override
+  String get fcSopFeedWatchOut =>
+      'Jangan menumpuk konsentrat baru di atas sisa pakan yang asam atau berjamur.';
+
+  @override
+  String get fcSopFeedNoteRuminant =>
+      'Ruminansia (sapi/kambing/domba): jaga porsi hijauan 60–80% dan tambah konsentrat bertahap.';
+
+  @override
+  String get fcSopFeedNotePig =>
+      'Babi: jaga kebersihan tempat pakan dan pastikan aliran nipple air minum lancar.';
+
+  @override
+  String get fcSopFeedNotePoultry =>
+      'Unggas: ratakan pakan di seluruh wadah agar semua ternak makan tanpa berdesakan.';
+
+  @override
+  String get fcSopSprayTitle => 'SOP Penyemprotan & Perlakuan Tanaman';
+
+  @override
+  String get fcSopSprayStep1 =>
+      'Pakai APD lengkap (sarung tangan, masker/respirator, kacamata, sepatu bot) sebelum membuka kemasan.';
+
+  @override
+  String get fcSopSprayStep2 =>
+      'Cek arah angin dan jendela hujan — hindari menyemprot saat angin kencang atau menjelang hujan.';
+
+  @override
+  String get fcSopSprayStep3 =>
+      'Cek pola semprot nozel dan ukur volume tangki sebelum mencampur bahan.';
+
+  @override
+  String get fcSopSprayStep4 =>
+      'Catat hari PHI secara tepat dan beri tanda batas zona yang sudah disemprot.';
+
+  @override
+  String get fcSopSprayWatchOut =>
+      'Jangan menyemprot melawan arah angin atau melewatkan bilas tangki dan nozel setelah selesai.';
+
+  @override
+  String get fcSopWaterTitle => 'SOP Pengukuran Air Akuakultur';
+
+  @override
+  String get fcSopWaterStep1 =>
+      'Ambil sampel pada kedalaman 30–50 cm di bawah permukaan, jauh dari kincir dan pintu masuk air.';
+
+  @override
+  String get fcSopWaterStep2 =>
+      'Catat DO pagi hari (titik terendah) dan pH/suhu siang-sore hari (titik puncak).';
+
+  @override
+  String get fcSopWaterStep3 =>
+      'Bilas probe atau botol uji dua kali dengan air kolam sebelum membaca hasil.';
+
+  @override
+  String get fcSopWaterStep4 =>
+      'Amati perilaku ikan/udang (mengapung di permukaan, lesu) serta warna air saat mengukur.';
+
+  @override
+  String get fcSopWaterWatchOut =>
+      'Jangan mengisi 0 untuk parameter yang tidak diukur — biarkan berstatus Kosong/Missing.';
+
+  @override
+  String get fcSopHarvestTitle => 'SOP Panen Tanaman';
+
+  @override
+  String get fcSopHarvestStep1 =>
+      'Pastikan masa tunggu panen (PHI) di zona ini sudah selesai sebelum memetik.';
+
+  @override
+  String get fcSopHarvestStep2 =>
+      'Panen sesuai tingkat kematangan target dan taruh hasil di wadah bersih, bukan di tanah.';
+
+  @override
+  String get fcSopHarvestStep3 =>
+      'Pisahkan hasil yang rusak, terserang hama, atau tidak masuk mutu di pinggir lahan.';
+
+  @override
+  String get fcSopHarvestStep4 =>
+      'Timbang atau hitung peti dengan teliti dan catat data panen segera.';
+
+  @override
+  String get fcSopHarvestWatchOut =>
+      'Jangan mencampur hasil dari zona yang masih dalam masa PHI dengan lot yang sudah aman.';
+
+  @override
+  String get fcSopPalmTitle => 'SOP Panen TBS Kelapa Sawit';
+
+  @override
+  String get fcSopPalmStep1 =>
+      'Cek kematangan (Fraksi 2–3 optimal: minimal 1–2 brondolan per kg atau 10+ brondolan di piringan).';
+
+  @override
+  String get fcSopPalmStep2 =>
+      'Potong tandan matang dengan gagang pendek rapi (di bawah 2,5 cm) dan susun pelepah di gawangan.';
+
+  @override
+  String get fcSopPalmStep3 =>
+      'Kutip seluruh brondolan dari piringan dan tumpukan pelepah.';
+
+  @override
+  String get fcSopPalmStep4 =>
+      'Pastikan blok atau zona tidak sedang dalam masa tunggu PHI sebelum muat.';
+
+  @override
+  String get fcSopPalmWatchOut =>
+      'Jangan memotong buah mentah hitam (Fraksi 00) atau meninggalkan brondolan tidak terkutip.';
+
+  @override
+  String get fcGuideBcsButton => 'Panduan BCS 1–5';
+
+  @override
+  String get fcGuideBcsTitle => 'Skor Kondisi Tubuh (BCS 1–5)';
+
+  @override
+  String get fcGuideBcsSubtitle =>
+      'Cek visual dan raba pada rusuk, punggung, dan pangkal ekor (panduan)';
+
+  @override
+  String get fcBcs1Title => '1 · Sangat Kurus';
+
+  @override
+  String get fcBcs1Cue =>
+      'Tulang punggung & rusuk menonjol tajam; pangkal ekor cekung dalam';
+
+  @override
+  String get fcBcs1Detail =>
+      'Tulang rusuk, sayap tulang belakang, dan tulang pinggul menonjol tajam tanpa lapisan lemak. Evaluasi asupan pakan, air minum, dan cek parasit/kesehatan.';
+
+  @override
+  String get fcBcs2Title => '2 · Kurus';
+
+  @override
+  String get fcBcs2Cue => 'Rusuk & pinggul mudah diraba; otot punggung tipis';
+
+  @override
+  String get fcBcs2Detail =>
+      'Rusuk terlihat atau teraba tanpa tekanan; sedikit cekung di pangkal ekor. Pertimbangkan menambah kepadatan energi/hijauan bila ternak sedang tumbuh atau menyusui.';
+
+  @override
+  String get fcBcs3Title => '3 · Ideal';
+
+  @override
+  String get fcBcs3Cue =>
+      'Rusuk teraba dengan tekanan ringan; punggung & pangkal ekor rata';
+
+  @override
+  String get fcBcs3Detail =>
+      'Lapisan lemak seimbang di rusuk dan pinggul; garis punggung halus tanpa cekungan dalam atau gumpalan lemak. Target ideal untuk pemeliharaan dan indukan.';
+
+  @override
+  String get fcBcs4Title => '4 · Gemuk';
+
+  @override
+  String get fcBcs4Cue =>
+      'Rusuk sulit diraba; bantalan lemak tebal di pangkal ekor';
+
+  @override
+  String get fcBcs4Detail =>
+      'Perlu tekanan kuat untuk meraba rusuk; terlihat timbunan lemak di pangkal ekor dan gelambir. Pantau porsi konsentrat agar tidak membebani metabolisme.';
+
+  @override
+  String get fcBcs5Title => '5 · Obesitas';
+
+  @override
+  String get fcBcs5Cue =>
+      'Rusuk tertutup lemak; lipatan lemak tebal & tubuh mengotak';
+
+  @override
+  String get fcBcs5Detail =>
+      'Rusuk dan tulang pinggul tidak teraba; lipatan lemak berat di pangkal ekor dan dada. Seimbangkan ulang ransum dengan lebih banyak hijauan dan kurangi konsentrat.';
+
+  @override
+  String get fcGuidePalmButton => 'Panduan Fraksi 00–5';
+
+  @override
+  String get fcGuidePalmTitle => 'Fraksi Kematangan TBS Sawit (00–5)';
+
+  @override
+  String get fcGuidePalmSubtitle =>
+      'Cek warna buah dan jumlah brondolan sebelum memotong';
+
+  @override
+  String get fcPalmOptimalBadge => 'Optimal';
+
+  @override
+  String get fcPalmF00Title => 'Fraksi 00 · Sangat Mentah';
+
+  @override
+  String get fcPalmF00Cue =>
+      'Buah hitam/ungu gelap · 0 brondolan · Jangan dipotong';
+
+  @override
+  String get fcPalmF01Title => 'Fraksi 0 · Mentah';
+
+  @override
+  String get fcPalmF01Cue =>
+      'Oranye-hitam gelap · 1–2 brondolan · Biarkan di pohon';
+
+  @override
+  String get fcPalmF1Title => 'Fraksi 1 · Kurang Matang';
+
+  @override
+  String get fcPalmF1Cue =>
+      'Merah-oranye di luar · <10 brondolan · Tunggu bila memungkinkan';
+
+  @override
+  String get fcPalmF2Title => 'Fraksi 2 · Matang Optimal';
+
+  @override
+  String get fcPalmF2Cue =>
+      'Oranye-merah cerah · 10–25% buah luar membrondol · Siap panen';
+
+  @override
+  String get fcPalmF3Title => 'Fraksi 3 · Matang Optimal';
+
+  @override
+  String get fcPalmF3Cue =>
+      'Oranye-merah tua · 25–50% buah luar membrondol · Siap panen';
+
+  @override
+  String get fcPalmF4Title => 'Fraksi 4 · Lewat Matang';
+
+  @override
+  String get fcPalmF4Cue =>
+      '50–75% buah membrondol · Risiko ALB tinggi · Kutip semua brondolan';
+
+  @override
+  String get fcPalmF5Title => 'Fraksi 5 · Busuk / Terlalu Tua';
+
+  @override
+  String get fcPalmF5Cue =>
+      '>75% buah membrondol · Buah dalam lepas · Pisahkan & bersihkan piringan';
+
+  @override
+  String get fcGuidePondButton => 'Panduan Warna Air';
+
+  @override
+  String get fcGuidePondTitle => 'Warna Air Kolam & Perilaku';
+
+  @override
+  String get fcGuidePondSubtitle =>
+      'Cek visual lapangan bersama pengukuran DO, pH, dan NH3';
+
+  @override
+  String get fcPondGreenTitle => 'Hijau Cerah / Hijau Zaitun';
+
+  @override
+  String get fcPondGreenCue =>
+      'Keseimbangan fitoplankton sehat — lanjutkan aerasi dan pakan normal.';
+
+  @override
+  String get fcPondBrownTitle => 'Hijau Kecokelatan / Cokelat Teh';
+
+  @override
+  String get fcPondBrownCue =>
+      'Plankton/diatom sehat — umum pada kolam udang dan ikan yang stabil.';
+
+  @override
+  String get fcPondDarkTitle => 'Hijau Sangat Pekat / Lapisan Busa';
+
+  @override
+  String get fcPondDarkCue =>
+      'Ledakan alga — berisiko DO anjlok malam hari dan pH naik tajam siang hari.';
+
+  @override
+  String get fcPondClearTitle => 'Air Jernih / Pucat';
+
+  @override
+  String get fcPondClearCue =>
+      'Plankton rendah — cahaya tembus dasar, memicu lumut dasar dan fluktuasi suhu.';
+
+  @override
+  String get fcPondRedTitle => 'Kemerahan / Karat / Keruh Susu';
+
+  @override
+  String get fcPondRedCue =>
+      'Plankton kolaps atau beban lumpur/organik tinggi — cek DO & NH3 segera.';
+
+  @override
+  String get fcPondBehaviorTitle => 'Tanda Perilaku Ikan & Udang';
+
+  @override
+  String get fcPondBehaviorHealthy =>
+      'Sehat: berenang aktif di tengah air, pakan di anco habis stabil.';
+
+  @override
+  String get fcPondBehaviorGasping =>
+      'Waspada: mengapung/mengambil udara di permukaan pagi — cek DO & kincir segera.';
+
+  @override
+  String get fcPondBehaviorLethargy =>
+      'Waspada: berkumpul di pintu air, gerak lambat, atau sisa pakan menumpuk di anco.';
+
+  @override
+  String get fcHelperButton => 'Kalkulator';
+
+  @override
+  String get fcSprayCalcTitle => 'Kalkulator Encerkan Semprotan';
+
+  @override
+  String get fcSprayCalcSubtitle =>
+      'Hitungan offline murni — input kosong tidak diisi 0';
+
+  @override
+  String get fcSprayTankVol => 'Volume tangki (L)';
+
+  @override
+  String get fcSprayDosePerL => 'Dosis per liter (ml/L)';
+
+  @override
+  String get fcSprayTankCount => 'Jumlah tangki';
+
+  @override
+  String get fcSprayMlPerTank => 'Produk per tangki';
+
+  @override
+  String get fcSprayTotalMix => 'Total produk / campuran';
+
+  @override
+  String get fcRationCalcTitle => 'Kalkulator Bagi Ransum';
+
+  @override
+  String get fcRationCalcSubtitle =>
+      'Pembagian hijauan & konsentrat per ekor atau total kg';
+
+  @override
+  String get fcRationModeHead => 'Per ekor';
+
+  @override
+  String get fcRationModeTotal => 'Dari total kg';
+
+  @override
+  String get fcRationHeadCount => 'Jumlah ekor';
+
+  @override
+  String get fcRationKgPerHead => 'Pakan per ekor (kg)';
+
+  @override
+  String get fcRationTotalInput => 'Total pakan (kg)';
+
+  @override
+  String get fcRationForagePct => 'Porsi hijauan (%)';
+
+  @override
+  String get fcRationTotalOut => 'Total ransum';
+
+  @override
+  String get fcRationForageOut => 'Hijauan';
+
+  @override
+  String get fcRationConcOut => 'Konsentrat';
+
+  @override
+  String get fcCopyTotalToForm => 'Salin total ke formulir';
+
+  @override
+  String get fcCopiedTotal => 'Total disalin ke kolom jumlah';
+
+  @override
+  String get fcWhyButton => 'Kenapa?';
+
+  @override
+  String get fcWhyMattersLabel => 'Kenapa ini penting';
+
+  @override
+  String get fcWhatToCheckLabel => 'Apa yang perlu dicek';
+
+  @override
+  String get fcWhyPhiHoldWhy =>
+      'Residu perlakuan tanaman butuh waktu urai agar hasil panen aman dikonsumsi.';
+
+  @override
+  String get fcWhyPhiHoldCheck =>
+      'Cek tanggal selesai PHI di zona ini dan tunda panen hingga masa tunggu lewat.';
+
+  @override
+  String get fcWhyPhiConflictWhy =>
+      'Memanen di dalam masa tunggu PHI berisiko meninggalkan residu berlebih pada hasil.';
+
+  @override
+  String get fcWhyPhiConflictCheck =>
+      'Periksa tanggal semprot dan hari PHI, lalu pisahkan hasil yang terlanjur dipanen.';
+
+  @override
+  String get fcWhyRetroPhiWhy =>
+      'Pencatatan semprot mundur tumpang tindih dengan panen yang sudah tercatat di masa PHI.';
+
+  @override
+  String get fcWhyRetroPhiCheck =>
+      'Pastikan tanggal semprot yang benar dan lapor ke pengawas untuk cek lot terkait.';
+
+  @override
+  String get fcWhyWithdrawalWhy =>
+      'Masa henti obat atau vaksin melindungi keamanan pangan dan kepatuhan mutu.';
+
+  @override
+  String get fcWhyWithdrawalCheck =>
+      'Tunggu hingga tanggal selesai masa henti sebelum mengirim susu, telur, atau ternak.';
+
+  @override
+  String get fcWhyRetroWithdrawalWhy =>
+      'Pencatatan obat mundur tumpang tindih dengan hasil atau panen yang sudah tercatat.';
+
+  @override
+  String get fcWhyRetroWithdrawalCheck =>
+      'Periksa tanggal perlakuan dan lapor ke pengawas untuk karantina lot terkait.';
+
+  @override
+  String get fcWhyHeatMildWhy =>
+      'Indeks panas tinggi menurunkan nafsu makan dan memperlambat pertambahan bobot atau susu.';
+
+  @override
+  String get fcWhyHeatMildCheck =>
+      'Cek naungan, sirkulasi udara, dan ketersediaan air minum bersih yang sejuk.';
+
+  @override
+  String get fcWhyHeatCritWhy =>
+      'Beban panas ekstrem dapat membuat ternak cepat lelah dan menurunkan keselamatan.';
+
+  @override
+  String get fcWhyHeatCritCheck =>
+      'Segera beri naungan, ventilasi, dan air sejuk; hindari pemindahan saat tengah hari.';
+
+  @override
+  String get fcWhyAppetiteWhy =>
+      'Penurunan makan mendadak sering menjadi tanda awal stres panas, air, atau kandang.';
+
+  @override
+  String get fcWhyAppetiteCheck =>
+      'Periksa kebersihan palung, aliran air minum, dan amati ternak yang tampak lesu.';
+
+  @override
+  String get fcWhyOvercrowdWhy =>
+      'Kepadatan kandang terlalu tinggi meningkatkan persaingan, panas, dan risiko penyakit.';
+
+  @override
+  String get fcWhyOvercrowdCheck =>
+      'Bandingkan jumlah ekor dengan kapasitas kandang dan rencanakan pemecahan kelompok.';
+
+  @override
+  String get fcWhyAmmoniaWhy =>
+      'Amonia tak terionisasi (NH3) naik saat pH dan suhu tinggi serta cepat merusak insang.';
+
+  @override
+  String get fcWhyAmmoniaCheck =>
+      'Kurangi atau hentikan pakan sementara, cek aerasi, dan evaluasi pergantian air.';
+
+  @override
+  String get fcWhyDoWhy =>
+      'Oksigen terlarut (DO) rendah membuat ikan/udang kekurangan oksigen dan naik ke permukaan.';
+
+  @override
+  String get fcWhyDoCheck =>
+      'Pastikan kincir/aerator menyala penuh, kurangi pakan, dan ukur ulang DO saat subuh.';
+
+  @override
+  String get fcWhyPhWhy =>
+      'Perubahan pH yang tajam membuat insang stres dan menaikkan racun amonia.';
+
+  @override
+  String get fcWhyPhCheck =>
+      'Bandingkan pH pagi dan sore, lalu cek kepadatan plankton serta alkalinitas air.';
+
+  @override
+  String get fcWhyMoistureDropWhy =>
+      'Penurunan kelembapan tanah mendadak berarti air hilang dari zona akar lebih cepat dari normal.';
+
+  @override
+  String get fcWhyMoistureDropCheck =>
+      'Periksa jalur irigasi dari kebocoran, jadwal terlewat, atau posisi sensor tanah.';
+
+  @override
+  String get fcWhyClogLeakWhy =>
+      'Aliran atau tekanan di luar batas wajar menandakan emiter tersumbat atau pipa bocor.';
+
+  @override
+  String get fcWhyClogLeakCheck =>
+      'Telusuri jalur pipa untuk memeriksa katup, filter, emiter, dan alat ukur tekanan.';
+
+  @override
+  String get fcWhyNutrientDefWhy =>
+      'Pemberian hara lebih rendah dari kebutuhan tanaman pada fase tumbuh saat ini.';
+
+  @override
+  String get fcWhyNutrientDefCheck =>
+      'Tinjau catatan pemupukan terakhir dan pastikan jadwal pemupukan berikutnya.';
+
+  @override
+  String get fcWhyDataIncWhy =>
+      'Data yang kosong menghambat perhitungan harian air, iklim, atau hasil panen yang akurat.';
+
+  @override
+  String get fcWhyDataIncCheck =>
+      'Lengkapi bacaan lapangan yang kosong atau cek apakah sensor stasiun sedang offline.';
 }
