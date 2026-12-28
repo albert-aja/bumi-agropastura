@@ -362,6 +362,16 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return (res.data ?? const []).cast<Map<String, Object?>>();
   }
 
+  Future<Map<String, Object?>> aquaCohortGrowth(
+    String farmId,
+    String cohortId,
+  ) async {
+    final res = await _dio.get<Map<String, Object?>>(
+      '/farms/$farmId/aquaculture/cohorts/$cohortId/growth',
+    );
+    return res.data ?? const {};
+  }
+
   Future<AuthSessionResult> login({
     required String email,
     required String password,

@@ -2392,6 +2392,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get aquaGrowthTitle => 'Estimated biomass & feed advice';
+
+  @override
+  String get aquaGrowthPlaceholder =>
+      'Placeholder rates pending aquaculture technician review.';
+
+  @override
+  String get aquaGrowthCheckWater => 'Check the water first before feeding.';
+
+  @override
+  String get aquaGrowthNoRecentSample => 'Latest sample is older than 30 days.';
+
+  @override
+  String get aquaGrowthNoConfig =>
+      'No growth table configured for this species.';
+
+  @override
+  String aquaGrowthSampledOn(String date) {
+    return 'Based on sample from $date.';
+  }
+
+  @override
   String get actionPalmHarvest => 'Oil Palm Harvest';
 
   @override

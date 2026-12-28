@@ -129,5 +129,11 @@ public class ModuleRegistry {
         ModuleDescriptor harvestBlockV1() {
             return new ModuleDescriptor("harvest.block", 1, "zone", List.of(), Set.of());
         }
+
+        /** Per aquaculture cohort: estimated weight, biomass and feed advice from newest sample + water check. */
+        @Bean
+        ModuleDescriptor aquaGrowthV1() {
+            return new ModuleDescriptor("aqua.growth", 1, "aqua_cohort", List.of(), Set.of());
+        }
     }
 }

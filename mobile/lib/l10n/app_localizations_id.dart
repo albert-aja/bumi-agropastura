@@ -2410,6 +2410,30 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get aquaGrowthTitle => 'Perkiraan biomassa & saran pakan';
+
+  @override
+  String get aquaGrowthPlaceholder =>
+      'Angka placeholder menunggu tinjauan teknisi akuakultur.';
+
+  @override
+  String get aquaGrowthCheckWater =>
+      'Periksa air terlebih dahulu sebelum memberi pakan.';
+
+  @override
+  String get aquaGrowthNoRecentSample =>
+      'Sampling terakhir lebih dari 30 hari lalu.';
+
+  @override
+  String get aquaGrowthNoConfig =>
+      'Belum ada tabel pertumbuhan untuk spesies ini.';
+
+  @override
+  String aquaGrowthSampledOn(String date) {
+    return 'Berdasarkan sampling tanggal $date.';
+  }
+
+  @override
   String get actionPalmHarvest => 'Panen Kelapa Sawit';
 
   @override

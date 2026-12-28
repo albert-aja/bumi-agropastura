@@ -54,4 +54,43 @@ describe('CohortPerformanceCard', () => {
     expect(html).not.toContain('FCR')
     expect(html).not.toContain('Feed given')
   })
+
+  it('shows estimate, placeholder warning, and check-water reason for growth advice', () => {
+    const html = renderToStaticMarkup(
+      <CohortPerformanceCard
+        cohortCode="C-02"
+        usesFeed
+        locale="en"
+        data={{
+          cohortId: 'c3',
+          stockedKg: 10,
+          feedKg: 5,
+          harvestedKg: 0,
+          aliveCount: 1000,
+          survivalPct: 100,
+          standingKg: 100,
+          sampledOn: '2026-12-28',
+          fcr: null,
+          targetFcr: null,
+          missing: [],
+        }}
+        growth={{
+          cohortId: 'c3',
+          asOfDate: '2026-12-28',
+          sampledOn: '2026-12-28',
+          estimatedAvgWeightG: 100,
+          estimatedBiomassKg: 100,
+          feedAdviceKg: null,
+          feedStockDays: null,
+          estimate: true,
+          placeholderConfig: true,
+          configNotes: 'PLACEHOLDER pending aquaculture technician review',
+          missing: ['check_water_first'],
+        }}
+      />,
+    )
+    expect(html).toContain('Estimate')
+    expect(html).toContain('Placeholder')
+    expect(html).toContain('Check the water first')
+  })
 })
