@@ -5,7 +5,7 @@ import goats from './assets/goats-pen.jpg'
 import landFire from './assets/land-fire.jpg'
 import palmRoad from './assets/oil-palm-road.jpg'
 import sacks from './assets/warehouse-sacks.jpg'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api/client'
 import { supabase } from './lib/supabase'
@@ -21,40 +21,42 @@ import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueu
 import AlertsPanel from './components/AlertsPanel'
 import DevicesPanel from './components/DevicesPanel'
 import DailyInputForm from './components/DailyInputForm'
-import InventoryPanel from './components/InventoryPanel'
 import AppShell, { SINGLE_FARM, VIEWS, type View } from './components/shell/AppShell'
 import Dashboard from './components/Dashboard'
 import { ZoneHeader, Snapshots } from './components/ZoneWorkspace'
 import ZoneNpkCard from './components/ZoneNpkCard'
-import { EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoader } from './components/ui'
+import ZoneDiagnosticsCard from './components/ZoneDiagnosticsCard'
+import { EmptyState, ErrorBoundary, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoader } from './components/ui'
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
-import DeviceAdmin from './components/DeviceAdmin'
-import FinancePanel from './components/FinancePanel'
-import CommercePanel from './components/CommercePanel'
-import CompanyAnalyticsPanel from './components/CompanyAnalyticsPanel'
-import ModulesPanel from './components/ModulesPanel'
-import TeamPanel from './components/TeamPanel'
-import SettingsPanel from './components/SettingsPanel'
-import ProfilesPanel from './components/ProfilesPanel'
-import FertilizerPanel from './components/FertilizerPanel'
-import LivestockPanel from './components/LivestockPanel'
-import HarvestPanel from './components/HarvestPanel'
-import LotsPanel from './components/LotsPanel'
-import AquaculturePanel from './components/AquaculturePanel'
-import PalmHarvestPanel from './components/PalmHarvestPanel'
-import PostProductionPanel from './components/PostProductionPanel'
-import SetupPanel from './components/SetupPanel'
-import TeamScopes from './components/TeamScopes'
+const DeviceAdmin = lazy(() => import('./components/DeviceAdmin'))
+const FinancePanel = lazy(() => import('./components/FinancePanel'))
+const CommercePanel = lazy(() => import('./components/CommercePanel'))
+const CompanyAnalyticsPanel = lazy(() => import('./components/CompanyAnalyticsPanel'))
+const ModulesPanel = lazy(() => import('./components/ModulesPanel'))
+const TeamPanel = lazy(() => import('./components/TeamPanel'))
+const SettingsPanel = lazy(() => import('./components/SettingsPanel'))
+const ProfilesPanel = lazy(() => import('./components/ProfilesPanel'))
+const AuditLogPanel = lazy(() => import('./components/AuditLogPanel'))
+const FertilizerPanel = lazy(() => import('./components/FertilizerPanel'))
+const LivestockPanel = lazy(() => import('./components/LivestockPanel'))
+const HarvestPanel = lazy(() => import('./components/HarvestPanel'))
+const LotsPanel = lazy(() => import('./components/LotsPanel'))
+const AquaculturePanel = lazy(() => import('./components/AquaculturePanel'))
+const PalmHarvestPanel = lazy(() => import('./components/PalmHarvestPanel'))
+const PostProductionPanel = lazy(() => import('./components/PostProductionPanel'))
+const SetupPanel = lazy(() => import('./components/SetupPanel'))
+const TeamScopes = lazy(() => import('./components/TeamScopes'))
 import CodeStep from './components/setup/CodeStep'
 import SetupWizard from './components/setup/SetupWizard'
 import GettingStarted, { type ChecklistTarget } from './components/GettingStarted'
 import { LookAhead } from './components/WeatherForecastCard'
-import LabelsPanel from './components/LabelsPanel'
-import FireWatchPage from './components/FireWatchPage'
-import FarmMapView from './components/map/FarmMapView'
+const LabelsPanel = lazy(() => import('./components/LabelsPanel'))
+const FireWatchPage = lazy(() => import('./components/FireWatchPage'))
+const FarmMapView = lazy(() => import('./components/map/FarmMapView'))
 import Login from './components/Login'
 import ZoneList from './components/ZoneList'
-import SensorsPage from './components/SensorsPage'
+const SensorsPage = lazy(() => import('./components/SensorsPage'))
+const InventoryPanelLazy = lazy(() => import('./components/InventoryPanel'))
 import QuickSearch, { type SearchHit } from './components/QuickSearch'
 import { AlertsPage, CropsPage, IrrigationPage } from './components/OperationsPages'
 import { ReportsPage, WorkPage } from './components/FieldDataPages'
@@ -440,6 +442,8 @@ function Workspace({ email }: { email: string }) {
       {loaded && PAGE_PHOTOS[view] && (
         <div className="px-6 pt-4"><img className="page-photo" src={PAGE_PHOTOS[view]} alt="" /></div>
       )}
+      <ErrorBoundary locale={locale} resetKey={`${view}:${active?.id ?? ''}`}>
+      <Suspense fallback={<div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>}>
       {!loaded || (!canViewCurrent && !bootstrapLoaded) ? (
         <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
       ) : err && farms.length === 0 ? null : !canViewCurrent ? null : view === 'Dashboard' ? (
@@ -478,7 +482,7 @@ function Workspace({ email }: { email: string }) {
           initialCenter={mapCenter}
         />
       ) : view === 'Inventory' ? (
-        <InventoryPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} selectedItemId={inventoryItemId} />
+        <InventoryPanelLazy key={active?.id} farms={shownFarms} zones={zones} locale={locale} selectedItemId={inventoryItemId} />
       ) : view === 'Finance' ? (
         active && canAccessMenuItem('Finance', accessCtx)
           ? <FinancePanel key={active.id} farm={active} zones={shownZones} locale={locale} />
@@ -498,6 +502,10 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Profiles' ? (
         activeOrg && canAccessMenuItem('Profiles', accessCtx)
           ? <ProfilesPanel key={activeOrg.id} organizationId={activeOrg.id} organizationName={activeOrg.name} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'AuditLog' ? (
+        active && canAccessMenuItem('AuditLog', accessCtx)
+          ? <AuditLogPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Settings' ? (
         activeOrg && canAccessMenuItem('Settings', accessCtx)
@@ -609,6 +617,7 @@ function Workspace({ email }: { email: string }) {
 
               {tab === 'Snapshots' && <LookAhead farmId={zone.farmId} locale={locale} />}
               {tab === 'Snapshots' && <ZoneNpkCard zone={zone} locale={locale} />}
+              {tab === 'Snapshots' && <ZoneDiagnosticsCard zone={zone} locale={locale} />}
 
               {tab === 'Snapshots' && (
                 <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale}
@@ -619,6 +628,8 @@ function Workspace({ email }: { email: string }) {
         </section>
       </div>
       )}
+      </Suspense>
+      </ErrorBoundary>
       <QuickSearch open={searchOpen} farms={farms} zones={zones} navItems={visibleMenuItems} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
     </AppShell>
   )

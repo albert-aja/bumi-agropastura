@@ -4100,3 +4100,61 @@ export interface TripArriveRequest {
   animals: { animalId: string; outcome: 'arrived' | 'died' | 'missing'; newTag?: string | null; reason?: string | null }[]
   untagged: { fromGroupId: string; arrived: number; reason?: string | null }[]
 }
+
+export interface AuditLogEntry {
+  id: string
+  entityType: string
+  entityId: string
+  action: string
+  fromValue: string | null
+  toValue: string | null
+  actorUserId: string | null
+  actorEmail: string | null
+  actorType: string
+  reason: string | null
+  detail: string | null
+  occurredAt: string
+}
+
+export interface AuditLogPage {
+  items: AuditLogEntry[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface DiagnosticRun {
+  runId: string
+  moduleKey: string
+  subjectType: string
+  subjectId: string
+  subjectLabel: string | null
+  calcDate: string
+  acceptanceStatus: 'accepted' | 'incomplete'
+  hasPlaceholders: boolean
+  outputsJson: string
+  flagsJson: string
+  completenessJson: string
+}
+
+export interface ZoneDiagnostics {
+  salinity: DiagnosticRun | null
+  lines: DiagnosticRun[]
+  capacity: DiagnosticRun | null
+}
+
+export interface FertDispatch {
+  id: string
+  reservationId: string
+  batchId: string
+  skuId: string | null
+  packs: number | null
+  quantity: number
+  unitPrice: number
+  revenue: number
+  costOfGoods: number
+  freightCost: number
+  currency: string
+  dispatchDate: string
+  documentRef: string | null
+}

@@ -13083,6 +13083,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/zones/{zoneId}/diagnostics" : {
+      "get" : {
+        "tags" : [ "audit-log-controller" ],
+        "operationId" : "zoneDiagnostics",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "zoneId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ZoneDiagnosticsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/zones/{zoneId}/attributes" : {
       "get" : {
         "tags" : [ "api-controller" ],
@@ -16436,6 +16471,89 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/BiogasSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/audit-log" : {
+      "get" : {
+        "tags" : [ "audit-log-controller" ],
+        "operationId" : "auditLog",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "actorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "entityType",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "action",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditLogPageDto"
                 }
               }
             }
@@ -28909,6 +29027,63 @@
           }
         }
       },
+      "DiagnosticRunDto" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "moduleKey" : {
+            "type" : "string"
+          },
+          "subjectType" : {
+            "type" : "string"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectLabel" : {
+            "type" : "string"
+          },
+          "calcDate" : {
+            "type" : "string"
+          },
+          "acceptanceStatus" : {
+            "type" : "string"
+          },
+          "hasPlaceholders" : {
+            "type" : "boolean"
+          },
+          "outputsJson" : {
+            "type" : "string"
+          },
+          "flagsJson" : {
+            "type" : "string"
+          },
+          "completenessJson" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ZoneDiagnosticsDto" : {
+        "type" : "object",
+        "properties" : {
+          "salinity" : {
+            "$ref" : "#/components/schemas/DiagnosticRunDto"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DiagnosticRunDto"
+            }
+          },
+          "capacity" : {
+            "$ref" : "#/components/schemas/DiagnosticRunDto"
+          }
+        }
+      },
       "ZoneAttributeDto" : {
         "type" : "object",
         "properties" : {
@@ -35291,6 +35466,74 @@
           },
           "voided" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "AuditLogEntryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "entityType" : {
+            "type" : "string"
+          },
+          "entityId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "fromValue" : {
+            "type" : "string"
+          },
+          "toValue" : {
+            "type" : "string"
+          },
+          "actorUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actorEmail" : {
+            "type" : "string"
+          },
+          "actorType" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "AuditLogPageDto" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuditLogEntryDto"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offset" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

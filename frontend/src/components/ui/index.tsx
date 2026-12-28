@@ -155,3 +155,4 @@ export function SkeletonLoader({ rows = 3, label }: { rows?: number; label: stri
 }
 
 export { TableCard as DataTable }
+export { default as ErrorBoundary } from './ErrorBoundary'

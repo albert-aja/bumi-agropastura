@@ -5,7 +5,7 @@ import { t, type Locale } from '../i18n'
 import { FERT, NEXT_STATES, reserveBody, reserveReady, type FertAction } from '../lib/fertilizer'
 import { usableLots } from '../lib/manure'
 import { atLeast } from '../lib/roles'
-import type { ManureLot, Farm, FertAvailability, FertBatch, BlockHold, NutrientCredit } from '../types/api'
+import type { ManureLot, Farm, FertAvailability, FertBatch, FertDispatch, BlockHold, NutrientCredit } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
 import NutrientPanel from './NutrientPanel'
@@ -22,6 +22,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   const [batches, setBatches] = useState<FertBatch[]>([])
   const [credits, setCredits] = useState<NutrientCredit[]>([])
   const [offers, setOffers] = useState<FertAvailability[] | null>(null)
+  const [dispatches, setDispatches] = useState<FertDispatch[]>([])
   const [blocks, setBlocks] = useState<Options>([])
   const [lots, setLots] = useState<{ farmId: string; rows: ManureLot[] }>({ farmId: '', rows: [] })
   // the API lists neither SKUs nor holds, so those made here are remembered until the page is reloaded
@@ -37,7 +38,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   const actions = (Object.keys(FERT) as FertAction[]).filter((a) => atLeast(farm?.role, FERT[a].role))
   const active = actions.includes(action) ? action : actions[0]
 
-  useEffect(() => { setBatches([]); setCredits([]); setOffers(null); setBlocks([]); setNewSkus([]); setBlockHolds([]); setNote('') }, [id])
+  useEffect(() => { setBatches([]); setCredits([]); setOffers(null); setDispatches([]); setBlocks([]); setNewSkus([]); setBlockHolds([]); setNote('') }, [id])
   useEffect(() => {
     if (!id) return
     let current = true
@@ -48,6 +49,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
     api.nutrientCredits(id).then((c) => { if (current) setCredits(c) }).catch(fail)
     // refused for roles or organisations without commerce; the rest of the page still works
     api.fertAvailability(id).then((o) => { if (current) setOffers(o) }).catch(() => { if (current) setOffers(null) })
+    api.fertDispatches(id).then((d) => { if (current) setDispatches(d) }).catch(() => { if (current) setDispatches([]) })
     // refused without the livestock module; batches then work without the lot picker
     api.manureLots(id, true).then((rows) => { if (current) setLots({ farmId: id, rows }) })
       .catch(() => { if (current) setLots({ farmId: id, rows: [] }) })
@@ -81,7 +83,9 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
       .map((l) => [l.traceLotId, `${l.lotCode} · ${num(l.onHand)} ${l.uomCode}`]),
     skuId: [...skus],
     uomCode: [['kg', 'kg'], ['L', 'L']],
-    reservationId: myHolds.filter((h) => h.internal && h.batchId === picked.batchId).map((h) => [h.id, h.label]),
+    reservationId: active === 'dispatch'
+      ? myHolds.filter((h) => !h.internal).map((h) => [h.id, h.label])
+      : myHolds.filter((h) => h.internal && h.batchId === picked.batchId).map((h) => [h.id, h.label]),
   }
 
   const submit = async (body: Record<string, unknown>, key: string) => {
@@ -110,6 +114,12 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
         label: `${batchName(String(sent.batchId))} · ${amount} · ${sent.customerRef ?? blockName(String(sent.blockId))}`,
       }])
       setNote(t(locale, 'fert.held', { cost: num(r.landedUnitCost) }))
+    }
+    if (active === 'dispatch') {
+      const { reservationId, ...rest } = body
+      const r = await api.fertDispatch(id, String(reservationId), rest, key)
+      setHolds((all) => all.filter((h) => h.id !== reservationId))
+      setNote(t(locale, 'fert.dispatched', { qty: num(r.quantity), rev: num(r.revenue), cog: num(r.costOfGoods) }))
     }
     setReload((n) => n + 1)
   }
@@ -222,6 +232,29 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                   <td>{fmtDate(o.expiresOn, locale)}</td>
                   <td>{o.labCertificateRef ?? '—'}</td>
                   <td>{num(o.labNPct)} / {num(o.labPPct)} / {num(o.labKPct)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </TableCard>
+        </>
+      )}
+
+      {dispatches.length > 0 && (
+        <>
+          <h3>{t(locale, 'fert.dispatches')}</h3>
+          <TableCard className="bench-table">
+            {head(['date', 'batch', 'qty', 'unitPrice', 'revenue', 'cog', 'freight', 'docRef'])}
+            <tbody>
+              {dispatches.map((d) => (
+                <tr key={d.id}>
+                  <td>{fmtDate(d.dispatchDate, locale)}</td>
+                  <td>{batchName(d.batchId)}</td>
+                  <td>{d.packs != null ? `${d.packs} × ` : ''}{num(d.quantity)}</td>
+                  <td>{num(d.unitPrice)}</td>
+                  <td>{num(d.revenue)} {d.currency}</td>
+                  <td>{num(d.costOfGoods)}</td>
+                  <td>{num(d.freightCost)}</td>
+                  <td>{d.documentRef ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
