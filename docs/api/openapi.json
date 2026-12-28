@@ -9204,6 +9204,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/fertilizer/batches/{id}/compost-analysis/run" : {
+      "post" : {
+        "tags" : [ "fertilizer-controller" ],
+        "operationId" : "runCompostAnalysis",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Outcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
@@ -16718,6 +16753,41 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/BatchDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/fertilizer/batches/{id}/compost-analysis" : {
+      "get" : {
+        "tags" : [ "fertilizer-controller" ],
+        "operationId" : "compostAnalysis",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CircularCompostAnalysisDto"
                 }
               }
             }
@@ -35797,6 +35867,86 @@
           },
           "labKPct" : {
             "type" : "number"
+          }
+        }
+      },
+      "CircularCompostAnalysisDto" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "totalMassKg" : {
+            "type" : "number"
+          },
+          "inputNKg" : {
+            "type" : "number"
+          },
+          "inputPKg" : {
+            "type" : "number"
+          },
+          "inputKKg" : {
+            "type" : "number"
+          },
+          "curedNKg" : {
+            "type" : "number"
+          },
+          "curedPKg" : {
+            "type" : "number"
+          },
+          "curedKKg" : {
+            "type" : "number"
+          },
+          "estNPct" : {
+            "type" : "number"
+          },
+          "estPPct" : {
+            "type" : "number"
+          },
+          "estKPct" : {
+            "type" : "number"
+          },
+          "nOrgAfterFieldLossKg" : {
+            "type" : "number"
+          },
+          "blendedCnRatio" : {
+            "type" : "number"
+          },
+          "meanMoisturePct" : {
+            "type" : "number"
+          },
+          "thermophilicDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "thermophilicOk" : {
+            "type" : "boolean"
+          },
+          "estimated" : {
+            "type" : "boolean"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : "boolean"
           }
         }
       },

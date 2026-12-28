@@ -4288,6 +4288,26 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Mobile EN/ID cold-storage alert labels (`coldFlag*`) added to `app_en.arb`/`app_id.arb` with regenerated `app_localizations*.dart`.
 - **Verification:** Scratch PostGIS (`localhost:55432`, `?stringtype=unspecified`) applied `001`–`093` + all seeds cleanly; backend **12/12 passed** (`ColdStorageGoldenTest` 3/3, `ColdChainApiTest` 1/1, `OpenApiTest` 3/3 with regenerated `docs/api/openapi.json`, `ColdStorageApiTest` 1/1, `ContractTest` 4/4); Web `tsc --noEmit` 0 errors, Vitest **89/89 files (364/364 tests)**, `npm run build` OK (1m 2s); Mobile `flutter gen-l10n` OK, `flutter analyze` 0 issues, `l10n_parity_test.dart` 1/1.
 
+#### 2.114 F7 Circular & Cost Part A: Compost Curing & Nutrient Balance (`circular.compost@1`, `094`)
+
+- **Schema (`supabase/migrations/094_circular_compost_calc.sql`):**
+  - Reuses existing `fertilizer_batches`, `fertilizer_bom_lines`, `manure_lots`, and `fertilizer_qa_logs` (zero duplicate batch/ledger tables).
+  - Adds nullable `feedstock_type`, `cn_ratio`, and `moisture_pct` columns on `fertilizer_bom_lines` (`NULL` stays `NULL`).
+  - Widens `subject_type` on `calculation_runs`, `calculation_results`, `calc_jobs` with `'fertilizer_batch'` and `run_input_refs_ref_type_check` with `'fertilizer_batch'`, `'manure_lot'`, `'fertilizer_qa_log'` (preserving all `091`/`093` values).
+  - Seeds `calc_config_versions` for `circular.compost@1` (`volatilization_n_loss_fraction`, `thermophilic_min_temp_c`, `thermophilic_min_days`, `cn_target_min/max`, `moisture_min/max_pct`, `n_field_volatilization_loss`, and `feedstock_defaults`) marked `PLACEHOLDER pending agronomic and composting review`; ends with `call public.apply_api_policies();`.
+- **Pure engine (`CircularCompostModule`, `circular.compost@1`, subject `fertilizer_batch`):**
+  - Registered in `ModuleRegistry.java`; zero DB/clock/network calls; reuses `NutrientUnitConverter` for `element` vs `oxide` conversion.
+  - Strict zero-vs-missing integrity: unmeasured lines with a configured feedstock default set `estimated = true` and `MANURE_NUTRIENT_ESTIMATED`; unmeasured lines without a default return `incomplete` (never `0`/`NaN`/`Infinity`).
+  - Computes curing N loss vs conserved P/K, cured elemental `%`, `n_org_after_field_loss_kg` matching `flora.npk@1` to 4 decimals, blended C:N ratio, mean moisture, and distinct thermophilic QA days (`>= 55 °C`).
+  - Flags: `COMPOST_CN_IMBALANCE`, `COMPOST_THERMOPHILIC_SHORT`, `MANURE_NUTRIENT_ESTIMATED`, `COMPOST_MOISTURE_OUT_OF_BAND`.
+- **Service & API (`CircularCompostService`, `CircularCompostDtos`, `FertilizerController`):**
+  - **No double-counting in `flora.npk@1`:** never posts a second row into `fertilizer_nutrient_credits`.
+  - Endpoints: `GET /api/v1/farms/{farmId}/fertilizer/batches/{id}/compost-analysis` and `POST .../compost-analysis/run`, gated by existing `FertilizerAccess`.
+  - Fixed `loadLatestConfig()` to parse `config::text` via `ObjectMapper` instead of casting PGobject to `Map`.
+- **Web (`CompostAnalysisCard.tsx`, `types/api.ts`, `api/client.ts`, `en.ts`, `id.ts`):**
+  - Click-to-open `TraceDrawer` (`Traceable`), placeholder/estimated/flag badges, 100% EN/ID parity, token colors only.
+- **Verification:** Scratch PostGIS (`localhost:55432`, `?stringtype=unspecified`) applied `001`–`094` + all seeds cleanly; backend **38/38 passed** (`CircularCompostGoldenTest`, `CircularCompostApiTest`, `*Fertilizer*Test`, `*Transfer*Test`, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **90/90 files (366/366 tests)**, `npm run build` OK (42.29s). Windows junction unlinked (`Test-Path` = `False`).
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4680,7 +4700,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
-- [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
+- [ ] **F7 circular and cost (Part B)** `M`: `costing.batch@1`. Part A (`circular.compost@1`) is done ([§2.114](#s-2-114)).
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.
 - [ ] **Compliance follow-ups** `M`: hold the stock of a held harvest; take waiting days from the product list.
 - [ ] **Skip unchanged runs** `S`: yesterday's dew point is stored again all day, and incomplete results on every pass.
