@@ -3058,6 +3058,73 @@ export interface HydroSolutionAdvice {
   placeholder: boolean
 }
 
+export interface ColdProductProfile {
+  profileId: string
+  versionId: string
+  code: string
+  name: string
+  category: string | null
+  version: number
+  effectiveFrom: string
+  placeholder: boolean
+  params: Record<string, unknown>
+  notes: string | null
+}
+
+export interface ColdChainLot {
+  id: string
+  traceLotId: string
+  lotCode: string
+  productProfileVersionId: string
+  productCode: string
+  productName: string
+  sourceGroupId: string | null
+  sourceAnimalId: string | null
+  slaughteredOrPackedOn: string
+  headCount: number | null
+  liveWeightKg: number | null
+  entryTempC: number | null
+  currentBalanceKg: number
+  notes: string | null
+}
+
+export interface ColdLotMovement {
+  id: string
+  lotId: string
+  coldRoomId: string | null
+  movementType: string
+  movedAt: string
+  calcDate: string | null
+  quantityKg: number
+  cutBreakdown: Record<string, unknown> | null
+  entryTempC: number | null
+  reversesMovementId: string | null
+  sourceRunId: string | null
+  reason: string | null
+}
+
+export interface CarcassAnalysis {
+  lotId: string
+  runId: string | null
+  shrunkLwKg: number | null
+  predictedHcwKg: number | null
+  predictedCcwKg: number | null
+  predictedSaleableKg: number | null
+  predictedBoneKg: number | null
+  predictedTrimKg: number | null
+  predictedOffalKg: number | null
+  massBalanceDeltaKg: number | null
+  actualHcwKg: number | null
+  actualCcwKg: number | null
+  acceptedBuyerKg: number | null
+  costPerKgHcw: number | null
+  costPerKgCcw: number | null
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+  placeholder: boolean
+}
+
 export interface AllocationPolicy {
   organizationId: string
   cropBasis: string
