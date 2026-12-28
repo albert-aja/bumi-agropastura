@@ -4232,6 +4232,26 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Added `ZoneAgronomyCard.tsx` (GDD progress, VPD with estimated fallback badge, non-diagnostic microclimate risk disclaimer, FAO-33 v2 requirement note, click-to-open `TraceDrawer`) with 100% EN/ID parity (`agro.*` in `en.ts`/`id.ts`) and token colors only.
 - **Verification:** `090_flora_agronomy_modules.sql` applied clean on scratch PostGIS (`001`–`090` + seeds); backend **101/101** passed (`FloraAgronomyGoldenTest` 4/4 after stage-exit threshold fix, `WaterBalance*Test`, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest OK (incl. `ZoneAgronomyCard.test.tsx`), `npm run build` OK.
 
+<a id="s-2-111"></a>
+
+#### 2.111 F4 Crops Part B: Hydroponic Nutrient Solution (`flora.hydro_solution@1`, `091`)
+
+- **Schema (`supabase/migrations/091_hydro_nutrient_solution.sql`):**
+  - Reuses existing H2 Slice 7 tables (`063_garden_hydroponics.sql`: `growing_medium_profiles`, `growing_medium_profile_versions`, `hort_cycles`, `hort_nutrient_readings`). Zero duplicate cycle or reading tables.
+  - Adds optional `reservoir_capacity_l` (`> 0`), `source_water_ec_ms_cm` (`>= 0`, nullable — unknown stays `NULL`, never assumed `0`), and `flush_interval_days` (`1..90`) to `hort_cycles`.
+  - Widens `subject_type` on `calculation_runs`, `calculation_results`, `calc_jobs` with `'hort_cycle'`, and `run_input_refs_ref_type_check` with `'hort_cycle'`, `'hort_nutrient_reading'`, `'growing_medium_profile_version'`.
+  - Seeds `calc_config_versions` for `flora.hydro_solution@1` (`ab_ml_per_l_per_ms_cm: 5.0`, `temp_comp_alpha_per_c: 0.02`, `do_min_mg_l: 5.0`, `temp_max_c: 26.0`, `max_ec_drift_before_flush_pct: 25.0`, `ec_already_compensated: true`, `PLACEHOLDER pending hydroponic agronomic review`), and ends with `call public.apply_api_policies();`.
+- **Pure engine (`FloraHydroSolutionModule`, `flora.hydro_solution@1`, subject `hort_cycle`):**
+  - Temperature-compensated `EC@25°C` (`ec_already_compensated` default `true`).
+  - Below `target_ec_min`: advisory Stock A/B concentrate top-up (skips dosing when volume or factor is missing; reminds operator never to mix concentrates neat).
+  - Above `target_ec_max`: explicitly labeled **drain-and-replace at constant reservoir volume $V_L$** (`V_replace = V_L * (EC - EC_target) / (EC - EC_source)`); skips when `source_water_ec_ms_cm` is `null`; guards `EC_source >= EC_target` by skipping dilution and emitting `HYDRO_SOURCE_WATER_EC_TOO_HIGH`.
+  - pH band check (direction only — never guesses acid/base volume without alkalinity titration), warm-solution check (`HYDRO_SOLUTION_WARM`), DO check (`HYDRO_DO_LOW`), and flush schedule (`full_change` / `replace` / `flush` vs `flush_interval_days`).
+- **Platform, API, Web & Mobile:**
+  - Registered in `ModuleRegistry`; added `HydroSolutionService` + `GET .../horticulture/cycles/{cycleId}/solution-advice` + `POST .../horticulture/cycles/{cycleId}/solution-advice/run` (`horticulture_hydroponics` + `crop` scope).
+  - Added `HydroSolutionCard.tsx` + `HydroSolutionCard.test.tsx` (`Traceable` link, placeholder badge, explicit constant-volume drain-and-replace & Stock A/B safety notes, 100% EN/ID parity, token colors only).
+  - Added `hydroFlag*` EN/ID translations in `mobile/lib/l10n/app_{en,id}.arb`.
+- **Verification:** Offline backend `FloraHydroSolutionGoldenTest` + `ContractTest` **7/7 passed**; Web `tsc --noEmit` 0 errors, Vitest OK (incl. `HydroSolutionCard.test.tsx` 2/2), `npm run build` OK (23.05s); Mobile `flutter gen-l10n` OK, `flutter analyze` 0 issues, `l10n_parity_test.dart` **1/1 passed**. **Pending Docker Desktop:** migration `091` apply, `HorticultureApiTest`, and `OpenApiTest` (`docs/api/openapi.json` regen) could not run because Docker Desktop daemon was offline (`npipe:////./pipe/dockerDesktopLinuxEngine` not found).
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4624,7 +4644,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
-- [ ] **F4 crops (Part B)** `M`: nutrient solution for hydroponics (`flora.hydro_solution@1`). Part A (`flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.yield@1`) is done ([§2.110](#s-2-110)).
 - [ ] **F6 cold chain** `L`: `meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`, with simple lot entry.
 - [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.

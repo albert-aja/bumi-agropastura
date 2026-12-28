@@ -29,6 +29,7 @@ public class HorticultureController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final HorticultureService horticulture;
+    private final HydroSolutionService hydroSolution;
     private final IdempotencyService idempotency;
 
     private record Caller(UUID user, UUID organizationId) {}
@@ -113,5 +114,20 @@ public class HorticultureController {
     public HortSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {
         requireHort(auth, farmId, Role.FIELD_OPERATOR);
         return horticulture.summary(farmId);
+    }
+
+    @GetMapping("/cycles/{cycleId}/solution-advice")
+    public HydroSolutionAdviceDto solutionAdvice(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID cycleId) {
+        requireHort(auth, farmId, Role.FIELD_OPERATOR);
+        return hydroSolution.advice(farmId, cycleId);
+    }
+
+    @PostMapping("/cycles/{cycleId}/solution-advice/run")
+    @ResponseStatus(HttpStatus.CREATED)
+    public com.bumi.agropastura.service.ModuleRunRecorder.Outcome runSolutionAdvice(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID cycleId) {
+        Caller c = requireHort(auth, farmId, Role.SUPERVISOR);
+        return hydroSolution.runToday(farmId, cycleId, c.user());
     }
 }

@@ -2841,4 +2841,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get configProblem =>
       'This app was built without a secure server address. Ask the person who installed it.';
+
+  @override
+  String get hydroFlagEcLow => 'EC below target';
+
+  @override
+  String get hydroFlagEcHigh => 'EC above target';
+
+  @override
+  String get hydroFlagSourceEcTooHigh =>
+      'Source water EC is at or above target EC';
+
+  @override
+  String get hydroFlagPhOutOfBand => 'pH out of band';
+
+  @override
+  String get hydroFlagSolutionWarm => 'Solution too warm';
+
+  @override
+  String get hydroFlagDoLow => 'Dissolved oxygen low';
+
+  @override
+  String get hydroFlagFlushDue => 'Reservoir flush due';
 }

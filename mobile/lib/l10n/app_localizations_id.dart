@@ -2863,4 +2863,26 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get configProblem =>
       'Aplikasi ini dibuat tanpa alamat server yang aman. Hubungi orang yang memasangnya.';
+
+  @override
+  String get hydroFlagEcLow => 'EC di bawah target';
+
+  @override
+  String get hydroFlagEcHigh => 'EC di atas target';
+
+  @override
+  String get hydroFlagSourceEcTooHigh =>
+      'EC air baku sama atau di atas EC target';
+
+  @override
+  String get hydroFlagPhOutOfBand => 'pH di luar batas';
+
+  @override
+  String get hydroFlagSolutionWarm => 'Larutan terlalu hangat';
+
+  @override
+  String get hydroFlagDoLow => 'Oksigen terlarut rendah';
+
+  @override
+  String get hydroFlagFlushDue => 'Waktunya kuras reservoir';
 }

@@ -165,5 +165,11 @@ public class ModuleRegistry {
         ModuleDescriptor floraYieldV1() {
             return new ModuleDescriptor("flora.yield", 1, "batch", List.of("water_balance"), Set.of());
         }
+
+        /** Per hort_cycle: hydroponic EC@25°C, Stock A/B top-up & constant-volume drain-and-replace advice. */
+        @Bean
+        ModuleDescriptor floraHydroSolutionV1() {
+            return new ModuleDescriptor("flora.hydro_solution", 1, "hort_cycle", List.of(), Set.of());
+        }
     }
 }

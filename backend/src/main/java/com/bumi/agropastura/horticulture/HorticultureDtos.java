@@ -88,6 +88,24 @@ public final class HorticultureDtos {
             boolean outOfRange
     ) {}
 
+    public record HydroSolutionAdviceDto(
+            UUID cycleId,
+            UUID runId,
+            BigDecimal ec25MsCm,
+            BigDecimal targetEcMid,
+            BigDecimal stockAMl,
+            BigDecimal stockBMl,
+            BigDecimal drainReplaceL,
+            String dilutionMethod,
+            String phDirection,
+            Integer daysSinceFlush,
+            Integer flushIntervalDays,
+            java.util.List<String> flags,
+            boolean incomplete,
+            java.util.List<String> missing,
+            boolean placeholder
+    ) {}
+
     public record CycleCreateRequest(
             @NotNull UUID zoneId,
             @NotBlank @Size(max = 40) String cycleCode,

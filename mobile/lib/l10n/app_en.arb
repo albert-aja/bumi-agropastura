@@ -1109,5 +1109,12 @@
   "errNoPermission": "You do not have permission for this.",
   "errTooMany": "Too many tries. Wait a moment.",
   "errUnknown": "This did not work. Try again.",
-  "configProblem": "This app was built without a secure server address. Ask the person who installed it."
+  "configProblem": "This app was built without a secure server address. Ask the person who installed it.",
+  "hydroFlagEcLow": "EC below target",
+  "hydroFlagEcHigh": "EC above target",
+  "hydroFlagSourceEcTooHigh": "Source water EC is at or above target EC",
+  "hydroFlagPhOutOfBand": "pH out of band",
+  "hydroFlagSolutionWarm": "Solution too warm",
+  "hydroFlagDoLow": "Dissolved oxygen low",
+  "hydroFlagFlushDue": "Reservoir flush due"
 }
