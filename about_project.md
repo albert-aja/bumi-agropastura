@@ -4288,7 +4288,6 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Mobile EN/ID cold-storage alert labels (`coldFlag*`) added to `app_en.arb`/`app_id.arb` with regenerated `app_localizations*.dart`.
 - **Verification:** Scratch PostGIS (`localhost:55432`, `?stringtype=unspecified`) applied `001`–`093` + all seeds cleanly; backend **12/12 passed** (`ColdStorageGoldenTest` 3/3, `ColdChainApiTest` 1/1, `OpenApiTest` 3/3 with regenerated `docs/api/openapi.json`, `ColdStorageApiTest` 1/1, `ContractTest` 4/4); Web `tsc --noEmit` 0 errors, Vitest **89/89 files (364/364 tests)**, `npm run build` OK (1m 2s); Mobile `flutter gen-l10n` OK, `flutter analyze` 0 issues, `l10n_parity_test.dart` 1/1.
 
-<<<<<<< HEAD
 #### 2.114 F7 Circular & Cost Part A: Compost Curing & Nutrient Balance (`circular.compost@1`, `094`)
 
 - **Schema (`supabase/migrations/094_circular_compost_calc.sql`):**
@@ -4327,6 +4326,24 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
 - **Localization & Verification:** 100% EN/ID parity in `app_en.arb` and `app_id.arb` (`flutter gen-l10n`), `flutter analyze --no-pub` 0 issues, `field_coach_test.dart`, `l10n_parity_test.dart`, and `theme_test.dart` passing (250/250 mobile tests).
 
 </details>
+
+#### 2.116 F7 Circular & Cost Part B: Batch Costing & Break-Even (`costing.batch@1`, `095`)
+
+- **Schema (`supabase/migrations/095_costing_batch_calc.sql`):**
+  - Widens `run_input_refs_ref_type_check` with `'farm_expense'`, `'farm_income'`, `'internal_transfer'`, `'inv_ledger'`, `'finance_allocation_policy'` (preserving all `094` values).
+  - Seeds `calc_config_versions` for `costing.batch@1` (`currency: "IDR"`, `default_target_margin_pct: 0.0`) marked `PLACEHOLDER pending finance and pricing review`; ends with `call public.apply_api_policies();`.
+- **Pure engine (`CostingBatchModule`, `costing.batch@1`, registered in `ModuleRegistry.java`):**
+  - Zero DB/clock/network calls; rolls up `stock + labor + equipment + internalTransfers + coldStorage + directExpenses + overhead`.
+  - **No double-counting & separate by-products:** excludes `inv_ledger_id`-linked equipment logs; keeps `byProductRevenue` strictly separate from primary lot cost (never silently discounted).
+  - **Strict zero-vs-missing:** missing cost bucket or `missingReasons` returns `null` + `incomplete`; zero/missing `outputKg` skips `unit_cost` without divide-by-zero (`null`, no `NaN`/`Infinity`).
+  - **Guardrails:** computes `unitCostPerKg` and `breakevenPricePerKg` (`P_breakeven`), flagging `QUOTE_BELOW_BREAKEVEN` and `NEGATIVE_MARGIN`.
+- **Service & API (`CostingBatchService`, `CostingBatchDtos`, `FinanceController`):**
+  - **Strictly `MANAGER+` gated** via `requireFinance(auth, farmId)` (`403` for lower roles).
+  - Routes: `GET /api/v1/farms/{farmId}/finance/costing/{subjectType}/{subjectId}` and `POST .../run` (supporting `batch`, `herd`, `lot`, `aqua_cohort`).
+  - Uses exact `current_farm_expenses.expense_date`, `current_farm_income.income_date`, and `equipment_logs.observed_at` columns.
+- **Web (`BatchCostingCard.tsx`, `types/api.ts`, `api/client.ts`, `en.ts`, `id.ts`):**
+  - Manager-only batch costing & break-even view with separate by-product line, `QUOTE_BELOW_BREAKEVEN` / `NEGATIVE_MARGIN` / placeholder badges, `Traceable` link, 100% EN/ID parity, token colors only.
+- **Verification:** Scratch PostGIS (`bumi-pg`, `localhost:55432`, `?stringtype=unspecified`) applied `001`–`095` + all seeds cleanly; backend **25/25 passed** (`CostingBatchGoldenTest` 3/3, `CostingBatchApiTest` 1/1, `*Finance*Test`, `*Commerce*Test`, `ContractTest` 4/4, `OpenApiTest` 3/3 with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest **91/91 files (368/368 tests)**, `npm run build` OK (49.97s). Windows junction unlinked (`Test-Path` = `False`).
 
 ## 3. State of the Project
 
@@ -4720,7 +4737,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
-- [ ] **F7 circular and cost (Part B)** `M`: `costing.batch@1`. Part A (`circular.compost@1`) is done ([§2.114](#s-2-114)).
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.
 - [ ] **Compliance follow-ups** `M`: hold the stock of a held harvest; take waiting days from the product list.
 - [ ] **Skip unchanged runs** `S`: yesterday's dew point is stored again all day, and incomplete results on every pass.

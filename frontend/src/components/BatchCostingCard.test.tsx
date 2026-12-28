@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { BatchCostingCard } from './BatchCostingCard'
+
+describe('BatchCostingCard', () => {
+  it('renders total cost, breakeven, separate by-product, and guardrail flags', () => {
+    const html = renderToStaticMarkup(
+      <BatchCostingCard
+        farmId="f1"
+        locale="en"
+        analysis={{
+          subjectType: 'lot',
+          subjectId: 'l1',
+          from: '2026-12-01',
+          to: '2026-12-28',
+          runId: 'run-cb',
+          stockCost: 1000000,
+          laborCost: 500000,
+          equipmentCost: 200000,
+          internalTransfersCost: 100000,
+          coldStorageCost: 150000,
+          directExpensesCost: 50000,
+          overheadCost: 0,
+          totalCost: 2000000,
+          outputKg: 200,
+          unitCostPerKg: 10000,
+          breakevenPricePerKg: 11000,
+          primaryRevenue: 1800000,
+          byProductRevenue: 300000,
+          marginAmount: -200000,
+          marginPct: -11.11,
+          currency: 'IDR',
+          flags: ['QUOTE_BELOW_BREAKEVEN', 'NEGATIVE_MARGIN'],
+          incomplete: false,
+          missing: [],
+          placeholder: true,
+        }}
+      />
+    )
+    expect(html).toContain('Batch costing &amp; break-even')
+    expect(html).toContain('Quote below break-even price')
+    expect(html).toContain('Negative margin')
+    expect(html).toContain('By-product revenue (separate)')
+    expect(html).toContain('11,000 IDR')
+  })
+
+  it('shows incomplete badge in Indonesian when costs are missing', () => {
+    const html = renderToStaticMarkup(
+      <BatchCostingCard
+        farmId="f1"
+        locale="id"
+        analysis={{
+          subjectType: 'batch',
+          subjectId: 'b1',
+          from: '2026-12-01',
+          to: '2026-12-28',
+          runId: null,
+          stockCost: null,
+          laborCost: 0,
+          equipmentCost: 0,
+          internalTransfersCost: 0,
+          coldStorageCost: 0,
+          directExpensesCost: 0,
+          overheadCost: 0,
+          totalCost: null,
+          outputKg: null,
+          unitCostPerKg: null,
+          breakevenPricePerKg: null,
+          primaryRevenue: null,
+          byProductRevenue: null,
+          marginAmount: null,
+          marginPct: null,
+          currency: 'IDR',
+          flags: [],
+          incomplete: true,
+          missing: ['stock_cost'],
+          placeholder: false,
+        }}
+      />
+    )
+    expect(html).toContain('Belum lengkap')
+  })
+})

@@ -3287,6 +3287,34 @@ export interface CircularCompostAnalysis {
   placeholder: boolean
 }
 
+export interface CostingBatchAnalysis {
+  subjectType: string
+  subjectId: string
+  from: string
+  to: string
+  runId: string | null
+  stockCost: number | null
+  laborCost: number | null
+  equipmentCost: number | null
+  internalTransfersCost: number | null
+  coldStorageCost: number | null
+  directExpensesCost: number | null
+  overheadCost: number | null
+  totalCost: number | null
+  outputKg: number | null
+  unitCostPerKg: number | null
+  breakevenPricePerKg: number | null
+  primaryRevenue: number | null
+  byProductRevenue: number | null
+  marginAmount: number | null
+  marginPct: number | null
+  currency: string
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+  placeholder: boolean
+}
+
 export interface AllocationPolicy {
   organizationId: string
   cropBasis: string
