@@ -1,8 +1,11 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../field_coach/drills/field_drills_screen.dart';
 import 'care_guide_data.dart';
 
 /// Offline read-only species & crop care guide. Advisory only — not a diagnosis.
@@ -39,6 +42,34 @@ class _CareGuideScreenState extends State<CareGuideScreen> {
             child: Text(
               l10n.careGuideDisclaimer,
               style: TextStyle(color: colors.warningDark, fontSize: 13),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              side: BorderSide(color: colors.sage),
+              foregroundColor: colors.brand,
+              backgroundColor: colors.brandSoft,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+            ),
+            onPressed: () {
+              if (GoRouter.maybeOf(context) != null) {
+                context.push('/field-drills');
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const FieldDrillsScreen(),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.bolt_outlined, size: 18),
+            label: Text(
+              l10n.fdCareGuideCta,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(height: 12),

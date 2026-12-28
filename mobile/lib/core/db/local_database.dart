@@ -433,6 +433,10 @@ class LocalDatabase {
     );
   }
 
+  Future<void> deleteSetting(String key) async {
+    await _db.delete('app_settings', where: 'key = ?', whereArgs: [key]);
+  }
+
   static Future<void> _upgradeToV3(Database db) async {
     await db.execute('''
       CREATE TABLE cached_weather_forecasts (

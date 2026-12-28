@@ -12,6 +12,7 @@ import '../../core/network/api_client.dart';
 import '../../core/network/api_models.dart';
 import '../../core/network/weather_models.dart';
 import '../../core/push/push_service.dart';
+import '../field_coach/drills/drill_progress_store.dart';
 
 final secureStoreProvider = Provider<SecureKeyValueStore>(
   (ref) => FlutterSecureKeyValueStore(),
@@ -518,6 +519,7 @@ class SessionController extends StateNotifier<SessionState> {
       }
     }
     await db.clearCaches();
+    await DrillProgressStore.wipe(db, db.owner);
     await _ref.read(offlineSessionManagerProvider).wipeSession();
     db.owner = '';
     // Language is a preference: it stays after sign-out.

@@ -21,6 +21,9 @@ import '../../widgets/ui/bumi_sync_banner.dart';
 import '../auth/offline_pin_tile.dart';
 import '../notifications/push_widgets.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../field_coach/drills/drill_data.dart';
+import '../field_coach/drills/drill_engine.dart';
+import '../field_coach/drills/drill_progress_store.dart';
 import '../shell/mobile_shell.dart';
 import '../work/conflict_compare.dart';
 import '../work/field_work_controller.dart';
@@ -592,6 +595,58 @@ class ProfileScreen extends ConsumerWidget {
               Icon(Icons.chevron_right, color: context.colors.muted),
             ],
           ),
+        ),
+        const SizedBox(height: 8),
+        Builder(
+          builder: (context) {
+            final drills = getFieldDrills(l10n);
+            final progress = ref.watch(drillProgressProvider);
+            final earned = countEarnedBadges(
+              progress,
+              drills.map((d) => d.id),
+            );
+            return BumiCard(
+              onTap: () => context.push('/field-drills'),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.workspace_premium_outlined,
+                    color: context.colors.brand,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.fdProfileTileTitle,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        Text(
+                          l10n.fdProfileTileSubtitle,
+                          style: TextStyle(
+                            color: context.colors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    l10n.fdProfileBadgeCount(earned, drills.length),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: context.colors.brand,
+                      fontFeatures: BumiTheme.tabularFigures,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(Icons.chevron_right, color: context.colors.muted),
+                ],
+              ),
+            );
+          },
         ),
         const SizedBox(height: 8),
         SecondaryButton(
