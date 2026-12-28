@@ -11,6 +11,9 @@ import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropS
 import type {
   InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan,
   Alert,
+  AuditLogPage,
+  FertDispatch,
+  ZoneDiagnostics,
   AlertTransition,
   DeviceHealth,
   ColdRoom,
@@ -317,6 +320,24 @@ export const api = {
   fertReserve: (farmId: string, body: unknown) =>
     post<{ id: string; landedUnitCost: number | null }>(`/farms/${farmId}/fertilizer/reservations`, body),
   fertRelease: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/fertilizer/reservations/${id}/release`),
+  fertDispatch: (farmId: string, reservationId: string, body: unknown, key: string) =>
+    post<FertDispatch>(`/farms/${farmId}/fertilizer/reservations/${reservationId}/dispatch`, body, { 'Idempotency-Key': key }),
+  fertDispatches: (farmId: string) =>
+    request<FertDispatch[]>(`/farms/${farmId}/fertilizer/dispatches`),
+  auditLog: (farmId: string, params: { from?: string; to?: string; actorId?: string; entityType?: string; action?: string; limit?: number; offset?: number } = {}) => {
+    const q = new URLSearchParams()
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.actorId) q.set('actorId', params.actorId)
+    if (params.entityType) q.set('entityType', params.entityType)
+    if (params.action) q.set('action', params.action)
+    if (params.limit != null) q.set('limit', String(params.limit))
+    if (params.offset != null) q.set('offset', String(params.offset))
+    const qs = q.toString()
+    return request<AuditLogPage>(`/farms/${farmId}/audit-log` + (qs ? `?${qs}` : ''))
+  },
+  zoneDiagnostics: (farmId: string, zoneId: string) =>
+    request<ZoneDiagnostics>(`/farms/${farmId}/zones/${zoneId}/diagnostics`),
   manureLots: (farmId: string, available: boolean) =>
     request<ManureLot[]>(`/farms/${farmId}/manure/lots?available=${available}`),
   manureCollect: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/manure/lots`, body),

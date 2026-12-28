@@ -1,7 +1,7 @@
 import type { Role } from '../types/api'
 import type { Body, FieldSpec, LinesSpec } from './forms'
 
-export type FertAction = 'batch' | 'qa' | 'disposition' | 'transfer' | 'sku' | 'packing' | 'reserve'
+export type FertAction = 'batch' | 'qa' | 'disposition' | 'transfer' | 'sku' | 'packing' | 'reserve' | 'dispatch'
 
 /** Where the batch may go next; the server has the final say. */
 export const NEXT_STATES: Record<string, string[]> = {
@@ -111,6 +111,18 @@ export const FERT: Record<FertAction, { role: Role; fields: FieldSpec[]; lines?:
       { key: 'customerRef', kind: 'text', optional: true },
       cost('freightCost'),
       { key: 'neededBy', kind: 'date', optional: true },
+    ],
+  },
+  dispatch: {
+    role: 'supervisor',
+    fields: [
+      { key: 'reservationId', kind: 'select' },
+      { key: 'quantity', kind: 'number', min: 0.0001, optional: true },
+      { key: 'packs', kind: 'number', min: 1, optional: true },
+      { key: 'unitPrice', kind: 'number', min: 0 },
+      cost('freightCost'),
+      { key: 'dispatchDate', kind: 'date' },
+      { key: 'documentRef', kind: 'text', optional: true },
     ],
   },
 }

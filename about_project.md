@@ -4137,6 +4137,17 @@ Work recorded on a phone is only ever sent by the person who recorded it, and si
 
 ---
 
+<a id="s-2-106"></a>
+
+#### 2.106 Audit Log, Zone Diagnostics, Fertilizer Dispatch & Web Resilience
+
+*`AuditLogController`/`Service`/`Dtos`, `AuditLogPanel.tsx`, `ZoneDiagnosticsCard.tsx`, `FertilizerPanel.tsx`, `ErrorBoundary.tsx`, `App.tsx`, `docs/api/openapi.json`. Built in Phase 3 PR 2 (`feat/p3-audit-web-gaps`).*
+
+- **Audit Log API & Screen (no new SQL migration):** Adds read-only `GET /api/v1/farms/{farmId}/audit-log` (`manager+`, `403` for lower roles and cross-tenant callers) unioning existing append-only history tables (`alert_transitions`, `fertilizer_lot_transitions`, `inv_ledger`, `inv_lot_hold_events`, `aqua_cohort_profile_changes`) with `user_profiles.email` lookup. Supports `from`, `to`, `actorId`, `entityType`, `action` filters, and `limit`/`offset` pagination. `AuditLogPanel.tsx` adds the `AuditLog` view (`minRole: 'manager'`, `singleFarm: true`, 32 total views in `menuRegistry.ts`) with expandable row details and bilingual EN/ID labels.
+- **Zone Salinity & Hydraulics Diagnostics:** Adds `GET /api/v1/farms/{farmId}/zones/{zoneId}/diagnostics` (`field_operator+`, `water` scope + zone-in-farm guard) returning the latest `flora.salinity@1` zone run, latest `hydraulics.line@1` runs for lines linked via `zone_irrigation_lines`, and latest `hydraulics.capacity@1` farm run, each flagging `acceptanceStatus` (`accepted` / `incomplete`) and `hasPlaceholders` (via `calc_config_versions.notes` and `flags`). `ZoneDiagnosticsCard.tsx` renders on the **Zones → Snapshots** tab with click-to-open `TraceDrawer` (`runId`).
+- **Fertilizer Sale Dispatch UI:** Wires the existing `POST /api/v1/farms/{farmId}/fertilizer/reservations/{id}/dispatch` (with `Idempotency-Key`) and `GET /api/v1/farms/{farmId}/fertilizer/dispatches` endpoints into `FertilizerPanel.tsx` as the new **Dispatch sale** action tab and **Recent dispatches** table, keeping role/scope gating intact.
+- **Web Resilience & Code Splitting (`W6`, `W5`):** Adds reusable `components/ui/ErrorBoundary.tsx` wrapping all top-level routes in `App.tsx` (keyed by `${view}:${farmId}`) with a calm EN/ID recovery screen and "Reload view" action. Converts 22 heavy top-level route panels in `App.tsx` to `React.lazy` + `<Suspense fallback={<SkeletonLoader />}>`, cutting the main Vite JS bundle from **2,027.62 kB** (`560.79 kB` gzip) down to **1,501.45 kB** (`433.43 kB` gzip) — **-526.17 kB (-25.9%) raw / -127.36 kB (-22.7%) gzip**.
+- **Contracts & Verification:** All 5 new DTOs (`AuditLogEntry`, `AuditLogPage`, `DiagnosticRun`, `ZoneDiagnostics`, `FertDispatch`) registered in `ContractTest`, `docs/api/openapi.json` regenerated (`BUMI_WRITE_API_DOCS=1`). Backend tests: `AuditLogApiTest` (2/2), `ContractTest` (4/4), `OpenApiTest` (3/3) green on scratch Postgres `bumi-pg-p3b`. Frontend: `tsc --noEmit` 0 errors, Vitest **83/83 files (341/341 tests)** green, `npm run build` green.
 
 ## 3. State of the Project
 
@@ -4471,7 +4482,6 @@ Since the agent can't test on a physical phone, run this quick 10-minute smoke p
 Built in four slices: **A** setup wizard and getting-started list (done in `main`, [§2.78](#s-2-78)), **B** team page, display names and module switches (after S2 is closed), **C** audit log, calculation settings and company profiles, **D** the rest.
 
 - [ ] **Team page** `L`: invite by email or phone number, set role, farms, switch modules, block a lost phone (folds in the existing 12-scope editor — `all` + 11 domain tokens — already on the Setup page; see **Master data, access & care encyclopedia** #3 in [§4.11](#s-4-11)).
-- [ ] **Audit log page** `M`: who changed what and when, with filters and CSV.
 - [ ] **Module switches that work** `M`: hide pages that a role or company cannot use (W3), and give the two idle switches (`water_iot`, `health_biosecurity`) an effect (see [§4.11](#s-4-11) #1–2).
 - [ ] **Calculation settings page** `M`: managers change thresholds with a start date instead of SQL, including how to correct a setting from its own start date (see [§4.11](#s-4-11) #6).
 - [ ] **Company profiles** `M`: copy a global crop or soil template into an own version and publish it (see [§4.11](#s-4-11) #7).
@@ -4488,11 +4498,8 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 
 - [ ] **Accessibility pass** `M` (W4): focus stays in dialogs, page language follows the choice, larger text and contrast checks, confirm before releasing holds.
-- [ ] **Faster first load** `M` (W5): load each page when it is opened; one overview request for Today (R6).
-- [ ] **Error boundary** `S` (W6): one broken page must not blank the app.
+- [ ] **Faster first load** `S` (W5 leftover): route lazy-loading (`React.lazy` + `<Suspense>`) done in Phase 3 PR 2 (-526.17 kB main JS chunk). Remaining: one overview request for Today (R6).
 - [ ] **Words instead of codes** `S` (W7).
-- [ ] **Results page for salinity, line and capacity checks** `M`.
-- [ ] **Fertilizer dispatch form** `S`.
 - [ ] **Trace drawer everywhere** `S`: open it from alert cards and the map, and translate step names.
 - [ ] **Devices polish** `S`: loading state, live "last seen", correct text for a time in the future; a larger battery chart; the history of each device's places, including cancelled moves.
 - [ ] **Tracker setup** `S`: attach a collar or tractor tracker from the Devices page.
