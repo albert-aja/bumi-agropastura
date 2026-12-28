@@ -5,6 +5,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
+import '../field_coach/cara_benar_sheet.dart';
+import '../field_coach/sop_data.dart';
+import '../field_coach/visual_guides_sheet.dart';
+import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
 import 'aqua_models.dart';
 
@@ -117,6 +121,18 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            const FieldCoachChip(topic: FieldCoachTopic.waterReading),
+            VisualGuideButton(
+              label: l10n.fcGuidePondButton,
+              onPressed: () => showPondWaterGuideSheet(context),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.gap),
         DropdownButtonFormField<String>(
           initialValue: _unitId,
           decoration: InputDecoration(labelText: l10n.aquaWaterUnit),
@@ -280,6 +296,18 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            const FieldCoachChip(topic: FieldCoachTopic.waterReading),
+            VisualGuideButton(
+              label: l10n.fcGuidePondButton,
+              onPressed: () => showPondWaterGuideSheet(context),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.gap),
         DropdownButtonFormField<String>(
           initialValue: cohort.id,
           decoration: InputDecoration(labelText: l10n.aquaCohort),
@@ -315,6 +343,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
               ),
             ),
           ),
+          const WhyFlagExpander(code: 'WITHDRAWAL_HOLD_ACTIVE'),
         ],
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(

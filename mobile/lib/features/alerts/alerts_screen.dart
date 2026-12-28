@@ -20,6 +20,7 @@ import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
 import 'alert_summary_card.dart';
 
@@ -304,6 +305,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                     alertText(l10n, alert),
                     style: TextStyle(color: context.colors.secondary),
                   ),
+                  WhyFlagExpander(code: alert.code),
                   const SizedBox(height: AppSpace.gap),
                   if (canAct && state.isOnline)
                     _actions(context, [
