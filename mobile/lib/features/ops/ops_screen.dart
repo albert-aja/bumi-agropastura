@@ -10,6 +10,12 @@ import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../field_coach/cara_benar_sheet.dart';
+import '../field_coach/field_coach_math.dart';
+import '../field_coach/mixing_ration_sheet.dart';
+import '../field_coach/sop_data.dart';
+import '../field_coach/visual_guides_sheet.dart';
+import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
 import 'ops_forms.dart';
 import 'ops_labels.dart';
@@ -177,6 +183,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
           ]
         : const <String>[];
     final held = work.isHeld(_values['groupId'] as String?);
+    final selectedGroup = work.groups
+        .where((g) => g['id'] == _values['groupId'])
+        .firstOrNull;
     final zoneId = _values['zoneId'] as String?;
     final phiUntil = widget.action == OpsAction.harvest && zoneId != null
         ? phiHoldUntil(zones: work.zones, records: work.records, zoneId: zoneId, now: DateTime.now())
@@ -290,9 +299,19 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
                 ],
               ),
             ),
-          if (held) ErrorBanner(message: l10n.opsHeld, icon: Icons.block),
-          if (phiUntil != null)
+          if (held) ...[
+            ErrorBanner(message: l10n.opsHeld, icon: Icons.block),
+            const WhyFlagExpander(code: 'WITHDRAWAL_HOLD_ACTIVE'),
+          ],
+          if (phiUntil != null) ...[
             ErrorBanner(message: l10n.opsPhiHold(phiUntil), tone: Tone.warning),
+            const WhyFlagExpander(code: 'PHI_HOLD_ACTIVE'),
+          ],
+          if (_coachActions(context, l10n, selectedGroup) case final coachWidgets
+              when coachWidgets.isNotEmpty) ...[
+            Wrap(spacing: 8, runSpacing: 8, children: coachWidgets),
+            const SizedBox(height: AppSpace.gap),
+          ],
           if (isShot)
             BumiCard(
               tone: Tone.info,
@@ -329,6 +348,57 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _coachActions(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, Object?>? selectedGroup,
+  ) {
+    return switch (widget.action) {
+      OpsAction.feed => [
+          FieldCoachChip(
+            topic: FieldCoachTopic.feeding,
+            species: selectedGroup?['species'] as String?,
+            purpose: selectedGroup?['purpose'] as String?,
+          ),
+          FieldHelperButton(
+            onPressed: () => showRationSplitSheet(
+              context,
+              initialHeadCount: (selectedGroup?['headCount'] as num?)?.toInt(),
+              onCopyTotal: (totalKg) {
+                setState(() => _reset('quantity', formatCoachNumber(totalKg)));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.fcCopiedTotal)),
+                );
+              },
+            ),
+          ),
+        ],
+      OpsAction.cropTreatment => [
+          const FieldCoachChip(topic: FieldCoachTopic.spraying),
+          FieldHelperButton(
+            onPressed: () => showSprayerDilutionSheet(context),
+          ),
+        ],
+      OpsAction.weight || OpsAction.health => [
+          VisualGuideButton(
+            label: l10n.fcGuideBcsButton,
+            onPressed: () => showBcsGuideSheet(context),
+          ),
+        ],
+      OpsAction.harvest => [
+          const FieldCoachChip(topic: FieldCoachTopic.harvest),
+        ],
+      OpsAction.palmHarvest => [
+          const FieldCoachChip(topic: FieldCoachTopic.palmHarvest),
+          VisualGuideButton(
+            label: l10n.fcGuidePalmButton,
+            onPressed: () => showPalmFraksiGuideSheet(context),
+          ),
+        ],
+      _ => const [],
+    };
   }
 
   ButtonStyle get _pickerStyle => OutlinedButton.styleFrom(

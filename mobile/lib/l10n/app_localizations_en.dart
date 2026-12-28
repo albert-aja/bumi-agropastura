@@ -2887,4 +2887,530 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coldFlagTelemetryStale => 'Cold-room telemetry stale';
+
+  @override
+  String get fcCaraBenarChip => 'How-To (Cara Benar)';
+
+  @override
+  String get fcSopWatchOut => 'Watch out for...';
+
+  @override
+  String get fcAdvisoryNote =>
+      'Operational best-practice guide only — not a veterinary or agronomic diagnosis.';
+
+  @override
+  String get fcCareGuideLink => 'Open Care Guide';
+
+  @override
+  String get fcSopFeedTitle => 'Livestock Feeding SOP';
+
+  @override
+  String get fcSopFeedStep1 =>
+      'Clean the feed trough and remove any stale, wet, or moldy leftovers first.';
+
+  @override
+  String get fcSopFeedStep2 =>
+      'Offer forage before concentrate so digestion and rumen pH stay steady.';
+
+  @override
+  String get fcSopFeedStep3 =>
+      'Verify clean drinking water is full and flowing before leaving the pen.';
+
+  @override
+  String get fcSopFeedStep4 =>
+      'If more than 20% of the prior meal remains, note it and check herd appetite.';
+
+  @override
+  String get fcSopFeedWatchOut =>
+      'Never dump fresh concentrate on top of sour or moldy leftover feed.';
+
+  @override
+  String get fcSopFeedNoteRuminant =>
+      'Ruminants (cattle/goat/sheep): keep 60–80% forage base and introduce concentrate gradually.';
+
+  @override
+  String get fcSopFeedNotePig =>
+      'Swine: keep wet/dry feeders clean and ensure constant nipple-drinker flow.';
+
+  @override
+  String get fcSopFeedNotePoultry =>
+      'Poultry: spread feed evenly across pans/lines so all birds eat without crowding.';
+
+  @override
+  String get fcSopSprayTitle => 'Crop Spraying & Treatment SOP';
+
+  @override
+  String get fcSopSprayStep1 =>
+      'Wear full PPE (gloves, mask/respirator, goggles, boots) before opening containers.';
+
+  @override
+  String get fcSopSprayStep2 =>
+      'Check wind speed and rain window — avoid spraying in strong wind or before rain.';
+
+  @override
+  String get fcSopSprayStep3 =>
+      'Check nozzle spray pattern and verify tank volume before mixing.';
+
+  @override
+  String get fcSopSprayStep4 =>
+      'Record exact PHI days and mark the treated zone boundary clearly.';
+
+  @override
+  String get fcSopSprayWatchOut =>
+      'Never spray against the wind or skip triple-rinsing the tank and nozzle afterward.';
+
+  @override
+  String get fcSopWaterTitle => 'Aquaculture Water Reading SOP';
+
+  @override
+  String get fcSopWaterStep1 =>
+      'Sample 30–50 cm below the surface, away from aerators and water inlets.';
+
+  @override
+  String get fcSopWaterStep2 =>
+      'Log DO early morning (daily low) and pH/temperature in the afternoon (daily peak).';
+
+  @override
+  String get fcSopWaterStep3 =>
+      'Rinse the probe or test vial twice with pond water before taking a reading.';
+
+  @override
+  String get fcSopWaterStep4 =>
+      'Observe surface gasping, lethargy, and water color while sampling.';
+
+  @override
+  String get fcSopWaterWatchOut =>
+      'Never enter 0 for an unmeasured parameter — leave it marked Missing.';
+
+  @override
+  String get fcSopHarvestTitle => 'Crop Harvest SOP';
+
+  @override
+  String get fcSopHarvestStep1 =>
+      'Confirm any Pre-Harvest Interval (PHI) hold on this zone has cleared before cutting.';
+
+  @override
+  String get fcSopHarvestStep2 =>
+      'Harvest at target maturity and place produce in clean crates off bare soil.';
+
+  @override
+  String get fcSopHarvestStep3 =>
+      'Sort out damaged, pest-bored, or off-grade produce at the field edge.';
+
+  @override
+  String get fcSopHarvestStep4 =>
+      'Weigh or count crates accurately and log the harvest immediately.';
+
+  @override
+  String get fcSopHarvestWatchOut =>
+      'Never mix produce from a PHI-held zone with cleared harvest lots.';
+
+  @override
+  String get fcSopPalmTitle => 'Oil Palm FFB Harvest SOP';
+
+  @override
+  String get fcSopPalmStep1 =>
+      'Check ripeness (Fraksi 2–3 optimal: at least 1–2 loose fruits per kg or 10+ on the ground).';
+
+  @override
+  String get fcSopPalmStep2 =>
+      'Cut ripe bunches with a clean short stalk (under 2.5 cm) and stack pruned fronds neatly.';
+
+  @override
+  String get fcSopPalmStep3 =>
+      'Collect every loose fruit (brondolan) from the weeded circle and frond piles.';
+
+  @override
+  String get fcSopPalmStep4 =>
+      'Confirm no active PHI hold on the block or zone before loading.';
+
+  @override
+  String get fcSopPalmWatchOut =>
+      'Never cut unripe black bunches (Fraksi 00) or leave brondolan uncollected.';
+
+  @override
+  String get fcGuideBcsButton => 'BCS 1–5 Guide';
+
+  @override
+  String get fcGuideBcsTitle => 'Body Condition Score (BCS 1–5)';
+
+  @override
+  String get fcGuideBcsSubtitle =>
+      'Visual and tactile check on ribs, spine, and tailhead (advisory)';
+
+  @override
+  String get fcBcs1Title => '1 · Emaciated';
+
+  @override
+  String get fcBcs1Cue => 'Sharp spine & ribs visible; deep hollow at tailhead';
+
+  @override
+  String get fcBcs1Detail =>
+      'Individual ribs, transverse processes, and hip bones protrude sharply with no palpable fat cover. Review feed intake, water access, and parasite/health checks.';
+
+  @override
+  String get fcBcs2Title => '2 · Thin';
+
+  @override
+  String get fcBcs2Cue =>
+      'Ribs & hip bones easily felt; light muscle over spine';
+
+  @override
+  String get fcBcs2Detail =>
+      'Ribs are visible or felt with zero pressure; slight hollow around tailhead. Consider increasing energy/forage density if herd is growing or lactating.';
+
+  @override
+  String get fcBcs3Title => '3 · Ideal';
+
+  @override
+  String get fcBcs3Cue =>
+      'Ribs felt with gentle pressure; smooth spine & tailhead';
+
+  @override
+  String get fcBcs3Detail =>
+      'Balanced fat cover over ribs and pelvis; smooth topline without deep hollows or patchy fat. Target range for healthy maintenance and breeding.';
+
+  @override
+  String get fcBcs4Title => '4 · Fat';
+
+  @override
+  String get fcBcs4Cue => 'Ribs hard to feel; thick fat pad around tailhead';
+
+  @override
+  String get fcBcs4Detail =>
+      'Firm pressure needed to feel ribs; noticeable fat deposits around tailhead and brisket. Watch concentrate share to avoid metabolic strain.';
+
+  @override
+  String get fcBcs5Title => '5 · Obese';
+
+  @override
+  String get fcBcs5Cue => 'Ribs buried; heavy patchy fat & blocky frame';
+
+  @override
+  String get fcBcs5Detail =>
+      'Ribs and hip bones cannot be felt; heavy fat rolls at tailhead and brisket. Rebalance ration toward higher forage and lower concentrate.';
+
+  @override
+  String get fcGuidePalmButton => 'Fraksi 00–5 Guide';
+
+  @override
+  String get fcGuidePalmTitle => 'Oil Palm FFB Ripeness (Fraksi 00–5)';
+
+  @override
+  String get fcGuidePalmSubtitle =>
+      'Check fruit color and loose-fruit (brondolan) count before cutting';
+
+  @override
+  String get fcPalmOptimalBadge => 'Optimal';
+
+  @override
+  String get fcPalmF00Title => 'Fraksi 00 · Very Unripe';
+
+  @override
+  String get fcPalmF00Cue =>
+      'Black/dark purple fruit · 0 loose fruits · Do not cut';
+
+  @override
+  String get fcPalmF01Title => 'Fraksi 0 · Unripe';
+
+  @override
+  String get fcPalmF01Cue =>
+      'Dark orange-black · 1–2 loose fruits · Leave on palm';
+
+  @override
+  String get fcPalmF1Title => 'Fraksi 1 · Under-ripe';
+
+  @override
+  String get fcPalmF1Cue =>
+      'Red-orange outer fruit · <10 loose fruits · Wait if possible';
+
+  @override
+  String get fcPalmF2Title => 'Fraksi 2 · Optimal Ripe';
+
+  @override
+  String get fcPalmF2Cue =>
+      'Bright orange-red · 10–25% outer fruit detached · Cut now';
+
+  @override
+  String get fcPalmF3Title => 'Fraksi 3 · Optimal Ripe';
+
+  @override
+  String get fcPalmF3Cue =>
+      'Deep orange-red · 25–50% outer fruit detached · Cut now';
+
+  @override
+  String get fcPalmF4Title => 'Fraksi 4 · Over-ripe';
+
+  @override
+  String get fcPalmF4Cue =>
+      '50–75% fruit detached · High free fatty acid risk · Collect all brondolan';
+
+  @override
+  String get fcPalmF5Title => 'Fraksi 5 · Rotten / Over-aged';
+
+  @override
+  String get fcPalmF5Cue =>
+      '>75% fruit detached · Inner fruits loose · Segregate & clean circle';
+
+  @override
+  String get fcGuidePondButton => 'Water Color Guide';
+
+  @override
+  String get fcGuidePondTitle => 'Pond Water Color & Behavior';
+
+  @override
+  String get fcGuidePondSubtitle =>
+      'Eyes-first check alongside DO, pH, and NH3 readings';
+
+  @override
+  String get fcPondGreenTitle => 'Bright Green / Olive Green';
+
+  @override
+  String get fcPondGreenCue =>
+      'Healthy phytoplankton balance — keep normal aeration & feeding.';
+
+  @override
+  String get fcPondBrownTitle => 'Brownish-Green / Tea Brown';
+
+  @override
+  String get fcPondBrownCue =>
+      'Healthy diatom/mixed bloom — common in well-buffered shrimp & fish ponds.';
+
+  @override
+  String get fcPondDarkTitle => 'Very Dark Green / Scum';
+
+  @override
+  String get fcPondDarkCue =>
+      'Heavy algae bloom — high risk of night DO crash and afternoon pH spike.';
+
+  @override
+  String get fcPondClearTitle => 'Clear / Pale Water';
+
+  @override
+  String get fcPondClearCue =>
+      'Low plankton — sunlight reaches bottom, raising weed/benthic algae & temp swings.';
+
+  @override
+  String get fcPondRedTitle => 'Reddish / Rust / Milky';
+
+  @override
+  String get fcPondRedCue =>
+      'Bloom crash or suspended clay/organic load — check DO & NH3 immediately.';
+
+  @override
+  String get fcPondBehaviorTitle => 'Fish & Shrimp Behavior Cues';
+
+  @override
+  String get fcPondBehaviorHealthy =>
+      'Healthy: active swimming mid-water, steady feed-tray clearing.';
+
+  @override
+  String get fcPondBehaviorGasping =>
+      'Warning: morning surface piping/gasping — check DO & aerators now.';
+
+  @override
+  String get fcPondBehaviorLethargy =>
+      'Warning: crowding inlets, slow escape, or uneaten feed on tray.';
+
+  @override
+  String get fcHelperButton => 'Helper';
+
+  @override
+  String get fcSprayCalcTitle => 'Knapsack Sprayer Dilution';
+
+  @override
+  String get fcSprayCalcSubtitle =>
+      'Pure offline math — blank inputs stay empty';
+
+  @override
+  String get fcSprayTankVol => 'Tank volume (L)';
+
+  @override
+  String get fcSprayDosePerL => 'Dose per liter (ml/L)';
+
+  @override
+  String get fcSprayTankCount => 'Number of tanks';
+
+  @override
+  String get fcSprayMlPerTank => 'Product per tank';
+
+  @override
+  String get fcSprayTotalMix => 'Total product / spray mix';
+
+  @override
+  String get fcRationCalcTitle => 'Ration Split Helper';
+
+  @override
+  String get fcRationCalcSubtitle =>
+      'Forage & concentrate split by headcount or total kg';
+
+  @override
+  String get fcRationModeHead => 'By headcount';
+
+  @override
+  String get fcRationModeTotal => 'By total kg';
+
+  @override
+  String get fcRationHeadCount => 'Head count';
+
+  @override
+  String get fcRationKgPerHead => 'Feed per head (kg)';
+
+  @override
+  String get fcRationTotalInput => 'Total feed (kg)';
+
+  @override
+  String get fcRationForagePct => 'Forage share (%)';
+
+  @override
+  String get fcRationTotalOut => 'Total ration';
+
+  @override
+  String get fcRationForageOut => 'Forage';
+
+  @override
+  String get fcRationConcOut => 'Concentrate';
+
+  @override
+  String get fcCopyTotalToForm => 'Copy total to form';
+
+  @override
+  String get fcCopiedTotal => 'Total copied to quantity field';
+
+  @override
+  String get fcWhyButton => 'Why?';
+
+  @override
+  String get fcWhyMattersLabel => 'Why this matters';
+
+  @override
+  String get fcWhatToCheckLabel => 'What to check next';
+
+  @override
+  String get fcWhyPhiHoldWhy =>
+      'Crop treatment residues take time to break down before safe harvest.';
+
+  @override
+  String get fcWhyPhiHoldCheck =>
+      'Check the PHI release date on this zone and delay harvest until cleared.';
+
+  @override
+  String get fcWhyPhiConflictWhy =>
+      'Harvesting inside an active Pre-Harvest Interval risks unsafe residue in the lot.';
+
+  @override
+  String get fcWhyPhiConflictCheck =>
+      'Verify the spray date and PHI days, and isolate any prematurely cut produce.';
+
+  @override
+  String get fcWhyRetroPhiWhy =>
+      'A backdated treatment overlaps a harvest already recorded in that PHI window.';
+
+  @override
+  String get fcWhyRetroPhiCheck =>
+      'Confirm the exact spray date and alert your supervisor to review the affected lot.';
+
+  @override
+  String get fcWhyWithdrawalWhy =>
+      'Veterinary medicine or vaccine withdrawal protects food safety and export compliance.';
+
+  @override
+  String get fcWhyWithdrawalCheck =>
+      'Wait until the withdrawal date passes before sending milk, eggs, or stock.';
+
+  @override
+  String get fcWhyRetroWithdrawalWhy =>
+      'A backdated treatment overlaps an output or harvest already logged in the hold window.';
+
+  @override
+  String get fcWhyRetroWithdrawalCheck =>
+      'Verify the treatment date and notify your supervisor to quarantine the lot.';
+
+  @override
+  String get fcWhyHeatMildWhy =>
+      'Elevated heat-index reduces feed intake and slows weight gain or milk yield.';
+
+  @override
+  String get fcWhyHeatMildCheck =>
+      'Check shade, airflow, and cool clean drinking water in the pen.';
+
+  @override
+  String get fcWhyHeatCritWhy =>
+      'Severe heat load can rapidly exhaust livestock and reduce survival.';
+
+  @override
+  String get fcWhyHeatCritCheck =>
+      'Provide immediate shade, ventilation, and cool water; avoid handling at midday.';
+
+  @override
+  String get fcWhyAppetiteWhy =>
+      'A sudden drop in feed intake is often an early sign of heat, water, or pen stress.';
+
+  @override
+  String get fcWhyAppetiteCheck =>
+      'Inspect trough cleanliness, water flow, and individual animals for lethargy.';
+
+  @override
+  String get fcWhyOvercrowdWhy =>
+      'High stocking density increases competition, heat buildup, and disease pressure.';
+
+  @override
+  String get fcWhyOvercrowdCheck =>
+      'Check pen headcount against capacity and plan a split or movement.';
+
+  @override
+  String get fcWhyAmmoniaWhy =>
+      'Un-ionized ammonia (NH3) rises with pH and temperature and stresses gills fast.';
+
+  @override
+  String get fcWhyAmmoniaCheck =>
+      'Pause or reduce feeding, check aeration, and review water exchange.';
+
+  @override
+  String get fcWhyDoWhy =>
+      'Low dissolved oxygen starves fish/shrimp and triggers surface gasping.';
+
+  @override
+  String get fcWhyDoCheck =>
+      'Verify aerators are running, reduce feed, and re-check DO at dawn.';
+
+  @override
+  String get fcWhyPhWhy =>
+      'Sharp pH swings stress gill function and increase ammonia toxicity.';
+
+  @override
+  String get fcWhyPhCheck =>
+      'Compare morning vs. afternoon pH and check plankton density or alkalinity.';
+
+  @override
+  String get fcWhyMoistureDropWhy =>
+      'A sudden soil moisture drop means water is leaving the root zone faster than expected.';
+
+  @override
+  String get fcWhyMoistureDropCheck =>
+      'Inspect irrigation lines for leaks, missed schedules, or sensor seating.';
+
+  @override
+  String get fcWhyClogLeakWhy =>
+      'Flow or pressure outside normal range points to a clogged emitter or burst line.';
+
+  @override
+  String get fcWhyClogLeakCheck =>
+      'Walk the line to inspect valves, filters, emitters, and pressure gauges.';
+
+  @override
+  String get fcWhyNutrientDefWhy =>
+      'Applied nutrients are below crop demand for the current growth stage.';
+
+  @override
+  String get fcWhyNutrientDefCheck =>
+      'Review recent fertilizer logs and confirm the next planned application.';
+
+  @override
+  String get fcWhyDataIncWhy =>
+      'Missing readings prevent reliable daily water, climate, or yield calculations.';
+
+  @override
+  String get fcWhyDataIncCheck =>
+      'Log the missing field readings or check whether the station sensor is offline.';
 }

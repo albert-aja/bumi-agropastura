@@ -4288,6 +4288,25 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
   - Mobile EN/ID cold-storage alert labels (`coldFlag*`) added to `app_en.arb`/`app_id.arb` with regenerated `app_localizations*.dart`.
 - **Verification:** Scratch PostGIS (`localhost:55432`, `?stringtype=unspecified`) applied `001`–`093` + all seeds cleanly; backend **12/12 passed** (`ColdStorageGoldenTest` 3/3, `ColdChainApiTest` 1/1, `OpenApiTest` 3/3 with regenerated `docs/api/openapi.json`, `ColdStorageApiTest` 1/1, `ContractTest` 4/4); Web `tsc --noEmit` 0 errors, Vitest **89/89 files (364/364 tests)**, `npm run build` OK (1m 2s); Mobile `flutter gen-l10n` OK, `flutter analyze` 0 issues, `l10n_parity_test.dart` 1/1.
 
+#### 2.114 Mobile "Field Coach" (Just-in-Time SOPs, Offline Visual Guides, Mixing/Ration Helper & "Why Did This Flag?" Micro-Explainers)
+
+100% offline-first, advisory-only operational coaching embedded directly into mobile field forms and alerts (`mobile/` only — zero SQL migrations, backend, or web changes).
+
+<details><summary>Technical detail</summary>
+
+- **Just-in-Time *"Cara Benar"* SOP Drawer (`sop_data.dart`, `cara_benar_sheet.dart`):**
+  - `FieldCoachChip` + `CaraBenarSheet` (`BumiBottomSheet`, 48dp+ touch targets, `context.colors` tokens only) attached to **Livestock Feeding** (tailored by selected group `species`/`purpose`), **Crop Spraying**, **Aquaculture Water Reading**, **Crop Harvest**, and **Oil Palm Harvest**, with 4 numbered steps, a 1-line **"Watch out for..."** (*Hindari kesalahan ini*) warning card, and a direct link to the offline `CareGuideScreen`.
+- **Offline Visual Field Guides (`visual_guides_sheet.dart`):**
+  - Pure-Flutter vector/swatch cheat sheets with zero remote image URLs: **Body Condition Score (BCS 1–5)** (`BcsGuideSheet`, interactive 1–5 gauge bars + tap-to-inspect detail on Livestock Weighing & Health), **Oil Palm FFB Ripeness (*Fraksi 00–5*)** (`PalmFraksiGuideSheet`, optimal *Fraksi 2–3* badges on Palm Harvest), and **Pond Water Color & Fish/Shrimp Behavior** (`PondWaterGuideSheet`, swatches + gasping/lethargy cues on Aquaculture Water Reading).
+- **Pure Mixing & Ration Split Helper (`field_coach_math.dart`, `mixing_ration_sheet.dart`):**
+  - Zero-UI/zero-DB math helpers (`calculateSprayerDilution`, `calculateRationByHead`, `calculateRationFromTotal`) rejecting `null`, `<= 0`, `NaN`, and `Infinity` without auto-filling or coercing blank inputs to `0`.
+  - Surfaced via `SprayerDilutionSheet` (`15 L` / `16 L` / `20 L` quick chips + custom tank volume, dose/L, tank count) in Crop Treatment, and `RationSplitSheet` (headcount pre-filled from selected herd if cached, or total kg mode + forage %) in Livestock Feeding with an explicit **"Copy total to form"** button that only populates `quantity` when tapped with a valid non-null result.
+- ***"Why Did This Flag?"* Micro-Explainers (`flag_explainers.dart`, `why_flag_expander.dart`):**
+  - Bilingual lookup (`lookupFlagExplainer`) covering PHI/withdrawal holds (`PHI_HOLD_ACTIVE`, `PHI_CONFLICT_ON_HARVEST`, `RETROACTIVE_PHI_CONFLICT`, `WITHDRAWAL_HOLD_ACTIVE`, `RETROACTIVE_WITHDRAWAL_CONFLICT`), livestock/aqua alerts (`FAUNA_HEAT_MILD`, `FAUNA_HEAT_CRITICAL`, `APPETITE_DROP_ALERT`, `OVERCROWDING_WARN`, `AQUA_HIGH_AMMONIA`, `AQUA_LOW_DO`, `AQUA_PH_OUT_OF_RANGE`), and crop/water alerts (`MOISTURE_DROP_ANOMALY`, `SUSPECT_CLOG_OR_LEAK`, `NUTRIENT_DEFICIT`, `DATA_INCOMPLETE`), wired to `AlertsScreen` cards and PHI/withdrawal banners in `OpsScreen` and `AquaEventForm`.
+- **Localization & Verification:** 100% EN/ID parity in `app_en.arb` and `app_id.arb` (`flutter gen-l10n`), `flutter analyze --no-pub` 0 issues, `field_coach_test.dart`, `l10n_parity_test.dart`, and `theme_test.dart` passing.
+
+</details>
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4839,9 +4858,5 @@ Wave 1–2 is built ([§2.101](#s-2-101) to [§2.104](#s-2-104)). `078`–`080` 
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, flock or aquaculture cohort closes (`harvested`), generate a read-only scorecard comparing planned and actual duration, survival or yield, FCR, cost per kg and the top 3 alerts, to guide next-cycle `*_profile_versions` tuning (complements `Self-calibrating profile suggestions`).
 
 **💡 Worker mastery & offline field coaching (mobile)**
-- [ ] 💡 **Just-in-time "How to do this right" drawer (`Cara Benar`)** `S`: a contextual one-tap SOP card inside the mobile Feeding, Spraying, Water-Reading and Harvest forms, pinned to the active species, crop and stage and pulled from the offline Care Guide ([§2.104](#s-2-104)). Non-diagnostic.
-- [ ] 💡 **Offline visual field guides (eyes-first cheat sheets)** `M`: bundled offline visual scales beside mobile inputs: cattle and goat Body Condition Score (BCS 1–5), oil palm FFB ripeness fractions (*Fraksi 00–5*), and an aquaculture pond water colour and behaviour guide.
-- [ ] 💡 **"Why did this flag?" micro-explainers** `S`: a two-line plain EN/ID biology or safety explanation on mobile warnings (withdrawal locks, PHI holds, water limits, appetite drop), so workers learn why each guardrail exists.
 - [ ] 💡 **"Common mistakes" tips on work-order checklists** `S`: an optional one-line *"Watch out for…"* hint per checklist step, turning daily work orders into repetition training.
-- [ ] 💡 **Offline mixing & ration split helper** `S`: an advisory calculator inside the mobile Spray and Feeding forms (for example knapsack tank dilution rate, or forage-to-concentrate split by head count) to prevent errors from estimating by eye.
 - [ ] 💡 **60-second offline field drills & skill badges** `M`: short three-question bilingual onboarding and refresher quizzes tied to the Care Encyclopedia, with completion badges visible to supervisors.
