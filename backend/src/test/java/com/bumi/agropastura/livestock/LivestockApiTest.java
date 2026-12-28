@@ -313,7 +313,7 @@ class LivestockApiTest {
     void fieldAndLivestockEventsShareOneHeadCount() throws Exception {
         String a = group("cattle", 10);
         fieldEvent(a, "mortality", "'head':2").andExpect(status().isCreated());
-        idOf(headEvent(SUPERVISOR, a, "sale", 3, TODAY));
+        idOf(headEvent(SUPERVISOR, a, "cull", 3, TODAY));
         expectHeads(a, 5);
         fieldEvent(a, "mortality", "'head':6").andExpect(status().isConflict());
         everyEventPublishedOnce(a);
@@ -362,12 +362,12 @@ class LivestockApiTest {
 
         fieldEvent(a, "mortality", "'head':1,'animalId':'" + cow + "'").andExpect(status().isCreated());
         fieldEvent(a, "output", "'product':'live_animal','head':1,'animalId':'" + bull + "'")
-                .andExpect(status().isCreated());
+                .andExpect(status().isConflict());
 
-        expectHeads(a, 0);
+        expectHeads(a, 1);
         read(BASE + "/animals?groupId=" + a)
                 .andExpect(jsonPath("$[?(@.id == '" + cow + "')].status").value("dead"))
-                .andExpect(jsonPath("$[?(@.id == '" + bull + "')].status").value("sold"));
+                .andExpect(jsonPath("$[?(@.id == '" + bull + "')].status").value("active"));
         fieldEvent(a, "mortality", "'head':1,'animalId':'" + cow + "'").andExpect(status().isConflict());
     }
 

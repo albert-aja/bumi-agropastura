@@ -61,7 +61,7 @@ class PostProductionApiTest {
         outsiderB = UUID.randomUUID();
 
         for (UUID u : new UUID[]{managerA, supervisorA, cropOnlyA, outsiderB}) {
-            jdbc.update("insert into auth.users (id, email) values (?, ?)", u, u + "@test.local");
+            jdbc.update("insert into auth.users (id) values (?)", u);
         }
         jdbc.update("insert into organizations (id, name) values (?, 'Org A'), (?, 'Org B')", orgA, orgB);
         jdbc.update("insert into farms (id, organization_id, code, name) values (?, ?, 'FA', 'Farm A'), (?, ?, 'FB', 'Farm B')",

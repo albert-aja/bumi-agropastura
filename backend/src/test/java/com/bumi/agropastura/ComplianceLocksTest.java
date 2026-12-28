@@ -136,6 +136,12 @@ class ComplianceLocksTest {
                         .formatted(group, type, day)).andExpect(status().isCreated());
     }
 
+    private void saleEvent(String group, String day) {
+        jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, observed_at, recorded_by)"
+                        + " values (gen_random_uuid(), ?::uuid, ?::uuid, 'sale', 1, ?::timestamptz, ?::uuid)",
+                FARM, group, "2026-04-" + day + "T05:00:00Z", SUPERVISOR);
+    }
+
     // ------------------------------------------------------------ crop PHI
 
     @Test
@@ -270,11 +276,11 @@ class ComplianceLocksTest {
     void lateTreatment_flagsOutputSaleCullAndMovedHeads_keepingEveryEvent() throws Exception {
         String calves = newHerd("CALVES");
         String milk = event(HERD, "output", "03", PRODUCE);
-        headEvent(HERD, "sale", "03");
+        saleEvent(HERD, "03");
         headEvent(HERD, "cull", "04");
         move(HERD, calves, 3, "02");
         String calfMilk = event(calves, "output", "04", PRODUCE);
-        headEvent(calves, "sale", "05");
+        saleEvent(calves, "05");
         String later = event(calves, "output", "20", PRODUCE);
         int before = count("select count(*) from livestock_events where farm_id = ?::uuid", FARM);
 
