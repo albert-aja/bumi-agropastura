@@ -8,13 +8,14 @@ import { makeIdempotencyKey } from '../lib/wizard'
 import type { InternalTransfer, InvBin, InvItem, Role, TransferSummary, ZoneSummary } from '../types/api'
 import { AlertTriangle, ArrowLeftRight, Coins, Package } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 const KINDS = ['residue_to_feed', 'manure_to_soil', 'byproduct_to_feed', 'shared_resource', 'other'] as const
 const DOMAINS = ['crop', 'horticulture_hydroponics', 'livestock', 'post_production', 'inventory'] as const
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-const defaultRange = () => {
-  const to = new Date().toISOString().slice(0, 10)
+const defaultRange = (timeZone?: string) => {
+  const to = farmTodayIso(timeZone)
   return { from: `${to.slice(0, 7)}-01`, to }
 }
 
@@ -121,6 +122,7 @@ export default function TransfersSection({
   refreshKey,
   onCreated,
   locale,
+  timeZone,
 }: {
   farmId: string
   role: Role | undefined
@@ -130,8 +132,9 @@ export default function TransfersSection({
   refreshKey: number
   onCreated: () => void
   locale: Locale
+  timeZone?: string
 }) {
-  const init = defaultRange()
+  const init = defaultRange(timeZone)
   const [from, setFrom] = useState(init.from)
   const [to, setTo] = useState(init.to)
   const [kindFilter, setKindFilter] = useState('')

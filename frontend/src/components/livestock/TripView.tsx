@@ -7,6 +7,7 @@ import TripEditor from './TripEditor'
 import TripLeave from './TripLeave'
 import TripPapers from './TripPapers'
 import TripPrint from './TripPrint'
+import { farmTodayIso } from '../../lib/farmDate'
 
 interface Props {
   farm: Farm
@@ -46,7 +47,7 @@ export default function TripView({ farm, locale, trip, canWrite, onBack, onChang
     setErr('')
     setSaving(true)
     try {
-      const today = new Date().toISOString().slice(0, 10)
+      const today = farmTodayIso(farm.timezone)
       const updated = await api.closeTrip(farm.id, trip.id, today, crypto.randomUUID())
       onChanged(updated)
     } catch (e) {
@@ -136,7 +137,7 @@ export default function TripView({ farm, locale, trip, canWrite, onBack, onChang
 
       {err && <Notice tone="error">{err}</Notice>}
 
-      <TripPrint trip={trip} farmName={farm.name} />
+      <TripPrint trip={trip} farmName={farm.name} timeZone={farm.timezone} />
 
       <Card className="trip-print-hide no-print">
         <div className="form-grid">

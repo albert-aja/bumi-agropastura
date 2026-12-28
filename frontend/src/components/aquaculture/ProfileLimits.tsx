@@ -5,6 +5,7 @@ import { fmtDate, fmtNum } from '../../lib/locale'
 import { atLeast } from '../../lib/roles'
 import type { AquaProfile, Farm } from '../../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } from '../ui'
+import { farmTodayIso } from '../../lib/farmDate'
 
 const STOCKING_UNITS = ['head_per_m3', 'kg_per_m3', 'head_per_m2', 'kg_per_m2', 'kg_per_line_m'] as const
 const LIMIT_FIELDS = [
@@ -50,7 +51,6 @@ const initialValues = (p: AquaProfile): Record<string, string> => {
   return out
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10)
 const fmtVal = (v: number | null, locale: Locale) => (v == null ? '—' : fmtNum(v, locale))
 
 export default function ProfileLimits({
@@ -66,7 +66,7 @@ export default function ProfileLimits({
 }) {
   const isOwner = atLeast(farm.role, 'owner')
   const [editing, setEditing] = useState<AquaProfile | null>(null)
-  const [effectiveFrom, setEffectiveFrom] = useState(todayIso())
+  const [effectiveFrom, setEffectiveFrom] = useState(farmTodayIso(farm.timezone))
   const [stockingUnit, setStockingUnit] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -79,7 +79,7 @@ export default function ProfileLimits({
     setErr('')
     setNotice('')
     setEditing(p)
-    setEffectiveFrom(todayIso())
+    setEffectiveFrom(farmTodayIso(farm.timezone))
     setStockingUnit(p.stockingUnit ?? '')
     setValues(initialValues(p))
   }

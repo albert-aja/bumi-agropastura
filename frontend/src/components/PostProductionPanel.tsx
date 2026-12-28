@@ -17,6 +17,7 @@ import type {
 } from '../types/api'
 import { AlertTriangle, Boxes, Factory, FileCheck2, Truck } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 export type PostProdTab = 'storage' | 'processing' | 'coa' | 'recall' | 'handoffs'
 
@@ -24,7 +25,6 @@ const UNIT_KINDS = ['silo', 'tank', 'cold_room', 'warehouse_bay'] as const
 const PROCESS_TYPES = ['milling', 'drying', 'extraction', 'sorting', 'fermentation', 'other'] as const
 const COA_STATUSES = ['pass', 'fail', 'pending'] as const
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-const today = () => new Date().toISOString().slice(0, 10)
 
 /** Pure presentational view exported for SSR tests. */
 export function PostProductionView({
@@ -355,7 +355,7 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
     setBusy(true); setError('')
     try {
       await api.createPpProcessingRun(farm.id, {
-        runCode: procForm.runCode.trim(), processType: procForm.processType, processedOn: today(),
+        runCode: procForm.runCode.trim(), processType: procForm.processType, processedOn: farmTodayIso(farm.timezone),
         lossKg: Number(procForm.lossKg),
         inputs: [{ inputLotId: procForm.inputLotId.trim(), quantityKg: Number(procForm.inputKg) }],
         outputs: [{
@@ -374,7 +374,7 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
     try {
       await api.recordPpCoa(farm.id, {
         coaNumber: coaForm.coaNumber.trim(), traceLotId: coaForm.traceLotId.trim(),
-        labName: coaForm.labName.trim(), testedOn: today(), status: coaForm.status,
+        labName: coaForm.labName.trim(), testedOn: farmTodayIso(farm.timezone), status: coaForm.status,
         moisturePct: coaForm.moisturePct ? Number(coaForm.moisturePct) : null,
         impuritiesPct: coaForm.impuritiesPct ? Number(coaForm.impuritiesPct) : null,
         ffaPct: coaForm.ffaPct ? Number(coaForm.ffaPct) : null,
@@ -411,7 +411,7 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
       await api.createPpHandoff(farm.id, {
         handoffCode: handoffForm.handoffCode.trim(),
         recipientName: handoffForm.recipientName.trim(),
-        dispatchedOn: today(),
+        dispatchedOn: farmTodayIso(farm.timezone),
         vehiclePlate: handoffForm.vehiclePlate.trim() || null,
         sealNumber: handoffForm.sealNumber.trim() || null,
         coaId: handoffForm.coaId || null,

@@ -8,6 +8,7 @@ import { t, type Locale } from '../i18n'
 import type { CropStageTimeline, Farm, IrrigationPlan, ReadingRequest, Snapshot, WorkOrder, ZoneSummary } from '../types/api'
 import { Button, Card, EmptyState, Notice, PageHeader, TableCard } from './ui'
 import CareEncyclopediaPanel from './CareEncyclopediaPanel'
+import { loadErrorText, loadPerFarm } from '../lib/loads'
 
 type ReadingValues = { rain: string; temp: string; et0: string; soil: string }
 const emptyReading = (): ReadingValues => ({ rain: '', temp: '', et0: '', soil: '' })
@@ -218,26 +219,35 @@ export function IncompleteQueue({ farms, zones, locale, onOpenZone, onNavigate }
     let current = true
     setErrors([])
     const today = new Map(farms.map((farm) => [farm.id, farmLocalDate(farm.timezone)]))
-    Promise.all([
-      Promise.all(zones.map(async (zone) => [zone.id, await api.currentReading(zone.farmId, zone.id, today.get(zone.farmId)!)] as const)),
-      Promise.all(farms.map((farm) => api.irrigationPlans(farm.id).then((items) =>
-        items.filter((item) => item.status === 'pending_approval').map((plan) => ({ farmId: farm.id, plan }))))),
-      Promise.all(farms.map((farm) => api.workOrders(farm.id).then((items) =>
-        items.filter((item) => item.dueDate != null && item.dueDate < today.get(farm.id)! && ['assigned', 'in_progress'].includes(item.status))
-          .map((order) => ({ farmId: farm.id, order }))))),
-      Promise.all(zones.map(async (zone) => [zone.id, await api.zoneSnapshots(zone.farmId, zone.id, 30)] as const)),
-      Promise.all(farms.map((farm) => api.cropStageTimeline(farm.id))),
-    ]).then(([readings, plans, tasks, histories, cropStages]) => {
+    loadPerFarm(farms, async (farm) => {
+      const own = zones.filter((zone) => zone.farmId === farm.id)
+      const [readings, plans, tasks, histories, stages] = await Promise.all([
+        Promise.all(own.map(async (zone) => [zone.id, await api.currentReading(farm.id, zone.id, today.get(farm.id)!)] as const)),
+        api.irrigationPlans(farm.id).then((items) =>
+          items.filter((item) => item.status === 'pending_approval').map((plan) => ({ farmId: farm.id, plan }))),
+        api.workOrders(farm.id).then((items) =>
+          items.filter((item) => item.dueDate != null && item.dueDate < today.get(farm.id)! && ['assigned', 'in_progress'].includes(item.status))
+            .map((order) => ({ farmId: farm.id, order }))),
+        Promise.all(own.map(async (zone) => [zone.id, await api.zoneSnapshots(farm.id, zone.id, 30)] as const)),
+        api.cropStageTimeline(farm.id),
+      ])
+      return { farmId: farm.id, readings, plans, tasks, histories, stages }
+    }).then(({ loaded, failed }) => {
       if (!current) return
+      setErrors(failed.map(({ farm, error }) => `${t(locale, 'ui.farmFailed', { farm: farm.name })} ${loadErrorText(error, locale)}`))
+      const readings = loaded.flatMap((f) => f.readings)
+      const plans = loaded.map((f) => f.plans)
+      const tasks = loaded.map((f) => f.tasks)
+      const histories = loaded.flatMap((f) => f.histories)
       setMissing(readings.filter(([, reading]) => !reading).map(([id]) => id))
       setPending(plans.flat())
       setOverdue(tasks.flat())
       setIncomplete(histories.filter(([, items]) => items[0]?.acceptanceStatus === 'incomplete').map(([id]) => id))
-      setStages(cropStages.flatMap((farmStages, i) => farmStages.filter((row) => row.upcoming.length > 0)
-        .map((timeline) => ({ farmId: farms[i].id, timeline }))))
-    }).catch((e: unknown) => { if (current) setErrors([errorMessage(e)]) })
+      setStages(loaded.flatMap(({ farmId, stages }) => stages.filter((row) => row.upcoming.length > 0)
+        .map((timeline) => ({ farmId, timeline }))))
+    })
     return () => { current = false }
-  }, [farms, zones])
+  }, [farms, zones, locale])
   const cards = [
     [t(locale, 'today.missing'), missing.length],
     [t(locale, 'today.pendingPlans'), pending.length],

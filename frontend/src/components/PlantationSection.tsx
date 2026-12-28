@@ -8,11 +8,11 @@ import { makeIdempotencyKey } from '../lib/wizard'
 import type { Farm, NurseryBatch, PalmBlockSummary, PlantationStand, PlantationSummary, ReplantingPlan } from '../types/api'
 import { CalendarClock, Sprout, Trees, Wheat } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 type SubTab = 'stands' | 'nursery' | 'replanting'
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const uid = () => crypto.randomUUID()
-const today = () => new Date().toISOString().slice(0, 10)
 
 export function PlantationView({
   locale,
@@ -207,7 +207,7 @@ export default function PlantationSection({
 
   const [batchCode, setBatchCode] = useState('')
   const [variety, setVariety] = useState('')
-  const [sownOn, setSownOn] = useState(today())
+  const [sownOn, setSownOn] = useState(farmTodayIso(farm.timezone))
   const [initialSeedlings, setInitialSeedlings] = useState('')
   const [unitCostIdr, setUnitCostIdr] = useState('')
 
@@ -317,7 +317,7 @@ export default function PlantationSection({
     setBusy(true); setErr('')
     try {
       await api.recordNurseryMovement(farm.id, batchId, {
-        id: uid(), movedOn: today(), movementType: 'transplant_out',
+        id: uid(), movedOn: farmTodayIso(farm.timezone), movementType: 'transplant_out',
         quantity: 1, destBlockId: stands[0].blockId, destStandId: stands[0].id,
       }, makeIdempotencyKey())
       await load()

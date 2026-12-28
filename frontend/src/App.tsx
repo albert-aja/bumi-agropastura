@@ -62,6 +62,8 @@ import { AlertsPage, CropsPage, IrrigationPage } from './components/OperationsPa
 import { ReportsPage, WorkPage } from './components/FieldDataPages'
 import { FieldGuide, IncompleteQueue, MorningRound, ZoneComparison } from './components/DailyAndComparison'
 import type { Farm, OrganizationInfo, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
+import LoadBanner from './components/LoadBanner'
+import { createLatest, isNetworkError, loadPerFarm, type FarmFailure } from './lib/loads'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
 const FARM_KEY = 'bumi.farm'
@@ -133,7 +135,10 @@ function Workspace({ email }: { email: string }) {
   const [selected, setSelected] = useState<Snapshot | null>(null)
   const [lastRun, setLastRun] = useState<RunResult | null>(null)
   const [alertKey, setAlertKey] = useState(0)
-  const [err, setErr] = useState('')
+  const [err, setErr] = useState<unknown>(null)
+  const [failedFarms, setFailedFarms] = useState<FarmFailure<Farm>[]>([])
+  const [loadRequest] = useState(createLatest)
+  const [historyRequest] = useState(createLatest)
   const [view, setViewState] = useState<View>(viewFromHash)
   const [setupStart, setSetupStart] = useState<{ farmId: string; action: SetupAction }>()
   const [farmChoice, setFarmChoice] = useState(() => {
@@ -202,8 +207,8 @@ function Workspace({ email }: { email: string }) {
 
   const roleOf = useCallback((farmId: string) => farms.find((f) => f.id === farmId)?.role, [farms])
   const canAct = useCallback((farmId: string) => atLeast(roleOf(farmId), 'supervisor'), [roleOf])
-  // a server error can arrive with no message; it must still show
-  const fail = (e: unknown) => setErr((e instanceof Error ? e.message : String(e)) || t(locale, 'ui.offline'))
+  // kept as thrown, so the banner can tell no connection from a server error, in the current language
+  const fail = (e: unknown) => setErr(() => e || new Error())
 
   const refreshBootstrap = useCallback(async () => {
     try {
@@ -219,6 +224,7 @@ function Workspace({ email }: { email: string }) {
 
   /** Farms, bootstrap, then zones + open alerts for each farm. The queue is built from this, not from the selected zone. */
   const loadAll = useCallback(async () => {
+    const isLatest = loadRequest.next()
     const bootPromise = api.bootstrap()
       .then((b) => {
         setModulesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.enabledModules])))
@@ -240,17 +246,19 @@ function Workspace({ email }: { email: string }) {
         setLocale(defaultLocaleForRole(fs[0].role))
         setLocaleSeeded(true)
       }
-      const perFarm = await Promise.all(fs.map(async (f) => ({
+      const { loaded: perFarm, failed } = await loadPerFarm(fs, async (f) => ({
         zones: await api.zones(f.id),
         alerts: (await fetchAll((offset) => api.alerts(f.id, { offset }), PAGE_LIMIT)).rows.map((a) => ({ ...a, farmId: f.id })),
-      })))
+      }))
+      if (!isLatest()) return
+      setFailedFarms(failed)
       const zs = perFarm.flatMap((p) => p.zones)
       setZones(zs)
       setAlerts(perFarm.flatMap((p) => p.alerts))
       setZoneId((cur) => cur ?? zs[0]?.id ?? null)
       setChecklistRev((n) => n + 1)
-      setErr('')
-    } catch (e) { setFarmsOk(false); fail(e) } finally { setLoaded(true) }
+      setErr(null)
+    } catch (e) { if (isLatest()) { setFarmsOk(false); fail(e) } } finally { setLoaded(true) }
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
 
@@ -282,28 +290,28 @@ function Workspace({ email }: { email: string }) {
   const staleFrom = zone ? staleByZone[zone.id] ?? null : null
 
   const loadHistory = useCallback((farmId: string, id: string, pick?: string) => {
-    const targetZoneId = id
+    if (zoneIdRef.current !== id) return
+    const isLatest = historyRequest.next()
     api.zoneSnapshots(farmId, id, PAGE_LIMIT, 0).then((h) => {
-      if (zoneIdRef.current !== targetZoneId) return
+      if (!isLatest()) return
       setHistory(h)
       setHistoryOffset(h.length)
       setHistoryHasOlder(h.length === PAGE_LIMIT)
       setSelected(h.find((s) => s.id === pick) ?? h.find((s) => s.latestAccepted) ?? h[0] ?? null)
-    }).catch(fail)
+    }).catch((e) => { if (isLatest()) fail(e) })
   }, [])
   const loadOlderSnapshots = useCallback(() => {
     if (!zone) return
-    const targetZoneId = zone.id
-    const targetFarmId = zone.farmId
-    api.zoneSnapshots(targetFarmId, targetZoneId, PAGE_LIMIT, historyOffset).then((older) => {
-      if (zoneIdRef.current !== targetZoneId) return
+    const isLatest = historyRequest.current()
+    api.zoneSnapshots(zone.farmId, zone.id, PAGE_LIMIT, historyOffset).then((older) => {
+      if (!isLatest()) return
       setHistory((cur) => mergePage(cur, older))
       setHistoryOffset((cur) => cur + older.length)
       setHistoryHasOlder(older.length === PAGE_LIMIT)
-    }).catch(fail)
+    }).catch((e) => { if (isLatest()) fail(e) })
   }, [zone, historyOffset])
   useEffect(() => {
-    if (zone) { setSelected(null); setLastRun(null); loadHistory(zone.farmId, zone.id) }
+    if (zone) { setSelected(null); setLastRun(null); setHistory([]); setHistoryOffset(0); setHistoryHasOlder(false); loadHistory(zone.farmId, zone.id) }
   }, [zone?.id, zone?.farmId, loadHistory]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const queue = useMemo(() => buildQueue(alerts, shownZones, shownFarms), [alerts, shownZones, shownFarms])
@@ -314,9 +322,11 @@ function Workspace({ email }: { email: string }) {
   }
 
   const afterRun = (r: RunResult) => {
-    setLastRun(r)
     setAlertKey((k) => k + 1)
     void loadAll()
+    // a run that finishes after the user moved to another zone must not show there
+    if (zoneIdRef.current !== (zone?.id ?? null)) return
+    setLastRun(r)
     if (zone) loadHistory(zone.farmId, zone.id, r.snapshot?.id)
     setTab('Snapshots')
   }
@@ -436,9 +446,9 @@ function Workspace({ email }: { email: string }) {
   return (
     <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} role={activeRole}
-      onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={!err}
+      onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={![err, ...failedFarms.map((f) => f.error)].some(isNetworkError)} incomplete={!!err || failedFarms.length > 0}
       menuGroups={visibleMenuGroups}>
-      {err && <div className="px-6 pt-3"><Notice tone="error">{err}</Notice></div>}
+      {(!!err || failedFarms.length > 0) && <div className="px-6 pt-3"><LoadBanner error={err} failed={failedFarms} onRetry={() => void loadAll()} locale={locale} /></div>}
       {loaded && PAGE_PHOTOS[view] && (
         <div className="px-6 pt-4"><img className="page-photo" src={PAGE_PHOTOS[view]} alt="" /></div>
       )}
@@ -536,7 +546,7 @@ function Workspace({ email }: { email: string }) {
           ? <AquaculturePanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (
-        active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} />
+        active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} timeZone={active.timezone} />
       ) : view === 'Setup' ? (
         <>
         <SetupPanel
@@ -606,7 +616,7 @@ function Workspace({ email }: { email: string }) {
               </div>
 
               {tab === 'Daily input' && (
-                <DailyInputForm key={zone.id} farmId={zone.farmId} zoneId={zone.id} locale={locale}
+                <DailyInputForm key={zone.id} farmId={zone.farmId} zoneId={zone.id} locale={locale} timeZone={farms.find((f) => f.id === zone.farmId)?.timezone}
                                 canRun={atLeast(roleOf(zone.farmId), 'supervisor')} onRun={afterRun} />
               )}
 

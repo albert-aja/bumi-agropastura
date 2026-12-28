@@ -19,16 +19,14 @@ import type {
 import DeliveryPanel from './DeliveryPanel'
 import { TraceSteps } from './TraceViewer'
 import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
+import { addDays } from '../lib/dates'
 
 type HarvestTab = 'trips' | 'blocks' | 'counts' | 'setup' | 'payment'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-function isoDaysAgo(days: number): string {
-  const d = new Date()
-  d.setUTCDate(d.getUTCDate() - days)
-  return d.toISOString().slice(0, 10)
-}
+const isoDaysAgo = (days: number, timeZone?: string) => addDays(farmTodayIso(timeZone), -days)
 
 export function TripTable({
   trips,
@@ -161,8 +159,8 @@ export default function HarvestPanel({
   const farmId = farm.id
   const showPayment = canSeePayment(scopes)
   const [tab, setTab] = useState<HarvestTab>('trips')
-  const [from, setFrom] = useState(() => isoDaysAgo(13))
-  const [to, setTo] = useState(() => isoDaysAgo(0))
+  const [from, setFrom] = useState(() => isoDaysAgo(13, farm.timezone))
+  const [to, setTo] = useState(() => isoDaysAgo(0, farm.timezone))
   const [data, setData] = useState<HarvestReconciliation | null>(null)
   const [palmEntries, setPalmEntries] = useState<PalmHarvestEntry[]>([])
   const [mills, setMills] = useState<HarvestMill[]>([])
@@ -182,7 +180,7 @@ export default function HarvestPanel({
   const [weightZone, setWeightZone] = useState(() => zones[0]?.id ?? '')
   const [weightAvg, setWeightAvg] = useState('')
   const [weightSample, setWeightSample] = useState('')
-  const [weightFrom, setWeightFrom] = useState(() => isoDaysAgo(0))
+  const [weightFrom, setWeightFrom] = useState(() => isoDaysAgo(0, farm.timezone))
 
   // Resolve harvest alert inside drawer
   const [reasonCode, setReasonCode] = useState<Reason>('miscount')
@@ -490,7 +488,7 @@ export default function HarvestPanel({
 
       {tab === 'trips' && <TripTable trips={data?.trips ?? []} locale={locale} onSelect={openTrip} />}
       {tab === 'blocks' && <BlockTable blocks={data?.blocks ?? []} locale={locale} />}
-      {tab === 'payment' && showPayment && <DeliveryPanel farmId={farmId} from={from} to={to} locale={locale} />}
+      {tab === 'payment' && showPayment && <DeliveryPanel farmId={farmId} from={from} to={to} locale={locale} timeZone={farm.timezone} />}
 
       {tab === 'counts' && (
         <div className="grid gap-4">

@@ -17,6 +17,7 @@ import type {
 } from '../types/api'
 import { AlertTriangle, Coins, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 export type FinanceTab = 'margin' | 'expenses' | 'income' | 'budgets' | 'policy'
 
@@ -28,8 +29,8 @@ const BUDGET_CATEGORIES = [...EXPENSE_CATEGORIES, 'all'] as const
 const INCOME_SOURCES = ['crop_sale', 'palm_ffb', 'livestock_sale', 'milk_egg_wool', 'byproduct', 'other'] as const
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-const defaultRange = () => {
-  const to = new Date().toISOString().slice(0, 10)
+const defaultRange = (timeZone?: string) => {
+  const to = farmTodayIso(timeZone)
   return { from: `${to.slice(0, 7)}-01`, to }
 }
 
@@ -272,7 +273,7 @@ export default function FinancePanel({ farm, zones, locale }: {
   zones: ZoneSummary[]
   locale: Locale
 }) {
-  const init = defaultRange()
+  const init = defaultRange(farm.timezone)
   const [tab, setTab] = useState<FinanceTab>('margin')
   const [from, setFrom] = useState(init.from)
   const [to, setTo] = useState(init.to)

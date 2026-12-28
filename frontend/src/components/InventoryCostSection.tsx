@@ -6,11 +6,11 @@ import { fmtNum } from '../lib/locale'
 import type { InvCostSummary } from '../types/api'
 import { AlertTriangle, Coins, PackageCheck, TrendingDown } from 'lucide-react'
 import { Badge, Button, EmptyState, KpiCard, Notice, SectionHeader, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-const defaultRange = () => {
-  const now = new Date()
-  const to = now.toISOString().slice(0, 10)
+const defaultRange = (timeZone?: string) => {
+  const to = farmTodayIso(timeZone)
   const from = `${to.slice(0, 7)}-01`
   return { from, to }
 }
@@ -111,12 +111,13 @@ export function InventoryCostView({ summary, locale, onExport }: {
   )
 }
 
-export default function InventoryCostSection({ farmId, refreshKey, locale }: {
+export default function InventoryCostSection({ farmId, refreshKey, locale, timeZone }: {
   farmId: string
   refreshKey: number
   locale: Locale
+  timeZone?: string
 }) {
-  const init = defaultRange()
+  const init = defaultRange(timeZone)
   const [from, setFrom] = useState(init.from)
   const [to, setTo] = useState(init.to)
   const [summary, setSummary] = useState<InvCostSummary | null>(null)

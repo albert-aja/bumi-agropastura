@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Trip } from '../../types/api'
 import { Button } from '../ui'
+import { farmTodayIso } from '../../lib/farmDate'
 
 function ageMonths(birthDate: string | null, on: string | null): string {
   if (!birthDate || !on) return 'belum ada data'
@@ -14,14 +15,15 @@ function ageMonths(birthDate: string | null, on: string | null): string {
 interface Props {
   trip: Trip
   farmName: string
+  timeZone?: string
 }
 
 /** A4 printable animal list (Bahasa Indonesia default, independent English switch). */
-export default function TripPrint({ trip, farmName }: Props) {
+export default function TripPrint({ trip, farmName, timeZone }: Props) {
   const [lang, setLang] = useState<'id' | 'en'>('id')
   const isId = lang === 'id'
   const missing = 'belum ada data'
-  const refDate = trip.plannedOn ?? trip.leftOn ?? new Date().toISOString().slice(0, 10)
+  const refDate = trip.plannedOn ?? trip.leftOn ?? farmTodayIso(timeZone)
 
   const printNow = () => {
     document.body.classList.add('printing-trip')

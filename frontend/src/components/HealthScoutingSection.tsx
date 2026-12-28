@@ -8,13 +8,14 @@ import { makeIdempotencyKey } from '../lib/wizard'
 import type { AuditEvidencePack, Farm, PestScoutingRecord, ZoneSummary } from '../types/api'
 import { AlertTriangle, Bug, ClipboardCheck, ShieldAlert, Stethoscope } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 const CATEGORIES = ['pest', 'disease', 'weed', 'nutrient_sign', 'other'] as const
 const SEVERITIES = ['low', 'medium', 'high', 'critical'] as const
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const uid = () => crypto.randomUUID()
-const defaultRange = () => {
-  const to = new Date().toISOString().slice(0, 10)
+const defaultRange = (timeZone?: string) => {
+  const to = farmTodayIso(timeZone)
   return { from: `${to.slice(0, 7)}-01`, to }
 }
 
@@ -129,7 +130,7 @@ export default function HealthScoutingSection({
   zones: ZoneSummary[]
   locale: Locale
 }) {
-  const init = defaultRange()
+  const init = defaultRange(farm.timezone)
   const [from, setFrom] = useState(init.from)
   const [to, setTo] = useState(init.to)
   const [records, setRecords] = useState<PestScoutingRecord[]>([])

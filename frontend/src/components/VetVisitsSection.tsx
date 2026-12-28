@@ -8,11 +8,12 @@ import { makeIdempotencyKey } from '../lib/wizard'
 import type { AnimalGroup, Farm, VetVisit } from '../types/api'
 import { Stethoscope } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const uid = () => crypto.randomUUID()
-const defaultRange = () => {
-  const to = new Date().toISOString().slice(0, 10)
+const defaultRange = (timeZone?: string) => {
+  const to = farmTodayIso(timeZone)
   return { from: `${to.slice(0, 7)}-01`, to }
 }
 
@@ -76,7 +77,7 @@ export function VetVisitsView({
 }
 
 export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale: Locale }) {
-  const init = defaultRange()
+  const init = defaultRange(farm.timezone)
   const [from, setFrom] = useState(init.from)
   const [to, setTo] = useState(init.to)
   const [groups, setGroups] = useState<AnimalGroup[]>([])

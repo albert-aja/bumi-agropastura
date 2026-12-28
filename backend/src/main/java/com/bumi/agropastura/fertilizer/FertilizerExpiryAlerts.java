@@ -17,11 +17,15 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Farm-level alerts for batches that still hold stock near the end of their shelf life, so it is used first.
@@ -58,24 +62,47 @@ public class FertilizerExpiryAlerts {
         this.enabled = enabled;
     }
 
-    private record Target(UUID organizationId, UUID farmId, UUID batchId) {
+    private record Target(UUID organizationId, UUID farmId, UUID batchId, String timezone) {
     }
 
     @Scheduled(cron = "0 20 * * * *")
     void scheduled() {
-        if (enabled) sweep(LocalDate.now());
+        if (enabled) sweep(Instant.now());
     }
 
+    /** Each farm is checked against its own calendar day. */
+    void sweep(Instant now) {
+        sweepFarms(timezone -> farmDate(now, timezone));
+    }
+
+    /** One date for every farm; used by tests. */
     void sweep(LocalDate today) {
+        sweepFarms(timezone -> today);
+    }
+
+    /** Today at the farm, or null when its timezone is unusable. */
+    static LocalDate farmDate(Instant now, String timezone) {
+        try {
+            return timezone == null ? null : LocalDate.ofInstant(now, ZoneId.of(timezone));
+        } catch (DateTimeException e) {
+            return null;
+        }
+    }
+
+    private void sweepFarms(Function<String, LocalDate> todayIn) {
         // every batch that may still hold stock, plus any with a live alert that may now clear
-        List<Target> targets = jdbc.query("select organization_id, farm_id, id from fertilizer_batches b"
-                        + " where disposition <> 'DEPLETED' or exists (select 1 from anomaly_alerts a"
+        List<Target> targets = jdbc.query("select b.organization_id, b.farm_id, b.id, f.timezone from fertilizer_batches b"
+                        + " join farms f on f.id = b.farm_id"
+                        + " where b.disposition <> 'DEPLETED' or exists (select 1 from anomaly_alerts a"
                         + " where a.code = ? and a.status <> 'RESOLVED' and a.details->>'batchId' = b.id::text)",
                 (rs, i) -> new Target(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
-                        rs.getObject(3, UUID.class)), CODE);
+                        rs.getObject(3, UUID.class), rs.getString(4)), CODE);
         for (Target t : targets) {
             try {
-                if (modules.isEnabled(t.organizationId(), "inventory")) {
+                LocalDate today = todayIn.apply(t.timezone());
+                if (today == null) {
+                    log.warn("expiry check skipped for batch {}: bad farm timezone", t.batchId());
+                } else if (modules.isEnabled(t.organizationId(), "inventory")) {
                     tx.executeWithoutResult(s -> check(t, today));
                 }
             } catch (RuntimeException e) {

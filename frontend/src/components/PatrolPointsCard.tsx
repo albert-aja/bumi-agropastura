@@ -5,6 +5,7 @@ import { t, type Locale } from '../i18n'
 import type { PatrolPoint, PatrolPointRequest, PatrolPointVisit } from '../types/api'
 import FireMap, { type FirePoint } from './FireMap'
 import { Badge, Button, Card, EmptyState, Notice } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 export interface PointFormValues {
   name: string
@@ -179,15 +180,16 @@ export function PatrolPointsView({ visits, activePoints, date, locale, when, far
   )
 }
 
-export default function PatrolPointsCard({ farmId, farmLat, farmLon, locale, when, defaultDate }: {
+export default function PatrolPointsCard({ farmId, farmLat, farmLon, locale, when, defaultDate, timeZone }: {
   farmId: string
   farmLat?: number | null
   farmLon?: number | null
   locale: Locale
   when: (iso: string) => string
   defaultDate?: string
+  timeZone?: string
 }) {
-  const [date, setDate] = useState(() => defaultDate ?? new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(() => defaultDate ?? farmTodayIso(timeZone))
   const [visits, setVisits] = useState<PatrolPointVisit[] | null>(null)
   const [points, setPoints] = useState<PatrolPoint[]>([])
   const [editing, setEditing] = useState<string | 'new' | null>(null)

@@ -34,7 +34,7 @@ function fallbackGroups(hidden: View[]): MenuGroupView[] {
     .filter((group) => group.items.length > 0)
 }
 
-export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, hidden = [], menuGroups, children }: {
+export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, incomplete = false, hidden = [], menuGroups, children }: {
   view: View
   onView: (v: View) => void
   onSearch: () => void
@@ -49,6 +49,8 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
   onSignOut: () => void
   alertCount: number
   connected: boolean
+  /** the server answered, but not everything loaded */
+  incomplete?: boolean
   /** views hidden when menuGroups is not provided */
   hidden?: View[]
   /** pre-filtered visible groups from getVisibleMenuGroups(...) */
@@ -154,7 +156,7 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
             </select>
           )}
           <span className="flex-1" />
-          <span className={cn('status-dot', !connected && 'bad')}><span className="status-text">{t(locale, connected ? 'ui.online' : 'ui.offline')}</span></span>
+          <span className={cn('status-dot', (!connected || incomplete) && 'bad')}><span className="status-text">{t(locale, !connected ? 'ui.offline' : incomplete ? 'ui.dataIncomplete' : 'ui.online')}</span></span>
           <ThemeToggle locale={locale} />
           <LangToggle locale={locale} onChange={onLocale} />
         </header>

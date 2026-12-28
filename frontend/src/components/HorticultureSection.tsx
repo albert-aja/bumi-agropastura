@@ -8,6 +8,7 @@ import { makeIdempotencyKey } from '../lib/wizard'
 import type { Farm, GrowingMedium, HortCycle, HortSummary, NutrientReading, ZoneSummary } from '../types/api'
 import { AlertTriangle, Droplets, FlaskConical, Leaf, Sprout } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 export type HortTab = 'cycles' | 'readings' | 'media'
 const SYSTEM_KINDS = ['open_bed', 'raised_bed', 'greenhouse_soil', 'nft', 'dwc', 'drip_substrate', 'aeroponic', 'other'] as const
@@ -15,7 +16,6 @@ const MEDIUM_KINDS = ['nft_solution', 'dwc_solution', 'aeroponic_mist', 'coco_co
 const RESERVOIR_ACTIONS = ['reading', 'top_up', 'nutrient_dose', 'ph_adjust', 'full_change'] as const
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-const today = () => new Date().toISOString().slice(0, 10)
 
 /** Pure presentational view exported for SSR tests. */
 export function HorticultureView({
@@ -213,7 +213,7 @@ export default function HorticultureSection({ farm, zones, locale }: {
   const [busy, setBusy] = useState(false)
   const [cycleForm, setCycleForm] = useState({
     zoneId: zones[0]?.id ?? '', cycleCode: '', cropName: '', variety: '', systemKind: 'nft',
-    growingMediumVersionId: '', sownOn: today(), expectedHarvestOn: '', plantCount: '',
+    growingMediumVersionId: '', sownOn: farmTodayIso(farm.timezone), expectedHarvestOn: '', plantCount: '',
   })
   const [readingForm, setReadingForm] = useState({
     zoneId: zones[0]?.id ?? '', cycleId: '', ecMsCm: '', ph: '', waterTempC: '', doMgL: '',
@@ -270,7 +270,7 @@ export default function HorticultureSection({ farm, zones, locale }: {
     if (yieldKg !== null && (!Number.isFinite(yieldKg) || yieldKg < 0)) return
     setBusy(true); setError('')
     try {
-      await api.updateHortCycle(farm.id, cycle.id, { status: 'completed', harvestedOn: today(), yieldKg })
+      await api.updateHortCycle(farm.id, cycle.id, { status: 'completed', harvestedOn: farmTodayIso(farm.timezone), yieldKg })
       await load()
     } catch (e) { setError(message(e)) } finally { setBusy(false) }
   }

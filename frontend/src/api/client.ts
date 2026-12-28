@@ -1,3 +1,5 @@
+import { loadStoredLocale, t } from '../i18n'
+import { sendHeld } from '../lib/idempotency'
 import { supabase } from '../lib/supabase'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
@@ -133,6 +135,18 @@ async function toApiError(res: Response): Promise<ApiError> {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const key = (init.headers as Record<string, string> | undefined)?.['Idempotency-Key']
+  if (!key) return exchange<T>(path, init)
+  return sendHeld(path, typeof init.body === 'string' ? init.body : '', key, (used) =>
+    exchange<T>(path, { ...init, headers: { ...init.headers, 'Idempotency-Key': used } }))
+    .catch((e) => {
+      if (!(e instanceof ApiError) || e.code !== 'IDEMPOTENCY_KEY_REUSED') throw e
+      // every form shows the thrown message, so say it here in the user's language
+      throw new ApiError(e.status, t(loadStoredLocale() ?? 'en', 'ui.alreadyRecorded'), e.code)
+    })
+}
+
+async function exchange<T>(path: string, init: RequestInit): Promise<T> {
   const token = await getAccessToken()
   const res = await fetch(`${BASE}${path}`, {
     ...init,

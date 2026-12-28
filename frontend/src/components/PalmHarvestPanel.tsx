@@ -10,16 +10,14 @@ import { palette, ui } from '../theme/colors'
 import type { Farm, PalmBlockSummary, PalmHarvestEntry, PalmHarvestSummary } from '../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SegmentedTabs, TableCard } from './ui'
 import PlantationSection from './PlantationSection'
+import { farmTodayIso } from '../lib/farmDate'
+import { addDays } from '../lib/dates'
 
 type PalmTab = 'blocks' | 'cohorts' | 'log' | 'plantation'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-function isoDaysAgo(days: number): string {
-  const d = new Date()
-  d.setUTCDate(d.getUTCDate() - days)
-  return d.toISOString().slice(0, 10)
-}
+const isoDaysAgo = (days: number, timeZone?: string) => addDays(farmTodayIso(timeZone), -days)
 
 export function PalmBlockTable({
   blocks,
@@ -118,9 +116,9 @@ export function PalmBlockTable({
 
 export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale: Locale }) {
   const [tab, setTab] = useState<PalmTab>('blocks')
-  const [from, setFrom] = useState(() => isoDaysAgo(89))
-  const [to, setTo] = useState(() => isoDaysAgo(0))
-  const [applied, setApplied] = useState(() => ({ from: isoDaysAgo(89), to: isoDaysAgo(0) }))
+  const [from, setFrom] = useState(() => isoDaysAgo(89, farm.timezone))
+  const [to, setTo] = useState(() => isoDaysAgo(0, farm.timezone))
+  const [applied, setApplied] = useState(() => ({ from: isoDaysAgo(89, farm.timezone), to: isoDaysAgo(0, farm.timezone) }))
   const [summary, setSummary] = useState<PalmHarvestSummary | null>(null)
   const [entries, setEntries] = useState<PalmHarvestEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -139,7 +137,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
   // Record panen form (blank optional fields stay null, never 0)
   const [blockId, setBlockId] = useState('')
   const [zoneId, setZoneId] = useState('')
-  const [harvestDate, setHarvestDate] = useState(() => isoDaysAgo(0))
+  const [harvestDate, setHarvestDate] = useState(() => isoDaysAgo(0, farm.timezone))
   const [bunchCount, setBunchCount] = useState('')
   const [totalWeightKg, setTotalWeightKg] = useState('')
   const [unharvested, setUnharvested] = useState('')

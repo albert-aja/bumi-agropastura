@@ -263,14 +263,14 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
         </TableCard>
       ))}
       {activeView === 'transfers' && (
-        <TransfersSection farmId={id} role={farm?.role} items={data.items} bins={data.bins} zones={zones}
+        <TransfersSection farmId={id} timeZone={farm?.timezone} role={farm?.role} items={data.items} bins={data.bins} zones={zones}
           refreshKey={movementRefreshKey} onCreated={() => {
             setMovementRefreshKey((k) => k + 1)
             void reload(id).then(setData).catch((e) => setErr(message(e)))
           }} locale={locale} />
       )}
       {activeView === 'costs' && canViewCosts && (
-        <InventoryCostSection farmId={id} refreshKey={movementRefreshKey} locale={locale} />
+        <InventoryCostSection farmId={id} timeZone={farm?.timezone} refreshKey={movementRefreshKey} locale={locale} />
       )}
       {shown && (
         <LotListSection

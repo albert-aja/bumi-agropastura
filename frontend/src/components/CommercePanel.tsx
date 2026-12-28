@@ -19,6 +19,7 @@ import type {
   WeighbridgeTicket,
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 export type CommerceTab = 'contacts' | 'orders' | 'weighbridge' | 'invoices' | 'exports'
 
@@ -509,7 +510,7 @@ export function CommerceView({
 export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Locale }) {
   const isManager = atLeast(farm.role, 'manager')
   const isSupervisor = atLeast(farm.role, 'supervisor')
-  const today = new Date().toISOString().slice(0, 10)
+  const today = farmTodayIso(farm.timezone)
 
   const [tab, setTab] = useState<CommerceTab>('contacts')
   const [summary, setSummary] = useState<CommerceSummary | null>(null)

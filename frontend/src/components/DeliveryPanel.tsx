@@ -6,6 +6,7 @@ import { formatRupiah, GRADING_REASONS, type GradingReason } from '../lib/delive
 import { t, type Locale } from '../i18n'
 import type { FruitDeliveries, FruitDelivery } from '../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SlideOverDrawer, TableCard } from './ui'
+import { farmTodayIso } from '../lib/farmDate'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -95,11 +96,13 @@ export default function DeliveryPanel({
   from,
   to,
   locale,
+  timeZone,
 }: {
   farmId: string
   from: string
   to: string
   locale: Locale
+  timeZone?: string
 }) {
   const [data, setData] = useState<FruitDeliveries | null>(null)
   const [loading, setLoading] = useState(true)
@@ -107,7 +110,7 @@ export default function DeliveryPanel({
   const [reload, setReload] = useState(0)
   const [selected, setSelected] = useState<FruitDelivery | null>(null)
   const [priceInput, setPriceInput] = useState('')
-  const [pricedOn, setPricedOn] = useState(() => new Date().toISOString().slice(0, 10))
+  const [pricedOn, setPricedOn] = useState(() => farmTodayIso(timeZone))
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -129,7 +132,7 @@ export default function DeliveryPanel({
   const openTrip = (tr: FruitDelivery) => {
     setSelected(tr)
     setPriceInput(tr.price ? String(tr.price.pricePerKg) : '')
-    setPricedOn(tr.price ? tr.price.pricedOn : new Date().toISOString().slice(0, 10))
+    setPricedOn(tr.price ? tr.price.pricedOn : farmTodayIso(timeZone))
     setNote(tr.price?.note ?? '')
   }
 

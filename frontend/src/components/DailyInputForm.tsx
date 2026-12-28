@@ -5,6 +5,7 @@ import type { Quality, RunResult, Source } from '../types/api'
 import { Badge, Button, Notice } from './ui'
 import { formatEnumLabel } from '../lib/format'
 import { blank, edit, fromReading, isApiEstimate, waterV2Fields, waterV2ReadingPatch, type FieldState, type WaterV2Draft } from '../lib/reading'
+import { farmTodayIso } from '../lib/farmDate'
 
 const SOURCES: Source[] = ['manual', 'weather_api', 'simulated', 'iot_sensor']
 const PRESENT_QUALITIES: Exclude<Quality, 'missing'>[] = ['measured', 'imported', 'estimated', 'carried_forward']
@@ -48,14 +49,15 @@ function Measure({ label, unit, f, set, optional, stored, locale, min, max }: {
 
 const num = (f: FieldState) => (f.value.trim() === '' ? null : Number(f.value))
 
-export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale = 'en' }: {
+export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale = 'en', timeZone }: {
   farmId: string
   zoneId: string
   canRun: boolean
   onRun: (r: RunResult) => void
   locale?: Locale
+  timeZone?: string
 }) {
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(farmTodayIso(timeZone))
   const [rain, setRain] = useState(blank())
   const [temp, setTemp] = useState(blank())
   const [et0, setEt0] = useState(blank())

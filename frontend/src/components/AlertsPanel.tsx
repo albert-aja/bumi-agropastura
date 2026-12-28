@@ -1,7 +1,7 @@
 import { alertText } from '../lib/alertText'
 import { getPlaybook, type AlertPlaybook } from '../lib/alertPlaybooks'
 import { fmtDate } from '../lib/locale'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { api, getUserId } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { Alert, AlertTransition } from '../types/api'
@@ -11,6 +11,7 @@ import UnconfirmedNotice from './UnconfirmedNotice'
 import { BellOff } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, Notice, TableCard } from './ui'
 import { formatEnumLabel } from '../lib/format'
+import { createLatest } from '../lib/loads'
 
 export function AlertPlaybookBlock({
   playbook,
@@ -74,6 +75,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   const [asking, setAsking] = useState<{ verb: 'acknowledge' | 'resolve'; alert: Alert } | null>(null)
   const [woBusyId, setWoBusyId] = useState<string | null>(null)
   const [woCreatedIds, setWoCreatedIds] = useState<Record<string, boolean>>({})
+  const [alertsRequest] = useState(createLatest)
   const ask = (verb: 'acknowledge' | 'resolve', alert: Alert) => setAsking({ verb, alert })
 
   const createWorkOrder = async (a: Alert, pb: AlertPlaybook) => {
@@ -107,14 +109,23 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
     return () => { stale = true }
   }, [farmId, historyOf])
 
+  // the previous zone's rows and history must not stay on screen under the new one
+  useEffect(() => { setAlerts([]); setErr(''); setHistoryOf(null) }, [farmId, zoneId])
+
   const load = useCallback(() => {
-    api.alerts(farmId, { zoneId, includeResolved: showResolved }).then(setAlerts).catch((e) => setErr(String(e.message ?? e)))
-  }, [farmId, zoneId, showResolved])
+    const isLatest = alertsRequest.next()
+    api.alerts(farmId, { zoneId, includeResolved: showResolved })
+      .then((rows) => { if (isLatest()) { setAlerts(rows); setErr('') } })
+      .catch((e) => { if (isLatest()) setErr(String(e.message ?? e)) })
+  }, [farmId, zoneId, showResolved, alertsRequest])
   useEffect(load, [load, refreshKey])
+  // an action that finishes after a zone switch must reload the zone now shown, not the one it started on
+  const loadRef = useRef(load)
+  loadRef.current = load
 
   const act = async (fn: () => Promise<unknown>) => {
     setErr('')
-    try { await fn(); load(); onChanged() } catch (e) { setErr(String((e as Error).message)) }
+    try { await fn(); loadRef.current(); onChanged() } catch (e) { setErr(String((e as Error).message)) }
   }
 
   return (
