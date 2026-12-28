@@ -4149,6 +4149,23 @@ Work recorded on a phone is only ever sent by the person who recorded it, and si
 - **Web Resilience & Code Splitting (`W6`, `W5`):** Adds reusable `components/ui/ErrorBoundary.tsx` wrapping all top-level routes in `App.tsx` (keyed by `${view}:${farmId}`) with a calm EN/ID recovery screen and "Reload view" action. Converts 22 heavy top-level route panels in `App.tsx` to `React.lazy` + `<Suspense fallback={<SkeletonLoader />}>`, cutting the main Vite JS bundle from **2,027.62 kB** (`560.79 kB` gzip) down to **1,501.45 kB** (`433.43 kB` gzip) — **-526.17 kB (-25.9%) raw / -127.36 kB (-22.7%) gzip**.
 - **Contracts & Verification:** All 5 new DTOs (`AuditLogEntry`, `AuditLogPage`, `DiagnosticRun`, `ZoneDiagnostics`, `FertDispatch`) registered in `ContractTest`, `docs/api/openapi.json` regenerated (`BUMI_WRITE_API_DOCS=1`). Backend tests: `AuditLogApiTest` (2/2), `ContractTest` (4/4), `OpenApiTest` (3/3) green on scratch Postgres `bumi-pg-p3b`. Frontend: `tsc --noEmit` 0 errors, Vitest **83/83 files (341/341 tests)** green, `npm run build` green.
 
+<a id="s-2-107"></a>
+
+#### 2.107 Irrigation Planner: Auto-Suggestions, Reject & Replace (`088`)
+
+- **Advisory suggestion lifecycle (`supabase/migrations/088_irrigation_planner.sql`):**
+  - Widens `irrigation_plans.status` to `suggested | pending_approval | planned | rejected | cancelled | superseded` (dedicated `suggested` status separates system advice from operator-submitted `pending_approval` requests).
+  - Adds `source` (`manual | system_suggested`), `source_snapshot_id`, `rejected_by/at`, `reject_reason`, `superseded_by_plan_id`, `superseded_by/at`, `replace_reason`, completeness checks, and partial unique index `ux_irrigation_plans_live_suggestion` on `(zone_id, plan_date) where status = 'suggested'`.
+  - Adds `guard_irrigation_plans()` trigger: blocks `DELETE`, keeps core facts immutable, enforces valid state transitions, and allows the one-time `superseded_by_plan_id` backfill (`NULL -> newId`) on a `superseded` row within the superseding transaction.
+- **Backend (`IrrigationPlannerService`, `InputService`, `RunService`, `ApiController`):**
+  - Hooked into `RunService` after accepted `water_balance` snapshots (`calcDate + 1 >= farmToday`): creates/refreshes a `suggested` plan when `recommendedIrrigationMm > 0` and not in harvest cutoff; skips when a `planned`/`pending_approval` plan or matching `rejected` plan already exists; retires an untouched `suggested` row on `deficit_cleared` or `harvest_cutoff`.
+  - **Collision-free replacement order:** on recalculation change or supervisor `replace`, marks the old row `superseded` first (clearing `ux_irrigation_plans_live_suggestion`), inserts the new row, then backfills `superseded_by_plan_id` in the same transaction.
+  - Endpoints (`SUPERVISOR`, `water` scope): `POST .../irrigation-plans/{planId}/approve` (now accepts `suggested` or `pending_approval`), `POST .../irrigation-plans/{planId}/reject` (reason required), and `POST .../irrigation-plans/{planId}/replace` (atomic supersede + approved `planned` row, recalculating `water_balance` and `hydraulics.capacity` across old and new dates). `GET .../irrigation-plans` adds optional `?status=` filter and attaches `candidateLines` (standalone estimated run duration per linked line from `area_m2 * depth_mm / (flow_rate_l_min * eta)`).
+  - **Guardrails:** zero actuator/pump/valve control endpoints; preserves planned vs actual vs effective separation; events cannot be logged against `cancelled`, `rejected`, or `superseded` plans.
+- **Web (`IrrigationPlans.tsx`, `client.ts`, `types/api.ts`, `en.ts`, `id.ts`):**
+  - Status tabs (`Suggested`, `Pending approval`, `Planned`, `History`) with counts, candidate line duration hints, source/status badges, 1-click **Approve**, **Reject** modal (reason required), **Replace** modal (pre-filled with depth, date, candidate line picker + estimated duration, optional schedule time, reason required), and **Cancel** modal.
+- **Verification:** `088_irrigation_planner.sql` verified clean on scratch PostGIS (`001`–`088` + seeds); `IrrigationPlannerTest` 5/5 passed, `IrrigationPlanCancelTest`, `HydraulicsCapacityRunTest`, `ApiFlowTest`, `ContractTest`, `OpenApiTest` (regenerated `docs/api/openapi.json`) all passed (`JanuarySafetySchemaTest#owner_canStillWriteMemberships` failed pre-existing, unrelated to `088`); Web `tsc --noEmit` 0 errors, Vitest `84/84` files (`343/343` tests), `npm run build` OK.
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4557,7 +4574,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **F5 animals** `L`: `aqua.water_quality@1` (ammonia, behind a switch). Heat and crowding are done ([§2.68](#s-2-68)); ration is done ([§2.71](#s-2-71)).
 - [ ] **F6 cold chain** `L`: `meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`, with simple lot entry.
 - [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
-- [ ] **Irrigation planner** `L`: suggest a plan when a zone is dry, with approve, reject and replace. Approval and cancel exist.
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.
 - [ ] **Compliance follow-ups** `M`: hold the stock of a held harvest; take waiting days from the product list.
 - [ ] **Skip unchanged runs** `S`: yesterday's dew point is stored again all day, and incomplete results on every pass.

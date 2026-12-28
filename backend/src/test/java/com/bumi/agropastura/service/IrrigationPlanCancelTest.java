@@ -233,7 +233,12 @@ class IrrigationPlanCancelTest extends FieldModulesTestBase {
             assertInstanceOf(ConflictException.class, e.getCause());
             assertEquals("first", row(id).get("cancel_reason"));
         } finally {
-            jdbc.update("delete from irrigation_plans where id = ?", id);
+            jdbc.execute("alter table irrigation_plans disable trigger trg_irrigation_plans_guard");
+            try {
+                jdbc.update("delete from irrigation_plans where id = ?", id);
+            } finally {
+                jdbc.execute("alter table irrigation_plans enable trigger trg_irrigation_plans_guard");
+            }
             jdbc.update("delete from calc_jobs where farm_id = ? and period_date = ?::date", FARM, far.toString());
         }
     }

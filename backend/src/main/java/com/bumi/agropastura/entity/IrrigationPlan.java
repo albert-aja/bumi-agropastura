@@ -26,6 +26,8 @@ public class IrrigationPlan extends BaseEntity {
     private LocalTime startTime;
     private BigDecimal durationMin;
     private String status;
+    private String source;
+    private UUID sourceSnapshotId;
     private String note;
     private UUID createdBy;
     private OffsetDateTime createdAt;
@@ -34,4 +36,11 @@ public class IrrigationPlan extends BaseEntity {
     private String cancelReason;
     private UUID approvedBy;
     private OffsetDateTime approvedAt;
+    private UUID rejectedBy;
+    private OffsetDateTime rejectedAt;
+    private String rejectReason;
+    private UUID supersededByPlanId;
+    private UUID supersededBy;
+    private OffsetDateTime supersededAt;
+    private String replaceReason;
 }

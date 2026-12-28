@@ -24,6 +24,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.UUID;
 
@@ -44,6 +45,7 @@ public class InputService {
     private final LineDayResolver lineDays;
     private final ZoneMapper zones;
     private final ConfigResolver configs;
+    private final IrrigationPlannerService planner;
     private final Clock clock;
 
     /** A correction creates a new revision; the old one stays (is_current=false) so past runs stay explainable. */
@@ -126,19 +128,43 @@ public class InputService {
     }
 
     public List<IrrigationPlanDto> plans(UUID farmId, boolean upcoming) {
+        return plans(farmId, upcoming, null);
+    }
+
+    public List<IrrigationPlanDto> plans(UUID farmId, boolean upcoming, String status) {
         var query = new LambdaQueryWrapper<IrrigationPlan>().eq(IrrigationPlan::getFarmId, farmId);
+        if (status != null && !status.isBlank()) {
+            query.eq(IrrigationPlan::getStatus, status.trim());
+        }
         if (upcoming) {
-            query.eq(IrrigationPlan::getStatus, "planned")
-                    .ge(IrrigationPlan::getPlanDate, today(farmId))
+            if (status == null || status.isBlank()) {
+                query.eq(IrrigationPlan::getStatus, "planned");
+            }
+            query.ge(IrrigationPlan::getPlanDate, today(farmId))
                     .orderByAsc(IrrigationPlan::getPlanDate, IrrigationPlan::getStartTime);
         } else {
             query.orderByDesc(IrrigationPlan::getPlanDate);
         }
-        return plans.selectList(query.orderByDesc(IrrigationPlan::getCreatedAt))
-                .stream()
-                .map(p -> new IrrigationPlanDto(p.getId(), p.getZoneId(), p.getIrrigationLineId(), p.getPlanDate(),
-                        p.getPlannedDepthMm(), p.getStartTime(), p.getDurationMin(), p.getStatus(), p.getNote()))
-                .toList();
+        List<IrrigationPlan> rows = plans.selectList(query.orderByDesc(IrrigationPlan::getCreatedAt));
+        Map<UUID, BigDecimal> zoneAreas = new java.util.HashMap<>();
+        return rows.stream().map(p -> {
+            BigDecimal area = zoneAreas.computeIfAbsent(p.getZoneId(), id -> {
+                Zone z = zones.selectById(id);
+                return z == null ? null : z.getAreaM2();
+            });
+            List<CandidateLineDto> candidates = ("suggested".equals(p.getStatus()) || "pending_approval".equals(p.getStatus()))
+                    ? planner.candidateLines(farmId, p.getZoneId(), p.getPlanDate(), area, p.getPlannedDepthMm())
+                    : List.of();
+            return new IrrigationPlanDto(
+                    p.getId(), p.getZoneId(), p.getIrrigationLineId(), p.getPlanDate(),
+                    p.getPlannedDepthMm(), p.getStartTime(), p.getDurationMin(), p.getStatus(),
+                    p.getSource() == null ? "manual" : p.getSource(), p.getSourceSnapshotId(),
+                    p.getNote(), p.getApprovedBy(), p.getApprovedAt(),
+                    p.getRejectedBy(), p.getRejectedAt(), p.getRejectReason(),
+                    p.getCancelledBy(), p.getCancelledAt(), p.getCancelReason(),
+                    p.getSupersededByPlanId(), p.getSupersededBy(), p.getSupersededAt(),
+                    p.getReplaceReason(), candidates);
+        }).toList();
     }
 
     public List<IrrigationEventDto> events(UUID farmId) {
@@ -167,7 +193,8 @@ public class InputService {
             IrrigationPlan p = plans.selectById(r.planId());
             if (p == null || !p.getZoneId().equals(zone.getId()))
                 throw new IllegalArgumentException("plan does not belong to this zone");
-            if ("cancelled".equals(p.getStatus())) throw new ConflictException("plan is cancelled");
+            if ("cancelled".equals(p.getStatus()) || "rejected".equals(p.getStatus()) || "superseded".equals(p.getStatus()))
+                throw new ConflictException("plan is " + p.getStatus());
         }
         ZoneId tz = ZoneId.of(farms.selectById(zone.getFarmId()).getTimezone());
         OffsetDateTime startedAt = eventStart(r, tz);
@@ -229,6 +256,7 @@ public class InputService {
         p.setStartTime(r.startTime());
         p.setDurationMin(r.durationMin());
         p.setStatus(approvalRequired ? "pending_approval" : "planned");
+        p.setSource("manual");
         p.setNote(r.note());
         p.setCreatedBy(userId);
         plans.insert(p);
@@ -247,7 +275,7 @@ public class InputService {
                 .set(IrrigationPlan::getApprovedAt, clock.instant().atOffset(ZoneOffset.UTC))
                 .eq(IrrigationPlan::getId, planId)
                 .eq(IrrigationPlan::getFarmId, farmId)
-                .eq(IrrigationPlan::getStatus, "pending_approval"));
+                .in(IrrigationPlan::getStatus, "suggested", "pending_approval"));
         IrrigationPlan p = plans.selectById(planId);
         if (p == null || !p.getFarmId().equals(farmId))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "irrigation plan not found in this farm");
@@ -257,6 +285,107 @@ public class InputService {
         LocalDate today = today(farmId);
         enqueueCapacity(farmId, plannedDays(p.getPlanDate(), p.getStartTime(), p.getDurationMin()).stream()
                 .filter(d -> !d.isBefore(today)).toList());
+    }
+
+    /** suggested | pending_approval -> rejected, once: a second request gets 409. */
+    @Transactional
+    public void rejectPlan(UUID farmId, UUID planId, String reason, UUID userId) {
+        if (reason == null || reason.isBlank())
+            throw new IllegalArgumentException("reason is required to reject an irrigation plan");
+        int changed = plans.update(null, new LambdaUpdateWrapper<IrrigationPlan>()
+                .set(IrrigationPlan::getStatus, "rejected")
+                .set(IrrigationPlan::getRejectedBy, userId)
+                .set(IrrigationPlan::getRejectedAt, clock.instant().atOffset(ZoneOffset.UTC))
+                .set(IrrigationPlan::getRejectReason, reason.strip())
+                .eq(IrrigationPlan::getId, planId)
+                .eq(IrrigationPlan::getFarmId, farmId)
+                .in(IrrigationPlan::getStatus, "suggested", "pending_approval"));
+        IrrigationPlan p = plans.selectById(planId);
+        if (p == null || !p.getFarmId().equals(farmId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "irrigation plan not found in this farm");
+        if (changed == 0) throw new ConflictException("irrigation plan is already " + p.getStatus());
+    }
+
+    /**
+     * suggested | pending_approval | planned -> superseded, atomically creating a new 'planned' row linked by
+     * superseded_by_plan_id. Transitions the old row first so ux_irrigation_plans_live_suggestion never collides.
+     */
+    @Transactional
+    public UUID replacePlan(UUID farmId, UUID planId, IrrigationPlanReplaceRequest r, UUID userId) {
+        if (r.reason() == null || r.reason().isBlank())
+            throw new IllegalArgumentException("reason is required to replace an irrigation plan");
+        if (r.irrigationLineId() != null) {
+            IrrigationLine line = lines.selectById(r.irrigationLineId());
+            if (line == null || !line.getFarmId().equals(farmId))
+                throw new IllegalArgumentException("irrigation line does not belong to the zone's farm");
+        }
+        if ((r.startTime() == null) != (r.durationMin() == null))
+            throw new IllegalArgumentException("startTime and durationMin must be given together");
+        if (r.startTime() != null && r.irrigationLineId() == null)
+            throw new IllegalArgumentException("a plan with a start time needs an irrigation line");
+
+        IrrigationPlan existing = plans.selectById(planId);
+        if (existing == null || !existing.getFarmId().equals(farmId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "irrigation plan not found in this farm");
+        String oldStatus = existing.getStatus();
+
+        OffsetDateTime now = clock.instant().atOffset(ZoneOffset.UTC);
+        // 1. Mark old row 'superseded' FIRST (frees ux_irrigation_plans_live_suggestion and locks the row).
+        int changed = plans.update(null, new LambdaUpdateWrapper<IrrigationPlan>()
+                .set(IrrigationPlan::getStatus, "superseded")
+                .set(IrrigationPlan::getSupersededBy, userId)
+                .set(IrrigationPlan::getSupersededAt, now)
+                .set(IrrigationPlan::getReplaceReason, r.reason().strip())
+                .eq(IrrigationPlan::getId, planId)
+                .eq(IrrigationPlan::getFarmId, farmId)
+                .in(IrrigationPlan::getStatus, "suggested", "pending_approval", "planned"));
+        if (changed == 0) {
+            IrrigationPlan latest = plans.selectById(planId);
+            throw new ConflictException("irrigation plan is already " + (latest == null ? oldStatus : latest.getStatus()));
+        }
+
+        // 2. Insert the replacement 'planned' row (approved by the supervisor replacing it).
+        IrrigationPlan replacement = new IrrigationPlan();
+        replacement.setFarmId(farmId);
+        replacement.setZoneId(existing.getZoneId());
+        replacement.setIrrigationLineId(r.irrigationLineId());
+        replacement.setPlanDate(r.planDate());
+        replacement.setPlannedDepthMm(r.plannedDepthMm());
+        replacement.setStartTime(r.startTime());
+        replacement.setDurationMin(r.durationMin());
+        replacement.setStatus("planned");
+        replacement.setSource("manual");
+        replacement.setNote(r.note());
+        replacement.setCreatedBy(userId);
+        replacement.setApprovedBy(userId);
+        replacement.setApprovedAt(now);
+        plans.insert(replacement);
+
+        // 3. Backfill superseded_by_plan_id in the same transaction.
+        plans.update(null, new LambdaUpdateWrapper<IrrigationPlan>()
+                .set(IrrigationPlan::getSupersededByPlanId, replacement.getId())
+                .eq(IrrigationPlan::getId, planId)
+                .eq(IrrigationPlan::getStatus, "superseded")
+                .isNull(IrrigationPlan::getSupersededByPlanId));
+
+        // Recalculate water balance & capacity across union of old and new dates.
+        Zone zone = zones.selectById(existing.getZoneId());
+        if (zone != null) {
+            lateData(zone, existing.getPlanDate());
+            if (!existing.getPlanDate().equals(r.planDate())) lateData(zone, r.planDate());
+        }
+        LocalDate today = today(farmId);
+        java.util.Set<LocalDate> capDays = new java.util.TreeSet<>();
+        if ("planned".equals(oldStatus)) {
+            capDays.addAll(cancelRecalcDays(plannedDays(existing.getPlanDate(), existing.getStartTime(), existing.getDurationMin()), today));
+        }
+        if (r.plannedDepthMm().signum() > 0) {
+            plannedDays(r.planDate(), r.startTime(), r.durationMin()).stream()
+                    .filter(d -> !d.isBefore(today))
+                    .forEach(capDays::add);
+        }
+        enqueueCapacity(farmId, List.copyOf(capDays));
+        return replacement.getId();
     }
 
     /**

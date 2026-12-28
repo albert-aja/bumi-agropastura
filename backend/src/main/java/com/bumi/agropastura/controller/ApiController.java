@@ -138,9 +138,10 @@ public class ApiController {
 
     @GetMapping("/farms/{farmId}/irrigation-plans")
     public List<IrrigationPlanDto> irrigationPlans(Authentication auth, @PathVariable UUID farmId,
-                                                  @RequestParam(defaultValue = "false") boolean upcoming) {
+                                                   @RequestParam(defaultValue = "false") boolean upcoming,
+                                                   @RequestParam(required = false) String status) {
         requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
-        return inputs.plans(farmId, upcoming);
+        return inputs.plans(farmId, upcoming, status);
     }
 
     @GetMapping("/farms/{farmId}/irrigation-events")
@@ -259,6 +260,26 @@ public class ApiController {
         guard.requireScope(user, farmId, Role.SUPERVISOR, "water");
         inputs.cancelPlan(farmId, planId, body == null ? null : body.reason(), user);
         return new IdDto(planId);
+    }
+
+    /** suggested | pending_approval -> rejected, once: a second request gets 409. Reason is required. */
+    @PostMapping("/farms/{farmId}/irrigation-plans/{planId}/reject")
+    public IdDto rejectPlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID planId,
+                            @Valid @RequestBody IrrigationPlanRejectRequest body) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.SUPERVISOR, "water");
+        inputs.rejectPlan(farmId, planId, body.reason(), user);
+        return new IdDto(planId);
+    }
+
+    /** Atomically marks the plan superseded and inserts a new approved 'planned' replacement row. */
+    @PostMapping("/farms/{farmId}/irrigation-plans/{planId}/replace")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto replacePlan(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID planId,
+                             @Valid @RequestBody IrrigationPlanReplaceRequest body) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.SUPERVISOR, "water");
+        return new IdDto(inputs.replacePlan(farmId, planId, body, user));
     }
 
     @PostMapping("/farms/{farmId}/storage-baselines")
