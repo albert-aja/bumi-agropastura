@@ -16541,6 +16541,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/growth" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "growth",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cohortId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaGrowthDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/aquaculture/aqua-profiles" : {
       "get" : {
         "tags" : [ "aquaculture-controller" ],
@@ -35400,6 +35435,50 @@
           },
           "targetFcr" : {
             "type" : "number"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "AquaGrowthDto" : {
+        "type" : "object",
+        "properties" : {
+          "cohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "asOfDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "sampledOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "estimatedAvgWeightG" : {
+            "type" : "number"
+          },
+          "estimatedBiomassKg" : {
+            "type" : "number"
+          },
+          "feedAdviceKg" : {
+            "type" : "number"
+          },
+          "feedStockDays" : {
+            "type" : "number"
+          },
+          "estimate" : {
+            "type" : "boolean"
+          },
+          "placeholderConfig" : {
+            "type" : "boolean"
+          },
+          "configNotes" : {
+            "type" : "string"
           },
           "missing" : {
             "type" : "array",

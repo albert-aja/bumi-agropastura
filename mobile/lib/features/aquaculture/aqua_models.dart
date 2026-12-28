@@ -70,6 +70,42 @@ class AquaCohort {
   bool get isSeaweed => commodityGroup == 'macroalgae';
 }
 
+/// Advisory biomass estimate & daily feed advice from GET /aquaculture/cohorts/{id}/growth.
+class AquaGrowth {
+  const AquaGrowth({
+    required this.cohortId,
+    this.sampledOn,
+    this.estimatedAvgWeightG,
+    this.estimatedBiomassKg,
+    this.feedAdviceKg,
+    this.feedStockDays,
+    this.placeholderConfig = false,
+    this.missing = const [],
+  });
+
+  factory AquaGrowth.fromJson(Map<String, Object?> json) => AquaGrowth(
+        cohortId: json['cohortId'] as String,
+        sampledOn: json['sampledOn'] as String?,
+        estimatedAvgWeightG: (json['estimatedAvgWeightG'] as num?)?.toDouble(),
+        estimatedBiomassKg: (json['estimatedBiomassKg'] as num?)?.toDouble(),
+        feedAdviceKg: (json['feedAdviceKg'] as num?)?.toDouble(),
+        feedStockDays: (json['feedStockDays'] as num?)?.toDouble(),
+        placeholderConfig: json['placeholderConfig'] as bool? ?? false,
+        missing: (json['missing'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+      );
+
+  final String cohortId;
+  final String? sampledOn;
+  final double? estimatedAvgWeightG;
+  final double? estimatedBiomassKg;
+  final double? feedAdviceKg;
+  final double? feedStockDays;
+  final bool placeholderConfig;
+  final List<String> missing;
+}
+
 const aquaEventTypes = <String>[
   'stocking',
   'sampling',

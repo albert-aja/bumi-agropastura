@@ -3676,6 +3676,20 @@ export interface CohortPerformance {
   missing: string[]
 }
 
+export interface AquaGrowth {
+  cohortId: string
+  asOfDate: string
+  sampledOn: string | null
+  estimatedAvgWeightG: number | null
+  estimatedBiomassKg: number | null
+  feedAdviceKg: number | null
+  feedStockDays: number | null
+  estimate: boolean
+  placeholderConfig: boolean
+  configNotes: string | null
+  missing: string[]
+}
+
 export interface AquaLedgerLine {
   ledgerId: string
   itemId: string

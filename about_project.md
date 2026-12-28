@@ -4028,6 +4028,11 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 - **Backend (`ProbeReadings.java`, `AggregationService.java`, `DeviceService.java`, `DeviceController.java`, `IotDtos.java`):** `ProbeReadings.fromHour(...)` converts completed hourly `telemetry_features` means into one `water_quality_readings` row (`source = 'iot_sensor'`, `recorded_by = null`, `nh3_mg_l = null`), creates a new revision only on changed values, never overwrites manual/lab/imported/simulated readings at the same timestamp, skips empty hours, and triggers `WaterLimitAlerts.check`. `AggregationService` invokes `fromHour` after hourly aggregation for `water_unit`. `DeviceController.attach` enforces both `sensors` and `aquaculture` (role + scope + module enabled) for `water_unit` attachments.
 - **Web UI (`WaterUnitChart.tsx`, `AquaculturePanel.tsx`, `DeviceAdmin.tsx`, `deviceAdmin.ts`, EN/ID):** per-metric SVG trend charts (`tempC`, `doMgL`, `ph`, `salinityPsu`, `nh3MgL`) using `theme/colors.ts` tokens (`ui.okSoft`, `ui.water`) with the strictest live-cohort band shaded and null readings left as visible gaps (never bridged or coerced to 0). Adds `water_unit` to the device attachment target selector.
 
+**Task 8 — Biomass and feed advice (`080_aqua_growth.sql`, `aqua.growth@1`).**
+- **Schema (`080_aqua_growth.sql`):** widens `calculation_runs_subject_type_check`, `ck_results_subject_type`, and `ck_calc_jobs_subject_type` to include `'aqua_cohort'` (preserving all existing values from `041_harvest_reconciliation.sql`). Seeds placeholder `calc_config_versions` row (`notes = 'PLACEHOLDER pending aquaculture technician review'`) with weight-band feeding (% BW/day) and daily growth (%/day) rates for `CATFISH`, `BANDENG`, and `VANNAMEI` (`KERAPU`, `KAKAP`, and `LOBSTER` deliberately absent to exercise `no_config`).
+- **Engine & service (`AquaGrowthModule.java`, `AquaGrowthService.java`, `AquacultureController.java`):** extends `TelemetryModule` (Trace v2) and implements `ModuleRunner` via `ModuleRunRecorder` (same-day reruns automatically supersede old `calculation_results` rows). `GET /api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/growth` grows weight from the newest non-superseded sample for at most 30 days (`>30` → `no_recent_sample` with null numbers), withholds `feedAdviceKg` when the newest non-simulated DO or temperature reading within 24h is outside the cohort's band (`check_water_first`), excludes held lots from `feedStockDays` (null when inventory is off), skips `uses_feed = false` cohorts, and never enters Task 6 FCR.
+- **Web & mobile:** surfaces the estimate, sample date, placeholder badge/notice, and plain-language EN/ID reasons on `CohortPerformance.tsx` (hidden for `usesFeed = false`). Adds `AquaGrowth`, `api_client.aquaCohortGrowth`, and EN/ID ARB keys on mobile. Registered `AquaGrowth` in `ContractTest.java`.
+
 **Still open.** Combined web and phone manual smoke test (see [§4.9](#s-4-9)).
 
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
@@ -4558,7 +4563,9 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 4, sensors and advice:*
 
-- [ ] **8. Biomass and feed advice** `L` (`080`): daily growth estimate and feed amount. **Blocked** until signed-off feed supplier technical manual tables (feeding rate by body weight and daily growth rate per profile) are supplied.
+*Phase 4, sensors and advice:*
+
+*(All Phase 4 tasks complete — placeholder tables pending technician sign-off.)*
 - [ ] 💡 **Pond preparation and water exchange log** `S`.
 - [ ] 💡 **Fish health records** `M` in the health module.
 

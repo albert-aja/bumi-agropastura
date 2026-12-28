@@ -152,4 +152,11 @@ public final class AquacultureDtos {
                                        BigDecimal harvestedKg, Long aliveCount, BigDecimal survivalPct,
                                        BigDecimal standingKg, LocalDate sampledOn, BigDecimal fcr,
                                        BigDecimal targetFcr, List<String> missing) {}
+
+    /** Advisory biomass estimate and daily feed advice (never enters Task 6 FCR). */
+    public record AquaGrowthDto(UUID cohortId, LocalDate asOfDate, LocalDate sampledOn,
+                                BigDecimal estimatedAvgWeightG, BigDecimal estimatedBiomassKg,
+                                BigDecimal feedAdviceKg, BigDecimal feedStockDays,
+                                boolean estimate, boolean placeholderConfig, String configNotes,
+                                List<String> missing) {}
 }

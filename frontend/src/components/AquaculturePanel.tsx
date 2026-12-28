@@ -488,6 +488,7 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
   const [cohortId, setCohortId] = useState('')
   const [rows, setRows] = useState<CohortEvent[]>([])
   const [perf, setPerf] = useState<import('../types/api').CohortPerformance | null>(null)
+  const [growth, setGrowth] = useState<import('../types/api').AquaGrowth | null>(null)
   const [feedItems, setFeedItems] = useState<InvItem[]>([])
   const [unsettled, setUnsettled] = useState<AquaUnsettledFeedingsResponse>({ feedings: [], unlinkedIssues: [] })
   const [values, setValues] = useState<Values>({})
@@ -502,14 +503,17 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
     if (!cohortId) {
       setRows([])
       setPerf(null)
+      setGrowth(null)
       return
     }
-    const [ev, pf] = await Promise.all([
+    const [ev, pf, gr] = await Promise.all([
       api.cohortEvents(farm.id, cohortId),
       api.aquaCohortPerformance(farm.id, cohortId).catch(() => null),
+      api.aquaCohortGrowth(farm.id, cohortId).catch(() => null),
     ])
     setRows(ev)
     setPerf(pf)
+    setGrowth(gr)
   }, [farm.id, cohortId])
 
   const loadSupport = useCallback(async () => {
@@ -673,6 +677,7 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
           cohortCode={cohort.code}
           usesFeed={cohort.usesFeed}
           data={perf}
+          growth={growth}
           locale={locale}
         />
       )}

@@ -6,6 +6,7 @@ import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaSettleResultDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaUnsettledFeedingsResponse;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaGrowthDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortPerformanceDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
@@ -52,6 +53,7 @@ public class AquacultureController {
     private final AquaProfileService profileService;
     private final AquaFeedingService feedingService;
     private final CohortPerformanceService performanceService;
+    private final AquaGrowthService growthService;
     private final IdempotencyService idempotency;
 
     private UUID require(Authentication auth, UUID farmId, Role min) {
@@ -168,6 +170,13 @@ public class AquacultureController {
                                             @PathVariable UUID cohortId) {
         require(auth, farmId, Role.FIELD_OPERATOR);
         return performanceService.performance(farmId, cohortId);
+    }
+
+    @GetMapping("/cohorts/{cohortId}/growth")
+    public AquaGrowthDto growth(Authentication auth, @PathVariable UUID farmId,
+                                @PathVariable UUID cohortId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return growthService.growth(farmId, cohortId);
     }
 
     @PostMapping("/cohorts/{cohortId}/events")
