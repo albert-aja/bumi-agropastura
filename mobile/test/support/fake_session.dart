@@ -40,6 +40,7 @@ SessionState session({
   int queued = 0,
   bool authRequired = false,
   List<AlertItem> alerts = const [],
+  List<String>? unconfirmedModules,
   BootstrapFarm? active,
   List<BootstrapFarm> others = const [],
 }) => SessionState(
@@ -50,4 +51,5 @@ SessionState session({
   queuedCount: queued,
   authRefreshRequired: authRequired,
   alerts: alerts,
+  unconfirmedModules: unconfirmedModules,
 );

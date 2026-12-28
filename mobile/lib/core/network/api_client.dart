@@ -326,6 +326,11 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return Map<String, Object?>.from(res.data!);
   }
 
+  Future<List<String>> unconfirmedModules(String farmId) async {
+    final res = await _dio.get<List<dynamic>>('/farms/$farmId/unconfirmed-modules');
+    return (res.data ?? const []).map((e) => e.toString()).toList();
+  }
+
   Future<List<AlertItem>> alerts(
     String farmId, {
     bool includeResolved = false,

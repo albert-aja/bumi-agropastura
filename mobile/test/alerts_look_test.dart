@@ -97,4 +97,43 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('hides unconfirmed limits note when all modules are confirmed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapRoutes(
+        _routes,
+        state: session(alerts: const [_alert], unconfirmedModules: const []),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Some limits are example values. Check in the field before you act.',
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('shows unconfirmed limits note when modules are unconfirmed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapRoutes(
+        _routes,
+        state: session(
+          alerts: const [_alert],
+          unconfirmedModules: const ['fauna.thi'],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Some limits are example values. Check in the field before you act.',
+      ),
+      findsOneWidget,
+    );
+  });
 }
