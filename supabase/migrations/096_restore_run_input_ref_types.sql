@@ -1,4 +1,4 @@
--- 089 to 092 rewrote run_input_refs_ref_type_check from a fixed list and dropped three types that 032 and 075 had
+-- 089 to 095 rewrote run_input_refs_ref_type_check from a fixed list and dropped three types that 032 and 075 had
 -- added. flora.npk runs with a fertilizer credit or nutrient entry, and runs that cite a species profile, failed on
 -- insert. Additive: each missing type is put back into whatever list the constraint holds now.
 do $$
