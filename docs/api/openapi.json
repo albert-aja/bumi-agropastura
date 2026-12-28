@@ -16506,6 +16506,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/performance" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "performance_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cohortId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CohortPerformanceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/aquaculture/aqua-profiles" : {
       "get" : {
         "tags" : [ "aquaculture-controller" ],
@@ -33078,6 +33113,12 @@
             "items" : {
               "$ref" : "#/components/schemas/UnitMarginDto"
             }
+          },
+          "aquaCohorts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UnitMarginDto"
+            }
           }
         }
       },
@@ -35320,6 +35361,50 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/AquaLedgerLineDto"
+            }
+          }
+        }
+      },
+      "CohortPerformanceDto" : {
+        "type" : "object",
+        "properties" : {
+          "cohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stockedKg" : {
+            "type" : "number"
+          },
+          "feedKg" : {
+            "type" : "number"
+          },
+          "harvestedKg" : {
+            "type" : "number"
+          },
+          "aliveCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "survivalPct" : {
+            "type" : "number"
+          },
+          "standingKg" : {
+            "type" : "number"
+          },
+          "sampledOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fcr" : {
+            "type" : "number"
+          },
+          "targetFcr" : {
+            "type" : "number"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
             }
           }
         }

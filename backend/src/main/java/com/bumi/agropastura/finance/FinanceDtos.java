@@ -223,6 +223,7 @@ public final class FinanceDtos {
             boolean incomplete,
             List<String> missingReasons,
             List<UnitMarginDto> batches,
-            List<UnitMarginDto> herds
+            List<UnitMarginDto> herds,
+            List<UnitMarginDto> aquaCohorts
     ) {}
 }

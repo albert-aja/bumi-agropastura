@@ -454,6 +454,22 @@ public class FinanceService {
             return null;
         }, farmId, Date.valueOf(to), Date.valueOf(from));
 
+        // Load aquaculture cohorts (overhead is not allocated to aqua cohorts in Task 6)
+        Map<UUID, UnitAccum> aquaCohorts = new LinkedHashMap<>();
+        jdbc.query("select c.id, c.code, p.code as profile_code"
+                        + " from aqua_cohorts c"
+                        + " join aqua_profile_versions v on v.id = c.aqua_profile_version_id"
+                        + " join aqua_profiles p on p.id = v.aqua_profile_id"
+                        + " where c.farm_id = ? order by c.code",
+                (rs, i) -> {
+                    UUID cohortId = rs.getObject("id", UUID.class);
+                    UnitAccum u = new UnitAccum("aqua_cohort", cohortId,
+                            rs.getString("code") + " · " + rs.getString("profile_code"), BigDecimal.ZERO);
+                    u.missing.add("overhead_not_allocated");
+                    aquaCohorts.put(cohortId, u);
+                    return null;
+                }, farmId);
+
         // Load livestock herds
         Map<UUID, UnitAccum> herds = new LinkedHashMap<>();
         jdbc.query("select id, code, name, initial_head from animal_groups where farm_id = ? order by code",
@@ -522,6 +538,8 @@ public class FinanceService {
                 target = batches.get(zoneToActiveBatch.get(refId));
             } else if ("herd".equals(refType) && refId != null && herds.containsKey(refId)) {
                 target = herds.get(refId);
+            } else if ("aqua_cohort".equals(refType) && refId != null && aquaCohorts.containsKey(refId)) {
+                target = aquaCohorts.get(refId);
             }
             if (cost == null) {
                 farmMissing.add("unpriced_stock_issues");
@@ -593,6 +611,25 @@ public class FinanceService {
             }
         }
 
+        // 5c. Unsettled aquaculture feedings mark affected cohorts and the farm incomplete
+        List<UUID> unsettledAquaCohorts = jdbc.queryForList("""
+                select distinct e.cohort_id
+                  from current_aqua_feeding_stock c
+                  join aqua_cohort_events e on e.id = c.event_id
+                 where c.farm_id = ?
+                   and c.status in ('short', 'unlinked', 'inventory_off')
+                   and e.event_at >= ? and e.event_at < ?
+                   and not exists (select 1 from aqua_cohort_events n where n.corrects_event_id = e.id)
+                """, UUID.class, farmId, tsFrom, tsTo);
+        if (!unsettledAquaCohorts.isEmpty()) {
+            farmMissing.add("unsettled_feedings");
+            for (UUID cid : unsettledAquaCohorts) {
+                if (aquaCohorts.containsKey(cid)) {
+                    aquaCohorts.get(cid).missing.add("unsettled_feedings");
+                }
+            }
+        }
+
         // 6. Income
         BigDecimal totalIncome = BigDecimal.ZERO;
         List<Map<String, Object>> incomes = jdbc.queryForList("""
@@ -647,6 +684,8 @@ public class FinanceService {
                 .map(u -> toUnitDto(u, policy.cropBasis())).toList();
         List<UnitMarginDto> herdDtos = herds.values().stream()
                 .map(u -> toUnitDto(u, policy.livestockBasis())).toList();
+        List<UnitMarginDto> aquaCohortDtos = aquaCohorts.values().stream()
+                .map(u -> toUnitDto(u, "head_days")).toList();
 
         BigDecimal knownTotalCost = scale2(expenseTotal.add(stockTotal).add(labourTotal).add(equipmentTotal));
         totalIncome = scale2(totalIncome);
@@ -660,7 +699,7 @@ public class FinanceService {
                 from, to, policy.currency(), policy,
                 totalIncome, scale2(expenseTotal), scale2(stockTotal), scale2(labourTotal), scale2(equipmentTotal),
                 knownTotalCost, totalCost, margin, marginPct, farmIncomplete, List.copyOf(farmMissing),
-                batchDtos, herdDtos);
+                batchDtos, herdDtos, aquaCohortDtos);
     }
 
     private void allocatePool(Collection<UnitAccum> units, BigDecimal pool, String basis, Set<String> farmMissing) {

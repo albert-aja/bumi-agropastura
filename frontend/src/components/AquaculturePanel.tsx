@@ -6,6 +6,7 @@ import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { AquaCohort, AquaProfile, AquaUnsettledFeedingsResponse, CohortEvent, Farm, InvItem, WaterReading, WaterUnit } from '../types/api'
 import { AquaStockBadge, AquaUnsettledFeedingsView } from './aquaculture/AquaUnsettledFeedings'
+import CohortPerformanceCard from './aquaculture/CohortPerformance'
 import ProfileLimits from './aquaculture/ProfileLimits'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
 
@@ -482,6 +483,7 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
 }) {
   const [cohortId, setCohortId] = useState('')
   const [rows, setRows] = useState<CohortEvent[]>([])
+  const [perf, setPerf] = useState<import('../types/api').CohortPerformance | null>(null)
   const [feedItems, setFeedItems] = useState<InvItem[]>([])
   const [unsettled, setUnsettled] = useState<AquaUnsettledFeedingsResponse>({ feedings: [], unlinkedIssues: [] })
   const [values, setValues] = useState<Values>({})
@@ -493,7 +495,17 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
   const isHarvest = type === 'cutting_harvest' || type === 'full_harvest'
 
   const load = useCallback(async () => {
-    setRows(cohortId ? await api.cohortEvents(farm.id, cohortId) : [])
+    if (!cohortId) {
+      setRows([])
+      setPerf(null)
+      return
+    }
+    const [ev, pf] = await Promise.all([
+      api.cohortEvents(farm.id, cohortId),
+      api.aquaCohortPerformance(farm.id, cohortId).catch(() => null),
+    ])
+    setRows(ev)
+    setPerf(pf)
   }, [farm.id, cohortId])
 
   const loadSupport = useCallback(async () => {
@@ -652,6 +664,14 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
           <Button type="submit" variant="primary" disabled={!cohortId}>{t(locale, 'aqua.save')}</Button>
         </form>
       </Card>
+      {cohort && perf && (
+        <CohortPerformanceCard
+          cohortCode={cohort.code}
+          usesFeed={cohort.usesFeed}
+          data={perf}
+          locale={locale}
+        />
+      )}
       {canManage && (
         <AquaUnsettledFeedingsView
           locale={locale}

@@ -26,6 +26,7 @@ const completeMargin: FinanceMarginSummary = {
     incomplete: false, missingReasons: [],
   }],
   herds: [],
+  aquaCohorts: [],
 }
 
 const incompleteMargin: FinanceMarginSummary = {

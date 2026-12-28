@@ -3073,6 +3073,7 @@ export interface FinanceMarginSummary {
   missingReasons: string[]
   batches: UnitMargin[]
   herds: UnitMargin[]
+  aquaCohorts: UnitMargin[]
 }
 
 export interface PenHeatCard {
@@ -3659,6 +3660,20 @@ export interface CohortEvent {
   lotCode: string | null
   lotStatus: string | null
   grades: HarvestGrade[]
+}
+
+export interface CohortPerformance {
+  cohortId: string
+  stockedKg: number | null
+  feedKg: number | null
+  harvestedKg: number | null
+  aliveCount: number | null
+  survivalPct: number | null
+  standingKg: number | null
+  sampledOn: string | null
+  fcr: number | null
+  targetFcr: number | null
+  missing: string[]
 }
 
 export interface AquaLedgerLine {

@@ -376,6 +376,8 @@ export const api = {
     post<WaterReading>(`/farms/${farmId}/aquaculture/water-units/${unitId}/water-quality`, body, { 'Idempotency-Key': key }),
   cohortEvents: (farmId: string, cohortId: string) =>
     request<CohortEvent[]>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/events`),
+  aquaCohortPerformance: (farmId: string, cohortId: string) =>
+    request<import('../types/api').CohortPerformance>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/performance`),
   addCohortEvent: (farmId: string, cohortId: string, body: unknown, key: string) =>
     post<CohortEvent>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/events`, body, { 'Idempotency-Key': key }),
   aquaUnsettledFeedings: (farmId: string) =>

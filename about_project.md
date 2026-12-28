@@ -4018,6 +4018,11 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 - **Events & validation (`AquacultureService.java`, `AquacultureDtos.java`):** `CohortEventRequest` accepts optional `grades` (`HarvestGrade`); `CohortEventDto` returns `lotId`, `lotCode`, `lotStatus`, and `grades`. Grades are allowed only on `cutting_harvest` / `full_harvest`, require a harvest weight, forbid duplicate `sizeClass`, and must not exceed `weightKg` (remainder shown as ungraded). `drying_yield` makes no lot. Old harvests get no lot in bulk.
 - **Web UI (`AquaculturePanel.tsx`, `LotsPanel.tsx`, EN/ID):** adds harvest size-grade input rows, shows `lotCode` / `lotStatus` / grade breakdown + ungraded remainder in the events table, and adds `aquaculture_output` to the lot kind filter and labels.
 
+**Task 6 — Feed conversion and cohort cost (no new migration).**
+- **Performance API (`CohortPerformanceService.java`, `GET /api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/performance`):** accessible to `FIELD_OPERATOR` with zero money fields. All queries exclude superseded events (`corrects_event_id`). Stocked figures come from `stocking` events when present, otherwise from `aqua_cohorts` initial values (never both). `aliveCount = max(0, stocked - dead - harvested)`; any death or harvest missing `count_qty` sets `aliveCount = null` with `count_incomplete`. Harvested cohorts have `standingKg = 0`; growing cohorts use the newest non-superseded sample, marking `old_sample` (while still computing `standingKg`) when older than 14 days (**Review Focus #5**). Follows A6: `fcr = feedKg / (harvestedKg + standingKg - stockedKg)`, returning `null` with explicit `missing` reasons (`no_stocked_weight`, `no_harvest_weight`, `no_sample`, `count_incomplete`, `no_gain`) whenever incomplete or non-positive. Corrected feedings count once (**Review Focus #4**). Non-fed cohorts (`uses_feed = false`) return `feedKg = null`, `fcr = null`, and empty `missing`.
+- **Finance integration (`FinanceService.java`, `FinanceDtos.java`):** adds `aquaCohorts` (`unitType = "aqua_cohort"`) to `FinanceMarginSummaryDto`, summing direct `inv_ledger` issues with `reference_type = 'aqua_cohort'` (finance roles only). Unsettled feedings (`short`, `unlinked`, `inventory_off`) add `unsettled_feedings`; each cohort carries `overhead_not_allocated` since farm overhead is not spread over aquaculture cohorts in this task.
+- **Web UI (`CohortPerformance.tsx`, `AquaculturePanel.tsx`, EN/ID):** renders survival, standing weight with `sampledOn` + `Old sample` warning badge, FCR vs target (hidden for `usesFeed = false`), and plain-language EN/ID labels for every missing reason. Registered `CohortPerformance` in `ContractTest.java`.
+
 **Still open.** Combined web and phone manual smoke test (see [§4.9](#s-4-9)).
 
 **Checked (26 December 2026).** The 23 aquaculture tests passed; the web tests (62 files) and web build passed. The full server suite on clean `main` ran once before this work: 1,384 tests, 19 failed or errored. Seven `061`–`064` era test classes were then fixed (one real bug: replanting plans crashed when a nursery batch was linked) and passed on their own. The stale cleanup in `CompanyConcurrencyTest` was changed but not rerun. `JobQueueTest.worker_isIdempotentOnRetry` still fails, as it did on `main`. **The full suite has not run since this work, or since the merge into `main`** (stopped on request). Phone tests were not run.
@@ -4542,7 +4547,9 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 3, stock, lots and cost:*
 
-- [ ] **6. Feed conversion and cohort cost** `M`: survival, standing weight, feed conversion and feed cost per cohort. A missing part is named, not guessed.
+*Phase 3, stock, lots and cost:*
+
+*(All Phase 3 tasks complete.)*
 
 *Phase 4, sensors and advice:*
 

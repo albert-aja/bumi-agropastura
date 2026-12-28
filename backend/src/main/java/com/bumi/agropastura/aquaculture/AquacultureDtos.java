@@ -146,4 +146,10 @@ public final class AquacultureDtos {
 
     public record AquaSettleResultDto(UUID eventId, String stockStatus, BigDecimal requestedKg,
                                       BigDecimal issuedKg, boolean heldStockPresent) {}
+
+    /** Non-financial cohort performance. Zero money fields; missing reasons never default to 0. */
+    public record CohortPerformanceDto(UUID cohortId, BigDecimal stockedKg, BigDecimal feedKg,
+                                       BigDecimal harvestedKg, Long aliveCount, BigDecimal survivalPct,
+                                       BigDecimal standingKg, LocalDate sampledOn, BigDecimal fcr,
+                                       BigDecimal targetFcr, List<String> missing) {}
 }
