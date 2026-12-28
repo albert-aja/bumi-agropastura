@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 
+import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
@@ -129,7 +130,7 @@ class TripDetailScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           '${l10n.tripPhotoWaiting} ($count)',
-                          style: const TextStyle(color: Colors.orange),
+                          style: TextStyle(color: context.colors.warning),
                         ),
                       ),
                     Wrap(
