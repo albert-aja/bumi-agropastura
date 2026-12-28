@@ -21,9 +21,9 @@ describe('WaterUnitChart', () => {
         locale="en"
         band={{ doMgL: { min: 4, max: null } }}
         readings={[
-          { id: '1', waterUnitId: 'u1', readingAt: '2026-12-28T01:00:00Z', tempC: 28, doMgL: 5.0, ph: null, salinityPsu: null, nh3MgL: null, source: 'iot_sensor', quality: 'measured', revision: 1 },
-          { id: '2', waterUnitId: 'u1', readingAt: '2026-12-28T02:00:00Z', tempC: 28.5, doMgL: null, ph: null, salinityPsu: null, nh3MgL: null, source: 'iot_sensor', quality: 'measured', revision: 1 },
-          { id: '3', waterUnitId: 'u1', readingAt: '2026-12-28T03:00:00Z', tempC: 29, doMgL: 4.5, ph: null, salinityPsu: null, nh3MgL: null, source: 'iot_sensor', quality: 'measured', revision: 1 },
+          { id: '1', waterUnitId: 'u1', readingAt: '2026-12-28T01:00:00Z', tempC: 28, doMgL: 5.0, ph: null, salinityPsu: null, nh3MgL: null, tanMgL: null, computedNh3NMgL: null, nh3Unit: 'mg/L NH3-N', tanUnit: 'mg/L TAN', source: 'iot_sensor', quality: 'measured', revision: 1 },
+          { id: '2', waterUnitId: 'u1', readingAt: '2026-12-28T02:00:00Z', tempC: 28.5, doMgL: null, ph: null, salinityPsu: null, nh3MgL: null, tanMgL: null, computedNh3NMgL: null, nh3Unit: 'mg/L NH3-N', tanUnit: 'mg/L TAN', source: 'iot_sensor', quality: 'measured', revision: 1 },
+          { id: '3', waterUnitId: 'u1', readingAt: '2026-12-28T03:00:00Z', tempC: 29, doMgL: 4.5, ph: null, salinityPsu: null, nh3MgL: null, tanMgL: null, computedNh3NMgL: null, nh3Unit: 'mg/L NH3-N', tanUnit: 'mg/L TAN', source: 'iot_sensor', quality: 'measured', revision: 1 },
         ]}
       />,
     )

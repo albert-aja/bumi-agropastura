@@ -3665,9 +3665,34 @@ export interface WaterReading {
   ph: number | null
   salinityPsu: number | null
   nh3MgL: number | null
+  tanMgL: number | null
+  computedNh3NMgL: number | null
+  nh3Unit: string | null
+  tanUnit: string | null
   source: string
   quality: string
   revision: number
+}
+
+export interface WaterQualityAnalysis {
+  waterUnitId: string
+  evaluatedAt: string
+  freshWindowHours: number
+  tanMgL: number | null
+  tanUnit: string
+  nh3NMgL: number | null
+  nh3Unit: string
+  emersonPKa: number | null
+  emersonFraction: number | null
+  nh3Source: string | null
+  standingDensity: number | null
+  maxStockingDensity: number | null
+  stockingUnit: string | null
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+  placeholder: boolean
+  trace: unknown[]
 }
 
 export interface HarvestGrade {

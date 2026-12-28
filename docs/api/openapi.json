@@ -11449,6 +11449,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/water-units/{unitId}/water-quality/run" : {
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "runWaterQuality",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Outcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/aquaculture/feedings/{eventId}/settle" : {
       "post" : {
         "tags" : [ "aquaculture-controller" ],
@@ -16687,6 +16722,41 @@
                 "schema" : {
                   "type" : "string",
                   "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/aquaculture/water-units/{unitId}/water-quality/analysis" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "waterQualityAnalysis",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterQualityAnalysisDto"
                 }
               }
             }
@@ -27715,6 +27785,13 @@
             "exclusiveMinimum" : false,
             "type" : "number"
           },
+          "tanMgL" : {
+            "maximum" : 1000,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
           "source" : {
             "pattern" : "manual|iot_sensor|lab|imported|simulated",
             "type" : "string"
@@ -27755,6 +27832,18 @@
           "nh3MgL" : {
             "type" : "number"
           },
+          "tanMgL" : {
+            "type" : "number"
+          },
+          "computedNh3NMgL" : {
+            "type" : "number"
+          },
+          "nh3Unit" : {
+            "type" : "string"
+          },
+          "tanUnit" : {
+            "type" : "string"
+          },
           "source" : {
             "type" : "string"
           },
@@ -27764,6 +27853,25 @@
           "revision" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "Outcome" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "replayed" : {
+            "type" : "boolean"
+          },
+          "resultId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -35757,6 +35865,77 @@
           "offset" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "WaterQualityAnalysisDto" : {
+        "type" : "object",
+        "properties" : {
+          "waterUnitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "evaluatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "freshWindowHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tanMgL" : {
+            "type" : "number"
+          },
+          "tanUnit" : {
+            "type" : "string"
+          },
+          "nh3NMgL" : {
+            "type" : "number"
+          },
+          "nh3Unit" : {
+            "type" : "string"
+          },
+          "emersonPKa" : {
+            "type" : "number"
+          },
+          "emersonFraction" : {
+            "type" : "number"
+          },
+          "nh3Source" : {
+            "type" : "string"
+          },
+          "standingDensity" : {
+            "type" : "number"
+          },
+          "maxStockingDensity" : {
+            "type" : "number"
+          },
+          "stockingUnit" : {
+            "type" : "string"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          },
+          "trace" : {
+            "type" : "array",
+            "items" : {
+              "type" : "object"
+            }
           }
         }
       },

@@ -77,6 +77,7 @@ class ContractTest {
         pairs.put("WaterUnit", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto.class);
         pairs.put("AquaCohort", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto.class);
         pairs.put("WaterReading", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto.class);
+        pairs.put("WaterQualityAnalysis", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterQualityAnalysisDto.class);
         pairs.put("CohortEvent", com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto.class);
         pairs.put("HarvestGrade", com.bumi.agropastura.aquaculture.AquacultureDtos.HarvestGrade.class);
         pairs.put("AquaLedgerLine", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaLedgerLineDto.class);

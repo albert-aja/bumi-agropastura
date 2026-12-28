@@ -135,5 +135,11 @@ public class ModuleRegistry {
         ModuleDescriptor aquaGrowthV1() {
             return new ModuleDescriptor("aqua.growth", 1, "aqua_cohort", List.of(), Set.of());
         }
+
+        /** Per water unit: Emerson unionized ammonia (mg/L NH3-N), water limits and biomass density. */
+        @Bean
+        ModuleDescriptor aquaWaterQualityV1() {
+            return new ModuleDescriptor("aqua.water_quality", 1, "water_unit", List.of(), Set.of());
+        }
     }
 }
