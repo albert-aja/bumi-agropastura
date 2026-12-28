@@ -275,6 +275,7 @@ class ContractTest {
         pairs.put("ColdHeatLoadAnalysis", com.bumi.agropastura.coldchain.ColdStorageDtos.HeatLoadAnalysisDto.class);
         pairs.put("ColdStorageAnalysis", com.bumi.agropastura.coldchain.ColdStorageDtos.ColdStorageAnalysisDto.class);
         pairs.put("ColdUnitCostAnalysis", com.bumi.agropastura.coldchain.ColdStorageDtos.ColdUnitCostAnalysisDto.class);
+        pairs.put("CircularCompostAnalysis", com.bumi.agropastura.fertilizer.CircularCompostDtos.CircularCompostAnalysisDto.class);
         pairs.put("AllocationPolicy", com.bumi.agropastura.finance.FinanceDtos.AllocationPolicyDto.class);
         pairs.put("FarmExpense", com.bumi.agropastura.finance.FinanceDtos.FarmExpenseDto.class);
         pairs.put("FarmIncome", com.bumi.agropastura.finance.FinanceDtos.FarmIncomeDto.class);

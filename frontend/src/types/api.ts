@@ -3262,6 +3262,31 @@ export interface ColdUnitCostAnalysis {
   missing: string[]
 }
 
+export interface CircularCompostAnalysis {
+  batchId: string
+  runId: string | null
+  totalMassKg: number | null
+  inputNKg: number | null
+  inputPKg: number | null
+  inputKKg: number | null
+  curedNKg: number | null
+  curedPKg: number | null
+  curedKKg: number | null
+  estNPct: number | null
+  estPPct: number | null
+  estKPct: number | null
+  nOrgAfterFieldLossKg: number | null
+  blendedCnRatio: number | null
+  meanMoisturePct: number | null
+  thermophilicDays: number
+  thermophilicOk: boolean
+  estimated: boolean
+  flags: string[]
+  incomplete: boolean
+  missing: string[]
+  placeholder: boolean
+}
+
 export interface AllocationPolicy {
   organizationId: string
   cropBasis: string

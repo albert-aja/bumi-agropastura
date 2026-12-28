@@ -196,5 +196,11 @@ public class ModuleRegistry {
         ModuleDescriptor coldUnitCostV1() {
             return new ModuleDescriptor("cold.unit_cost", 1, "cold_room", List.of(), Set.of());
         }
+
+        /** Per fertilizer_batch: scientific compost nutrient, C:N, moisture and thermophilic QA balance. */
+        @Bean
+        ModuleDescriptor circularCompostV1() {
+            return new ModuleDescriptor("circular.compost", 1, "fertilizer_batch", List.of(), Set.of());
+        }
     }
 }

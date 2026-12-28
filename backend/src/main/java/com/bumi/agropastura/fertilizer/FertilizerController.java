@@ -30,6 +30,7 @@ public class FertilizerController {
     private final FertilizerAccess access;
     private final FertilizerBatchService batches;
     private final FertilizerStockService stock;
+    private final CircularCompostService compost;
 
     @PostMapping("/farms/{farmId}/fertilizer/batches")
     @ResponseStatus(HttpStatus.CREATED)
@@ -48,6 +49,21 @@ public class FertilizerController {
     public BatchDto batch(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         access.reader(auth, farmId);
         return batches.get(farmId, id);
+    }
+
+    @GetMapping("/farms/{farmId}/fertilizer/batches/{id}/compost-analysis")
+    public CircularCompostDtos.CircularCompostAnalysisDto compostAnalysis(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        access.reader(auth, farmId);
+        return compost.analysis(farmId, id);
+    }
+
+    @PostMapping("/farms/{farmId}/fertilizer/batches/{id}/compost-analysis/run")
+    @ResponseStatus(HttpStatus.CREATED)
+    public com.bumi.agropastura.service.ModuleRunRecorder.Outcome runCompostAnalysis(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
+        return compost.runToday(farmId, id, c.user());
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/batches/{id}/qa-logs")
