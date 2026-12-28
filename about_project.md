@@ -4557,11 +4557,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 
 *Phase 3, stock, lots and cost:*
 
-*Phase 3, stock, lots and cost:*
-
 *(All Phase 3 tasks complete.)*
-
-*Phase 4, sensors and advice:*
 
 *Phase 4, sensors and advice:*
 
