@@ -21,7 +21,7 @@ const NEXT: Record<string, string[]> = {
   active: ['quarantined', 'harvested', 'cancelled'],
   quarantined: ['active', 'cancelled'],
 }
-const MEASURES = [['tempC', 'aqua.temp'], ['doMgL', 'aqua.do'], ['ph', 'aqua.ph'], ['salinityPsu', 'aqua.salinity'], ['nh3MgL', 'aqua.nh3']] as const
+const MEASURES = [['tempC', 'aqua.temp'], ['doMgL', 'aqua.do'], ['ph', 'aqua.ph'], ['salinityPsu', 'aqua.salinity'], ['nh3MgL', 'aqua.nh3'], ['tanMgL', 'aqua.tan']] as const
 
 /** A blank field stays absent: it is never sent as zero. */
 export const num = (v: string | undefined) => (v === undefined || v.trim() === '' ? undefined : Number(v))
@@ -76,6 +76,7 @@ const METRIC_BOUNDS: Record<(typeof MEASURES)[number][0], { min?: keyof AquaProf
   ph: { min: 'phMin', max: 'phMax' },
   salinityPsu: { min: 'salinityMinPsu', max: 'salinityMaxPsu' },
   nh3MgL: { max: 'nh3MaxMgL' },
+  tanMgL: {},
 }
 
 /** Strictest water-quality band across all live (active/quarantined) cohorts in a water unit. */

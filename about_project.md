@@ -4166,6 +4166,28 @@ Work recorded on a phone is only ever sent by the person who recorded it, and si
   - Status tabs (`Suggested`, `Pending approval`, `Planned`, `History`) with counts, candidate line duration hints, source/status badges, 1-click **Approve**, **Reject** modal (reason required), **Replace** modal (pre-filled with depth, date, candidate line picker + estimated duration, optional schedule time, reason required), and **Cancel** modal.
 - **Verification:** `088_irrigation_planner.sql` verified clean on scratch PostGIS (`001`–`088` + seeds); `IrrigationPlannerTest` 5/5 passed, `IrrigationPlanCancelTest`, `HydraulicsCapacityRunTest`, `ApiFlowTest`, `ContractTest`, `OpenApiTest` (regenerated `docs/api/openapi.json`) all passed (`JanuarySafetySchemaTest#owner_canStillWriteMemberships` failed pre-existing, unrelated to `088`); Web `tsc --noEmit` 0 errors, Vitest `84/84` files (`343/343` tests), `npm run build` OK.
 
+<a id="s-2-108"></a>
+
+#### 2.108 Aquaculture Water Quality & Emerson Ammonia (`aqua.water_quality@1`, `089`)
+
+- **Schema (`supabase/migrations/089_aqua_water_quality_calc.sql`):**
+  - Adds `tan_mg_l` (`numeric check (tan_mg_l between 0 and 1000)`) to `water_quality_readings` and updates `ck_wqr_missing` to include `tan_mg_l`. Documents nitrogen-basis units (`mg/L TAN`, `mg/L NH3-N`) on `water_quality_readings` and `aqua_profile_versions`.
+  - Ensures `notes` and `is_placeholder` generated column exist on `aqua_profile_versions`.
+  - Widens `subject_type` on `calculation_runs`, `calculation_results`, `calc_jobs` with `'water_unit'`, and `run_input_refs_ref_type_check` with `'water_quality_reading'`, `'aqua_cohort'`, `'aqua_profile_version'` (preserving `041`/`080` values).
+  - Seeds `calc_config_versions` for `aqua.water_quality@1` (`freshness_window_hours: 24`, `overcrowding_warn_ratio: 0.90`, `nh3_basis: "NH3-N"`, `PLACEHOLDER pending aquaculture veterinary review`) and ends with `call public.apply_api_policies();`.
+- **Pure calculation engine (`AquaWaterQualityModule`, `aqua.water_quality@1`, subject `water_unit`):**
+  - Implements Emerson (1975) unionized ammonia ionization strictly on **nitrogen basis (`mg/L TAN` → `mg/L NH3-N`)**: `pKa = 0.09018 + 2729.92 / (T_c + 273.15)`, `f = 1 / (10^(pKa - pH) + 1)`, `NH3-N = TAN * f`.
+  - Simultaneous `temp_c` + `ph` required for `TAN`; missing either leaves the step skipped (`c.skipV2(...)`) and marks the run `incomplete` (never assumes defaults or mixes timestamps).
+  - Evaluates strictest polyculture band across live (`active`/`quarantined`) cohorts for `temp_c`, `do_mg_l`, `ph`, `salinity_psu`, and `nh3_n` (`value == limit` is OK), plus optional standing biomass density check.
+  - Trace v2 explicitly carries `"mg/L TAN"` and `"mg/L NH3-N"` units. Registered in `ModuleRegistry`.
+- **Single alert path & API (`WaterLimitAlerts`, `AquaWaterQualityService`, `AquacultureController`):**
+  - `WaterLimitAlerts` remains the sole alert writer (no duplicate alerts): reuses `AquaWaterQualityModule.emerson(...)` when a fresh non-simulated reading has `tan_mg_l` + `temp_c` + `ph` and no direct `nh3_mg_l`, preserves `simulated` exclusion, 24-hour freshness window (stale/missing metrics keep open alerts open), and closing-last-cohort resolution.
+  - `AquaWaterQualityService` runs `aqua.water_quality@1` with `AlertScope.raise = false` for `GET .../water-units/{unitId}/water-quality/analysis` and `POST .../water-units/{unitId}/water-quality/run`, both gated by `aquaculture` module switch + `aquaculture` farm scope.
+  - `WaterReadingDto` / `WaterReadingRequest` / `WaterQualityAnalysisDto` expose `tanMgL`, `computedNh3NMgL`, `tanUnit: "mg/L TAN"`, and `nh3Unit: "mg/L NH3-N"`.
+- **Web (`AquaculturePanel.tsx`, `types/api.ts`, `en.ts`, `id.ts`):**
+  - Adds `TAN (mg/L TAN)` optional input field and updates NH3 label explicitly to `NH3-N (mg/L NH3-N)` in EN and ID; updates `WaterUnitChart.test.tsx`.
+- **Verification:** `089_aqua_water_quality_calc.sql` applied clean on scratch PostGIS (`001`–`089` + seeds); backend **103/103** passed (`AquaWaterQualityGoldenTest` 3/3, `AquacultureWaterQualityCalcTest` 1/1, `AquacultureAlertTest`, `AquacultureProbeTest`, all other `Aquaculture*Test`, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest OK, `npm run build` OK.
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4571,7 +4593,6 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
 - [ ] **F4 crops** `L`: `flora.gdd@1` (heat units), `flora.vpd@1` (dry air), `flora.disease@1`, `flora.yield@1` (FAO-33), nutrient solution for hydroponics.
-- [ ] **F5 animals** `L`: `aqua.water_quality@1` (ammonia, behind a switch). Heat and crowding are done ([§2.68](#s-2-68)); ration is done ([§2.71](#s-2-71)).
 - [ ] **F6 cold chain** `L`: `meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`, with simple lot entry.
 - [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.

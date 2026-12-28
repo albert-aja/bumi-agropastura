@@ -89,8 +89,10 @@ public final class AquacultureDtos {
             @NotNull @Pattern(regexp = "active|quarantined|harvested|cancelled") String status,
             LocalDate endDate) {}
 
+    /** nh3MgL is direct unionized ammonia in mg/L NH3-N; tanMgL is Total Ammonia Nitrogen in mg/L TAN. */
     public record WaterReadingDto(UUID id, UUID waterUnitId, OffsetDateTime readingAt, BigDecimal tempC,
                                   BigDecimal doMgL, BigDecimal ph, BigDecimal salinityPsu, BigDecimal nh3MgL,
+                                  BigDecimal tanMgL, BigDecimal computedNh3NMgL, String nh3Unit, String tanUnit,
                                   String source, String quality, int revision) {}
 
     /** quality is ignored as input when nothing was measured: the row is then 'missing'. */
@@ -101,8 +103,18 @@ public final class AquacultureDtos {
             @DecimalMin("0") @DecimalMax("14") BigDecimal ph,
             @DecimalMin("0") @DecimalMax("100") BigDecimal salinityPsu,
             @DecimalMin("0") @DecimalMax("1000") BigDecimal nh3MgL,
+            @DecimalMin("0") @DecimalMax("1000") BigDecimal tanMgL,
             @NotNull @Pattern(regexp = "manual|iot_sensor|lab|imported|simulated") String source,
             @Pattern(regexp = "measured|imported|estimated|missing") String quality) {}
+
+    public record WaterQualityAnalysisDto(
+            UUID waterUnitId, OffsetDateTime evaluatedAt, int freshWindowHours,
+            BigDecimal tanMgL, String tanUnit,
+            BigDecimal nh3NMgL, String nh3Unit,
+            BigDecimal emersonPKa, BigDecimal emersonFraction, String nh3Source,
+            BigDecimal standingDensity, BigDecimal maxStockingDensity, String stockingUnit,
+            List<String> flags, boolean incomplete, List<String> missing,
+            boolean placeholder, List<Object> trace) {}
 
     public record HarvestGrade(
             @NotBlank @Size(max = 40) String sizeClass,

@@ -226,7 +226,7 @@ public class AquacultureService {
     @Transactional
     public WaterReadingDto addReading(UUID farmId, UUID unitId, WaterReadingRequest r, UUID user) {
         requireUnit(farmId, unitId, true);
-        boolean nothing = Stream.of(r.tempC(), r.doMgL(), r.ph(), r.salinityPsu(), r.nh3MgL())
+        boolean nothing = Stream.of(r.tempC(), r.doMgL(), r.ph(), r.salinityPsu(), r.nh3MgL(), r.tanMgL())
                 .allMatch(Objects::isNull);
         if (!nothing && "missing".equals(r.quality())) {
             throw new IllegalArgumentException("quality 'missing' is only for a reading with no values");
@@ -239,10 +239,10 @@ public class AquacultureService {
                 + " where water_unit_id = ? and reading_at = ? and is_current", unitId, at);
         UUID id = UUID.randomUUID();
         jdbc.update("insert into water_quality_readings (id, farm_id, water_unit_id, reading_at, temp_c, do_mg_l,"
-                        + " ph, salinity_psu, nh3_mg_l, source, quality, revision, recorded_by)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                id, farmId, unitId, at, r.tempC(), r.doMgL(), r.ph(), r.salinityPsu(), r.nh3MgL(), r.source(),
-                quality, last == null ? 1 : last + 1, user);
+                        + " ph, salinity_psu, nh3_mg_l, tan_mg_l, source, quality, revision, recorded_by)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, farmId, unitId, at, r.tempC(), r.doMgL(), r.ph(), r.salinityPsu(), r.nh3MgL(), r.tanMgL(),
+                r.source(), quality, last == null ? 1 : last + 1, user);
         waterLimitAlerts.check(farmId, unitId);
         return jdbc.queryForObject("select * from water_quality_readings where id = ?", (rs, i) -> reading(rs), id);
     }
@@ -255,9 +255,16 @@ public class AquacultureService {
     }
 
     private static WaterReadingDto reading(ResultSet rs) throws SQLException {
+        BigDecimal tempC = rs.getBigDecimal("temp_c");
+        BigDecimal ph = rs.getBigDecimal("ph");
+        BigDecimal tan = rs.getBigDecimal("tan_mg_l");
+        var em = com.bumi.agropastura.engine.modules.aqua.AquaWaterQualityModule.emerson(tan, tempC, ph);
         return new WaterReadingDto(uuid(rs, "id"), uuid(rs, "water_unit_id"), time(rs, "reading_at"),
-                rs.getBigDecimal("temp_c"), rs.getBigDecimal("do_mg_l"), rs.getBigDecimal("ph"),
-                rs.getBigDecimal("salinity_psu"), rs.getBigDecimal("nh3_mg_l"), rs.getString("source"),
+                tempC, rs.getBigDecimal("do_mg_l"), ph, rs.getBigDecimal("salinity_psu"),
+                rs.getBigDecimal("nh3_mg_l"), tan, em == null ? null : em.nh3NMgL(),
+                com.bumi.agropastura.engine.modules.aqua.AquaWaterQualityModule.UNIT_NH3_N,
+                com.bumi.agropastura.engine.modules.aqua.AquaWaterQualityModule.UNIT_TAN,
+                rs.getString("source"),
                 rs.getString("quality"), rs.getInt("revision"));
     }
 

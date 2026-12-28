@@ -54,6 +54,7 @@ public class AquacultureController {
     private final AquaFeedingService feedingService;
     private final CohortPerformanceService performanceService;
     private final AquaGrowthService growthService;
+    private final AquaWaterQualityService waterQualityService;
     private final IdempotencyService idempotency;
 
     private UUID require(Authentication auth, UUID farmId, Role min) {
@@ -157,6 +158,21 @@ public class AquacultureController {
         UUID user = require(auth, farmId, Role.FIELD_OPERATOR);
         return idempotency.executeAtomic(farmId, user, "POST /aquaculture/water-units/" + unitId + "/water-quality",
                 requireKey(key), req, 201, () -> service.addReading(farmId, unitId, req, user), WaterReadingDto.class);
+    }
+
+    @GetMapping("/water-units/{unitId}/water-quality/analysis")
+    public com.bumi.agropastura.aquaculture.AquacultureDtos.WaterQualityAnalysisDto waterQualityAnalysis(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID unitId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return waterQualityService.analysis(farmId, unitId);
+    }
+
+    @PostMapping("/water-units/{unitId}/water-quality/run")
+    @ResponseStatus(HttpStatus.CREATED)
+    public com.bumi.agropastura.service.ModuleRunRecorder.Outcome runWaterQuality(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID unitId) {
+        UUID user = require(auth, farmId, Role.SUPERVISOR);
+        return waterQualityService.runToday(farmId, unitId, user);
     }
 
     @GetMapping("/cohorts/{cohortId}/events")
