@@ -29,6 +29,7 @@ describe('AuditLogPanel', () => {
     expect(en).toContain('Record type')
     expect(en).toContain('Alert transition')
     expect(en).toContain('Reset filters')
+    expect(en).toContain('Export CSV')
     expect(en).not.toContain('audit.')
 
     const id = renderToString(<AuditLogPanel farm={farm} locale="id" />)
@@ -36,6 +37,7 @@ describe('AuditLogPanel', () => {
     expect(id).toContain('Jenis catatan')
     expect(id).toContain('Transisi peringatan')
     expect(id).toContain('Atur ulang filter')
+    expect(id).toContain('Ekspor CSV')
     expect(id).not.toContain('audit.')
   })
 })

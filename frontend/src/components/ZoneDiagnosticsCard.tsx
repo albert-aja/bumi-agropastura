@@ -16,7 +16,7 @@ function safeJson(raw: string): Record<string, unknown> | null {
   }
 }
 
-function summarizeOutputs(run: DiagnosticRun): string {
+export function summarizeOutputs(run: DiagnosticRun): string {
   const obj = safeJson(run.outputsJson)
   if (!obj) return '—'
   const entries = Object.entries(obj)

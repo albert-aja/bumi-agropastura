@@ -5,6 +5,7 @@ import { Button, Card } from './index'
 interface Props {
   locale: Locale
   resetKey?: string
+  onBackToToday?: () => void
   children: ReactNode
 }
 
@@ -44,8 +45,11 @@ export default class ErrorBoundary extends Component<Props, State> {
           {this.state.message && (
             <p className="muted text-xs">{this.state.message}</p>
           )}
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap gap-2">
             <Button onClick={this.reloadView}>{t(this.props.locale, 'errorBoundary.reload')}</Button>
+            {this.props.onBackToToday && (
+              <Button onClick={this.props.onBackToToday}>{t(this.props.locale, 'errorBoundary.backToToday')}</Button>
+            )}
           </div>
         </Card>
       </section>

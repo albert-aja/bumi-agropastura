@@ -452,7 +452,11 @@ function Workspace({ email }: { email: string }) {
       {loaded && PAGE_PHOTOS[view] && (
         <div className="px-6 pt-4"><img className="page-photo" src={PAGE_PHOTOS[view]} alt="" /></div>
       )}
-      <ErrorBoundary locale={locale} resetKey={`${view}:${active?.id ?? ''}`}>
+      <ErrorBoundary
+        locale={locale}
+        resetKey={`${view}:${active?.id ?? ''}`}
+        onBackToToday={view !== 'Dashboard' ? () => setView('Dashboard') : undefined}
+      >
       <Suspense fallback={<div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>}>
       {!loaded || (!canViewCurrent && !bootstrapLoaded) ? (
         <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>

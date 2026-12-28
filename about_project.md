@@ -3367,7 +3367,7 @@ Every page: what it shows, and what each role can do there.
 <details>
 <summary>Technical detail</summary>
 
-The sidebar holds **31 views across 6 groups** (`today`, `land_water`, `crops`, `animals`, `work_stock`, `company`), driven by the single typed registry in `frontend/src/lib/menuRegistry.ts` together with the hash-route guard and Quick Search (`Ctrl/Cmd+K`). Empty groups are hidden automatically. The top bar has the farm picker, connection status, theme picker ([§2.49](#s-2-49)), quick search (Ctrl/Cmd+K) and the `EN | ID` switch. The open page is kept in the address (`#/zones`), so back, refresh and links work.
+The sidebar holds **32 views across 6 groups** (`today`, `land_water`, `crops`, `animals`, `work_stock`, `company`), driven by the single typed registry in `frontend/src/lib/menuRegistry.ts` together with the hash-route guard and Quick Search (`Ctrl/Cmd+K`). Empty groups are hidden automatically. The top bar has the farm picker, connection status, theme picker ([§2.49](#s-2-49)), quick search (Ctrl/Cmd+K) and the `EN | ID` switch. The open page is kept in the address (`#/zones`), so back, refresh and links work.
 
 "Everyone" means no role limit was found on the page; the server still checks each request.
 
@@ -3396,6 +3396,7 @@ The sidebar holds **31 views across 6 groups** (`today`, `land_water`, `crops`, 
 | **Modules** (`modules`) | organization module switches (all 11 keys; `water_iot` and `health_biosecurity` labeled informational/idle) with disable confirmation and live bootstrap refresh | owner only (no module gate) |
 | **Team** (`team`) | organization members, DB-only pending invites (auto-claimed on bootstrap), role edits, farm assignments, 12-scope editor, soft deactivation with last-owner protection | owner only |
 | **Settings** (`settings`) | active calculation configs (`calc_config_versions`) and org operational defaults (`org_settings.default_handoff_buyer_name`); appends new immutable versions | manager and owner |
+| **Audit log** (`auditlog`) | append-only operational history (alert transitions, fertilizer dispositions, inventory ledger, lot holds, aquaculture profile changes) with filters, expandable details, and CSV export | manager and owner |
 | **Profiles** (`profiles`) | biological profile editor for `crop`, `soil`, and `species` (clone global profile, publish immutable versions with validation; read-only note for Aquaculture → Profile Limits) | manager and owner |
 | **Livestock** (`livestock`) | animals, breeding, weights, rations, grazing, performance, Qurban plans, manure and biogas, vet visits | weigh, feed, graze: everyone; the rest & vet visits (view costs/record/void/CSV): supervisor; manure: field work everyone, discard, void and digesters supervisor, release manager |
 | **Labels** (`labels`) | QR labels for zones, herds, equipment, work orders | print |
@@ -4143,10 +4144,10 @@ Work recorded on a phone is only ever sent by the person who recorded it, and si
 
 *`AuditLogController`/`Service`/`Dtos`, `AuditLogPanel.tsx`, `ZoneDiagnosticsCard.tsx`, `FertilizerPanel.tsx`, `ErrorBoundary.tsx`, `App.tsx`, `docs/api/openapi.json`. Built in Phase 3 PR 2 (`feat/p3-audit-web-gaps`).*
 
-- **Audit Log API & Screen (no new SQL migration):** Adds read-only `GET /api/v1/farms/{farmId}/audit-log` (`manager+`, `403` for lower roles and cross-tenant callers) unioning existing append-only history tables (`alert_transitions`, `fertilizer_lot_transitions`, `inv_ledger`, `inv_lot_hold_events`, `aqua_cohort_profile_changes`) with `user_profiles.email` lookup. Supports `from`, `to`, `actorId`, `entityType`, `action` filters, and `limit`/`offset` pagination. `AuditLogPanel.tsx` adds the `AuditLog` view (`minRole: 'manager'`, `singleFarm: true`, 32 total views in `menuRegistry.ts`) with expandable row details and bilingual EN/ID labels.
+- **Audit Log API & Screen (no new SQL migration):** Adds read-only `GET /api/v1/farms/{farmId}/audit-log` (`manager+`, `403` for lower roles and cross-tenant callers) unioning existing append-only history tables (`alert_transitions`, `fertilizer_lot_transitions`, `inv_ledger`, `inv_lot_hold_events`, `aqua_cohort_profile_changes`) with `user_profiles.email` lookup. Supports `from`, `to`, `actorId`, `entityType`, `action` filters, and `limit`/`offset` pagination. `AuditLogPanel.tsx` adds the `AuditLog` view (`minRole: 'manager'`, `singleFarm: true`, 32 total views in `menuRegistry.ts`) with expandable row details, formula-safe CSV export (`downloadCsv`, `farmTodayIso` date bounds), and bilingual EN/ID labels.
 - **Zone Salinity & Hydraulics Diagnostics:** Adds `GET /api/v1/farms/{farmId}/zones/{zoneId}/diagnostics` (`field_operator+`, `water` scope + zone-in-farm guard) returning the latest `flora.salinity@1` zone run, latest `hydraulics.line@1` runs for lines linked via `zone_irrigation_lines`, and latest `hydraulics.capacity@1` farm run, each flagging `acceptanceStatus` (`accepted` / `incomplete`) and `hasPlaceholders` (via `calc_config_versions.notes` and `flags`). `ZoneDiagnosticsCard.tsx` renders on the **Zones → Snapshots** tab with click-to-open `TraceDrawer` (`runId`).
 - **Fertilizer Sale Dispatch UI:** Wires the existing `POST /api/v1/farms/{farmId}/fertilizer/reservations/{id}/dispatch` (with `Idempotency-Key`) and `GET /api/v1/farms/{farmId}/fertilizer/dispatches` endpoints into `FertilizerPanel.tsx` as the new **Dispatch sale** action tab and **Recent dispatches** table, keeping role/scope gating intact.
-- **Web Resilience & Code Splitting (`W6`, `W5`):** Adds reusable `components/ui/ErrorBoundary.tsx` wrapping all top-level routes in `App.tsx` (keyed by `${view}:${farmId}`) with a calm EN/ID recovery screen and "Reload view" action. Converts 22 heavy top-level route panels in `App.tsx` to `React.lazy` + `<Suspense fallback={<SkeletonLoader />}>`, cutting the main Vite JS bundle from **2,027.62 kB** (`560.79 kB` gzip) down to **1,501.45 kB** (`433.43 kB` gzip) — **-526.17 kB (-25.9%) raw / -127.36 kB (-22.7%) gzip**.
+- **Web Resilience & Code Splitting (`W6`, `W5`):** Adds reusable `components/ui/ErrorBoundary.tsx` wrapping all top-level routes in `App.tsx` (keyed by `${view}:${farmId}`) with a calm EN/ID recovery screen, "Reload view", and "Back to Today" actions. Converts 22 heavy top-level route panels in `App.tsx` to `React.lazy` + `<Suspense fallback={<SkeletonLoader />}>`, cutting the main Vite JS bundle from **2,027.62 kB** (`560.79 kB` gzip) down to **1,501.45 kB** (`433.43 kB` gzip) — **-526.17 kB (-25.9%) raw / -127.36 kB (-22.7%) gzip**.
 - **Contracts & Verification:** All 5 new DTOs (`AuditLogEntry`, `AuditLogPage`, `DiagnosticRun`, `ZoneDiagnostics`, `FertDispatch`) registered in `ContractTest`, `docs/api/openapi.json` regenerated (`BUMI_WRITE_API_DOCS=1`). Backend tests: `AuditLogApiTest` (2/2), `ContractTest` (4/4), `OpenApiTest` (3/3) green on scratch Postgres `bumi-pg-p3b`. Frontend: `tsc --noEmit` 0 errors, Vitest **83/83 files (341/341 tests)** green, `npm run build` green.
 
 <a id="s-2-107"></a>
@@ -4354,10 +4355,7 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
 | Gap | Today | Effect |
 |---|---|---|
 | **Creating the basics** | no route or screen creates organizations, farms, blocks, zones, crop batches, pumps, manifolds, lines or memberships | a new customer needs SQL. **The biggest product gap** |
-| **Audit log** | data is recorded, nothing shows it | auditors need SQL |
-| **Fertilizer sale dispatch** | API only | a reserved sale cannot leave from the web |
 | **Pen heat and crowding** | API and a web client call exist, no page uses them; pen area has no field | results are visible only as alerts |
-| **Salinity, line and capacity results** | alerts only | the user sees a warning but not the figures |
 | **Failed events and jobs** | stored, no screen, no retry | faults stay unseen |
 | **Phone** | no water card, no work order create or assign, no device health, no soil test form, no alert history | supervisors need the web for these |
 | **Map** | hierarchy, asset list, water sources, terrain history and satellite history calls are unused | built work that nobody can see |
@@ -4418,7 +4416,7 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 | W3 | 🟠 | Every page is shown to every role and company, also when nothing in it is allowed |
 | W4 | 🟠 | Dialogs do not keep keyboard focus inside. The page language is always announced as English |
 | W5 | 🟡 | All pages load at once: about 1.4 MB of script before compression, plus 0.8 MB for the map |
-| W6 | 🟡 | 20 menu items in one flat list; `FarmMapView.tsx` has 1,473 lines; one rendering error may blank the whole app |
+| W6 | 🟡 | `FarmMapView.tsx` has 1,473 lines (route `ErrorBoundary` now prevents blanking the whole app) |
 | W7 | 🟡 | Work order status and priority show as raw codes |
 
 **Phone experience**

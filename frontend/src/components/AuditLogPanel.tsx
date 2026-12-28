@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
+import { downloadCsv } from '../lib/csv'
+import { farmTodayIso } from '../lib/farmDate'
 import { fmtDate, localeTag } from '../lib/locale'
 import type { AuditLogEntry, Farm } from '../types/api'
 import { Badge, Button, Card, DataTable, EmptyState, Notice, Pagination, SectionHeader } from './ui'
@@ -70,6 +72,25 @@ export default function AuditLogPanel({ farm, locale }: { farm: Farm; locale: Lo
     setPage(1)
   }
 
+  const today = farmTodayIso(farm.timezone)
+
+  const exportCsv = () => {
+    downloadCsv(
+      `audit-log-${farm.code}-${today}.csv`,
+      items.map((entry) => ({
+        [t(locale, 'audit.colTime')]: fmtDateTime(entry.occurredAt, locale),
+        [t(locale, 'audit.colType')]: t(locale, `audit.type.${entry.entityType}`),
+        [t(locale, 'audit.colAction')]: entry.action,
+        [t(locale, 'audit.colActor')]: entry.actorEmail ?? (entry.actorType === 'system' ? t(locale, 'audit.system') : (entry.actorUserId ?? '—')),
+        [t(locale, 'audit.colDetail')]: entry.detail ?? '—',
+        [t(locale, 'audit.colReason')]: entry.reason ?? '—',
+        [t(locale, 'audit.entityId')]: entry.entityId,
+        [t(locale, 'audit.fromValue')]: entry.fromValue ?? '—',
+        [t(locale, 'audit.toValue')]: entry.toValue ?? '—',
+      })),
+    )
+  }
+
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
@@ -108,13 +129,14 @@ export default function AuditLogPanel({ farm, locale }: { farm: Farm; locale: Lo
           </label>
           <label>
             {t(locale, 'workspace.fromDate')}
-            <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1) }} />
+            <input type="date" value={from} max={today} onChange={(e) => { setFrom(e.target.value); setPage(1) }} />
           </label>
           <label>
             {t(locale, 'workspace.toDate')}
-            <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1) }} />
+            <input type="date" value={to} max={today} onChange={(e) => { setTo(e.target.value); setPage(1) }} />
           </label>
           <Button onClick={resetFilters}>{t(locale, 'audit.reset')}</Button>
+          <Button disabled={items.length === 0} onClick={exportCsv}>{t(locale, 'audit.exportCsv')}</Button>
         </div>
       </Card>
 
