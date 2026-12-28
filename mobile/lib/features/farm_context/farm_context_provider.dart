@@ -53,6 +53,7 @@ class SessionState {
     this.syncFailed = false,
     this.locale = const Locale('id'),
     this.weather,
+    this.unconfirmedModules,
   });
 
   final bool isAuthenticated;
@@ -75,6 +76,14 @@ class SessionState {
   final Locale locale;
   /// Last forecast loaded from the cache; check its farmId against [activeFarm].
   final WeatherCache? weather;
+  /// Null until `/unconfirmed-modules` has been fetched for the active farm;
+  /// empty list means all modules are confirmed.
+  final List<String>? unconfirmedModules;
+
+  /// True when any module uses placeholder values, or before the server has
+  /// been asked (safe default offline).
+  bool get hasUnconfirmedValues =>
+      unconfirmedModules == null || unconfirmedModules!.isNotEmpty;
 
   BootstrapFarm? get activeFarm {
     if (farms.isEmpty) return null;
@@ -103,6 +112,8 @@ class SessionState {
     bool? syncFailed,
     Locale? locale,
     WeatherCache? weather,
+    List<String>? unconfirmedModules,
+    bool clearUnconfirmedModules = false,
   }) => SessionState(
     isAuthenticated: isAuthenticated ?? this.isAuthenticated,
     isOfflineUnlocked: isOfflineUnlocked ?? this.isOfflineUnlocked,
@@ -121,6 +132,9 @@ class SessionState {
     syncFailed: syncFailed ?? this.syncFailed,
     locale: locale ?? this.locale,
     weather: weather ?? this.weather,
+    unconfirmedModules: clearUnconfirmedModules
+        ? null
+        : unconfirmedModules ?? this.unconfirmedModules,
   );
 }
 
@@ -426,6 +440,21 @@ class SessionController extends StateNotifier<SessionState> {
     state = state.copyWith(lastSyncedAt: DateTime.now(), syncFailed: false);
     await _loadCachedFarmData(farmId);
     await refreshWeather(farmId);
+    await refreshUnconfirmedModules(farmId);
+  }
+
+  /// Convenience fetch: a failure keeps the cached list and never fails a sync.
+  Future<void> refreshUnconfirmedModules(String farmId) async {
+    try {
+      final modules = await apiClient.unconfirmedModules(farmId);
+      final db = await _ref.read(localDatabaseProvider.future);
+      await db.setSetting('unconfirmed:$farmId', jsonEncode(modules));
+      if (state.activeFarmId == farmId) {
+        state = state.copyWith(unconfirmedModules: modules);
+      }
+    } catch (_) {
+      // keep what is cached
+    }
   }
 
   /// The forecast is a convenience: a failure keeps the cached one and never fails a sync.
@@ -448,11 +477,19 @@ class SessionController extends StateNotifier<SessionState> {
         .where((a) => a.status != 'RESOLVED')
         .toList();
     final asOf = await db.getSetting('synced:$farmId');
+    final rawUnconfirmed = await db.getSetting('unconfirmed:$farmId');
+    final unconfirmed = rawUnconfirmed == null
+        ? null
+        : (jsonDecode(rawUnconfirmed) as List<dynamic>)
+              .map((e) => e.toString())
+              .toList();
     state = state.copyWith(
       dataAsOf: asOf == null ? null : DateTime.parse(asOf),
       zonesCount: zones.length,
       alerts: alerts,
       weather: await db.readForecast(farmId),
+      unconfirmedModules: unconfirmed,
+      clearUnconfirmedModules: unconfirmed == null,
       queuedCount: await db.unsyncedCount(),
       conflictCount: await db.conflictCount(),
     );

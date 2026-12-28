@@ -534,7 +534,10 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       // One refused download is not "offline": only a missing reply is.
       if (report.stop == SyncStop.serverUnreachable) session.setOnline(false);
       session.recordSyncResult(success: reached);
-      if (reached) await session.refreshWeather(farm.id);
+      if (reached) {
+        await session.refreshWeather(farm.id);
+        await session.refreshUnconfirmedModules(farm.id);
+      }
     } finally {
       session.releaseSyncClient(api);
       api.close();

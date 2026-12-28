@@ -1079,9 +1079,9 @@ Prevents unconfirmed `water_balance@2` defaults from activating automatically on
   - `RunDetailDto` gained `boolean unconfirmedValues` (last field), wired in `QueryService.runDetail`.
   - Added `GET /api/v1/farms/{farmId}/unconfirmed-modules` (`FIELD_OPERATOR` and up, farm membership checked without restricting to one domain scope so Dashboard, Zone Workspace, Herd, Sensors, and Alerts can all call it).
   - Web: added `<UnconfirmedNotice farmIds={...} prefixes={...} locale={...} />` (`frontend/src/components/UnconfirmedNotice.tsx`) and `showsUnconfirmed(...)`, fetching per farm id with `Promise.allSettled` (fails silently, ignores stale responses). Mounted on `Dashboard` (`['water_balance', 'flora.']`), `ZoneWorkspace` `Snapshots` tab (`['water_balance', 'flora.']` — avoids duplicate notice on the Alerts tab), `HerdIntelligence` (`['fauna.']`), `SensorsPage` (`['telemetry.']`), `AlertsPanel` (`null`), and `OperationsPages.AlertsPage` (`null`). `TraceDrawer` shows `unconfirmed.trace` when `run.unconfirmedValues` is true. Strings added to `frontend/src/i18n/{en,id}.ts`.
-  - Mobile: added fixed warning `AppCard` showing localized `alertsUnconfirmedNote` in `AlertsScreen` (`mobile/lib/l10n/app_{en,id}.arb`). Restored `material_ui`'s `GlobalMaterialLocalizations.delegates` in `mobile/lib/l10n/app_localizations.dart` after `flutter gen-l10n`.
+  - Mobile: `ApiClient.unconfirmedModules(farmId)` fetches `GET /api/v1/farms/{farmId}/unconfirmed-modules` during `SessionController.refreshActiveFarmOnline` and `FieldWorkController.sync`, caching the list per farm in `app_settings` (`unconfirmed:$farmId`) and surfacing it via `SessionState.unconfirmedModules` / `hasUnconfirmedValues`. `AlertsScreen` shows the localized `alertsUnconfirmedNote` warning `AppCard` (`mobile/lib/l10n/app_{en,id}.arb`) when unconfirmed modules are present or before the farm has been fetched (safe offline default), and hides it once `/unconfirmed-modules` returns `[]`. Restored `material_ui`'s `GlobalMaterialLocalizations.delegates` in `mobile/lib/l10n/app_localizations.dart` after `flutter gen-l10n`.
 - **Tests & verification:**
-  - `JanuarySafetySchemaTest` (15), `EquipmentApiTest.serviceInterval_canBeCleared` (8), `TriggersTest` (7), `AggregationTest` (25), `UnconfirmedValuesServiceTest` (5), `ApiFlowTest` (32, including `http_unconfirmedModules` and `@Transactional` `cutover_pinnedCompanyStaysOnV1AcrossNewYear`), frontend Vitest (232) + `tsc -b`, mobile `alerts_look_test.dart` (4).
+  - `JanuarySafetySchemaTest` (15), `EquipmentApiTest.serviceInterval_canBeCleared` (8), `TriggersTest` (7), `AggregationTest` (25), `UnconfirmedValuesServiceTest` (5), `ApiFlowTest` (32, including `http_unconfirmedModules` and `@Transactional` `cutover_pinnedCompanyStaysOnV1AcrossNewYear`), frontend Vitest (232) + `tsc -b`, mobile `alerts_look_test.dart` (6) + `alerts_role_widget_test.dart`, `overhaul_ui_test.dart`, `phone_safety_test.dart`, `review_fixes_test.dart`.
 
 </details>
 
@@ -4356,14 +4356,6 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
 |---|---|---|
 | **Creating the basics** | no route or screen creates organizations, farms, blocks, zones, crop batches, pumps, manifolds, lines or memberships | a new customer needs SQL. **The biggest product gap** |
 | **Pen heat and crowding** | API and a web client call exist, no page uses them; pen area has no field | results are visible only as alerts |
-| **Failed events and jobs** | stored, no screen, no retry | faults stay unseen |
-| **Phone** | no water card, no work order create or assign, no device health, no soil test form, no alert history | supervisors need the web for these |
-| **Map** | hierarchy, asset list, water sources, terrain history and satellite history calls are unused | built work that nobody can see |
-
-<a id="s-3-2"></a>
-
-### 3.2 Prepared only
-
 - Module switches `water_iot` and `health_biosecurity` are informational only and turn nothing off yet (`ag_business`, `post_production`, `commerce_b2b`, `aquaculture`, `crop_plantation`, `livestock`, `inventory`, and `field_ops` already gate routes).
 - `product_profiles` is still empty. `species_profiles` now supplies breeding traits and is editable via org clones in **Profiles**.
 - Events for fertilizer credits, stock issues and harvests are published, but only written to the log. Herd events are the only ones that trigger work (pen checks).
@@ -4603,7 +4595,6 @@ Most pressing first. Finished items move to §2 with an explanation and leave th
 Migration `053` (the `water_balance@1` pin, unconfirmed labels and hardening, [§2.97](#s-2-97)) is in `main`. Apply it to every live database before 2027-01-01 00:00 farm time.
 
 - [ ] **Agronomist review of `flora.npk@1` placeholder defaults** `S`: confirm mineralization, P/K availability, `k_leach`, uptake rates and deficit thresholds in `032_flora_npk_balance.sql`. *Needs a person: agronomist.*
-- [ ] **Wire phone alert note to `/unconfirmed-modules` or remove once confirmed** `S`: `AlertsScreen` currently shows a fixed `alertsUnconfirmedNote` card so no download is required.
 - [ ] 💡 **Optional zone field on block nutrient ledger** `M`: let `block_nutrient_entries` / transfers target one zone when fertilizer is not spread across the whole block.
 - [ ] 💡 **P/K unit label on season nutrient plans** `S`: `block_nutrient_plans` targets currently carry no `pk_unit` and `NutrientBalanceService` sums mixed units without conversion.
 
