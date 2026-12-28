@@ -12,46 +12,58 @@ import '../../core/widgets/floating_nav_bar.dart';
 import '../../core/widgets/sync_status_pill.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../../core/sync/sync_schedule.dart';
 import '../work/field_work_controller.dart';
 import '../work/sync_sheet.dart';
 
-/// Shared safe sign-out dialog warning explicitly if unsynced outbound records exist.
+/// Sign-out keeps unsent work for its owner; deleting it is asked twice.
 Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context)!;
   final ctrl = ref.read(sessionControllerProvider.notifier);
   final unsynced = await ctrl.unsyncedCount();
-  final mgr = ref.read(offlineSessionManagerProvider);
-  final safe = mgr.canLogoutSafely(unsynced);
 
   if (!context.mounted) return;
-  final confirmed = await showDialog<bool>(
+  final choice = await showDialog<String>(
     context: context,
     builder: (ctx) => AppDialog(
-      title: safe ? l10n.logoutSafeTitle : l10n.logoutUnsyncedTitle,
-      content: Text(
-        safe ? l10n.logoutSafeBody : l10n.logoutUnsyncedBody(unsynced),
-      ),
+      title: unsynced == 0 ? l10n.logoutSafeTitle : l10n.logoutUnsyncedTitle,
+      content: Text(unsynced == 0 ? l10n.logoutSafeBody : l10n.logoutKeepBody(unsynced)),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(l10n.logoutCancel),
-        ),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.logoutCancel)),
+        if (unsynced > 0)
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: context.colors.critical),
+            onPressed: () => Navigator.of(ctx).pop('delete'),
+            child: Text(l10n.logoutDelete),
+          ),
         FilledButton(
-          style: safe
-              ? null
-              : FilledButton.styleFrom(
-                  backgroundColor: context.colors.critical,
-                ),
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(safe ? l10n.logoutConfirm : l10n.logoutForceDiscard),
+          onPressed: () => Navigator.of(ctx).pop('keep'),
+          child: Text(unsynced == 0 ? l10n.logoutConfirm : l10n.logoutKeep),
         ),
       ],
     ),
   );
-  if (confirmed == true) {
-    await ctrl.confirmSignOutAndWipe();
-    if (context.mounted) context.go('/login');
+  if (choice == null || !context.mounted) return;
+  if (choice == 'delete') {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AppDialog(
+        title: l10n.logoutDelete,
+        content: Text(l10n.logoutDeleteConfirm(unsynced)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.logoutCancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: context.colors.critical),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.logoutDelete),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
   }
+  await ctrl.signOut(deleteUnsent: choice == 'delete');
+  if (context.mounted) context.go('/login');
 }
 
 /// Workflow-first 4-tab mobile shell: My Work, Map, Alerts, Profile.
@@ -66,10 +78,15 @@ class MobileShell extends ConsumerStatefulWidget {
 
 class _MobileShellState extends ConsumerState<MobileShell> {
   StreamSubscription<List<ConnectivityResult>>? _network;
+  late final SyncSchedule _schedule = SyncSchedule(
+    sync: () => ref.read(fieldWorkProvider.notifier).sync(),
+    waiting: () => ref.read(sessionControllerProvider).queuedCount > 0,
+  );
 
   @override
   void initState() {
     super.initState();
+    _schedule.start();
     // Coming back into coverage flushes the queue without the user doing anything.
     _network = Connectivity().onConnectivityChanged.listen((results) {
       final online = results.any((r) => r != ConnectivityResult.none);
@@ -81,6 +98,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
   @override
   void dispose() {
     _network?.cancel();
+    _schedule.dispose();
     super.dispose();
   }
 

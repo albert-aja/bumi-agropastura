@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:convert';
+import '../../core/widgets/data_as_of.dart';
 import '../../core/format.dart';
 import 'dart:math';
 
@@ -762,6 +763,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  DataAsOf(state.dataAsOf),
                   if (_selectedFeature != null)
                     _buildDetail(
                       context,

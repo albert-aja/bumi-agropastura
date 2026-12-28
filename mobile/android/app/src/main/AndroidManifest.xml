@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:label="bumi_mobile"
+        android:label="Bumi Agropastura"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,17 +1,13 @@
-# bumi_mobile
+# Bumi Agropastura mobile
 
-A new Flutter project.
+## Release build
 
-## Getting Started
+A release build needs your own signing key and a `https` server address.
 
-This project is a starting point for a Flutter application.
+1. Make the key once, outside this folder:
+   `keytool -genkeypair -v -keystore <path>/bumi-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias bumi`
+2. Create `android/key.properties` (ignored by git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`,
+   or set `BUMI_KEYSTORE_FILE`, `BUMI_KEYSTORE_PASSWORD`, `BUMI_KEY_ALIAS` and `BUMI_KEY_PASSWORD`.
+3. `flutter build apk --release --dart-define=API_BASE_URL=https://your-server/api/v1`
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Keep the key and its password safe. Without it an installed app can never be updated.

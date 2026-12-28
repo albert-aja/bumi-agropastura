@@ -537,7 +537,8 @@ OpsRequest buildRequest(
       ]) {
         final v = given[key] as TriStateReadingValue?;
         if (v == null && !const {'rainfallMm', 'tempMaxC', 'et0Mm'}.contains(key)) continue;
-        body[key] = v?.value;
+        // A blank value is left out: it must never overwrite one already stored.
+        if (v?.value != null) body[key] = v!.value;
         body['${prefix}Source'] = 'manual';
         body['${prefix}Quality'] = v?.quality ?? 'missing';
       }

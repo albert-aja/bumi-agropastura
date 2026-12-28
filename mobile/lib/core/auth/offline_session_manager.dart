@@ -37,9 +37,9 @@ class FlutterSecureKeyValueStore implements SecureKeyValueStore {
 class OfflineSessionManager {
   OfflineSessionManager({
     required this._store,
-    int graceHours = 12,
+    int graceHours = 72,
     this.pinIterations = defaultPinIterations,
-  }) : _graceHours = graceHours.clamp(1, 24);
+  }) : _graceHours = graceHours.clamp(1, 72);
 
   /// Rounds of the slow PIN hash. Each guess costs this many HMAC calls.
   static const defaultPinIterations = 100000;
@@ -72,6 +72,13 @@ class OfflineSessionManager {
     // A PIN belongs to the person who made it.
     if (previous != null && previous != userId) await clearPin();
     await _store.write(_kUserId, userId);
+    await _store.write(_kLastOnlineAuth, now.toUtc().toIso8601String());
+  }
+
+  /// A successful exchange with the server restarts the offline window. Does
+  /// nothing when nobody is signed in, so offline use never extends it.
+  Future<void> recordServerContact(DateTime now) async {
+    if (await cachedUserId() == null) return;
     await _store.write(_kLastOnlineAuth, now.toUtc().toIso8601String());
   }
 

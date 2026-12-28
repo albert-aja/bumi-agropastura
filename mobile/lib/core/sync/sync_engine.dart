@@ -103,7 +103,18 @@ class SyncEngine {
     required this._tokenRefresher,
     required this._transport,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    this.userId,
+    bool Function()? stillCurrent,
+  }) : _clock = clock ?? DateTime.now,
+       _stillCurrent = stillCurrent ?? _always;
+
+  static bool _always() => true;
+
+  /// Whose rows to send; null means the database owner.
+  final String? userId;
+
+  /// Checked before every send: false once the person signed out or changed.
+  final bool Function() _stillCurrent;
 
   final LocalDatabase _db;
   final TokenRefresher _tokenRefresher;
@@ -127,7 +138,7 @@ class SyncEngine {
     }
 
     final now = _clock().toUtc();
-    final queue = await _db.pendingRecords(now: now);
+    final queue = await _db.pendingRecords(now: now, userId: userId);
 
     var synced = 0;
     var conflicts = 0;
@@ -137,9 +148,10 @@ class SyncEngine {
     // A backed-off or refused record holds back everything after it in its group.
     final due = {for (final r in queue) r.localId};
     final blocked = <String>{};
-    final ordered = await _db.unsyncedRecords();
+    final ordered = await _db.unsyncedRecords(userId: userId);
 
     for (final record in ordered) {
+      if (!_stillCurrent()) break;
       final group = syncGroupOf(record);
       if (group != null && blocked.contains(group)) continue;
       if (!due.contains(record.localId)) {

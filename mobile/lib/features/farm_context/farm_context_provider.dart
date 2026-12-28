@@ -27,9 +27,12 @@ final offlineSessionManagerProvider = Provider<OfflineSessionManager>(
 /// The app offers the PIN screen once per start; after that sign-in stays put.
 final startupPinOfferedProvider = StateProvider<bool>((ref) => false);
 
-final localDatabaseProvider = FutureProvider<LocalDatabase>(
-  (ref) => LocalDatabase.open(keyStore: ref.read(secureStoreProvider)),
-);
+final localDatabaseProvider = FutureProvider<LocalDatabase>((ref) async {
+  final keyStore = ref.read(secureStoreProvider);
+  // Read before opening: an upgrade gives old queued rows to this person.
+  final lastPerson = await ref.read(offlineSessionManagerProvider).cachedUserId();
+  return LocalDatabase.open(keyStore: keyStore, legacyOwner: lastPerson);
+});
 
 class SessionState {
   const SessionState({
@@ -44,6 +47,8 @@ class SessionState {
     this.zonesCount = 0,
     this.queuedCount = 0,
     this.conflictCount = 0,
+    this.othersCount = 0,
+    this.dataAsOf,
     this.lastSyncedAt,
     this.syncFailed = false,
     this.locale = const Locale('id'),
@@ -61,6 +66,10 @@ class SessionState {
   final int zonesCount;
   final int queuedCount;
   final int conflictCount;
+  /// Unsent records of other people waiting on this phone.
+  final int othersCount;
+  /// When the active farm's data was last downloaded in full.
+  final DateTime? dataAsOf;
   final DateTime? lastSyncedAt;
   final bool syncFailed;
   final Locale locale;
@@ -87,6 +96,9 @@ class SessionState {
     int? zonesCount,
     int? queuedCount,
     int? conflictCount,
+    int? othersCount,
+    DateTime? dataAsOf,
+    bool clearDataAsOf = false,
     DateTime? lastSyncedAt,
     bool? syncFailed,
     Locale? locale,
@@ -103,6 +115,8 @@ class SessionState {
     zonesCount: zonesCount ?? this.zonesCount,
     queuedCount: queuedCount ?? this.queuedCount,
     conflictCount: conflictCount ?? this.conflictCount,
+    othersCount: othersCount ?? this.othersCount,
+    dataAsOf: clearDataAsOf ? null : dataAsOf ?? this.dataAsOf,
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     syncFailed: syncFailed ?? this.syncFailed,
     locale: locale ?? this.locale,
@@ -157,10 +171,47 @@ class SessionController extends StateNotifier<SessionState> {
   final Ref _ref;
   String? _accessToken;
   DateTime? _tokenExpiresAt;
+  /// Whose token [_accessToken] is.
+  String? _tokenUserId;
+  final _syncClients = <ApiClient>{};
 
   ApiClient get apiClient => ApiClient(
     tokenProvider: () async => _accessToken,
   );
+
+  /// A client that only ever sends with [userId]'s token and can be cut off.
+  ApiClient syncClient(String userId) {
+    late final ApiClient client;
+    client = ApiClient(
+      tokenProvider: () async {
+        if (!isSyncCurrent(userId) || !_syncClients.contains(client)) {
+          throw StateError('the signed-in person changed');
+        }
+        return _accessToken;
+      },
+    );
+    _syncClients.add(client);
+    return client;
+  }
+
+  /// False once [userId] signed out or somebody else's token arrived.
+  bool isSyncCurrent(String userId) =>
+      state.userId == userId && (_tokenUserId == null || _tokenUserId == userId);
+
+  void releaseSyncClient(ApiClient client) => _syncClients.remove(client);
+
+  /// Cuts off every running sync, requests in flight included.
+  void abortSync() {
+    for (final c in _syncClients) {
+      c.close();
+    }
+    _syncClients.clear();
+  }
+
+  /// The server accepted the sign-in just now: the offline window starts again.
+  Future<void> recordServerContact() async {
+    await _ref.read(offlineSessionManagerProvider).recordServerContact(DateTime.now());
+  }
 
   /// Signs in through the backend auth proxy so mobile never contacts Supabase.
   Future<void> signInWithPassword({
@@ -182,6 +233,7 @@ class SessionController extends StateNotifier<SessionState> {
   Future<bool> ensureFreshToken() async {
     final now = DateTime.now();
     if (_accessToken != null &&
+        (state.userId == null || _tokenUserId == null || _tokenUserId == state.userId) &&
         _tokenExpiresAt != null &&
         _tokenExpiresAt!.isAfter(now.add(const Duration(seconds: 30)))) {
       return true;
@@ -193,8 +245,10 @@ class SessionController extends StateNotifier<SessionState> {
       final res = await apiClient.refreshAuth(refreshToken);
       if (state.userId != null && res.userId != state.userId) return false;
       _accessToken = res.accessToken;
+      _tokenUserId = res.userId;
       _tokenExpiresAt = now.add(Duration(seconds: res.expiresIn));
       await mgr.saveRefreshToken(res.refreshToken);
+      await recordServerContact();
       state = state.copyWith(authRefreshRequired: false);
       return true;
     } catch (_) {
@@ -207,6 +261,7 @@ class SessionController extends StateNotifier<SessionState> {
     state = state.copyWith(
       queuedCount: await db.unsyncedCount(),
       conflictCount: await db.conflictCount(),
+      othersCount: await db.othersUnsyncedCount(),
     );
   }
 
@@ -231,7 +286,7 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   void selectFarm(String farmId) {
-    state = state.copyWith(activeFarmId: farmId);
+    state = state.copyWith(activeFarmId: farmId, clearDataAsOf: true);
     final userId = state.userId;
     if (userId != null) unawaited(_saveSetting(_farmKey(userId), farmId));
     _loadCachedFarmData(farmId);
@@ -243,14 +298,27 @@ class SessionController extends StateNotifier<SessionState> {
     String? refreshToken,
     int expiresIn = 3600,
   }) async {
-    _accessToken = accessToken;
-    _tokenExpiresAt = DateTime.now().add(Duration(seconds: expiresIn));
     final mgr = _ref.read(offlineSessionManagerProvider);
+    final previous = await mgr.cachedUserId();
+    if (state.userId != null && state.userId != userId) abortSync();
+    _accessToken = accessToken;
+    _tokenUserId = userId;
+    _tokenExpiresAt = DateTime.now().add(Duration(seconds: expiresIn));
+
+    final BootstrapResponse boot;
+    try {
+      boot = await apiClient.bootstrap();
+    } catch (_) {
+      _accessToken = null;
+      _tokenUserId = null;
+      rethrow;
+    }
+    // Opened while the previous person is still the cached one, for the upgrade.
+    final db = await _ref.read(localDatabaseProvider.future);
     await mgr.recordOnlineAuth(userId: userId, now: DateTime.now());
     if (refreshToken != null) await mgr.saveRefreshToken(refreshToken);
-
-    final boot = await apiClient.bootstrap();
-    final db = await _ref.read(localDatabaseProvider.future);
+    if (previous != null && previous != userId) await db.clearCaches();
+    db.owner = boot.userId;
     final nowIso = DateTime.now().toUtc().toIso8601String();
     await db.cacheFarms(
       boot.farms
@@ -286,6 +354,7 @@ class SessionController extends StateNotifier<SessionState> {
       locale: locale,
       queuedCount: await db.unsyncedCount(),
       conflictCount: await db.conflictCount(),
+      othersCount: await db.othersUnsyncedCount(),
     );
 
     unawaited(_ref.read(pushControllerProvider.notifier).onSignedIn());
@@ -299,6 +368,7 @@ class SessionController extends StateNotifier<SessionState> {
     final mgr = _ref.read(offlineSessionManagerProvider);
     final userId = await mgr.cachedUserId();
     final db = await _ref.read(localDatabaseProvider.future);
+    db.owner = userId ?? '';
     final cachedFarmRows = await db.readCachedFarms();
     final farms = cachedFarmRows
         .map(
@@ -331,10 +401,18 @@ class SessionController extends StateNotifier<SessionState> {
       activeFarmId: activeId,
       queuedCount: await db.unsyncedCount(),
       conflictCount: await db.conflictCount(),
+      othersCount: await db.othersUnsyncedCount(),
     );
     if (activeId != null) {
       await _loadCachedFarmData(activeId);
     }
+  }
+
+  /// Shows what a finished sync downloaded.
+  Future<void> reloadFarmData() async {
+    final farm = state.activeFarm;
+    if (farm != null) await _loadCachedFarmData(farm.id);
+    await refreshCounts();
   }
 
   Future<void> refreshActiveFarmOnline(String farmId) async {
@@ -342,15 +420,9 @@ class SessionController extends StateNotifier<SessionState> {
     final db = await _ref.read(localDatabaseProvider.future);
     final now = DateTime.now().toUtc();
     final zones = await apiClient.zones(farmId);
-    final cursor = await db.getCursor(farmId, 'alerts');
-    final alerts = await apiClient.alerts(farmId, updatedSince: cursor);
+    final alerts = await apiClient.openAlerts(farmId);
     await db.cacheZones(farmId, zones, now);
-    await db.upsertAlerts(
-      farmId,
-      alerts.map((a) => a.toJson()).toList(),
-      now,
-    );
-    await db.setCursor(farmId, 'alerts', now.toIso8601String());
+    await db.replaceAlerts(farmId, alerts.map((a) => a.toJson()).toList(), now);
     state = state.copyWith(lastSyncedAt: DateTime.now(), syncFailed: false);
     await _loadCachedFarmData(farmId);
     await refreshWeather(farmId);
@@ -375,7 +447,9 @@ class SessionController extends StateNotifier<SessionState> {
         .map((r) => AlertItem.fromJson(Map<String, dynamic>.from(r)))
         .where((a) => a.status != 'RESOLVED')
         .toList();
+    final asOf = await db.getSetting('synced:$farmId');
     state = state.copyWith(
+      dataAsOf: asOf == null ? null : DateTime.parse(asOf),
       zonesCount: zones.length,
       alerts: alerts,
       weather: await db.readForecast(farmId),
@@ -426,19 +500,26 @@ class SessionController extends StateNotifier<SessionState> {
     } catch (_) {}
   }
 
-  Future<void> confirmSignOutAndWipe() async {
+  /// Unsent work stays on the phone for its owner unless [deleteUnsent].
+  Future<void> signOut({bool deleteUnsent = false}) async {
+    // First, so nothing is still being sent while the tokens go.
+    abortSync();
     // Before the token goes, so the server can still drop this phone.
     await _ref.read(pushControllerProvider.notifier).signOut();
     await _endBackendSession();
     _accessToken = null;
+    _tokenUserId = null;
     _tokenExpiresAt = null;
     final db = await _ref.read(localDatabaseProvider.future);
-    for (final a in await db.pendingAttachments()) {
-      final file = File(a.filePath);
-      if (file.existsSync()) file.deleteSync();
+    if (deleteUnsent) {
+      for (final path in await db.deleteOwnQueue()) {
+        final file = File(path);
+        if (file.existsSync()) file.deleteSync();
+      }
     }
-    await db.clearAll();
+    await db.clearCaches();
     await _ref.read(offlineSessionManagerProvider).wipeSession();
+    db.owner = '';
     // Language is a preference: it stays after sign-out.
     state = SessionState(locale: state.locale);
   }

@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/discard_dialog.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/list_row_card.dart';
 import '../../core/widgets/states.dart';
@@ -176,7 +177,11 @@ class SyncSheet extends ConsumerWidget {
                   SecondaryButton(
                     label: l10n.syncDiscard,
                     danger: true,
-                    onPressed: () => controller.discardRecord(r.localId),
+                    onPressed: () async {
+                      if (await confirmDiscard(context, kind: _label(l10n, r.recordType), at: r.createdAt)) {
+                        await controller.discardRecord(r.localId);
+                      }
+                    },
                   ),
                 ],
               ),
@@ -273,7 +278,11 @@ class SyncSheet extends ConsumerWidget {
                     SecondaryButton(
                       label: l10n.syncDiscard,
                       danger: true,
-                      onPressed: () => controller.discardAttachment(a),
+                      onPressed: () async {
+                        if (await confirmDiscard(context, kind: l10n.discardPhoto, at: a.createdAt)) {
+                          await controller.discardAttachment(a);
+                        }
+                      },
                     ),
                   ],
                 ],

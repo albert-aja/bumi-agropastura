@@ -2809,4 +2809,58 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get aquaFeedNotInList => 'Tidak ada di daftar (biarkan tidak tertaut)';
+
+  @override
+  String logoutKeepBody(int count) {
+    return '$count catatan belum terkirim. Catatan tetap tersimpan di ponsel ini sampai Anda masuk lagi di sini.';
+  }
+
+  @override
+  String get logoutKeep => 'Keluar dan simpan';
+
+  @override
+  String get logoutDelete => 'Hapus dan keluar';
+
+  @override
+  String logoutDeleteConfirm(int count) {
+    return 'Hapus $count catatan yang belum terkirim? Tindakan ini tidak dapat dibatalkan.';
+  }
+
+  @override
+  String othersUnsent(int count) {
+    return '$count catatan milik orang lain menunggu di ponsel ini. Orang tersebut harus masuk di sini untuk mengirimnya.';
+  }
+
+  @override
+  String dataAsOf(String time) {
+    return 'Data per $time';
+  }
+
+  @override
+  String get discardTitle => 'Buang data ini?';
+
+  @override
+  String discardBody(String kind, String time) {
+    return '$kind dari $time akan dihapus. Tindakan ini tidak dapat dibatalkan.';
+  }
+
+  @override
+  String get discardPhoto => 'Foto';
+
+  @override
+  String get errServerUnreachable =>
+      'Server tidak dapat dihubungi. Periksa sinyal lalu coba lagi.';
+
+  @override
+  String get errNoPermission => 'Anda tidak memiliki izin untuk ini.';
+
+  @override
+  String get errTooMany => 'Terlalu banyak percobaan. Tunggu sebentar.';
+
+  @override
+  String get errUnknown => 'Tidak berhasil. Coba lagi.';
+
+  @override
+  String get configProblem =>
+      'Aplikasi ini dibuat tanpa alamat server yang aman. Hubungi orang yang memasangnya.';
 }

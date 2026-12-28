@@ -4111,6 +4111,33 @@ Records and advice for fish, shrimp, lobster, shellfish and seaweed. It is kept 
 - **Shift Handover API & Today Card:** `GET`/`POST /api/v1/farms/{farmId}/shift-handovers` (`field_operator+`, `Idempotency-Key` supported) stores server-computed live counts (`openCriticalAlerts`, `unsettledFeedings`, `pendingIrrigationPlans`) in `snapshot_json` and renders on the **Today** dashboard.
 - **Care Encyclopedia & Alert Playbooks (Web + Mobile):** Adds 20 bilingual (EN/ID) entries in `Field guide (#/help)` with domain filters, search, Halal exclusion note on `PIG`, and non-diagnostic disclaimer. Adds 6 bilingual 3–5 step response playbooks in `AlertsPanel` with `#/help` link and supervisor+ "Create work order from playbook" shortcut. Bundles an offline read-only `/care-guide` screen in the mobile app accessible from the Profile screen.
 
+<a id="s-2-105"></a>
+
+#### 🟡 2.105 Phone Safety: Own Records Only, Fresh Data & Release Signing
+
+Work recorded on a phone is only ever sent by the person who recorded it, and signing out keeps it for them. The app syncs by itself, shows how old its data is, says what really went wrong, and can no longer be released signed with the debug key.
+
+<details>
+<summary>Technical detail</summary>
+
+*Plan: `docs/superpowers/plans/2026-12-26-phone-safety.md`. Phone only, no server change and no database migration.*
+
+- **Record owner (D1):** local database version 5 adds `user_id` to `sync_records` and `attachment_queue`. Rows from before the update belong to the person who signed in last. Reads, counts and uploads see the current person's rows only; other people's work is shown as a count on the profile page. A running sync is cut off at sign-out or change of person, and each sync client only sends with its own person's token. An open fire patrol is kept per person.
+- **Sign-out:** "Sign out and keep" is the main choice; deleting unsent work is a second choice asked twice. Downloaded data is always cleared.
+- **Daily reading (D4):** blank values are left out and a typed zero is sent. Because the server writes a new revision of the day, the phone reads the stored reading just before sending and fills the blanks from it.
+- **Reports and photos (D7):** the report is queued before its photos.
+- **Fresh data (M2, M3):** open alerts of every farm are replaced on each sync, without using the phone clock. Sync starts on return to the app, every 2 minutes while work waits and every 15 minutes otherwise. Each download is its own step: a refused one does not stop the others, and only a missing reply marks the phone offline. Home, alerts and map show "Data from {time}", in the warning colour after 24 hours.
+- **Offline window (M4):** 72 hours from the last successful contact with the server (`--dart-define=OFFLINE_SHIFT_GRACE_HOURS`, 1 to 72).
+- **Messages (M5, M6):** discarding a refused record or photo asks first; a failed alert action shows why; sign-in tells an unreachable server apart from a wrong password.
+- **Release (M1):** the app is named "Bumi Agropastura". Release builds are signed from `android/key.properties` or `BUMI_KEYSTORE_*` variables and fail without them; a release build whose `API_BASE_URL` is not `https` shows a single explanation screen.
+- **Not done:** no test on a real phone, and the owner still has to make the signing key. The stock usage resend (M8) is unchanged.
+- **Verification (2026-12-28):** `flutter analyze` 0 issues; `flutter test` 239 passed, 0 failed. A release build without a key stops with the signing message. The project's Gradle 9.1.0 is below what Flutter 3.50 asks for, so Android builds need `--android-skip-build-dependency-validation` until Gradle is upgraded.
+
+</details>
+
+---
+
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4163,13 +4190,10 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue | Where |
 |---|---|---|---|
-| D1 | 🔴 | Queued phone records do not store who made them. After a restart and another person's sign-in, they are sent as that person. A sync still running during a change of person does the same | `local_database.dart`, `sync_engine.dart` |
 | D2 | 🟠 | Two retries at the same moment can write a reading, irrigation event, plan or baseline twice, because the key is saved after the work | `ApiController` |
 | D3 | 🟠 | In web forms other than Inventory, editing an entry after a lost reply makes a new key, so it can be saved twice | `ApiForm.tsx:52` |
-| D4 | 🟠 | A partly filled daily reading on the phone still blanks some earlier manual values of that day | `ops_forms.dart:369` |
 | D5 | 🟠 | The web daily input starts on the UTC date, so before 07:00 in Jakarta it shows yesterday. The palm date filter does the same | `DailyInputForm.tsx:58` |
 | D6 | 🟠 | Switching zones quickly can show the previous zone's history or alerts | `App.tsx:205`, `AlertsPanel.tsx:43` |
-| D7 | 🟠 | Report photos are queued before the report, so a badly timed sync can lose them *(inferred)* | `field_work_controller.dart:558` |
 | D8 | 🟡 | Fertilizer expiry uses the server's date, not the farm's | `FertilizerExpiryAlerts` |
 | D12 | 🟠 | The zone list fails for a farm with a zone without soil (hydroponics): the server always looks up a soil template *(found by reading, not tried)* | `QueryService.java:43` |
 
@@ -4200,12 +4224,6 @@ Found by reading the code on `a45f69a`. *(inferred)* means the code points to it
 
 | ID | | Issue |
 |---|---|---|
-| M1 | 🔴 | The Android release build is signed with the debug key and still named `bumi_mobile` |
-| M2 | 🟠 | Alerts download only at online sign-in and for the first farm; alerts closed elsewhere never leave the list. The download asks for changes since the phone's own clock, so a clock that runs ahead misses alerts |
-| M3 | 🟠 | Nothing retries by itself: no timer, no sync when the app is opened again. One failed download stops the later ones and marks the app offline |
-| M4 | 🟠 | A phone without signal past the PIN window (12 hours) is locked out. The window counts from the last password sign-in; a successful sync does not extend it |
-| M5 | 🟠 | Discarding a refused record takes one tap, without a question |
-| M6 | 🟠 | Failed alert actions say nothing. Every sign-in failure says "invalid credentials", even without a server |
 | M8 | 🟡 | A stock usage with a lost reply waits for a person, although the server can now handle a safe resend |
 
 <a id="s-3-4"></a>
@@ -4369,22 +4387,15 @@ Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.
 
 **Data**
-- [ ] **Phone queue ownership** `M` (D1): store the user on every record, never send another user's records, keep unsent records on the phone after sign-out.
 - [ ] **Claim the key first everywhere** `M` (D2): readings, irrigation events, plans, baselines, livestock and fertilizer.
 - [ ] **Edited retries in the other web forms** `S` (D3): use `sendOnce` as in Inventory.
-- [ ] **Safe daily reading** `S` (D4): send only the filled fields, or show the current values first.
 - [ ] **Web correctness pass** `M` (D5, D6, W2): farm date, ignore late replies, load farms one by one, real error text, Retry button.
-- [ ] **Queue the report before its photos** `S` (D7).
 - [ ] **Farm date for fertilizer expiry** `S` (D8).
 
 **Phone**
 
-All items here except the real-phone test of older features, plus D1, D4 and D7 above, have one plan: [Phone safety](docs/superpowers/plans/2026-12-26-phone-safety.md) (no migration, waiting for review).
+The offline and freshness items are built ([§2.105](#s-2-105)); testing on real phones is still open. Plan: [Phone safety](docs/superpowers/plans/2026-12-26-phone-safety.md).
 
-- [ ] **Release signing, app name and server address** `S` (M1).
-- [ ] **Keep phone data fresh** `M` (M2, M3): alerts for every farm on every sync, remove closed ones, retry on a timer and on opening the app, one failed download does not stop the others, show "data as of".
-- [ ] **Honest messages** `S` (M5, M6): confirm before discarding; say "server not reachable" when it is not.
-- [ ] **Longer offline access** `S` (M4): decide on the window for remote estates.
 - [ ] **Test on a real Android and iPhone** `M`: camera, GPS, offline unlock, sync after signal returns.
 
 **Running it**

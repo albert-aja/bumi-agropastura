@@ -7,7 +7,9 @@ import '../../core/sync/sync_engine.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/data_as_of.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/discard_dialog.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/list_row_card.dart';
 import '../../core/widgets/status_chip.dart';
@@ -167,6 +169,12 @@ class ProfileScreen extends ConsumerWidget {
                 _lastSyncText(context, l10n, state.lastSyncedAt),
                 style: TextStyle(color: context.colors.secondary, fontSize: 13),
               ),
+              DataAsOf(state.dataAsOf),
+              if (state.othersCount > 0)
+                Text(
+                  l10n.othersUnsent(state.othersCount),
+                  style: TextStyle(color: context.colors.secondary, fontSize: 13),
+                ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -237,7 +245,11 @@ class ProfileScreen extends ConsumerWidget {
                   SecondaryButton(
                     label: l10n.syncDiscard,
                     danger: true,
-                    onPressed: () => controller.discardRecord(r.localId),
+                    onPressed: () async {
+                      if (await confirmDiscard(context, kind: _recordLabel(l10n, r.recordType), at: r.createdAt)) {
+                        await controller.discardRecord(r.localId);
+                      }
+                    },
                   ),
                 ],
               ),
@@ -338,7 +350,11 @@ class ProfileScreen extends ConsumerWidget {
                     SecondaryButton(
                       label: l10n.syncDiscard,
                       danger: true,
-                      onPressed: () => controller.discardAttachment(a),
+                      onPressed: () async {
+                        if (await confirmDiscard(context, kind: l10n.discardPhoto, at: a.createdAt)) {
+                          await controller.discardAttachment(a);
+                        }
+                      },
                     ),
                   ],
                 ],
