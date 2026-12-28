@@ -177,5 +177,24 @@ public class ModuleRegistry {
         ModuleDescriptor meatCarcassV1() {
             return new ModuleDescriptor("meat.carcass", 1, "lot", List.of(), Set.of());
         }
+
+        /** Per cold room: transmission, psychrometric infiltration, product pull-down and capacity checks. */
+        @Bean
+        ModuleDescriptor coldHeatLoadV1() {
+            return new ModuleDescriptor("cold.heat_load", 1, "cold_room", List.of(), Set.of());
+        }
+
+        /** Per cold room: MKT, scheduled defrost suppression, humidity/door/aging checks and daily shrink. */
+        @Bean
+        ModuleDescriptor coldStorageV1() {
+            return new ModuleDescriptor("cold.storage", 1, "cold_room", List.of(),
+                    Set.of("temp_c", "rh_pct", "door_open"));
+        }
+
+        /** Per cold room: daily mass-day energy + maintenance + labor cost allocation across active lots. */
+        @Bean
+        ModuleDescriptor coldUnitCostV1() {
+            return new ModuleDescriptor("cold.unit_cost", 1, "cold_room", List.of(), Set.of());
+        }
     }
 }

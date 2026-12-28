@@ -2863,4 +2863,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hydroFlagFlushDue => 'Reservoir flush due';
+
+  @override
+  String get coldFlagCapacityShort => 'Daily refrigeration capacity short';
+
+  @override
+  String get coldFlagPulldownShort => 'Peak pull-down capacity short';
+
+  @override
+  String get coldFlagTempOutOfBand => 'Cold-room temperature out of band';
+
+  @override
+  String get coldFlagDefrostNormal => 'Defrost cycle normal';
+
+  @override
+  String get coldFlagHumidityLow => 'Low humidity shrink risk';
+
+  @override
+  String get coldFlagDoorOpenSpike => 'Door-open spike';
+
+  @override
+  String get coldFlagHoldAgingWarn => 'Holding aging warning';
+
+  @override
+  String get coldFlagTelemetryStale => 'Cold-room telemetry stale';
 }

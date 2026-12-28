@@ -10822,6 +10822,385 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/unit-cost/run" : {
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "runUnitCost",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Outcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/storage/run" : {
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "runStorage",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Outcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/specs" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "listSpecs",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ColdRoomSpecDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "createSpec",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ColdRoomSpecCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColdRoomSpecDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/rates" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "listRates",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ColdRoomRateDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "createRate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ColdRoomRateCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColdRoomRateDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/heat-load/run" : {
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "runHeatLoad",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Outcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/energy-logs" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "listEnergyLogs",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ColdRoomEnergyLogDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "createEnergyLog",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ColdRoomEnergyLogCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColdRoomEnergyLogDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/cold-chain/lots" : {
       "get" : {
         "tags" : [ "cold-chain-controller" ],
@@ -16817,6 +17196,165 @@
                   "items" : {
                     "$ref" : "#/components/schemas/ExportBatchItemDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "listRooms",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ColdRoomSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/unit-cost" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "unitCostAnalysis",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColdUnitCostAnalysisDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/storage" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "storageAnalysis",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColdStorageAnalysisDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/cold-chain/rooms/{roomId}/heat-load" : {
+      "get" : {
+        "tags" : [ "cold-chain-controller" ],
+        "operationId" : "heatLoadAnalysis",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "roomId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeatLoadAnalysisDto"
                 }
               }
             }
@@ -27837,6 +28375,291 @@
           }
         }
       },
+      "ColdRoomSpecCreateRequest" : {
+        "required" : [ "designTempC", "effectiveFrom", "volumeM3" ],
+        "type" : "object",
+        "properties" : {
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "volumeM3" : {
+            "type" : "number"
+          },
+          "surfaces" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SurfaceSpecDto"
+            }
+          },
+          "designTempC" : {
+            "maximum" : 40,
+            "exclusiveMaximum" : false,
+            "minimum" : -40,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "designRhPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "installedCapacityW" : {
+            "type" : "number"
+          },
+          "compressorRunTimeH" : {
+            "maximum" : 24,
+            "exclusiveMaximum" : false,
+            "minimum" : 1,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "achPerDay" : {
+            "type" : "number"
+          },
+          "equipLoadW" : {
+            "type" : "number"
+          },
+          "pulldownHours" : {
+            "maximum" : 168,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "defrostWindows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DefrostWindowDto"
+            }
+          },
+          "defrostHeatKwhDay" : {
+            "type" : "number"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "DefrostWindowDto" : {
+        "required" : [ "startTime" ],
+        "type" : "object",
+        "properties" : {
+          "startTime" : {
+            "type" : "string"
+          },
+          "durationMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SurfaceSpecDto" : {
+        "type" : "object",
+        "properties" : {
+          "surface" : {
+            "type" : "string"
+          },
+          "uWM2K" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "areaM2" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "ColdRoomSpecDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "coldRoomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "volumeM3" : {
+            "type" : "number"
+          },
+          "surfaces" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SurfaceSpecDto"
+            }
+          },
+          "designTempC" : {
+            "type" : "number"
+          },
+          "designRhPct" : {
+            "type" : "number"
+          },
+          "installedCapacityW" : {
+            "type" : "number"
+          },
+          "compressorRunTimeH" : {
+            "type" : "number"
+          },
+          "achPerDay" : {
+            "type" : "number"
+          },
+          "equipLoadW" : {
+            "type" : "number"
+          },
+          "pulldownHours" : {
+            "type" : "number"
+          },
+          "defrostWindows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DefrostWindowDto"
+            }
+          },
+          "defrostHeatKwhDay" : {
+            "type" : "number"
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ColdRoomRateCreateRequest" : {
+        "required" : [ "effectiveFrom" ],
+        "type" : "object",
+        "properties" : {
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "tariffPerKwh" : {
+            "type" : "number"
+          },
+          "maintenancePerDay" : {
+            "type" : "number"
+          },
+          "laborPerDay" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "maxLength" : 3,
+            "minLength" : 3,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ColdRoomRateDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "coldRoomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "tariffPerKwh" : {
+            "type" : "number"
+          },
+          "maintenancePerDay" : {
+            "type" : "number"
+          },
+          "laborPerDay" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ColdRoomEnergyLogCreateRequest" : {
+        "required" : [ "id", "kwh", "logDate" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "logDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "kwh" : {
+            "type" : "number"
+          },
+          "source" : {
+            "pattern" : "manual|meter_photo|utility_bill",
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ColdRoomEnergyLogDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "coldRoomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "logDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "kwh" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          }
+        }
+      },
       "ColdChainLotCreateRequest" : {
         "required" : [ "id", "productProfileVersionId", "slaughteredOrPackedOn" ],
         "type" : "object",
@@ -36420,6 +37243,274 @@
           },
           "name" : {
             "type" : "string"
+          }
+        }
+      },
+      "ColdRoomSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "activeLotCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalBalanceKg" : {
+            "type" : "number"
+          },
+          "hasSpec" : {
+            "type" : "boolean"
+          },
+          "hasPlaceholderSpec" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ColdUnitCostAnalysisDto" : {
+        "type" : "object",
+        "properties" : {
+          "coldRoomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "calcDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "energyCost" : {
+            "type" : "number"
+          },
+          "maintenanceCost" : {
+            "type" : "number"
+          },
+          "laborCost" : {
+            "type" : "number"
+          },
+          "totalDailyCost" : {
+            "type" : "number"
+          },
+          "totalMassKg" : {
+            "type" : "number"
+          },
+          "avgCostPerKgDay" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "lotAllocations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LotCostAllocationDto"
+            }
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "LotCostAllocationDto" : {
+        "type" : "object",
+        "properties" : {
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "openingMassKg" : {
+            "type" : "number"
+          },
+          "massSharePct" : {
+            "type" : "number"
+          },
+          "allocatedCost" : {
+            "type" : "number"
+          },
+          "costPerKgDay" : {
+            "type" : "number"
+          }
+        }
+      },
+      "ColdStorageAnalysisDto" : {
+        "type" : "object",
+        "properties" : {
+          "coldRoomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "calcDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mktC" : {
+            "type" : "number"
+          },
+          "tempMinObservedC" : {
+            "type" : "number"
+          },
+          "tempMaxObservedC" : {
+            "type" : "number"
+          },
+          "rhMeanPct" : {
+            "type" : "number"
+          },
+          "doorOpenTotalMin" : {
+            "type" : "number"
+          },
+          "defrostExcursionHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nonDefrostExcursionHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalShrinkKg" : {
+            "type" : "number"
+          },
+          "shrinkPostings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LotShrinkPostingDto"
+            }
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "LotShrinkPostingDto" : {
+        "type" : "object",
+        "properties" : {
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "shrinkKg" : {
+            "type" : "number"
+          },
+          "holdDays" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "agingWarn" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "HeatLoadAnalysisDto" : {
+        "type" : "object",
+        "properties" : {
+          "coldRoomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "calcDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "qTransW" : {
+            "type" : "number"
+          },
+          "qInfW" : {
+            "type" : "number"
+          },
+          "qEquipW" : {
+            "type" : "number"
+          },
+          "qProductDayKwh" : {
+            "type" : "number"
+          },
+          "qProductPeakW" : {
+            "type" : "number"
+          },
+          "qDefrostKwh" : {
+            "type" : "number"
+          },
+          "qDailyKwh" : {
+            "type" : "number"
+          },
+          "requiredCapacityW" : {
+            "type" : "number"
+          },
+          "peakPulldownW" : {
+            "type" : "number"
+          },
+          "installedCapacityW" : {
+            "type" : "number"
+          },
+          "dailyUtilizationPct" : {
+            "type" : "number"
+          },
+          "peakUtilizationPct" : {
+            "type" : "number"
+          },
+          "ambientEnthalpyKjKg" : {
+            "type" : "number"
+          },
+          "roomEnthalpyKjKg" : {
+            "type" : "number"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : "boolean"
           }
         }
       },

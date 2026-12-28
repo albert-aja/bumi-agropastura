@@ -984,5 +984,13 @@
   "hydroFlagPhOutOfBand": "pH di luar batas",
   "hydroFlagSolutionWarm": "Larutan terlalu hangat",
   "hydroFlagDoLow": "Oksigen terlarut rendah",
-  "hydroFlagFlushDue": "Waktunya kuras reservoir"
+  "hydroFlagFlushDue": "Waktunya kuras reservoir",
+  "coldFlagCapacityShort": "Kapasitas refrigerasi harian kurang",
+  "coldFlagPulldownShort": "Kapasitas puncak pendinginan kurang",
+  "coldFlagTempOutOfBand": "Suhu ruang dingin di luar batas",
+  "coldFlagDefrostNormal": "Siklus defrost normal",
+  "coldFlagHumidityLow": "Risiko susut kelembapan rendah",
+  "coldFlagDoorOpenSpike": "Lonjakan pintu terbuka",
+  "coldFlagHoldAgingWarn": "Peringatan lama simpan",
+  "coldFlagTelemetryStale": "Telemetri ruang dingin kedaluwarsa"
 }

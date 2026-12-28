@@ -1116,5 +1116,13 @@
   "hydroFlagPhOutOfBand": "pH out of band",
   "hydroFlagSolutionWarm": "Solution too warm",
   "hydroFlagDoLow": "Dissolved oxygen low",
-  "hydroFlagFlushDue": "Reservoir flush due"
+  "hydroFlagFlushDue": "Reservoir flush due",
+  "coldFlagCapacityShort": "Daily refrigeration capacity short",
+  "coldFlagPulldownShort": "Peak pull-down capacity short",
+  "coldFlagTempOutOfBand": "Cold-room temperature out of band",
+  "coldFlagDefrostNormal": "Defrost cycle normal",
+  "coldFlagHumidityLow": "Low humidity shrink risk",
+  "coldFlagDoorOpenSpike": "Door-open spike",
+  "coldFlagHoldAgingWarn": "Holding aging warning",
+  "coldFlagTelemetryStale": "Cold-room telemetry stale"
 }
