@@ -199,7 +199,7 @@ R_{\text{runoff}} = R \times f_{\text{runoff}}, \qquad R_{\text{eff}} = R - R_{\
 $$
 
 $$
-W_{\text{avail}} = S_{\text{open}} + R_{\text{eff}} + I_{\text{eff}} - ET_c, \qquad E = \max(0,\ W_{\text{avail}} - FC), \qquad D = \min(E,\ D_{\max}), \qquad W_{\text{surplus}} = E - D
+W_{\text{avail}} = S_{\text{open}} + R_{\text{eff}} + I_{\text{eff}} - ET_c, \qquad E = \max(0,\ W_{\text{avail}} - FC), \qquad D = \min(E,\ D_{\text{max}}), \qquad W_{\text{surplus}} = E - D
 $$
 
 $$
@@ -210,35 +210,35 @@ $$
 \text{SENSOR\_DRIFT when } |\theta_{\text{measured}} - S_{\text{close}}| > \text{sensor\_drift\_mm}
 $$
 
-- **Variables & units:** $R$ daily rainfall ($\text{mm}$), $f_{\text{runoff}}$ surface runoff fraction ($-$), $ET_0$ reference evapotranspiration ($\text{mm}$), $K_c$ single crop coefficient ($-$), $S_{\text{open}}, S_{\text{close}}$ opening/closing root-zone water storage ($\text{mm}$), $I_{\text{eff}}$ effective irrigation ($\text{mm}$), $FC$ field capacity ($\text{mm}$), $WP$ wilting point ($\text{mm}$), $D_{\max}$ daily drainage cap ($\text{mm}$), $RAF$ readily available fraction ($-$), $T$ stress threshold ($\text{mm}$), $\theta_{\text{measured}}$ soil probe moisture ($\text{mm}$), $\text{sensor\_drift\_mm}$ drift tolerance (default $20\text{ mm}$).
+- **Variables & units:** $R$ daily rainfall ($\text{mm}$), $f_{\text{runoff}}$ surface runoff fraction ($-$), $ET_0$ reference evapotranspiration ($\text{mm}$), $K_c$ single crop coefficient ($-$), $S_{\text{open}}, S_{\text{close}}$ opening/closing root-zone water storage ($\text{mm}$), $I_{\text{eff}}$ effective irrigation ($\text{mm}$), $FC$ field capacity ($\text{mm}$), $WP$ wilting point ($\text{mm}$), $D_{\text{max}}$ daily drainage cap ($\text{mm}$), $RAF$ readily available fraction ($-$), $T$ stress threshold ($\text{mm}$), $\theta_{\text{measured}}$ soil probe moisture ($\text{mm}$), $\text{sensor\_drift\_mm}$ drift tolerance (default $20\text{ mm}$).
 
 **Staged FAO-56 Dual-$K_c$ Model — `water_balance@2` (subject: `zone`, inactive until cutover date is unpinned):**
 
 Hargreaves $ET_0$ fallback (used only when measured $ET_0$ is absent) and microclimate heat/exposure multiplier $HM$ (heat term omitted when Hargreaves fallback is used):
 
 $$
-ET_0 = \max\!\left(0,\ 0.0023\,R_a \left(\frac{T_{\max}+T_{\min}}{2} + 17.8\right)\sqrt{T_{\max}-T_{\min}}\right)
+ET_0 = \max\!\left(0,\ 0.0023\,R_a \left(\frac{T_{\text{max}}+T_{\text{min}}}{2} + 17.8\right)\sqrt{T_{\text{max}}-T_{\text{min}}}\right)
 $$
 
 $$
-HM = \max\!\left(0,\ 1 + \alpha_{\text{heat}}\max(0,\ T_{\max}-T_{\text{thresh}}) + \alpha_{\text{exp}}(\text{ExposureIndex}-1)\right)
+HM = \max\!\left(0,\ 1 + \alpha_{\text{heat}}\max(0,\ T_{\text{max}}-T_{\text{thresh}}) + \alpha_{\text{exp}}(\text{ExposureIndex}-1)\right)
 $$
 
 Surface evaporation reduction $K_r$, soil evaporation coefficient $K_e$, root-zone stress coefficient $K_s$ ($RAW = p \cdot TAW$), separated actual transpiration $T_{\text{act}}$, surface depletion close $D_e$, and recommended line run duration:
 
 $$
-K_r = \begin{cases} 1 & D_{e,\text{open}} \le REW \\ \dfrac{TEW - D_{e,\text{open}}}{TEW - REW} & \text{otherwise} \end{cases}, \qquad K_e = \max\!\left(0,\ \min\!\big(K_r(K_{c,\max}-K_{cb}),\ f_{ew}K_{c,\max}\big)\right)
+K_r = \begin{cases} 1 & D_{e,\text{open}} \le REW \\ \dfrac{TEW - D_{e,\text{open}}}{TEW - REW} & \text{otherwise} \end{cases}, \qquad K_e = \max\!\left(0,\ \min\!\big(K_r(K_{c,\text{max}}-K_{cb}),\ f_{ew}K_{c,\text{max}}\big)\right)
 $$
 
 $$
-K_s = \begin{cases} 1 & D_r \le RAW \\ \operatorname{clamp}_{[0,1]}\!\left(\dfrac{TAW - D_r}{(1-p)\,TAW}\right) & \text{otherwise} \end{cases}, \qquad T_{\text{act}} = ET_0\,K_s\,K_{cb}\,HM, \qquad ET_c = ET_0 \cdot \min(K_s\,K_{cb}\,HM + K_e,\ K_{c,\max})
+K_s = \begin{cases} 1 & D_r \le RAW \\ \operatorname{clamp}_{[0,1]}\!\left(\dfrac{TAW - D_r}{(1-p)\,TAW}\right) & \text{otherwise} \end{cases}, \qquad T_{\text{act}} = ET_0\,K_s\,K_{cb}\,HM, \qquad ET_c = ET_0 \cdot \min(K_s\,K_{cb}\,HM + K_e,\ K_{c,\text{max}})
 $$
 
 $$
 D_e = \min\!\left(TEW,\ \max\!\left(0,\ D_{e,\text{open}} - R_{\text{eff}} - \frac{I_{\text{applied}}}{f_w}\right) + \frac{E}{f_{ew}}\right), \qquad t_{\text{rec,min}} = \frac{I_{\text{rec}} \cdot A_{\text{zone}}}{Q_{\text{line}} \cdot \eta}
 $$
 
-- **Variables & units:** $R_a$ extraterrestrial radiation ($\text{mm}\,\text{d}^{-1}$ equiv.), $T_{\max}, T_{\min}$ air temperatures ($^\circ\text{C}$), $K_{cb}$ basal crop coefficient ($-$), $REW, TEW$ readily/total evaporable water ($\text{mm}$), $TAW, RAW$ total/readily available root-zone water ($\text{mm}$), $D_r$ root-zone depletion ($\text{mm}$), $f_w, f_{ew}$ wetted/exposed-and-wetted soil fractions ($-$), $A_{\text{zone}}$ area ($\text{m}^2$), $Q_{\text{line}}$ nominal flow ($\text{L}\,\text{min}^{-1}$), $\eta$ application efficiency ($-$). *Carries placeholder crop/soil water parameters (`021`, `053`).*
+- **Variables & units:** $R_a$ extraterrestrial radiation ($\text{mm}\,\text{d}^{-1}$ equiv.), $T_{\text{max}}, T_{\text{min}}$ air temperatures (°C), $K_{cb}$ basal crop coefficient ($-$), $REW, TEW$ readily/total evaporable water ($\text{mm}$), $TAW, RAW$ total/readily available root-zone water ($\text{mm}$), $D_r$ root-zone depletion ($\text{mm}$), $f_w, f_{ew}$ wetted/exposed-and-wetted soil fractions ($-$), $A_{\text{zone}}$ area ($\text{m}^2$), $Q_{\text{line}}$ nominal flow ($\text{L}\,\text{min}^{-1}$), $\eta$ application efficiency ($-$). *Carries placeholder crop/soil water parameters (`021`, `053`).*
 
 #### 1.6.2 Salinity & Irrigation Hydraulics (`flora.salinity@1`, `hydraulics.line@1`, `hydraulics.capacity@1`)
 
@@ -251,22 +251,22 @@ V_{\text{exp}} = Q_{\text{line}} \cdot t_{\text{run}}, \qquad V_{\text{act}} = \
 $$
 
 $$
-\text{flow\_ratio} = \frac{\sum Q_{\text{lines}}}{\sum Q_{\max}}, \qquad \text{power\_ratio} = \frac{\sum P_{\text{pumps}}}{P_{\max}}
+\text{flow\_ratio} = \frac{\sum Q_{\text{lines}}}{\sum Q_{\text{max}}}, \qquad \text{power\_ratio} = \frac{\sum P_{\text{pumps}}}{P_{\text{max}}}
 $$
 
-- **Variables & units:** $EC_w, EC_e, EC_{e,\text{thresh}}$ irrigation-water, saturated-paste soil, and crop-threshold electrical conductivity ($\text{dS}\,\text{m}^{-1}$; leaching impossible when $5\,EC_{e,\text{thresh}} - EC_w \le 0$ or $LR \ge 1$); $V_{\text{exp}}, V_{\text{act}}$ expected/actual line volume ($\text{L}$); $P_{\text{actual}}, P_{\text{nominal}}$ line pressure ($\text{bar}$); $\sum P_{\text{pumps}}, P_{\max}$ simultaneous pump demand and supply ceiling ($\text{kW}$). *`flora.salinity@1` and `hydraulics.line@1` defaults are `PLACEHOLDER`.*
+- **Variables & units:** $EC_w, EC_e, EC_{e,\text{thresh}}$ irrigation-water, saturated-paste soil, and crop-threshold electrical conductivity ($\text{dS}\,\text{m}^{-1}$; leaching impossible when $5\,EC_{e,\text{thresh}} - EC_w \le 0$ or $LR \ge 1$); $V_{\text{exp}}, V_{\text{act}}$ expected/actual line volume ($\text{L}$); $P_{\text{actual}}, P_{\text{nominal}}$ line pressure ($\text{bar}$); $\sum P_{\text{pumps}}, P_{\text{max}}$ simultaneous pump demand and supply ceiling ($\text{kW}$). *`flora.salinity@1` and `hydraulics.line@1` defaults are `PLACEHOLDER`.*
 
 #### 1.6.3 Telemetry Analytics, Terrain & Farm Benchmark (`telemetry.health@1`, `telemetry.dewpoint@1`, `telemetry.residual@1`)
 
 $$
-\text{Runway}_{\text{days}} = \frac{V_{\text{latest}} - V_{\min}}{|m_{\text{discharge}}|}, \qquad \gamma = \ln\!\left(\frac{RH}{100}\right) + \frac{bT}{c + T}, \qquad T_d = \frac{c\gamma}{b - \gamma}
+\text{Runway}_{\text{days}} = \frac{V_{\text{latest}} - V_{\text{min}}}{|m_{\text{discharge}}|}, \qquad \gamma = \ln\!\left(\frac{RH}{100}\right) + \frac{bT}{c + T}, \qquad T_d = \frac{c\gamma}{b - \gamma}
 $$
 
 $$
 r_d = \overline{\theta}_d - S_{\text{close},d}, \qquad TWI = \ln\!\left(\frac{a}{\tan(\max(\beta,\ 0.005))}\right), \qquad \text{alertsPer100Ha} = \frac{N_{\text{alerts}}}{A_{\text{mapped,ha}}} \times 100
 $$
 
-- **Variables & units:** $V_{\text{latest}}, V_{\min}$ battery voltage ($\text{V}$, linear regression slope $m_{\text{discharge}} < 0$ over $n \ge 24$ samples); Magnus constants $b = 17.62$, $c = 243.12\,^\circ\text{C}$ (condensation warning when $T_{\min} - T_d \le 1.0\,^\circ\text{C}$); $r_d$ daily soil moisture residual ($\text{mm}$, persistent bias flagged when $|\overline{r}| > 15\text{ mm}$ and $|\overline{r}| > 3 s / \sqrt{n}$); $a$ upslope contributing area per unit contour ($\text{m}$), $\beta$ slope angle ($\text{rad}$); $A_{\text{mapped,ha}} = \sum A_{\text{zone}} / 10000$ ($\text{ha}$). *`telemetry.*@1` thresholds are `PLACEHOLDER`.*
+- **Variables & units:** $V_{\text{latest}}, V_{\text{min}}$ battery voltage ($\text{V}$, linear regression slope $m_{\text{discharge}} < 0$ over $n \ge 24$ samples); Magnus constants $b = 17.62$, $c = 243.12$ °C (condensation warning when $T_{\text{min}} - T_d \le 1.0$ °C); $r_d$ daily soil moisture residual ($\text{mm}$, persistent bias flagged when $|\overline{r}| > 15\text{ mm}$ and $|\overline{r}| > 3 s / \sqrt{n}$); $a$ upslope contributing area per unit contour ($\text{m}$), $\beta$ slope angle ($\text{rad}$); $A_{\text{mapped,ha}} = \sum A_{\text{zone}} / 10000$ ($\text{ha}$). *`telemetry.*@1` thresholds are `PLACEHOLDER`.*
 
 #### 1.6.4 Crop Agronomy, Circular NPK & Hydroponic Solution (`flora.npk@1`, `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.yield@1`, `flora.hydro_solution@1`)
 
@@ -293,18 +293,18 @@ $$
 **Thermal Time (`flora.gdd@1`, subject: `batch`), Vapor Pressure Deficit (`flora.vpd@1`, subject: `zone`), Non-Diagnostic Microclimate Risk (`flora.disease@1`, subject: `zone`) & FAO-33 Yield (`flora.yield@1`, subject: `batch`):**
 
 $$
-GDD_{\text{day}} = \max\!\left(0,\ \frac{\min(T_{\max},\ T_{\text{upper}}) + T_{\min}}{2} - T_{\text{base}}\right), \qquad GDD_{\text{cum},d} = GDD_{\text{cum},d-1} + GDD_{\text{day}}
+GDD_{\text{day}} = \max\!\left(0,\ \frac{\min(T_{\text{max}},\ T_{\text{upper}}) + T_{\text{min}}}{2} - T_{\text{base}}\right), \qquad GDD_{\text{cum},d} = GDD_{\text{cum},d-1} + GDD_{\text{day}}
 $$
 
 $$
-e^\circ(T) = 0.6108\,\exp\!\left(\frac{17.27\,T}{T + 237.3}\right), \qquad e_s = \frac{e^\circ(T_{\max}) + e^\circ(T_{\min})}{2}, \qquad VPD = \max(0,\ e_s - e_a)
+e^{\circ}(T) = 0.6108\,\exp\!\left(\frac{17.27\,T}{T + 237.3}\right), \qquad e_s = \frac{e^{\circ}(T_{\text{max}}) + e^{\circ}(T_{\text{min}})}{2}, \qquad VPD = \max(0,\ e_s - e_a)
 $$
 
 $$
 I_{\text{risk}} = \sum_{h \in W_{\text{wet}}} w(T_h), \qquad \frac{Y_a}{Y_m} = \left[\prod_{s} \left(1 - K_{y,s}\left(1 - \frac{\sum_{d \in s} T_{\text{act},d}}{\sum_{d \in s} T_{\text{pot},d}}\right)\right)\right] (1 - p_{\text{heat}})
 $$
 
-- **Variables & units:** $GDD$ in $^\circ\text{C}\cdot\text{d}$; $e_s, e_a, VPD$ in $\text{kPa}$ (uses $RH_{\min}/RH_{\max}$ when measured, or flags `VPD_RH_MEAN_FALLBACK` with `estimated` quality); $I_{\text{risk}}$ dimensionless wet-hour triangular temperature index (`nonDiagnostic = true`); $Y_a, Y_m$ forecast and potential yield ($\text{kg}\,\text{ha}^{-1}$), $K_{y,s}$ stage yield-response factor ($-$), $T_{\text{act}} / T_{\text{pot}}$ separated transpiration from `water_balance@2` (`flora.yield@1` returns `incomplete` under `water_balance@1`), $p_{\text{heat}}$ rolling heat-stress penalty ($-$). *All four `090` configs are `PLACEHOLDER`.*
+- **Variables & units:** $GDD$ in °C·d; $e_s, e_a, VPD$ in $\text{kPa}$ (uses $RH_{\text{min}}/RH_{\text{max}}$ when measured, or flags `VPD_RH_MEAN_FALLBACK` with `estimated` quality); $I_{\text{risk}}$ dimensionless wet-hour triangular temperature index (`nonDiagnostic = true`); $Y_a, Y_m$ forecast and potential yield ($\text{kg}\,\text{ha}^{-1}$), $K_{y,s}$ stage yield-response factor ($-$), $T_{\text{act}} / T_{\text{pot}}$ separated transpiration from `water_balance@2` (`flora.yield@1` returns `incomplete` under `water_balance@1`), $p_{\text{heat}}$ rolling heat-stress penalty ($-$). *All four `090` configs are `PLACEHOLDER`.*
 
 **Hydroponic Nutrient Solution (`flora.hydro_solution@1`, subject: `hort_cycle`):**
 
@@ -333,7 +333,7 @@ $$
 #### 1.6.6 Livestock Heat Stress, Stocking, Ration & Biogas (`fauna.thi@1`, `fauna.stocking@1`, `fauna.ration@1`)
 
 $$
-THI = (1.8\,T + 32) - (0.55 - 0.0055\,RH)(1.8\,T - 26), \qquad U_{\text{pen}} = \sum_{g} \frac{L_g}{A_{\text{pen}} \cdot \rho_{\max,g}}
+THI = (1.8\,T + 32) - (0.55 - 0.0055\,RH)(1.8\,T - 26), \qquad U_{\text{pen}} = \sum_{g} \frac{L_g}{A_{\text{pen}} \cdot \rho_{\text{max},g}}
 $$
 
 $$
@@ -344,7 +344,7 @@ $$
 Y_{\text{biogas}} = \frac{V_{\text{gas,m}^3}}{M_{\text{fed,kg}}}, \qquad s_{\text{draw,\%}} = \frac{Q_{\text{draw}}}{Q_{\text{lot}}} \times 100
 $$
 
-- **Variables & units:** $T$ pen temperature ($^\circ\text{C}$), $RH$ relative humidity ($\%$); $L_g$ group load (heads or live biomass $\text{kg}$), $A_{\text{pen}}$ pen area ($\text{m}^2$), $\rho_{\max,g}$ species/profile density ceiling; $r_i$ ration item rate ($\text{kg}\,\text{head}^{-1}\,\text{d}^{-1}$), $f_{\text{heat}}$ heat-stress intake factor ($-$), $S_{\text{avail,kg}}$ FEFO warehouse feed stock ($\text{kg}$), $D_{\text{farm,kg}}$ daily farm demand ($\text{kg}\,\text{d}^{-1}$). Weight-gain $FCR$ runs only for terminal/meat herds (`harvest_mode = terminal`). *`fauna.*@1` thresholds are `PLACEHOLDER`.*
+- **Variables & units:** $T$ pen temperature (°C), $RH$ relative humidity ($\%$); $L_g$ group load (heads or live biomass $\text{kg}$), $A_{\text{pen}}$ pen area ($\text{m}^2$), $\rho_{\text{max},g}$ species/profile density ceiling; $r_i$ ration item rate ($\text{kg}\,\text{head}^{-1}\,\text{d}^{-1}$), $f_{\text{heat}}$ heat-stress intake factor ($-$), $S_{\text{avail,kg}}$ FEFO warehouse feed stock ($\text{kg}$), $D_{\text{farm,kg}}$ daily farm demand ($\text{kg}\,\text{d}^{-1}$). Weight-gain $FCR$ runs only for terminal/meat herds (`harvest_mode = terminal`). *`fauna.*@1` thresholds are `PLACEHOLDER`.*
 
 #### 1.6.7 Aquaculture Growth & Emerson Ammonia (`aqua.growth@1`, `aqua.water_quality@1`)
 
@@ -356,7 +356,7 @@ $$
 pK_a = 0.09018 + \frac{2729.92}{T_c + 273.15}, \qquad f = \frac{1}{10^{(pK_a - \text{pH})} + 1}, \qquad \text{NH}_3\text{-N} = \text{TAN} \times f
 $$
 
-- **Variables & units:** $w_{\text{sample}}, \hat{w}_t$ sampled and projected mean weight ($\text{g}$), $\Delta d$ days since sample ($\le \text{max\_sample\_age\_days}$), $g_{\text{day}}$ weight-band daily growth ($\%$), $r_{\text{bw}}$ daily feed rate ($\%\text{ BW}\,\text{d}^{-1}$; suppressed to $0$ when `waterUnsafe = true`); Emerson (1975) ionization evaluated strictly on **nitrogen basis** ($\text{TAN}$ in $\text{mg}\,\text{L}^{-1}\text{ TAN}$, simultaneous $T_c$ in $^\circ\text{C}$ and $\text{pH}$ from the same reading, yielding $\text{NH}_3\text{-N}$ in $\text{mg}\,\text{L}^{-1}\text{ NH}_3\text{-N}$). *Both `080` and `089` configs are `PLACEHOLDER`.*
+- **Variables & units:** $w_{\text{sample}}, \hat{w}_t$ sampled and projected mean weight ($\text{g}$), $\Delta d$ days since sample ($\le \text{max\_sample\_age\_days}$), $g_{\text{day}}$ weight-band daily growth ($\%$), $r_{\text{bw}}$ daily feed rate ($\%\text{ BW}\,\text{d}^{-1}$; suppressed to $0$ when `waterUnsafe = true`); Emerson (1975) ionization evaluated strictly on **nitrogen basis** ($\text{TAN}$ in $\text{mg}\,\text{L}^{-1}\text{ TAN}$, simultaneous $T_c$ in °C and $\text{pH}$ from the same reading, yielding $\text{NH}_3\text{-N}$ in $\text{mg}\,\text{L}^{-1}\text{ NH}_3\text{-N}$). *Both `080` and `089` configs are `PLACEHOLDER`.*
 
 #### 1.6.8 Carcass Yield & Cold Storage Physics (`meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`)
 
@@ -750,7 +750,7 @@ Every 15 minutes, telemetry analytics evaluate device staleness and battery disc
 - **Calculation modules & tables:** `telemetry.health@1` (subject `device`), `telemetry.dewpoint@1` (subject `zone`), and `telemetry.residual@1` (subject `zone`), writing to `calculation_runs`, `calculation_results`, and `anomaly_alerts` (`015`).
 - **Rules & invariants:**
   - `telemetry.health@1` flags `DEVICE_STALE` when elapsed minutes exceed `stale_after_min` and estimates remaining battery days via ordinary least squares when voltage slope $< 0$ over $\ge 24$ samples.
-  - `telemetry.dewpoint@1` applies the Magnus formula ([§1.6.3](#s-1-6)) and raises condensation warnings when $T_{\min} - T_d \le 1.0\,^\circ\text{C}$.
+  - `telemetry.dewpoint@1` applies the Magnus formula ([§1.6.3](#s-1-6)) and raises condensation warnings when $T_{\text{min}} - T_d \le 1.0$ °C.
   - `telemetry.residual@1` flags `SENSOR_BIAS_SUSPECT` when mean probe-minus-model residual exceeds both $15\text{ mm}$ and $3 s / \sqrt{n}$.
 - **API routes:** Exposed via `DeviceController` health summaries and `SensorController` / `ApiController` zone diagnostics.
 - **Web surfaces:** Battery runway and staleness badges on **Devices** and **Sensors**, plus diagnostic cards on **Zones**.
@@ -966,7 +966,7 @@ Greenhouse, polyhouse, and hydroponic operations run soilless production cycles 
 
 - **Tables & module:** `growing_medium_profiles`, `growing_medium_profile_versions` (`nft_leafy`, `dwc_raft`, `coco_drip`, `rockwool_slab`), `hort_cycles` (`reservoir_capacity_l`, nullable `source_water_ec_ms_cm`, `flush_interval_days`), `hort_nutrient_readings`; module `flora.hydro_solution@1` (`009`, `063`, `074`, `091`).
 - **Rules & invariants:**
-  - Unknown `source_water_ec_ms_cm` stays `NULL` (never assumed `0`): if $EC_{25} > EC_{\max}$ and source-water $EC$ is `NULL`, dilution dosing skips cleanly; if $EC_{\text{source}} \ge EC_{\text{target}}$, dilution skips and flags `HYDRO_SOURCE_WATER_EC_TOO_HIGH`.
+  - Unknown `source_water_ec_ms_cm` stays `NULL` (never assumed `0`): if $EC_{25} > EC_{\text{max}}$ and source-water $EC$ is `NULL`, dilution dosing skips cleanly; if $EC_{\text{source}} \ge EC_{\text{target}}$, dilution skips and flags `HYDRO_SOURCE_WATER_EC_TOO_HIGH`.
   - Below `target_ec_min`, `flora.hydro_solution@1` advises equal Stock A and Stock B mL additions with an explicit safety warning never to mix concentrates neat; pH checks emit direction only (`PH_HIGH` / `PH_LOW`) without guessing acid/base volume ([§1.6.4](#s-1-6)).
 - **API routes:** 10 endpoints under `/api/v1/farms/{farmId}/horticulture/*` (`HorticultureController`, gated by `horticulture_hydroponics` module + `crop` scope).
 - **Web & mobile surfaces:** Horticulture & hydroponics tabs and `HydroSolutionCard.tsx` (`TraceDrawer` enabled) inside **Crops**; localized mobile alert labels (`hydroFlag*`).
@@ -1257,7 +1257,7 @@ Circular farm workflows collect pen manure into traceable lots, feed biogas dige
 - **Tables & module:** `manure_lots`, `manure_movements`, `biogas_digesters`, `biogas_logs`, `fertilizer_batches`, `fertilizer_bom_lines` (`feedstock_type`, `cn_ratio`, `moisture_pct`), `fertilizer_qa_logs`, `fertilizer_lot_transitions`, `fertilizer_skus`, `fertilizer_packaging_boms`, `fertilizer_packing_runs`, `fertilizer_reservations`, `fertilizer_stock_movements`, `fertilizer_dispatches`, `fertilizer_nutrient_credits`, `internal_transfers`; module `circular.compost@1` (`009`, `011`, `019`, `040`, `060`, `094`).
 - **Rules & invariants:**
   - Manure collected from quarantined pens or herds under active veterinary withdrawal is automatically placed on hold so contaminated manure cannot enter field fertilizer batches.
-  - `circular.compost@1` models curing nitrogen volatilization while conserving elemental P and K, checks blended C:N target bands (`COMPOST_CN_IMBALANCE`), moisture bands (`COMPOST_MOISTURE_OUT_OF_BAND`), and distinct thermophilic QA days $\ge 55\,^\circ\text{C}$ (`COMPOST_THERMOPHILIC_SHORT`), and marks unmeasured feedstock defaults with `MANURE_NUTRIENT_ESTIMATED` without posting duplicate `fertilizer_nutrient_credits` ([§1.6.9](#s-1-6)).
+  - `circular.compost@1` models curing nitrogen volatilization while conserving elemental P and K, checks blended C:N target bands (`COMPOST_CN_IMBALANCE`), moisture bands (`COMPOST_MOISTURE_OUT_OF_BAND`), and distinct thermophilic QA days ≥ 55 °C (`COMPOST_THERMOPHILIC_SHORT`), and marks unmeasured feedstock defaults with `MANURE_NUTRIENT_ESTIMATED` without posting duplicate `fertilizer_nutrient_credits` ([§1.6.9](#s-1-6)).
   - Dual-track disposition: batches approved for internal estate use post `fertilizer_nutrient_credits` into `flora.npk@1`; batches released for commercial sale (`manager+`) pack into `fertilizer_skus`, hold via `fertilizer_reservations`, ship via `fertilizer_dispatches`, and trigger hourly farm-timezone `FertilizerExpiryAlerts`.
 - **API routes:** 14 endpoints on `ManureController`, 16 endpoints on `FertilizerController` (including `.../batches/{id}/compost-analysis{/run}`), and 3 endpoints on `TransferController`.
 - **Web & mobile surfaces:** Manure & biogas panel inside Web **Livestock**, **Fertilizer** view (`CompostAnalysisCard.tsx` with `TraceDrawer`), internal transfers panel in **Inventory**, and mobile `OpsScreen` (`manure`, `digesterFeed`, `gasLog`) offline forms.
