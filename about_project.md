@@ -4477,8 +4477,8 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 | `085` | `calc_config_versions` RLS hardening, 7 global placeholder configs & `org_settings` (Wave 2 PR 6; verified on scratch DB) ([§2.103](#s-2-103)) |
 | `086` | Tier 2 Indonesian placeholder seeds (35 total crop/soil/species profiles, 4 NULL-limit aqua profiles, 5 trade UOMs) & append-only `shift_handovers` (Wave 2 PR 8; verified on scratch DB) ([§2.104](#s-2-104)) |
 | `087` | API role grants and policies for tables and writes after `082` (`087_api_role_post082_grants.sql`), built |
-| `088` to `092` | irrigation planner, aquaculture water quality, crop agronomy, nutrient solution, carcass and cold lots, in `main` |
-| `093` | repair only: puts back three `run_input_refs` types dropped by `089` to `092` (`093_restore_run_input_ref_types.sql`), on branch `fix/p3-green-backend-baseline` |
+| `088` to `095` | irrigation planner, aquaculture water quality, crop agronomy, nutrient solution, carcass and cold lots, cold room physics, circular compost, batch costing, in `main` |
+| `096` | repair only: puts back three `run_input_refs` types dropped by `089` to `095` (`096_restore_run_input_ref_types.sql`), on branch `fix/p3-green-backend-baseline` |
 
 **Old numbers.** Commit messages, open branches and finished plans may still use them:
 
@@ -4511,21 +4511,21 @@ On 28 December 2026 every feature branch was merged into `main`, so none is open
 
 ### 3.6 What has been checked
 
-**Latest full server run (28 December 2026, branch `fix/p3-green-backend-baseline` from `main` at `194f21c`)**
+**Latest full server run (28 December 2026, branch `fix/p3-green-backend-baseline` with `main` at `eb07be7` merged in)**
 
-Fresh scratch PostGIS 16-3.4 (`bumi-pg-p3`), migrations `001` to `093` with the demo seeds, `BUMI_IT_SEEDED=1`, `BUMI_IT_DB_URL` ending in `?stringtype=unspecified`.
+Fresh scratch PostGIS 16-3.4 (`bumi-pg-p3`), migrations `001` to `096` with the demo seeds, `BUMI_IT_SEEDED=1`, `BUMI_IT_DB_URL` ending in `?stringtype=unspecified`.
 
 | Part | Run | Failed | Errors | Skipped |
 |---|---:|---:|---:|---:|
-| All server tests, including the simulator end-to-end test | 1,648 | 0 | 0 | 0 |
+| All server tests, including the simulator end-to-end test | 1,660 | 0 | 0 | 0 |
 | of which `OpenApiTest` (saved API description unchanged) | 3 | 0 | 0 | 0 |
 | of which `ContractTest` | 4 | 0 | 0 | 0 |
 
 Web and phone tests were not run for this check.
 
-The run before the fixes had 18 failures. Three were faults in the server:
+The run before the fixes, on `194f21c`, had 18 failures. Three were faults in the server:
 
-- **Calculation inputs refused (`089` to `092`).** Those migrations rewrote the list of allowed input types in `run_input_refs` and dropped `fertilizer_nutrient_credit`, `block_nutrient_entry` and `species_profile_version`, so a fertilizer (NPK) calculation with a credit or nutrient entry failed, and so would a calculation citing a species profile. `093_restore_run_input_ref_types.sql` puts them back, and `RunInputRefTypesTest` fails if a later migration drops a type the code writes.
+- **Calculation inputs refused (`089` to `095`).** Those migrations rewrote the list of allowed input types in `run_input_refs` and dropped `fertilizer_nutrient_credit`, `block_nutrient_entry` and `species_profile_version`, so a fertilizer (NPK) calculation with a credit or nutrient entry failed, and so would a calculation citing a species profile. `096_restore_run_input_ref_types.sql` puts them back, and `RunInputRefTypesTest` fails if a later migration drops a type the code writes.
 - **Yield jobs that could never run.** A finished water balance queued `flora.yield`, which works on a planting batch, against a zone, so the job always failed. `CascadePlanner` now queues only dependents of the same subject type.
 - **Too few scheduler threads.** There are 19 scheduled jobs and the pool had 16. It now has 19, and `ApplicationConfigTest` counts the jobs itself.
 
