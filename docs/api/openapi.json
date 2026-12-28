@@ -13288,6 +13288,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/zones/{zoneId}/agronomy" : {
+      "get" : {
+        "tags" : [ "soil-nutrient-controller" ],
+        "operationId" : "agronomy",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "zoneId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ZoneAgronomyDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/weather/forecast" : {
       "get" : {
         "tags" : [ "weather-controller" ],
@@ -29362,6 +29397,200 @@
           },
           "notes" : {
             "type" : "string"
+          }
+        }
+      },
+      "DiseaseSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "skipped" : {
+            "type" : "boolean"
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "profileCode" : {
+            "type" : "string"
+          },
+          "riskIndex" : {
+            "type" : "number"
+          },
+          "wetHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "validHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "GddSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "skipped" : {
+            "type" : "boolean"
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "gddDay" : {
+            "type" : "number"
+          },
+          "gddCum" : {
+            "type" : "number"
+          },
+          "targetGdd" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "VpdSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "esKpa" : {
+            "type" : "number"
+          },
+          "eaKpa" : {
+            "type" : "number"
+          },
+          "vpdKpa" : {
+            "type" : "number"
+          },
+          "resultQuality" : {
+            "type" : "string"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "YieldSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "relativeYieldRatio" : {
+            "type" : "number"
+          },
+          "forecastYieldKgHa" : {
+            "type" : "number"
+          },
+          "forecastTotalYieldKg" : {
+            "type" : "number"
+          },
+          "heatPenaltyFraction" : {
+            "type" : "number"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "ZoneAgronomyDto" : {
+        "type" : "object",
+        "properties" : {
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "batchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          },
+          "gdd" : {
+            "$ref" : "#/components/schemas/GddSummaryDto"
+          },
+          "vpd" : {
+            "$ref" : "#/components/schemas/VpdSummaryDto"
+          },
+          "disease" : {
+            "$ref" : "#/components/schemas/DiseaseSummaryDto"
+          },
+          "yield" : {
+            "$ref" : "#/components/schemas/YieldSummaryDto"
           }
         }
       },

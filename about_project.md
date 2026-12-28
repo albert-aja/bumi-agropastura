@@ -4214,6 +4214,24 @@ Sending the same entry twice now saves it once, dates follow the farm's clock, a
 
 ---
 
+<a id="s-2-110"></a>
+
+#### 2.110 F4 Crops Part A: GDD, VPD, Microclimate Risk & FAO-33 Yield (`090`)
+
+- **Schema (`supabase/migrations/090_flora_agronomy_modules.sql`):**
+  - Adds immutable, effective-dated `crop_agronomy_param_versions` (`forbid_mutation()`, `is_placeholder` generated column, read-only RLS for `authenticated`). Seeds `PLACEHOLDER` params for `CORN`, `NAPIER_GRASS`, and `OIL_PALM` (`OIL_PALM` omits `gdd` so `flora.gdd@1` skips cleanly).
+  - Widens `run_input_refs_ref_type_check` with `'crop_agronomy_param_version'`, `'telemetry_feature'`, `'water_balance_snapshot'`, `'prior_result'` (preserving `089` values).
+  - Seeds `calc_config_versions` for `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, and `flora.yield@1` (`PLACEHOLDER pending agronomic review`) and ends with `call public.apply_api_policies();`.
+- **Pure calculation engine (`backend/.../engine/modules/flora/`):**
+  - `FloraGddModule` (`flora.gdd@1`, subject `batch`): `GDD_day = max(0, (min(T_max, T_upper) + T_min)/2 - T_base)` with day-by-day cumulative carry (`GddCascade` mirrors `NutrientCascade`); emits `STAGE_TRANSITION_DUE` / `HARVEST_WINDOW_OPEN`; skips cleanly when crop omits `gdd`; missing `prior_gdd_cum` or weather stays `incomplete`.
+  - `FloraVpdModule` (`flora.vpd@1`, subject `zone`): FAO-56 eq. 11–19. Prefers `RH_min`/`RH_max` (`resultQuality = "measured"`); `RH_mean` fallback emits `VPD_RH_MEAN_FALLBACK` and sets `completeness.resultQuality = "estimated"`.
+  - `FloraDiseaseModule` (`flora.disease@1`, subject `zone`): rolling-window triangular wet-hour temperature response index (`nonDiagnostic: true`). Strictly advisory microclimate risk index — never diagnoses plant disease.
+  - `FloraYieldModule` (`flora.yield@1`, subject `batch`): FAO-33 multiplicative stage yield forecast strictly requiring `water_balance@2` separated transpiration (`tActMm`/`tPotMm`). Under the `053` v1 pin, returns `incomplete` with `missing: ["water_balance_v2_transpiration"]` (zero single-ET fallback).
+- **Platform, API & Web (`ModuleRegistry`, `GddCascade`, `FloraAgronomyService`, `SoilNutrientController`, `ZoneAgronomyCard.tsx`):**
+  - Registered all 4 modules in `ModuleRegistry`; added `GddCascade`; exposed `GET /api/v1/farms/{farmId}/zones/{zoneId}/agronomy` (gated by `crop` scope + `crop_plantation` module).
+  - Added `ZoneAgronomyCard.tsx` (GDD progress, VPD with estimated fallback badge, non-diagnostic microclimate risk disclaimer, FAO-33 v2 requirement note, click-to-open `TraceDrawer`) with 100% EN/ID parity (`agro.*` in `en.ts`/`id.ts`) and token colors only.
+- **Verification:** `090_flora_agronomy_modules.sql` applied clean on scratch PostGIS (`001`–`090` + seeds); backend **101/101** passed (`FloraAgronomyGoldenTest` 4/4 after stage-exit threshold fix, `WaterBalance*Test`, `ContractTest`, `OpenApiTest` with regenerated `docs/api/openapi.json`); Web `tsc --noEmit` 0 errors, Vitest OK (incl. `ZoneAgronomyCard.test.tsx`), `npm run build` OK.
+
 ## 3. State of the Project
 
 <a id="s-3-1"></a>
@@ -4606,7 +4624,7 @@ Built in four slices: **A** setup wizard and getting-started list (done in `main
 - [ ] **Small review findings** `S` ([§2.74](#s-2-74)): retry of an entry may error, future policy versions are not listed, a tiny shortfall shows as 0, plan list slows with many plans.
 - [ ] **Purchased fertilizer from stock issues** `M` and **crop removal from harvest weight** `M`, instead of typing them.
 - [ ] **Agronomist, vet and engineer review** `M`: every placeholder in `015`, `021` to `023` and `031`, and the fertilizer limits. Poultry and pigs need their own heat index.
-- [ ] **F4 crops** `L`: `flora.gdd@1` (heat units), `flora.vpd@1` (dry air), `flora.disease@1`, `flora.yield@1` (FAO-33), nutrient solution for hydroponics.
+- [ ] **F4 crops (Part B)** `M`: nutrient solution for hydroponics (`flora.hydro_solution@1`). Part A (`flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.yield@1`) is done ([§2.110](#s-2-110)).
 - [ ] **F6 cold chain** `L`: `meat.carcass@1`, `cold.heat_load@1`, `cold.storage@1`, `cold.unit_cost@1`, with simple lot entry.
 - [ ] **F7 circular and cost** `L`: `circular.compost@1`, `costing.batch@1`.
 - [ ] **Pen heat follow-ups** `S`: close or flag a heat alert when its sensor is removed; warn the day before from the forecast.
