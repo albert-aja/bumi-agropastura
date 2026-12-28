@@ -4432,8 +4432,6 @@ Items S4 to S7, S10 and the fingerprint unlock have one plan: [Security before a
 - [ ] 💡 **Two-step sign-in for owners and managers** `M`.
 - [ ] 💡 **Dependency and secret scanning** `S` in the CI pipeline.
 
-**Data**
-
 **Phone**
 
 The offline and freshness items are built ([§2.105](#s-2-105)); testing on real phones is still open. Plan: [Phone safety](docs/superpowers/plans/2026-12-26-phone-safety.md).
