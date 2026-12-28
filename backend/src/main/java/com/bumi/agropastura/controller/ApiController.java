@@ -12,6 +12,7 @@ import com.bumi.agropastura.harvest.HarvestReviewService;
 import com.bumi.agropastura.platform.LineAttributeService;
 import com.bumi.agropastura.platform.ZoneAttributeService;
 import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.security.TenantContext;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.*;
 import jakarta.validation.Valid;
@@ -70,7 +71,7 @@ public class ApiController {
         UUID user = FarmAccessGuard.userId(auth);
         if (auth.getPrincipal() instanceof Jwt jwt) {
             members.remember(jwt);
-            orgTeam.claimPendingInvites(user, jwt.getClaimAsString("email"));
+            TenantContext.asServer(() -> orgTeam.claimPendingInvites(user, jwt.getClaimAsString("email")));
         }
         List<Farm> accessible = guard.accessibleFarms(user);
         List<BootstrapFarmDto> farmDtos = new ArrayList<>(accessible.size());

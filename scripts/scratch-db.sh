@@ -41,7 +41,7 @@ do $$ begin
     create role authenticated;
   end if;
 end $$;
-grant usage on schema public, extensions to authenticated;
+grant usage on schema public, extensions, auth to authenticated;
 SQL
 
 for f in $(printf '%s\n' "${MIGRATIONS[@]}" | sort); do

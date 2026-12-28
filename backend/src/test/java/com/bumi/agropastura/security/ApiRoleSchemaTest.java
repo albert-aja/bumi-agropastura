@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -82,5 +83,48 @@ class ApiRoleSchemaTest {
                         + " where schemaname = 'public' order by 1",
                 String.class);
         assertEquals(before, after);
+    }
+
+    @Test
+    void post082Tables_areGrantedToApiRole() {
+        for (String table : List.of("org_member_invites", "org_settings", "shift_handovers")) {
+            for (String privilege : List.of("SELECT", "INSERT", "UPDATE")) {
+                assertEquals(Boolean.TRUE, jdbc.queryForObject(
+                        "select has_table_privilege('bumi_api', 'public.' || ?, ?)", Boolean.class, table, privilege),
+                        "bumi_api needs " + privilege + " on " + table);
+            }
+        }
+    }
+
+    @Test
+    void post082Tables_keepRoleRulesUnderApiRole() {
+        actAs(OPERATOR);
+        assertEquals(1, jdbc.update("insert into shift_handovers (farm_id, shift_label, note, recorded_by)"
+                + " values (?::uuid, 'morning', 'rls check', ?::uuid)", FARM, OPERATOR));
+        // org_settings is written by managers and owners, invites by owners only.
+        assertDenied("insert into org_settings (organization_id) values ('" + ORG + "')");
+
+        actAs(MANAGER);
+        assertEquals(1, jdbc.update("insert into org_settings (organization_id) values (?::uuid)"
+                + " on conflict (organization_id) do update set updated_at = now()", ORG));
+        assertDenied("insert into org_member_invites (organization_id, email, org_role, invited_by)"
+                + " values ('" + ORG + "', 'x@example.com', 'manager', '" + MANAGER + "')");
+    }
+
+    private static final String ORG = "a0000000-0000-0000-0000-000000000001";
+    private static final String FARM = "c0000000-0000-0000-0000-000000000001";
+    private static final String MANAGER = "b0000000-0000-0000-0000-000000000002";
+    private static final String OPERATOR = "b0000000-0000-0000-0000-000000000004";
+
+    private void actAs(String userId) {
+        jdbc.queryForObject("select set_config('request.jwt.claim.sub', ?, true)", String.class, userId);
+        jdbc.execute("set local role bumi_api");
+    }
+
+    /** Runs a statement the policies must reject, without aborting the test transaction. */
+    private void assertDenied(String sql) {
+        jdbc.execute("savepoint denied");
+        assertThrows(DataAccessException.class, () -> jdbc.update(sql));
+        jdbc.execute("rollback to savepoint denied");
     }
 }
