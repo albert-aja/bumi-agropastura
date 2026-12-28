@@ -27641,6 +27641,30 @@
           "itemId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "grades" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HarvestGrade"
+            }
+          }
+        }
+      },
+      "HarvestGrade" : {
+        "required" : [ "sizeClass", "weightKg" ],
+        "type" : "object",
+        "properties" : {
+          "sizeClass" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "weightKg" : {
+            "type" : "number"
+          },
+          "countQty" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -27705,6 +27729,22 @@
           },
           "issuedKg" : {
             "type" : "number"
+          },
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "lotStatus" : {
+            "type" : "string"
+          },
+          "grades" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HarvestGrade"
+            }
           }
         }
       },

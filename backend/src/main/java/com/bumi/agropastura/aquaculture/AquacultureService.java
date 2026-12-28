@@ -5,10 +5,12 @@ import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.HarvestGrade;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitRequest;
+import com.bumi.agropastura.lots.ProductionLotService;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.WorkOrderService;
 import java.math.BigDecimal;
@@ -53,6 +55,7 @@ public class AquacultureService {
     private final Clock clock;
     private final WaterLimitAlerts waterLimitAlerts;
     private final AquaFeedingService feedingService;
+    private final ProductionLotService lotService;
 
     // ------------------------------------------------------------------ water units
 
@@ -262,17 +265,24 @@ public class AquacultureService {
 
     private static final String EVENTS = "select e.*, exists (select 1 from aqua_cohort_events n"
             + " where n.corrects_event_id = e.id) as superseded,"
-            + " s.status as stock_status, s.requested_kg, s.issued_kg"
+            + " s.status as stock_status, s.requested_kg, s.issued_kg,"
+            + " l.id as lot_id, l.lot_code, l.status as lot_status"
             + " from aqua_cohort_events e"
-            + " left join current_aqua_feeding_stock s on s.event_id = e.id";
+            + " left join current_aqua_feeding_stock s on s.event_id = e.id"
+            + " left join trace_lots l on l.farm_id = e.farm_id"
+            + "   and l.origin_domain = 'aquaculture_output' and l.origin_entity_id = e.id";
 
     public List<CohortEventDto> events(UUID farmId, UUID cohortId) {
         if (jdbc.queryForList("select 1 from aqua_cohorts where id = ? and farm_id = ?", cohortId, farmId)
                 .isEmpty()) {
             throw new AccessDeniedException("access denied");
         }
-        return jdbc.query(EVENTS + " where e.cohort_id = ? order by e.event_at desc, e.created_at desc limit 500",
-                (rs, i) -> event(rs), cohortId);
+        List<CohortEventDto> rows = jdbc.query(
+                EVENTS + " where e.cohort_id = ? order by e.event_at desc, e.created_at desc limit 500",
+                (rs, i) -> event(rs, List.of()), cohortId);
+        if (rows.isEmpty()) return rows;
+        Map<UUID, List<HarvestGrade>> gradesByEvent = loadGrades(cohortId);
+        return rows.stream().map(e -> withGrades(e, gradesByEvent.getOrDefault(e.id(), List.of()))).toList();
     }
 
     @Transactional
@@ -292,6 +302,7 @@ public class AquacultureService {
         if (type.equals("feeding") && r.itemId() != null) {
             feedingService.validateFeedItem(c.orgId(), r.itemId());
         }
+        validateGrades(r);
         boolean correction = r.correctsEventId() != null;
         if (correction) requireCorrectable(cohortId, r);
         else requireStatus(c.status(), type);
@@ -312,6 +323,17 @@ public class AquacultureService {
             feedingService.recordFeedingStock(farmId, c.orgId(), cohortId, id, r.itemId(), r.weightKg(),
                     day, r.correctsEventId(), user);
         }
+        if (HARVESTS.contains(type)) {
+            lotService.onAquacultureOutput(farmId, id, cohortId, r.weightKg(), r.countQty(), r.eventAt(),
+                    r.correctsEventId(), user);
+            if (r.grades() != null) {
+                for (HarvestGrade g : r.grades()) {
+                    jdbc.update("insert into aqua_harvest_grades (farm_id, event_id, size_class, weight_kg, count_qty)"
+                                    + " values (?,?,?,?,?)",
+                            farmId, id, g.sizeClass().trim(), g.weightKg(), g.countQty());
+                }
+            }
+        }
 
         if (type.equals("stocking") && c.status().equals("planned")) {
             jdbc.update("update aqua_cohorts set status = 'active' where id = ?", cohortId);
@@ -328,8 +350,70 @@ public class AquacultureService {
                     + " + e.withdrawal_days) from aqua_cohort_events e where e.cohort_id = ?"
                     + " and e.event_type = 'treatment' and not exists (select 1 from aqua_cohort_events n"
                     + " where n.corrects_event_id = e.id)) where id = ?", c.zone().getId(), cohortId, cohortId);
+            lotService.quarantineLotsForRetroactiveAquaTreatment(farmId, cohortId, day, r.withdrawalDays());
         }
-        return jdbc.queryForObject(EVENTS + " where e.id = ?", (rs, i) -> event(rs), id);
+        List<HarvestGrade> grades = gradesForEvent(id);
+        return jdbc.queryForObject(EVENTS + " where e.id = ?", (rs, i) -> event(rs, grades), id);
+    }
+
+    private static void validateGrades(CohortEventRequest r) {
+        if (r.grades() == null || r.grades().isEmpty()) return;
+        if (!HARVESTS.contains(r.eventType())) {
+            throw new IllegalArgumentException("grades are only allowed on harvest events");
+        }
+        if (r.weightKg() == null) {
+            throw new IllegalArgumentException("grades require a harvest weight");
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        Set<String> seen = new java.util.HashSet<>();
+        for (HarvestGrade g : r.grades()) {
+            String key = g.sizeClass() == null ? "" : g.sizeClass().trim();
+            if (key.isEmpty() || key.length() > 40) {
+                throw new IllegalArgumentException("sizeClass must be 1 to 40 characters");
+            }
+            if (!seen.add(key)) {
+                throw new IllegalArgumentException("duplicate sizeClass: " + key);
+            }
+            if (g.weightKg() == null || g.weightKg().signum() <= 0) {
+                throw new IllegalArgumentException("grade weightKg must be positive");
+            }
+            if (g.countQty() != null && g.countQty() <= 0) {
+                throw new IllegalArgumentException("grade countQty must be positive");
+            }
+            total = total.add(g.weightKg());
+        }
+        if (total.compareTo(r.weightKg()) > 0) {
+            throw new IllegalArgumentException("grade weights exceed the harvest weight");
+        }
+    }
+
+    private Map<UUID, List<HarvestGrade>> loadGrades(UUID cohortId) {
+        Map<UUID, List<HarvestGrade>> out = new java.util.HashMap<>();
+        jdbc.query("select g.event_id, g.size_class, g.weight_kg, g.count_qty"
+                        + " from aqua_harvest_grades g join aqua_cohort_events e on e.id = g.event_id"
+                        + " where e.cohort_id = ? order by g.size_class",
+                rs -> {
+                    out.computeIfAbsent(uuid(rs, "event_id"), k -> new java.util.ArrayList<>())
+                            .add(new HarvestGrade(rs.getString("size_class"), rs.getBigDecimal("weight_kg"),
+                                    (Long) rs.getObject("count_qty")));
+                },
+                cohortId);
+        return out;
+    }
+
+    private List<HarvestGrade> gradesForEvent(UUID eventId) {
+        return jdbc.query("select size_class, weight_kg, count_qty from aqua_harvest_grades"
+                        + " where event_id = ? order by size_class",
+                (rs, i) -> new HarvestGrade(rs.getString("size_class"), rs.getBigDecimal("weight_kg"),
+                        (Long) rs.getObject("count_qty")),
+                eventId);
+    }
+
+    private static CohortEventDto withGrades(CohortEventDto e, List<HarvestGrade> grades) {
+        return new CohortEventDto(e.id(), e.cohortId(), e.eventAt(), e.eventType(), e.countQty(), e.weightKg(),
+                e.avgWeightG(), e.moisturePct(), e.withdrawalDays(), e.referenceId(), e.notes(),
+                e.correctsEventId(), e.recordedBy(), e.superseded(), e.stockStatus(), e.requestedKg(),
+                e.issuedKg(), e.lotId(), e.lotCode(), e.lotStatus(), grades);
     }
 
     private static void requireFields(CohortEventRequest r) {
@@ -386,13 +470,14 @@ public class AquacultureService {
         }
     }
 
-    private static CohortEventDto event(ResultSet rs) throws SQLException {
+    private static CohortEventDto event(ResultSet rs, List<HarvestGrade> grades) throws SQLException {
         return new CohortEventDto(uuid(rs, "id"), uuid(rs, "cohort_id"), time(rs, "event_at"),
                 rs.getString("event_type"), (Long) rs.getObject("count_qty"), rs.getBigDecimal("weight_kg"),
                 rs.getBigDecimal("avg_weight_g"), rs.getBigDecimal("moisture_pct"),
                 (Integer) rs.getObject("withdrawal_days"), uuid(rs, "reference_id"), rs.getString("notes"),
                 uuid(rs, "corrects_event_id"), uuid(rs, "recorded_by"), rs.getBoolean("superseded"),
-                rs.getString("stock_status"), rs.getBigDecimal("requested_kg"), rs.getBigDecimal("issued_kg"));
+                rs.getString("stock_status"), rs.getBigDecimal("requested_kg"), rs.getBigDecimal("issued_kg"),
+                uuid(rs, "lot_id"), rs.getString("lot_code"), rs.getString("lot_status"), grades);
     }
 
     // ------------------------------------------------------------------ shared

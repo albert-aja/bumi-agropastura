@@ -35,15 +35,36 @@ public class LotController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "50") int limit,
             @RequestParam(defaultValue = "0") int offset) {
-        guard.requireAnyScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR,
-                "crop", "livestock", "post_production", "commerce");
-        return lots.list(farmId, status, lotKind, originDomain, from, to, limit, offset);
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR,
+                "crop", "livestock", "aquaculture", "post_production", "commerce");
+        if (ProductionLotService.ORIGIN_AQUACULTURE.equals(originDomain)
+                || ProductionLotService.ORIGIN_AQUACULTURE.equals(lotKind)) {
+            guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR,
+                    "aquaculture", "post_production", "commerce");
+        }
+        List<ProductionLotDto> rows = lots.list(farmId, status, lotKind, originDomain, from, to, limit, offset);
+        var scopes = guard.effectiveScopes(user, farmId);
+        boolean canSeeAqua = scopes.contains("all") || scopes.contains("aquaculture")
+                || scopes.contains("post_production") || scopes.contains("commerce");
+        if (!canSeeAqua) {
+            rows = rows.stream()
+                    .filter(l -> !ProductionLotService.ORIGIN_AQUACULTURE.equals(l.originDomain()))
+                    .toList();
+        }
+        return rows;
     }
 
     @GetMapping("/{lotId}")
     public LotDetailDto detail(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID lotId) {
-        guard.requireAnyScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR,
-                "crop", "livestock", "post_production", "commerce");
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR,
+                "crop", "livestock", "aquaculture", "post_production", "commerce");
+        String origin = lots.originDomainOf(farmId, lotId);
+        if (ProductionLotService.ORIGIN_AQUACULTURE.equals(origin)) {
+            guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR,
+                    "aquaculture", "post_production", "commerce");
+        }
         return lots.detail(farmId, lotId);
     }
 
@@ -55,9 +76,13 @@ public class LotController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody LotReleaseRequest req) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireAnyScope(user, farmId, Role.MANAGER, "crop", "livestock");
+        guard.requireAnyScope(user, farmId, Role.MANAGER, "crop", "livestock", "aquaculture");
         String origin = lots.originDomainOf(farmId, lotId);
-        String requiredScope = ProductionLotService.ORIGIN_LIVESTOCK.equals(origin) ? "livestock" : "crop";
+        String requiredScope = switch (origin) {
+            case ProductionLotService.ORIGIN_LIVESTOCK -> "livestock";
+            case ProductionLotService.ORIGIN_AQUACULTURE -> "aquaculture";
+            default -> "crop";
+        };
         guard.requireScope(user, farmId, Role.MANAGER, requiredScope);
         return idempotency.executeAtomic(farmId, user, "POST /lots/" + lotId + "/release", key, req, 200,
                 () -> lots.release(farmId, lotId, req.reason(), user), ProductionLotDto.class);

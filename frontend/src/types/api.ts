@@ -3631,6 +3631,12 @@ export interface WaterReading {
   revision: number
 }
 
+export interface HarvestGrade {
+  sizeClass: string
+  weightKg: number
+  countQty: number | null
+}
+
 export interface CohortEvent {
   id: string
   cohortId: string
@@ -3649,6 +3655,10 @@ export interface CohortEvent {
   stockStatus: string | null
   requestedKg: number | null
   issuedKg: number | null
+  lotId: string | null
+  lotCode: string | null
+  lotStatus: string | null
+  grades: HarvestGrade[]
 }
 
 export interface AquaLedgerLine {

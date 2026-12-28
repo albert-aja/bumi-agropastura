@@ -104,11 +104,17 @@ public final class AquacultureDtos {
             @NotNull @Pattern(regexp = "manual|iot_sensor|lab|imported|simulated") String source,
             @Pattern(regexp = "measured|imported|estimated|missing") String quality) {}
 
+    public record HarvestGrade(
+            @NotBlank @Size(max = 40) String sizeClass,
+            @NotNull @Positive BigDecimal weightKg,
+            @Positive Long countQty) {}
+
     public record CohortEventDto(UUID id, UUID cohortId, OffsetDateTime eventAt, String eventType, Long countQty,
                                  BigDecimal weightKg, BigDecimal avgWeightG, BigDecimal moisturePct,
                                  Integer withdrawalDays, UUID referenceId, String notes, UUID correctsEventId,
                                  UUID recordedBy, boolean superseded,
-                                 String stockStatus, BigDecimal requestedKg, BigDecimal issuedKg) {}
+                                 String stockStatus, BigDecimal requestedKg, BigDecimal issuedKg,
+                                 UUID lotId, String lotCode, String lotStatus, List<HarvestGrade> grades) {}
 
     public record CohortEventRequest(
             @NotNull OffsetDateTime eventAt,
@@ -123,7 +129,8 @@ public final class AquacultureDtos {
             UUID referenceId,
             @Size(max = 2000) String notes,
             UUID correctsEventId,
-            UUID itemId) {}
+            UUID itemId,
+            List<@jakarta.validation.Valid HarvestGrade> grades) {}
 
     public record AquaLedgerLineDto(UUID ledgerId, UUID itemId, String itemCode, String itemName,
                                     BigDecimal quantity, String uomCode, UUID cohortId, String cohortCode,

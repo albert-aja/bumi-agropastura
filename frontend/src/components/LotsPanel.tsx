@@ -7,7 +7,7 @@ import type { Farm, LotBackfillResult, LotDetail, ProductionLot } from '../types
 import { Button, Card, EmptyState, Notice, TableCard } from './ui'
 
 const STATUSES = ['', 'active', 'quarantined', 'consumed', 'dispatched', 'voided'] as const
-const KINDS = ['', 'crop_harvest', 'livestock_output', 'bulk_processed', 'input_batch', 'internal_transfer'] as const
+const KINDS = ['', 'crop_harvest', 'livestock_output', 'aquaculture_output', 'bulk_processed', 'input_batch', 'internal_transfer'] as const
 
 function sourceLabel(lot: ProductionLot): string {
   const parts: string[] = []
