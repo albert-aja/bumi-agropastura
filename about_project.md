@@ -1497,6 +1497,32 @@ Oil palm harvest and mill delivery now support split weighings across up to two 
 
 ---
 
+<a id="s-2-46"></a>
+
+### 2.46 Outbox Admin View, Unit Normalization & Attachment Atomicity
+
+Farm managers can inspect `domain_events_outbox` records (defaulting to `failed`) and safely retry failed deliveries without deleting rows or erasing prior error history. Telemetry ingestion normalizes unambiguous sensor unit spelling/case/symbol variants while preserving unrecognized units untouched. Work-order creation validates and links optional `attachmentIds` atomically in a single transaction, retired equipment targets are rejected across operational write paths, and upstream object-storage failures return structured `UPPER_SNAKE_CASE` HTTP errors.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Outbox Admin Viewer & Safe Retry (Backend + Web):**
+  - `OutboxAdminController` / `OutboxAdminService` / `OutboxAdminDtos` expose `GET /api/v1/farms/{farmId}/admin/outbox` (`manager+`, paginated: `status` defaulting to `failed`, optional `eventType`, `limit`/`offset`, total count) and `POST /api/v1/farms/{farmId}/admin/outbox/{eventId}/retry` (`manager+`, `Idempotency-Key` via `IdempotencyService.executeAtomic`).
+  - Retrying requires `status = 'failed'` (returning `409 Conflict` with `INVALID_STATE_TRANSITION` otherwise), resets `status = 'pending'`, `attempt_count = 0`, and `next_attempt_at = now()`, and preserves prior `last_error` text by prepending an auditable `[RETRY <timestamp> by <userId>; prev_attempts=<n>]` note.
+  - `OutboxAdminPanel.tsx` (wired as a tab in `AuditLogPanel.tsx`) uses `theme/colors.ts` tokens and full EN/ID keys in `frontend/src/i18n/{en,id}.ts`. `OutboxEvent` and `OutboxPage` are registered in `ContractTest.java`.
+- **Canonical Sensor Unit Normalization:**
+  - `UnitNormalizer` trims whitespace, applies Unicode NFC, and maps unambiguous spelling/case/symbol variants (`c`/`°c`/`degc`/`deg c` → `°C`, `pct`/`percent` → `%`, `l/m`/`lpm`/`l/min` → `L/min`, `m3`/`m^3` → `m³`, `ms/cm` → `mS/cm`, `ds/m` → `dS/m`, `ph` → `pH`, `mg/l` → `mg/L`, `kpa` → `kPa`, `mm/h`/`mm/hr` → `mm/h`, `km/h` → `km/h`, `v` → `V`, `w` → `W`, `kw` → `kW`, `w/m2` → `W/m²`, etc.).
+  - `IngestService` uses `UnitNormalizer` during unit comparison and persistence; unrecognized units remain untouched (never guessed or coerced) and log a warning when causing `unit_mismatch`.
+- **Transactional Work-Order Attachment Linking:**
+  - `FieldOpsDtos.WorkOrderRequest` accepts optional `attachmentIds` (`@Size(max = 20)`). `WorkOrderService.create` runs in a single `@Transactional` boundary, verifies every referenced attachment exists on `{farmId}` with `status = 'complete'`, and links them to the new work order—rolling back cleanly if any check or link update fails.
+- **Retired-Equipment Rejection & Storage Failure Mapping:**
+  - `WorkOrderService.create`, `EquipmentService.log`, `EquipmentService.setServiceInterval`, and `DeviceService.attach` reject writes targeting `equipment` rows with `retired = true` using `409 Conflict` (`EQUIPMENT_RETIRED`), while preserving historical read access.
+  - `AttachmentStorageException` and `ApiExceptionHandler` map upstream `AttachmentStorage` failures in `AttachmentService` to `503 Service Unavailable` (`STORAGE_UNAVAILABLE`) for I/O, timeout, unreachable, or 5xx errors; `502 Bad Gateway` (`STORAGE_ERROR`) for other upstream errors; and `404 Not Found` (`ATTACHMENT_NOT_FOUND`) when a requested object is missing. Matching `apiError.*` EN/ID strings are defined in `frontend/src/i18n/{en,id}.ts`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1590,7 +1616,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 #### Server, Data & IoT
 - [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
 - [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
-- [ ] **Outbox admin view, unit normalization & attachment atomicity** `M`: failed domain-event viewer with retry action, canonical sensor unit spelling normalization, single-transaction photo + work-order creation, retired-equipment target rejection, and S3 failure status mapping.
 - [ ] **MQTT bridge & simulator hardening** `M`: forward GPS tracker fixes over MQTT, isolate per-device bridge errors, persist simulator tank/soil/battery state across restarts, verify `--escape=SIM-COL-01` paddock alarm end-to-end, and isolate heavy DEM/Sentinel raster jobs in a dedicated worker process.
 
 #### Domain Follow-Ups
