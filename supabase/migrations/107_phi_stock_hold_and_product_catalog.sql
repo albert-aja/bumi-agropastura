@@ -1,5 +1,5 @@
 -- =====================================================================
--- 106_phi_stock_hold_and_product_catalog.sql
+-- 107_phi_stock_hold_and_product_catalog.sql
 -- PHI stock hold propagation metadata on inv_lot_hold_events and
 -- versioned, org-overridable crop-protection product catalog.
 --
@@ -15,7 +15,7 @@
 -- 1. Extend inv_lot_hold_events with structured reason_code and optional reference
 alter table inv_lot_hold_events
     add column if not exists reason_code text
-        check (reason_code is null or reason_code in ('MANUAL_HOLD', 'PHI_HOLD', 'RETRO_PHI_HOLD', 'RELEASE')),
+        check (reason_code is null or reason_code in ('MANUAL_HOLD', 'QA_HOLD', 'PHI_HOLD', 'RETRO_PHI_HOLD', 'RETRO_WITHDRAWAL_HOLD', 'RELEASE')),
     add column if not exists reference_type text,
     add column if not exists reference_id uuid;
 
