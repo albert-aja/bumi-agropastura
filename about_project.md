@@ -125,11 +125,11 @@ flowchart LR
 
 ```text
 bumi-agropastura/
-├── backend/                  # Spring Boot REST API, pure calculation engine, 19 schedulers, simulator & MQTT bridge
+├── backend/                  # Spring Boot REST API, pure calculation engine, 20 schedulers, simulator & MQTT bridge
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 95 ordered SQL migrations (001_v1_schema.sql .. 096_restore_run_input_ref_types.sql)
+│   ├── migrations/           # 96 ordered SQL migrations (001_v1_schema.sql .. 097_base_integrity_hardening.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -142,7 +142,7 @@ bumi-agropastura/
 - **Database & RLS:** `SUPABASE_DB_URL` (requires `?stringtype=unspecified` for JSONB binding), `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`, and `BUMI_DB_RLS_ROLE` (optional restricted role such as `bumi_api` for per-transaction `SET LOCAL ROLE` enforcement; blank by default).
 - **Authentication, Bootstrap & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so mobile clients never talk directly to Supabase); `BUMI_BOOTSTRAP_KEY` (blank by default, disabling `/api/v1/admin/bootstrap/**` with `503`); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`).
 - **Attachments, Rate Limits & Quotas:** `BUMI_ATTACHMENTS_BACKEND` (`local` default, `supabase`, or `s3`), `BUMI_ATTACHMENTS_DIR` (`data/attachments`), `BUMI_ATTACHMENTS_SUPABASE_URL` / `BUMI_ATTACHMENTS_SUPABASE_SERVICE_KEY` / `BUMI_ATTACHMENTS_SUPABASE_BUCKET` (`bumi-attachments`), `BUMI_ATTACHMENTS_DAILY_MAX_COUNT` (`300`), `BUMI_ATTACHMENTS_DAILY_MAX_BYTES` (`1 GiB`), `BUMI_LIMIT_USER_PER_MINUTE` (`600`), `BUMI_LIMIT_DEVICE_PER_MINUTE` (`120`).
-- **Health, External Feeds & Docs:** Spring Boot Actuator exposes `/actuator/health` (with liveness/readiness probes and `show-details: when-authorized`); `BUMI_FIRMS_MAP_KEY` (enables NASA FIRMS hotspot polling when set), `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` (enables Firebase Cloud Messaging push dispatch), and `BUMI_API_DOCS` (`false` by default; setting `true` exposes `/v3/api-docs` and `/swagger-ui.html`, used to regenerate `docs/api/openapi.json`).
+- **Health, Retention, External Feeds & Docs:** Spring Boot Actuator exposes `/actuator/health` (with liveness/readiness probes and `show-details: when-authorized`); `BUMI_TELEMETRY_RETENTION_DAYS` (`180` default; `<= 0` disables nightly batched purging of aged raw `telemetry_readings` and `device_positions`); `BUMI_FIRMS_MAP_KEY` (enables NASA FIRMS hotspot polling when set), `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` (enables Firebase Cloud Messaging push dispatch), and `BUMI_API_DOCS` (`false` by default; setting `true` exposes `/v3/api-docs` and `/swagger-ui.html`, used to regenerate `docs/api/openapi.json`).
 
 <a id="s-1-4"></a>
 
@@ -513,6 +513,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `094` | `094_circular_compost_calc.sql` | Adds nullable `feedstock_type`, `cn_ratio`, and `moisture_pct` on `fertilizer_bom_lines`, `fertilizer_batch` calculation subject, and `circular.compost@1`. |
 | `095` | `095_costing_batch_calc.sql` | Extends `run_input_refs` for finance/transfer/ledger cost lineage and seeds `costing.batch@1`. |
 | `096` | `096_restore_run_input_ref_types.sql` | Restores `'fertilizer_nutrient_credit'`, `'block_nutrient_entry'`, and `'species_profile_version'` in `run_input_refs_ref_type_check` alongside all `001`–`095` reference types. |
+| `097` | `097_base_integrity_hardening.sql` | Adds `pk_unit` (`'element' \| 'oxide'`) to `block_nutrient_plans`, `halal_designated` & `allow_porcine` guards on `farms`, `ix_device_positions_received_id`, controlled `forbid_telemetry_mutation()` retention trigger on raw telemetry/positions, and drops duplicate `idx_telemetry_readings_received`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -674,7 +675,7 @@ When backdated readings, delayed sensor packets, or retroactive profile assignme
 
 - **Tables:** `calc_jobs` (`status` in `queued | running | succeeded | failed`, `reason` in `nightly | manual | late_data | cascade | dependency`, `lease_until`, `attempts`), `domain_events_outbox`, `domain_event_consumptions` (`002`, `009`, `028`).
 - **Rules & invariants:**
-  - Nineteen `@Scheduled` methods run on a dedicated 19-thread scheduler pool (`JobWorker` every `30 s` with `PT15M` orphan lease recovery, `NightlyScheduler`, `FieldModuleScheduler`, `TelemetryAnalyticsScheduler`, `FaunaScheduler`, `AggregationService`, `WeatherSyncWorker` ×2, `FireSyncWorker` ×2, `TerrainWorker`, `SatelliteWorker`, `PaddockAlarmService`, `OutboxDispatcher`, `DeliveryWorker`, `FertilizerExpiryAlerts`, `NutrientPlanAlerts`, `VaccinationAlerts`, `AttachmentCleanup`).
+  - Twenty `@Scheduled` methods run on a dedicated 20-thread scheduler pool (`JobWorker` every `30 s` with `PT15M` orphan lease recovery, `NightlyScheduler`, `FieldModuleScheduler`, `TelemetryAnalyticsScheduler`, `FaunaScheduler`, `AggregationService`, `WeatherSyncWorker` ×2, `FireSyncWorker` ×2, `TerrainWorker`, `SatelliteWorker`, `PaddockAlarmService`, `OutboxDispatcher`, `DeliveryWorker`, `FertilizerExpiryAlerts`, `NutrientPlanAlerts`, `VaccinationAlerts`, `AttachmentCleanup`, `TelemetryRetentionWorker`). `TerrainWorker` and `SatelliteWorker` decouple claim/attempt persistence and failure recording from job execution in separate `REQUIRES_NEW` transactions so uncaught job failures roll back only job work while preserving `attempt_count`.
   - `CascadePlanner` enqueues same-subject dependent modules on accepted output changes and chains next-day `cascade` jobs up to `bumi.jobs.max-cascade-days` (`60` days).
 - **API routes:** `GET /api/v1/farms/{farmId}/jobs` (`ApiController`).
 - **Web surfaces:** Job queue status indicators and recalculation triggers across **Zones**, **Settings**, and domain analytics cards.
@@ -735,6 +736,7 @@ Farms register sensors, meters, and probes across 18 standardized device types, 
 - **Rules & invariants:**
   - Out-of-range channel payloads are stored with `quality = 'missing'` and `reject_reason` rather than dropped silently; blank values never coerce to `0`.
   - `AggregationService` (every `5 min`) computes `min`, `max`, `mean`, `sum`, and `time_above` features; late packets trigger bumped feature revisions and downstream `late_data` calculation jobs.
+  - `TelemetryRetentionWorker` runs nightly to purge raw `telemetry_readings` and `device_positions` older than `bumi.telemetry.retention-days` (default `180`, disabled when `<= 0`) in small `REQUIRES_NEW` batches using a session-local trigger gate (`bumi.telemetry_retention_purge = 'on'`), while keeping `UPDATE` and ad-hoc `DELETE` strictly forbidden (`097`).
 - **API routes:** `POST /api/v1/ingest/telemetry` (`IngestController`, device-key authenticated); `/api/v1/farms/{farmId}/devices/*` (`DeviceController`), `/api/v1/farms/{farmId}/places/*` (`PlaceController`), `/api/v1/farms/{farmId}/sensors/*` (`SensorController`).
 - **Web & mobile surfaces:** Web **Sensors** (`SensorsPage.tsx`, `SensorDrawer.tsx`) and **Devices** (`DevicesPanel.tsx`, `DeviceAdmin.tsx`); mobile `SensorsScreen` and `SensorDetailScreen`.
 
@@ -992,6 +994,7 @@ Livestock operations track pens, multi-species animal groups, ear-tagged individ
 - **Rules & invariants:**
   - Direct `sale` or off-farm `live_animal` departures must flow through an approved movement trip (`056`), while `purchase` and positive `adjustment` events remain open on empty herds. Creating new `fish` herds in livestock is permanently refused (`400`), directing users to the Aquaculture module.
   - `guard_herd_profile_assignment()` validates that assigned `species_profile_versions` match `animal_groups.species` and belong to global templates or the same organization; backdated assignments automatically enqueue `fauna.ration@1`, `fauna.thi@1`, and `fauna.stocking@1` recalculations.
+  - **Halal-estate & porcine (`PIG`) isolation (`097`):** `farms` enforces `halal_designated` and `allow_porcine` (`CHECK (NOT (halal_designated AND allow_porcine))`). Creating `pig` herds or assigning `PIG` profile versions is refused unless `allow_porcine = true` and `halal_designated = false`, and `ColdChainService` blocks porcine outputs from entering food lots on Halal-designated farms.
 - **API routes:** 24 endpoints under `/api/v1/farms/{farmId}/livestock/*` (`LivestockController`, gated by `livestock` module + `livestock` scope).
 - **Web & mobile surfaces:** Web **Livestock** view (`LivestockOperations.tsx`, `HerdIntelligence.tsx`, `SpeciesProfileSelect`, breeding calendar, grazing & weight charts); mobile `OpsScreen` (`livestock_event`) with offline BCS 1–5 visual scoring guide.
 
@@ -1241,7 +1244,7 @@ All feed, seed, fertilizer, crop-protection, veterinary, fuel, packaging, and sp
 - **Rules & invariants:**
   - On-hand stock equals $\sum \text{inv\_ledger.quantity\_delta}$; row-level locking (`SELECT ... FOR UPDATE` on `inv_items`) prevents concurrent stock issues from driving any lot negative.
   - `FefoAllocator` orders eligible lots by earliest `expires_on` (`NULL` expiry last, deterministic tie-break on lot/bin UUID), skipping expired lots (`expires_on < farmToday`) and lots with active `inv_lot_hold_events`.
-  - Every stock issue requires an `Idempotency-Key` and validates consumer references (`work_order`, `zone`, `herd`, `equipment`, `aqua_cohort`, `batch`) against the active farm.
+  - Every stock issue requires an `Idempotency-Key`, validates consumer references (`work_order`, `zone`, `herd`, `equipment`, `aqua_cohort`, `batch`) against the active farm, and enforces reservation consumer matching (`RESERVATION_CONSUMER_MISMATCH`, `409 Conflict`) when drawing against an `inv_reservations` hold.
 - **API routes:** 20 endpoints under `/api/v1/farms/{farmId}/inventory/*` (`InventoryController`, gated by `inventory` module + `inventory` scope).
 - **Web & mobile surfaces:** Web **Inventory** view (`InventoryPanel.tsx`, paginated movement ledger, FEFO preview, reservations, lot holds); mobile `StockScreen` with offline-queued `consumption_intent`.
 
@@ -1259,7 +1262,8 @@ Circular farm workflows collect pen manure into traceable lots, feed biogas dige
 - **Rules & invariants:**
   - Manure collected from quarantined pens or herds under active veterinary withdrawal is automatically placed on hold so contaminated manure cannot enter field fertilizer batches.
   - `circular.compost@1` models curing nitrogen volatilization while conserving elemental P and K, checks blended C:N target bands (`COMPOST_CN_IMBALANCE`), moisture bands (`COMPOST_MOISTURE_OUT_OF_BAND`), and distinct thermophilic QA days ≥ 55 °C (`COMPOST_THERMOPHILIC_SHORT`), and marks unmeasured feedstock defaults with `MANURE_NUTRIENT_ESTIMATED` without posting duplicate `fertilizer_nutrient_credits` ([§1.6.9](#s-1-6)).
-  - Dual-track disposition: batches approved for internal estate use post `fertilizer_nutrient_credits` into `flora.npk@1`; batches released for commercial sale (`manager+`) pack into `fertilizer_skus`, hold via `fertilizer_reservations`, ship via `fertilizer_dispatches`, and trigger hourly farm-timezone `FertilizerExpiryAlerts`.
+  - Dual-track disposition: batches approved for internal estate use post `fertilizer_nutrient_credits` into `flora.npk@1`; batches released for commercial sale (`manager+`) pack into `fertilizer_skus`, hold via `fertilizer_reservations`, ship via `fertilizer_dispatches`, and trigger hourly farm-timezone `FertilizerExpiryAlerts`. All fertilizer write endpoints (`batches`, `qa-logs`, `disposition`, `internal-transfers`, `skus`, `packing-runs`, `reservations`, `dispatch`) support claim-first `Idempotency-Key` replay via `IdempotencyService`.
+  - Seasonal `block_nutrient_plans` carry an explicit `pk_unit` (`element` or `oxide`, default `oxide`, `097`) exposed on `PlanCoverageDto`; `NutrientPlanService` rejects mixed-basis P/K comparisons (`MIXED_PK_UNIT_BASIS`, `409 Conflict`) unless entries are converted explicitly.
 - **API routes:** 14 endpoints on `ManureController`, 16 endpoints on `FertilizerController` (including `.../batches/{id}/compost-analysis{/run}`), and 3 endpoints on `TransferController`.
 - **Web & mobile surfaces:** Manure & biogas panel inside Web **Livestock**, **Fertilizer** view (`CompostAnalysisCard.tsx` with `TraceDrawer`), internal transfers panel in **Inventory**, and mobile `OpsScreen` (`manure`, `digesterFeed`, `gasLog`) offline forms.
 
@@ -1375,7 +1379,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
   - *Append-only (`ConflictPolicy.appendOnly`):* `field_reading`, `irrigation_event`, `irrigation_plan`, `crop_observation`, `crop_treatment`, `harvest_report`, `palm_harvest`, `truck_load`, `mill_ticket`, `livestock_event`, `equipment_log`, `field_report`, `fire_patrol`, `fire_stop`, `fire_finish`, plus aquaculture water readings and cohort events (`stocking`, `sampling`, `mortality`, `feeding`, `treatment`, `partial_harvest`, `full_harvest`, `cutting_harvest`, `drying_yield`).
   - *Server state-machine (`ConflictPolicy.serverFsm`):* `work_order_start`, `work_order_checklist`, `work_order_complete`, `alert_action`.
   - *Biosecurity / compliance gate (`ConflictPolicy.biosecurityGate`):* `animal_movement`, `harvest_release` (surfaces side-by-side conflict details if a retroactive PHI or withdrawal hold landed while offline).
-  - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` (flags `STOCK_UNCONFIRMED` for human confirmation if a reply was lost after dispatch, [§3.4](#s-3-4)).
+  - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` sends its persisted `Idempotency-Key` header and retries automatically with exponential backoff on transient network drops, timeouts, or `5xx` responses, while stopping immediately on genuine `409` conflicts or `400`/`403`/`404`/`422` server refusals without infinite retry loops.
 - **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,135` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
 
 </details>
@@ -1452,11 +1456,8 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-- **Mobile stock retry (`M8`):** `consumption_intent` in `mobile/lib/core/sync/sync_engine.dart` pauses on `STOCK_UNCONFIRMED` for human confirmation when a network reply drops, even though `InventoryController` stock issues now accept `Idempotency-Key` for safe automatic replay.
-- **Incomplete fertilizer `Idempotency-Key` coverage:** `FertilizerController` enforces `Idempotency-Key` on transfers and sale dispatches, but batch creation, QA logs, disposition transitions, SKU definitions, packing runs, and reservations do not yet accept idempotency keys.
 - **Cross-subject `flora.yield@1` queueing:** `CascadePlanner` cascades dependents only on matching `subject_type`; completing a `water_balance@2` (`zone`) run does not yet automatically enqueue `flora.yield@1` (`batch`) for active batches in that zone.
-- **Hold consumer matching & nutrient-plan P/K unit column:** Issuing stock against an `inv_reservations` hold does not yet assert that the issue consumer matches the reservation's target reference; `block_nutrient_plans` seasonal targets lack an explicit `pk_unit` (`element` vs `oxide`) column; and `PIG` profile opt-in lacks an automated tenant check blocking assignment on Halal-designated estates.
-- **Worker transactions, retention & query efficiency (`R2`–`R7`):** `TerrainWorker` and `SatelliteWorker` wrap job execution and attempt counting in one `@Transactional` method so uncaught DB failures roll back the attempt counter (`R2`); `telemetry_readings` and `device_positions` lack a retention/downsampling policy (`R3`); several list routes (harvests, reports, plans, work orders, animals) lack offset pagination or total-count metadata (`R4`); several `409`/`422` responses omit machine-readable translation codes (`R5`); Web **Today** issues per-zone summary calls (`R6`); and `idx_telemetry_readings_received` (`003`) duplicates `027`'s composite index (`R7`).
+- **List pagination, error codes & query efficiency (`R4`–`R6`):** Several list routes (harvests, reports, plans, work orders, animals) lack offset pagination or total-count metadata (`R4`); several `409`/`422` responses omit machine-readable translation codes (`R5`); and Web **Today** issues per-zone summary calls (`R6`).
 - **Web polish (`W4`, `W6`, `W7`):** Modal dialogs do not yet trap `Tab` focus and `<html lang>` stays `"en"` when switched to Bahasa Indonesia (`W4`); `FarmMapView.tsx` remains 1,473 lines (`W6`); and a few work-order status/priority badges display raw enum codes (`W7`).
 
 <a id="s-3-5"></a>
@@ -1492,12 +1493,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 ### 4.2 Active Engineering Backlog
 
-#### Security & Data Integrity
-- [ ] **Complete `Idempotency-Key` coverage on fertilizer writes** `S`: require and claim `Idempotency-Key` on fertilizer batch creation, QA logs, lot transitions, SKU definitions, packing runs, and reservations in `FertilizerController`.
-- [ ] **Match stock issue consumer against reservation consumer** `S`: refuse drawing from an `inv_reservations` hold when the stock issue names a different target consumer.
-- [ ] **Enforce `PIG` profile multi-tenant & Halal-estate isolation guard** `S`: require explicit tenant opt-in before enabling `PIG` species profiles and block assignment on Halal-designated estates or shared downstream food lots.
-- [ ] **Explicit `pk_unit` on seasonal nutrient plans** `S`: add `pk_unit` (`element | oxide`) to `block_nutrient_plans` and block mixed-basis arithmetic across legacy nutrient entries.
-
 #### Administration
 - [ ] **Activate `water_iot` and `health_biosecurity` module switches** `M`: wire the two remaining informational switches in `org_module_configs` to gate their corresponding telemetry/health endpoints and UI surfaces.
 - [ ] **Same-start-date config & profile correction flow** `S`: provide a safe superseding mechanism when a manager needs to fix a newly scheduled `calc_config_versions` row on its exact `effective_from` date without mutating history.
@@ -1515,7 +1510,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
 
 #### Mobile Application
-- [ ] **Automatic idempotent retry for `consumption_intent` (`M8`)** `S`: replay dropped stock-usage requests automatically using their persisted `Idempotency-Key` instead of halting on `STOCK_UNCONFIRMED`.
 - [ ] **Zone water-advice card & "still missing today" checklist** `M`: show latest soil moisture, recommended mm, and run minutes per zone, plus a daily checklist of unlogged zones and unfed herds.
 - [ ] **Crash-safe form drafts & "sent today" confirmation list** `M`: persist in-progress form drafts across camera launches or OS process eviction, and list server-confirmed submissions from the current shift.
 - [ ] **Mobile alert detail & supervisor field tools** `M`: alert detail view with mini-map, transition history, and *"Create work order"* action; mobile supervisor forms for work-order creation/assignment, soil tests, line attributes, and power limits; material and internal transfer requests.
@@ -1531,8 +1525,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Weather gauge precedence & outage backfill** `M`: let block-level `RAIN_GAUGE` totals override farm-centroid Open-Meteo imports, ingest daily minimum temperature and humidity actuals, and backfill multi-day outage gaps automatically.
 
 #### Server, Data & IoT
-- [ ] **Independent transaction for GIS worker attempt counters (`R2`)** `S`: increment `attempts` in a `REQUIRES_NEW` transaction inside `TerrainWorker` and `SatelliteWorker` so poison jobs cannot loop indefinitely.
-- [ ] **Telemetry & GPS retention policy (`R3`) and redundant index cleanup (`R7`)** `M`: partition or downsample aged raw `telemetry_readings` and `device_positions` while preserving daily/15-minute features, and drop duplicate `idx_telemetry_readings_received`.
 - [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
 - [ ] **Bilingual machine-readable refusal codes (`R5`)** `S`: attach structured error codes across remaining `ConflictException` and validation handlers.
 - [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.

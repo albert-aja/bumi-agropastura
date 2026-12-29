@@ -211,11 +211,16 @@ public final class FertilizerDtos {
             @NotNull LocalDate endsOn,
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal nKg,
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal pKg,
-            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal kKg) {
+            @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal kKg,
+            @Pattern(regexp = "element|oxide") String pkUnit) {
+        public NutrientPlanRequest(UUID blockId, String season, LocalDate startsOn, LocalDate endsOn,
+                                   BigDecimal nKg, BigDecimal pKg, BigDecimal kKg) {
+            this(blockId, season, startsOn, endsOn, nKg, pKg, kKg, null);
+        }
     }
 
     public record PlanCoverageDto(UUID id, UUID blockId, String season, LocalDate startsOn, LocalDate endsOn,
                                   String status, Npk planned, Npk supplied, Npk held, Npk shortfall,
-                                  boolean covered) {
+                                  boolean covered, String pkUnit) {
     }
 }

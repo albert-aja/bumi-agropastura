@@ -171,14 +171,14 @@ void main() {
       return (db, transport);
     }
 
-    test('are held for review while in flight, so a killed app never sends them twice', () async {
+    test('stays pending in flight and marks synced on success (idempotent retry M8)', () async {
       String? during;
       final (db, _) = await flush(const MutationOutcome.success(), during: (r) => during = r.syncStatus);
-      expect(during, 'conflict');
+      expect(during, 'pending');
       expect((await db.getRecord('1'))!.syncStatus, 'synced');
     });
 
-    test('go back to the queue when the server was certainly not reached', () async {
+    test('schedules automatic retry on transient failure without conflict hold', () async {
       final (db, _) = await flush(const MutationOutcome.retryableError('offline'));
       final r = (await db.getRecord('1'))!;
       expect(r.syncStatus, 'failed');
@@ -186,9 +186,9 @@ void main() {
       expect(r.conflictDetail, isNull);
     });
 
-    test('stay held and are not resent when the answer was lost', () async {
-      final (db, transport) = await flush(const MutationOutcome.conflict(stockUnconfirmed));
-      expect((await db.getRecord('1'))!.conflictDetail, contains(stockUnconfirmed));
+    test('stops without retrying when server refuses with 409 conflict', () async {
+      final (db, transport) = await flush(const MutationOutcome.conflict('not enough stock'));
+      expect((await db.getRecord('1'))!.conflictDetail, contains('not enough stock'));
       await SyncEngine(db: db, tokenRefresher: _Ok(), transport: transport, clock: () => _t0.add(const Duration(days: 1)))
           .flushQueue();
       expect(transport.sent, 1);
@@ -203,41 +203,41 @@ void main() {
       return (out, adapter);
     }
 
-    Object Function(RequestOptions) onPost(Object post) => (o) => o.method == 'GET' ? 200 : post;
-
-    test('does not post when the server cannot be reached first', () async {
+    test('posts directly with Idempotency-Key and retries on connection error', () async {
       final (out, adapter) = await send((_) => DioExceptionType.connectionError);
       expect(out.status, MutationStatus.retryableError);
-      expect(adapter.calls, ['GET']);
+      expect(adapter.calls, ['POST']);
     });
 
-    test('refuses, rather than retrying forever, when access to stock is gone', () async {
-      final (out, adapter) = await send((_) => 403);
-      expect(out.status, MutationStatus.rejected);
-      expect(adapter.calls, ['GET']);
+    test('refuses, rather than retrying forever, when server returns 403 or 422', () async {
+      for (final code in [403, 422]) {
+        final (out, adapter) = await send((_) => code);
+        expect(out.status, MutationStatus.rejected, reason: '$code');
+        expect(adapter.calls, ['POST']);
+      }
     });
 
     test('succeeds', () async {
-      final (out, _) = await send(onPost(200));
+      final (out, _) = await send((_) => 200);
       expect(out.status, MutationStatus.success);
     });
 
-    test('keeps the server refusal', () async {
-      final (out, _) = await send(onPost(409));
+    test('keeps the server 409 refusal', () async {
+      final (out, _) = await send((_) => 409);
       expect(out.status, MutationStatus.conflict);
       expect(out.message, 'not enough stock');
     });
 
-    test('retries when the post never connected', () async {
-      final (out, _) = await send(onPost(DioExceptionType.connectionTimeout));
-      expect(out.status, MutationStatus.retryableError);
-    });
-
-    test('never retries blind after a lost or server-error answer', () async {
-      for (final failure in <Object>[DioExceptionType.receiveTimeout, DioExceptionType.connectionError, 500, 502]) {
-        final (out, _) = await send(onPost(failure));
-        expect(out.status, MutationStatus.conflict, reason: '$failure');
-        expect(out.message, stockUnconfirmed);
+    test('retries automatically on dropped reply, timeout, or 5xx (M8)', () async {
+      for (final failure in <Object>[
+        DioExceptionType.connectionTimeout,
+        DioExceptionType.receiveTimeout,
+        DioExceptionType.connectionError,
+        500,
+        502,
+      ]) {
+        final (out, _) = await send((_) => failure);
+        expect(out.status, MutationStatus.retryableError, reason: '$failure');
       }
     });
   });

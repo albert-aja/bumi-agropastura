@@ -69,6 +69,18 @@ public class HerdEventService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "fish herds belong in the aquaculture module");
         }
+        if ("pig".equalsIgnoreCase(r.species())) {
+            Map<String, Object> flags = jdbc.queryForMap(
+                    "select halal_designated, allow_porcine from farms where id = ?", farmId);
+            boolean halal = Boolean.TRUE.equals(flags.get("halal_designated"));
+            boolean allowPorcine = Boolean.TRUE.equals(flags.get("allow_porcine"));
+            if (halal) {
+                throw new ConflictException("HALAL_ESTATE_PORCINE_FORBIDDEN: porcine herds are not allowed on Halal-designated farms");
+            }
+            if (!allowPorcine) {
+                throw new ConflictException("PORCINE_NOT_ALLOWED_ON_FARM: farm has not opted into porcine livestock");
+            }
+        }
         requirePen(farmId, r.penId());
         UUID id = UUID.randomUUID();
         jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head, created_at)"
