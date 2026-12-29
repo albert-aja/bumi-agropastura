@@ -44,6 +44,7 @@ const LivestockPanel = lazy(() => import('./components/LivestockPanel'))
 const HarvestPanel = lazy(() => import('./components/HarvestPanel'))
 const LotsPanel = lazy(() => import('./components/LotsPanel'))
 const AquaculturePanel = lazy(() => import('./components/AquaculturePanel'))
+const BioconversionPanel = lazy(() => import('./components/BioconversionPanel'))
 const PalmHarvestPanel = lazy(() => import('./components/PalmHarvestPanel'))
 const PostProductionPanel = lazy(() => import('./components/PostProductionPanel'))
 const SetupPanel = lazy(() => import('./components/SetupPanel'))
@@ -565,6 +566,10 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Aquaculture' ? (
         active && canAccessMenuItem('Aquaculture', accessCtx)
           ? <AquaculturePanel key={active.id} farm={active} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Bioconversion' ? (
+        active && canAccessMenuItem('Bioconversion', accessCtx)
+          ? <BioconversionPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (
         active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} timeZone={active.timezone} />

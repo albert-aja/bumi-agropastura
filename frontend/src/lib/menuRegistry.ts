@@ -17,6 +17,7 @@ export const VIEWS = [
   'Fertilizer',
   'Livestock',
   'Aquaculture',
+  'Bioconversion',
   'Work',
   'Reports',
   'Inventory',
@@ -68,6 +69,7 @@ export const SCOPE_TOKENS = [
   'map',
   'field_ops',
   'aquaculture',
+  'bioconversion',
 ] as const
 
 export type ScopeToken = (typeof SCOPE_TOKENS)[number]
@@ -84,6 +86,7 @@ export const MODULE_KEYS = [
   'commerce_b2b',
   'ag_business',
   'aquaculture',
+  'bioconversion_substrate',
 ] as const
 
 export type ModuleKey = (typeof MODULE_KEYS)[number]
@@ -164,6 +167,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   // Group: animals
   { id: 'Livestock', group: 'animals', labelKey: 'nav.livestock', minRole: 'field_operator', scopes: ['livestock'], modules: ['livestock'], singleFarm: true },
   { id: 'Aquaculture', group: 'animals', labelKey: 'nav.aquaculture', minRole: 'field_operator', scopes: ['aquaculture'], modules: ['aquaculture'], singleFarm: true },
+  { id: 'Bioconversion', group: 'work_stock', labelKey: 'nav.bioconversion', minRole: 'field_operator', scopes: ['bioconversion'], modules: ['bioconversion_substrate'], singleFarm: true },
 
   // Group: work_stock
   { id: 'Work', group: 'work_stock', labelKey: 'nav.work', minRole: 'field_operator', scopes: ['field_ops'], modules: ['field_ops'], singleFarm: true },

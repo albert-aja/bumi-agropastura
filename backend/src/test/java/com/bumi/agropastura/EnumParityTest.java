@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Pure static cross-layer parity checks (no Docker/DB required):
- * verifies the 4 canonical roles and 12 canonical scope tokens match across SQL, Java, TypeScript, and Dart.
+ * verifies the 4 canonical roles and 13 canonical scope tokens match across SQL, Java, TypeScript, and Dart.
  */
 class EnumParityTest {
 
@@ -80,22 +80,20 @@ class EnumParityTest {
     @Test
     void scopes_matchAcrossSqlJavaTypeScriptAndDart() throws IOException {
         Set<String> javaScopes = new TreeSet<>(FarmScope.TOKENS);
-        assertEquals(12, javaScopes.size());
+        assertEquals(13, javaScopes.size());
         assertEquals(javaScopes, new TreeSet<>(MemberService.SCOPE_TOKENS), "MemberService.SCOPE_TOKENS must match FarmScope");
 
-        // SQL: ck_fm_scopes in 071_aquaculture_foundation.sql
-        String sql71 = read(ROOT.resolve("supabase/migrations/071_aquaculture_foundation.sql"));
-        Matcher sql71Matcher = Pattern.compile("ck_fm_scopes check \\(.*?scopes <@ array\\[([^\\]]+)\\]", Pattern.DOTALL)
-                .matcher(sql71);
-        assertTrue(sql71Matcher.find(), "ck_fm_scopes not found in 071");
-        assertEquals(javaScopes, quotedTokens(sql71Matcher.group(1)), "SQL 071 ck_fm_scopes vs Java FarmScope mismatch");
+        // SQL: ck_fm_scopes and ck_omi_scopes in 114_bioconversion_substrate.sql
+        String sql114 = read(ROOT.resolve("supabase/migrations/114_bioconversion_substrate.sql"));
+        Matcher sqlFmMatcher = Pattern.compile("ck_fm_scopes check \\(.*?scopes <@ array\\[([^\\]]+)\\]", Pattern.DOTALL)
+                .matcher(sql114);
+        assertTrue(sqlFmMatcher.find(), "ck_fm_scopes not found in 114");
+        assertEquals(javaScopes, quotedTokens(sqlFmMatcher.group(1)), "SQL 114 ck_fm_scopes vs Java FarmScope mismatch");
 
-        // SQL: ck_omi_scopes in 083_team_memberships.sql
-        String sql83 = read(ROOT.resolve("supabase/migrations/083_team_memberships.sql"));
-        Matcher sql83Matcher = Pattern.compile("ck_omi_scopes check \\(.*?scopes <@ array\\[([^\\]]+)\\]", Pattern.DOTALL)
-                .matcher(sql83);
-        assertTrue(sql83Matcher.find(), "ck_omi_scopes not found in 083");
-        assertEquals(javaScopes, quotedTokens(sql83Matcher.group(1)), "SQL 083 ck_omi_scopes vs Java FarmScope mismatch");
+        Matcher sqlOmiMatcher = Pattern.compile("ck_omi_scopes check \\(.*?scopes <@ array\\[([^\\]]+)\\]", Pattern.DOTALL)
+                .matcher(sql114);
+        assertTrue(sqlOmiMatcher.find(), "ck_omi_scopes not found in 114");
+        assertEquals(javaScopes, quotedTokens(sqlOmiMatcher.group(1)), "SQL 114 ck_omi_scopes vs Java FarmScope mismatch");
 
         // TypeScript: frontend/src/components/TeamScopes.tsx
         String tsTeam = read(ROOT.resolve("frontend/src/components/TeamScopes.tsx"));
