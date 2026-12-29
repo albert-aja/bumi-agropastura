@@ -15,6 +15,8 @@ import type {
   InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
+  OutboxEvent,
+  OutboxPage,
   FertDispatch,
   ZoneDiagnostics,
   AlertTransition,
@@ -408,6 +410,21 @@ export const api = {
     const qs = q.toString()
     return request<AuditLogPage>(`/farms/${farmId}/audit-log` + (qs ? `?${qs}` : ''))
   },
+  outboxEvents: (farmId: string, params: { status?: string; eventType?: string; limit?: number; offset?: number } = {}) => {
+    const q = new URLSearchParams()
+    if (params.status) q.set('status', params.status)
+    if (params.eventType) q.set('eventType', params.eventType)
+    if (params.limit != null) q.set('limit', String(params.limit))
+    if (params.offset != null) q.set('offset', String(params.offset))
+    const qs = q.toString()
+    return request<OutboxPage>(`/farms/${farmId}/admin/outbox` + (qs ? `?${qs}` : ''))
+  },
+  retryOutboxEvent: (farmId: string, eventId: string, idempotencyKey?: string) =>
+    post<OutboxEvent>(
+      `/farms/${farmId}/admin/outbox/${eventId}/retry`,
+      {},
+      { 'Idempotency-Key': idempotencyKey ?? crypto.randomUUID() },
+    ),
   zoneDiagnostics: (farmId: string, zoneId: string) =>
     request<ZoneDiagnostics>(`/farms/${farmId}/zones/${zoneId}/diagnostics`),
   manureLots: (farmId: string, available: boolean) =>

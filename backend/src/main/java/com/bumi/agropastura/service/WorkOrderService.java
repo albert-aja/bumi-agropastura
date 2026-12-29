@@ -71,9 +71,29 @@ public class WorkOrderService {
             throw new IllegalArgumentException("a work order has at most one target");
         }
         requireOnFarm("equipment", r.equipmentId(), farmId);
+        if (r.equipmentId() != null) {
+            Boolean eqRetired = jdbc.queryForObject(
+                    "select retired from equipment where id = ? and farm_id = ?",
+                    Boolean.class, r.equipmentId(), farmId);
+            if (Boolean.TRUE.equals(eqRetired)) {
+                throw new ConflictException("EQUIPMENT_RETIRED", "equipment is retired");
+            }
+        }
         requireOnFarm("animal_groups", r.groupId(), farmId);
         if (r.assignedTo() != null && !members.isMember(farmId, r.assignedTo())) {
             throw new IllegalArgumentException("assignee is not a member of this farm");
+        }
+        List<UUID> attachmentIds = r.attachmentIds() == null ? List.of() : r.attachmentIds();
+        for (UUID attachmentId : attachmentIds) {
+            String attStatus = jdbc.queryForList(
+                            "select status from attachments where id = ? and farm_id = ?",
+                            String.class, attachmentId, farmId)
+                    .stream().findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("attachment not found on this farm: " + attachmentId));
+            if (!"complete".equals(attStatus)) {
+                throw new ConflictException("INVALID_STATE_TRANSITION",
+                        "attachment is not complete: " + attachmentId);
+            }
         }
         UUID id = UUID.randomUUID();
         jdbc.update("insert into work_orders (id, farm_id, zone_id, equipment_id, group_id, title, description,"
@@ -86,6 +106,16 @@ public class WorkOrderService {
             jdbc.update("insert into work_order_checklist_items (work_order_id, farm_id, position, label, required)"
                             + " values (?,?,?,?,?)",
                     id, farmId, i + 1, c.label().trim(), c.required() == null || c.required());
+        }
+        for (UUID attachmentId : attachmentIds) {
+            int linked = jdbc.update(
+                    "update attachments set subject_type = 'work_order', subject_id = ?"
+                            + " where id = ? and farm_id = ? and status = 'complete'",
+                    id, attachmentId, farmId);
+            if (linked != 1) {
+                throw new ConflictException("INVALID_STATE_TRANSITION",
+                        "failed to link attachment: " + attachmentId);
+            }
         }
         return id;
     }

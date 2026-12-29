@@ -38,7 +38,13 @@ public final class FieldOpsDtos {
                                    @Size(max = 2000) String description,
                                    @Pattern(regexp = "low|normal|high") String priority,
                                    UUID assignedTo, LocalDate dueDate,
-                                   @Size(max = 50) List<@Valid @NotNull ChecklistItemRequest> checklist) {
+                                   @Size(max = 50) List<@Valid @NotNull ChecklistItemRequest> checklist,
+                                   @Size(max = 20) List<@NotNull UUID> attachmentIds) {
+        public WorkOrderRequest(UUID zoneId, UUID equipmentId, UUID groupId, String title,
+                                String description, String priority, UUID assignedTo, LocalDate dueDate,
+                                List<ChecklistItemRequest> checklist) {
+            this(zoneId, equipmentId, groupId, title, description, priority, assignedTo, dueDate, checklist, null);
+        }
     }
 
     /** {@code at} is the device time of the action, so offline work keeps its real timestamp. */
