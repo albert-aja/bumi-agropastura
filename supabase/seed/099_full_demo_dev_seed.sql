@@ -147,7 +147,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- 7. Feed nutrient specs and one feed-mill mixing run (102)
+-- 7. Feed nutrient specs and one feed-mill mixing run (111)
 -- ---------------------------------------------------------------------
 insert into inv_items (id, organization_id, code, name, category, uom_code, created_by) values
     ('99000000-0000-0000-0000-000000000701', 'a0000000-0000-0000-0000-000000000001', 'FEED-NAPIER', 'Chopped Napier (DEV)', 'feed', 'kg', 'b0000000-0000-0000-0000-000000000003'),
