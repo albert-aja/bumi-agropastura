@@ -909,6 +909,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanNoCamera => 'Camera unavailable. Allow camera access.';
 
   @override
+  String get scanManureLot => 'Manure lot';
+
+  @override
+  String get scanLotHeld => 'On hold';
+
+  @override
+  String get scanCopyId => 'Copy ID';
+
+  @override
   String get compareSent => 'You sent';
 
   @override

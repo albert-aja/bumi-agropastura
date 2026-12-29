@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 109 ordered SQL migrations (001_v1_schema.sql .. 109_same_date_config_supersede.sql)
+│   ├── migrations/           # 109 ordered SQL migrations (001_v1_schema.sql .. 110_harvest_round_planner_config.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -420,7 +420,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`106` SQL files numbered `001`–`054` and `056`–`106`; `102` is used by two files and `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`109` SQL files numbered `001`–`054` and `056`–`110`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -527,6 +527,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `107` | `107_phi_stock_hold_and_product_catalog.sql` | Adds `reason_code` (`MANUAL_HOLD`, `QA_HOLD`, `PHI_HOLD`, `RETRO_PHI_HOLD`, `RETRO_WITHDRAWAL_HOLD`, `RELEASE`), `reference_type`, and `reference_id` to `inv_lot_hold_events`; updates `inv_lot_block_reason(p_lot)` to surface `RETRO_PHI_HOLD`/`PHI_HOLD`; creates RLS-protected `crop_protection_products` and immutable `crop_protection_product_versions` (`forbid_mutation()`, generated `is_placeholder`); adds nullable provenance links `crop_treatments.product_version_id` and `inv_items.crop_protection_product_id`; seeds 8 global `PLACEHOLDER` crop-protection templates; ends with `call public.apply_api_policies();`. |
 | `108` | `108_block_device_attachment_target.sql` | Widens `device_attachments_target_type_check` to include `'block'` alongside `'biogas_digester'` and existing targets so `RAIN_GAUGE` devices can attach directly to blocks. |
 | `109` | `109_same_date_config_supersede.sql` | Adds `revision` (`integer not null default 1 check (revision > 0)`) and `supersedes_id` FK to `calc_config_versions`, replaces strict `ux_calc_config_scope_effective` with revisioned `ux_calc_config_scope_effective_rev`, keeps `forbid_mutation()` untouched, and calls `public.apply_api_policies()`. |
+| `110` | `110_harvest_round_planner_config.sql` | Seeds the global `PLACEHOLDER` defaults of `plantation.harvest_planner@1` in `calc_config_versions`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1522,7 +1523,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
-- **Manure lot labels on the phone:** the web prints `bumi://v1/manure_lot/{id}` stickers, but the mobile scanner does not accept that type yet.
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Domain outbox subscribers:** `domain_events_outbox` reliably records harvest, fertilizer-credit, stock-issue, and herd events, but currently only herd occupancy events trigger automated downstream jobs.
 

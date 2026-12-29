@@ -2,7 +2,7 @@
 class ScanTarget {
   const ScanTarget(this.type, this.id);
 
-  /// work_order | equipment | group | pen | zone
+  /// work_order | equipment | group | pen | zone | manure_lot
   final String type;
   final String id;
 
@@ -17,7 +17,8 @@ class ScanTarget {
     if (uri == null || uri.scheme != 'bumi' || uri.host != 'v1') return null;
     final parts = uri.pathSegments;
     if (parts.length != 2 ||
-        !const {'work_order', 'equipment', 'group', 'pen', 'zone'}.contains(parts[0]) ||
+        !const {'work_order', 'equipment', 'group', 'pen', 'zone', 'manure_lot'}
+            .contains(parts[0]) ||
         !_uuid.hasMatch(parts[1])) {
       return null;
     }

@@ -1,5 +1,5 @@
 -- =====================================================================
--- 102_harvest_round_planner_config.sql
+-- 110_harvest_round_planner_config.sql
 -- PR E: Harvest Round Planner (deterministic math only, read-only).
 -- Seeds global PLACEHOLDER defaults in calc_config_versions for
 -- plantation.harvest_planner@1. Zero new tables or mutations to

@@ -1782,6 +1782,24 @@ abstract class AppLocalizations {
   /// **'Camera unavailable. Allow camera access.'**
   String get scanNoCamera;
 
+  /// No description provided for @scanManureLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Manure lot'**
+  String get scanManureLot;
+
+  /// No description provided for @scanLotHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get scanLotHeld;
+
+  /// No description provided for @scanCopyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ID'**
+  String get scanCopyId;
+
   /// No description provided for @compareSent.
   ///
   /// In en, this message translates to:

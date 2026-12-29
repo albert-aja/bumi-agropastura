@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/states.dart';
@@ -91,6 +93,22 @@ import 'scan_target.dart';
         }
       }
       return (name: name, routes: routes, subtitles: subtitles);
+    case 'manure_lot':
+      final lot = find(work.manureLots);
+      if (lot == null || !hasScope('livestock')) return null;
+      // Feeding a digester is the only phone action on a lot, and only for usable stock.
+      final usable = lot['voided'] != true &&
+          lot['held'] != true &&
+          ((lot['onHand'] as num?) ?? 0) > 0 &&
+          work.digesters.isNotEmpty;
+      return (
+        name: '${lot['lotCode']}',
+        routes: [
+          if (usable)
+            (OpsAction.digesterFeed, route(OpsAction.digesterFeed, 'lotId', target.id)),
+        ],
+        subtitles: const {},
+      );
     default:
       final zone = find(work.zones);
       if (zone == null || !hasScope('crop')) return null;
@@ -108,6 +126,47 @@ import 'scan_target.dart';
         ],
         subtitles: const {},
       );
+  }
+}
+
+/// Read-only facts of a scanned manure lot.
+class _ManureLotCard extends ConsumerWidget {
+  const _ManureLotCard({required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final lot = ref
+        .read(fieldWorkProvider)
+        .manureLots
+        .firstWhere((l) => l['id'] == id);
+    final collectedOn = lot['collectedOn'] as String?;
+    final onHand = lot['onHand'] as num?;
+    final small = Theme.of(context).textTheme.bodySmall;
+    return BumiCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.scanManureLot, style: Theme.of(context).textTheme.titleSmall),
+          if (onHand != null)
+            Text(
+              '${formatNumber(l10n.localeName, onHand)} ${lot['uomCode']}'
+              '${collectedOn == null ? '' : ' · ${formatDay(l10n.localeName, collectedOn)}'}',
+            ),
+          if (lot['held'] == true) Text(l10n.scanLotHeld, style: small),
+          const SizedBox(height: 8),
+          SelectableText(id, style: small?.copyWith(color: context.colors.muted)),
+          TextButton.icon(
+            onPressed: () => Clipboard.setData(ClipboardData(text: id)),
+            icon: const Icon(Icons.copy, size: 16),
+            label: Text(l10n.scanCopyId),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -183,6 +242,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (target!.type == 'manure_lot') _ManureLotCard(id: target.id),
             for (final (action, path) in result.routes)
               BumiCard(
                 padding: const EdgeInsets.all(14),
