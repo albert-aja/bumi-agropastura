@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Single Java source of truth for the 12 canonical farm domain scopes.
+ * Single Java source of truth for the 13 canonical farm domain scopes.
  * Matches ck_fm_scopes in SQL migrations, TeamScopes/menuRegistry in Web, and hasScope() checks in Mobile.
  */
 public enum FarmScope {
@@ -21,7 +21,8 @@ public enum FarmScope {
     SENSORS("sensors"),
     MAP("map"),
     FIELD_OPS("field_ops"),
-    AQUACULTURE("aquaculture");
+    AQUACULTURE("aquaculture"),
+    BIOCONVERSION("bioconversion");
 
     private final String token;
 

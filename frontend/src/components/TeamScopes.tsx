@@ -8,7 +8,7 @@ import { formatEnumLabel } from '../lib/format'
 /** Same list as the ck_fm_scopes constraint and MemberService.SCOPE_TOKENS. */
 export const SCOPE_TOKENS = [
   'all', 'crop', 'livestock', 'inventory', 'equipment', 'post_production', 'commerce',
-  'water', 'sensors', 'map', 'field_ops', 'aquaculture',
+  'water', 'sensors', 'map', 'field_ops', 'aquaculture', 'bioconversion',
 ] as const
 
 /** Only supervisors and field operators carry a scope list; owners and managers hold everything. */

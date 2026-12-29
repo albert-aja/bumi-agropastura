@@ -280,3 +280,80 @@ begin
         ) on conflict (id) do nothing;
     end if;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- DEV DEMO seed: bioconversion_substrate module tables (migration 114)
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm       uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user       uuid := 'd0000000-0000-0000-0000-000000000001';
+    v_unit_bsf   uuid := '99000000-0000-0000-0000-000000000821';
+    v_unit_mush  uuid := '99000000-0000-0000-0000-000000000822';
+    v_batch_bsf  uuid := '99000000-0000-0000-0000-000000000831';
+    v_batch_mush uuid := '99000000-0000-0000-0000-000000000832';
+    v_ver_bsf    uuid;
+    v_ver_tiram  uuid;
+begin
+    select v.id into v_ver_bsf
+      from bioconversion_profile_versions v
+      join bioconversion_profiles p on p.id = v.profile_id
+     where p.organization_id is null and p.code = 'BSF_MAGGOT' and v.version_no = 1;
+
+    select v.id into v_ver_tiram
+      from bioconversion_profile_versions v
+      join bioconversion_profiles p on p.id = v.profile_id
+     where p.organization_id is null and p.code = 'JAMUR_TIRAM' and v.version_no = 1;
+
+    insert into substrate_units (id, farm_id, code, name, unit_type, capacity_units, active)
+    values
+        (v_unit_bsf,  v_farm, 'BSF-RACK-01',  'BSF Biopod Rack 1',        'tray_rack',      40,  true),
+        (v_unit_mush, v_farm, 'KUMBUNG-01',   'Kumbung Jamur Tiram 1',    'mushroom_house', 500, true)
+    on conflict do nothing;
+
+    if v_ver_bsf is not null then
+        insert into bioconversion_batches (
+            id, farm_id, substrate_unit_id, profile_version_id, batch_code,
+            started_on, status, substrate_input_kg, substrate_source_notes, unit_count, notes, created_by
+        ) values (
+            v_batch_bsf, v_farm, v_unit_bsf, v_ver_bsf, 'BC-BSF-01',
+            current_date - 10, 'active', 80.000, 'Market produce waste & palm kernel meal', 12,
+            'DEV DEMO BSF protein batch', v_user
+        ) on conflict do nothing;
+
+        insert into bioconversion_events (
+            id, farm_id, batch_id, event_type, occurred_on, quantity_kg, output_type, notes, recorded_by
+        ) values
+            ('99000000-0000-0000-0000-000000000841', v_farm, v_batch_bsf, 'substrate_feed', current_date - 5, 40.000, null, 'DEV DEMO supplemental feed', v_user)
+        on conflict (id) do nothing;
+
+        insert into substrate_climate_readings (
+            id, farm_id, substrate_unit_id, measured_at, temp_c, rh_pct, co2_ppm, substrate_moisture_pct, recorded_by
+        ) values (
+            '99000000-0000-0000-0000-000000000851', v_farm, v_unit_bsf, now() - interval '2 hours', 29.50, 72.00, null, 68.00, v_user
+        ) on conflict (id) do nothing;
+    end if;
+
+    if v_ver_tiram is not null then
+        insert into bioconversion_batches (
+            id, farm_id, substrate_unit_id, profile_version_id, batch_code,
+            started_on, status, substrate_input_kg, substrate_source_notes, unit_count, notes, created_by
+        ) values (
+            v_batch_mush, v_farm, v_unit_mush, v_ver_tiram, 'BC-TIRAM-01',
+            current_date - 18, 'active', null, 'Hardwood sawdust & rice bran baglogs', 250,
+            'DEV DEMO Jamur Tiram recurring flush batch', v_user
+        ) on conflict do nothing;
+
+        insert into bioconversion_events (
+            id, farm_id, batch_id, event_type, occurred_on, quantity_kg, output_type, notes, recorded_by
+        ) values
+            ('99000000-0000-0000-0000-000000000842', v_farm, v_batch_mush, 'harvest_primary', current_date - 3, 11.200, 'fresh_mushroom', 'DEV DEMO flush 1', v_user)
+        on conflict (id) do nothing;
+
+        insert into substrate_climate_readings (
+            id, farm_id, substrate_unit_id, measured_at, temp_c, rh_pct, co2_ppm, substrate_moisture_pct, recorded_by
+        ) values (
+            '99000000-0000-0000-0000-000000000852', v_farm, v_unit_mush, now() - interval '1 hour', 24.80, 86.50, 780.0, null, v_user
+        ) on conflict (id) do nothing;
+    end if;
+end $$;

@@ -5112,3 +5112,100 @@ export interface FeedMillRun {
   specRecorded: boolean
   inputs: FeedMillInput[]
 }
+
+export interface SubstrateProfile {
+  id: string
+  organizationId: string | null
+  source: string
+  code: string
+  name: string
+  category: string
+  latestVersionId: string | null
+  versionNo: number | null
+  trackingUnit: string | null
+  harvestMode: string | null
+  primaryOutputType: string | null
+  byproductOutputTypes: string[]
+  cycleDaysEst: number | null
+  targetTempMinC: number | null
+  targetTempMaxC: number | null
+  targetRhMinPct: number | null
+  targetRhMaxPct: number | null
+  targetCo2MaxPpm: number | null
+  targetSubstrateMoistureMinPct: number | null
+  targetSubstrateMoistureMaxPct: number | null
+  notes: string | null
+  isPlaceholder: boolean
+  createdAt: string
+}
+
+export interface SubstrateUnit {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  unitType: string
+  capacityUnits: number | null
+  active: boolean
+  createdAt: string
+}
+
+export interface BioconversionBatch {
+  id: string
+  farmId: string
+  substrateUnitId: string
+  unitCode: string
+  unitName: string
+  profileVersionId: string
+  profileCode: string
+  profileName: string
+  category: string
+  trackingUnit: string
+  harvestMode: string
+  primaryOutputType: string
+  byproductOutputTypes: string[]
+  batchCode: string
+  startedOn: string
+  status: string
+  substrateInputKg: number | null
+  totalSubstrateInputKg: number | null
+  primaryHarvestKg: number
+  byproductHarvestKg: number
+  conversionRatio: number | null
+  substrateSourceNotes: string | null
+  unitCount: number | null
+  notes: string | null
+  createdAt: string
+}
+
+export interface BioconversionEvent {
+  id: string
+  farmId: string
+  batchId: string
+  eventType: string
+  occurredOn: string
+  quantityKg: number | null
+  outputType: string | null
+  traceLotId: string | null
+  traceLotCode: string | null
+  invItemId: string | null
+  invLotId: string | null
+  qaHoldApplied: boolean
+  notes: string | null
+  recordedBy: string
+  createdAt: string
+}
+
+export interface SubstrateClimateReading {
+  id: string
+  farmId: string
+  substrateUnitId: string
+  measuredAt: string
+  tempC: number | null
+  rhPct: number | null
+  co2Ppm: number | null
+  substrateMoisturePct: number | null
+  advisoryFlags: string[]
+  recordedBy: string
+  createdAt: string
+}

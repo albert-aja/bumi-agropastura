@@ -1398,4 +1398,81 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  bioconversionProfiles: (farmId: string) =>
+    request<import('../types/api').SubstrateProfile[]>(`/farms/${farmId}/bioconversion/profiles`),
+  bioconversionUnits: (farmId: string) =>
+    request<import('../types/api').SubstrateUnit[]>(`/farms/${farmId}/bioconversion/units`),
+  createBioconversionUnit: (
+    farmId: string,
+    body: { code: string; name: string; unitType: string; capacityUnits?: number | null },
+  ) =>
+    post<import('../types/api').SubstrateUnit>(`/farms/${farmId}/bioconversion/units`, body),
+  bioconversionBatches: (farmId: string, status?: string) => {
+    const suffix = status ? `?status=${encodeURIComponent(status)}` : ''
+    return request<import('../types/api').BioconversionBatch[]>(
+      `/farms/${farmId}/bioconversion/batches${suffix}`,
+    )
+  },
+  createBioconversionBatch: (
+    farmId: string,
+    body: {
+      substrateUnitId: string
+      profileVersionId: string
+      batchCode: string
+      startedOn: string
+      substrateInputKg?: number | null
+      substrateSourceNotes?: string | null
+      unitCount?: number | null
+      notes?: string | null
+    },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').BioconversionBatch>(
+      `/farms/${farmId}/bioconversion/batches`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  bioconversionEvents: (farmId: string, batchId: string) =>
+    request<import('../types/api').BioconversionEvent[]>(`/farms/${farmId}/bioconversion/batches/${batchId}/events`),
+  recordBioconversionEvent: (
+    farmId: string,
+    batchId: string,
+    body: {
+      eventType: string
+      occurredOn: string
+      quantityKg?: number | null
+      outputType?: string | null
+      invItemId?: string | null
+      invBinId?: string | null
+      expiresOn?: string | null
+      notes?: string | null
+    },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').BioconversionEvent>(
+      `/farms/${farmId}/bioconversion/batches/${batchId}/events`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  bioconversionClimate: (farmId: string, unitId: string) =>
+    request<import('../types/api').SubstrateClimateReading[]>(
+      `/farms/${farmId}/bioconversion/units/${unitId}/climate`,
+    ),
+  recordBioconversionClimate: (
+    farmId: string,
+    unitId: string,
+    body: {
+      measuredAt: string
+      tempC?: number | null
+      rhPct?: number | null
+      co2Ppm?: number | null
+      substrateMoisturePct?: number | null
+    },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').SubstrateClimateReading>(
+      `/farms/${farmId}/bioconversion/units/${unitId}/climate`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
 }
