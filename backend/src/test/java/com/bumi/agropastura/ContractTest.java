@@ -439,6 +439,8 @@ class ContractTest {
                 assertTrue(path.equals("/farms") || path.equals("/me/bootstrap")
                                 || path.equals("/me/notification-prefs")
                                 || path.equals("/setup-codes/redeem")
+                                || path.equals("/admin/bootstrap/setup-codes")
+                                || path.equals("/admin/bootstrap/organizations")
                                 || path.equals("/organizations/{organizationId}/farms")
                                 || path.equals("/organizations/{organizationId}/modules")
                                 || path.equals("/organizations/{organizationId}/team")

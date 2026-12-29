@@ -18,7 +18,7 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **468** API endpoints across **49** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **27** feature screens & **23** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
+| **470** API endpoints across **50** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **27** feature screens & **23** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
 | **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,666** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,135** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **95** SQL migration files (`001`–`054`, `056`–`096`) + **14** dev-only seed files |
 | **19** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
 
@@ -140,9 +140,9 @@ bumi-agropastura/
 
 **Key Runtime Configuration (`backend/src/main/resources/application.yml`):**
 - **Database & RLS:** `SUPABASE_DB_URL` (requires `?stringtype=unspecified` for JSONB binding), `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`, and `BUMI_DB_RLS_ROLE` (optional restricted role such as `bumi_api` for per-transaction `SET LOCAL ROLE` enforcement; blank by default).
-- **Authentication & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so mobile clients never talk directly to Supabase); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`).
-- **Rate Limits & Quotas:** `BUMI_LIMIT_USER_PER_MINUTE` (`600`), `BUMI_LIMIT_DEVICE_PER_MINUTE` (`120`), `BUMI_ATTACHMENTS_DIR` (`data/attachments`), `BUMI_ATTACHMENTS_DAILY_MAX_COUNT` (`300`), `BUMI_ATTACHMENTS_DAILY_MAX_BYTES` (`1 GiB`).
-- **External Feeds & Docs:** `BUMI_FIRMS_MAP_KEY` (enables NASA FIRMS hotspot polling when set), `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` (enables Firebase Cloud Messaging push dispatch), and `BUMI_API_DOCS` (`false` by default; setting `true` exposes `/v3/api-docs` and `/swagger-ui.html`, used to regenerate `docs/api/openapi.json`).
+- **Authentication, Bootstrap & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so mobile clients never talk directly to Supabase); `BUMI_BOOTSTRAP_KEY` (blank by default, disabling `/api/v1/admin/bootstrap/**` with `503`); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`).
+- **Attachments, Rate Limits & Quotas:** `BUMI_ATTACHMENTS_BACKEND` (`local` default, `supabase`, or `s3`), `BUMI_ATTACHMENTS_DIR` (`data/attachments`), `BUMI_ATTACHMENTS_SUPABASE_URL` / `BUMI_ATTACHMENTS_SUPABASE_SERVICE_KEY` / `BUMI_ATTACHMENTS_SUPABASE_BUCKET` (`bumi-attachments`), `BUMI_ATTACHMENTS_DAILY_MAX_COUNT` (`300`), `BUMI_ATTACHMENTS_DAILY_MAX_BYTES` (`1 GiB`), `BUMI_LIMIT_USER_PER_MINUTE` (`600`), `BUMI_LIMIT_DEVICE_PER_MINUTE` (`120`).
+- **Health, External Feeds & Docs:** Spring Boot Actuator exposes `/actuator/health` (with liveness/readiness probes and `show-details: when-authorized`); `BUMI_FIRMS_MAP_KEY` (enables NASA FIRMS hotspot polling when set), `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` (enables Firebase Cloud Messaging push dispatch), and `BUMI_API_DOCS` (`false` by default; setting `true` exposes `/v3/api-docs` and `/swagger-ui.html`, used to regenerate `docs/api/openapi.json`).
 
 <a id="s-1-4"></a>
 
@@ -613,10 +613,11 @@ New farms can be provisioned end-to-end through the browser without running manu
 
 - **Tables:** `setup_codes`, `farms`, `blocks`, `zones`, `batches`, `pumps`, `manifolds`, `irrigation_lines`, `pump_manifold_links`, `manifold_line_links`, `zone_irrigation_lines` (`001`, `054`).
 - **Rules & invariants:**
+  - Platform operators can mint single-use `setup_codes` tokens or provision organizations via `/api/v1/admin/bootstrap/{setup-codes,organizations}` gated by constant-time verification of `X-Bumi-Bootstrap-Key` (`BUMI_BOOTSTRAP_KEY`), failing closed (`503` when unset, `403` on mismatch).
   - Creating a farm automatically seeds its default PostGIS `spatial_layers` (`005`) and organization module rows (`071`).
   - Hydroponic/soilless zones allow `soil_profile_version_id IS NULL` (`074`), whereas field soil zones require an active soil profile version.
   - Setup endpoints validate timezone strings, positive areas/flow rates, and duplicate codes (`422 Unprocessable Entity` via `SetupException`).
-- **API routes:** `POST /api/v1/setup-codes/redeem`, `POST /api/v1/organizations/{organizationId}/farms`, `GET /api/v1/farms/{farmId}/setup-progress`, `GET /api/v1/farms/{farmId}/setup-options`, and `POST /api/v1/farms/{farmId}/{blocks,zones,crop-batches,water-lines}` (`SetupController`).
+- **API routes:** `POST /api/v1/admin/bootstrap/setup-codes` and `POST /api/v1/admin/bootstrap/organizations` (`AdminBootstrapController`); `POST /api/v1/setup-codes/redeem`, `POST /api/v1/organizations/{organizationId}/farms`, `GET /api/v1/farms/{farmId}/setup-progress`, `GET /api/v1/farms/{farmId}/setup-options`, and `POST /api/v1/farms/{farmId}/{blocks,zones,crop-batches,water-lines}` (`SetupController`).
 - **Web surfaces:** **Setup** view (`SetupPanel.tsx`) and dashboard getting-started checklist card (`GettingStarted.tsx`).
 
 </details>
@@ -634,7 +635,7 @@ Managers can inspect and schedule effective-dated calculation thresholds, clone 
   - Every `*_profile_versions` and `calc_config_versions` row is immutable (`forbid_mutation()`) and exposes a generated `is_placeholder` boolean (`notes ILIKE '%PLACEHOLDER%'`).
   - Organization clones set `organization_id` to the tenant UUID and enforce private tenant RLS so competitors never see custom breeding, palm age-band, or water-limit parameters.
   - `AuditLogService` aggregates chronological state changes across calculations, alerts, approvals, holds, stock movements, and membership/module edits for a farm without creating a mutable shadow log.
-- **API routes:** `/api/v1/organizations/{organizationId}/settings` and `/api/v1/organizations/{organizationId}/calc-configs` (`CalcConfigController`); `/api/v1/organizations/{organizationId}/profiles/*` (`OrgProfileController`); `GET /api/v1/reference/lists` (`ReferenceController`); `GET /api/v1/farms/{farmId}/audit-log` (`AuditLogController`); `/v3/api-docs` when `BUMI_API_DOCS=true`.
+- **API routes:** `/api/v1/organizations/{organizationId}/settings` and `/api/v1/organizations/{organizationId}/calc-configs` (`CalcConfigController`); `/api/v1/organizations/{organizationId}/profiles/*` (`OrgProfileController`); `GET /api/v1/reference/lists` (`ReferenceController`); `GET /api/v1/farms/{farmId}/audit-log` (`AuditLogController`); `/actuator/health` (`liveness`/`readiness` probes, unauthenticated `status` only); `/v3/api-docs` when `BUMI_API_DOCS=true`.
 - **Web surfaces:** Manager+ **Settings**, **Profiles**, and **Audit log** views under **Company**, plus `UnconfirmedNotice` banners whenever a calculation cites a placeholder version.
 
 </details>
@@ -1203,7 +1204,7 @@ Supervisors assign checklist-backed work orders and customizable bilingual repor
 
 - **Tables:** `work_orders`, `work_order_checklist_items`, `field_report_templates`, `field_reports`, `attachments` (`010`).
 - **Rules & invariants:**
-  - `AttachmentService` verifies JPEG/PNG/WebP magic bytes (rejecting disguised executables or HTML), enforces SHA-256 content hashes and per-user 24-hour upload quotas (`300` files / `1 GiB` default), and runs daily `AttachmentCleanup` at `03:30` to purge abandoned multi-day partial uploads.
+  - `AttachmentService` verifies JPEG/PNG/WebP magic bytes (rejecting disguised executables or HTML), enforces SHA-256 content hashes and per-user 24-hour upload quotas (`300` files / `1 GiB` default), stores finalized objects through pluggable `AttachmentStorage` (`local` default, `supabase` private REST bucket keyed as `{organizationId}/{farmId}/{attachmentId}`, or `s3`), streams all downloads server-side without exposing public bucket URLs, and runs daily `AttachmentCleanup` at `03:30` to purge abandoned multi-day partial uploads across both local staging and remote stores.
   - Printable label sheets generate deterministic QR payloads (`bumi://v1/{zone|pen|equipment|lot|water_unit}/{uuid}`) recognized by the mobile camera scanner and NDEF NFC reader.
 - **API routes:** 14 endpoints under `/api/v1/farms/{farmId}/ops/*` and `/api/v1/farms/{farmId}/attachments/*` (`FieldOpsController`).
 - **Web & mobile surfaces:** Web **Work orders** (`Work`), **Field reports** (`Reports`), and **QR labels** (`Labels`); mobile `TasksScreen`, `WorkOrderScreen`, `ReportScreen`, `AttachmentUploader`, and `ScanScreen` (camera QR + NFC).
@@ -1437,14 +1438,13 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Default API database role (`S4`):** Non-superuser role `bumi_api` and `apply_api_policies()` are defined in `082` and `087`, but `bumi.security.db-rls-role` (`BUMI_DB_RLS_ROLE`) still defaults to blank in `application.yml`. A full browser and mobile sync smoke pass under `BUMI_DB_RLS_ROLE=bumi_api` is required before flipping the default on.
 - **Repair migration `096` on existing databases:** Any persistent environment migrated through `089`–`095` must apply `096_restore_run_input_ref_types.sql` so `run_input_refs_ref_type_check` permits `'fertilizer_nutrient_credit'`, `'block_nutrient_entry'`, and `'species_profile_version'`.
 - **Mobile release signing & iOS file-backup exclusion (`S8`):** Android release builds intentionally fail closed until a production keystore (`android/key.properties` or `BUMI_KEYSTORE_*`) is supplied. On iOS, `NSURLIsExcludedFromBackupKey` on `bumi_agropastura.db` and `Podfile` SQLCipher build verification remain open.
-- **Health endpoint, CI/CD, backups & third-party terms (`R8`):** `spring-boot-starter-actuator` is not yet installed in `backend/pom.xml`; automated CI pipelines, container deployment manifests, scheduled PostgreSQL and photo-storage backup/restore drills, local-disk-to-S3 shared attachment storage for multi-instance scaling, and commercial terms review for Open-Meteo and Esri satellite tiles remain pre-launch prerequisites.
+- **CI/CD, backups & third-party terms (`R8`):** Automated CI pipelines, container deployment manifests, scheduled PostgreSQL and photo-storage backup/restore drills, and commercial terms review for Open-Meteo and Esri satellite tiles remain pre-launch prerequisites.
 
 <a id="s-3-3"></a>
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
 - **Two informational module switches:** Nine of the eleven `org_module_configs` switches actively gate backend routes and web menus, whereas `water_iot` and `health_biosecurity` are stored and toggleable on **Modules** without yet gating routes or views ([§1.4](#s-1-4)).
-- **Organization & setup-code bootstrap:** `SetupController` provisions farms, blocks, zones, batches, and water networks from the browser once an organization or `setup_codes` token exists, but creating a brand-new `organizations` tenant or minting setup codes still requires administrative SQL.
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Domain outbox subscribers:** `domain_events_outbox` reliably records harvest, fertilizer-credit, stock-issue, and herd events, but currently only herd occupancy events trigger automated downstream jobs.
 
@@ -1484,8 +1484,8 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Manual browser + physical-phone smoke pass & `bumi_api` default flip (`S4`)** `M`: execute [docs/manual-field-test-checklist.md](docs/manual-field-test-checklist.md) against a database running `BUMI_DB_RLS_ROLE=bumi_api` (web module toggle, Audit Log, Zone diagnostics + `TraceDrawer`, fertilizer dispatch, offline mobile aquaculture reading + photo sync), then set `bumi_api` as the default in `application.yml`.
 - [ ] **Verify migration `096` on any pre-existing database** `S`: ensure `096_restore_run_input_ref_types.sql` is applied on any environment that ran `089`–`095`.
 - [ ] **Mobile release keystore & iOS SQLCipher/backup hardening (`S8`)** `S`: provision production Android signing credentials (`android/key.properties` / `BUMI_KEYSTORE_*`), set `NSURLIsExcludedFromBackupKey` on `bumi_agropastura.db`, and verify SQLCipher compilation via iOS `Podfile`.
-- [ ] **Actuator health endpoint, monitoring & alerting (`R8`)** `M`: add Spring Boot Actuator health/readiness probes, job-queue backlog metrics, failed-job alerts, and sensor-ingestion lag monitoring.
-- [ ] **CI/CD pipeline, deployment kit & backup drill** `M`: automated server, web, and Flutter 3.47+ builds on every push; container deployment templates and environment guide; S3 shared attachment storage; scheduled PostgreSQL + photo backup and restore drill.
+- [ ] **Monitoring & alerting (`R8`)** `M`: wire job-queue backlog metrics, failed-job alerts, and sensor-ingestion lag alerts on top of the Actuator health/readiness probes.
+- [ ] **CI/CD pipeline, deployment kit & backup drill** `M`: automated server, web, and Flutter 3.47+ builds on every push; container deployment templates and environment guide; configure private Supabase/S3 attachment storage in staging/production; scheduled PostgreSQL + photo backup and restore drill.
 - [ ] **External data & service provisioning** `S`: verify commercial Open-Meteo and Esri satellite imagery licensing, configure production NASA FIRMS map key, and connect Firebase/APNs push project and live MQTT broker.
 
 <a id="s-4-2"></a>
