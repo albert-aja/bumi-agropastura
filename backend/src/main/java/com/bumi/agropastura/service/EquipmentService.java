@@ -83,7 +83,7 @@ public class EquipmentService {
                                 rs.getBoolean("retired")), equipmentId, farmId)
                 .stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
-        if (unit.retired()) throw new ConflictException("retired equipment cannot have a service interval");
+        if (unit.retired()) throw new ConflictException("EQUIPMENT_RETIRED", "retired equipment cannot have a service interval");
         if (r.intervalHours() != null && unit.category().equals("facility")) {
             throw new IllegalArgumentException("a facility has no hour meter");
         }
@@ -128,6 +128,9 @@ public class EquipmentService {
                         equipmentId, farmId)
                 .stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
+        if (unit.retired()) {
+            throw new ConflictException("EQUIPMENT_RETIRED", "equipment is retired");
+        }
         List<Boolean> existing = jdbc.queryForList(
                 "select equipment_id = ? and log_type = ? and recorded_by = ? from equipment_logs where id = ?",
                 Boolean.class, equipmentId, r.type(), user, r.id());

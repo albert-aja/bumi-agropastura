@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import com.bumi.agropastura.storage.AttachmentStorage;
+import com.bumi.agropastura.storage.AttachmentStorageException;
 import com.bumi.agropastura.storage.AttachmentStores;
 import lombok.extern.slf4j.Slf4j;
 import com.bumi.agropastura.dto.FieldOpsDtos.*;
@@ -196,7 +197,7 @@ public class AttachmentService {
             store.put(key, path(id), contentType);
         } catch (RuntimeException e) {
             log.warn("attachment {} not stored: {}", id, e.toString());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "photo storage is not reachable; try again");
+            throw mapStorageFailure("photo storage is not reachable; try again", e);
         }
         jdbc.update("update attachments set status = 'complete', completed_at = now(), storage_provider = ?,"
                 + " storage_key = ? where id = ?", store.provider(), key, id);
@@ -247,10 +248,42 @@ public class AttachmentService {
             body = store.open(file.key == null ? id.toString() : file.key);
         } catch (RuntimeException e) {
             log.warn("attachment {} not read: {}", id, e.toString());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "photo storage is not reachable; try again");
+            throw mapStorageFailure("photo storage is not reachable; try again", e);
         }
         return new Content(file.contentType, file.byteSize,
-                body.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "photo file is missing")));
+                body.orElseThrow(() -> AttachmentStorageException.notFound("photo file is missing")));
+    }
+
+    static AttachmentStorageException mapStorageFailure(String defaultMessage, RuntimeException e) {
+        if (e instanceof AttachmentStorageException ase) {
+            return ase;
+        }
+        if (isUnavailable(e)) {
+            return AttachmentStorageException.unavailable("photo storage is unavailable; try again", e);
+        }
+        return AttachmentStorageException.upstreamError(defaultMessage, e);
+    }
+
+    private static boolean isUnavailable(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof UncheckedIOException || t instanceof IOException) {
+                return true;
+            }
+            String className = t.getClass().getName();
+            if (className.endsWith("SdkClientException") || className.endsWith("HttpTimeoutException")) {
+                return true;
+            }
+            String msg = t.getMessage();
+            if (msg != null) {
+                String lower = msg.toLowerCase(java.util.Locale.ROOT);
+                if (lower.contains("status 5") || lower.contains("timeout") || lower.contains("timed out")
+                        || lower.contains("unreachable") || lower.contains("connection refused")
+                        || lower.contains("connection reset")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Deletes stale pending uploads (row first, then staged file and any remote object) older than {@code maxAgeDays}. */

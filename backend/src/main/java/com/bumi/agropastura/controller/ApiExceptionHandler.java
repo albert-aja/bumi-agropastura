@@ -88,6 +88,13 @@ public class ApiExceptionHandler {
         return body;
     }
 
+    @ExceptionHandler(com.bumi.agropastura.storage.AttachmentStorageException.class)
+    ProblemDetail storageFailure(com.bumi.agropastura.storage.AttachmentStorageException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(e.status(), e.getMessage());
+        body.setProperty("code", e.code());
+        return body;
+    }
+
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException e) {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
