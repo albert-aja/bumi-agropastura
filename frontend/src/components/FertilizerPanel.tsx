@@ -25,6 +25,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   const [offers, setOffers] = useState<FertAvailability[] | null>(null)
   const [dispatches, setDispatches] = useState<FertDispatch[]>([])
   const [blocks, setBlocks] = useState<Options>([])
+  const [zones, setZones] = useState<Options>([])
   const [lots, setLots] = useState<{ farmId: string; rows: ManureLot[] }>({ farmId: '', rows: [] })
   // the API lists neither SKUs nor holds, so those made here are remembered until the page is reloaded
   const [newSkus, setNewSkus] = useState<Options>([])
@@ -39,7 +40,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   const actions = (Object.keys(FERT) as FertAction[]).filter((a) => atLeast(farm?.role, FERT[a].role))
   const active = actions.includes(action) ? action : actions[0]
 
-  useEffect(() => { setBatches([]); setCredits([]); setOffers(null); setDispatches([]); setBlocks([]); setNewSkus([]); setBlockHolds([]); setNote('') }, [id])
+  useEffect(() => { setBatches([]); setCredits([]); setOffers(null); setDispatches([]); setBlocks([]); setZones([]); setNewSkus([]); setBlockHolds([]); setNote('') }, [id])
   useEffect(() => {
     if (!id) return
     let current = true
@@ -56,6 +57,9 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
       .catch(() => { if (current) setLots({ farmId: id, rows: [] }) })
     api.gisFeatures(id, { subjectType: 'block' }).then((fc) => {
       if (current) setBlocks(fc.features.map((f): [string, string] => [f.id ?? '', `${f.properties.code} · ${f.properties.name}`]))
+    }).catch(() => {})
+    api.gisFeatures(id, { subjectType: 'zone' }).then((fc) => {
+      if (current) setZones(fc.features.map((f): [string, string] => [f.id ?? '', `${f.properties.code} · ${f.properties.name}`]))
     }).catch(() => {})
     return () => { current = false }
   }, [id, reload])
@@ -291,7 +295,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
         </>
       )}
 
-      {farm && <NutrientPanel farm={farm} blocks={blocks} locale={locale} reload={reload} />}
+      {farm && <NutrientPanel farm={farm} blocks={blocks} zones={zones} locale={locale} reload={reload} />}
       {dialog}
     </section>
   )

@@ -34,7 +34,7 @@ public class NutrientBalanceService {
             + " where e.farm_id = ? and e.kind <> 'void'";
 
     private record Entry(UUID id, long seq, UUID blockId, String kind, LocalDate date, Npk npk, String note,
-                         boolean voided, String pkUnit) {
+                         boolean voided, String pkUnit, UUID zoneId) {
     }
 
     private record Credit(UUID blockId, LocalDate date, String form, Npk npk, String pkUnit) {
@@ -44,7 +44,8 @@ public class NutrientBalanceService {
             rs.getLong("seq"), rs.getObject("block_id", UUID.class), rs.getString("kind"),
             rs.getObject("entry_date", LocalDate.class),
             new Npk(rs.getBigDecimal("n_kg"), rs.getBigDecimal("p_kg"), rs.getBigDecimal("k_kg")),
-            rs.getString("note"), rs.getBoolean("voided"), rs.getString("pk_unit"));
+            rs.getString("note"), rs.getBoolean("voided"), rs.getString("pk_unit"),
+            rs.getObject("zone_id", UUID.class));
 
     private final JdbcTemplate jdbc;
     private final FertilizerPolicyService policies;
@@ -56,11 +57,14 @@ public class NutrientBalanceService {
     @Transactional
     public IdDto addEntry(UUID farmId, NutrientEntryRequest r, String key, UUID user) {
         requireBlock(farmId, r.blockId());
+        if (r.zoneId() != null) {
+            requireZoneInBlock(farmId, r.blockId(), r.zoneId());
+        }
         return idempotency.execute(farmId, user, "nutrient-entry", key, r, 201, () -> {
             UUID id = UUID.randomUUID();
-            jdbc.update("insert into block_nutrient_entries (id, farm_id, block_id, kind, entry_date, n_kg, p_kg,"
-                            + " k_kg, note, recorded_by, pk_unit) values (?,?,?,?,?,?,?,?,?,?,?)",
-                    id, farmId, r.blockId(), r.kind(), r.entryDate(), r.nKg(), r.pKg(), r.kKg(), r.note(), user, r.pkUnit());
+            jdbc.update("insert into block_nutrient_entries (id, farm_id, block_id, zone_id, kind, entry_date, n_kg, p_kg,"
+                            + " k_kg, note, recorded_by, pk_unit) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    id, farmId, r.blockId(), r.zoneId(), r.kind(), r.entryDate(), r.nKg(), r.pKg(), r.kKg(), r.note(), user, r.pkUnit());
             if (PURCHASED.equals(r.kind())) {
                 if (recalc.lateBlockInput(farmId, r.blockId(), r.entryDate()) == 0) {
                     recalc.warnUnallocated(farmId, id.toString(), r.blockId(), r.nKg(), r.pKg(), r.kKg(),
@@ -87,8 +91,8 @@ public class NutrientBalanceService {
                 throw new ConflictException("entry is already voided");
             }
             UUID id = UUID.randomUUID();
-            jdbc.update("insert into block_nutrient_entries (id, farm_id, block_id, kind, entry_date, n_kg, p_kg,"
-                            + " k_kg, voids_entry_id, recorded_by) select ?, farm_id, block_id, 'void', entry_date,"
+            jdbc.update("insert into block_nutrient_entries (id, farm_id, block_id, zone_id, kind, entry_date, n_kg, p_kg,"
+                            + " k_kg, voids_entry_id, recorded_by) select ?, farm_id, block_id, zone_id, 'void', entry_date,"
                             + " 0, 0, 0, id, ? from block_nutrient_entries where id = ?",
                     id, user, entryId);
             if (PURCHASED.equals(kind)) {
@@ -106,7 +110,7 @@ public class NutrientBalanceService {
         Object[] args = blockId == null ? new Object[]{farmId} : new Object[]{farmId, blockId};
         return jdbc.query(sql, ENTRY, args).stream()
                 .map(e -> new NutrientEntryDto(e.id(), e.blockId(), e.kind(), e.date(), e.npk().n(), e.npk().p(),
-                        e.npk().k(), e.note(), e.voided(), e.pkUnit()))
+                        e.npk().k(), e.note(), e.voided(), e.pkUnit(), e.zoneId()))
                 .toList();
     }
 
@@ -252,6 +256,18 @@ public class NutrientBalanceService {
         if (jdbc.queryForObject("select count(*) from blocks where id = ? and farm_id = ?",
                 Integer.class, blockId, farmId) == 0) {
             throw new AccessDeniedException("access denied");
+        }
+    }
+
+    private void requireZoneInBlock(UUID farmId, UUID blockId, UUID zoneId) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select block_id from zones where id = ? and farm_id = ?", zoneId, farmId);
+        if (rows.isEmpty()) {
+            throw new AccessDeniedException("access denied");
+        }
+        UUID zoneBlockId = (UUID) rows.get(0).get("block_id");
+        if (!blockId.equals(zoneBlockId)) {
+            throw new IllegalArgumentException("zone does not belong to block");
         }
     }
 }

@@ -14,6 +14,7 @@ export const NUTRIENT: Record<NutrientAction, { role: Role; fields: FieldSpec[] 
     role: 'supervisor',
     fields: [
       block,
+      { key: 'zoneId', kind: 'select', optional: true },
       { key: 'kind', kind: 'select', options: ['soil_baseline', 'purchased_input', 'crop_removal'] },
       date('entryDate'),
       kg('nKg'), kg('pKg'), kg('kKg'),
