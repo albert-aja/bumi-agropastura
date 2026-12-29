@@ -27,3 +27,4 @@
 12. **Append-only & immutable versions:** Never mutate or delete historical ledgers, calculation runs/results, or `*_profile_versions` rows. Corrections are new records/versions.
 13. **Zero-vs-missing integrity:** Blank or unrecorded inputs stay `NULL` / `missing` (rendered as `—`), never silently coerced to `0`, `NaN`, or `Infinity`.
 14. **Defense-in-depth & real verification:** Enforce farm/org tenancy, role, module, and scope checks in Java + PostgreSQL RLS. Always run and report real test/build outputs (`mvn test`, `ContractTest`, `tsc --noEmit`, `npm test`, `npm run build`, `flutter analyze`, `flutter test`) — never weaken assertions or claim unrun tests passed.
+15. **Dev test data:** Always add new seed data for dev in `099_full_demo_dev_seed.sql` every time a new table is introduced.
