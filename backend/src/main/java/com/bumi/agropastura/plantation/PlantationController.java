@@ -9,11 +9,13 @@ import com.bumi.agropastura.service.IdempotencyService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,6 +29,7 @@ public class PlantationController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final PlantationService plantation;
+    private final HarvestRoundPlannerService harvestPlanner;
     private final IdempotencyService idempotency;
 
     private record Caller(UUID user, Role role) {}
@@ -125,5 +128,14 @@ public class PlantationController {
     public PlantationSummaryDto summary(Authentication auth, @PathVariable UUID farmId) {
         Caller c = requireCrop(auth, farmId, Role.FIELD_OPERATOR);
         return plantation.summary(farmId, c.role().atLeast(Role.SUPERVISOR));
+    }
+
+    @GetMapping("/harvest-plan")
+    public HarvestPlanDto harvestPlan(
+            Authentication auth,
+            @PathVariable UUID farmId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        requireCrop(auth, farmId, Role.FIELD_OPERATOR);
+        return harvestPlanner.plan(farmId, asOf);
     }
 }

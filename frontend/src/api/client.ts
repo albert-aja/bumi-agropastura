@@ -11,7 +11,7 @@ import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnse
 } from '../types/api'
 import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan,
   Alert,
   AuditLogPage,
   FertDispatch,
@@ -536,6 +536,10 @@ export const api = {
   updateReplantingPlan: (farmId: string, planId: string, body: unknown) =>
     request<ReplantingPlan>(`/farms/${farmId}/plantation/replanting-plans/${planId}`, { method: 'PATCH', body: JSON.stringify(body) }),
   plantationSummary: (farmId: string) => request<PlantationSummary>(`/farms/${farmId}/plantation/summary`),
+  harvestPlan: (farmId: string, asOf?: string) => {
+    const q = asOf ? `?asOf=${encodeURIComponent(asOf)}` : ''
+    return request<HarvestPlan>(`/farms/${farmId}/plantation/harvest-plan${q}`)
+  },
   // one literal path per write, so ContractTest can match each against the backend
   invPost: (farmId: string, action: Action, body: unknown, key: string) => ({
     receipts: () => post<unknown>(`/farms/${farmId}/inventory/receipts`, body, { 'Idempotency-Key': key }),

@@ -11,10 +11,11 @@ import type { Farm, PalmBlockSummary, PalmHarvestEntry, PalmHarvestSummary, Peat
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SegmentedTabs, TableCard } from './ui'
 import { PeatWaterTableCard } from './harvest/PeatWaterTableCard'
 import PlantationSection from './PlantationSection'
+import HarvestRoundPlannerCard from './HarvestRoundPlannerCard'
 import { farmTodayIso } from '../lib/farmDate'
 import { addDays } from '../lib/dates'
 
-type PalmTab = 'blocks' | 'cohorts' | 'log' | 'plantation'
+type PalmTab = 'blocks' | 'planner' | 'cohorts' | 'log' | 'plantation'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -343,12 +344,15 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
               onChange={setTab}
               tabs={[
                 { id: 'blocks', label: t(locale, 'palm.tabBlocks') },
+                { id: 'planner', label: t(locale, 'palm.tabPlanner') },
                 { id: 'cohorts', label: t(locale, 'palm.tabCohorts') },
                 { id: 'log', label: t(locale, 'palm.tabLog') },
                 { id: 'plantation', label: t(locale, 'palm.tabPlantation') },
               ]}
             />
           </div>
+
+          {tab === 'planner' && <HarvestRoundPlannerCard farm={farm} locale={locale} />}
 
           {tab === 'plantation' && <PlantationSection farm={farm} blocks={summary.blocks} locale={locale} />}
 

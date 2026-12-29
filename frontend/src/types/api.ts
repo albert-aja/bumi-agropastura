@@ -2493,6 +2493,44 @@ export interface PalmHarvestSummary {
   byPlantingYear: PalmPlantingYearSummary[]
 }
 
+export type HarvestPlanStatus = 'OVERDUE' | 'DUE_SOON' | 'ON_TRACK' | 'NO_HISTORY'
+
+export interface HarvestPlanTotals {
+  overdueCount: number
+  dueSoonCount: number
+  onTrackCount: number
+  noHistoryCount: number
+  totalEstimatedFfbKg: number | null
+  totalSuggestedCrewCount: number | null
+  totalSuggestedTruckTrips: number | null
+}
+
+export interface HarvestPlanBlock {
+  blockId: string
+  blockCode: string
+  blockName: string
+  lastHarvestDate: string | null
+  daysSinceLastHarvest: number | null
+  targetRotationDays: number
+  overdueDays: number | null
+  status: HarvestPlanStatus
+  yieldBasis: 'yield_per_ha' | 'yield_per_palm' | null
+  estimatedFfbKg: number | null
+  suggestedCrewCount: number | null
+  suggestedTruckTrips: number | null
+}
+
+export interface HarvestPlan {
+  asOf: string
+  configSource: string
+  isPlaceholder: boolean
+  defaultTargetRotationDays: number
+  kgPerHarvesterDay: number
+  truckCapacityKg: number
+  totals: HarvestPlanTotals
+  blocks: HarvestPlanBlock[]
+}
+
 export interface PalmHarvestRequest {
   id: string
   blockId: string
