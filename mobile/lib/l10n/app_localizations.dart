@@ -7091,11 +7091,113 @@ abstract class AppLocalizations {
   /// **'Water quality reading'**
   String get syncItemAquaReading;
 
+  /// No description provided for @syncItemAquaPrepLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Pond preparation log'**
+  String get syncItemAquaPrepLog;
+
   /// No description provided for @syncItemAquaEvent.
   ///
   /// In en, this message translates to:
   /// **'Aquaculture event'**
   String get syncItemAquaEvent;
+
+  /// No description provided for @aquaTabPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Prep'**
+  String get aquaTabPrep;
+
+  /// No description provided for @aquaPrepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline until synced. Blank quantities stay missing (never zero).'**
+  String get aquaPrepHint;
+
+  /// No description provided for @aquaPrepActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get aquaPrepActivity;
+
+  /// No description provided for @aquaPrepPreviousCohort.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous cohort (optional)'**
+  String get aquaPrepPreviousCohort;
+
+  /// No description provided for @aquaPrepNextCohort.
+  ///
+  /// In en, this message translates to:
+  /// **'Next cohort (optional)'**
+  String get aquaPrepNextCohort;
+
+  /// No description provided for @aquaPrepNoneCohort.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get aquaPrepNoneCohort;
+
+  /// No description provided for @aquaPrepQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get aquaPrepQuantity;
+
+  /// No description provided for @aquaPrepUom.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit (e.g. kg, L)'**
+  String get aquaPrepUom;
+
+  /// No description provided for @aquaPrepExchangePct.
+  ///
+  /// In en, this message translates to:
+  /// **'Water exchange (%)'**
+  String get aquaPrepExchangePct;
+
+  /// No description provided for @aquaPrepExchangePctInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Water exchange must be between 0 and 100%.'**
+  String get aquaPrepExchangePctInvalid;
+
+  /// No description provided for @aquaPrepDrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Drying'**
+  String get aquaPrepDrying;
+
+  /// No description provided for @aquaPrepLiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Liming'**
+  String get aquaPrepLiming;
+
+  /// No description provided for @aquaPrepWaterExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Water exchange'**
+  String get aquaPrepWaterExchange;
+
+  /// No description provided for @aquaPrepFertilizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Fertilizing'**
+  String get aquaPrepFertilizing;
+
+  /// No description provided for @aquaPrepDisinfection.
+  ///
+  /// In en, this message translates to:
+  /// **'Disinfection'**
+  String get aquaPrepDisinfection;
+
+  /// No description provided for @aquaPrepOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get aquaPrepOther;
 
   /// No description provided for @uiLoading.
   ///

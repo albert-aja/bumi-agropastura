@@ -171,4 +171,21 @@ public final class AquacultureDtos {
                                 BigDecimal feedAdviceKg, BigDecimal feedStockDays,
                                 boolean estimate, boolean placeholderConfig, String configNotes,
                                 List<String> missing) {}
+
+    /** Append-only pond preparation activity recorded against a water unit. */
+    public record PondPrepLogDto(UUID id, UUID waterUnitId, UUID previousCohortId, UUID nextCohortId,
+                                 String activityType, OffsetDateTime performedAt, BigDecimal quantity,
+                                 String uom, BigDecimal waterExchangePct, String notes,
+                                 UUID recordedBy, OffsetDateTime createdAt) {}
+
+    public record PondPrepLogRequest(
+            @NotNull @Pattern(regexp = "drying|liming|water_exchange|fertilizing|disinfection|other")
+            String activityType,
+            @NotNull OffsetDateTime performedAt,
+            UUID previousCohortId,
+            UUID nextCohortId,
+            @PositiveOrZero BigDecimal quantity,
+            @Size(max = 32) String uom,
+            @DecimalMin("0") @DecimalMax("100") BigDecimal waterExchangePct,
+            @Size(max = 2000) String notes) {}
 }

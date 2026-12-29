@@ -3952,7 +3952,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncItemAquaReading => 'Water quality reading';
 
   @override
+  String get syncItemAquaPrepLog => 'Pond preparation log';
+
+  @override
   String get syncItemAquaEvent => 'Aquaculture event';
+
+  @override
+  String get aquaTabPrep => 'Prep';
+
+  @override
+  String get aquaPrepHint =>
+      'Saved offline until synced. Blank quantities stay missing (never zero).';
+
+  @override
+  String get aquaPrepActivity => 'Activity';
+
+  @override
+  String get aquaPrepPreviousCohort => 'Previous cohort (optional)';
+
+  @override
+  String get aquaPrepNextCohort => 'Next cohort (optional)';
+
+  @override
+  String get aquaPrepNoneCohort => 'None';
+
+  @override
+  String get aquaPrepQuantity => 'Quantity';
+
+  @override
+  String get aquaPrepUom => 'Unit (e.g. kg, L)';
+
+  @override
+  String get aquaPrepExchangePct => 'Water exchange (%)';
+
+  @override
+  String get aquaPrepExchangePctInvalid =>
+      'Water exchange must be between 0 and 100%.';
+
+  @override
+  String get aquaPrepDrying => 'Drying';
+
+  @override
+  String get aquaPrepLiming => 'Liming';
+
+  @override
+  String get aquaPrepWaterExchange => 'Water exchange';
+
+  @override
+  String get aquaPrepFertilizing => 'Fertilizing';
+
+  @override
+  String get aquaPrepDisinfection => 'Disinfection';
+
+  @override
+  String get aquaPrepOther => 'Other';
 
   @override
   String get uiLoading => 'Loading...';
