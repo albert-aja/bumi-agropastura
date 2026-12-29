@@ -67,10 +67,16 @@ class FarmOverviewApiTest {
         jdbc.update("insert into organization_memberships (organization_id, user_id, role) values (?, ?, 'owner')", otherOrg, outsider);
         jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'field_operator', array['map'])", farm1, mapOnly);
         jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'field_operator', array['all'])", farm2, farm2Operator);
-        jdbc.update("insert into zones (id, farm_id, code, name, area_m2) values (?, ?, 'A', 'Block A', 100), (?, ?, 'B', 'Block B', 50)",
-                zone1, farm1, zone2, farm1);
-        jdbc.update("insert into zones (id, farm_id, code, name, area_m2) values (?, ?, 'X', 'Other farm', 10)",
-                UUID.randomUUID(), farm2);
+        UUID soil = UUID.randomUUID();
+        UUID soilVersion = UUID.randomUUID();
+        jdbc.update("insert into soil_profiles (id, code, name) values (?, ?, 'Test soil')", soil, "T-" + soil);
+        jdbc.update("insert into soil_profile_versions (id, soil_profile_id, version, field_capacity_mm, wilting_point_mm,"
+                + " max_daily_drainage_rate_mm, readily_available_fraction, runoff_factor)"
+                + " values (?, ?, 1, 200, 80, 10, 0.5, 0.2)", soilVersion, soil);
+        String zone = "insert into zones (id, farm_id, code, name, area_m2, soil_profile_version_id) values (?, ?, ?, ?, ?, ?)";
+        jdbc.update(zone, zone1, farm1, "A", "Block A", 100, soilVersion);
+        jdbc.update(zone, zone2, farm1, "B", "Block B", 50, soilVersion);
+        jdbc.update(zone, UUID.randomUUID(), farm2, "X", "Other farm", 10, soilVersion);
     }
 
     private ResultActions overview(UUID farm, UUID user) throws Exception {
@@ -89,7 +95,7 @@ class FarmOverviewApiTest {
         alert(zone1, "LOW_MOISTURE", "OPEN");
         alert(zone1, "OLD_ONE", "RESOLVED");
         jdbc.update("insert into irrigation_plans (farm_id, zone_id, plan_date, planned_depth_mm, status, created_by)"
-                + " values (?, ?, current_date, 12, 'draft', ?)", farm1, zone1, owner);
+                + " values (?, ?, current_date, 12, 'pending_approval', ?)", farm1, zone1, owner);
 
         overview(farm1, owner)
                 .andExpect(status().isOk())

@@ -132,8 +132,11 @@ public class ApiController {
                 alerts.addAll(page);
             } while (page.size() == 200);
         }
+        // waiting for a person: the system's proposals and hand-made plans not yet approved
         List<IrrigationPlanDto> pending = scopes.contains("all") || scopes.contains("water")
-                ? inputs.plans(farmId, false, "draft") : null;
+                ? java.util.stream.Stream.of("suggested", "pending_approval")
+                        .flatMap(status -> inputs.plans(farmId, false, status).stream()).toList()
+                : null;
 
         boolean measured = zones.stream().anyMatch(z -> z.latestWaterStatus() != null);
         var summary = new FarmOverviewSummaryDto(zones.size(),

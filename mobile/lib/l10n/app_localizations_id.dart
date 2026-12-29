@@ -3902,4 +3902,82 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get fdD6Q3Why =>
       'Catatan di antrean membawa kunci unik sehingga sinkronisasi ulang tidak pernah menggandakan data.';
+
+  @override
+  String get draftRestored => 'Draf dipulihkan';
+
+  @override
+  String get draftClear => 'Hapus';
+
+  @override
+  String get waterAdviceTitle => 'Saran air';
+
+  @override
+  String get waterAdviceMoisture => 'Kelembapan tanah';
+
+  @override
+  String get waterAdviceRecommended => 'Saran irigasi';
+
+  @override
+  String get waterAdviceRunTime => 'Perkiraan lama menyala';
+
+  @override
+  String waterAdviceMinutes(String minutes) {
+    return '$minutes mnt';
+  }
+
+  @override
+  String waterAdviceMoistureDate(String date) {
+    return 'Kelembapan tanggal $date';
+  }
+
+  @override
+  String waterAdviceCalculated(String date) {
+    return 'Dihitung untuk $date';
+  }
+
+  @override
+  String get waterAdviceNotCalculated => 'Belum dihitung';
+
+  @override
+  String get waterSourceMeasured => 'Diukur';
+
+  @override
+  String get waterSourceImported => 'Diimpor';
+
+  @override
+  String get waterSourceEstimated => 'Perkiraan';
+
+  @override
+  String get waterSourceCarried => 'Dari hari sebelumnya';
+
+  @override
+  String get waterSourceMissing => 'Belum dicatat';
+
+  @override
+  String get stillMissingTitle => 'Belum diisi hari ini';
+
+  @override
+  String get stillMissingNone => 'Tidak ada yang kurang hari ini.';
+
+  @override
+  String get stillMissingReading => 'Belum ada pembacaan hari ini';
+
+  @override
+  String get stillMissingFeeding => 'Belum ada pemberian pakan hari ini';
+
+  @override
+  String get sentTodayTitle => 'Terkirim hari ini';
+
+  @override
+  String get sentTodayEmpty => 'Belum ada yang dikonfirmasi server hari ini.';
+
+  @override
+  String get sentSynced => 'Tersinkron';
+
+  @override
+  String get syncItemAquaReading => 'Pembacaan kualitas air';
+
+  @override
+  String get syncItemAquaEvent => 'Kegiatan budidaya perairan';
 }

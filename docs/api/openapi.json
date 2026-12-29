@@ -14820,6 +14820,33 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/overview" : {
+      "get" : {
+        "tags" : [ "api-controller" ],
+        "operationId" : "overview",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FarmOverviewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/members" : {
       "get" : {
         "tags" : [ "member-controller" ],
@@ -32471,6 +32498,172 @@
           }
         }
       },
+      "CandidateLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "lineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "flowLMin" : {
+            "type" : "number"
+          },
+          "estimatedDurationMin" : {
+            "type" : "number"
+          }
+        }
+      },
+      "FarmOverviewDto" : {
+        "type" : "object",
+        "properties" : {
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/FarmOverviewSummaryDto"
+          },
+          "zones" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ZoneSummaryDto"
+            }
+          },
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AnomalyAlertDto"
+            }
+          },
+          "pendingRecommendations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IrrigationPlanDto"
+            }
+          }
+        }
+      },
+      "FarmOverviewSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "zoneCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalAreaM2" : {
+            "type" : "number"
+          },
+          "stressedZoneCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "openAlertCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pendingRecommendationCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "IrrigationPlanDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "irrigationLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "planDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "plannedDepthMm" : {
+            "type" : "number"
+          },
+          "startTime" : {
+            "$ref" : "#/components/schemas/LocalTime"
+          },
+          "durationMin" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "sourceSnapshotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "approvedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "approvedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rejectedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rejectedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rejectReason" : {
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cancelledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "supersededByPlanId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supersededBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supersededAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "replaceReason" : {
+            "type" : "string"
+          },
+          "candidateLines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CandidateLineDto"
+            }
+          }
+        }
+      },
       "MillDto" : {
         "type" : "object",
         "properties" : {
@@ -32995,118 +33188,6 @@
           },
           "status" : {
             "type" : "string"
-          }
-        }
-      },
-      "CandidateLineDto" : {
-        "type" : "object",
-        "properties" : {
-          "lineId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "flowLMin" : {
-            "type" : "number"
-          },
-          "estimatedDurationMin" : {
-            "type" : "number"
-          }
-        }
-      },
-      "IrrigationPlanDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "zoneId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "irrigationLineId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "planDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "plannedDepthMm" : {
-            "type" : "number"
-          },
-          "startTime" : {
-            "$ref" : "#/components/schemas/LocalTime"
-          },
-          "durationMin" : {
-            "type" : "number"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "source" : {
-            "type" : "string"
-          },
-          "sourceSnapshotId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "note" : {
-            "type" : "string"
-          },
-          "approvedBy" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "approvedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "rejectedBy" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "rejectedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "rejectReason" : {
-            "type" : "string"
-          },
-          "cancelledBy" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "cancelledAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "cancelReason" : {
-            "type" : "string"
-          },
-          "supersededByPlanId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "supersededBy" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "supersededAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "replaceReason" : {
-            "type" : "string"
-          },
-          "candidateLines" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CandidateLineDto"
-            }
           }
         }
       },

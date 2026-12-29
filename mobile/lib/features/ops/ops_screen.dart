@@ -17,6 +17,7 @@ import '../field_coach/sop_data.dart';
 import '../field_coach/visual_guides_sheet.dart';
 import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
+import '../work/form_draft.dart';
 import 'ops_forms.dart';
 import 'ops_labels.dart';
 
@@ -32,8 +33,11 @@ class OpsScreen extends ConsumerStatefulWidget {
   ConsumerState<OpsScreen> createState() => _OpsScreenState();
 }
 
-class _OpsScreenState extends ConsumerState<OpsScreen> {
+class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsScreen> {
   final Map<String, Object?> _values = {};
+
+  /// What the form held before the person touched it.
+  Map<String, Object?> _initialValues = const {};
   bool _busy = false;
   bool _showErrors = false;
 
@@ -57,6 +61,50 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
         _values[key] = isoDay(DateTime.now());
       }
     }
+    _initialValues = Map.of(_values);
+  }
+
+  /// Daily reading, irrigation and feeding are typed in the field.
+  @override
+  String? get draftName => switch (widget.action) {
+    OpsAction.reading || OpsAction.irrigation || OpsAction.feed =>
+      'ops:${widget.action.name}:${widget.initial['zoneId'] ?? widget.initial['groupId'] ?? ''}',
+    _ => null,
+  };
+
+  @override
+  Map<String, Object?> draftData() {
+    final data = <String, Object?>{};
+    for (final e in _values.entries) {
+      var v = e.value;
+      if (v is TriStateReadingValue) v = encodeTriState(v);
+      // an untouched default (today's date, a pre-picked zone) is not worth keeping
+      if (v == null || v == '' || (v is List && v.isEmpty) || v == _initialValues[e.key]) continue;
+      data[e.key] = v;
+    }
+    return data;
+  }
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    for (final e in data.entries) {
+      final v = e.value;
+      _values[e.key] = v is Map
+          ? decodeTriState(v)
+          : v is List
+          ? v.cast<String>()
+          : v;
+    }
+    _doseChosen = data.containsKey('dose');
+  }
+
+  @override
+  void resetForm() {
+    _values
+      ..clear()
+      ..addAll(_initialValues);
+    _doseChosen = false;
+    _showErrors = false;
   }
 
   /// Withdrawal days of the picked disease's schedule, from the last downloaded due list.
@@ -160,6 +208,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       }
     }
     final lotCode = await controller.submitOp(widget.action, bodyValues);
+    await finishDraft();
     messenger.showSnackBar(
       SnackBar(
         content: Text(
@@ -214,7 +263,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KeyedSubtree(
-          key: ValueKey(field.key),
+          key: ValueKey(draftGeneration == 0 ? field.key : '${field.key}#$draftGeneration'),
           child: _input(l10n, work, field),
         ),
         if (errors.contains(field.key))
@@ -246,6 +295,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          if (draftRestored) DraftBanner(onClear: clearDraft),
           if (_photo(widget.action) case final photo?) PhotoStrip(photo),
           if (widget.action == OpsAction.reading)
             BumiCard(

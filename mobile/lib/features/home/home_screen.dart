@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/network/fire_models.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/enum_formatter.dart';
@@ -25,6 +26,8 @@ import '../fire/fire_screen.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
 import '../work/work_models.dart';
+import 'today_logic.dart';
+import 'today_sections.dart';
 import 'weather_strip.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -115,6 +118,15 @@ class HomeScreen extends ConsumerWidget {
         ? dueEquipmentServices(work.equipment, DateTime.now())
         : const <Map<String, Object?>>[];
     const side = EdgeInsets.symmetric(horizontal: AppSpace.screen);
+
+    final today = farmLocalDate(DateTime.now(), farm.timezone);
+    final waterZones = showCrop && farm.hasScope('water')
+        ? assignedZones(work.zones, work.orders, state.userId)
+        : const <Map<String, Object?>>[];
+    final herds = farm.isModuleEnabled('livestock') && farm.hasScope('livestock')
+        ? work.groups
+        : const <Map<String, Object?>>[];
+    final entries = [...work.records, ...work.sent];
 
     final quickActions =
         <({IconData icon, String label, Tone tone, VoidCallback onTap})>[
@@ -315,6 +327,24 @@ class HomeScreen extends ConsumerWidget {
                   onTap: () => context.push('/equipment'),
                 ),
               ),
+              if (waterZones.isNotEmpty)
+                WaterAdviceSection(zones: waterZones, advice: work.waterAdvice),
+              if (waterZones.isNotEmpty || herds.isNotEmpty)
+                StillMissingSection(
+                  zones: zonesMissingReading(
+                    zones: waterZones,
+                    advice: work.waterAdvice,
+                    records: entries,
+                    today: today,
+                  ),
+                  herds: herdsMissingFeeding(
+                    groups: herds,
+                    fed: work.herdFed,
+                    records: entries,
+                    today: today,
+                    timezone: farm.timezone,
+                  ),
+                ),
               SectionHeader(l10n.homeQuickCapture),
               for (var i = 0; i < quickActions.length; i += quickPerRow)
                 IntrinsicHeight(

@@ -400,6 +400,20 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return res.data!['id'] as String;
   }
 
+  /// The day's stored reading, or null when nothing was recorded.
+  Future<Map<String, Object?>?> zoneReading(String farmId, String zoneId, String date) async {
+    final res = await _dio.get<Object?>('/farms/$farmId/zones/$zoneId/readings/$date');
+    final data = res.data;
+    return data is Map ? Map<String, Object?>.from(data) : null;
+  }
+
+  /// Water balance days of one zone, newest first.
+  Future<List<Map<String, Object?>>> zoneSnapshots(String farmId, String zoneId) =>
+      _list('/farms/$farmId/zones/$zoneId/snapshots?limit=5');
+
+  Future<List<Map<String, Object?>>> herdEvents(String farmId, String groupId) =>
+      _list('/farms/$farmId/animal-groups/$groupId/events');
+
   Future<List<Map<String, Object?>>> waterUnits(String farmId) async {
     final res = await _dio.get<List<dynamic>>(
       '/farms/$farmId/aquaculture/water-units',

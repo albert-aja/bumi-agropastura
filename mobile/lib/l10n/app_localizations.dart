@@ -6952,6 +6952,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queued records carry a unique key so syncing later never creates duplicates.'**
   String get fdD6Q3Why;
+
+  /// No description provided for @draftRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft restored'**
+  String get draftRestored;
+
+  /// No description provided for @draftClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get draftClear;
+
+  /// No description provided for @waterAdviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Water advice'**
+  String get waterAdviceTitle;
+
+  /// No description provided for @waterAdviceMoisture.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil moisture'**
+  String get waterAdviceMoisture;
+
+  /// No description provided for @waterAdviceRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended irrigation'**
+  String get waterAdviceRecommended;
+
+  /// No description provided for @waterAdviceRunTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated run time'**
+  String get waterAdviceRunTime;
+
+  /// No description provided for @waterAdviceMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String waterAdviceMinutes(String minutes);
+
+  /// No description provided for @waterAdviceMoistureDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moisture from {date}'**
+  String waterAdviceMoistureDate(String date);
+
+  /// No description provided for @waterAdviceCalculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculated for {date}'**
+  String waterAdviceCalculated(String date);
+
+  /// No description provided for @waterAdviceNotCalculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not calculated yet'**
+  String get waterAdviceNotCalculated;
+
+  /// No description provided for @waterSourceMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured'**
+  String get waterSourceMeasured;
+
+  /// No description provided for @waterSourceImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get waterSourceImported;
+
+  /// No description provided for @waterSourceEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get waterSourceEstimated;
+
+  /// No description provided for @waterSourceCarried.
+  ///
+  /// In en, this message translates to:
+  /// **'Carried forward'**
+  String get waterSourceCarried;
+
+  /// No description provided for @waterSourceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get waterSourceMissing;
+
+  /// No description provided for @stillMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Still missing today'**
+  String get stillMissingTitle;
+
+  /// No description provided for @stillMissingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is missing today.'**
+  String get stillMissingNone;
+
+  /// No description provided for @stillMissingReading.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading yet today'**
+  String get stillMissingReading;
+
+  /// No description provided for @stillMissingFeeding.
+  ///
+  /// In en, this message translates to:
+  /// **'No feeding recorded today'**
+  String get stillMissingFeeding;
+
+  /// No description provided for @sentTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent today'**
+  String get sentTodayTitle;
+
+  /// No description provided for @sentTodayEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been confirmed by the server today.'**
+  String get sentTodayEmpty;
+
+  /// No description provided for @sentSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get sentSynced;
+
+  /// No description provided for @syncItemAquaReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Water quality reading'**
+  String get syncItemAquaReading;
+
+  /// No description provided for @syncItemAquaEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Aquaculture event'**
+  String get syncItemAquaEvent;
 }
 
 class _AppLocalizationsDelegate

@@ -134,7 +134,7 @@ const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:
 export function FocusTrap({ onClose, onKeyDown, children, ...props }: HTMLAttributes<HTMLDivElement> & { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   // read while rendering: an autoFocus inside has moved the focus before any effect runs
-  const [opener] = useState(() => document.activeElement as HTMLElement | null)
+  const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null))
   useEffect(() => {
     const node = box.current
     if (node && !node.contains(document.activeElement)) (node.querySelector<HTMLElement>(FOCUSABLE) ?? node).focus()

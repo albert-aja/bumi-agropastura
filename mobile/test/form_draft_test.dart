@@ -1,0 +1,106 @@
+import 'package:bumi_mobile/core/db/form_draft_store.dart';
+import 'package:bumi_mobile/core/db/local_database.dart';
+import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
+import 'package:bumi_mobile/features/ops/ops_forms.dart';
+import 'package:bumi_mobile/features/ops/ops_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'support/app_harness.dart';
+import 'support/fake_session.dart';
+import 'push_test.dart' show MemStore;
+
+Future<LocalDatabase> _open(DatabaseFactory factory) async {
+  final db = await LocalDatabase.open(factory: factory, pathOverride: inMemoryDatabasePath);
+  addTearDown(db.close);
+  return db;
+}
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  test('save, restore and clear, each person on their own', () async {
+    final db = await _open(databaseFactoryFfi);
+    final a = FormDraftStore(db, 'a');
+    final b = FormDraftStore(db, 'b');
+    await a.save('ops:reading:f', {'rainfallMm': 3});
+
+    expect(await a.read('ops:reading:f'), {'rainfallMm': 3});
+    expect(await b.read('ops:reading:f'), isNull);
+
+    await a.clear('ops:reading:f');
+    expect(await a.read('ops:reading:f'), isNull);
+  });
+
+  test('wipeAll drops every draft and leaves preferences', () async {
+    final db = await _open(databaseFactoryFfi);
+    await db.setSetting('locale', 'id');
+    await FormDraftStore(db, 'a').save('x', {'n': 1});
+    await FormDraftStore(db, 'b').save('x', {'n': 2});
+
+    await FormDraftStore.wipeAll(db);
+
+    expect(await FormDraftStore(db, 'a').read('x'), isNull);
+    expect(await FormDraftStore(db, 'b').read('x'), isNull);
+    expect(await db.getSetting('locale'), 'id');
+  });
+
+  test('signing out wipes the drafts', () async {
+    final db = await _open(databaseFactoryFfi);
+    db.owner = 'a';
+    await FormDraftStore(db, 'a').save('x', {'n': 1});
+    final container = ProviderContainer(
+      overrides: [
+        localDatabaseProvider.overrideWith((ref) => db),
+        secureStoreProvider.overrideWithValue(MemStore()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(sessionControllerProvider.notifier).signOut();
+
+    expect(await FormDraftStore(db, 'a').read('x'), isNull);
+  });
+
+  testWidgets('a half-typed irrigation entry comes back, and Clear drops it', (tester) async {
+    final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
+    Widget screen() => wrapRoutes(
+      [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const OpsScreen(action: OpsAction.irrigation),
+        ),
+      ],
+      state: session(),
+      overrides: [localDatabaseProvider.overrideWith((ref) => db)],
+    );
+    Future<void> settle() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(screen());
+    await settle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Duration (minutes) *'), '45');
+    await settle();
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(screen());
+    await settle();
+    expect(find.text('45'), findsOneWidget);
+    expect(find.text('Draft restored'), findsOneWidget);
+
+    await tester.tap(find.text('Clear'));
+    await settle();
+    expect(find.text('45'), findsNothing);
+    expect(find.text('Draft restored'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(screen());
+    await settle();
+    expect(find.text('45'), findsNothing);
+  });
+}

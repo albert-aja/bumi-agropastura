@@ -16,6 +16,8 @@ import { startScreen } from './lib/wizard'
 import { mergeFarm, watchDeviceHealth, type FarmDevices } from './lib/deviceHealth'
 import { defaultLocaleForRole, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
 import { mergePage, PAGE_LIMIT } from './lib/paging'
+import { loadOverview } from './lib/overview'
+import { useHtmlLang } from './lib/htmlLang'
 import { waterStaleFrom } from './lib/staleness'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
 import AlertsPanel from './components/AlertsPanel'
@@ -200,7 +202,7 @@ function Workspace({ email }: { email: string }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  useEffect(() => { document.documentElement.lang = locale }, [locale])
+  useHtmlLang(locale)
 
   const changeLocale = (next: Locale) => {
     setLocale(next)
@@ -249,15 +251,7 @@ function Workspace({ email }: { email: string }) {
         setLocale(defaultLocaleForRole(fs[0].role))
         setLocaleSeeded(true)
       }
-      const { loaded: perFarm, failed } = await loadPerFarm(fs, async (f) => {
-        const o = await api.farmOverview(f.id)
-        return {
-          zones: o.zones,
-          alerts: (o.alerts ?? []).map((a) => ({ ...a, farmId: f.id })),
-          // no field_ops scope: the list was not sent, which is not the same as nothing open
-          hiddenAlertsFarm: o.alerts == null ? f.id : null,
-        }
-      })
+      const { loaded: perFarm, failed } = await loadPerFarm(fs, (f) => loadOverview(f.id, api.farmOverview))
       if (!isLatest()) return
       setFailedFarms(failed)
       const zs = perFarm.flatMap((p) => p.zones)

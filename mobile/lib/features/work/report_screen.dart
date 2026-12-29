@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import 'field_work_controller.dart';
+import 'form_draft.dart';
 import 'work_models.dart';
 
 /// Report / inspection form built from a server template. Unanswered stays absent,
@@ -26,13 +27,64 @@ class ReportScreen extends ConsumerStatefulWidget {
   ConsumerState<ReportScreen> createState() => _ReportScreenState();
 }
 
-class _ReportScreenState extends ConsumerState<ReportScreen> {
-  ReportTemplate? _template;
+class _ReportScreenState extends ConsumerState<ReportScreen>
+    with FormDraftMixin<ReportScreen> {
+  String? _templateId;
   final Map<String, Object?> _answers = {};
   final List<CapturedPhoto> _photos = [];
   GpsFix? _gps;
   bool _busy = false;
   bool _showErrors = false;
+
+  @override
+  String? get draftName => 'report:${widget.kind}:${widget.workOrderId ?? ''}';
+
+  @override
+  Map<String, Object?> draftData() {
+    final answers = {
+      for (final e in _answers.entries)
+        if (e.value != null && e.value != '') e.key: e.value,
+    };
+    if (answers.isEmpty && _photos.isEmpty && _gps == null) return {};
+    return {
+      'templateId': _templateId,
+      'answers': answers,
+      'photos': [
+        for (final p in _photos) {'path': p.path, 'mimeType': p.mimeType},
+      ],
+      if (_gps case final gps?) 'gps': [gps.latitude, gps.longitude, gps.accuracyM],
+    };
+  }
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    _templateId = data['templateId'] as String?;
+    _answers
+      ..clear()
+      ..addAll(Map<String, Object?>.from(data['answers'] as Map? ?? const {}));
+    _photos
+      ..clear()
+      ..addAll([
+        for (final p in data['photos'] as List? ?? const [])
+          // the OS may have emptied the camera cache since
+          if (File((p as Map)['path'] as String).existsSync())
+            CapturedPhoto(p['path'] as String, p['mimeType'] as String),
+      ]);
+    final gps = data['gps'] as List?;
+    _gps = gps == null
+        ? null
+        : GpsFix(
+            (gps[0] as num).toDouble(),
+            (gps[1] as num).toDouble(),
+            (gps[2] as num).toDouble(),
+          );
+  }
+
+  @override
+  void resetForm() {
+    applyDraft({'templateId': _templateId});
+    _showErrors = false;
+  }
 
   bool _answered(TemplateField f) {
     final v = _answers[f.key];
@@ -85,6 +137,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       gps: _gps,
       photos: _photos,
     );
+    await finishDraft();
     messenger.showSnackBar(SnackBar(content: Text(l10n.reportSaved)));
     navigator.pop();
     controller.sync();
@@ -99,13 +152,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         .templates
         .where((t) => t.kind == widget.kind)
         .toList();
-    final template = _template;
+    final template = templates.where((t) => t.id == _templateId).firstOrNull;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reportTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          if (draftRestored) DraftBanner(onClear: clearDraft),
           if (templates.isEmpty)
             EmptyState(
               icon: Icons.description_outlined,
@@ -115,6 +169,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             BumiCard(
               padding: const EdgeInsets.all(14),
               child: DropdownButtonFormField<String>(
+                key: ValueKey('template#$draftGeneration'),
                 decoration: InputDecoration(labelText: l10n.reportChoose),
                 initialValue: template?.id,
                 items: [
@@ -122,7 +177,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     DropdownMenuItem(value: t.id, child: Text(t.name(lang))),
                 ],
                 onChanged: (id) => setState(() {
-                  _template = templates.firstWhere((t) => t.id == id);
+                  _templateId = id;
                   _answers.clear();
                   _showErrors = false;
                 }),
@@ -131,7 +186,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           if (template != null) ...[
             for (final field in template.fields) ...[
               KeyedSubtree(
-                key: ValueKey('${template.id}:${field.key}'),
+                key: ValueKey('${template.id}:${field.key}#$draftGeneration'),
                 child: field.type == 'number'
                     ? _field(l10n, lang, field)
                     : BumiCard(
@@ -307,6 +362,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         );
       default:
         return TextFormField(
+          initialValue: _answers[field.key] as String?,
           decoration: InputDecoration(labelText: label),
           maxLength: 2000,
           minLines: 1,
