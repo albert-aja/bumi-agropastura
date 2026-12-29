@@ -2336,6 +2336,8 @@ export interface ReferenceLists {
 export interface CalcConfigSummary {
   module: string
   version: number
+  revision?: number
+  supersedesId?: string | null
   effectiveFrom: string
   isPlaceholder: boolean
   orgOverride: boolean

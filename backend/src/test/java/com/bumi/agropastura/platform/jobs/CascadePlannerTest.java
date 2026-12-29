@@ -111,4 +111,27 @@ class CascadePlannerTest {
         assertTrue(overIncomplete.capExceeded());
         assertEquals(d(3, 3), overIncomplete.staleFrom());
     }
+
+    @Test
+    void waterBalanceV2_enqueuesFloraYieldForActiveBatches_butV1DoesNot() {
+        UUID batch1 = UUID.fromString("f0000000-0000-0000-0000-000000000001");
+        UUID batch2 = UUID.fromString("f0000000-0000-0000-0000-000000000002");
+        ModuleRegistry reg = new ModuleRegistry(List.of(
+                new ModuleDescriptor("water_balance", 1, "zone", List.of(), Set.of()),
+                new ModuleDescriptor("water_balance", 2, "zone", List.of(), Set.of()),
+                new ModuleDescriptor("flora.yield", 1, "batch", List.of("water_balance"), Set.of())));
+
+        CascadeDecision v2 = CascadePlanner.plan(
+                change("water_balance", d(3, 2), d(3, 2), true, true, d(3, 2), "nightly"),
+                reg, 60, 2, List.of(batch1, batch2));
+        assertEquals(List.of(
+                new JobRequest(FARM, "flora.yield", "batch", batch1, d(3, 2), d(3, 2), "dependency"),
+                new JobRequest(FARM, "flora.yield", "batch", batch2, d(3, 2), d(3, 2), "dependency")),
+                v2.jobs());
+
+        CascadeDecision v1 = CascadePlanner.plan(
+                change("water_balance", d(3, 2), d(3, 2), true, true, d(3, 2), "nightly"),
+                reg, 60, 1, List.of(batch1, batch2));
+        assertEquals(List.of(), v1.jobs());
+    }
 }

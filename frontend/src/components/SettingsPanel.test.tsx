@@ -24,6 +24,7 @@ const configs: CalcConfigSummary[] = [
   {
     module: 'iot.sensor_limits',
     version: 2,
+    revision: 2,
     effectiveFrom: '2026-12-28',
     isPlaceholder: false,
     orgOverride: true,
@@ -49,6 +50,7 @@ describe('SettingsView', () => {
     expect(enHtml).toContain('fire.dry_day')
     expect(enHtml).toContain('Placeholder')
     expect(enHtml).toContain('Org override')
+    expect(enHtml).toContain('Correction rev. 2')
     expect(enHtml).not.toContain('PT Surya Boga Nusantara')
     expect(enHtml).not.toContain('settings.')
 
@@ -65,6 +67,7 @@ describe('SettingsView', () => {
     expect(idHtml).toContain('Pengaturan perhitungan')
     expect(idHtml).toContain('Sementara')
     expect(idHtml).toContain('Kustom org')
+    expect(idHtml).toContain('Koreksi rev. 2')
     expect(idHtml).not.toContain('settings.')
   })
 })

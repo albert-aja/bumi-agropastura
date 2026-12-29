@@ -38,19 +38,38 @@ public final class CascadePlanner {
     }
 
     public static CascadeDecision plan(ResultChange c, ModuleRegistry registry, int maxCascadeDays) {
+        return plan(c, registry, maxCascadeDays, 1, List.of());
+    }
+
+    /**
+     * Plans follow-up jobs including cross-subject {@code flora.yield} batch jobs when an accepted, changed
+     * {@code water_balance@2} zone run completes. {@code water_balance@1} never enqueues {@code flora.yield}.
+     */
+    public static CascadeDecision plan(ResultChange c, ModuleRegistry registry, int maxCascadeDays,
+                                       int moduleVersion, List<UUID> activeBatchIds) {
         boolean propagates = c.accepted() && c.changed();
         boolean chainContinues = !c.accepted() && CHAIN_REASONS.contains(c.reason());
         if (!propagates && !chainContinues) return CascadeDecision.NONE;
 
         List<JobRequest> jobs = new ArrayList<>();
         if (propagates) {
+            boolean allowFloraYield = "water_balance".equals(c.moduleKey())
+                    && "zone".equals(c.subjectType())
+                    && moduleVersion >= 2
+                    && activeBatchIds != null
+                    && !activeBatchIds.isEmpty();
             for (ModuleDescriptor dep : registry.dependentsOf(c.moduleKey())) {
-                // the job reuses this subject, so a dependent on another subject type (flora.yield, on batches)
-                // cannot run from here
-                if (!dep.subjectType().equals(c.subjectType())) continue;
-                JobRequest j = new JobRequest(c.farmId(), dep.key(), c.subjectType(), c.subjectId(), c.periodDate(),
-                        c.originDate(), "dependency");
-                if (!jobs.contains(j)) jobs.add(j); // one job per module, even if several versions depend on it
+                if (dep.subjectType().equals(c.subjectType())) {
+                    JobRequest j = new JobRequest(c.farmId(), dep.key(), c.subjectType(), c.subjectId(), c.periodDate(),
+                            c.originDate(), "dependency");
+                    if (!jobs.contains(j)) jobs.add(j); // one job per module, even if several versions depend on it
+                } else if (allowFloraYield && "flora.yield".equals(dep.key()) && "batch".equals(dep.subjectType())) {
+                    for (UUID batchId : activeBatchIds) {
+                        JobRequest j = new JobRequest(c.farmId(), dep.key(), dep.subjectType(), batchId, c.periodDate(),
+                                c.originDate(), "dependency");
+                        if (!jobs.contains(j)) jobs.add(j);
+                    }
+                }
             }
         }
 

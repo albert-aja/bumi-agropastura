@@ -13,7 +13,9 @@ import com.bumi.agropastura.platform.jobs.CascadePlanner.CascadeDecision;
 import com.bumi.agropastura.platform.jobs.CascadePlanner.ResultChange;
 import com.bumi.agropastura.service.AlertService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -21,6 +23,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -48,10 +51,17 @@ public class CascadeService {
     private final ModuleRegistry registry;
     private final AlertService alerts;
     private final Clock clock;
+    private final JdbcTemplate jdbc;
     private final int maxCascadeDays;
 
     public CascadeService(WaterBalanceSnapshotMapper snapshots, ZoneMapper zones, FarmMapper farms, JobQueue queue,
-                          ModuleRegistry registry, AlertService alerts, Clock clock,
+                          ModuleRegistry registry, AlertService alerts, Clock clock, int maxCascadeDays) {
+        this(snapshots, zones, farms, queue, registry, alerts, clock, null, maxCascadeDays);
+    }
+
+    @Autowired
+    public CascadeService(WaterBalanceSnapshotMapper snapshots, ZoneMapper zones, FarmMapper farms, JobQueue queue,
+                          ModuleRegistry registry, AlertService alerts, Clock clock, JdbcTemplate jdbc,
                           @Value("${bumi.jobs.max-cascade-days:60}") int maxCascadeDays) {
         this.snapshots = snapshots;
         this.zones = zones;
@@ -60,6 +70,7 @@ public class CascadeService {
         this.registry = registry;
         this.alerts = alerts;
         this.clock = clock;
+        this.jdbc = jdbc;
         this.maxCascadeDays = maxCascadeDays;
     }
 
@@ -74,11 +85,15 @@ public class CascadeService {
 
         boolean accepted = result.snapshot() != null && "accepted".equals(result.snapshot().acceptanceStatus());
         boolean changed = !result.replayed() && accepted && changed(job, before.orElse(null));
+        int moduleVersion = result.snapshot() != null ? result.snapshot().moduleVersion() : 1;
+        List<UUID> activeBatchIds = (changed && moduleVersion >= 2)
+                ? activeBatchesOnDate(job.getFarmId(), job.getSubjectId(), job.getPeriodDate())
+                : List.of();
 
         ResultChange change = new ResultChange(job.getModuleKey(), job.getSubjectType(), job.getSubjectId(),
                 job.getFarmId(), job.getPeriodDate(), job.getOriginDate(), accepted, changed,
                 latestCalculatedDate(job), job.getReason());
-        CascadeDecision decision = CascadePlanner.plan(change, registry, maxCascadeDays);
+        CascadeDecision decision = CascadePlanner.plan(change, registry, maxCascadeDays, moduleVersion, activeBatchIds);
 
         decision.jobs().forEach(queue::enqueue); // false = an equivalent pending job already exists: fine
 
@@ -136,6 +151,18 @@ public class CascadeService {
 
     private static boolean sameNumber(BigDecimal a, BigDecimal b) {
         return a == null ? b == null : b != null && a.compareTo(b) == 0;
+    }
+
+    private List<UUID> activeBatchesOnDate(UUID farmId, UUID zoneId, LocalDate date) {
+        if (jdbc == null) return List.of();
+        return jdbc.queryForList(
+                "select id from batches"
+                        + " where farm_id = ? and zone_id = ?"
+                        + "   and status = 'active'"
+                        + "   and start_date <= ?"
+                        + "   and (end_date is null or end_date > ?)"
+                        + " order by id",
+                UUID.class, farmId, zoneId, date, date);
     }
 
     private static boolean isWaterZone(CalcJob job) {
