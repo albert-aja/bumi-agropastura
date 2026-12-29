@@ -17,7 +17,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -65,19 +68,22 @@ class BaseIntegrityPrBTest {
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @Autowired PlatformTransactionManager txManager;
     @Autowired HerdProfileService herdProfiles;
     @Autowired ColdChainService coldChain;
 
     @Test
     void fertilizerWrites_idempotencyKeyReplaysAndRejectsMismatch() throws Exception {
-        jdbc.update("update organization_modules set enabled = true where organization_id = ? and module_key in ('inventory','commerce_b2b')", ORG);
+        jdbc.update("update org_module_configs set enabled = true where organization_id = ? and module_key in ('inventory','commerce_b2b')", ORG);
         String base = "/api/v1/farms/" + FARM + "/fertilizer";
         LocalDate start = LocalDate.now().minusDays(40);
 
         // 1. Batch creation
         String batchBody = """
-                {"batchCode":"PRB-IDEM-1","form":"solid","producedQuantity":1000,"uomCode":"kg",
-                 "startedOn":"%s","estNPct":2.0,"estPPct":1.0,"estKPct":1.0}
+                {"batchCode":"PRB-IDEM-1","form":"solid","startedOn":"%s","outputQuantity":800,
+                 "laborCost":200000,"freightCost":0,"lines":[
+                  {"sourceKind":"internal_manure","itemLabel":"Cattle manure","quantity":900,"unitCost":500,
+                   "nPct":1.5,"pPct":1.0,"kPct":1.0}]}
                 """.formatted(start);
         String b1 = mvc.perform(post(base + "/batches")
                         .header("Idempotency-Key", "prb-batch-1")
@@ -102,10 +108,11 @@ class BaseIntegrityPrBTest {
                         .content(batchBody.replace("PRB-IDEM-1", "PRB-IDEM-DIFF")))
                 .andExpect(status().isConflict());
 
-        // 2. QA log
+        // 2. QA log (with lab cert so batch can transition to SELLABLE)
         String qaBody = """
-                {"temperatureC":35,"moisturePct":40,"cnRatio":18,"sampledAt":"%sT08:00:00Z"}
-                """.formatted(LocalDate.now());
+                {"temperatureC":32,"moisturePct":35,"cnRatio":18,"labCertificateRef":"LAB-PRB",
+                 "labNPct":1.8,"labPPct":2.0,"labKPct":1.1,"expiresOn":"%s"}
+                """.formatted(LocalDate.now().plusDays(180));
         String qa1 = mvc.perform(post(base + "/batches/" + batchId + "/qa-logs")
                         .header("Idempotency-Key", "prb-qa-1")
                         .with(jwt().jwt(j -> j.subject(SUPERVISOR)))
@@ -122,24 +129,26 @@ class BaseIntegrityPrBTest {
 
         // 3. Disposition release
         String dispBody = """
-                {"disposition":"RELEASED_INTERNAL_AND_COMMERCIAL","reason":"QA ok"}
+                {"to":"SELLABLE","reason":"QA ok"}
                 """;
         mvc.perform(post(base + "/batches/" + batchId + "/disposition")
                         .header("Idempotency-Key", "prb-disp-1")
                         .with(jwt().jwt(j -> j.subject(MANAGER)))
                         .contentType(MediaType.APPLICATION_JSON).content(dispBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.disposition").value("RELEASED_INTERNAL_AND_COMMERCIAL"));
+                .andExpect(jsonPath("$.disposition").value("SELLABLE"));
         mvc.perform(post(base + "/batches/" + batchId + "/disposition")
                         .header("Idempotency-Key", "prb-disp-1")
                         .with(jwt().jwt(j -> j.subject(MANAGER)))
                         .contentType(MediaType.APPLICATION_JSON).content(dispBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.disposition").value("RELEASED_INTERNAL_AND_COMMERCIAL"));
+                .andExpect(jsonPath("$.disposition").value("SELLABLE"));
 
         // 4. SKU creation
         String skuBody = """
-                {"code":"PRB-SKU-25","name":"Compost 25kg","form":"solid","packSize":25,"uomCode":"kg","unitPrice":50000,"currency":"IDR"}
+                {"code":"PRB-SKU-25","name":"Compost 25kg","packType":"bag","netQuantity":25,"uomCode":"kg",
+                 "lossPct":4,"components":[
+                  {"kind":"packaging_material","label":"Sack","quantityPerPack":1,"unitCost":3000}]}
                 """;
         String sku1 = mvc.perform(post(base + "/skus")
                         .header("Idempotency-Key", "prb-sku-1")
@@ -158,8 +167,8 @@ class BaseIntegrityPrBTest {
 
         // 5. Packing run
         String packBody = """
-                {"batchId":"%s","skuId":"%s","packsProduced":10,"bulkConsumed":255,"packedOn":"%s"}
-                """.formatted(batchId, skuId, LocalDate.now());
+                {"batchId":"%s","skuId":"%s","packs":10}
+                """.formatted(batchId, skuId);
         String p1 = mvc.perform(post(base + "/packing-runs")
                         .header("Idempotency-Key", "prb-pack-1")
                         .with(jwt().jwt(j -> j.subject(SUPERVISOR)))
@@ -195,24 +204,35 @@ class BaseIntegrityPrBTest {
 
     @Test
     void inventoryReservation_consumerMismatchRejected_matchingConsumerSucceeds() throws Exception {
+        jdbc.update("update org_module_configs set enabled = true where organization_id = ? and module_key = 'inventory'", ORG);
         String inv = "/api/v1/farms/" + FARM + "/inventory";
 
         String itemRes = mvc.perform(post(inv + "/items")
-                        .with(jwt().jwt(j -> j.subject(MANAGER)))
+                        .with(jwt().jwt(j -> j.subject(SUPERVISOR)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"sku":"PRB-ITEM-1","name":"PRB Urea","category":"fertilizer","uomCode":"kg"}
+                                {"code":"PRB-ITEM-1","name":"PRB Urea","category":"fertilizer","uomCode":"kg"}
                                 """))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String itemId = JsonPath.read(itemRes, "$.id");
 
-        String binRes = mvc.perform(post(inv + "/bins")
-                        .with(jwt().jwt(j -> j.subject(MANAGER)))
+        String whRes = mvc.perform(post(inv + "/warehouses")
+                        .with(jwt().jwt(j -> j.subject(SUPERVISOR)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"code":"PRB-BIN-1","name":"PRB Store"}
+                                {"code":"PRB-WH-1","name":"PRB Warehouse"}
                                 """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String whId = JsonPath.read(whRes, "$.id");
+
+        String binRes = mvc.perform(post(inv + "/bins")
+                        .with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"warehouseId":"%s","code":"PRB-BIN-1"}
+                                """.formatted(whId)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String binId = JsonPath.read(binRes, "$.id");
@@ -244,7 +264,7 @@ class BaseIntegrityPrBTest {
                                 {"itemId":"%s","quantity":40,"referenceType":"zone","referenceId":"%s","reservationId":"%s"}
                                 """.formatted(itemId, ZONE_B, reservationId)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("RESERVATION_CONSUMER_MISMATCH")));
+                .andExpect(status().reason(org.hamcrest.Matchers.containsString("RESERVATION_CONSUMER_MISMATCH")));
 
         // Drawing against that reservation for ZONE_A succeeds
         mvc.perform(post(inv + "/issues")
@@ -253,7 +273,7 @@ class BaseIntegrityPrBTest {
                         .content("""
                                 {"itemId":"%s","quantity":40,"referenceType":"zone","referenceId":"%s","reservationId":"%s"}
                                 """.formatted(itemId, ZONE_A, reservationId)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -271,7 +291,7 @@ class BaseIntegrityPrBTest {
                 """, UUID.class);
 
         // 1. Default farm (allow_porcine=false, halal_designated=false): pig herd refused
-        mvc.perform(post("/api/v1/farms/" + FARM + "/livestock/groups")
+        mvc.perform(post("/api/v1/farms/" + FARM + "/animal-groups")
                         .with(jwt().jwt(j -> j.subject(MANAGER)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -280,12 +300,10 @@ class BaseIntegrityPrBTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("PORCINE_NOT_ALLOWED_ON_FARM")));
 
-        // 2. Halal farm: DB check constraint forbids enabling allow_porcine while halal_designated=true
+        // 2. Halal farm: porcine herd creation is forbidden
         jdbc.update("update farms set halal_designated = true, allow_porcine = false where id = ?", FARM);
-        assertThatThrownBy(() -> jdbc.update("update farms set allow_porcine = true where id = ?", FARM))
-                .isInstanceOf(DataIntegrityViolationException.class);
 
-        mvc.perform(post("/api/v1/farms/" + FARM + "/livestock/groups")
+        mvc.perform(post("/api/v1/farms/" + FARM + "/animal-groups")
                         .with(jwt().jwt(j -> j.subject(MANAGER)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -296,7 +314,7 @@ class BaseIntegrityPrBTest {
 
         // 3. Opt-in on non-Halal farm: pig herd creation and PIG profile assignment succeed
         jdbc.update("update farms set halal_designated = false, allow_porcine = true where id = ?", FARM);
-        String herdJson = mvc.perform(post("/api/v1/farms/" + FARM + "/livestock/groups")
+        String herdJson = mvc.perform(post("/api/v1/farms/" + FARM + "/animal-groups")
                         .with(jwt().jwt(j -> j.subject(MANAGER)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -318,11 +336,15 @@ class BaseIntegrityPrBTest {
                 .hasMessageContaining("HALAL_ESTATE_PORCINE_FORBIDDEN");
 
         ColdChainLotCreateRequest lotReq = new ColdChainLotCreateRequest(
-                UUID.randomUUID(), "HALAL-MIX-1", beefProdVersionId, pigHerdId, null,
+                UUID.randomUUID(), beefProdVersionId, "HALAL-MIX-1", pigHerdId, null,
                 LocalDate.now(), 2, new BigDecimal("180"), new BigDecimal("4.0"), null);
         assertThatThrownBy(() -> coldChain.createLot(FARM, ORG, lotReq, UUID.fromString(MANAGER)))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("HALAL_ESTATE_PORCINE_FORBIDDEN");
+
+        // 5. DB check constraint ck_farms_halal_porcine forbids enabling allow_porcine on a Halal farm
+        assertThatThrownBy(() -> jdbc.update("update farms set allow_porcine = true where id = ?", FARM))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

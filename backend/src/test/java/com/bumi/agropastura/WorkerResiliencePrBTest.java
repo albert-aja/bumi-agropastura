@@ -57,20 +57,16 @@ class WorkerResiliencePrBTest {
         UUID missingDataset = UUID.randomUUID();
         jdbc.update("""
                 insert into spatial_processing_runs
-                    (id, farm_id, pipeline_key, status, source_dataset_id, attempt_count, max_attempts, requested_by)
-                values (?, ?, 'terrain_zonal_v1', 'queued', ?, 0, 3, ?)
-                """, runId, FARM, missingDataset, MANAGER);
-        try {
-            terrainWorker.pollAndExecuteOne();
+                    (id, farm_id, pipeline_key, status, source_dataset_id, attempt_count, max_attempts, idempotency_key, requested_by)
+                values (?, ?, 'terrain_zonal_v1', 'queued', ?, 0, 3, ?, ?)
+                """, runId, FARM, missingDataset, "prb-ter-" + runId, MANAGER);
+        terrainWorker.pollAndExecuteOne();
 
-            Map<String, Object> row = jdbc.queryForMap(
-                    "select status, attempt_count, error_detail from spatial_processing_runs where id = ?", runId);
-            assertThat(row.get("status")).isEqualTo("failed");
-            assertThat(((Number) row.get("attempt_count")).intValue()).isEqualTo(1);
-            assertThat((String) row.get("error_detail")).isNotBlank();
-        } finally {
-            jdbc.update("delete from spatial_processing_runs where id = ?", runId);
-        }
+        Map<String, Object> row = jdbc.queryForMap(
+                "select status, attempt_count, error_detail from spatial_processing_runs where id = ?", runId);
+        assertThat(row.get("status")).isEqualTo("failed");
+        assertThat(((Number) row.get("attempt_count")).intValue()).isEqualTo(1);
+        assertThat((String) row.get("error_detail")).isNotBlank();
     }
 
     @Test
@@ -79,20 +75,16 @@ class WorkerResiliencePrBTest {
         UUID missingObs = UUID.randomUUID();
         jdbc.update("""
                 insert into spatial_processing_runs
-                    (id, farm_id, pipeline_key, status, source_dataset_id, attempt_count, max_attempts, requested_by)
-                values (?, ?, 'sentinel2_indices_v1', 'queued', ?, 0, 3, ?)
-                """, runId, FARM, missingObs, MANAGER);
-        try {
-            satelliteWorker.pollAndExecuteOne();
+                    (id, farm_id, pipeline_key, status, source_dataset_id, attempt_count, max_attempts, idempotency_key, requested_by)
+                values (?, ?, 'sentinel2_indices_v1', 'queued', ?, 0, 3, ?, ?)
+                """, runId, FARM, missingObs, "prb-sat-" + runId, MANAGER);
+        satelliteWorker.pollAndExecuteOne();
 
-            Map<String, Object> row = jdbc.queryForMap(
-                    "select status, attempt_count, error_detail from spatial_processing_runs where id = ?", runId);
-            assertThat(row.get("status")).isEqualTo("failed");
-            assertThat(((Number) row.get("attempt_count")).intValue()).isEqualTo(1);
-            assertThat((String) row.get("error_detail")).isNotBlank();
-        } finally {
-            jdbc.update("delete from spatial_processing_runs where id = ?", runId);
-        }
+        Map<String, Object> row = jdbc.queryForMap(
+                "select status, attempt_count, error_detail from spatial_processing_runs where id = ?", runId);
+        assertThat(row.get("status")).isEqualTo("failed");
+        assertThat(((Number) row.get("attempt_count")).intValue()).isEqualTo(1);
+        assertThat((String) row.get("error_detail")).isNotBlank();
     }
 
     @Test
