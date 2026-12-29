@@ -12819,6 +12819,94 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/water-units/{unitId}/health-visits" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "healthVisits",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AquaHealthVisitDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "addHealthVisit",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AquaHealthVisitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaHealthVisitDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/aquaculture/feedings/{eventId}/settle" : {
       "post" : {
         "tags" : [ "aquaculture-controller" ],
@@ -15979,6 +16067,94 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/paddock-rest" : {
+      "get" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "paddockRest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaddockRestDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/groups/{groupId}/sale-plan" : {
+      "get" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "salePlan",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "targetWeightKg",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TargetWeightPlanDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/groups/{groupId}/ration" : {
       "get" : {
         "tags" : [ "livestock-controller" ],
@@ -16010,6 +16186,66 @@
                   "items" : {
                     "$ref" : "#/components/schemas/RationDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/groups/{groupId}/production-curve" : {
+      "get" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "productionCurve",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "product",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "milk"
+          }
+        }, {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 14
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductionCurveDto"
                 }
               }
             }
@@ -24686,6 +24922,10 @@
           "enteredOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "restTargetDays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -24696,6 +24936,9 @@
           "exitedOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "residualForageKgDmHa" : {
+            "type" : "number"
           }
         }
       },
@@ -24721,6 +24964,13 @@
           "exitedOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "restTargetDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "residualForageKgDmHa" : {
+            "type" : "number"
           }
         }
       },
@@ -31275,6 +31525,98 @@
           }
         }
       },
+      "AquaHealthVisitRequest" : {
+        "required" : [ "visitType", "visitedAt", "visitorName" ],
+        "type" : "object",
+        "properties" : {
+          "cohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "visitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visitorName" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "visitType" : {
+            "pattern" : "routine_check|mortality_investigation|water_incident|treatment_followup|biosecurity|other",
+            "type" : "string"
+          },
+          "observations" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "nonDiagnosticNotes" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "recommendedActions" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "treatmentWithdrawalDays" : {
+            "maximum" : 3650,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AquaHealthVisitDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "waterUnitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "visitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visitorName" : {
+            "type" : "string"
+          },
+          "visitType" : {
+            "type" : "string"
+          },
+          "observations" : {
+            "type" : "string"
+          },
+          "nonDiagnosticNotes" : {
+            "type" : "string"
+          },
+          "recommendedActions" : {
+            "type" : "string"
+          },
+          "treatmentWithdrawalDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "AquaSettleResultDto" : {
         "type" : "object",
         "properties" : {
@@ -34868,6 +35210,42 @@
           }
         }
       },
+      "PaddockRestDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "blockName" : {
+            "type" : "string"
+          },
+          "lastExitedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "daysRested" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "restTargetDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "residualForageKgDmHa" : {
+            "type" : "number"
+          },
+          "occupied" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "MatingDto" : {
         "type" : "object",
         "properties" : {
@@ -34896,6 +35274,52 @@
           }
         }
       },
+      "TargetWeightPlanDto" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "species" : {
+            "type" : "string"
+          },
+          "firstWeighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lastWeighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "firstAvgKg" : {
+            "type" : "number"
+          },
+          "lastAvgKg" : {
+            "type" : "number"
+          },
+          "adgKgDay" : {
+            "type" : "number"
+          },
+          "targetWeightKg" : {
+            "type" : "number"
+          },
+          "daysToTarget" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "projectedSaleDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
       "RationDto" : {
         "type" : "object",
         "properties" : {
@@ -34915,6 +35339,69 @@
           },
           "kgPerDay" : {
             "type" : "number"
+          }
+        }
+      },
+      "ProductionCurveDto" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "product" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "baselineRate" : {
+            "type" : "number"
+          },
+          "latestRate" : {
+            "type" : "number"
+          },
+          "dropPct" : {
+            "type" : "number"
+          },
+          "alertCode" : {
+            "type" : "string"
+          },
+          "alertAction" : {
+            "type" : "string"
+          },
+          "alertTriggered" : {
+            "type" : "boolean"
+          },
+          "dedupKey" : {
+            "type" : "string"
+          },
+          "points" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductionCurvePointDto"
+            }
+          }
+        }
+      },
+      "ProductionCurvePointDto" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "totalQuantity" : {
+            "type" : "number"
+          },
+          "ratePerHead" : {
+            "type" : "number"
+          },
+          "missing" : {
+            "type" : "boolean"
           }
         }
       },
