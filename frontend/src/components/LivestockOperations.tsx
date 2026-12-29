@@ -10,6 +10,8 @@ import type {
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } from './ui'
 import UnsettledFeedings from './livestock/UnsettledFeedings'
+import FeedNutrients from './livestock/FeedNutrients'
+import FeedMill from './livestock/FeedMill'
 import { makeIdempotencyKey } from '../lib/wizard'
 
 /** Whole days from one yyyy-mm-dd date to another (negative when 	o is earlier). */
@@ -349,6 +351,8 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
             )
           })()}
           <UnsettledFeedings farm={farm} locale={locale} revision={revision} onChanged={() => setRevision((n) => n + 1)} />
+          {canManage && <FeedNutrients farm={farm} locale={locale} revision={revision} />}
+          {canManage && <FeedMill farm={farm} locale={locale} revision={revision} onChanged={() => setRevision((n) => n + 1)} />}
           {performance && <dl className="mt-4 report-answers">
             <div><dt>{t(locale, 'livestock.averageDailyGain')}</dt><dd>{performance.adgKg == null ? '—' : `${fmtNum(performance.adgKg, locale)} kg/day`}</dd></div>
             <div><dt>{t(locale, 'livestock.feedKg')}</dt><dd>{performance.feedKg == null ? '—' : `${fmtNum(performance.feedKg, locale)} kg`}</dd></div>

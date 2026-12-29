@@ -1,5 +1,15 @@
 package com.bumi.agropastura.service;
 
+import com.bumi.agropastura.engine.modules.fauna.FaunaRationV2Module;
+import com.bumi.agropastura.engine.modules.fauna.FaunaRationV2Module.Fed;
+import com.bumi.agropastura.engine.modules.fauna.FaunaRationV2Module.NutrientInput;
+import com.bumi.agropastura.engine.modules.fauna.FaunaRationV2Module.NutrientSpec;
+import com.bumi.agropastura.engine.modules.fauna.FaunaRationV2Module.Tolerances;
+import com.bumi.agropastura.engine.modules.telemetry.TelemetryModule;
+import com.bumi.agropastura.entity.CalcConfigVersion;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.platform.ConfigResolver;
+import java.math.BigDecimal;
 import com.bumi.agropastura.dto.CoreOpsDtos.GroupAnalyticsDto;
 import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.modules.fauna.FaunaRationModule;
@@ -37,6 +47,8 @@ public class FaunaRationService implements ModuleRunner {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
+    private final ConfigResolver configs;
+    private final FarmMapper farms;
 
     @Override
     public String subjectType(String moduleKey) {
@@ -47,7 +59,16 @@ public class FaunaRationService implements ModuleRunner {
     public ModuleRunRecorder.Outcome run(String key, UUID farmId, UUID groupId, LocalDate date, String idempotencyKey,
                                          UUID requestedBy) {
         return recorder.run(new ModuleRunRecorder.Request(key, farmId, FaunaRationTrigger.SUBJECT, groupId, date,
-                idempotencyKey, requestedBy, false), day -> prepare(farmId, groupId, day));
+                idempotencyKey, requestedBy, false, version(farmId, groupId, date)),
+                day -> prepare(farmId, groupId, day));
+    }
+
+    /** 2 when any feed item planned or fed on the day has a nutrient spec, else the wet-kg version 1. */
+    private int version(UUID farmId, UUID groupId, LocalDate date) {
+        Set<String> items = new HashSet<>();
+        plan(farmId, groupId, date).forEach(i -> items.add(i.itemId()));
+        fed(farmId, groupId, date).forEach(f -> items.add(f.itemId()));
+        return specs(farmId, items, date).isEmpty() ? 1 : 2;
     }
 
     private ModuleRunRecorder.Prepared prepare(UUID farmId, UUID groupId, ModuleRunRecorder.Day day) {
@@ -56,8 +77,21 @@ public class FaunaRationService implements ModuleRunner {
         if (group.isEmpty()) throw new IllegalStateException("herd " + groupId + " is not on farm " + farmId);
         String code = (String) group.get(0).get("code");
         String species = (String) group.get(0).get("species");
-        RationConfig config = RationConfig.from(day.config().getConfig());
         LocalDate date = day.date();
+        var profile = profiles.profileOn(farmId, groupId, date);
+        // a herd of a species that is not fed has no appetite or deficit to judge
+        if (profile.isPresent() && Boolean.FALSE.equals(profile.get().usesFeed())) return null;
+
+        boolean dryMatter = day.config().getModuleVersion() == 2;
+        CalcConfigVersion rationRow = day.config();
+        if (dryMatter) {
+            // version 2 adds only the deficit tolerances: everything else stays in the version 1 config
+            rationRow = configs.resolveVersion(FaunaRationModule.KEY, 1, date,
+                    farms.selectById(farmId).getOrganizationId());
+            day.ref("calc_config_version", rationRow.getId(),
+                    Map.of("version", rationRow.getVersion(), "moduleVersion", 1));
+        }
+        RationConfig config = RationConfig.from(rationRow.getConfig());
 
         Map<LocalDate, Feed> feeds = feeds(farmId, groupId, date.minusDays(config.windowDays() - 1L), date);
         List<DayInput> window = new ArrayList<>();
@@ -77,7 +111,6 @@ public class FaunaRationService implements ModuleRunner {
         else if (!modules.isEnabled(day.farm().getOrganizationId(), "inventory")) skip = "inventory module is off";
         else stock = stock(farmId, items, date, today);
 
-        var profile = profiles.profileOn(farmId, groupId, date);
         String thresholdKey = null;
         String harvestMode = null;
         if (profile.isPresent()) {
@@ -90,12 +123,69 @@ public class FaunaRationService implements ModuleRunner {
         day.provenance().put("herdCode", code);
         day.provenance().put("items", items.stream().map(Item::itemCode).toList());
 
-        FaunaRationModule module = new FaunaRationModule(new RationInput(species, heads(groupId, date), day.closed(),
-                window, items, stock, skip, gain(farmId, groupId, date, config), config, thresholdKey, harvestMode));
+        RationInput input = new RationInput(species, heads(groupId, date), day.closed(), window, items, stock, skip,
+                gain(farmId, groupId, date, config), config, thresholdKey, harvestMode);
+        TelemetryModule module = dryMatter ? new FaunaRationV2Module(input, nutrients(farmId, groupId, items, day))
+                : new FaunaRationModule(input);
         // the module lists only the codes it could decide, so an open day may clear one (stock is live)
         return new ModuleRunRecorder.Prepared(module, new ModuleRunRecorder.AlertScope(null, true, false, false,
                 Set.of(), d -> withHerd(d, groupId, code),
                 c -> FaunaRationTrigger.SUBJECT + ":" + groupId + ":" + c), null);
+    }
+
+    private NutrientInput nutrients(UUID farmId, UUID groupId, List<Item> items, ModuleRunRecorder.Day day) {
+        List<Fed> fed = fed(farmId, groupId, day.date());
+        Set<String> ids = new HashSet<>();
+        items.forEach(i -> ids.add(i.itemId()));
+        fed.forEach(f -> ids.add(f.itemId()));
+        Map<String, NutrientSpec> out = new HashMap<>();
+        specs(farmId, ids, day.date()).forEach((item, s) -> {
+            out.put(item, s.spec());
+            day.ref("feed_nutrient_spec", s.id(), Map.of("itemId", item, "effectiveFrom", s.from().toString()));
+        });
+        Boolean unlinked = jdbc.queryForObject("""
+                select exists (select 1 from livestock_events
+                     where farm_id = ? and group_id = ? and event_type = 'feeding' and item_id is null
+                       and livestock_day(farm_id, observed_at) = ?)""", Boolean.class, farmId, groupId, day.date());
+        return new NutrientInput(out, fed, Boolean.TRUE.equals(unlinked), Tolerances.from(day.config().getConfig()));
+    }
+
+    /** Wet kg per feed item of the day's feedings that name one. */
+    private List<Fed> fed(UUID farmId, UUID groupId, LocalDate date) {
+        return jdbc.query("""
+                select e.item_id, i.code, sum(e.quantity) as kg
+                  from livestock_events e join inv_items i on i.id = e.item_id
+                 where e.farm_id = ? and e.group_id = ? and e.event_type = 'feeding' and e.uom = 'kg'
+                   and e.quantity is not null and livestock_day(e.farm_id, e.observed_at) = ?
+                 group by e.item_id, i.code order by i.code""",
+                (rs, n) -> new Fed(rs.getString("item_id"), rs.getString("code"), rs.getDouble("kg")),
+                farmId, groupId, date);
+    }
+
+    private record DatedSpec(UUID id, LocalDate from, NutrientSpec spec) {}
+
+    /** Per item the newest spec in force on the day. */
+    private Map<String, DatedSpec> specs(UUID farmId, Set<String> itemIds, LocalDate date) {
+        Map<String, DatedSpec> out = new HashMap<>();
+        for (String itemId : itemIds) {
+            jdbc.query("""
+                    select id, effective_from, dry_matter_pct, crude_protein_pct, metabolizable_energy_mj_kg, tdn_pct
+                      from feed_nutrient_specs
+                     where farm_id = ? and inv_item_id = ? and effective_from <= ?
+                     order by effective_from desc limit 1""", rs -> {
+                out.put(itemId, new DatedSpec(rs.getObject("id", UUID.class),
+                        rs.getObject("effective_from", LocalDate.class),
+                        new NutrientSpec(figure(rs.getBigDecimal("dry_matter_pct")),
+                                figure(rs.getBigDecimal("crude_protein_pct")),
+                                figure(rs.getBigDecimal("metabolizable_energy_mj_kg")),
+                                figure(rs.getBigDecimal("tdn_pct")))));
+            }, farmId, UUID.fromString(itemId), date);
+        }
+        return out;
+    }
+
+    private static Double figure(BigDecimal v) {
+        return v == null ? null : v.doubleValue();
     }
 
     private static AlertDraft withHerd(AlertDraft d, UUID groupId, String code) {
@@ -236,7 +326,7 @@ public class FaunaRationService implements ModuleRunner {
 
     // ------------------------------------------------------------------ read
 
-    private record Latest(UUID runId, LocalDate date, String status, JsonNode outputs) {}
+    private record Latest(UUID runId, LocalDate date, String status, JsonNode outputs, int moduleVersion) {}
 
     /** Every herd of the farm with its latest ration figures and the ration alerts that are open now. */
     public List<GroupAnalyticsDto> analytics(UUID farmId) {
@@ -252,25 +342,30 @@ public class FaunaRationService implements ModuleRunner {
             UUID id = rs.getObject("id", UUID.class);
             // intake and FCR come from a finished day; stock is judged by the newest run
             Latest now = newest.get(id), day = finished.getOrDefault(id, now);
+            boolean tdn = day != null && "TDN".equals(day.outputs().path("energyBasis").asText(null));
             return new GroupAnalyticsDto(id,
                     day == null ? null : day.runId(), day == null ? null : day.date(),
                     day == null ? null : day.status(),
                     number(day, "expectedFeedKg"), number(day, "actualFeedKg"), number(day, "fcr"),
-                    number(now, "runwayDays"), alerts.getOrDefault(id, List.of()));
+                    number(now, "runwayDays"), alerts.getOrDefault(id, List.of()),
+                    day == null ? null : day.moduleVersion(),
+                    number(day, "dmiKg"), number(day, "targetDmiKg"), number(day, "cpKg"), number(day, "targetCpKg"),
+                    number(day, "cpPctDm"), day == null ? null : day.outputs().path("energyBasis").asText(null),
+                    number(day, tdn ? "tdnKg" : "meMj"), number(day, tdn ? "targetTdnKg" : "targetMeMj"));
         }, farmId);
     }
 
     private Map<UUID, Latest> latest(UUID farmId, boolean finishedOnly) {
         Map<UUID, Latest> out = new HashMap<>();
         jdbc.query("""
-                select distinct on (r.subject_id) r.subject_id, r.run_id, c.calc_date, c.status, r.outputs::text as outputs
+                select distinct on (r.subject_id) r.subject_id, r.run_id, c.calc_date, c.status, c.module_version, r.outputs::text as outputs
                   from calculation_results r join calculation_runs c on c.id = r.run_id
                  where r.farm_id = ? and r.module_key = ? and r.subject_type = 'herd'
                    and (not ? or coalesce((r.flags->>'periodClosed')::boolean, false))
                  order by r.subject_id, r.period_start desc, r.created_at desc""", rs -> {
             out.put(rs.getObject("subject_id", UUID.class), new Latest(rs.getObject("run_id", UUID.class),
                     rs.getObject("calc_date", LocalDate.class), rs.getString("status"),
-                    tree(rs.getString("outputs"))));
+                    tree(rs.getString("outputs")), rs.getInt("module_version")));
         }, farmId, FaunaRationModule.KEY, finishedOnly);
         return out;
     }

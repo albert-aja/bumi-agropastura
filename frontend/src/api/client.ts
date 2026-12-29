@@ -563,6 +563,14 @@ export const api = {
   animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
   groupAnalytics: (farmId: string) => request<GroupAnalytics[]>(`/farms/${farmId}/animal-groups/analytics`),
+  feedNutrients: (farmId: string) =>
+    request<import('../types/api').FeedNutrientSpec[]>(`/farms/${farmId}/inventory/feed-nutrients`),
+  addFeedNutrient: (farmId: string, body: import('../types/api').FeedNutrientSpecRequest, key: string) =>
+    post<import('../types/api').FeedNutrientSpec>(`/farms/${farmId}/inventory/feed-nutrients`, body, { 'Idempotency-Key': key }),
+  feedMillRuns: (farmId: string) =>
+    request<import('../types/api').FeedMillRun[]>(`/farms/${farmId}/livestock/feed-mill/runs`),
+  mixFeed: (farmId: string, body: import('../types/api').FeedMillMixRequest, key: string) =>
+    post<import('../types/api').FeedMillRun>(`/farms/${farmId}/livestock/feed-mill/mix`, body, { 'Idempotency-Key': key }),
   setPenArea: (farmId: string, penId: string, body: { areaM2: number }) => patch(`/farms/${farmId}/pens/${penId}`, body),
   livestockAnimals: (farmId: string) => request<LivestockAnimal[]>(`/farms/${farmId}/livestock/animals`),
   registerLivestockAnimal: (farmId: string, body: unknown) =>

@@ -1623,7 +1623,8 @@ export interface PenAnalytics {
   stocking: FaunaStockingSummary | null
 }
 
-/** Latest fauna.ration@1 figures of a herd (null = not computed) and the codes of its open ration alerts. */
+/** Latest fauna.ration figures of a herd (null = not computed) and the codes of its open ration alerts.
+ *  Nutrient figures come only from a version 2 run; energy is MJ ME or kg TDN as energyBasis says. */
 export interface GroupAnalytics {
   groupId: string
   runId: string | null
@@ -1634,6 +1635,15 @@ export interface GroupAnalytics {
   fcr: number | null
   runwayDays: number | null
   activeCodes: string[]
+  moduleVersion: number | null
+  dmiKg: number | null
+  targetDmiKg: number | null
+  cpKg: number | null
+  targetCpKg: number | null
+  cpPctDm: number | null
+  energyBasis: 'ME' | 'TDN' | null
+  energy: number | null
+  targetEnergy: number | null
 }
 
 export interface AnimalGroup {
@@ -4691,4 +4701,76 @@ export interface FertDispatch {
   currency: string
   dispatchDate: string
   documentRef: string | null
+}
+
+export type FeedNutrientSource = 'manual' | 'lab_assay' | 'supplier_coa' | 'reference'
+
+/** null = not measured. Crude protein, ME and TDN are on a dry-matter basis. */
+export interface FeedNutrientSpec {
+  id: string
+  itemId: string
+  itemCode: string
+  itemName: string
+  effectiveFrom: string
+  dryMatterPct: number | null
+  moisturePct: number | null
+  crudeProteinPct: number | null
+  meMjKg: number | null
+  tdnPct: number | null
+  source: FeedNutrientSource
+  notes: string | null
+  createdAt: string
+}
+
+export interface FeedNutrientSpecRequest {
+  itemId: string
+  effectiveFrom: string
+  dryMatterPct: number | null
+  moisturePct: number | null
+  crudeProteinPct: number | null
+  meMjKg: number | null
+  tdnPct: number | null
+  source: FeedNutrientSource
+  notes: string | null
+}
+
+export interface FeedMillInputLine {
+  lotId: string
+  quantityKg: number
+}
+
+export interface FeedMillMixRequest {
+  mixedOn: string
+  outputItemId: string
+  outputBinId: string
+  expiresOn: string
+  inputs: FeedMillInputLine[]
+  recordSpec: boolean
+  notes: string | null
+}
+
+export interface FeedMillInput {
+  itemId: string
+  itemCode: string
+  lotId: string
+  lotCode: string
+  quantityKg: number
+}
+
+export interface FeedMillRun {
+  id: string
+  runCode: string
+  mixedOn: string
+  outputItemId: string
+  outputItemCode: string
+  outputLotId: string
+  outputLotCode: string
+  totalKg: number
+  dryMatterPct: number | null
+  crudeProteinPct: number | null
+  meMjKg: number | null
+  unitCostIdrPerKg: number | null
+  expiresOn: string
+  specRecorded: boolean
+  inputs: FeedMillInput[]
 }

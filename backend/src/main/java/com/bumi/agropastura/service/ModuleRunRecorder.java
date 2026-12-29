@@ -52,7 +52,13 @@ public class ModuleRunRecorder {
 
     /** @param allowFuture the day may lie ahead (planned irrigation); measured modules need a started day */
     public record Request(String moduleKey, UUID farmId, String subjectType, UUID subjectId, LocalDate date,
-                          String idempotencyKey, UUID requestedBy, boolean allowFuture) {}
+                          String idempotencyKey, UUID requestedBy, boolean allowFuture, Integer moduleVersion) {
+        /** The module version is the one of the config in force on the date. */
+        public Request(String moduleKey, UUID farmId, String subjectType, UUID subjectId, LocalDate date,
+                       String idempotencyKey, UUID requestedBy, boolean allowFuture) {
+            this(moduleKey, farmId, subjectType, subjectId, date, idempotencyKey, requestedBy, allowFuture, null);
+        }
+    }
 
     /** The day being calculated; the resolver adds provenance (stored in outputs) and input references. */
     public record Day(Farm farm, ZoneId tz, LocalDate date, Instant start, Instant end, Instant evalAt,
@@ -164,7 +170,9 @@ public class ModuleRunRecorder {
             return replay(existing);
         }
 
-        CalcConfigVersion cfg = configResolver.resolve(q.moduleKey(), q.date(), farm.getOrganizationId());
+        CalcConfigVersion cfg = q.moduleVersion() == null
+                ? configResolver.resolve(q.moduleKey(), q.date(), farm.getOrganizationId())
+                : configResolver.resolveVersion(q.moduleKey(), q.moduleVersion(), q.date(), farm.getOrganizationId());
         if (registry.find(q.moduleKey(), cfg.getModuleVersion()).isEmpty()) {
             throw new UnregisteredModuleVersionException(q.moduleKey(), cfg.getModuleVersion());
         }

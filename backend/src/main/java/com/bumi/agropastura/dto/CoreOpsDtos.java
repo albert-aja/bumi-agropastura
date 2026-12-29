@@ -82,9 +82,15 @@ public final class CoreOpsDtos {
                                        Double utilizationRatio) {
     }
 
-    /** Latest fauna.ration@1 figures of a herd (null = not computed) and the codes of its open ration alerts. */
+    /**
+     * Latest fauna.ration figures of a herd (null = not computed) and the codes of its open ration alerts. The
+     * nutrient figures come only from a version 2 run; {@code energy*} is MJ ME or kg TDN as {@code energyBasis} says.
+     */
     public record GroupAnalyticsDto(UUID groupId, UUID runId, LocalDate date, String status, Double expectedFeedKg,
-                                    Double actualFeedKg, Double fcr, Double runwayDays, List<String> activeCodes) {
+                                    Double actualFeedKg, Double fcr, Double runwayDays, List<String> activeCodes,
+                                    Integer moduleVersion, Double dmiKg, Double targetDmiKg, Double cpKg,
+                                    Double targetCpKg, Double cpPctDm, String energyBasis, Double energy,
+                                    Double targetEnergy) {
     }
 
     public record PenAnalyticsDto(UUID penId, String code, String name, BigDecimal areaM2, FaunaThiSummary thi,

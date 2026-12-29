@@ -37,6 +37,21 @@ public class ConfigResolver {
                 q.last("order by effective_from desc, organization_id nulls last, version desc limit 1")));
     }
 
+    /** Same precedence, among the rows of one module version only: for a caller that picks the version itself. */
+    public CalcConfigVersion resolveVersion(String moduleKey, int moduleVersion, LocalDate date, UUID organizationId) {
+        LambdaQueryWrapper<CalcConfigVersion> q = new LambdaQueryWrapper<CalcConfigVersion>()
+                .eq(CalcConfigVersion::getModule, moduleKey).eq(CalcConfigVersion::getModuleVersion, moduleVersion)
+                .le(CalcConfigVersion::getEffectiveFrom, date);
+        if (organizationId == null) q.isNull(CalcConfigVersion::getOrganizationId);
+        else q.and(w -> w.isNull(CalcConfigVersion::getOrganizationId)
+                .or().eq(CalcConfigVersion::getOrganizationId, organizationId));
+        CalcConfigVersion row = configs.selectOne(
+                q.last("order by effective_from desc, organization_id nulls last, version desc limit 1"));
+        if (row == null) throw new IllegalStateException(
+                "no calc_config_versions row for " + moduleKey + "@" + moduleVersion + " effective on " + date);
+        return row;
+    }
+
     public CalcConfigVersion resolve(String moduleKey, LocalDate date, UUID organizationId) {
         return resolveOptional(moduleKey, date, organizationId)
                 .orElseThrow(() -> new IllegalStateException("no calc_config_versions row for " + moduleKey + " effective on " + date));

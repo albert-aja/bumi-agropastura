@@ -230,4 +230,34 @@ class FeedingApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.feedings.length()").value(0));
     }
+
+    @Test
+    void feedNutrients_supervisorAppends_operatorAndStrangerAreRefused() throws Exception {
+        String url = "/api/v1/farms/" + farmId + "/inventory/feed-nutrients";
+        String body = """
+                {"itemId":"%s","effectiveFrom":"2026-01-01","dryMatterPct":88}""".formatted(itemId);
+        for (UUID refused : List.of(operator, stranger)) {
+            mvc.perform(post(url).with(jwt().jwt(j -> j.subject(refused.toString())))
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(post(url).with(jwt().jwt(j -> j.subject(supervisor.toString())))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dryMatterPct").value(88))
+                .andExpect(jsonPath("$.crudeProteinPct").value(org.hamcrest.Matchers.nullValue()));
+        // one spec per item and date: a correction needs a later date
+        mvc.perform(post(url).with(jwt().jwt(j -> j.subject(supervisor.toString())))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void feedMill_refusesAFieldOperatorAndAnotherOrg() throws Exception {
+        for (UUID refused : List.of(operator, stranger)) {
+            mvc.perform(get("/api/v1/farms/" + farmId + "/livestock/feed-mill/runs")
+                            .with(jwt().jwt(j -> j.subject(refused.toString()))))
+                    .andExpect(status().isForbidden());
+        }
+    }
 }

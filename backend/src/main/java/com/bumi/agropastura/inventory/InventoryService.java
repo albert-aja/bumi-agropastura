@@ -272,6 +272,34 @@ public class InventoryService {
         return new PartialIssue(toIssue, ledgerIds);
     }
 
+    /**
+     * Issues from one named lot (a feed-mill ingredient), across its bins. Held, quarantined and expired stock and
+     * stock promised to reservations cannot be drawn.
+     *
+     * @return cost of what was drawn, null when the lot has no price
+     */
+    @Transactional
+    public BigDecimal issueLot(UUID farmId, UUID orgId, UUID user, UUID itemId, UUID lotId, BigDecimal quantity,
+                               UUID referenceId, String reason, LocalDate usableOn) {
+        lockItem(orgId, itemId);
+        List<LotStock> stock = stockLots(farmId, itemId);
+        List<LotStock> ofLot = stock.stream().filter(s -> s.lotId().equals(lotId)).toList();
+        BigDecimal free = FefoAllocator.usable(stock, usableOn)
+                .subtract(activeReserved(farmId, itemId, null));
+        BigDecimal available = FefoAllocator.usable(ofLot, usableOn).min(free).max(BigDecimal.ZERO);
+        if (quantity.compareTo(available) > 0) {
+            throw conflict("not enough usable stock in the lot: " + available + " available");
+        }
+        BigDecimal unitCost = lotUnitCost(farmId, lotId);
+        for (FefoAllocator.Allocation a : FefoAllocator.allocate(ofLot, quantity, usableOn)) {
+            BigDecimal lineCost = unitCost == null ? null
+                    : a.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
+            insertLedger(farmId, itemId, a.lotId(), a.binId(), "issue", a.quantity().negate(), "manual", referenceId,
+                    reason, unitCost, lineCost, user);
+        }
+        return unitCost == null ? null : quantity.multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
+    }
+
     @Transactional
     public UUID transfer(UUID farmId, UUID orgId, UUID user, TransferRequest r) {
         lockItem(orgId, r.itemId());

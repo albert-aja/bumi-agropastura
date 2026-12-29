@@ -106,6 +106,12 @@ public class ModuleRegistry {
             return new ModuleDescriptor("fauna.ration", 1, "herd", List.of("fauna.thi"), Set.of());
         }
 
+        /** Dry matter, protein and energy on top of @1; FaunaRationService picks it when the herd's feed has nutrient specs. */
+        @Bean
+        ModuleDescriptor faunaRationV2() {
+            return new ModuleDescriptor("fauna.ration", 2, "herd", List.of("fauna.thi"), Set.of());
+        }
+
         /** Per zone, nightly: leaching requirement and soil salinity; re-run by soil tests and line attributes. */
         @Bean
         ModuleDescriptor floraSalinityV1() {

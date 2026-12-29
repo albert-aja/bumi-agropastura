@@ -47,7 +47,36 @@ function RationPill({ row, locale, onTrace }: {
   const state = rationState(row)
   const text = state === 'alert' ? row!.activeCodes.map((c) => t(locale, `alertCode.${c}`)).join(', ')
     : t(locale, `herd.ration.${state}`)
-  return <TracePill runId={row?.runId} tone={PILL_TONE[state]} onTrace={onTrace}>{text}</TracePill>
+  return (
+    <>
+      <TracePill runId={row?.runId} tone={PILL_TONE[state]} onTrace={onTrace}>{text}</TracePill>
+      {row?.moduleVersion != null && <NutrientBadges row={row} locale={locale} onTrace={onTrace} />}
+    </>
+  )
+}
+
+/** Which ration model judged the herd and, for dry matter runs, actual against planned supply. */
+export function NutrientBadges({ row, locale, onTrace }: {
+  row: GroupAnalytics; locale: Locale; onTrace: (runId: string) => void
+}) {
+  const figure = (v: number | null) => (v == null ? '—' : fmtNum(v, locale, 1))
+  const balance = (key: string, actual: number | null, target: number | null, short: string) =>
+    target == null ? null : (
+      <Badge tone={row.activeCodes.includes(short) ? 'STRESS' : 'nodata'}>
+        {t(locale, `herd.nutrient.${key}`, { actual: figure(actual), target: figure(target) })}
+      </Badge>
+    )
+  const badges = (
+    <span className="flex flex-wrap gap-1">
+      <Badge tone="nodata">{t(locale, row.moduleVersion === 2 ? 'herd.nutrient.v2' : 'herd.nutrient.v1')}</Badge>
+      {balance('dmi', row.dmiKg, row.targetDmiKg, 'DMI_DEFICIT')}
+      {balance('cp', row.cpKg, row.targetCpKg, 'PROTEIN_DEFICIT')}
+      {balance(row.energyBasis === 'TDN' ? 'tdn' : 'me', row.energy, row.targetEnergy, 'ENERGY_DEFICIT')}
+    </span>
+  )
+  return row.runId
+    ? <button type="button" className="map-link-btn" onClick={() => onTrace(row.runId!)}>{badges}</button>
+    : badges
 }
 
 function HoldBadges({ group, alerts, locale }: { group: AnimalGroup; alerts: Alert[]; locale: Locale }) {

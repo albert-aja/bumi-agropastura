@@ -967,6 +967,106 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/digest-schedules" : {
+      "get" : {
+        "tags" : [ "org-digest-controller" ],
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DigestScheduleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "org-digest-controller" ],
+        "operationId" : "create",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDigestScheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DigestScheduleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/digest-schedules/{scheduleId}/run-now" : {
+      "post" : {
+        "tags" : [ "org-digest-controller" ],
+        "operationId" : "runNow",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "scheduleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DigestDeliveryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/calc-configs/{moduleKey}" : {
       "post" : {
         "tags" : [ "calc-config-controller" ],
@@ -1004,6 +1104,71 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CalcConfigSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/analytics/whatif-presets" : {
+      "get" : {
+        "tags" : [ "what-if-preset-controller" ],
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WhatIfPresetDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "what-if-preset-controller" ],
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateWhatIfPresetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatIfPresetDto"
                 }
               }
             }
@@ -1665,7 +1830,7 @@
     "/api/v1/farms/{farmId}/transfers" : {
       "get" : {
         "tags" : [ "transfer-controller" ],
-        "operationId" : "list_2",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -1734,7 +1899,7 @@
       },
       "post" : {
         "tags" : [ "transfer-controller" ],
-        "operationId" : "create",
+        "operationId" : "create_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -1961,7 +2126,7 @@
     "/api/v1/farms/{farmId}/shift-handovers" : {
       "get" : {
         "tags" : [ "shift-handover-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -1998,7 +2163,7 @@
       },
       "post" : {
         "tags" : [ "shift-handover-controller" ],
-        "operationId" : "create_1",
+        "operationId" : "create_3",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -3467,7 +3632,7 @@
     "/api/v1/farms/{farmId}/manure/lots" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -4096,7 +4261,7 @@
     "/api/v1/farms/{farmId}/livestock/trips" : {
       "get" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "list_6",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -4132,7 +4297,7 @@
       },
       "post" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "create_2",
+        "operationId" : "create_4",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -5113,6 +5278,50 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/feed-mill/mix" : {
+      "post" : {
+        "tags" : [ "feed-mill-controller" ],
+        "operationId" : "mix",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FeedMillMixRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeedMillRunDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/births" : {
       "post" : {
         "tags" : [ "livestock-controller" ],
@@ -6047,6 +6256,78 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/IssueResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/inventory/feed-nutrients" : {
+      "get" : {
+        "tags" : [ "feed-nutrient-controller" ],
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FeedNutrientSpecDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "feed-nutrient-controller" ],
+        "operationId" : "add",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FeedNutrientSpecRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeedNutrientSpecDto"
                 }
               }
             }
@@ -9410,7 +9691,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_7",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9438,7 +9719,7 @@
       },
       "post" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "create_3",
+        "operationId" : "create_5",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9636,7 +9917,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_8",
+        "operationId" : "list_11",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9672,7 +9953,7 @@
       },
       "post" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "create_4",
+        "operationId" : "create_6",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -13242,6 +13523,77 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/digest-schedules/{scheduleId}" : {
+      "delete" : {
+        "tags" : [ "org-digest-controller" ],
+        "operationId" : "delete",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "scheduleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "org-digest-controller" ],
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "scheduleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateDigestScheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DigestScheduleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/tanks/{id}" : {
       "patch" : {
         "tags" : [ "place-controller" ],
@@ -13359,6 +13711,51 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/inventory/items/{itemId}" : {
+      "patch" : {
+        "tags" : [ "inventory-controller" ],
+        "operationId" : "updateItem",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "itemId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItemUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ItemDto"
+                }
+              }
+            }
           }
         }
       }
@@ -13937,6 +14334,44 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/OrgModuleConfigDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/digest-schedules/{scheduleId}/deliveries" : {
+      "get" : {
+        "tags" : [ "org-digest-controller" ],
+        "operationId" : "deliveries",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "scheduleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DigestDeliveryDto"
                   }
                 }
               }
@@ -15055,7 +15490,7 @@
     "/api/v1/farms/{farmId}/lots" : {
       "get" : {
         "tags" : [ "lot-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -15455,6 +15890,36 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/feed-mill/runs" : {
+      "get" : {
+        "tags" : [ "feed-mill-controller" ],
+        "operationId" : "runs",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FeedMillRunDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/breeding-calendar" : {
       "get" : {
         "tags" : [ "livestock-controller" ],
@@ -15690,6 +16155,36 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/MovementDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/inventory/low-stock" : {
+      "get" : {
+        "tags" : [ "inventory-controller" ],
+        "operationId" : "lowStock",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockDto"
                   }
                 }
               }
@@ -16705,7 +17200,7 @@
     "/api/v1/farms/{farmId}/fruit-deliveries" : {
       "get" : {
         "tags" : [ "delivery-controller" ],
-        "operationId" : "deliveries",
+        "operationId" : "deliveries_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -18498,6 +18993,34 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/analytics/whatif-presets/{presetId}" : {
+      "delete" : {
+        "tags" : [ "what-if-preset-controller" ],
+        "operationId" : "archive",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "presetId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/trips/{id}/papers/{paperId}" : {
       "delete" : {
         "tags" : [ "trip-controller" ],
@@ -19507,6 +20030,136 @@
           }
         }
       },
+      "CreateDigestScheduleRequest" : {
+        "required" : [ "cadence", "format", "name", "recipientEmails", "sendHourLocal" ],
+        "type" : "object",
+        "properties" : {
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "format" : {
+            "pattern" : "csv|pdf",
+            "type" : "string"
+          },
+          "cadence" : {
+            "pattern" : "daily|weekly",
+            "type" : "string"
+          },
+          "sendHourLocal" : {
+            "maximum" : 23,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dayOfWeek" : {
+            "maximum" : 7,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recipientEmails" : {
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "DigestScheduleDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmName" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "format" : {
+            "type" : "string"
+          },
+          "cadence" : {
+            "type" : "string"
+          },
+          "sendHourLocal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dayOfWeek" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recipientEmails" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "lastSentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastDeliveryStatus" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DigestDeliveryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "scheduleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "type" : "string"
+          }
+        }
+      },
       "PublishCalcConfigRequest" : {
         "required" : [ "config", "effectiveFrom" ],
         "type" : "object",
@@ -19554,6 +20207,92 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CreateWhatIfPresetRequest" : {
+        "required" : [ "name", "params" ],
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "params" : {
+            "$ref" : "#/components/schemas/WhatIfParamsDto"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "WhatIfParamsDto" : {
+        "required" : [ "feedCostDeltaPct", "priceDeltaPct", "waterCostDeltaPct", "yieldDeltaPct" ],
+        "type" : "object",
+        "properties" : {
+          "waterCostDeltaPct" : {
+            "maximum" : 300,
+            "exclusiveMaximum" : false,
+            "minimum" : -80,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "feedCostDeltaPct" : {
+            "maximum" : 300,
+            "exclusiveMaximum" : false,
+            "minimum" : -80,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "priceDeltaPct" : {
+            "maximum" : 300,
+            "exclusiveMaximum" : false,
+            "minimum" : -80,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "yieldDeltaPct" : {
+            "maximum" : 200,
+            "exclusiveMaximum" : false,
+            "minimum" : -80,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "includeOrgFarms" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "WhatIfPresetDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "params" : {
+            "$ref" : "#/components/schemas/WhatIfParamsDto"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
           },
           "createdAt" : {
             "type" : "string",
@@ -19739,6 +20478,19 @@
             "maxLength" : 20,
             "minLength" : 0,
             "type" : "string"
+          },
+          "ppeChecklist" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "boolean"
+            }
+          },
+          "reiHours" : {
+            "maximum" : 8760,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           }
         }
       },
@@ -19791,6 +20543,22 @@
           },
           "uomCode" : {
             "type" : "string"
+          },
+          "ppeChecklist" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "boolean"
+            }
+          },
+          "reiHours" : {
+            "type" : "number"
+          },
+          "reentryAllowedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reiActive" : {
+            "type" : "boolean"
           }
         }
       },
@@ -23621,6 +24389,139 @@
           }
         }
       },
+      "FeedMillInputLine" : {
+        "required" : [ "lotId", "quantityKg" ],
+        "type" : "object",
+        "properties" : {
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantityKg" : {
+            "minimum" : 0.001,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "FeedMillMixRequest" : {
+        "required" : [ "expiresOn", "inputs", "mixedOn", "outputBinId", "outputItemId" ],
+        "type" : "object",
+        "properties" : {
+          "mixedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "outputItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "outputBinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "inputs" : {
+            "maxItems" : 30,
+            "minItems" : 2,
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FeedMillInputLine"
+            }
+          },
+          "recordSpec" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "FeedMillInputDto" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "quantityKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "FeedMillRunDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "runCode" : {
+            "type" : "string"
+          },
+          "mixedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "outputItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "outputItemCode" : {
+            "type" : "string"
+          },
+          "outputLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "outputLotCode" : {
+            "type" : "string"
+          },
+          "totalKg" : {
+            "type" : "number"
+          },
+          "dryMatterPct" : {
+            "type" : "number"
+          },
+          "crudeProteinPct" : {
+            "type" : "number"
+          },
+          "meMjKg" : {
+            "type" : "number"
+          },
+          "unitCostIdrPerKg" : {
+            "type" : "number"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "specRecorded" : {
+            "type" : "boolean"
+          },
+          "inputs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FeedMillInputDto"
+            }
+          }
+        }
+      },
       "BirthRequest" : {
         "required" : [ "bornOn", "damId", "liveBorn" ],
         "type" : "object",
@@ -24105,6 +25006,11 @@
           },
           "uomCode" : {
             "type" : "string"
+          },
+          "reorderThreshold" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           }
         }
       },
@@ -24172,6 +25078,110 @@
           },
           "costIncomplete" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "FeedNutrientSpecRequest" : {
+        "required" : [ "effectiveFrom", "itemId" ],
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dryMatterPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0.1,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "moisturePct" : {
+            "maximum" : 99.9,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "crudeProteinPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "meMjKg" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "tdnPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "source" : {
+            "pattern" : "manual|lab_assay|supplier_coa|reference",
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "FeedNutrientSpecDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dryMatterPct" : {
+            "type" : "number"
+          },
+          "moisturePct" : {
+            "type" : "number"
+          },
+          "crudeProteinPct" : {
+            "type" : "number"
+          },
+          "meMjKg" : {
+            "type" : "number"
+          },
+          "tdnPct" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -30627,6 +31637,47 @@
           }
         }
       },
+      "UpdateDigestScheduleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "format" : {
+            "pattern" : "csv|pdf",
+            "type" : "string"
+          },
+          "cadence" : {
+            "pattern" : "daily|weekly",
+            "type" : "string"
+          },
+          "sendHourLocal" : {
+            "maximum" : 23,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dayOfWeek" : {
+            "maximum" : 7,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recipientEmails" : {
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "TankUpdateRequest" : {
         "required" : [ "name" ],
         "type" : "object",
@@ -30669,6 +31720,43 @@
         "type" : "object",
         "properties" : {
           "areaM2" : {
+            "type" : "number"
+          }
+        }
+      },
+      "ItemUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reorderThreshold" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "clearReorderThreshold" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ItemDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "reorderThreshold" : {
             "type" : "number"
           }
         }
@@ -33732,27 +34820,6 @@
             "type" : "number"
           },
           "currency" : {
-            "type" : "string"
-          }
-        }
-      },
-      "ItemDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "category" : {
-            "type" : "string"
-          },
-          "uomCode" : {
             "type" : "string"
           }
         }
@@ -37053,6 +38120,68 @@
           }
         }
       },
+      "LowStockItemDto" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "available" : {
+            "type" : "number"
+          },
+          "reorderThreshold" : {
+            "type" : "number"
+          }
+        }
+      },
+      "MachineMaintenancePromptDto" : {
+        "type" : "object",
+        "properties" : {
+          "equipmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "riskScore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "riskLevel" : {
+            "type" : "string"
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "daysSinceLastMaintenance" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "latestHours" : {
+            "type" : "number"
+          },
+          "currentlyDown" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "PenHeatCardDto" : {
         "type" : "object",
         "properties" : {
@@ -37187,6 +38316,18 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/PenHeatCardDto"
+            }
+          },
+          "machineMaintenancePrompts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MachineMaintenancePromptDto"
+            }
+          },
+          "lowStockItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LowStockItemDto"
             }
           }
         }
@@ -39318,6 +40459,41 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "moduleVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dmiKg" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "targetDmiKg" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "cpKg" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "targetCpKg" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "cpPctDm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "energyBasis" : {
+            "type" : "string"
+          },
+          "energy" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "targetEnergy" : {
+            "type" : "number",
+            "format" : "double"
           }
         }
       },

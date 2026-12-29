@@ -10,7 +10,8 @@ const herd: AnimalGroup = {
 }
 const row: GroupAnalytics = {
   groupId: 'g1', runId: 'r1', date: '2026-06-02', status: 'completed', expectedFeedKg: 20, actualFeedKg: null,
-  fcr: null, runwayDays: 4.5, activeCodes: ['FEED_INVENTORY_LOW'],
+  fcr: null, runwayDays: 4.5, activeCodes: ['FEED_INVENTORY_LOW'], moduleVersion: null, dmiKg: null, targetDmiKg: null,
+  cpKg: null, targetCpKg: null, cpPctDm: null, energyBasis: null, energy: null, targetEnergy: null,
 }
 const pen: PenAnalytics = {
   penId: 'p1', code: 'P1', name: 'Barn 1', areaM2: 60,

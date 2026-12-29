@@ -44,6 +44,8 @@ public class TransferService {
                     + " left join trace_lots tl on tl.id = t.trace_lot_id"
                     + " left join trace_lots sl on sl.id = t.source_trace_lot_id";
 
+    public static final String HOME_GROWN_HOLD_REASON = "HOME_GROWN_FEED_QA_PENDING";
+
     private final JdbcTemplate jdbc;
     private final InventoryService inventory;
     private final ManureLotService manureLots;
@@ -120,6 +122,10 @@ public class TransferService {
                     new ReceiptRequest(r.invItemId(), r.invBinId(), lotCode, r.expiresOn(), r.quantity(), receiptUnitCost));
             invLedgerId = rec.ledgerId();
             receivedInvLotId = rec.lotId();
+            // home-grown feed stays undrawable until a supervisor has inspected and released the lot
+            if (isFeedItem(r.invItemId())) {
+                inventory.holdLot(farmId, orgId, user, receivedInvLotId, HOME_GROWN_HOLD_REASON);
+            }
         } else if ("issue".equals(r.stockAction())) {
             if (r.invItemId() == null || r.issueReferenceType() == null || r.issueReferenceId() == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -258,6 +264,10 @@ public class TransferService {
         if (!ok) {
             throw new AccessDeniedException("access denied");
         }
+    }
+
+    private boolean isFeedItem(UUID itemId) {
+        return exists("select 1 from inv_items where id = ? and category = 'feed'", itemId);
     }
 
     private boolean exists(String sql, Object... args) {
