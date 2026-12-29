@@ -4,8 +4,8 @@ import { t, type Locale } from '../i18n'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { NUTRIENT, policyInitial, type NutrientAction } from '../lib/nutrients'
 import { atLeast } from '../lib/roles'
-import type { BlockBalance, FertPolicy, Farm, Npk, NutrientEntry, PlanCoverage } from '../types/api'
-import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
+import type { BlockBalance, FertPolicy, Farm, Npk, NpkFeedReconcileResult, NutrientEntry, PlanCoverage } from '../types/api'
+import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm from './ApiForm'
 import { farmTodayIso } from '../lib/farmDate'
 
@@ -76,36 +76,56 @@ export function EntryTable({ rows, blockName, zoneName, locale, canWrite, onConf
   onConfirmUnit: (id: string, unit: 'element' | 'oxide') => void
   onVoid: (id: string) => void
 }) {
+  const hasPlaceholder = rows.some((e) => !e.voided && e.isPlaceholder)
+  const sourceLabel = (sourceType?: string | null) => {
+    const key = sourceType && ['inventory_issue', 'harvest_report', 'palm_harvest', 'manual'].includes(sourceType)
+      ? sourceType
+      : 'manual'
+    return t(locale, `nutrient.source.${key}`)
+  }
+  const sourceTone = (sourceType?: string | null) =>
+    sourceType === 'inventory_issue' ? 'INFO'
+      : sourceType === 'harvest_report' || sourceType === 'palm_harvest' ? 'OK'
+        : 'neutral'
   return (
-    <TableCard className="bench-table">
-      <Head locale={locale} keys={['date', 'block', 'zone', 'kind', 'npk', 'note', 'state']} />
-      <tbody>
-        {rows.map((e) => (
-          <tr key={e.id}>
-            <td>{fmtDate(e.entryDate, locale)}</td>
-            <td>{blockName(e.blockId)}</td>
-            <td>{e.zoneId ? (zoneName ? zoneName(e.zoneId) : e.zoneId) : t(locale, 'nutrient.wholeBlock')}</td>
-            <td>{t(locale, `opt.kind.${e.kind}`)}</td>
-            <td>{npk({ n: e.nKg, p: e.pKg, k: e.kKg }, locale)} · {t(locale, `opt.pkUnit.${e.pkUnit ?? 'unknown'}`)}</td>
-            <td>{e.note ?? '—'}</td>
-            <td>
-              {e.voided ? t(locale, 'nutrient.voided')
-                : canWrite && (
-                  <div className="flex flex-wrap gap-1">
-                    {!e.pkUnit && (
-                      <>
-                        <Button onClick={() => onConfirmUnit(e.id, 'element')}>{t(locale, 'nutrient.confirmUnit.element')}</Button>
-                        <Button onClick={() => onConfirmUnit(e.id, 'oxide')}>{t(locale, 'nutrient.confirmUnit.oxide')}</Button>
-                      </>
-                    )}
-                    <Button onClick={() => onVoid(e.id)}>{t(locale, 'nutrient.void')}</Button>
-                  </div>
-                )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </TableCard>
+    <>
+      {hasPlaceholder && <Notice tone="warn">{t(locale, 'nutrient.placeholderDisclaimer')}</Notice>}
+      <TableCard className="bench-table">
+        <Head locale={locale} keys={['date', 'block', 'zone', 'kind', 'source', 'npk', 'note', 'state']} />
+        <tbody>
+          {rows.map((e) => (
+            <tr key={e.id}>
+              <td>{fmtDate(e.entryDate, locale)}</td>
+              <td>{blockName(e.blockId)}</td>
+              <td>{e.zoneId ? (zoneName ? zoneName(e.zoneId) : e.zoneId) : t(locale, 'nutrient.wholeBlock')}</td>
+              <td>{t(locale, `opt.kind.${e.kind}`)}</td>
+              <td>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Badge tone={sourceTone(e.sourceType)}>{sourceLabel(e.sourceType)}</Badge>
+                  {e.isPlaceholder && <Badge tone="WARNING">{t(locale, 'nutrient.placeholderBadge')}</Badge>}
+                </div>
+              </td>
+              <td>{npk({ n: e.nKg, p: e.pKg, k: e.kKg }, locale)} · {t(locale, `opt.pkUnit.${e.pkUnit ?? 'unknown'}`)}</td>
+              <td>{e.note ?? '—'}</td>
+              <td>
+                {e.voided ? t(locale, 'nutrient.voided')
+                  : canWrite && (
+                    <div className="flex flex-wrap gap-1">
+                      {!e.pkUnit && (
+                        <>
+                          <Button onClick={() => onConfirmUnit(e.id, 'element')}>{t(locale, 'nutrient.confirmUnit.element')}</Button>
+                          <Button onClick={() => onConfirmUnit(e.id, 'oxide')}>{t(locale, 'nutrient.confirmUnit.oxide')}</Button>
+                        </>
+                      )}
+                      <Button onClick={() => onVoid(e.id)}>{t(locale, 'nutrient.void')}</Button>
+                    </div>
+                  )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </TableCard>
+    </>
   )
 }
 
@@ -121,6 +141,8 @@ export default function NutrientPanel({ farm, blocks, zones = [], locale, reload
   const [canEditPolicy, setCanEditPolicy] = useState(false)
   const [saved, setSaved] = useState(0)
   const [err, setErr] = useState('')
+  const [reconciling, setReconciling] = useState(false)
+  const [reconcileResult, setReconcileResult] = useState<NpkFeedReconcileResult | null>(null)
   const id = farm.id
   const actions = (Object.keys(NUTRIENT) as NutrientAction[]).filter((a) => atLeast(farm.role, NUTRIENT[a].role) && (a !== 'policy' || canEditPolicy))
   const active = actions.includes(action) ? action : actions[0]
@@ -167,6 +189,20 @@ export default function NutrientPanel({ farm, blocks, zones = [], locale, reload
   const confirmUnit = (entry: string, unit: 'element' | 'oxide') => {
     void run(api.nutrientConfirmEntryPkUnit(id, entry, unit))
   }
+  const reconcile = async () => {
+    setErr('')
+    setReconcileResult(null)
+    setReconciling(true)
+    try {
+      const res = await api.nutrientReconcileFeeds(id)
+      setReconcileResult(res)
+      setSaved((n) => n + 1)
+    } catch (e) {
+      setErr(message(e))
+    } finally {
+      setReconciling(false)
+    }
+  }
 
   const shown = entries.filter((e) => !block || e.blockId === block)
   const canWrite = atLeast(farm.role, 'supervisor')
@@ -207,7 +243,30 @@ export default function NutrientPanel({ farm, blocks, zones = [], locale, reload
 
       {entries.length > 0 && (
         <>
-          <h3>{t(locale, 'nutrient.entries')}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3>{t(locale, 'nutrient.entries')}</h3>
+            {canWrite && (
+              <Button disabled={reconciling} onClick={() => void reconcile()}>
+                {reconciling ? t(locale, 'nutrient.reconciling') : t(locale, 'nutrient.reconcile')}
+              </Button>
+            )}
+          </div>
+          {reconcileResult && (
+            <Card className="mb-3">
+              <p className="m-0">
+                {t(locale, 'nutrient.reconcileSummary')
+                  .replace('{stock}', String(reconcileResult.postedStock))
+                  .replace('{harvest}', String(reconcileResult.postedHarvest))
+                  .replace('{linked}', String(reconcileResult.alreadyLinked))
+                  .replace('{skipped}', String(
+                    reconcileResult.skippedIncomplete
+                    + reconcileResult.skippedMissingCoefficient
+                    + reconcileResult.skippedNonMass
+                    + reconcileResult.skippedNoBlock,
+                  ))}
+              </p>
+            </Card>
+          )}
           <label>{t(locale, 'nutrient.col.block')}
             <select value={block} onChange={(e) => setBlock(e.target.value)}>
               <option value="">{t(locale, 'common.none')}</option>

@@ -2,6 +2,7 @@ package com.bumi.agropastura.inventory;
 
 import java.util.LinkedHashMap;
 import com.bumi.agropastura.events.DomainEventPublisher;
+import com.bumi.agropastura.fertilizer.AutomatedNpkFeedService;
 import com.bumi.agropastura.inventory.FefoAllocator.LotStock;
 import com.bumi.agropastura.inventory.InventoryDtos.*;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,7 @@ public class InventoryService {
 
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
+    private final AutomatedNpkFeedService autoNpkFeeds;
 
     // ------------------------------------------------------------------ catalog
 
@@ -221,6 +223,9 @@ public class InventoryService {
             UUID ledId = insertLedger(farmId, r.itemId(), a.lotId(), a.binId(), "issue", a.quantity().negate(),
                     r.referenceType(), r.referenceId(), null, unitCost, lineCost, user);
             if (firstLedgerId == null) firstLedgerId = ledId;
+            if ("zone".equals(r.referenceType())) {
+                autoNpkFeeds.feedFromInventoryIssue(farmId, ledId, r.itemId(), r.referenceId(), a.quantity(), today, user);
+            }
             out.add(new AllocationDto(a.lotId(), a.binId(), a.quantity(),
                     includeCost ? unitCost : null, includeCost ? lineCost : null));
         }
@@ -267,6 +272,9 @@ public class InventoryService {
             BigDecimal lineCost = unitCost == null ? null : a.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
             UUID ledId = insertLedger(farmId, itemId, a.lotId(), a.binId(), "issue", a.quantity().negate(),
                     referenceType, referenceId, null, unitCost, lineCost, user);
+            if ("zone".equals(referenceType)) {
+                autoNpkFeeds.feedFromInventoryIssue(farmId, ledId, itemId, referenceId, a.quantity(), day, user);
+            }
             ledgerIds.add(ledId);
         }
         return new PartialIssue(toIssue, ledgerIds);

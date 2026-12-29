@@ -102,6 +102,7 @@ class ContractTest {
         pairs.put("Npk", com.bumi.agropastura.fertilizer.FertilizerDtos.Npk.class);
         pairs.put("BlockBalance", com.bumi.agropastura.fertilizer.FertilizerDtos.BlockBalanceDto.class);
         pairs.put("NutrientEntry", com.bumi.agropastura.fertilizer.FertilizerDtos.NutrientEntryDto.class);
+        pairs.put("NpkFeedReconcileResult", com.bumi.agropastura.fertilizer.FertilizerDtos.NpkFeedReconcileDto.class);
         pairs.put("PlanCoverage", com.bumi.agropastura.fertilizer.FertilizerDtos.PlanCoverageDto.class);
         pairs.put("FertPolicy", com.bumi.agropastura.fertilizer.FertilizerDtos.PolicyDto.class);
         pairs.put("FertPolicyOverview", com.bumi.agropastura.fertilizer.FertilizerDtos.PolicyOverview.class);

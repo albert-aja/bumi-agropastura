@@ -1364,6 +1364,19 @@ export interface NutrientEntry {
   note: string | null
   voided: boolean
   pkUnit: string | null
+  sourceType?: string | null
+  sourceId?: string | null
+  isPlaceholder?: boolean
+  autoFed?: boolean
+}
+export interface NpkFeedReconcileResult {
+  postedStock: number
+  postedHarvest: number
+  skippedIncomplete: number
+  skippedMissingCoefficient: number
+  skippedNonMass: number
+  skippedNoBlock: number
+  alreadyLinked: number
 }
 export interface PlanCoverage {
   id: string

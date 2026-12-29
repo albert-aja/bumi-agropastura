@@ -34,18 +34,24 @@ public class NutrientBalanceService {
             + " where e.farm_id = ? and e.kind <> 'void'";
 
     private record Entry(UUID id, long seq, UUID blockId, String kind, LocalDate date, Npk npk, String note,
-                         boolean voided, String pkUnit, UUID zoneId) {
+                         boolean voided, String pkUnit, UUID zoneId,
+                         String sourceType, UUID sourceId, boolean isPlaceholder) {
     }
 
     private record Credit(UUID blockId, LocalDate date, String form, Npk npk, String pkUnit) {
     }
 
-    private static final RowMapper<Entry> ENTRY = (rs, i) -> new Entry(rs.getObject("id", UUID.class),
-            rs.getLong("seq"), rs.getObject("block_id", UUID.class), rs.getString("kind"),
-            rs.getObject("entry_date", LocalDate.class),
-            new Npk(rs.getBigDecimal("n_kg"), rs.getBigDecimal("p_kg"), rs.getBigDecimal("k_kg")),
-            rs.getString("note"), rs.getBoolean("voided"), rs.getString("pk_unit"),
-            rs.getObject("zone_id", UUID.class));
+    private static final RowMapper<Entry> ENTRY = (rs, i) -> {
+        String sourceType = rs.getString("source_type");
+        if (sourceType == null) sourceType = AutomatedNpkFeedService.SOURCE_MANUAL;
+        return new Entry(rs.getObject("id", UUID.class),
+                rs.getLong("seq"), rs.getObject("block_id", UUID.class), rs.getString("kind"),
+                rs.getObject("entry_date", LocalDate.class),
+                new Npk(rs.getBigDecimal("n_kg"), rs.getBigDecimal("p_kg"), rs.getBigDecimal("k_kg")),
+                rs.getString("note"), rs.getBoolean("voided"), rs.getString("pk_unit"),
+                rs.getObject("zone_id", UUID.class), sourceType,
+                rs.getObject("source_id", UUID.class), rs.getBoolean("is_placeholder"));
+    };
 
     private final JdbcTemplate jdbc;
     private final FertilizerPolicyService policies;
@@ -109,8 +115,12 @@ public class NutrientBalanceService {
                 + " order by e.entry_date desc, e.seq desc";
         Object[] args = blockId == null ? new Object[]{farmId} : new Object[]{farmId, blockId};
         return jdbc.query(sql, ENTRY, args).stream()
-                .map(e -> new NutrientEntryDto(e.id(), e.blockId(), e.kind(), e.date(), e.npk().n(), e.npk().p(),
-                        e.npk().k(), e.note(), e.voided(), e.pkUnit(), e.zoneId()))
+                .map(e -> {
+                    boolean autoFed = e.sourceType() != null && !AutomatedNpkFeedService.SOURCE_MANUAL.equals(e.sourceType());
+                    return new NutrientEntryDto(e.id(), e.blockId(), e.kind(), e.date(), e.npk().n(), e.npk().p(),
+                            e.npk().k(), e.note(), e.voided(), e.pkUnit(), e.zoneId(),
+                            e.sourceType(), e.sourceId(), e.isPlaceholder(), autoFed);
+                })
                 .toList();
     }
 

@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 109 ordered SQL migrations (001_v1_schema.sql .. 110_harvest_round_planner_config.sql)
+│   ├── migrations/           # 110 ordered SQL migrations (001_v1_schema.sql .. 111_automated_npk_ledger_feeds.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -528,6 +528,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `108` | `108_block_device_attachment_target.sql` | Widens `device_attachments_target_type_check` to include `'block'` alongside `'biogas_digester'` and existing targets so `RAIN_GAUGE` devices can attach directly to blocks. |
 | `109` | `109_same_date_config_supersede.sql` | Adds `revision` (`integer not null default 1 check (revision > 0)`) and `supersedes_id` FK to `calc_config_versions`, replaces strict `ux_calc_config_scope_effective` with revisioned `ux_calc_config_scope_effective_rev`, keeps `forbid_mutation()` untouched, and calls `public.apply_api_policies()`. |
 | `110` | `110_harvest_round_planner_config.sql` | Seeds the global `PLACEHOLDER` defaults of `plantation.harvest_planner@1` in `calc_config_versions`. |
+| `111` | `111_automated_npk_ledger_feeds.sql` | Adds provenance/idempotency columns (`source_type`, `source_id`, `source_revision_no`, `is_placeholder`, `metadata`) and unique partial index `ux_block_nutrient_source_idempotent` on `block_nutrient_entries`; adds nullable NPK composition columns (`n_pct`, `p_pct`, `k_pct`, `pk_unit`) on `inv_items`; creates append-only, read-only-RLS `crop_nutrient_removal_versions` with 10 global `PLACEHOLDER` crop seeds (`OIL_PALM`, `CORN`, `NAPIER_GRASS`, `PADI`, `CASSAVA`, `CHILI`, `COCOA`, `COFFEE`, `COCONUT`, `BANANA`) and runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -932,13 +933,14 @@ Planting batches track crop lifecycle stages from seeding to harvest while pure 
 
 <details><summary>Technical detail</summary>
 
-- **Tables & modules:** `batches`, `farm_crop_stage_durations`, `crop_agronomy_param_versions`, `fertilizer_policy_versions`, `block_nutrient_entries`, `block_nutrient_plans`, `fertilizer_nutrient_credits`; modules `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.yield@1`, and `flora.npk@1` (`001`, `032`, `037`, `043`, `044`, `045`, `047`, `090`).
+- **Tables & modules:** `batches`, `farm_crop_stage_durations`, `crop_agronomy_param_versions`, `crop_nutrient_removal_versions`, `fertilizer_policy_versions`, `block_nutrient_entries`, `block_nutrient_plans`, `fertilizer_nutrient_credits`; modules `flora.gdd@1`, `flora.vpd@1`, `flora.disease@1`, `flora.yield@1`, and `flora.npk@1` (`001`, `032`, `037`, `043`, `044`, `045`, `047`, `090`, `111`).
 - **Rules & invariants:**
   - `NutrientUnitConverter` converts $\text{P}_2\text{O}_5 \to \text{P}$ ($\times 0.4364$) and $\text{K}_2\text{O} \to \text{K}$ ($\times 0.8301$) so block ledgers and `flora.npk@1` balance strictly on elemental $\text{kg}\,\text{ha}^{-1}$, incorporating homemade compost credits (`fertilizer_nutrient_credits`) and drainage-driven N leaching.
+  - `AutomatedNpkFeedService` derives append-only, idempotent elemental NPK rows in `block_nutrient_entries` from warehouse fertilizer stock issues to zones (`source_type = 'inventory_issue'`, using nullable `inv_items` NPK composition) and from `harvest_reports` / `palm_harvest_entries` (`source_type = 'harvest_report' | 'palm_harvest'`, using effective-dated `crop_nutrient_removal_versions` with org override support). Non-mass units, incomplete composition, missing harvest weights, or unseeded removal coefficients are skipped instead of coerced to `0`. Revisions append a `'void'` row for the superseded entry plus a new revision entry, and each posted movement enqueues `flora.npk` (`late_data`) recalculation.
   - `GddCascade` propagates cumulative thermal time day-by-day across `batches` (`STAGE_TRANSITION_DUE`, `HARVEST_WINDOW_OPEN`), skipping perennial crops like `OIL_PALM` that omit GDD traits.
   - `flora.disease@1` explicitly stamps `nonDiagnostic: true` (microclimate suitability index only). `flora.yield@1` requires separated `water_balance@2` transpiration (`tActMm`/`tPotMm`) and honestly returns `incomplete` while `water_balance@1` is pinned.
-- **API routes:** `/api/v1/farms/{farmId}/zones/{zoneId}/agronomy` and zone NPK routes (`SoilNutrientController`), `/api/v1/farms/{farmId}/nutrients/*` (`NutrientController`), crop batch routes (`CoreOpsController`).
-- **Web surfaces:** **Crops** view (`ZoneAgronomyCard.tsx`, block nutrient ledger, seasonal plan vs actuals, `TraceDrawer` links).
+- **API routes:** `/api/v1/farms/{farmId}/zones/{zoneId}/agronomy` and zone NPK routes (`SoilNutrientController`), `/api/v1/farms/{farmId}/fertilizer/nutrient-entries` and supervisor+ idempotent `POST /api/v1/farms/{farmId}/fertilizer/nutrient-entries/reconcile` (`NutrientController`), crop batch routes (`CoreOpsController`).
+- **Web surfaces:** **Crops** view (`ZoneAgronomyCard.tsx`, block nutrient ledger with `Auto · Stock` / `Auto · Harvest` / `Manual` source badges, `Placeholder` disclaimers, and supervisor+ reconcile action, seasonal plan vs actuals, `TraceDrawer` links).
 
 </details>
 
@@ -1583,7 +1585,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Calculations & Science
-- [ ] **Automated fertilizer & crop-removal ledger feeds** `M`: derive purchased block nutrient additions automatically from warehouse fertilizer stock issues and derive crop nutrient removal from recorded harvest weights.
 - [ ] **Poultry/swine heat index & pen-climate forecast warnings** `M`: species-specific thermal stress formulas for poultry and swine, clean alert handling when a pen sensor is detached, and day-ahead heat warnings from cached weather forecasts.
 
 #### Server, Data & IoT

@@ -359,6 +359,8 @@ export const api = {
   nutrientEntries: (farmId: string) => request<NutrientEntry[]>(`/farms/${farmId}/fertilizer/nutrient-entries`),
   nutrientAddEntry: (farmId: string, body: unknown, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries`, body, { 'Idempotency-Key': key }),
+  nutrientReconcileFeeds: (farmId: string) =>
+    post<import('../types/api').NpkFeedReconcileResult>(`/farms/${farmId}/fertilizer/nutrient-entries/reconcile`),
   nutrientVoid: (farmId: string, id: string) => post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries/${id}/void`),
   nutrientConfirmEntryPkUnit: (farmId: string, id: string, pkUnit: 'element' | 'oxide') =>
     post<{ id: string }>(`/farms/${farmId}/fertilizer/nutrient-entries/${id}/confirm-pk-unit`, { pkUnit }),
