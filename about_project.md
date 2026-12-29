@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 111 ordered SQL migrations (001_v1_schema.sql .. 112_livestock_feeding_phase2.sql)
+│   ├── migrations/           # 113 ordered SQL migrations (001_v1_schema.sql .. 114_bioconversion_substrate.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -539,6 +539,8 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `110` | `110_harvest_round_planner_config.sql` | Seeds the global `PLACEHOLDER` defaults of `plantation.harvest_planner@1` in `calc_config_versions`. |
 | `111` | `111_automated_npk_ledger_feeds.sql` | Adds provenance/idempotency columns (`source_type`, `source_id`, `source_revision_no`, `is_placeholder`, `metadata`) and unique partial index `ux_block_nutrient_source_idempotent` on `block_nutrient_entries`; adds nullable NPK composition columns (`n_pct`, `p_pct`, `k_pct`, `pk_unit`) on `inv_items`; creates append-only, read-only-RLS `crop_nutrient_removal_versions` with 10 global `PLACEHOLDER` crop seeds (`OIL_PALM`, `CORN`, `NAPIER_GRASS`, `PADI`, `CASSAVA`, `CHILI`, `COCOA`, `COFFEE`, `COCONUT`, `BANANA`) and runs `call public.apply_api_policies();`. |
 | `112` | `112_livestock_feeding_phase2.sql` | Adds append-only `feed_nutrient_specs`, `feed_mill_mix_runs` and `feed_mill_mix_inputs` with RLS; seeds the `fauna.ration@2` configuration with `PLACEHOLDER` deficit thresholds; allows `feed_nutrient_spec` as a calculation input reference; runs `call public.apply_api_policies();`. |
+| `113` | `113_bioconversion_substrate_catalog.sql` | Adds `bioconversion_substrate_profiles`, immutable `bioconversion_substrate_profile_versions` (3 global v1 `PLACEHOLDER` seeds: `BSF_MAGGOT`, `JAMUR_TIRAM`, `JAMUR_MERANG`), `bioconversion_lots`, and append-only `bioconversion_lot_outputs`; runs `call public.apply_api_policies();`. |
+| `114` | `114_bioconversion_substrate.sql` | Adds opt-in module `bioconversion_substrate` (default `false`), farm/invite scope token `bioconversion` (13 scopes), `inv_ledger` reference type `bioconversion_batch`, `bioconversion_profiles`, immutable `bioconversion_profile_versions` (3 global v1 `PLACEHOLDER` seeds: `BSF_MAGGOT`, `JAMUR_TIRAM`, `JAMUR_MERANG`), `substrate_units`, `bioconversion_batches`, append-only `bioconversion_events`, and append-only `substrate_climate_readings` (SELECT-only RLS on append-only tables, direct writes revoked); runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1555,6 +1557,24 @@ Farm managers can inspect `domain_events_outbox` records (defaulting to `failed`
 
 ---
 
+<a id="s-2-48"></a>
+
+#### §2.48 Bioconversion & Mushroom Substrate Operations (`bioconversion_substrate`)
+
+Opt-in module for Black Soldier Fly (BSF) maggot waste-to-protein + frass and *Jamur Tiram* / *Jamur Merang* mushroom substrate batches. Tracks spatial units, advisory indoor climate readings (temp, RH, CO₂, substrate moisture), batch lifecycles, waste-to-biomass conversion ratios, traceable primary and separate by-product harvest lots, and automatic `QA_HOLD` on BSF primary harvests received into D6 feed inventory. Strictly advisory and record-keeping only—zero mister, humidifier, fan, heater, or actuator control endpoints.
+
+<details><summary>Technical detail</summary>
+
+- **Schema (`113`, `114`):** `bioconversion_substrate_profiles`, `bioconversion_substrate_profile_versions`, `bioconversion_lots`, and `bioconversion_lot_outputs` (catalog & lots from `113`); `bioconversion_profiles`, immutable `bioconversion_profile_versions`, `substrate_units` (`tray_rack`, `biopod`, `mushroom_house`, `bunker`), `bioconversion_batches`, append-only `bioconversion_events`, and append-only `substrate_climate_readings` (`114`). All global v1 profile versions are idempotent and marked `PLACEHOLDER pending entomology/mycology review` (or `bioconversion/agronomy review` in `113`) with numeric thresholds `NULL` until expert review. Luwak, Crocodile, and field-grown Wheat remain permanently excluded.
+- **3-way gating & immutability:** `org_module_configs.bioconversion_substrate` defaults to `false` (matching `aquaculture`), farm/invite scope token `bioconversion` widens `ck_fm_scopes` and `ck_omi_scopes` to 13 canonical tokens (`FarmScope`, `MemberService`, `TeamScopes`, `menuRegistry`, `EnumParityTest`), and all routes check `FarmAccessGuard` + module + scope + role. `bioconversion_profile_versions`, `bioconversion_events`, and `substrate_climate_readings` enforce `forbid_mutation()` triggers, SELECT-only RLS for active farm members, and direct authenticated writes revoked.
+- **Circular feed bridge & by-product isolation:** `harvest_primary` mints a `trace_lots` row; when `invItemId` references a D6 `feed` item, the same transaction inserts `inv_lots`, `inv_ledger` (`reference_type = 'bioconversion_batch'`), `inv_lot_trace_links`, and an automatic `QA_HOLD` in `inv_lot_hold_events` (`HOME_GROWN_FEED_QA_PENDING`) blocking `FefoAllocator`, `FeedingService`, and `FeedMill` until a `supervisor+` releases it. `harvest_byproduct` (`frass` / `spent_substrate`) mints a separate `trace_lots` row (and optional `inv_ledger` receipt) without altering primary harvest totals or unit cost.
+- **API routes & calculations:** `/api/v1/farms/{farmId}/bioconversion/{profiles,units,batches,batches/{batchId}/events,units/{unitId}/climate}` (`BioconversionSubstrateController`, `Idempotency-Key` on batch/event/climate writes) alongside existing catalog endpoints (`/organizations/{orgId}/bioconversion-profiles*`, `/farms/{farmId}/bioconversion-lots*`). Missing environmental readings stay `NULL` (all-null climate readings are rejected); advisory out-of-band flags stay silent when targets or readings are `NULL`. Conversion ratio (`primaryHarvestKg / totalSubstrateInputKg`) returns `null` when total substrate input is missing or `0`.
+- **Web UI:** Lazy-loaded `BioconversionPanel.tsx` (33 views in `menuRegistry.ts`), EN/ID care encyclopedia entries for `BSF_MAGGOT`, `JAMUR_TIRAM`, and `JAMUR_MERANG`, org admin toggle via `ModulesPanel`, and 100% EN/ID key parity in `frontend/src/i18n/{en,id}.ts`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1651,9 +1671,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
 - [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
 - [ ] **MQTT bridge & simulator hardening** `M`: forward GPS tracker fixes over MQTT, isolate per-device bridge errors, persist simulator tank/soil/battery state across restarts, verify `--escape=SIM-COL-01` paddock alarm end-to-end, and isolate heavy DEM/Sentinel raster jobs in a dedicated worker process.
-
-#### Domain Follow-Ups
-- [ ] **Phase 3 `bioconversion_substrate` biological catalog profiles** `L`: Black Soldier Fly (BSF) maggot waste-to-protein lots + frass, and *Jamur Tiram* / *Merang* mushrooms (Luwak, Crocodile, and field Wheat remain permanently excluded).
 
 <a id="s-4-3"></a>
 
