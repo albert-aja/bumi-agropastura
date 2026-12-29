@@ -1709,6 +1709,20 @@ export interface VaccinationDue {
   singleDose: VaccineDisease[]
 }
 
+export interface VaccinationDemandItem {
+  disease: VaccineDisease
+  invItemId: string | null
+  requiredDoses: number
+  availableDoses: number | null
+  shortfallDoses: number | null
+}
+
+export interface VaccinationDemandForecast {
+  asOf: string
+  horizonDays: number
+  items: VaccinationDemandItem[]
+}
+
 export interface Vaccination {
   id: string
   eventId: string

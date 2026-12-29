@@ -90,6 +90,10 @@ public final class LivestockDtos {
                             LocalDate expectedDueOn) {
     }
 
+    /** Links an untagged litter birth event to close an open mating without mutating mating history. */
+    public record MatingBirthLinkRequest(@NotNull UUID birthEventId) {
+    }
+
     public record WeighingRequest(
             @NotNull UUID groupId,
             UUID animalId,

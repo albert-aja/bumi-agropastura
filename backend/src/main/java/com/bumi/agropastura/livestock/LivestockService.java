@@ -6,6 +6,7 @@ import com.bumi.agropastura.inventory.InventoryDtos.IssueRequest;
 import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.livestock.LivestockDtos.*;
 import com.bumi.agropastura.livestock.vaccine.VaccinationService;
+import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.HerdEventService;
 import com.bumi.agropastura.service.IdempotencyService;
 import lombok.RequiredArgsConstructor;
@@ -251,12 +252,35 @@ public class LivestockService {
                 farmId);
     }
 
+    /** Links an untagged litter birth event to close an open mating without mutating lvs_matings. */
+    @Transactional
+    public UUID linkMatingBirth(UUID farmId, UUID user, UUID matingId, UUID birthEventId) {
+        if (jdbc.queryForList("select 1 from lvs_matings where id = ? and farm_id = ?",
+                matingId, farmId).isEmpty()) {
+            throw new AccessDeniedException("access denied");
+        }
+        if (jdbc.queryForList(
+                "select 1 from livestock_events where id = ? and farm_id = ? and event_type = 'birth'",
+                birthEventId, farmId).isEmpty()) {
+            throw new IllegalArgumentException("birthEventId must refer to a birth event on this farm");
+        }
+        if (!jdbc.queryForList("select 1 from lvs_mating_birth_links where mating_id = ?",
+                matingId).isEmpty()) {
+            throw new ConflictException("mating is already closed by a birth event");
+        }
+        return jdbc.queryForObject(
+                "insert into lvs_mating_birth_links (farm_id, mating_id, birth_event_id, linked_by)"
+                        + " values (?, ?, ?, ?) returning id",
+                UUID.class, farmId, matingId, birthEventId, user);
+    }
+
     /** Next heat checks and expected births for dams with a recorded mating and no offspring since. */
     public List<BreedingEventDto> breedingCalendar(UUID farmId) {
         LocalDate asOf = LocalDate.now(zone(farmId));
         List<LivestockMath.MatingFact> facts = jdbc.query(
                 "select m.id, m.dam_id, a.group_id, a.tag, g.species, m.bred_on, m.expected_due_on,"
-                        + " exists (select 1 from lvs_animals o where o.dam_id = m.dam_id and o.birth_date >= m.bred_on) as delivered"
+                        + " (exists (select 1 from lvs_animals o where o.dam_id = m.dam_id and o.birth_date >= m.bred_on)"
+                        + "  or exists (select 1 from lvs_mating_birth_links l where l.mating_id = m.id)) as delivered"
                         + " from lvs_matings m join lvs_animals a on a.id = m.dam_id"
                         + " join animal_groups g on g.id = a.group_id and g.farm_id = a.farm_id"
                         + " where m.farm_id = ? and a.status = 'active' and m.bred_on >= ?"

@@ -3982,5 +3982,21 @@ class AppLocalizationsId extends AppLocalizations {
   String get syncItemAquaEvent => 'Kegiatan budidaya perairan';
 
   @override
+  String get vaccinationSelectAll => 'Pilih semua';
+
+  @override
+  String get vaccinationClearSelection => 'Hapus pilihan';
+
+  @override
+  String vaccinationSelectedCount(int count) {
+    return '$count dipilih';
+  }
+
+  @override
+  String vaccinationShortfallBadge(String count) {
+    return 'Kekurangan stok: $count dosis';
+  }
+
+  @override
   String get uiLoading => 'Memuat...';
 }

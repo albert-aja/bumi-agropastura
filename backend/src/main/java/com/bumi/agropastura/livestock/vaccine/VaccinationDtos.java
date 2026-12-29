@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -39,7 +40,15 @@ public final class VaccinationDtos {
             boolean elsewhere,
             List<UUID> animalIds,
             @PositiveOrZero Integer untaggedHeads,
-            @Size(max = 2000) String note) {
+            @Size(max = 2000) String note,
+            UUID invItemId) {
+        public VaccinationRequest(UUID id, UUID groupId, String disease, String dose, String vaccine,
+                                  String batchNo, LocalDate vaccineExpiresOn, OffsetDateTime givenAt,
+                                  String givenBy, Integer withdrawalDays, boolean elsewhere,
+                                  List<UUID> animalIds, Integer untaggedHeads, String note) {
+            this(id, groupId, disease, dose, vaccine, batchNo, vaccineExpiresOn, givenAt, givenBy,
+                    withdrawalDays, elsewhere, animalIds, untaggedHeads, note, null);
+        }
     }
 
     /** The missing facts of a shot that is already in the herd ledger. */
@@ -89,7 +98,15 @@ public final class VaccinationDtos {
             Integer withdrawalDays,
             @Size(max = 120) String vetName,
             LocalDate confirmedOn,
-            LocalDate validFrom) {
+            LocalDate validFrom,
+            UUID invItemId) {
+        public ScheduleRequest(String disease, Boolean active, Set<String> species, Integer firstAgeDays,
+                               Integer firstAgeDamDays, Integer dose2GapDays, Integer repeatDays,
+                               Integer withdrawalDays, String vetName, LocalDate confirmedOn,
+                               LocalDate validFrom) {
+            this(disease, active, species, firstAgeDays, firstAgeDamDays, dose2GapDays, repeatDays,
+                    withdrawalDays, vetName, confirmedOn, validFrom, null);
+        }
     }
 
     /**
@@ -123,5 +140,14 @@ public final class VaccinationDtos {
      */
     public record DueListDto(LocalDate asOf, List<String> activeDiseases, List<DueRowDto> rows,
                              Map<String, Integer> withdrawalDays, List<String> singleDose) {
+    }
+
+    /** 30-day (or N-day) dose demand forecast per disease against unheld inventory stock. */
+    public record VaccinationDemandItemDto(String disease, UUID invItemId, int requiredDoses,
+                                           BigDecimal availableDoses, BigDecimal shortfallDoses) {
+    }
+
+    public record VaccinationDemandForecastDto(LocalDate asOf, int horizonDays,
+                                               List<VaccinationDemandItemDto> items) {
     }
 }

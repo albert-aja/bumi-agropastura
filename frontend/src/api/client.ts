@@ -6,7 +6,7 @@ import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
 import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnsettledFeedingsResponse, CalcConfigSummary, CohortEvent, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, CarcassAnalysis, CircularCompostAnalysis, CostingBatchAnalysis, ColdRoomSummary, ColdRoomSpec, ColdRoomEnergyLog, ColdHeatLoadAnalysis, ColdStorageAnalysis, ColdUnitCostAnalysis, ColdChainLot, ColdLotMovement, ColdProductProfile, HydroSolutionAdvice, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
-  NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDue, VaccinationRequest,
+  NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDemandForecast, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
 import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
@@ -555,6 +555,8 @@ export const api = {
   registerLivestockAnimal: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/animals`, body),
   vaccinationDue: (farmId: string) => request<VaccinationDue>(`/farms/${farmId}/livestock/vaccinations/due`),
+  vaccinationDemandForecast: (farmId: string, days = 30) =>
+    request<VaccinationDemandForecast>(`/farms/${farmId}/livestock/vaccinations/demand-forecast?days=${days}`),
   vaccinations: (farmId: string, groupId: string) =>
     request<Vaccination[]>(`/farms/${farmId}/livestock/vaccinations?groupId=${encodeURIComponent(groupId)}`),
   unnamedShots: (farmId: string) => request<UnnamedShot[]>(`/farms/${farmId}/livestock/vaccinations/unnamed`),
@@ -600,6 +602,8 @@ export const api = {
   livestockBlocks: (farmId: string) => request<LivestockBlock[]>(`/farms/${farmId}/livestock/blocks`),
   breedingCalendar: (farmId: string) => request<BreedingEvent[]>(`/farms/${farmId}/livestock/breeding-calendar`),
   livestockMatings: (farmId: string) => request<LivestockMating[]>(`/farms/${farmId}/livestock/matings`),
+  linkMatingBirth: (farmId: string, matingId: string, birthEventId: string) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/matings/${matingId}/link-birth`, { birthEventId }),
   recordLivestockMating: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/matings`, body),
   recordLivestockWeighing: (farmId: string, body: unknown) =>

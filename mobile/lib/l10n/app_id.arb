@@ -1328,5 +1328,19 @@
   "sentSynced": "Tersinkron",
   "syncItemAquaReading": "Pembacaan kualitas air",
   "syncItemAquaEvent": "Kegiatan budidaya perairan",
+  "vaccinationSelectAll": "Pilih semua",
+  "vaccinationClearSelection": "Hapus pilihan",
+  "vaccinationSelectedCount": "{count} dipilih",
+  "@vaccinationSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "vaccinationShortfallBadge": "Kekurangan stok: {count} dosis",
+  "@vaccinationShortfallBadge": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
   "uiLoading": "Memuat..."
 }
