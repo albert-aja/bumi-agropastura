@@ -70,3 +70,28 @@ class BumiCardSkeleton extends StatelessWidget {
     ),
   );
 }
+
+/// Vertical list of pulsing [BumiCardSkeleton] placeholders for initial loads.
+class BumiCardSkeletonList extends StatelessWidget {
+  const BumiCardSkeletonList({
+    super.key,
+    this.count = 3,
+    this.label,
+  });
+
+  final int count;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    child: Column(
+      children: [
+        for (var i = 0; i < count; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          const BumiCardSkeleton(),
+        ],
+      ],
+    ),
+  );
+}

@@ -12,6 +12,7 @@ import '../../core/widgets/photo_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_skeleton.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import 'ops_forms.dart';
@@ -231,10 +232,10 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final lastSyncedAt = ref.watch(sessionControllerProvider).lastSyncedAt;
     final q = _query.trim().toLowerCase();
-    final units = ref
-        .watch(fieldWorkProvider)
-        .equipment
+    final allEquipment = ref.watch(fieldWorkProvider).equipment;
+    final units = allEquipment
         .where(
           (e) => '${e['code']} ${e['name']} ${e['location'] ?? ''}'
               .toLowerCase()
@@ -259,7 +260,9 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
               onChanged: (v) => setState(() => _query = v),
             ),
             const SizedBox(height: AppSpace.gap),
-            if (units.isEmpty)
+            if (lastSyncedAt == null && allEquipment.isEmpty)
+              BumiCardSkeletonList(label: l10n.uiLoading)
+            else if (units.isEmpty)
               EmptyState(
                 icon: Icons.agriculture_outlined,
                 message: l10n.equipmentEmpty,

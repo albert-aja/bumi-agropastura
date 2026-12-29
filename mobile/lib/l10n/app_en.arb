@@ -1459,5 +1459,6 @@
   "sentTodayEmpty": "Nothing has been confirmed by the server today.",
   "sentSynced": "Synced",
   "syncItemAquaReading": "Water quality reading",
-  "syncItemAquaEvent": "Aquaculture event"
+  "syncItemAquaEvent": "Aquaculture event",
+  "uiLoading": "Loading..."
 }

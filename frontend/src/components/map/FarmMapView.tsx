@@ -226,12 +226,20 @@ export default function FarmMapView({
 
       mapInstance = map
       mapRef.current = map
+      requestAnimationFrame(() => { if (!disposed) map.resize() })
     }).catch((e) => {
       if (!disposed) setError(t(locale, 'gis.mapInitError', { msg: e instanceof Error ? e.message : String(e) }))
     })
 
+    const el = containerRef.current
+    const ro = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => { mapRef.current?.resize() })
+      : null
+    if (ro && el) ro.observe(el)
+
     return () => {
       disposed = true
+      ro?.disconnect()
       mapRef.current = null
       setMapReady(false)
       mapInstance?.remove()
@@ -441,7 +449,13 @@ export default function FarmMapView({
 
         {error && <div className="error map-message" role="alert">{error}</div>}
         {data.summary && !data.summary.bbox && (
-          <div className="warn map-message">{t(locale, 'gis.emptyBbox')}</div>
+          <div className="map-empty-overlay" role="status">
+            <div className="map-empty-card">
+              <MapIcon size={24} aria-hidden />
+              <h4>{t(locale, 'gis.noGeometryTitle')}</h4>
+              <p>{t(locale, 'gis.noGeometryBody')}</p>
+            </div>
+          </div>
         )}
 
         <div className="map-panels">

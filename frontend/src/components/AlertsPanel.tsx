@@ -9,7 +9,7 @@ import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
 import UnconfirmedNotice from './UnconfirmedNotice'
 import { BellOff } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, Notice, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, Notice, TableCard, useToast } from './ui'
 import { formatEnumLabel } from '../lib/format'
 import { createLatest } from '../lib/loads'
 
@@ -76,6 +76,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   const [woBusyId, setWoBusyId] = useState<string | null>(null)
   const [woCreatedIds, setWoCreatedIds] = useState<Record<string, boolean>>({})
   const [alertsRequest] = useState(createLatest)
+  const toast = useToast()
   const ask = (verb: 'acknowledge' | 'resolve', alert: Alert) => setAsking({ verb, alert })
 
   const createWorkOrder = async (a: Alert, pb: AlertPlaybook) => {
@@ -90,9 +91,12 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
         checklist: pb.steps[locale].map((label) => ({ label: label.slice(0, 200), required: false })),
       })
       setWoCreatedIds((cur) => ({ ...cur, [a.id]: true }))
+      toast.success(t(locale, 'playbook.workOrderCreated'))
       onChanged()
     } catch (e) {
-      setErr(String((e as Error).message))
+      const m = String((e as Error).message)
+      setErr(m)
+      toast.error(m || t(locale, 'toast.error'))
     } finally {
       setWoBusyId(null)
     }
@@ -123,9 +127,18 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
   const loadRef = useRef(load)
   loadRef.current = load
 
-  const act = async (fn: () => Promise<unknown>) => {
+  const act = async (fn: () => Promise<unknown>, successKey?: 'toast.acknowledged' | 'toast.resolved') => {
     setErr('')
-    try { await fn(); loadRef.current(); onChanged() } catch (e) { setErr(String((e as Error).message)) }
+    try {
+      await fn()
+      if (successKey) toast.success(t(locale, successKey))
+      loadRef.current()
+      onChanged()
+    } catch (e) {
+      const m = String((e as Error).message)
+      setErr(m)
+      toast.error(m || t(locale, 'toast.error'))
+    }
   }
 
   return (
@@ -169,9 +182,11 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
                 <td><Badge tone={a.status}>{formatEnumLabel(a.status, locale)}</Badge></td>
                 <td>{fmtDate(a.firstSeenDate, locale)} → {fmtDate(a.lastSeenDate, locale)} ({a.occurrenceCount}×)</td>
                 <td>
-                  <Button onClick={() => setHistoryOf(a)}>{t(locale, 'alerts.history')}</Button>{' '}
-                  {canAct && a.status === 'OPEN' && <Button onClick={() => ask('acknowledge', a)}>{t(locale, 'alerts.acknowledge')}</Button>}{' '}
-                  {canAct && a.status !== 'RESOLVED' && <Button onClick={() => ask('resolve', a)}>{t(locale, 'alerts.resolve')}</Button>}
+                  <div className="table-actions">
+                    <Button onClick={() => setHistoryOf(a)}>{t(locale, 'alerts.history')}</Button>
+                    {canAct && a.status === 'OPEN' && <Button onClick={() => ask('acknowledge', a)}>{t(locale, 'alerts.acknowledge')}</Button>}
+                    {canAct && a.status !== 'RESOLVED' && <Button onClick={() => ask('resolve', a)}>{t(locale, 'alerts.resolve')}</Button>}
+                  </div>
                 </td>
               </tr>
               )
@@ -188,7 +203,10 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
           onConfirm={(reason) => {
             const { verb, alert } = asking
             setAsking(null)
-            void act(() => api[verb](farmId, alert.id, reason))
+            void act(
+              () => api[verb](farmId, alert.id, reason),
+              verb === 'acknowledge' ? 'toast.acknowledged' : 'toast.resolved',
+            )
           }}
         />
       )}

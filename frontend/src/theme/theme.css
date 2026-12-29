@@ -797,6 +797,7 @@
     position: relative;
     display: block;
     overflow: hidden;
+    min-height: 420px;
   }
 
   .map-canvas-wrap {
@@ -2029,7 +2030,8 @@
     .table-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 8px;
+      align-items: center;
     }
   }
 
@@ -2075,5 +2077,240 @@
     min-height: 32px;
     padding: 4px 8px;
     font-size: 12px;
+  }
+}
+
+/* Modern slim scrollbars across Chromium/WebKit and Firefox (light & dark via tokens) */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-lineStrong) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--c-lineStrong);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--c-muted);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+@layer components {
+  /* Standardized button group and modal/card action spacing */
+  .btn-row,
+  .modal-footer,
+  .card-actions,
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modal-footer {
+    justify-content: flex-end;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--c-line);
+  }
+
+  .table-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .overlay-panel > form .row,
+  .overlay-panel > .row {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Spinner primitive */
+  .spinner {
+    display: inline-block;
+    border-radius: 999px;
+    border: 2px solid var(--c-lineStrong);
+    border-top-color: var(--c-brand);
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Localized DateInput overlay */
+  .date-input-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 100%;
+    min-width: 160px;
+  }
+
+  .date-input-native {
+    width: 100%;
+  }
+
+  .date-input-wrap.is-empty .date-input-native::-webkit-datetime-edit {
+    color: transparent;
+  }
+
+  .date-input-placeholder {
+    position: absolute;
+    left: 10px;
+    right: 30px;
+    pointer-events: none;
+    color: var(--c-muted);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Toast notification stack */
+  .toast-stack {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+  }
+
+  .toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--c-line);
+    background: var(--c-card);
+    color: var(--c-ink);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--c-ink) 16%, transparent);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .toast-icon {
+    display: inline-flex;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .toast-message {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .toast-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--c-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .toast-close:hover {
+    background: var(--c-subtle);
+    color: var(--c-ink);
+  }
+
+  .toast-success {
+    border-color: var(--c-ok);
+    background: var(--c-okSoft);
+    color: var(--c-ok);
+  }
+
+  .toast-error {
+    border-color: var(--c-bad);
+    background: var(--c-badSoft);
+    color: var(--c-bad);
+  }
+
+  .toast-warning {
+    border-color: var(--c-warn);
+    background: var(--c-warnSoft);
+    color: var(--c-warn);
+  }
+
+  .toast-info {
+    border-color: var(--c-info);
+    background: var(--c-infoSoft);
+    color: var(--c-info);
+  }
+
+  /* Centered empty-geometry overlay inside FarmMapView */
+  .map-empty-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    pointer-events: none;
+  }
+
+  .map-empty-card {
+    pointer-events: auto;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 24px;
+    border-radius: 14px;
+    border: 1px dashed var(--c-lineStrong);
+    background: color-mix(in srgb, var(--c-card) 94%, transparent);
+    color: var(--c-ink);
+    text-align: center;
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--c-ink) 12%, transparent);
+  }
+
+  .map-empty-card h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .map-empty-card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--c-muted);
   }
 }

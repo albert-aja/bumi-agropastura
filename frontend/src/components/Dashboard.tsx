@@ -15,7 +15,7 @@ import RoleDashboardSection from './RoleDashboardSection'
 import ShiftHandoverPanel from './ShiftHandoverPanel'
 import { Traceable } from './TraceDrawer'
 import UnconfirmedNotice from './UnconfirmedNotice'
-import { Badge, Button, Card, DataTable, EmptyState, KpiCard, PageHeader, Progress, SectionHeader } from './ui'
+import { Badge, Button, Card, DataTable, EmptyState, KpiCard, PageHeader, Progress, SectionHeader, useToast } from './ui'
 import WeatherForecastCard from './WeatherForecastCard'
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -61,7 +61,8 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
   const measured = zones.some((z) => z.latestWaterStatus)
   const area = zones.reduce((sum, z) => sum + z.areaM2, 0)
   const counts = queueCounts(queue)
-  const [toast, setToast] = useState<'copied' | 'failed' | null>(null)
+  const toastApi = useToast()
+  const [copied, setCopied] = useState(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => () => {
@@ -83,9 +84,14 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
       alertsUnknown,
     })
     const ok = await copyToClipboard(text)
-    setToast(ok ? 'copied' : 'failed')
-    if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => setToast(null), 2500)
+    if (ok) {
+      setCopied(true)
+      toastApi.success(t(locale, 'briefing.copied'))
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => setCopied(false), 2500)
+    } else {
+      toastApi.error(t(locale, 'briefing.copyFailed'))
+    }
   }
 
   return (
@@ -94,27 +100,13 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
         title={t(locale, 'dash.title')}
         actions={
           <Button
-            icon={toast === 'copied' ? Check : MessageSquareShare}
+            icon={copied ? Check : MessageSquareShare}
             onClick={() => void handleCopyBriefing()}
           >
-            {t(locale, toast === 'copied' ? 'briefing.copied' : 'briefing.copy')}
+            {t(locale, copied ? 'briefing.copied' : 'briefing.copy')}
           </Button>
         }
       />
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 rounded-full border border-line bg-card px-4 py-2 text-sm font-medium text-ink shadow-md"
-          style={{
-            borderColor: toast === 'copied' ? 'var(--c-ok)' : 'var(--c-bad)',
-            backgroundColor: toast === 'copied' ? 'var(--c-okSoft)' : 'var(--c-badSoft)',
-            color: toast === 'copied' ? 'var(--c-ok)' : 'var(--c-bad)',
-          }}
-        >
-          {t(locale, toast === 'copied' ? 'briefing.copied' : 'briefing.copyFailed')}
-        </div>
-      )}
       <UnconfirmedNotice farmIds={farms.map((f) => f.id)} prefixes={['water_balance', 'flora.']} locale={locale} />
       {farms.length > 0 && atLeast(farms[0].role, 'supervisor') && (
         <>

@@ -18,6 +18,7 @@ import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_skeleton.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../field_coach/why_flag_expander.dart';
@@ -232,7 +233,9 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             accentColor: context.colors.water,
             child: Text(l10n.alertsViewOnlyNote),
           ),
-        if (filtered.isEmpty)
+        if (state.lastSyncedAt == null && all.isEmpty)
+          BumiCardSkeletonList(label: l10n.uiLoading)
+        else if (filtered.isEmpty)
           EmptyState(icon: Icons.notifications_none, message: l10n.alertsEmpty)
         else
           ...filtered.map((alert) {

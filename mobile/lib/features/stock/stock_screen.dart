@@ -9,6 +9,7 @@ import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/photo_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_skeleton.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import 'stock_logic.dart';
@@ -32,6 +33,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final work = ref.watch(fieldWorkProvider);
+    final lastSyncedAt = ref.watch(sessionControllerProvider).lastSyncedAt;
     final canUse = _canUse(ref);
     final q = _query.trim().toLowerCase();
     final items = work.stock
@@ -52,7 +54,9 @@ class _StockScreenState extends ConsumerState<StockScreen> {
             onChanged: (v) => setState(() => _query = v),
           ),
           const SizedBox(height: 8),
-          if (items.isEmpty)
+          if (lastSyncedAt == null && work.stock.isEmpty)
+            BumiCardSkeletonList(label: l10n.uiLoading)
+          else if (items.isEmpty)
             EmptyState(
               icon: Icons.inventory_2_outlined,
               message: l10n.stockEmpty,
