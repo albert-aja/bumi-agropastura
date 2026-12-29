@@ -2690,6 +2690,11 @@ export interface TicketPrice {
   currency: string
   pricedOn: string
   note: string | null
+  freightDeductionIdr?: number | null
+  withholdingTaxPct?: number | null
+  withholdingTaxIdr?: number | null
+  computedTaxIdr?: number | null
+  expectedNetIdr?: number | null
 }
 
 export interface FruitDelivery {
@@ -2704,6 +2709,7 @@ export interface FruitDelivery {
   payableKg: number | null
   amount: number | null
   changedSincePriced: boolean
+  splitSequence?: number | null
 }
 
 export interface GradingTotal {
@@ -4691,4 +4697,76 @@ export interface FertDispatch {
   currency: string
   dispatchDate: string
   documentRef: string | null
+}
+
+export interface MillComparison {
+  millId: string
+  millName: string
+  ticketCount: number
+  totalNetKg: number
+  totalDeductionKg: number | null
+  avgGradingCutPct: number | null
+  totalFreightIdr: number | null
+  totalTaxIdr: number | null
+  totalGrossAmountIdr: number | null
+  totalExpectedNetIdr: number | null
+  netEffectivePricePerKg: number | null
+}
+
+export interface SettlementMatch {
+  id: string
+  farmId: string
+  millTicketId: string
+  ticketNo: string
+  millName: string
+  bankReference: string
+  settledOn: string
+  expectedNetIdr: number
+  receivedIdr: number
+  varianceIdr: number
+  status: 'matched' | 'short' | 'over' | string
+  notes: string | null
+  recordedBy: string
+  createdAt: string
+}
+
+export interface PeatWaterTableLog {
+  id: string
+  farmId: string
+  blockId: string
+  blockCode: string
+  measuredOn: string
+  waterTableDepthCm: number
+  piezometerCode: string | null
+  notes: string | null
+  advisoryExceeded: boolean
+  advisoryThresholdCm: number
+  recordedBy: string
+  createdAt: string
+}
+
+export interface StaleBunchWeightAlert {
+  zoneId: string
+  zoneCode: string
+  blockId: string
+  blockCode: string
+  lastEffectiveFrom: string | null
+  daysSinceSample: number | null
+  thresholdDays: number
+}
+
+export interface OverdueHarvestRoundAlert {
+  blockId: string
+  blockCode: string
+  plantingYear: number | null
+  lastHarvestDate: string | null
+  daysSinceHarvest: number | null
+  thresholdDays: number
+}
+
+export interface HarvestAdvisories {
+  staleBunchWeights: StaleBunchWeightAlert[]
+  overdueHarvestRounds: OverdueHarvestRoundAlert[]
+  bunchWeightStaleDays: number
+  harvestRoundOverdueDays: number
 }

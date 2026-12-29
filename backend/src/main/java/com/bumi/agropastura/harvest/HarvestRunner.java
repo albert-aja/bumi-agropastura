@@ -76,22 +76,30 @@ public class HarvestRunner implements ModuleRunner {
         }
         day.ref("truck_load", load.id(), Map.of("rootId", root.toString()));
 
-        Ticket ticket = jdbc.query("select id, net_kg, weighed_at from current_mill_tickets"
-                                + " where farm_id = ? and load_root_id = ? order by created_at desc, id limit 1",
+        List<Ticket> tickets = jdbc.query("select id, net_kg, weighed_at from current_mill_tickets"
+                                + " where farm_id = ? and load_root_id = ?"
+                                + " order by split_sequence nulls first, created_at asc, id asc",
                         (rs, i) -> new Ticket(rs.getObject("id", UUID.class), rs.getDouble("net_kg"),
-                                rs.getTimestamp("weighed_at").toInstant()), farmId, root)
-                .stream().findFirst().orElse(null);
-        if (ticket != null) {
-            day.ref("mill_ticket", ticket.id(), Map.of("netKg", ticket.netKg()));
+                                rs.getTimestamp("weighed_at").toInstant()), farmId, root);
+        Double totalNetKg = null;
+        if (!tickets.isEmpty()) {
+            double sum = 0.0;
+            boolean anyBeforeLoad = false;
+            for (Ticket t : tickets) {
+                sum += t.netKg();
+                day.ref("mill_ticket", t.id(), Map.of("netKg", t.netKg()));
+                if (t.weighedAt().isBefore(load.loadedAt())) anyBeforeLoad = true;
+            }
+            totalNetKg = sum;
             // may be an old ticket used again; no alert code covers it, so it is only kept with the result
-            if (ticket.weighedAt().isBefore(load.loadedAt())) day.provenance().put("weighedBeforeLoaded", true);
+            if (anyBeforeLoad) day.provenance().put("weighedBeforeLoaded", true);
         }
 
         double hours = Duration.between(load.loadedAt(), clock.instant()).toSeconds() / 3600.0;
         long independenceDays = ((Number) config.get("independence_days")).longValue();
         LocalDate from = loadDay.minusDays(independenceDays);
         TripModule.Input input = new TripModule.Input(root, false, lines(load.id(), loadDay, day),
-                ticket == null ? null : ticket.netKg(), hours,
+                totalNetKg, hours,
                 sameRecorder(farmId, root, load.id(), from.isBefore(start) ? start : from, loadDay), config);
         Map<String, Set<String>> sigs = new LinkedHashMap<>();
         for (String code : List.of("HARVEST_WEIGHT_GAP", "HARVEST_TICKET_MISSING", "HARVEST_NOT_INDEPENDENT")) {

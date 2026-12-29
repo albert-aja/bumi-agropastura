@@ -45,4 +45,45 @@ public final class DeliveryMath {
         if (payableKg == null || pricePerKg == null) return null;
         return payableKg.multiply(pricePerKg).setScale(2, RoundingMode.HALF_UP);
     }
+
+    /** Explicit IDR withholding tax wins; otherwise computes from percentage of gross amount. */
+    public static BigDecimal withholdingTax(BigDecimal grossAmount, BigDecimal withholdingTaxIdr,
+                                            BigDecimal withholdingTaxPct) {
+        if (grossAmount == null) return null;
+        if (withholdingTaxIdr != null) return withholdingTaxIdr.setScale(2, RoundingMode.HALF_UP);
+        if (withholdingTaxPct != null) {
+            return grossAmount.multiply(withholdingTaxPct)
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        }
+        return null;
+    }
+
+    /** Expected net payout after optional freight & withholding-tax deductions. Missing deductions stay unapplied. */
+    public static BigDecimal netPayout(BigDecimal grossAmount, BigDecimal freightDeductionIdr,
+                                       BigDecimal taxDeductionIdr) {
+        if (grossAmount == null) return null;
+        BigDecimal net = grossAmount;
+        if (freightDeductionIdr != null) net = net.subtract(freightDeductionIdr);
+        if (taxDeductionIdr != null) net = net.subtract(taxDeductionIdr);
+        return net.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /** Advisory settlement match status from variance (received - expected). */
+    public static String settlementStatus(BigDecimal varianceIdr) {
+        int cmp = varianceIdr.compareTo(BigDecimal.ZERO);
+        if (cmp == 0) return "matched";
+        return cmp < 0 ? "short" : "over";
+    }
+
+    /** Net effective price per kg (total net payout / total net kg). Null when missing or denominator <= 0. */
+    public static BigDecimal effectivePricePerKg(BigDecimal totalNetPayout, BigDecimal totalNetKg) {
+        if (totalNetPayout == null || totalNetKg == null || totalNetKg.signum() <= 0) return null;
+        return totalNetPayout.divide(totalNetKg, 4, RoundingMode.HALF_UP);
+    }
+
+    /** Advisory ISPO/RSPO peat water-table depth threshold (default 40.0 cm below surface). */
+    public static boolean isPeatDepthAdvisory(BigDecimal depthCm, BigDecimal thresholdCm) {
+        if (depthCm == null || thresholdCm == null) return false;
+        return depthCm.compareTo(thresholdCm) > 0;
+    }
 }
