@@ -2,6 +2,9 @@ server:
   port: 8080
 
 spring:
+  config:
+    # Reads backend/.env at every startup when present (run from backend/). Real environment variables still win.
+    import: optional:file:./.env[.properties]
   datasource:
     # Supabase Postgres (privileged role: bypasses RLS, so the Java guard is mandatory).
     # stringtype=unspecified lets JSON strings bind to jsonb columns.
@@ -32,6 +35,14 @@ spring:
       # runs never starve calc jobs or schedulers. ApplicationConfigTest counts the methods.
       pool:
         size: 20
+
+logging:
+  level:
+    # SQL logging, off by default. Set BUMI_SQL_LOG=DEBUG to print every statement with its parameters
+    # (MyBatis mappers and JdbcTemplate). Parameters may contain personal data: dev use only.
+    com.bumi.agropastura: ${BUMI_SQL_LOG:INFO}
+    org.springframework.jdbc.core.JdbcTemplate: ${BUMI_SQL_LOG:INFO}
+    org.springframework.jdbc.core.StatementCreatorUtils: ${BUMI_SQL_LOG_PARAMS:INFO}
 
 springdoc:
   api-docs:

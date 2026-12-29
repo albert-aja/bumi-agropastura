@@ -54,6 +54,7 @@ security, so the farm access check in the backend is the real gate. It will not 
 |---|---|---|
 | `BUMI_API_DOCS` | `false` | serve the API description (below) |
 | `BUMI_ALLOWED_ORIGINS` | `http://localhost:5173` | web addresses allowed to call the API |
+| `BUMI_SQL_LOG` | `INFO` | set `DEBUG` to print every SQL statement with parameters (dev only) |
 | `BUMI_JOBS_ENABLED` | `true` | calculation jobs, nightly run, sensor summaries |
 | `BUMI_WEATHER_ENABLED` | `true` | forecasts from Open-Meteo |
 | `BUMI_FIRE_ENABLED` | `true` | fire watch jobs |
