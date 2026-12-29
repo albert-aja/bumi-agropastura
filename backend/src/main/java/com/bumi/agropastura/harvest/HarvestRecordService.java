@@ -86,7 +86,7 @@ public class HarvestRecordService {
             }
         }
         String ticketNo = ticketNumber(r.ticketNo());
-        if (!voided) requireFree(farmId, loadRoot, r.millId(), ticketNo, r.correctsId());
+        if (!voided) requireFree(farmId, loadRoot, r.millId(), ticketNo, r.correctsId(), r.splitSequence());
 
         UUID root = r.id();
         UUID oldLoadRoot = loadRoot;
@@ -96,10 +96,10 @@ public class HarvestRecordService {
                     UUID.class, r.correctsId());
         }
         int inserted = jdbc.update("insert into mill_tickets (id, farm_id, root_id, load_root_id, mill_id, ticket_no, gross_kg,"
-                        + " tare_kg, deduction_kg, weighed_at, corrects_id, voided, recorded_by, created_at)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,clock_timestamp())",
+                        + " tare_kg, deduction_kg, weighed_at, corrects_id, voided, recorded_by, created_at, split_sequence)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,clock_timestamp(),?)",
                 r.id(), farmId, root, loadRoot, r.millId(), ticketNo, r.grossKg(), r.tareKg(), r.deductionKg(),
-                WorkOrderService.deviceTime(r.weighedAt()), r.correctsId(), voided, user);
+                WorkOrderService.deviceTime(r.weighedAt()), r.correctsId(), voided, user, r.splitSequence());
         if (inserted > 0 && !voided && !grading.isEmpty()) {
             for (GradingLine g : grading) {
                 jdbc.update("insert into mill_ticket_gradings (ticket_id, farm_id, reason, kg, percent, recorded_by)"
@@ -178,15 +178,34 @@ public class HarvestRecordService {
         return number;
     }
 
-    /** A load has one ticket, a mill uses a number once. Tickets of cancelled loads do not count. */
-    private void requireFree(UUID farmId, UUID loadRoot, UUID millId, String ticketNo, UUID replaced) {
+    /**
+     * A load has 1 ticket by default, or up to 2 split tickets when {@code splitSequence} (1 or 2) is supplied.
+     * A mill uses a ticket number once. Tickets of cancelled loads do not count.
+     */
+    private void requireFree(UUID farmId, UUID loadRoot, UUID millId, String ticketNo, UUID replaced,
+                             Integer splitSequence) {
         if (!exists("select 1 from current_truck_loads where root_id = ?", loadRoot)) {
             throw new ConflictException("this load was cancelled");
         }
         String others = "select 1 from current_mill_tickets t where t.farm_id = ? and t.id is distinct from ?::uuid"
                 + " and exists (select 1 from current_truck_loads l where l.root_id = t.load_root_id)";
-        if (exists(others + " and t.load_root_id = ?", farmId, replaced, loadRoot)) {
-            throw new ConflictException("this load already has a ticket");
+        List<Integer> existingSeqs = jdbc.query(
+                "select t.split_sequence from current_mill_tickets t where t.farm_id = ?"
+                        + " and t.id is distinct from ?::uuid and t.load_root_id = ?"
+                        + " and exists (select 1 from current_truck_loads l where l.root_id = t.load_root_id)",
+                (rs, i) -> rs.getObject(1) == null ? null : rs.getInt(1),
+                farmId, replaced, loadRoot);
+        if (existingSeqs.size() >= 2) {
+            throw new ConflictException("this load already has the maximum of 2 split tickets");
+        }
+        if (existingSeqs.size() == 1) {
+            if (splitSequence == null) {
+                throw new ConflictException("this load already has a ticket");
+            }
+            Integer existingSeq = existingSeqs.get(0);
+            if (existingSeq != null && existingSeq.equals(splitSequence)) {
+                throw new ConflictException("split sequence " + splitSequence + " is already used for this load");
+            }
         }
         if (exists(others + " and t.mill_id = ? and lower(t.ticket_no) = lower(?)",
                 farmId, replaced, millId, ticketNo)) {

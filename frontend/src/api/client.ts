@@ -1286,4 +1286,41 @@ export const api = {
     request<import('../types/api').DigestDelivery[]>(`/organizations/${orgId}/digest-schedules/${scheduleId}/deliveries`),
   runDigestNow: (orgId: string, scheduleId: string) =>
     post<import('../types/api').DigestDelivery>(`/organizations/${orgId}/digest-schedules/${scheduleId}/run-now`, {}),
+
+  // Oil palm harvest & mill delivery enhancements
+  harvestMillComparison: (farmId: string, from: string, to: string) =>
+    request<import('../types/api').MillComparison[]>(`/farms/${farmId}/harvest/mills/comparison?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  harvestSettlements: (farmId: string) =>
+    request<import('../types/api').SettlementMatch[]>(`/farms/${farmId}/harvest/settlements`),
+  recordHarvestSettlement: (
+    farmId: string,
+    body: { millTicketId: string; bankReference: string; settledOn: string; receivedIdr: number; notes?: string | null },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').SettlementMatch>(
+      `/farms/${farmId}/harvest/settlements`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  harvestDeliveriesCsvUrl: (farmId: string, from: string, to: string, millName?: string, blockId?: string) => {
+    const q = new URLSearchParams({ from, to })
+    if (millName && millName.trim()) q.set('millName', millName.trim())
+    if (blockId && blockId.trim()) q.set('blockId', blockId.trim())
+    return `${BASE}/farms/${farmId}/harvest/deliveries/export.csv?${q.toString()}`
+  },
+  harvestAdvisories: (farmId: string) =>
+    request<import('../types/api').HarvestAdvisories>(`/farms/${farmId}/harvest/advisories`),
+  peatWaterTableLogs: (farmId: string, blockId: string) =>
+    request<import('../types/api').PeatWaterTableLog[]>(`/farms/${farmId}/blocks/${blockId}/peat-water-table`),
+  recordPeatWaterTable: (
+    farmId: string,
+    blockId: string,
+    body: { measuredOn: string; waterTableDepthCm: number; piezometerCode?: string | null; notes?: string | null },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').PeatWaterTableLog>(
+      `/farms/${farmId}/blocks/${blockId}/peat-water-table`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
 }

@@ -7,8 +7,9 @@ import { buildPalmHarvestRequest, optionalNum } from '../lib/palmHarvest'
 import { atLeast } from '../lib/roles'
 import { t, type Locale } from '../i18n'
 import { palette, ui } from '../theme/colors'
-import type { Farm, PalmBlockSummary, PalmHarvestEntry, PalmHarvestSummary } from '../types/api'
+import type { Farm, PalmBlockSummary, PalmHarvestEntry, PalmHarvestSummary, PeatWaterTableLog } from '../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SegmentedTabs, TableCard } from './ui'
+import { PeatWaterTableCard } from './harvest/PeatWaterTableCard'
 import PlantationSection from './PlantationSection'
 import { farmTodayIso } from '../lib/farmDate'
 import { addDays } from '../lib/dates'
@@ -148,6 +149,23 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
 
   const farmId = farm.id
   const canManage = atLeast(farm.role, 'supervisor')
+  const [peatBlockId, setPeatBlockId] = useState('')
+  const [peatLogs, setPeatLogs] = useState<PeatWaterTableLog[]>([])
+  const [peatReload, setPeatReload] = useState(0)
+
+  useEffect(() => {
+    const activeBlock = peatBlockId || summary?.blocks[0]?.blockId || ''
+    if (!activeBlock) {
+      setPeatLogs([])
+      return
+    }
+    if (!peatBlockId) setPeatBlockId(activeBlock)
+    let active = true
+    api.peatWaterTableLogs(farmId, activeBlock)
+      .then((rows) => { if (active) setPeatLogs(rows) })
+      .catch(() => { if (active) setPeatLogs([]) })
+    return () => { active = false }
+  }, [farmId, peatBlockId, summary?.blocks, peatReload])
 
   useEffect(() => {
     let active = true
@@ -539,6 +557,17 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
             </>
           )}
         </>
+      )}
+      {summary && summary.blocks.length > 0 && (
+        <PeatWaterTableCard
+          farmId={farmId}
+          locale={locale}
+          blocks={summary.blocks.map((b) => ({ id: b.blockId, code: b.blockCode }))}
+          selectedBlockId={peatBlockId || summary.blocks[0].blockId}
+          onSelectBlock={setPeatBlockId}
+          logs={peatLogs}
+          onRecorded={() => setPeatReload((n) => n + 1)}
+        />
       )}
     </section>
   )
