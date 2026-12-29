@@ -1,5 +1,6 @@
 import { loadStoredLocale, t } from '../i18n'
 import { sendHeld } from '../lib/idempotency'
+import { toPage } from '../lib/paging'
 import { getSession } from '../lib/auth'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
@@ -15,6 +16,7 @@ import type {
   InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
+  PageResponse,
   FertDispatch,
   ZoneDiagnostics,
   AlertTransition,
@@ -245,10 +247,12 @@ export interface AlertQuery {
   includeResolved?: boolean
   status?: string
   severity?: string
+  q?: string
   from?: string
   to?: string
   limit?: number
   offset?: number
+  paged?: boolean
 }
 
 export function buildAlertParams(query: AlertQuery = {}): URLSearchParams {
@@ -257,10 +261,12 @@ export function buildAlertParams(query: AlertQuery = {}): URLSearchParams {
   if (query.zoneId) q.set('zoneId', query.zoneId)
   if (query.status) q.set('status', query.status)
   if (query.severity) q.set('severity', query.severity)
+  if (query.q?.trim()) q.set('q', query.q.trim())
   if (query.from) q.set('from', query.from)
   if (query.to) q.set('to', query.to)
   if (query.limit !== undefined) q.set('limit', String(query.limit))
   if (query.offset !== undefined) q.set('offset', String(query.offset))
+  if (query.paged) q.set('paged', 'true')
   return q
 }
 
@@ -302,9 +308,20 @@ export const api = {
     if (status) params.set('status', status)
     return request<IrrigationPlan[]>(`/farms/${farmId}/irrigation-plans?${params.toString()}`)
   },
+  irrigationPlansPage: async (farmId: string, upcoming = false, status?: string, limit = 25, offset = 0) => {
+    const params = new URLSearchParams({ upcoming: String(upcoming), paged: 'true', limit: String(limit), offset: String(offset) })
+    if (status) params.set('status', status)
+    const data = await request<PageResponse<IrrigationPlan> | IrrigationPlan[]>(`/farms/${farmId}/irrigation-plans?${params.toString()}`)
+    return toPage(data, limit, offset)
+  },
   irrigationEvents: (farmId: string) => request<IrrigationEvent[]>(`/farms/${farmId}/irrigation-events`),
   cropObservations: (farmId: string) => request<CropObservation[]>(`/farms/${farmId}/crop-observations`),
   harvestReports: (farmId: string) => request<HarvestReport[]>(`/farms/${farmId}/harvest-reports`),
+  harvestReportsPage: async (farmId: string, limit = 25, offset = 0) => {
+    const params = new URLSearchParams({ paged: 'true', limit: String(limit), offset: String(offset) })
+    const data = await request<PageResponse<HarvestReport> | HarvestReport[]>(`/farms/${farmId}/harvest-reports?${params.toString()}`)
+    return toPage(data, limit, offset)
+  },
   createCropObservation: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/crop-observations`, body),
   createHarvestReport: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/harvest-reports`, body),
   cropStageTimeline: (farmId: string) => request<CropStageTimeline[]>(`/farms/${farmId}/crop-stage-timeline`),
@@ -587,6 +604,12 @@ export const api = {
   groupAnalytics: (farmId: string) => request<GroupAnalytics[]>(`/farms/${farmId}/animal-groups/analytics`),
   setPenArea: (farmId: string, penId: string, body: { areaM2: number }) => patch(`/farms/${farmId}/pens/${penId}`, body),
   livestockAnimals: (farmId: string) => request<LivestockAnimal[]>(`/farms/${farmId}/livestock/animals`),
+  livestockAnimalsPage: async (farmId: string, groupId?: string, limit = 25, offset = 0) => {
+    const params = new URLSearchParams({ paged: 'true', limit: String(limit), offset: String(offset) })
+    if (groupId) params.set('groupId', groupId)
+    const data = await request<PageResponse<LivestockAnimal> | LivestockAnimal[]>(`/farms/${farmId}/livestock/animals?${params.toString()}`)
+    return toPage(data, limit, offset)
+  },
   registerLivestockAnimal: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/animals`, body),
   vaccinationDue: (farmId: string) => request<VaccinationDue>(`/farms/${farmId}/livestock/vaccinations/due`),
@@ -683,6 +706,11 @@ export const api = {
   groupPerformance: (farmId: string, id: string) =>
     request<HerdPerformance>(`/farms/${farmId}/livestock/groups/${id}/performance`),
   workOrders: (farmId: string) => request<WorkOrder[]>(`/farms/${farmId}/work-orders`),
+  workOrdersPage: async (farmId: string, limit = 25, offset = 0) => {
+    const params = new URLSearchParams({ paged: 'true', limit: String(limit), offset: String(offset) })
+    const data = await request<PageResponse<WorkOrder> | WorkOrder[]>(`/farms/${farmId}/work-orders?${params.toString()}`)
+    return toPage(data, limit, offset)
+  },
   createWorkOrder: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/work-orders`, body),
   beginWorkOrder: (farmId: string, id: string, at: string) =>
     post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/begin`, { at }),
@@ -693,6 +721,11 @@ export const api = {
   setMemberScopes: (farmId: string, userId: string, scopes: string[]) =>
     request<Member>(`/farms/${farmId}/members/${userId}/scopes`, { method: 'PUT', body: JSON.stringify({ scopes }) }),
   fieldReports: (farmId: string) => request<FieldReport[]>(`/farms/${farmId}/field-reports`),
+  fieldReportsPage: async (farmId: string, limit = 25, offset = 0) => {
+    const params = new URLSearchParams({ paged: 'true', limit: String(limit), offset: String(offset) })
+    const data = await request<PageResponse<FieldReport> | FieldReport[]>(`/farms/${farmId}/field-reports?${params.toString()}`)
+    return toPage(data, limit, offset)
+  },
   reportTemplates: (farmId: string, all = false) => request<ReportTemplate[]>(`/farms/${farmId}/report-templates?all=${all}`),
   publishTemplate: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/report-templates`, body),
   /** Photos need the bearer token, so they cannot be a plain image source. */
@@ -722,7 +755,12 @@ export const api = {
   zoneSnapshots: (farmId: string, zoneId: string, limit = 30, offset = 0) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots?limit=${limit}&offset=${offset}`),
   alerts: (farmId: string, query: AlertQuery = {}) =>
-    request<Alert[]>(`/farms/${farmId}/alerts?${buildAlertParams(query)}`),
+    request<Alert[]>(`/farms/${farmId}/alerts?${buildAlertParams({ ...query, paged: false })}`),
+  alertsPage: async (farmId: string, query: AlertQuery = {}) => {
+    const params = buildAlertParams({ ...query, paged: true })
+    const data = await request<PageResponse<Alert> | Alert[]>(`/farms/${farmId}/alerts?${params}`)
+    return toPage(data, query.limit ?? 25, query.offset ?? 0)
+  },
   saveReading: (farmId: string, r: ReadingRequest) => post<{ id: string }>(`/farms/${farmId}/readings`, r),
   /** Nothing comes back (204) when the day has no reading yet. */
   currentReading: (farmId: string, zoneId: string, date: string) =>
@@ -914,6 +952,14 @@ export const api = {
     const suffix = q.toString() ? `?${q}` : ''
     return request<PalmHarvestEntry[]>(`/farms/${farmId}/palm-harvest/entries${suffix}`)
   },
+  palmHarvestEntriesPage: async (farmId: string, from?: string, to?: string, blockId?: string, limit = 25, offset = 0) => {
+    const q = new URLSearchParams({ paged: 'true', limit: String(limit), offset: String(offset) })
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    if (blockId) q.set('blockId', blockId)
+    const data = await request<PageResponse<PalmHarvestEntry> | PalmHarvestEntry[]>(`/farms/${farmId}/palm-harvest/entries?${q}`)
+    return toPage(data, limit, offset)
+  },
   createPalmHarvestEntry: (farmId: string, body: PalmHarvestRequest, idempotencyKey?: string) =>
     post<{ id: string }>(
       `/farms/${farmId}/palm-harvest/entries`,
@@ -943,6 +989,11 @@ export const api = {
     }),
   truckLoads: (farmId: string, open = false) =>
     request<TruckLoad[]>(`/farms/${farmId}/truck-loads${open ? '?open=true' : ''}`),
+  truckLoadsPage: async (farmId: string, open = false, limit = 25, offset = 0) => {
+    const q = new URLSearchParams({ open: String(open), paged: 'true', limit: String(limit), offset: String(offset) })
+    const data = await request<PageResponse<TruckLoad> | TruckLoad[]>(`/farms/${farmId}/truck-loads?${q}`)
+    return toPage(data, limit, offset)
+  },
   addTruckLoad: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/truck-loads`, body),
   addMillTicket: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/mill-tickets`, body),
   harvestReconciliation: (farmId: string, from: string, to: string) =>

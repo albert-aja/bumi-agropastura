@@ -132,26 +132,44 @@ public class InputService {
     }
 
     public List<IrrigationPlanDto> plans(UUID farmId, boolean upcoming, String status) {
+        return plansPage(farmId, upcoming, status,
+                com.bumi.agropastura.dto.PageResponse.MAX_LIMIT, 0).items();
+    }
+
+    public com.bumi.agropastura.dto.PageResponse<IrrigationPlanDto> plansPage(
+            UUID farmId, boolean upcoming, String status, int limit, int offset) {
+        int safeLimit = com.bumi.agropastura.dto.PageResponse.clampLimit(limit);
+        int safeOffset = com.bumi.agropastura.dto.PageResponse.clampOffset(offset);
+        var countQuery = new LambdaQueryWrapper<IrrigationPlan>().eq(IrrigationPlan::getFarmId, farmId);
         var query = new LambdaQueryWrapper<IrrigationPlan>().eq(IrrigationPlan::getFarmId, farmId);
         if (status != null && !status.isBlank()) {
+            countQuery.eq(IrrigationPlan::getStatus, status.trim());
             query.eq(IrrigationPlan::getStatus, status.trim());
         }
         if (upcoming) {
+            LocalDate day = today(farmId);
             if (status == null || status.isBlank()) {
+                countQuery.eq(IrrigationPlan::getStatus, "planned");
                 query.eq(IrrigationPlan::getStatus, "planned");
             }
-            query.ge(IrrigationPlan::getPlanDate, today(farmId))
+            countQuery.ge(IrrigationPlan::getPlanDate, day);
+            query.ge(IrrigationPlan::getPlanDate, day)
                     .orderByAsc(IrrigationPlan::getPlanDate, IrrigationPlan::getStartTime);
         } else {
             query.orderByDesc(IrrigationPlan::getPlanDate);
         }
-        List<IrrigationPlan> rows = plans.selectList(query.orderByDesc(IrrigationPlan::getCreatedAt));
+        Long totalObj = plans.selectCount(countQuery);
+        long total = totalObj == null ? 0L : totalObj;
+        List<IrrigationPlan> rows = plans.selectList(query
+                .orderByDesc(IrrigationPlan::getCreatedAt)
+                .orderByDesc(IrrigationPlan::getId)
+                .last("limit " + safeLimit + " offset " + safeOffset));
         Map<UUID, BigDecimal> zoneAreas = new java.util.HashMap<>();
         if (!rows.isEmpty()) {
             zones.selectList(new LambdaQueryWrapper<Zone>().eq(Zone::getFarmId, farmId))
                     .forEach(z -> zoneAreas.put(z.getId(), z.getAreaM2()));
         }
-        return rows.stream().map(p -> {
+        List<IrrigationPlanDto> items = rows.stream().map(p -> {
             BigDecimal area = zoneAreas.computeIfAbsent(p.getZoneId(), id -> {
                 Zone z = zones.selectById(id);
                 return z == null ? null : z.getAreaM2();
@@ -169,6 +187,7 @@ public class InputService {
                     p.getSupersededByPlanId(), p.getSupersededBy(), p.getSupersededAt(),
                     p.getReplaceReason(), candidates);
         }).toList();
+        return com.bumi.agropastura.dto.PageResponse.of(items, safeLimit, safeOffset, total);
     }
 
     public List<IrrigationEventDto> events(UUID farmId) {

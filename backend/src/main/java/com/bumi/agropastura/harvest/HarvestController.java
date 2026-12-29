@@ -69,10 +69,17 @@ public class HarvestController {
     }
 
     @GetMapping("/farms/{farmId}/truck-loads")
-    public List<TruckLoadDto> truckLoads(Authentication auth, @PathVariable UUID farmId,
-                                         @RequestParam(defaultValue = "false") boolean open) {
+    public org.springframework.http.ResponseEntity<?> truckLoads(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestParam(defaultValue = "false") boolean open,
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) Integer offset,
+            @RequestParam(defaultValue = "false") boolean paged) {
         require(auth, farmId, Role.FIELD_OPERATOR);
-        return records.loads(farmId, open);
+        var page = records.loadsPage(farmId, open,
+                limit == null ? com.bumi.agropastura.dto.PageResponse.MAX_LIMIT : limit,
+                offset == null ? 0 : offset);
+        return com.bumi.agropastura.dto.PageResponse.respond(page, paged);
     }
 
     @PostMapping("/farms/{farmId}/truck-loads")

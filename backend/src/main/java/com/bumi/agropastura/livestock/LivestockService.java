@@ -80,15 +80,29 @@ public class LivestockService {
     }
 
     public List<AnimalDto> animals(UUID farmId, UUID groupId) {
+        return animalsPage(farmId, groupId,
+                com.bumi.agropastura.dto.PageResponse.MAX_LIMIT, 0).items();
+    }
+
+    public com.bumi.agropastura.dto.PageResponse<AnimalDto> animalsPage(
+            UUID farmId, UUID groupId, int limit, int offset) {
+        int safeLimit = com.bumi.agropastura.dto.PageResponse.clampLimit(limit);
+        int safeOffset = com.bumi.agropastura.dto.PageResponse.clampOffset(offset);
         RowMapper<AnimalDto> mapper = (rs, n) -> new AnimalDto(rs.getObject("id", UUID.class),
                 rs.getObject("group_id", UUID.class), rs.getString("tag"), rs.getString("rfid"),
                 rs.getString("sex"), rs.getObject("birth_date", LocalDate.class),
                 rs.getObject("dam_id", UUID.class), rs.getObject("sire_id", UUID.class), rs.getString("status"));
+        String where = groupId == null ? " where farm_id = ?" : " where farm_id = ? and group_id = ?";
+        Object[] countArgs = groupId == null ? new Object[]{farmId} : new Object[]{farmId, groupId};
+        Long totalObj = jdbc.queryForObject("select count(*) from lvs_animals" + where, Long.class, countArgs);
+        long total = totalObj == null ? 0L : totalObj;
+        Object[] dataArgs = groupId == null
+                ? new Object[]{farmId, safeLimit, safeOffset}
+                : new Object[]{farmId, groupId, safeLimit, safeOffset};
         String sql = "select id, group_id, tag, rfid, sex, birth_date, dam_id, sire_id, status"
-                + " from lvs_animals where farm_id = ?";
-        return groupId == null
-                ? jdbc.query(sql + " order by tag", mapper, farmId)
-                : jdbc.query(sql + " and group_id = ? order by tag", mapper, farmId, groupId);
+                + " from lvs_animals" + where + " order by tag, id limit ? offset ?";
+        List<AnimalDto> items = jdbc.query(sql, mapper, dataArgs);
+        return com.bumi.agropastura.dto.PageResponse.of(items, safeLimit, safeOffset, total);
     }
 
     public List<BlockDto> blocks(UUID farmId) {

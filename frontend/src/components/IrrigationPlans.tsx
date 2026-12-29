@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { IrrigationLine, IrrigationPlan } from '../types/api'
-import { Badge, Button, Modal, Notice, SegmentedTabs, TableCard } from './ui'
+import { Badge, Button, Modal, Notice, Pagination, SegmentedTabs, TableCard } from './ui'
 
 type PlanTab = 'suggested' | 'pending_approval' | 'planned' | 'history'
 
@@ -27,6 +27,8 @@ export default function IrrigationPlans({ farmId, locale, revision, zoneId, zone
 }) {
   const [tab, setTab] = useState<PlanTab>('suggested')
   const [plans, setPlans] = useState<IrrigationPlan[] | null>(null)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -136,6 +138,11 @@ export default function IrrigationPlans({ farmId, locale, revision, zoneId, zone
   const zonePlans = plans?.filter((p) => !zoneId || p.zoneId === zoneId)
   const rows = zonePlans?.filter((p) =>
     tab === 'history' ? HISTORY_STATUSES.has(p.status) : p.status === tab)
+  const pages = rows ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1
+  const safePage = Math.min(page, pages)
+  const visibleRows = rows?.slice((safePage - 1) * pageSize, safePage * pageSize)
+
+  useEffect(() => { setPage(1) }, [tab, zoneId, farmId])
 
   const eligibleLinesForTarget = replaceTarget
     ? lines.filter((l) => l.zoneId === replaceTarget.zoneId)
@@ -170,7 +177,7 @@ export default function IrrigationPlans({ farmId, locale, revision, zoneId, zone
             <th>{t(locale, 'setup.plans.source')}</th>
             <th>{t(locale, 'setup.plans.actions')}</th>
           </tr></thead>
-          <tbody>{rows.map((plan) => {
+          <tbody>{visibleRows!.map((plan) => {
             const line = lines.find((l) => l.lineId === plan.irrigationLineId)
             const detailReason = plan.rejectReason ?? plan.replaceReason ?? plan.cancelReason
             return <tr key={plan.id}>
@@ -223,6 +230,17 @@ export default function IrrigationPlans({ farmId, locale, revision, zoneId, zone
           })}</tbody>
         </TableCard>
       )}
+    {rows && (
+      <Pagination
+        page={safePage}
+        pages={pages}
+        totalCount={rows.length}
+        pageSize={pageSize}
+        onPageSizeChange={(size) => { setPageSize(size); setPage(1) }}
+        onChange={setPage}
+        locale={locale}
+      />
+    )}
 
     {cancelTarget && <Modal title={t(locale, 'setup.plans.cancel')} closeLabel={t(locale, 'ui.cancel')}
       onClose={() => { if (!busy) setCancelTarget(null) }}>

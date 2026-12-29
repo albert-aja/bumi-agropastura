@@ -40,6 +40,7 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
   const [severity, setSeverity] = useState('')
   const [farmId, setFarmId] = useState('')
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [page, setPage] = useState(1)
@@ -51,15 +52,21 @@ export function AlertsPage({ farms, zones, locale, onOpenZone, onChanged }: {
   const [revision, setRevision] = useState(0)
   const reqRef = useRef(0)
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250)
+    return () => window.clearTimeout(timer)
+  }, [query])
+
   const targetFarms = useMemo(() => (farmId ? farms.filter((f) => f.id === farmId) : farms), [farms, farmId])
   const baseQuery = useMemo<AlertQuery>(() => ({
     includeResolved: !status,
     ...(status ? { status } : {}),
     ...(severity ? { severity } : {}),
+    ...(debouncedQuery ? { q: debouncedQuery } : {}),
     ...(fromDate ? { from: fromDate } : {}),
     ...(toDate ? { to: toDate } : {}),
     limit: PAGE_LIMIT,
-  }), [status, severity, fromDate, toDate])
+  }), [status, severity, debouncedQuery, fromDate, toDate])
 
   useEffect(() => {
     let current = true

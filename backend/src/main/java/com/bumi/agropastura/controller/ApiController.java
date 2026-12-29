@@ -178,11 +178,17 @@ public class ApiController {
     }
 
     @GetMapping("/farms/{farmId}/irrigation-plans")
-    public List<IrrigationPlanDto> irrigationPlans(Authentication auth, @PathVariable UUID farmId,
-                                                   @RequestParam(defaultValue = "false") boolean upcoming,
-                                                   @RequestParam(required = false) String status) {
+    public ResponseEntity<?> irrigationPlans(Authentication auth, @PathVariable UUID farmId,
+                                             @RequestParam(defaultValue = "false") boolean upcoming,
+                                             @RequestParam(required = false) String status,
+                                             @RequestParam(required = false) Integer limit,
+                                             @RequestParam(required = false) Integer offset,
+                                             @RequestParam(defaultValue = "false") boolean paged) {
         requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
-        return inputs.plans(farmId, upcoming, status);
+        var page = inputs.plansPage(farmId, upcoming, status,
+                limit == null ? com.bumi.agropastura.dto.PageResponse.MAX_LIMIT : limit,
+                offset == null ? 0 : offset);
+        return com.bumi.agropastura.dto.PageResponse.respond(page, paged);
     }
 
     @GetMapping("/farms/{farmId}/irrigation-events")
@@ -216,22 +222,25 @@ public class ApiController {
     }
 
     @GetMapping("/farms/{farmId}/alerts")
-    public List<AnomalyAlertDto> alerts(Authentication auth, @PathVariable UUID farmId,
-                                        @RequestParam(required = false) UUID zoneId,
-                                        @RequestParam(defaultValue = "false") boolean includeResolved,
-                                        @RequestParam(required = false) OffsetDateTime updatedSince,
-                                        @RequestParam(required = false) String status,
-                                        @RequestParam(required = false) String severity,
-                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                                        @RequestParam(defaultValue = "200") int limit,
-                                        @RequestParam(defaultValue = "0") int offset) {
+    public ResponseEntity<?> alerts(Authentication auth, @PathVariable UUID farmId,
+                                    @RequestParam(required = false) UUID zoneId,
+                                    @RequestParam(defaultValue = "false") boolean includeResolved,
+                                    @RequestParam(required = false) OffsetDateTime updatedSince,
+                                    @RequestParam(required = false) String status,
+                                    @RequestParam(required = false) String severity,
+                                    @RequestParam(required = false) String q,
+                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                    @RequestParam(defaultValue = "200") int limit,
+                                    @RequestParam(defaultValue = "0") int offset,
+                                    @RequestParam(defaultValue = "false") boolean paged) {
         UUID user = FarmAccessGuard.userId(auth);
         Role role = guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "field_ops");
         if (zoneId != null) guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
-        return alertService.list(List.of(farmId),
+        var page = alertService.listPage(List.of(farmId),
                 new AlertService.AlertFilter(zoneId, includeResolved, updatedSince,
-                        role.atLeast(Role.SUPERVISOR), status, severity, from, to, limit, offset));
+                        role.atLeast(Role.SUPERVISOR), status, severity, from, to, limit, offset, q));
+        return com.bumi.agropastura.dto.PageResponse.respond(page, paged);
     }
 
     @GetMapping("/farms/{farmId}/alerts/{id}/transitions")

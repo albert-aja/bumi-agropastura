@@ -75,10 +75,17 @@ public class LivestockController {
     }
 
     @GetMapping("/farms/{farmId}/livestock/animals")
-    public List<AnimalDto> animals(Authentication auth, @PathVariable UUID farmId,
-                                   @RequestParam(required = false) UUID groupId) {
+    public org.springframework.http.ResponseEntity<?> animals(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestParam(required = false) UUID groupId,
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) Integer offset,
+            @RequestParam(defaultValue = "false") boolean paged) {
         reader(auth, farmId);
-        return livestock.animals(farmId, groupId);
+        var page = livestock.animalsPage(farmId, groupId,
+                limit == null ? com.bumi.agropastura.dto.PageResponse.MAX_LIMIT : limit,
+                offset == null ? 0 : offset);
+        return com.bumi.agropastura.dto.PageResponse.respond(page, paged);
     }
 
     @GetMapping("/farms/{farmId}/livestock/blocks")

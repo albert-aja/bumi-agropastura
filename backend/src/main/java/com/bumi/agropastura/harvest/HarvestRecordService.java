@@ -113,28 +113,47 @@ public class HarvestRecordService {
 
     /** Newest first. {@code openOnly} gives every current load without a ticket, however old. */
     public List<TruckLoadDto> loads(UUID farmId, boolean openOnly) {
+        return loadsPage(farmId, openOnly, com.bumi.agropastura.dto.PageResponse.MAX_LIMIT, 0).items();
+    }
+
+    public com.bumi.agropastura.dto.PageResponse<TruckLoadDto> loadsPage(
+            UUID farmId, boolean openOnly, int limit, int offset) {
+        int safeLimit = com.bumi.agropastura.dto.PageResponse.clampLimit(limit);
+        int safeOffset = com.bumi.agropastura.dto.PageResponse.clampOffset(offset);
         String ticketed = "exists (select 1 from current_mill_tickets t where t.load_root_id = l.root_id)";
         String from = " from current_truck_loads l join farms f on f.id = l.farm_id where l.farm_id = ?"
                 + (openOnly ? " and not " + ticketed : " and (l.loaded_at at time zone f.timezone)::date >= ?::date");
         Object[] args = openOnly ? new Object[]{farmId}
                 : new Object[]{farmId, jobs.today(farmId).minusDays(LIST_DAYS - 1)};
+        Long totalObj = jdbc.queryForObject("select count(*)" + from, Long.class, args);
+        long total = totalObj == null ? 0L : totalObj;
 
-        Map<UUID, List<LoadLine>> lines = new HashMap<>();
-        jdbc.query("select x.load_id, x.zone_id, x.bunches from truck_load_lines x where x.load_id in (select l.id"
-                        + from + ") order by x.zone_id",
-                rs -> {
-                    lines.computeIfAbsent(rs.getObject("load_id", UUID.class), k -> new ArrayList<>())
-                            .add(new LoadLine(rs.getObject("zone_id", UUID.class), rs.getInt("bunches")));
-                }, args);
-        return jdbc.query("select l.id, l.root_id, l.plate, l.driver_name, l.loaded_at, " + ticketed
-                        + " as has_ticket" + from + " order by l.loaded_at desc, l.id",
+        Object[] dataArgs = openOnly
+                ? new Object[]{farmId, safeLimit, safeOffset}
+                : new Object[]{farmId, jobs.today(farmId).minusDays(LIST_DAYS - 1), safeLimit, safeOffset};
+        List<TruckLoadDto> rows = jdbc.query("select l.id, l.root_id, l.plate, l.driver_name, l.loaded_at, " + ticketed
+                        + " as has_ticket" + from + " order by l.loaded_at desc, l.id limit ? offset ?",
                 (rs, i) -> {
                     UUID id = rs.getObject("id", UUID.class);
                     return new TruckLoadDto(id, rs.getObject("root_id", UUID.class), rs.getString("plate"),
                             rs.getString("driver_name"),
                             rs.getTimestamp("loaded_at").toInstant().atOffset(ZoneOffset.UTC),
-                            lines.getOrDefault(id, List.of()), rs.getBoolean("has_ticket"));
-                }, args);
+                            List.of(), rs.getBoolean("has_ticket"));
+                }, dataArgs);
+        if (!rows.isEmpty()) {
+            List<UUID> ids = rows.stream().map(TruckLoadDto::id).toList();
+            String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+            Map<UUID, List<LoadLine>> lines = new HashMap<>();
+            jdbc.query("select x.load_id, x.zone_id, x.bunches from truck_load_lines x"
+                            + " where x.load_id in (" + placeholders + ") order by x.zone_id",
+                    rs -> {
+                        lines.computeIfAbsent(rs.getObject("load_id", UUID.class), k -> new ArrayList<>())
+                                .add(new LoadLine(rs.getObject("zone_id", UUID.class), rs.getInt("bunches")));
+                    }, ids.toArray());
+            rows = rows.stream().map(r -> new TruckLoadDto(r.id(), r.rootId(), r.plate(), r.driverName(),
+                    r.loadedAt(), lines.getOrDefault(r.id(), List.of()), r.hasTicket())).toList();
+        }
+        return com.bumi.agropastura.dto.PageResponse.of(rows, safeLimit, safeOffset, total);
     }
 
     /**

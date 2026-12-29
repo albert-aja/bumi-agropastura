@@ -103,12 +103,23 @@ public class CropOpsService {
     }
 
     public List<HarvestReportDto> harvests(UUID farmId) {
-        return jdbc.query("select id, zone_id, quantity, uom, grade, note, observed_at"
-                        + " from current_harvest_reports where farm_id = ? order by observed_at desc limit 500",
+        return harvestsPage(farmId, com.bumi.agropastura.dto.PageResponse.MAX_LIMIT, 0).items();
+    }
+
+    public com.bumi.agropastura.dto.PageResponse<HarvestReportDto> harvestsPage(UUID farmId, int limit, int offset) {
+        int safeLimit = com.bumi.agropastura.dto.PageResponse.clampLimit(limit);
+        int safeOffset = com.bumi.agropastura.dto.PageResponse.clampOffset(offset);
+        Long totalObj = jdbc.queryForObject(
+                "select count(*) from current_harvest_reports where farm_id = ?", Long.class, farmId);
+        long total = totalObj == null ? 0L : totalObj;
+        List<HarvestReportDto> items = jdbc.query("select id, zone_id, quantity, uom, grade, note, observed_at"
+                        + " from current_harvest_reports where farm_id = ?"
+                        + " order by observed_at desc, id desc limit ? offset ?",
                 (rs, i) -> new HarvestReportDto(rs.getObject("id", UUID.class),
                         rs.getObject("zone_id", UUID.class), rs.getBigDecimal("quantity"), rs.getString("uom"),
                         rs.getString("grade"), rs.getString("note"), rs.getObject("observed_at",
-                        java.time.OffsetDateTime.class)), farmId);
+                        java.time.OffsetDateTime.class)), farmId, safeLimit, safeOffset);
+        return com.bumi.agropastura.dto.PageResponse.of(items, safeLimit, safeOffset, total);
     }
 
     public List<CropStageTimelineDto> stageTimelines(UUID farmId) {
