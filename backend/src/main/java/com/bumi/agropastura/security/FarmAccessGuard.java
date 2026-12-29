@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -39,6 +40,27 @@ public class FarmAccessGuard {
     private final FarmMembershipMapper farmMemberships;
     private final ZoneMapper zones;
 
+    // Each lookup is memoized for the current HTTP request only (see RequestLookupCache); absent rows are never cached.
+    private Farm farm(UUID farmId) {
+        return RequestLookupCache.get(List.of("farm", farmId), () -> farms.selectById(farmId));
+    }
+
+    private OrganizationMembership orgMembership(UUID organizationId, UUID userId) {
+        return RequestLookupCache.get(List.of("org", organizationId, userId), () -> orgMemberships.selectOne(
+                new LambdaQueryWrapper<OrganizationMembership>()
+                        .eq(OrganizationMembership::getOrganizationId, organizationId)
+                        .eq(OrganizationMembership::getUserId, userId)
+                        .isNull(OrganizationMembership::getRevokedAt)));
+    }
+
+    private FarmMembership farmMembership(UUID farmId, UUID userId) {
+        return RequestLookupCache.get(List.of("farmMember", farmId, userId), () -> farmMemberships.selectOne(
+                new LambdaQueryWrapper<FarmMembership>()
+                        .eq(FarmMembership::getFarmId, farmId)
+                        .eq(FarmMembership::getUserId, userId)
+                        .isNull(FarmMembership::getRevokedAt)));
+    }
+
     public static UUID userId(Authentication auth) {
         if (auth == null || !(auth.getPrincipal() instanceof Jwt jwt) || jwt.getSubject() == null) {
             throw new AccessDeniedException("not authenticated");
@@ -51,22 +73,16 @@ public class FarmAccessGuard {
     }
 
     public Optional<Role> effectiveRole(UUID userId, UUID farmId) {
-        Farm farm = farms.selectById(farmId);
+        Farm farm = farm(farmId);
         if (farm == null) return Optional.empty();
 
-        OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
-                .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
-                .eq(OrganizationMembership::getUserId, userId)
-                .isNull(OrganizationMembership::getRevokedAt));
+        OrganizationMembership org = orgMembership(farm.getOrganizationId(), userId);
         if (org == null) return Optional.empty();
 
         Role orgRole = Role.fromDb(org.getRole());
         Role viaOrg = orgRole.atLeast(Role.MANAGER) ? orgRole : null;
 
-        FarmMembership fm = farmMemberships.selectOne(new LambdaQueryWrapper<FarmMembership>()
-                .eq(FarmMembership::getFarmId, farmId)
-                .eq(FarmMembership::getUserId, userId)
-                .isNull(FarmMembership::getRevokedAt));
+        FarmMembership fm = farmMembership(farmId, userId);
         Role viaFarm = fm == null ? null : Role.fromDb(fm.getRole());
 
         return Optional.ofNullable(Role.max(viaOrg, viaFarm));
@@ -74,23 +90,17 @@ public class FarmAccessGuard {
 
     /** Role on the organization that owns the farm is manager or higher; a farm membership does not count. */
     public boolean isOrganizationManager(UUID userId, UUID farmId) {
-        Farm farm = farms.selectById(farmId);
+        Farm farm = farm(farmId);
         if (farm == null) return false;
-        OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
-                .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
-                .eq(OrganizationMembership::getUserId, userId)
-                .isNull(OrganizationMembership::getRevokedAt));
+        OrganizationMembership org = orgMembership(farm.getOrganizationId(), userId);
         return org != null && Role.fromDb(org.getRole()).atLeast(Role.MANAGER);
     }
 
     /** Role on the organization that owns the farm is owner. Same rule as the farmm_write policy. */
     public boolean isOrganizationOwner(UUID userId, UUID farmId) {
-        Farm farm = farms.selectById(farmId);
+        Farm farm = farm(farmId);
         if (farm == null) return false;
-        OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
-                .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
-                .eq(OrganizationMembership::getUserId, userId)
-                .isNull(OrganizationMembership::getRevokedAt));
+        OrganizationMembership org = orgMembership(farm.getOrganizationId(), userId);
         return org != null && Role.fromDb(org.getRole()) == Role.OWNER;
     }
 
@@ -132,13 +142,10 @@ public class FarmAccessGuard {
 
     /** Effective domain scopes on a farm. Org owner/manager always hold {"all"}. */
     public Set<String> effectiveScopes(UUID userId, UUID farmId) {
-        Farm farm = farms.selectById(farmId);
+        Farm farm = farm(farmId);
         if (farm == null) return Set.of();
 
-        OrganizationMembership org = orgMemberships.selectOne(new LambdaQueryWrapper<OrganizationMembership>()
-                .eq(OrganizationMembership::getOrganizationId, farm.getOrganizationId())
-                .eq(OrganizationMembership::getUserId, userId)
-                .isNull(OrganizationMembership::getRevokedAt));
+        OrganizationMembership org = orgMembership(farm.getOrganizationId(), userId);
         if (org == null) return Set.of();
 
         Role orgRole = Role.fromDb(org.getRole());
@@ -146,10 +153,7 @@ public class FarmAccessGuard {
             return Set.of("all");
         }
 
-        FarmMembership fm = farmMemberships.selectOne(new LambdaQueryWrapper<FarmMembership>()
-                .eq(FarmMembership::getFarmId, farmId)
-                .eq(FarmMembership::getUserId, userId)
-                .isNull(FarmMembership::getRevokedAt));
+        FarmMembership fm = farmMembership(farmId, userId);
         if (fm == null) return Set.of();
 
         String[] raw = fm.getScopes();

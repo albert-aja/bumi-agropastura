@@ -76,6 +76,10 @@ bumi:
     # Per-minute token buckets in memory; 0 switches a limit off.
     user-per-minute: ${BUMI_LIMIT_USER_PER_MINUTE:600}
     device-per-minute: ${BUMI_LIMIT_DEVICE_PER_MINUTE:120}
+  workers:
+    # Master switch for every @Scheduled background worker. Set BUMI_WORKERS_ENABLED=false for local UI self-testing
+    # against a remote database so pollers stop competing for pool connections. Applies on top of bumi.jobs.enabled.
+    enabled: ${BUMI_WORKERS_ENABLED:true}
   jobs:
     # Scheduled calc-job worker (every 30 s). Off in tests (src/test/resources/application.properties).
     enabled: ${BUMI_JOBS_ENABLED:true}
