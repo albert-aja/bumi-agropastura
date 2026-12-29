@@ -59,12 +59,21 @@ class AttachmentCompleteTest {
 
         public String provider() { return "s3"; }
 
+        public void put(String key, byte[] bytes, String contentType) {
+            if (down) throw new IllegalStateException("unreachable");
+            this.key = key;
+        }
+
         public void put(String key, Path staged, String contentType) {
             if (down) throw new IllegalStateException("unreachable");
             this.key = key;
         }
 
         public Optional<InputStream> open(String key) { return Optional.empty(); }
+
+        public boolean delete(String key) { return true; }
+
+        public boolean exists(String key) { return false; }
     }
 
     @Test
