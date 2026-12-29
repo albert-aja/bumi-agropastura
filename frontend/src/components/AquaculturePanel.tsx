@@ -8,6 +8,7 @@ import type { AquaCohort, AquaProfile, AquaUnsettledFeedingsResponse, CohortEven
 import { AquaStockBadge, AquaUnsettledFeedingsView } from './aquaculture/AquaUnsettledFeedings'
 import CohortPerformanceCard from './aquaculture/CohortPerformance'
 import PondPrepLogSection from './aquaculture/PondPrepLogSection'
+import AquaHealthVisitsSection from './aquaculture/AquaHealthVisitsSection'
 import ProfileLimits from './aquaculture/ProfileLimits'
 import WaterUnitChart from './aquaculture/WaterUnitChart'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
@@ -38,7 +39,7 @@ const nowLocal = () => {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 type Values = Record<string, string>
-type Tab = 'units' | 'water' | 'prep' | 'events' | 'profiles'
+type Tab = 'units' | 'water' | 'prep' | 'health' | 'events' | 'profiles'
 
 export const WATER_LIMIT_FIELDS = [
   'tempMinC',
@@ -153,11 +154,12 @@ export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale:
       <p className="muted text-sm">{t(locale, 'aqua.advisory')}</p>
       <MissingLimitsNotice profiles={relevantProfiles} locale={locale} />
       <SegmentedTabs<Tab> label={t(locale, 'nav.aquaculture')} value={tab} onChange={(v) => { setErr(''); setTab(v) }}
-        tabs={(['units', 'water', 'prep', 'events', 'profiles'] as const).map((id) => ({ id, label: t(locale, `aqua.tab.${id}`) }))} />
+        tabs={(['units', 'water', 'prep', 'health', 'events', 'profiles'] as const).map((id) => ({ id, label: t(locale, `aqua.tab.${id}`) }))} />
       {err && <Notice tone="error">{err}</Notice>}
       {tab === 'units' && <UnitsTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} canManage={canManage} run={run} />}
       {tab === 'water' && <WaterTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} onError={setErr} />}
       {tab === 'prep' && <PondPrepLogSection farm={farm} locale={locale} units={units} cohorts={cohorts} onError={setErr} />}
+      {tab === 'health' && <AquaHealthVisitsSection farm={farm} locale={locale} units={units} cohorts={cohorts} onError={setErr} />}
       {tab === 'events' && <EventsTab farm={farm} locale={locale} cohorts={cohorts} canManage={canManage} run={run} onError={setErr} />}
       {tab === 'profiles' && <ProfileLimits farm={farm} locale={locale} profiles={profiles} onChanged={load} />}
     </div>

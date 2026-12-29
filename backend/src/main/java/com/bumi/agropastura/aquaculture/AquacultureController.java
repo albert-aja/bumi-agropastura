@@ -2,6 +2,8 @@ package com.bumi.agropastura.aquaculture;
 
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaHealthVisitDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaHealthVisitRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaSettleResultDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaUnsettledFeedingsResponse;
@@ -178,6 +180,25 @@ public class AquacultureController {
         return idempotency.executeAtomic(farmId, user, "POST /aquaculture/water-units/" + unitId + "/prep-logs",
                 requireKey(key), req, 201, () -> service.addPondPrepLog(farmId, unitId, req, user),
                 PondPrepLogDto.class);
+    }
+
+    @GetMapping("/water-units/{unitId}/health-visits")
+    public List<AquaHealthVisitDto> healthVisits(Authentication auth, @PathVariable UUID farmId,
+                                                 @PathVariable UUID unitId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return service.healthVisits(farmId, unitId);
+    }
+
+    @PostMapping("/water-units/{unitId}/health-visits")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AquaHealthVisitDto addHealthVisit(Authentication auth, @PathVariable UUID farmId,
+                                             @PathVariable UUID unitId,
+                                             @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                             @Valid @RequestBody AquaHealthVisitRequest req) {
+        UUID user = require(auth, farmId, Role.FIELD_OPERATOR);
+        return idempotency.executeAtomic(farmId, user, "POST /aquaculture/water-units/" + unitId + "/health-visits",
+                requireKey(key), req, 201, () -> service.addHealthVisit(farmId, unitId, req, user),
+                AquaHealthVisitDto.class);
     }
 
     @GetMapping("/water-units/{unitId}/water-quality/analysis")
