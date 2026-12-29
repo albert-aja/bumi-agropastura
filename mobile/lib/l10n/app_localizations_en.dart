@@ -3953,4 +3953,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncItemAquaEvent => 'Aquaculture event';
+
+  @override
+  String get uiLoading => 'Loading...';
 }

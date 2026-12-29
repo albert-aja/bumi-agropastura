@@ -28,7 +28,7 @@ import Dashboard from './components/Dashboard'
 import { ZoneHeader, Snapshots } from './components/ZoneWorkspace'
 import ZoneNpkCard from './components/ZoneNpkCard'
 import ZoneDiagnosticsCard from './components/ZoneDiagnosticsCard'
-import { EmptyState, ErrorBoundary, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoader } from './components/ui'
+import { EmptyState, ErrorBoundary, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoader, ToastProvider } from './components/ui'
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 const DeviceAdmin = lazy(() => import('./components/DeviceAdmin'))
 const FinancePanel = lazy(() => import('./components/FinancePanel'))
@@ -104,13 +104,21 @@ export default function App() {
     return onAuthStateChange(setSession)
   }, [])
 
-  if (session === undefined) return null
+  if (session === undefined) {
+    return (
+      <div className="page">
+        <SkeletonLoader rows={5} label={t(loginLocale, 'ui.loading')} />
+      </div>
+    )
+  }
   if (!session) {
     return (
-      <Login
-        locale={loginLocale}
-        onChangeLocale={(l) => { setLoginLocale(l); saveStoredLocale(l) }}
-      />
+      <ToastProvider locale={loginLocale}>
+        <Login
+          locale={loginLocale}
+          onChangeLocale={(l) => { setLoginLocale(l); saveStoredLocale(l) }}
+        />
+      </ToastProvider>
     )
   }
   return <Workspace email={session.email} />
@@ -451,6 +459,7 @@ function Workspace({ email }: { email: string }) {
   }
 
   return (
+    <ToastProvider locale={locale}>
     <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} role={activeRole}
       onSignOut={() => void signOut()} alertCount={queue.length} connected={![err, ...failedFarms.map((f) => f.error)].some(isNetworkError)} incomplete={!!err || failedFarms.length > 0}
@@ -654,5 +663,6 @@ function Workspace({ email }: { email: string }) {
       </ErrorBoundary>
       <QuickSearch open={searchOpen} farms={farms} zones={zones} modulesByFarm={modulesByFarm} navItems={visibleMenuItems} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
     </AppShell>
+    </ToastProvider>
   )
 }

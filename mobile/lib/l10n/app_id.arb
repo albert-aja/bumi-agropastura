@@ -1327,5 +1327,6 @@
   "sentTodayEmpty": "Belum ada yang dikonfirmasi server hari ini.",
   "sentSynced": "Tersinkron",
   "syncItemAquaReading": "Pembacaan kualitas air",
-  "syncItemAquaEvent": "Kegiatan budidaya perairan"
+  "syncItemAquaEvent": "Kegiatan budidaya perairan",
+  "uiLoading": "Memuat..."
 }

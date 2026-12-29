@@ -7096,6 +7096,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Aquaculture event'**
   String get syncItemAquaEvent;
+
+  /// No description provided for @uiLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading...'**
+  String get uiLoading;
 }
 
 class _AppLocalizationsDelegate

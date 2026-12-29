@@ -3980,4 +3980,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get syncItemAquaEvent => 'Kegiatan budidaya perairan';
+
+  @override
+  String get uiLoading => 'Memuat...';
 }

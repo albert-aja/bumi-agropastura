@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { Quality, RunResult, Source } from '../types/api'
-import { Badge, Button, Notice } from './ui'
+import { Badge, Button, DateInput, Notice, useToast } from './ui'
 import { formatEnumLabel } from '../lib/format'
 import { blank, edit, fromReading, isApiEstimate, waterV2Fields, waterV2ReadingPatch, type FieldState, type WaterV2Draft } from '../lib/reading'
 import { farmTodayIso } from '../lib/farmDate'
@@ -93,6 +93,7 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
     return () => { current = false }
   }, [farmId, zoneId, date, saved])
 
+  const toast = useToast()
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true); setErr(''); setMsg('')
@@ -109,14 +110,20 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
       })
       setSaved((n) => n + 1)
       if (!canRun) {
-        setMsg(t(locale, 'input.savedOperatorMsg'))
+        const savedText = t(locale, 'input.savedOperatorMsg')
+        setMsg(savedText)
+        toast.success(savedText)
         return
       }
       const res = await api.run(farmId, zoneId, date, crypto.randomUUID())
-      setMsg(`${t(locale, 'input.runStatus', { status: res.status })}${res.errorDetail ? `: ${res.errorDetail}` : ''}`)
+      const statusText = `${t(locale, 'input.runStatus', { status: res.status })}${res.errorDetail ? `: ${res.errorDetail}` : ''}`
+      setMsg(statusText)
+      toast.success(statusText)
       onRun(res)
     } catch (ex) {
-      setErr((ex as Error).message)
+      const m = (ex as Error).message
+      setErr(m)
+      toast.error(m || t(locale, 'toast.error'))
     } finally {
       setBusy(false)
     }
@@ -125,8 +132,8 @@ export default function DailyInputForm({ farmId, zoneId, canRun, onRun, locale =
   return (
     <form className="card max-w-3xl" onSubmit={submit}>
       <p className="muted mb-3">{t(locale, 'input.emptyHint')}</p>
-      <label className="mb-3 max-w-[200px]">{t(locale, 'input.date')}
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+      <label className="mb-3 max-w-[220px]">{t(locale, 'input.date')}
+        <DateInput locale={locale} value={date} onChange={(e) => setDate(e.target.value)} required />
       </label>
       <Measure label={t(locale, 'input.rainfall')} unit="mm" f={rain} set={setRain} stored={stored.rain} locale={locale} />
       <Measure label={t(locale, 'input.tempMax')} unit="°C" f={temp} set={setTemp} stored={stored.temp} optional locale={locale} />

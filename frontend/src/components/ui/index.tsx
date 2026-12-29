@@ -162,7 +162,10 @@ export function useConfirm(locale: Locale) {
   const dialog = pending && (
     <Modal title={t(locale, 'ui.confirm')} closeLabel={t(locale, 'ui.cancel')} onClose={() => answer(false)}>
       <p>{pending.message}</p>
-      <Button variant="primary" onClick={() => answer(true)}>{t(locale, 'ui.confirm')}</Button>
+      <div className="modal-footer">
+        <Button onClick={() => answer(false)}>{t(locale, 'ui.cancel')}</Button>
+        <Button variant="primary" onClick={() => answer(true)}>{t(locale, 'ui.confirm')}</Button>
+      </div>
     </Modal>
   )
   return [ask, dialog] as const
@@ -189,6 +192,17 @@ type OverlayProps = { title: ReactNode; onClose: () => void; closeLabel: string;
 export const Modal = (props: OverlayProps) => <Overlay {...props} />
 export const SlideOverDrawer = (props: OverlayProps) => <Overlay side {...props} />
 
+export function Spinner({ size = 16, label }: { size?: number; label?: string }) {
+  return (
+    <span
+      className="spinner"
+      style={{ width: size, height: size }}
+      role="status"
+      aria-label={label ?? 'Loading'}
+    />
+  )
+}
+
 export function SkeletonLoader({ rows = 3, label }: { rows?: number; label: string }) {
   return (
     <div className="grid gap-2" role="status" aria-label={label}>
@@ -199,3 +213,5 @@ export function SkeletonLoader({ rows = 3, label }: { rows?: number; label: stri
 
 export { TableCard as DataTable }
 export { default as ErrorBoundary } from './ErrorBoundary'
+export { DateInput, type DateInputProps } from './DateInput'
+export { ToastProvider, ToastContainer, useToast, type ToastItem, type ToastTone } from './Toast'

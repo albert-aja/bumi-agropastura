@@ -3749,6 +3749,19 @@ export const en = {
   'fert.col.cog': 'COGS',
   'fert.col.freight': 'Freight',
   'fert.col.docRef': 'Doc ref',
+  'ui.datePlaceholder': 'YYYY-MM-DD · Select date',
+  'ui.dateFormatHint': 'Format: YYYY-MM-DD',
+  'gis.noGeometryTitle': 'No map geometry yet',
+  'gis.noGeometryBody': 'This farm does not have boundary polygons or spatial features yet. Import GeoJSON/KML or run the dev seeder to populate map layers.',
+  'toast.dismiss': 'Dismiss notification',
+  'toast.saved': 'Saved.',
+  'toast.updated': 'Updated.',
+  'toast.deleted': 'Deleted.',
+  'toast.submitted': 'Submitted.',
+  'toast.approved': 'Approved.',
+  'toast.acknowledged': 'Acknowledged.',
+  'toast.resolved': 'Resolved.',
+  'toast.error': 'Action failed. Please try again.',
 } as const
 
 export type TranslationKey = keyof typeof en

@@ -5,6 +5,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_skeleton.dart';
+import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
 
@@ -25,6 +27,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final orders = ref.watch(fieldWorkProvider).orders;
+    final lastSyncedAt = ref.watch(sessionControllerProvider).lastSyncedAt;
     final now = DateTime.now();
     final sorted = [
       ...orders.where((o) => o.isOpen),
@@ -71,7 +74,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             ),
           ),
           const SizedBox(height: AppSpace.gap),
-          if (filtered.isEmpty)
+          if (lastSyncedAt == null && orders.isEmpty)
+            BumiCardSkeletonList(label: l10n.uiLoading)
+          else if (filtered.isEmpty)
             EmptyState(icon: Icons.checklist_outlined, message: l10n.tasksEmpty)
           else
             ...filtered.map(WorkOrderTile.new),

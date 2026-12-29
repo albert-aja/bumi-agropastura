@@ -1,0 +1,141 @@
+-- =====================================================================
+-- 099_full_demo_dev_seed.sql
+-- Non-production catch-all LOCAL DEV seed (idempotent: fixed UUIDs +
+-- ON CONFLICT DO NOTHING). Supplements 001..015 without modifying any
+-- migrations or already-seeded rows.
+--
+-- NEVER run against production.
+-- Requires: set bumi.allow_demo_seed = on;
+-- =====================================================================
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 1. Crews, workers, piece rates & attendance (H2 Slice 2)
+-- ---------------------------------------------------------------------
+insert into crews (id, farm_id, code, name, foreman_name, active, created_by) values
+    ('99000000-0000-0000-0000-000000000101', 'c0000000-0000-0000-0000-000000000001', 'CREW-A', 'Field Team Alpha', 'Budi Santoso', true, 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000102', 'c0000000-0000-0000-0000-000000000001', 'CREW-B', 'Forage & Livestock Crew', 'Siti Aminah', true, 'b0000000-0000-0000-0000-000000000003')
+on conflict (id) do nothing;
+
+insert into crew_workers (id, farm_id, crew_id, code, name, worker_kind, contractor_company, pay_basis, daily_rate_idr, currency, active, created_by) values
+    ('99000000-0000-0000-0000-000000000111', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000101', 'W-001', 'Agus Salim', 'employee', null, 'daily', 150000, 'IDR', true, 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000112', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000101', 'W-002', 'Dedi Kurniawan', 'contractor', 'CV Tani Mandiri', 'piece', null, 'IDR', true, 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000113', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000102', 'W-003', 'Rina Wijaya', 'employee', null, 'mixed', 140000, 'IDR', true, 'b0000000-0000-0000-0000-000000000003')
+on conflict (id) do nothing;
+
+insert into crew_piece_rates (id, farm_id, crew_id, task_code, uom_code, rate_per_unit, currency, effective_from, note, created_by) values
+    ('99000000-0000-0000-0000-000000000121', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000101', 'HARVEST_FFB', 'bunch', 2500, 'IDR', date '2026-01-01', 'DEV PLACEHOLDER piece rate', 'b0000000-0000-0000-0000-000000000002')
+on conflict do nothing;
+
+insert into crew_attendance (id, farm_id, worker_id, crew_id, work_date, status, hours_worked, block_id, zone_id, note, recorded_by) values
+    ('99000000-0000-0000-0000-000000000131', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000111', '99000000-0000-0000-0000-000000000101', date '2026-03-04', 'present', 8.0, 'd0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', 'Irrigation inspection and weeding', 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000132', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000112', '99000000-0000-0000-0000-000000000101', date '2026-03-04', 'absent', null, null, null, 'Unrecorded absence — hours left NULL', 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000133', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000113', '99000000-0000-0000-0000-000000000102', date '2026-03-04', 'half_day', 4.0, 'd0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000002', 'Morning forage cutting', 'b0000000-0000-0000-0000-000000000003')
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- 2. Finance: allocation policy, budgets, expenses & income (H2 Slice 8)
+-- ---------------------------------------------------------------------
+insert into finance_allocation_policies (organization_id, crop_basis, livestock_basis, overhead_split, currency, updated_by) values
+    ('a0000000-0000-0000-0000-000000000001', 'area_ha', 'head_days', 'direct_cost', 'IDR', 'b0000000-0000-0000-0000-000000000001')
+on conflict (organization_id) do nothing;
+
+insert into farm_budgets (id, farm_id, budget_code, name, period_start, period_end, category, target_type, block_id, zone_id, batch_id, group_id, planned_amount_idr, currency, status, notes, created_by) values
+    ('99000000-0000-0000-0000-000000000201', 'c0000000-0000-0000-0000-000000000001', 'BUD-2026-Q1', 'Alpha Q1 2026 Operating Budget', date '2026-01-01', date '2026-03-31', 'all', 'farm', null, null, null, null, 75000000, 'IDR', 'active', 'DEV DEMO budget', 'b0000000-0000-0000-0000-000000000002'),
+    ('99000000-0000-0000-0000-000000000202', 'c0000000-0000-0000-0000-000000000001', 'BUD-FERT-Q1', 'Alpha Q1 Fertilizer', date '2026-01-01', date '2026-03-31', 'fertilizer', 'block', 'd0000000-0000-0000-0000-000000000001', null, null, null, 18000000, 'IDR', 'active', 'North block fertilizer plan', 'b0000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+
+insert into farm_expenses (id, farm_id, expense_date, category, target_type, block_id, zone_id, batch_id, group_id, description, vendor_name, amount_idr, currency, receipt_ref, note, recorded_by) values
+    ('99000000-0000-0000-0000-000000000211', 'c0000000-0000-0000-0000-000000000001', date '2026-03-02', 'fertilizer', 'block', 'd0000000-0000-0000-0000-000000000001', null, null, null, 'NPK compound sacks for North Block', 'Toko Tani Jaya', 6400000, 'IDR', 'INV-DEV-001', 'DEV DEMO expense', 'b0000000-0000-0000-0000-000000000002'),
+    ('99000000-0000-0000-0000-000000000212', 'c0000000-0000-0000-0000-000000000001', date '2026-03-03', 'fuel_energy', 'farm', null, null, null, null, 'Pump diesel and generator fuel', 'SPBU Demo', 1850000, 'IDR', 'INV-DEV-002', 'DEV DEMO expense', 'b0000000-0000-0000-0000-000000000002'),
+    ('99000000-0000-0000-0000-000000000213', 'c0000000-0000-0000-0000-000000000001', date '2026-03-04', 'labour', 'farm', null, null, null, null, 'Weekly field crew payroll record', null, 4200000, 'IDR', 'PR-DEV-2026-W10', 'Record only — no bank transfer', 'b0000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+
+insert into farm_income (id, farm_id, income_date, source_type, target_type, block_id, zone_id, batch_id, group_id, trace_lot_id, buyer_name, product_label, quantity, uom_code, unit_price_idr, amount_idr, currency, note, recorded_by) values
+    ('99000000-0000-0000-0000-000000000221', 'c0000000-0000-0000-0000-000000000001', date '2026-03-05', 'crop_sale', 'zone', null, 'e0000000-0000-0000-0000-000000000003', null, null, null, 'UD Pangan Nusantara', 'Fresh corn harvest batch', 1200, 'kg', 4800, 5760000, 'IDR', 'DEV DEMO income', 'b0000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- 3. Shift Handover Logbook (append-only)
+-- ---------------------------------------------------------------------
+insert into shift_handovers (id, farm_id, shift_label, domain, note, snapshot_json, recorded_by) values
+    ('99000000-0000-0000-0000-000000000301', 'c0000000-0000-0000-0000-000000000001', 'morning', 'water', 'Pump P-1 ran smoothly; check Z-CORN-01 rainfall gauge before afternoon round.', '{"demo":true}'::jsonb, 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000302', 'c0000000-0000-0000-0000-000000000001', 'afternoon', 'all', 'Forage cut completed on Z-NAPIER-01. Confirm tank water level at night check.', '{"demo":true}'::jsonb, 'b0000000-0000-0000-0000-000000000004')
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- 4. Aquaculture (water units, cohort, water quality reading)
+-- ---------------------------------------------------------------------
+insert into water_units (id, farm_id, code, name, unit_type, water_type, volume_m3, area_m2, depth_m, line_length_m, is_active) values
+    ('99000000-0000-0000-0000-000000000401', 'c0000000-0000-0000-0000-000000000001', 'POND-01', 'Biofloc Tank 1', 'biofloc_tank', 'freshwater', 45.0, 30.0, 1.5, null, true),
+    ('99000000-0000-0000-0000-000000000402', 'c0000000-0000-0000-0000-000000000001', 'POND-02', 'Earthen Pond East', 'earthen_pond', 'freshwater', 320.0, 200.0, 1.6, null, true)
+on conflict (id) do nothing;
+
+do $$
+declare
+    v_prof uuid;
+begin
+    select id into v_prof from aqua_profile_versions order by created_at asc limit 1;
+    if v_prof is not null then
+        insert into aqua_cohorts (id, farm_id, water_unit_id, aqua_profile_version_id, code, status, culture_mode, sub_slot_key, start_date, initial_count, initial_biomass_kg, created_by)
+        values ('99000000-0000-0000-0000-000000000411', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000401', v_prof, 'AQ-DEMO-01', 'active', 'monoculture', 'default', date '2026-02-15', 2500, 38.5, 'b0000000-0000-0000-0000-000000000003')
+        on conflict do nothing;
+    end if;
+end $$;
+
+insert into water_quality_readings (id, farm_id, water_unit_id, reading_at, temp_c, do_mg_l, ph, salinity_psu, nh3_mg_l, source, quality, revision, is_current, recorded_by) values
+    ('99000000-0000-0000-0000-000000000421', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000401', timestamptz '2026-03-04T07:00:00Z', 27.8, 5.4, 7.2, null, null, 'manual', 'measured', 1, true, 'b0000000-0000-0000-0000-000000000004')
+on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- 5. Commerce B2B (counterparties, contract, quote)
+-- ---------------------------------------------------------------------
+insert into com_counterparties (id, organization_id, farm_id, code, name, party_kind, contact_name, phone, payment_terms_days, active, notes, created_by) values
+    ('99000000-0000-0000-0000-000000000501', 'a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'CUST-01', 'UD Pangan Nusantara', 'customer', 'Hendra Gunawan', '+62-812-0000-0001', 14, true, 'DEV DEMO buyer', 'b0000000-0000-0000-0000-000000000002'),
+    ('99000000-0000-0000-0000-000000000502', 'a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'SUPP-01', 'Toko Tani Jaya', 'supplier', 'Dewi Lestari', '+62-812-0000-0002', 30, true, 'DEV DEMO supplier', 'b0000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+
+insert into com_contracts (id, organization_id, farm_id, contract_code, direction, counterparty_id, product_code, uom_code, unit_price_idr, min_qty, max_qty, valid_from, valid_to, status, notes, created_by) values
+    ('99000000-0000-0000-0000-000000000511', 'a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'CTR-2026-01', 'sale', '99000000-0000-0000-0000-000000000501', 'CORN_DRY', 'kg', 5000, 500, 5000, date '2026-01-01', date '2026-06-30', 'active', 'DEV DEMO sale contract', 'b0000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+
+insert into com_quotes (id, organization_id, farm_id, quote_code, direction, counterparty_id, contract_id, product_code, quantity, uom_code, unit_price_idr, total_amount_idr, valid_until, status, notes, created_by) values
+    ('99000000-0000-0000-0000-000000000521', 'a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'QT-2026-01', 'sale', '99000000-0000-0000-0000-000000000501', '99000000-0000-0000-0000-000000000511', 'CORN_DRY', 1000, 'kg', 5000, 5000000, date '2026-03-31', 'sent', 'DEV DEMO quote', 'b0000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- 6. Equipment logs, field reports & quarantine holds (FK-guarded)
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_eq uuid;
+    v_tpl uuid;
+    v_grp uuid;
+begin
+    select id into v_eq from equipment where farm_id = 'c0000000-0000-0000-0000-000000000001' order by created_at asc limit 1;
+    if v_eq is not null then
+        insert into equipment_logs (id, farm_id, equipment_id, log_type, engine_hours, fuel_litres, description, back_in_service, observed_at, recorded_by)
+        values
+            ('99000000-0000-0000-0000-000000000601', 'c0000000-0000-0000-0000-000000000001', v_eq, 'hours', 124.5, null, 'Routine morning operation check', false, timestamptz '2026-03-04T06:30:00Z', 'b0000000-0000-0000-0000-000000000004'),
+            ('99000000-0000-0000-0000-000000000602', 'c0000000-0000-0000-0000-000000000001', v_eq, 'fuel', null, 18.5, 'Refuel after North Block run', false, timestamptz '2026-03-04T12:00:00Z', 'b0000000-0000-0000-0000-000000000004')
+        on conflict (id) do nothing;
+    end if;
+
+    select id into v_tpl from field_report_templates where farm_id = 'c0000000-0000-0000-0000-000000000001' order by created_at asc limit 1;
+    if v_tpl is not null then
+        insert into field_reports (id, farm_id, zone_id, work_order_id, template_id, answers, latitude, longitude, accuracy_m, observed_at, reported_by)
+        values ('99000000-0000-0000-0000-000000000611', 'c0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', null, v_tpl, '{"note":"DEV DEMO visual inspection complete"}'::jsonb, -6.9147, 107.6098, 5.0, timestamptz '2026-03-04T08:15:00Z', 'b0000000-0000-0000-0000-000000000004')
+        on conflict (id) do nothing;
+    end if;
+
+    select id into v_grp from animal_groups where farm_id = 'c0000000-0000-0000-0000-000000000001' order by created_at asc limit 1;
+    if v_grp is not null and not exists (select 1 from quarantine_holds where group_id = v_grp and released_at is null) then
+        insert into quarantine_holds (id, farm_id, group_id, reason, starts_at, released_at, created_by, released_by)
+        values ('99000000-0000-0000-0000-000000000621', 'c0000000-0000-0000-0000-000000000001', v_grp, 'DEV DEMO routine arrival isolation', timestamptz '2026-03-01T08:00:00Z', timestamptz '2026-03-03T08:00:00Z', 'b0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000003')
+        on conflict (id) do nothing;
+    end if;
+end $$;
