@@ -136,4 +136,44 @@ public final class PlantationDtos {
             boolean costIncomplete,
             String currency,
             List<AgeGroupBucketDto> ageGroups) {}
+
+    public enum HarvestPlanStatus {
+        OVERDUE,
+        DUE_SOON,
+        ON_TRACK,
+        NO_HISTORY
+    }
+
+    public record HarvestPlanTotalsDto(
+            int overdueCount,
+            int dueSoonCount,
+            int onTrackCount,
+            int noHistoryCount,
+            BigDecimal totalEstimatedFfbKg,
+            Integer totalSuggestedCrewCount,
+            Integer totalSuggestedTruckTrips) {}
+
+    public record HarvestPlanBlockDto(
+            UUID blockId,
+            String blockCode,
+            String blockName,
+            LocalDate lastHarvestDate,
+            Integer daysSinceLastHarvest,
+            int targetRotationDays,
+            Integer overdueDays,
+            HarvestPlanStatus status,
+            String yieldBasis,
+            BigDecimal estimatedFfbKg,
+            Integer suggestedCrewCount,
+            Integer suggestedTruckTrips) {}
+
+    public record HarvestPlanDto(
+            LocalDate asOf,
+            String configSource,
+            boolean isPlaceholder,
+            int defaultTargetRotationDays,
+            BigDecimal kgPerHarvesterDay,
+            BigDecimal truckCapacityKg,
+            HarvestPlanTotalsDto totals,
+            List<HarvestPlanBlockDto> blocks) {}
 }
