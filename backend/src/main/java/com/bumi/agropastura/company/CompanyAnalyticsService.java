@@ -354,6 +354,7 @@ public class CompanyAnalyticsService {
                  order by code
                 """, farmId);
 
+        com.bumi.agropastura.settings.RuntimeCalcConfig.MachineRiskConfig riskCfg = resolveMachineRiskConfig(farmId, asOf);
         List<MachineRiskItemDto> items = new ArrayList<>();
         int highCount = 0, medCount = 0, downCount = 0, insuffCount = 0;
 
@@ -431,7 +432,7 @@ public class CompanyAnalyticsService {
             Integer daysSinceMaint = lastMaintAt == null ? null
                     : (int) Math.max(0, ChronoUnit.DAYS.between(lastMaintAt.atZone(ZoneOffset.UTC).toLocalDate(), asOf));
 
-            RiskEval eval = scoreMachineRisk(logCount, spanDays, hoursInWindow, breakdowns, downBd, daysSinceMaint, currentlyDown);
+            RiskEval eval = scoreMachineRisk(logCount, spanDays, hoursInWindow, breakdowns, downBd, daysSinceMaint, currentlyDown, riskCfg);
             if (currentlyDown) downCount++;
             switch (eval.riskLevel()) {
                 case "high" -> highCount++;
@@ -457,6 +458,34 @@ public class CompanyAnalyticsService {
         return new MachineRiskReportDto(
                 farmId, asOf, lookbackDays, items.size(),
                 highCount, medCount, downCount, insuffCount, items);
+    }
+
+    public List<MachineRiskItemDto> highRiskMachinePrompts(UUID farmId, LocalDate asOf) {
+        return machineRisk(farmId, asOf, 365).machines().stream()
+                .filter(m -> "high".equals(m.riskLevel()) || m.currentlyDown())
+                .toList();
+    }
+
+    private com.bumi.agropastura.settings.RuntimeCalcConfig.MachineRiskConfig resolveMachineRiskConfig(UUID farmId, LocalDate asOf) {
+        try {
+            List<String> rows = jdbc.queryForList("""
+                    select c.config::text
+                      from calc_config_versions c
+                      join farms f on f.id = ?
+                     where c.module = 'company.machine_risk'
+                       and c.effective_from <= ?
+                       and (c.organization_id is null or c.organization_id = f.organization_id)
+                     order by c.effective_from desc, c.organization_id nulls last, c.version desc
+                     limit 1
+                    """, String.class, farmId, Date.valueOf(asOf));
+            if (rows.isEmpty()) return com.bumi.agropastura.settings.RuntimeCalcConfig.MachineRiskConfig.DEFAULT;
+            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            Map<String, Object> map = mapper.readValue(rows.get(0),
+                    new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+            return com.bumi.agropastura.settings.RuntimeCalcConfig.parseMachineRisk(map);
+        } catch (Exception e) {
+            return com.bumi.agropastura.settings.RuntimeCalcConfig.MachineRiskConfig.DEFAULT;
+        }
     }
 
     // --------------------------------------------------------- Slice 20: Sustainability Report

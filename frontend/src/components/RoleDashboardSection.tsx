@@ -168,6 +168,7 @@ export function RoleDashboardView({
             <KpiCard icon={ClipboardList} tone={supervisor.overdueWorkOrders > 0 ? 'warn' : 'ok'} label={t(locale, 'roledash.kpiWorkOrders')} value={`${supervisor.openWorkOrders} (${supervisor.overdueWorkOrders} ${t(locale, 'roledash.overdue')})`} />
             <KpiCard icon={PackageCheck} label={t(locale, 'roledash.kpiLots7d')} value={`${supervisor.lotsLast7d} (${supervisor.quarantinedLots} ${t(locale, 'roledash.quarantined')})`} />
             <KpiCard icon={Wrench} tone={supervisor.downEquipmentCount > 0 ? 'warn' : 'ok'} label={t(locale, 'roledash.kpiDownEquip')} value={supervisor.downEquipmentCount} />
+            <KpiCard icon={PackageCheck} tone={(supervisor.lowStockItems?.length ?? 0) > 0 ? 'warn' : 'ok'} label={t(locale, 'dash.lowStock')} value={supervisor.lowStockItems?.length ?? 0} hint={t(locale, 'dash.lowStockHint')} />
             <KpiCard icon={BellRing} tone={supervisor.criticalAlerts > 0 ? 'bad' : 'ok'} label={t(locale, 'roledash.kpiCriticalAlerts')} value={supervisor.criticalAlerts} />
           </div>
           <SectionHeader title={t(locale, 'roledash.upcomingWoTitle')} />

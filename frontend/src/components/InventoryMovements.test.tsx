@@ -5,8 +5,8 @@ import type { InvBinStock, InvItem, InvMovement } from '../types/api'
 import { MovementTable } from './InventoryMovements'
 
 const items: InvItem[] = [
-  { id: 'i1', code: 'UREA', name: 'Urea 46%', category: 'fertilizer', uomCode: 'kg' },
-  { id: 'i2', code: 'FEED1', name: 'Cattle Pellets', category: 'feed', uomCode: 'kg' },
+  { id: 'i1', code: 'UREA', name: 'Urea 46%', category: 'fertilizer', uomCode: 'kg', reorderThreshold: null },
+  { id: 'i2', code: 'FEED1', name: 'Cattle Pellets', category: 'feed', uomCode: 'kg', reorderThreshold: null },
 ]
 
 const binStock: InvBinStock[] = [

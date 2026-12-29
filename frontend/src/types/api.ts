@@ -154,6 +154,10 @@ export interface Treatment {
   invLedgerId: string | null
   quantityUsed: number | null
   uomCode: string | null
+  ppeChecklist: Record<string, boolean> | null
+  reiHours: number | null
+  reentryAllowedAt: string | null
+  reiActive: boolean
 }
 
 export interface TreatmentList {
@@ -1409,8 +1413,8 @@ export interface FertAvailability {
 }
 export interface InvWarehouse { id: string; code: string; name: string }
 export interface InvBin { id: string; warehouseId: string; code: string }
-export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string }
-export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number }
+export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string; reorderThreshold: number | null }
+export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number; reorderThreshold: number | null; lowStock: boolean }
 export interface InvLot {
   lotId: string
   lotCode: string
@@ -3510,6 +3514,73 @@ export interface SupervisorDashboard {
   warningAlerts: number
   infoAlerts: number
   penHeat: PenHeatCard[]
+  machineMaintenancePrompts: MachineMaintenancePrompt[]
+  lowStockItems: LowStockItem[]
+}
+
+export interface MachineMaintenancePrompt {
+  equipmentId: string
+  code: string
+  name: string
+  riskScore: number
+  riskLevel: string
+  reasons: string[]
+  daysSinceLastMaintenance: number | null
+  latestHours: number | null
+  currentlyDown: boolean
+}
+
+export interface LowStockItem {
+  itemId: string
+  code: string
+  name: string
+  uomCode: string
+  available: number
+  reorderThreshold: number
+}
+
+export interface WhatIfParams {
+  waterCostDeltaPct: number
+  feedCostDeltaPct: number
+  priceDeltaPct: number
+  yieldDeltaPct: number
+  includeOrgFarms: boolean
+}
+
+export interface WhatIfPreset {
+  id: string
+  organizationId: string
+  name: string
+  params: WhatIfParams
+  notes: string | null
+  createdBy: string
+  createdAt: string
+}
+
+export interface DigestSchedule {
+  id: string
+  organizationId: string
+  farmId: string | null
+  farmName: string | null
+  name: string
+  format: string
+  cadence: string
+  sendHourLocal: number
+  dayOfWeek: number | null
+  recipientEmails: string[]
+  enabled: boolean
+  lastSentAt: string | null
+  createdBy: string
+  createdAt: string
+  lastDeliveryStatus: string | null
+}
+
+export interface DigestDelivery {
+  id: string
+  scheduleId: string
+  sentAt: string
+  status: string
+  errorMessage: string | null
 }
 
 export interface ManagerFinanceBlock {

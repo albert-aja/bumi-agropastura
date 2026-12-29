@@ -325,6 +325,12 @@ class ContractTest {
         pairs.put("MachineRiskReport", com.bumi.agropastura.company.CompanyAnalyticsDtos.MachineRiskReportDto.class);
         pairs.put("FarmSustainability", com.bumi.agropastura.company.CompanyAnalyticsDtos.FarmSustainabilityDto.class);
         pairs.put("SustainabilityReport", com.bumi.agropastura.company.CompanyAnalyticsDtos.SustainabilityReportDto.class);
+        pairs.put("WhatIfParams", com.bumi.agropastura.company.WhatIfPresetDtos.WhatIfParamsDto.class);
+        pairs.put("WhatIfPreset", com.bumi.agropastura.company.WhatIfPresetDtos.WhatIfPresetDto.class);
+        pairs.put("DigestSchedule", com.bumi.agropastura.company.DigestDtos.DigestScheduleDto.class);
+        pairs.put("DigestDelivery", com.bumi.agropastura.company.DigestDtos.DigestDeliveryDto.class);
+        pairs.put("MachineMaintenancePrompt", com.bumi.agropastura.dashboard.RoleDashboardDtos.MachineMaintenancePromptDto.class);
+        pairs.put("LowStockItem", com.bumi.agropastura.dashboard.RoleDashboardDtos.LowStockItemDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
@@ -453,6 +459,10 @@ class ContractTest {
                                 || path.equals("/organizations/{organizationId}/profiles/{domain}")
                                 || path.equals("/organizations/{organizationId}/profiles/{domain}/{profileId}/versions")
                                 || path.equals("/organizations/{organizationId}/profiles/{domain}/{profileId}/copy")
+                                || path.equals("/organizations/{organizationId}/analytics/whatif-presets")
+                                || path.equals("/organizations/{organizationId}/digest-schedules")
+                                || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/deliveries")
+                                || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/run-now")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")

@@ -1,5 +1,6 @@
 package com.bumi.agropastura.dashboard;
 
+import com.bumi.agropastura.company.CompanyAnalyticsService;
 import com.bumi.agropastura.crews.CrewService;
 import com.bumi.agropastura.dashboard.RoleDashboardDtos.*;
 import com.bumi.agropastura.dto.CoreOpsDtos.FaunaStockingSummary;
@@ -9,6 +10,7 @@ import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.finance.FinanceDtos.BudgetVarianceDto;
 import com.bumi.agropastura.finance.FinanceDtos.FinanceMarginSummaryDto;
 import com.bumi.agropastura.finance.FinanceService;
+import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.service.FaunaAnalyticsService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,8 @@ public class RoleDashboardService {
     private final CrewService crews;
     private final FaunaAnalyticsService faunaAnalytics;
     private final ModuleConfigService modules;
+    private final CompanyAnalyticsService companyAnalytics;
+    private final InventoryService inventory;
 
     public SupervisorDashboardDto supervisor(UUID farmId, LocalDate date) {
         int activeWorkers = count("select count(*) from crew_workers where farm_id = ? and active", farmId);
@@ -101,12 +105,27 @@ public class RoleDashboardService {
         int openHolds = count("select count(*) from quarantine_holds where farm_id = ? and released_at is null", farmId);
         int[] alerts = alertCounts(farmId);
 
+        List<MachineMaintenancePromptDto> pmPrompts = companyAnalytics.highRiskMachinePrompts(farmId, date).stream()
+                .map(m -> new MachineMaintenancePromptDto(
+                        m.equipmentId(), m.code(), m.name(), m.riskScore(), m.riskLevel(),
+                        m.reasonCodes(), m.daysSinceLastMaintenance(), m.latestHours(), m.currentlyDown()))
+                .toList();
+
+        List<LowStockItemDto> lowStock = List.of();
+        UUID orgId = jdbc.queryForObject("select organization_id from farms where id = ?", UUID.class, farmId);
+        if (orgId != null && modules.isEnabled(orgId, "inventory")) {
+            lowStock = inventory.lowStock(farmId, orgId).stream()
+                    .map(s -> new LowStockItemDto(
+                            s.itemId(), s.code(), s.name(), s.uomCode(), s.available(), s.reorderThreshold()))
+                    .toList();
+        }
+
         return new SupervisorDashboardDto(
                 farmId, date, activeWorkers, present, halfDay, absent, leave,
                 openWo, overdueWo, highWo, upcoming,
                 lots7d, quarantinedLots, downEquipment, activeReservations, openHolds,
                 alerts[0], alerts[1], alerts[2],
-                penHeatCards(farmId));
+                penHeatCards(farmId), pmPrompts, lowStock);
     }
 
     public ManagerDashboardDto manager(UUID farmId, UUID organizationId, LocalDate from, LocalDate to) {
