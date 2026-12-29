@@ -2,6 +2,8 @@ package com.bumi.agropastura.aquaculture;
 
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaHealthVisitDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaHealthVisitRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
@@ -295,6 +297,77 @@ public class AquacultureService {
                 uuid(rs, "recorded_by"), time(rs, "created_at"));
     }
 
+    // ------------------------------------------------------------------ health visits (non-diagnostic)
+
+    public List<AquaHealthVisitDto> healthVisits(UUID farmId, UUID unitId) {
+        requireUnit(farmId, unitId, false);
+        return jdbc.query("select * from aqua_health_visits where farm_id = ? and water_unit_id = ?"
+                        + " order by visited_at desc, created_at desc limit 200",
+                (rs, i) -> healthVisit(rs), farmId, unitId);
+    }
+
+    @Transactional
+    public AquaHealthVisitDto addHealthVisit(UUID farmId, UUID unitId, AquaHealthVisitRequest r, UUID user) {
+        requireUnit(farmId, unitId, true);
+        requireOptionalCohortOnUnit(farmId, unitId, r.cohortId(), "cohortId");
+        Timestamp visitedAt = WorkOrderService.deviceTime(r.visitedAt());
+        String visitor = r.visitorName().trim();
+        String observations = trimOrNull(r.observations());
+        String nonDiagnosticNotes = trimOrNull(r.nonDiagnosticNotes());
+        String recommendedActions = trimOrNull(r.recommendedActions());
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into aqua_health_visits (id, farm_id, water_unit_id, cohort_id, visited_at,"
+                        + " visitor_name, visit_type, observations, non_diagnostic_notes, recommended_actions,"
+                        + " treatment_withdrawal_days, recorded_by) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, farmId, unitId, r.cohortId(), visitedAt, visitor, r.visitType(), observations,
+                nonDiagnosticNotes, recommendedActions, r.treatmentWithdrawalDays(), user);
+        if (r.cohortId() != null && r.treatmentWithdrawalDays() != null && r.treatmentWithdrawalDays() > 0) {
+            ZoneId zone = lockCohort(farmId, r.cohortId()).zone();
+            refreshWithdrawalUntil(r.cohortId(), zone);
+            LocalDate visitedDay = visitedAt.toInstant().atZone(zone).toLocalDate();
+            lotService.quarantineLotsForRetroactiveAquaTreatment(farmId, r.cohortId(), visitedDay, r.treatmentWithdrawalDays());
+        }
+        return jdbc.queryForObject("select * from aqua_health_visits where id = ?",
+                (rs, i) -> healthVisit(rs), id);
+    }
+
+    private static String trimOrNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
+    }
+
+    private static AquaHealthVisitDto healthVisit(ResultSet rs) throws SQLException {
+        return new AquaHealthVisitDto(
+                uuid(rs, "id"),
+                uuid(rs, "water_unit_id"),
+                uuid(rs, "cohort_id"),
+                time(rs, "visited_at"),
+                rs.getString("visitor_name"),
+                rs.getString("visit_type"),
+                rs.getString("observations"),
+                rs.getString("non_diagnostic_notes"),
+                rs.getString("recommended_actions"),
+                (Integer) rs.getObject("treatment_withdrawal_days"),
+                uuid(rs, "recorded_by"),
+                time(rs, "created_at"));
+    }
+
+    private void refreshWithdrawalUntil(UUID cohortId, ZoneId zone) {
+        jdbc.update("update aqua_cohorts set withdrawal_until_date = ("
+                        + "  select max(d) from ("
+                        + "    select (e.event_at at time zone ?)::date + e.withdrawal_days as d"
+                        + "      from aqua_cohort_events e"
+                        + "     where e.cohort_id = ? and e.event_type = 'treatment'"
+                        + "       and e.withdrawal_days > 0"
+                        + "       and not exists (select 1 from aqua_cohort_events n where n.corrects_event_id = e.id)"
+                        + "    union all"
+                        + "    select (v.visited_at at time zone ?)::date + v.treatment_withdrawal_days as d"
+                        + "      from aqua_health_visits v"
+                        + "     where v.cohort_id = ? and v.treatment_withdrawal_days > 0"
+                        + "  ) holds"
+                        + ") where id = ?",
+                zone.getId(), cohortId, zone.getId(), cohortId, cohortId);
+    }
+
     private void requireUnit(UUID farmId, UUID unitId, boolean lock) {
         if (jdbc.queryForList("select 1 from water_units where id = ? and farm_id = ?" + (lock ? " for update" : ""),
                 unitId, farmId).isEmpty()) {
@@ -401,10 +474,7 @@ public class AquacultureService {
             waterLimitAlerts.check(farmId, cohortUnit(cohortId));
         }
         if (type.equals("treatment")) {
-            jdbc.update("update aqua_cohorts set withdrawal_until_date = (select max((e.event_at at time zone ?)::date"
-                    + " + e.withdrawal_days) from aqua_cohort_events e where e.cohort_id = ?"
-                    + " and e.event_type = 'treatment' and not exists (select 1 from aqua_cohort_events n"
-                    + " where n.corrects_event_id = e.id)) where id = ?", c.zone().getId(), cohortId, cohortId);
+            refreshWithdrawalUntil(cohortId, c.zone());
             lotService.quarantineLotsForRetroactiveAquaTreatment(farmId, cohortId, day, r.withdrawalDays());
         }
         List<HarvestGrade> grades = gradesForEvent(id);
@@ -511,14 +581,24 @@ public class AquacultureService {
         if (!allowed) throw new ConflictException(type + " is not allowed while the cohort is " + status);
     }
 
-    /** A treatment on day D with N withdrawal days holds harvest from D up to, not including, D + N. */
+    /** A treatment or health visit on day D with N withdrawal days holds harvest from D up to, not including, D + N. */
     private void requireNoWithdrawal(UUID cohortId, ZoneId zone, LocalDate harvest) {
-        LocalDate until = jdbc.query("select max((e.event_at at time zone ?)::date + e.withdrawal_days) as until"
-                        + " from aqua_cohort_events e where e.cohort_id = ? and e.event_type = 'treatment'"
-                        + " and (e.event_at at time zone ?)::date <= ?"
-                        + " and (e.event_at at time zone ?)::date + e.withdrawal_days > ?"
-                        + " and not exists (select 1 from aqua_cohort_events n where n.corrects_event_id = e.id)",
+        LocalDate until = jdbc.query("select max(d) as until from ("
+                        + "  select (e.event_at at time zone ?)::date + e.withdrawal_days as d"
+                        + "    from aqua_cohort_events e where e.cohort_id = ? and e.event_type = 'treatment'"
+                        + "     and e.withdrawal_days > 0"
+                        + "     and (e.event_at at time zone ?)::date <= ?"
+                        + "     and (e.event_at at time zone ?)::date + e.withdrawal_days > ?"
+                        + "     and not exists (select 1 from aqua_cohort_events n where n.corrects_event_id = e.id)"
+                        + "  union all"
+                        + "  select (v.visited_at at time zone ?)::date + v.treatment_withdrawal_days as d"
+                        + "    from aqua_health_visits v where v.cohort_id = ?"
+                        + "     and v.treatment_withdrawal_days > 0"
+                        + "     and (v.visited_at at time zone ?)::date <= ?"
+                        + "     and (v.visited_at at time zone ?)::date + v.treatment_withdrawal_days > ?"
+                        + ") holds",
                 rs -> rs.next() ? date(rs, "until") : null,
+                zone.getId(), cohortId, zone.getId(), Date.valueOf(harvest), zone.getId(), Date.valueOf(harvest),
                 zone.getId(), cohortId, zone.getId(), Date.valueOf(harvest), zone.getId(), Date.valueOf(harvest));
         if (until != null) {
             throw new ConflictException("withdrawal period is active; harvest is possible from " + until);

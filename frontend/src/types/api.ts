@@ -4151,6 +4151,40 @@ export interface PondPrepLogRequest {
   notes?: string
 }
 
+export type AquaHealthVisitType =
+  | 'routine_check'
+  | 'mortality_investigation'
+  | 'water_incident'
+  | 'treatment_followup'
+  | 'biosecurity'
+  | 'other'
+
+export interface AquaHealthVisit {
+  id: string
+  waterUnitId: string
+  cohortId: string | null
+  visitedAt: string
+  visitorName: string
+  visitType: AquaHealthVisitType
+  observations: string | null
+  nonDiagnosticNotes: string | null
+  recommendedActions: string | null
+  treatmentWithdrawalDays: number | null
+  recordedBy: string
+  createdAt: string
+}
+
+export interface AquaHealthVisitRequest {
+  cohortId?: string
+  visitedAt: string
+  visitorName: string
+  visitType: AquaHealthVisitType
+  observations?: string
+  nonDiagnosticNotes?: string
+  recommendedActions?: string
+  treatmentWithdrawalDays?: number
+}
+
 export interface WaterQualityAnalysis {
   waterUnitId: string
   evaluatedAt: string

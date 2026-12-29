@@ -3988,6 +3988,61 @@ class AppLocalizationsId extends AppLocalizations {
   String get aquaTabPrep => 'Persiapan';
 
   @override
+  String get aquaTabHealth => 'Kesehatan';
+
+  @override
+  String get aquaHealthHint =>
+      'Catatan observasional non-diagnostik disimpan offline hingga tersinkron. Hari henti obat positif mengunci panen kohort.';
+
+  @override
+  String get aquaHealthCohort => 'Kohort (opsional)';
+
+  @override
+  String get aquaHealthNone => 'Tidak ada';
+
+  @override
+  String get aquaHealthVisitor => 'Nama pemeriksa';
+
+  @override
+  String get aquaHealthVisitType => 'Jenis kunjungan';
+
+  @override
+  String get aquaHealthWithdrawalDays => 'Hari henti obat (opsional)';
+
+  @override
+  String get aquaHealthObservations => 'Observasi';
+
+  @override
+  String get aquaHealthNotes => 'Catatan non-diagnostik';
+
+  @override
+  String get aquaHealthActions => 'Tindakan disarankan';
+
+  @override
+  String get aquaHealthSave => 'Simpan kunjungan';
+
+  @override
+  String get aquaHealthSaved => 'Kunjungan kesehatan masuk antrean.';
+
+  @override
+  String get aquaHealthRoutineCheck => 'Pemeriksaan rutin';
+
+  @override
+  String get aquaHealthMortality => 'Investigasi mortalitas';
+
+  @override
+  String get aquaHealthWaterIncident => 'Insiden air';
+
+  @override
+  String get aquaHealthTreatmentFollowup => 'Tindak lanjut perawatan';
+
+  @override
+  String get aquaHealthBiosecurity => 'Biosekuriti';
+
+  @override
+  String get aquaHealthOther => 'Lainnya';
+
+  @override
   String get aquaPrepHint =>
       'Disimpan offline hingga tersinkron. Jumlah kosong tetap tidak tercatat (bukan nol).';
 
