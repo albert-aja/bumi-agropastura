@@ -203,12 +203,23 @@ public final class FertilizerDtos {
 
     public record NutrientEntryDto(UUID id, UUID blockId, String kind, LocalDate entryDate, BigDecimal nKg,
                                    BigDecimal pKg, BigDecimal kKg, String note, boolean voided,
-                                   String pkUnit, UUID zoneId) {
+                                   String pkUnit, UUID zoneId,
+                                   String sourceType, UUID sourceId, boolean isPlaceholder, boolean autoFed) {
+        public NutrientEntryDto(UUID id, UUID blockId, String kind, LocalDate entryDate, BigDecimal nKg,
+                                BigDecimal pKg, BigDecimal kKg, String note, boolean voided,
+                                String pkUnit, UUID zoneId) {
+            this(id, blockId, kind, entryDate, nKg, pKg, kKg, note, voided, pkUnit, zoneId, "manual", null, false, false);
+        }
         public NutrientEntryDto(UUID id, UUID blockId, String kind, LocalDate entryDate, BigDecimal nKg,
                                 BigDecimal pKg, BigDecimal kKg, String note, boolean voided,
                                 String pkUnit) {
-            this(id, blockId, kind, entryDate, nKg, pKg, kKg, note, voided, pkUnit, null);
+            this(id, blockId, kind, entryDate, nKg, pKg, kKg, note, voided, pkUnit, null, "manual", null, false, false);
         }
+    }
+
+    public record NpkFeedReconcileDto(int postedStock, int postedHarvest, int skippedIncomplete,
+                                      int skippedMissingCoefficient, int skippedNonMass,
+                                      int skippedNoBlock, int alreadyLinked) {
     }
 
     public record BlockBalanceDto(UUID blockId, LocalDate asOf, String status, LocalDate baselineDate, Npk baseline,

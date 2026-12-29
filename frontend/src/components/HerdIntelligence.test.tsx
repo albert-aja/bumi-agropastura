@@ -70,6 +70,35 @@ describe('herd screen', () => {
     expect(html).not.toContain('Edit area')
   })
 
+  it('shows detached sensor and day-ahead forecast warning badges', () => {
+    const detached: PenAnalytics = {
+      ...pen,
+      sensorAttached: false,
+      forecastWarning: {
+        forecastDate: '2026-06-04',
+        code: 'PEN_HEAT_FORECAST_WARN',
+        severity: 'CRITICAL',
+        projectedThi: 82.4,
+        heatIndexC: 36.1,
+        tempMaxC: 34,
+        rhMeanPct: 75,
+        rainMm: 0,
+        thresholdThi: 76,
+        isPlaceholder: true,
+        species: ['POULTRY_BROILER'],
+      },
+    }
+    const enHtml = renderToString(<PensTable pens={[detached]} groups={[herd]} quarantinePens={new Set()}
+      canManage={false} locale="en" onTrace={none} onEditArea={none} />)
+    expect(enHtml).toContain('Sensor detached')
+    expect(enHtml).toContain('Forecast heat warn')
+    expect(enHtml).toContain('82.4')
+    const idHtml = renderToString(<PensTable pens={[detached]} groups={[herd]} quarantinePens={new Set()}
+      canManage={false} locale="id" onTrace={none} onEditArea={none} />)
+    expect(idHtml).toContain('Sensor terlepas')
+    expect(idHtml).toContain('Peringatan panas prakiraan')
+  })
+
   it('writes ledger events in words', () => {
     const event = { id: 'e1', type: 'mortality', head: 2, quantity: null, uom: null, item: null,
       observedAt: '2026-06-01T02:00:00Z' } as unknown as LivestockEvent

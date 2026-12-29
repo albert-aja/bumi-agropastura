@@ -103,4 +103,38 @@ describe('nutrient screens', () => {
         onConfirmUnit={() => {}} onVoid={() => {}} />)
     expect(targeted).toContain('Z1 · East')
   })
+
+  it('shows source badges and placeholder disclaimers for auto-fed entries in EN and ID', () => {
+    const stock: NutrientEntry = {
+      id: 'e3', blockId: 'b', kind: 'purchased_input', entryDate: '2026-12-26',
+      nKg: 15, pKg: 6.546, kKg: 12.4515, note: 'Auto · Stock: NPK 15-15-15',
+      voided: false, pkUnit: 'element', sourceType: 'inventory_issue', sourceId: 'l1',
+      isPlaceholder: false, autoFed: true,
+    }
+    const harvest: NutrientEntry = {
+      id: 'e4', blockId: 'b', kind: 'crop_removal', entryDate: '2026-12-26',
+      nKg: 2.94, pKg: 0.44, kKg: 3.71, note: 'Auto · Harvest: OIL_PALM',
+      voided: false, pkUnit: 'element', sourceType: 'palm_harvest', sourceId: 'h1',
+      isPlaceholder: true, autoFed: true,
+    }
+    const manual: NutrientEntry = {
+      id: 'e5', blockId: 'b', kind: 'soil_baseline', entryDate: '2026-12-01',
+      nKg: 50, pKg: 10, kKg: 30, note: null, voided: false, pkUnit: 'element',
+    }
+    const en = renderToString(<EntryTable rows={[stock, harvest, manual]} blockName={name} locale="en" canWrite={false}
+      onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(en).toContain('Auto · Stock')
+    expect(en).toContain('Auto · Harvest')
+    expect(en).toContain('Manual')
+    expect(en).toContain('Placeholder')
+    expect(en).toContain('placeholder coefficients pending agronomy review')
+
+    const id = renderToString(<EntryTable rows={[stock, harvest, manual]} blockName={name} locale="id" canWrite={false}
+      onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(id).toContain('Oto · Stok')
+    expect(id).toContain('Oto · Panen')
+    expect(id).toContain('Manual')
+    expect(id).toContain('Nilai awal')
+    expect(id).toContain('koefisien awal menunggu tinjauan agronom')
+  })
 })

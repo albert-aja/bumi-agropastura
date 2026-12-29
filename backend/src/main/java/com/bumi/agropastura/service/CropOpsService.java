@@ -2,6 +2,7 @@ package com.bumi.agropastura.service;
 
 import java.util.Map;
 import com.bumi.agropastura.events.DomainEventPublisher;
+import com.bumi.agropastura.fertilizer.AutomatedNpkFeedService;
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import com.bumi.agropastura.harvest.HarvestJobs;
 import com.bumi.agropastura.harvest.HarvestRecordService;
@@ -30,6 +31,7 @@ public class CropOpsService {
     private final DomainEventPublisher events;
     private final CropTreatmentService treatments;
     private final ProductionLotService lots;
+    private final AutomatedNpkFeedService autoNpkFeeds;
 
     @Transactional
     public UUID observe(UUID farmId, ObservationRequest r, UUID user) {
@@ -76,6 +78,8 @@ public class CropOpsService {
                 farmId, r.id(), r.zoneId(), harvestDate, r.quantity(), r.uom(),
                 r.grade(), r.rejectedQuantity(), !holds.isEmpty(), r.correctsId(), voided, user);
         harvestJobs.harvestReport(farmId, r.zoneId(), at.toInstant());
+        autoNpkFeeds.feedFromHarvestReport(farmId, r.id(), r.zoneId(), r.quantity(), r.uom(),
+                harvestDate, r.correctsId(), voided, user);
         if (r.correctsId() == null) {
             events.publish(farmId, DomainEventPublisher.HARVEST_RECORDED, "harvest_report", r.id(),
                     Map.of("zoneId", r.zoneId(), "quantity", r.quantity(), "uom", r.uom(), "phiHold", !holds.isEmpty()));

@@ -4,6 +4,7 @@ import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.lots.LotDtos.HarvestWriteDto;
 import com.bumi.agropastura.lots.ProductionLotService;
 import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.fertilizer.AutomatedNpkFeedService;
 import com.bumi.agropastura.harvest.HarvestJobs;
 import com.bumi.agropastura.harvest.HarvestRecordService;
 import com.bumi.agropastura.mapper.FarmMapper;
@@ -44,6 +45,7 @@ public class PalmHarvestService {
     private final HarvestRecordService records;
     private final HarvestJobs harvestJobs;
     private final ProductionLotService lots;
+    private final AutomatedNpkFeedService autoNpkFeeds;
 
     public List<PalmBlockDto> blocks(UUID farmId) {
         Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
@@ -165,6 +167,8 @@ public class PalmHarvestService {
                 r.bunchCount(), r.totalWeightKg(), grade, r.rejectedQuantity(),
                 r.correctsId(), voided, user);
         harvestJobs.palmHarvest(farmId, r.blockId(), r.zoneId(), r.harvestDate());
+        autoNpkFeeds.feedFromPalmHarvest(farmId, r.id(), r.blockId(), r.zoneId(),
+                r.totalWeightKg(), r.harvestDate(), r.correctsId(), voided, user);
         if (r.correctsId() != null) {
             jdbc.query("select block_id, zone_id, harvest_date from palm_harvest_entries where id = ?", rs -> {
                 harvestJobs.palmHarvest(

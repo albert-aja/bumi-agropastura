@@ -1364,6 +1364,19 @@ export interface NutrientEntry {
   note: string | null
   voided: boolean
   pkUnit: string | null
+  sourceType?: string | null
+  sourceId?: string | null
+  isPlaceholder?: boolean
+  autoFed?: boolean
+}
+export interface NpkFeedReconcileResult {
+  postedStock: number
+  postedHarvest: number
+  skippedIncomplete: number
+  skippedMissingCoefficient: number
+  skippedNonMass: number
+  skippedNoBlock: number
+  alreadyLinked: number
 }
 export interface PlanCoverage {
   id: string
@@ -1617,6 +1630,19 @@ export interface FaunaStockingSummary {
   totalHeads: number | null
   utilizationRatio: number | null
 }
+export interface PenHeatForecastWarning {
+  forecastDate: string
+  code: string
+  severity: string
+  projectedThi: number
+  heatIndexC: number | null
+  tempMaxC: number
+  rhMeanPct: number
+  rainMm: number | null
+  thresholdThi: number
+  isPlaceholder: boolean
+  species: string[]
+}
 export interface PenAnalytics {
   penId: string
   code: string
@@ -1624,6 +1650,8 @@ export interface PenAnalytics {
   areaM2: number | null
   thi: FaunaThiSummary | null
   stocking: FaunaStockingSummary | null
+  sensorAttached?: boolean | null
+  forecastWarning?: PenHeatForecastWarning | null
 }
 
 /** Latest fauna.ration figures of a herd (null = not computed) and the codes of its open ration alerts.

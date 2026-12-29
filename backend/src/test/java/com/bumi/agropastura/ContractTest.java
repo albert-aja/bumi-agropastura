@@ -102,6 +102,7 @@ class ContractTest {
         pairs.put("Npk", com.bumi.agropastura.fertilizer.FertilizerDtos.Npk.class);
         pairs.put("BlockBalance", com.bumi.agropastura.fertilizer.FertilizerDtos.BlockBalanceDto.class);
         pairs.put("NutrientEntry", com.bumi.agropastura.fertilizer.FertilizerDtos.NutrientEntryDto.class);
+        pairs.put("NpkFeedReconcileResult", com.bumi.agropastura.fertilizer.FertilizerDtos.NpkFeedReconcileDto.class);
         pairs.put("PlanCoverage", com.bumi.agropastura.fertilizer.FertilizerDtos.PlanCoverageDto.class);
         pairs.put("FertPolicy", com.bumi.agropastura.fertilizer.FertilizerDtos.PolicyDto.class);
         pairs.put("FertPolicyOverview", com.bumi.agropastura.fertilizer.FertilizerDtos.PolicyOverview.class);
@@ -116,6 +117,7 @@ class ContractTest {
         pairs.put("FeedMillInput", com.bumi.agropastura.livestock.FeedDtos.FeedMillInputDto.class);
         pairs.put("FeedMillRun", com.bumi.agropastura.livestock.FeedDtos.FeedMillRunDto.class);
         pairs.put("GroupAnalytics", com.bumi.agropastura.dto.CoreOpsDtos.GroupAnalyticsDto.class);
+        pairs.put("PenHeatForecastWarning", com.bumi.agropastura.dto.CoreOpsDtos.PenHeatForecastWarningDto.class);
         pairs.put("FaunaThiSummary", com.bumi.agropastura.dto.CoreOpsDtos.FaunaThiSummary.class);
         pairs.put("FaunaStockingSummary", com.bumi.agropastura.dto.CoreOpsDtos.FaunaStockingSummary.class);
         pairs.put("ZoneAttribute", ApiDtos.ZoneAttributeDto.class);

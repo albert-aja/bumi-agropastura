@@ -28,6 +28,7 @@ public class NutrientController {
     private final FertilizerPolicyService policies;
     private final NutrientBalanceService balances;
     private final NutrientPlanService plans;
+    private final AutomatedNpkFeedService autoFeeds;
 
     @GetMapping("/farms/{farmId}/fertilizer/policy")
     public PolicyOverview policy(Authentication auth, @PathVariable UUID farmId) {
@@ -73,6 +74,12 @@ public class NutrientController {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
         notAfterToday(farmId, r.entryDate(), "entryDate");
         return balances.addEntry(farmId, r, key, c.user());
+    }
+
+    @PostMapping("/farms/{farmId}/fertilizer/nutrient-entries/reconcile")
+    public NpkFeedReconcileDto reconcileFeeds(Authentication auth, @PathVariable UUID farmId) {
+        Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
+        return autoFeeds.reconcile(farmId, c.user());
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/nutrient-entries/{id}/void")

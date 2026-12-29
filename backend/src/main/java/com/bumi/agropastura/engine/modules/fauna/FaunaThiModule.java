@@ -46,19 +46,29 @@ public class FaunaThiModule extends TelemetryModule {
         }
     }
 
-    public record ThiInput(List<HourSample> hours, Set<String> occupantSpecies, boolean periodClosed, ThiConfig config) {
+    public record ThiInput(List<HourSample> hours, Set<String> occupantSpecies, boolean periodClosed, ThiConfig config,
+                           Map<String, String> speciesByProfileCode, boolean sensorAttached) {
         public ThiInput {
             hours = List.copyOf(hours);
             occupantSpecies = new TreeSet<>(occupantSpecies);
+            speciesByProfileCode = speciesByProfileCode == null ? Map.of() : new TreeMap<>(speciesByProfileCode);
+        }
+
+        /** Legacy constructor preserved for golden tests and callers without profile codes or detach flag. */
+        public ThiInput(List<HourSample> hours, Set<String> occupantSpecies, boolean periodClosed, ThiConfig config) {
+            this(hours, occupantSpecies, periodClosed, config, Map.of(), true);
         }
     }
 
     private final ThiInput in;
+    private final FaunaHeatIndexHelper.ResolvedThresholds resolved;
     private final List<Map<String, Object>> series = new ArrayList<>();
     private final List<Double> values = new ArrayList<>();
 
     public FaunaThiModule(ThiInput in) {
         this.in = in;
+        this.resolved = FaunaHeatIndexHelper.resolveThresholds(
+                in.occupantSpecies(), in.speciesByProfileCode(), in.config());
     }
 
     @Override
@@ -74,14 +84,7 @@ public class FaunaThiModule extends TelemetryModule {
 
     /** Lowest mild and lowest critical line of the species present; null when the pen is empty or one is unknown. */
     private Thresholds strictest() {
-        Thresholds out = null;
-        for (String s : in.occupantSpecies()) {
-            Thresholds t = in.config().species().get(s);
-            if (t == null) return null;
-            out = out == null ? t
-                    : new Thresholds(Math.min(out.mild(), t.mild()), Math.min(out.critical(), t.critical()));
-        }
-        return out;
+        return resolved.thresholds();
     }
 
     @Override
@@ -93,6 +96,19 @@ public class FaunaThiModule extends TelemetryModule {
         return step("hourly_thi", ctx -> {
             series.clear();
             values.clear();
+            if (!in.sensorAttached()) {
+                ctx.skipV2("sensor_attached", "PEN_CLIMATE sensor detached or unattached");
+                ctx.flag("sensorAttached", false);
+                incomplete(ctx, "PEN_CLIMATE sensor detached or unattached");
+                return;
+            }
+            ctx.flag("sensorAttached", true);
+            ctx.flag("formulaVariant", resolved.formulaVariant());
+            ctx.flag("isPlaceholder", resolved.isPlaceholder());
+            if (resolved.drivingKey() != null) {
+                ctx.flag("thresholdKey", resolved.drivingKey());
+            }
+            boolean includeHeatIndex = !FaunaHeatIndexHelper.VARIANT_STANDARD.equals(resolved.formulaVariant());
             for (HourSample h : in.hours()) {
                 String hour = h.hourStart().toString();
                 String why = h.tempC() == null ? "no measured temp_c" : h.rhPct() == null ? "no measured rh_pct"
@@ -110,10 +126,20 @@ public class FaunaThiModule extends TelemetryModule {
                 Map<String, TraceValue> tin = new LinkedHashMap<>();
                 tin.put("T", new TraceValue(h.tempC(), "°C", "telemetry_features", "measured"));
                 tin.put("RH", new TraceValue(h.rhPct(), "%", "telemetry_features", "measured"));
+                if (resolved.isPlaceholder()) {
+                    tin.put("isPlaceholder", new TraceValue(1.0, "flag", "placeholder_pending_vet_review", null));
+                }
                 ctx.step("thi[" + hour + "]", "THI = (1.8T+32) - (0.55-0.0055·RH)·(1.8T-26)", tin, List.of(), r(v), "-");
                 row.put("tempC", r(h.tempC()));
                 row.put("rhPct", r(h.rhPct()));
                 row.put("thi", r(v));
+                if (includeHeatIndex) {
+                    Double hiC = FaunaHeatIndexHelper.heatIndexC(h.tempC(), h.rhPct());
+                    if (hiC != null) {
+                        row.put("heatIndexC", r(hiC));
+                        ctx.step("heat_index[" + hour + "]", "NOAA Rothfusz Heat Index (°C)", tin, List.of(), r(hiC), "°C");
+                    }
+                }
                 series.add(row);
             }
         });
@@ -136,9 +162,9 @@ public class FaunaThiModule extends TelemetryModule {
             ctx.put("meanThi", mean);
             ctx.step("max_thi", "max of hourly THI", Map.of(), List.of(), r(max), "-");
             ctx.step("mean_thi", "mean of hourly THI", Map.of(), List.of(), r(mean), "-");
-            List<String> unknown = in.occupantSpecies().stream()
-                    .filter(s -> !in.config().species().containsKey(s)).toList();
-            if (!unknown.isEmpty()) incomplete(ctx, "no THI threshold for species " + String.join(", ", unknown));
+            if (!resolved.unresolvedSpecies().isEmpty()) {
+                incomplete(ctx, "no THI threshold for species " + String.join(", ", resolved.unresolvedSpecies()));
+            }
         });
     }
 
@@ -178,6 +204,8 @@ public class FaunaThiModule extends TelemetryModule {
         d.put("thresholdThi", line);
         d.put("maxThi", r(max));
         d.put("species", List.copyOf(in.occupantSpecies()));
+        d.put("formulaVariant", resolved.formulaVariant());
+        d.put("isPlaceholder", resolved.isPlaceholder());
         return new AlertDraft(code, severity, hours + " h at or above THI " + line + " (peak " + r(max)
                 + "): check the animals and their cooling. Advisory only, not a diagnosis.", d);
     }
@@ -189,6 +217,10 @@ public class FaunaThiModule extends TelemetryModule {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("validHours", values.size());
         out.put("skippedHours", series.size() - values.size());
+        out.put("sensorAttached", in.sensorAttached());
+        out.put("formulaVariant", resolved.formulaVariant());
+        out.put("isPlaceholder", resolved.isPlaceholder());
+        out.put("thresholdKey", resolved.drivingKey());
         out.put("maxThi", c.has("maxThi") ? r(c.get("maxThi")) : null);
         out.put("meanThi", c.has("meanThi") ? r(c.get("meanThi")) : null);
         out.put("hoursMild", c.has("hoursMild") ? (int) c.get("hoursMild") : null);
@@ -201,7 +233,9 @@ public class FaunaThiModule extends TelemetryModule {
         List<String> fired = c.alerts().stream().map(AlertDraft::code).toList();
         Set<String> evaluated = new LinkedHashSet<>(fired);
         // a running day never resolves (the alert scope sees to that), so listing both there is harmless
-        if (ok && (!in.periodClosed() || in.occupantSpecies().isEmpty()
+        // detached sensor never resolves or escalates heat alerts
+        if (ok && in.sensorAttached() && (!in.periodClosed()
+                || (in.occupantSpecies().isEmpty() && in.speciesByProfileCode().isEmpty())
                 || values.size() >= in.config().minHoursResolve())) {
             evaluated.add(MILD);
             evaluated.add(CRITICAL);
