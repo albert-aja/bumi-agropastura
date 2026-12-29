@@ -107,9 +107,16 @@ public class CoreOpsController {
     }
 
     @GetMapping("/farms/{farmId}/harvest-reports")
-    public List<HarvestReportDto> harvests(Authentication auth, @PathVariable UUID farmId) {
+    public org.springframework.http.ResponseEntity<?> harvests(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) Integer offset,
+            @RequestParam(defaultValue = "false") boolean paged) {
         crop(auth, farmId);
-        return crops.harvests(farmId);
+        var page = crops.harvestsPage(farmId,
+                limit == null ? com.bumi.agropastura.dto.PageResponse.MAX_LIMIT : limit,
+                offset == null ? 0 : offset);
+        return com.bumi.agropastura.dto.PageResponse.respond(page, paged);
     }
 
     @GetMapping("/farms/{farmId}/crop-stage-timeline")

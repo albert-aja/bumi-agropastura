@@ -38,20 +38,35 @@ public class WorkOrderService {
     private final AttachmentService attachments;
 
     public List<WorkOrderDto> list(UUID farmId, OffsetDateTime updatedSince) {
+        return listPage(farmId, updatedSince,
+                com.bumi.agropastura.dto.PageResponse.MAX_LIMIT, 0).items();
+    }
+
+    public com.bumi.agropastura.dto.PageResponse<WorkOrderDto> listPage(
+            UUID farmId, OffsetDateTime updatedSince, int limit, int offset) {
+        int safeLimit = com.bumi.agropastura.dto.PageResponse.clampLimit(limit);
+        int safeOffset = com.bumi.agropastura.dto.PageResponse.clampOffset(offset);
         String where = "w.farm_id = ?" + (updatedSince == null ? "" : " and w.updated_at > ?");
-        Object[] args = updatedSince == null
+        Object[] countArgs = updatedSince == null
                 ? new Object[]{farmId}
                 : new Object[]{farmId, Timestamp.from(updatedSince.toInstant())};
+        Long totalObj = jdbc.queryForObject("select count(*) from work_orders w where " + where, Long.class, countArgs);
+        long total = totalObj == null ? 0L : totalObj;
+        Object[] args = updatedSince == null
+                ? new Object[]{farmId, safeLimit, safeOffset}
+                : new Object[]{farmId, Timestamp.from(updatedSince.toInstant()), safeLimit, safeOffset};
         Map<UUID, List<ChecklistItemDto>> items = new HashMap<>();
         jdbc.query("select * from work_order_checklist_items where farm_id = ? order by position", rs -> {
             items.computeIfAbsent(rs.getObject("work_order_id", UUID.class), k -> new ArrayList<>()).add(item(rs));
         }, farmId);
         Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "work_order");
-        return jdbc.query(SELECT + " where " + where + " order by w.due_date nulls last, w.created_at, w.id",
+        List<WorkOrderDto> rows = jdbc.query(
+                SELECT + " where " + where + " order by w.due_date nulls last, w.created_at, w.id limit ? offset ?",
                 (rs, i) -> {
                     UUID id = rs.getObject("id", UUID.class);
                     return order(rs, items.getOrDefault(id, List.of()), photos.getOrDefault(id, List.of()));
                 }, args);
+        return com.bumi.agropastura.dto.PageResponse.of(rows, safeLimit, safeOffset, total);
     }
 
     public WorkOrderDto get(UUID farmId, UUID id) {

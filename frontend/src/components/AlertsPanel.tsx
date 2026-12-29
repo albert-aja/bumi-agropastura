@@ -9,9 +9,10 @@ import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
 import UnconfirmedNotice from './UnconfirmedNotice'
 import { BellOff } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, Notice, TableCard, useToast } from './ui'
+import { Badge, Button, Card, EmptyState, Notice, Pagination, TableCard, useToast } from './ui'
 import { formatEnumLabel } from '../lib/format'
 import { createLatest } from '../lib/loads'
+import { DEFAULT_PAGE_SIZE } from '../lib/paging'
 
 export function AlertPlaybookBlock({
   playbook,
@@ -67,6 +68,11 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
 }) {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [showResolved, setShowResolved] = useState(false)
+  const [searchInput, setSearchInput] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE)
+  const [totalCount, setTotalCount] = useState<number | null>(null)
   const [err, setErr] = useState('')
   const [historyOf, setHistoryOf] = useState<Alert | null>(null)
   const [transitions, setTransitions] = useState<AlertTransition[] | null>(null)
@@ -113,15 +119,48 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
     return () => { stale = true }
   }, [farmId, historyOf])
 
+  // debounce search input before querying the server
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearchQuery(searchInput.trim())
+      setPage(1)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [searchInput])
+
   // the previous zone's rows and history must not stay on screen under the new one
-  useEffect(() => { setAlerts([]); setErr(''); setHistoryOf(null) }, [farmId, zoneId])
+  useEffect(() => {
+    setAlerts([])
+    setTotalCount(null)
+    setPage(1)
+    setErr('')
+    setHistoryOf(null)
+  }, [farmId, zoneId])
 
   const load = useCallback(() => {
     const isLatest = alertsRequest.next()
-    api.alerts(farmId, { zoneId, includeResolved: showResolved })
-      .then((rows) => { if (isLatest()) { setAlerts(rows); setErr('') } })
-      .catch((e) => { if (isLatest()) setErr(String(e.message ?? e)) })
-  }, [farmId, zoneId, showResolved, alertsRequest])
+    const offset = (page - 1) * pageSize
+    api.alertsPage(farmId, {
+      zoneId,
+      includeResolved: showResolved,
+      ...(searchQuery ? { q: searchQuery } : {}),
+      limit: pageSize,
+      offset,
+    })
+      .then((res) => {
+        if (isLatest()) {
+          setAlerts(res.items)
+          setTotalCount(res.totalCount)
+          setErr('')
+        }
+      })
+      .catch((e) => {
+        if (isLatest()) {
+          setTotalCount(null)
+          setErr(String(e.message ?? e))
+        }
+      })
+  }, [farmId, zoneId, showResolved, searchQuery, page, pageSize, alertsRequest])
   useEffect(load, [load, refreshKey])
   // an action that finishes after a zone switch must reload the zone now shown, not the one it started on
   const loadRef = useRef(load)
@@ -141,12 +180,50 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
     }
   }
 
+  const pages = totalCount == null ? 1 : Math.max(1, Math.ceil(totalCount / pageSize))
+
   return (
     <Card>
       <UnconfirmedNotice farmIds={[farmId]} prefixes={null} locale={locale} />
-      <label className="mb-3 flex-row items-center gap-2">
-        <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> {t(locale, 'alerts.includeResolved')}
-      </label>
+      <form
+        className="filter-row mb-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          setSearchQuery(searchInput.trim())
+          setPage(1)
+        }}
+      >
+        <input
+          type="search"
+          aria-label={t(locale, 'ui.search')}
+          placeholder={t(locale, 'alerts.searchPlaceholder')}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+        <Button type="submit">{t(locale, 'ui.search')}</Button>
+        {searchInput && (
+          <Button
+            onClick={() => {
+              setSearchInput('')
+              setSearchQuery('')
+              setPage(1)
+            }}
+          >
+            {t(locale, 'alerts.clearSearch')}
+          </Button>
+        )}
+        <label className="flex-row items-center gap-2">
+          <input
+            type="checkbox"
+            checked={showResolved}
+            onChange={(e) => {
+              setShowResolved(e.target.checked)
+              setPage(1)
+            }}
+          />{' '}
+          {t(locale, 'alerts.includeResolved')}
+        </label>
+      </form>
       {err && <Notice tone="error">{err}</Notice>}
       {alerts.length === 0 ? <EmptyState icon={BellOff}>{t(locale, 'alerts.empty')}</EmptyState> : (
         <TableCard>
@@ -194,6 +271,15 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
           </tbody>
         </TableCard>
       )}
+      <Pagination
+        page={page}
+        pages={pages}
+        totalCount={totalCount}
+        pageSize={pageSize}
+        onPageSizeChange={(size) => { setPageSize(size); setPage(1) }}
+        onChange={setPage}
+        locale={locale}
+      />
       {asking && (
         <AlertActionDialog
           alert={asking.alert}

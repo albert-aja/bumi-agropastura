@@ -581,7 +581,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | Domain | Sections | Focus |
 |---|---|---|
 | [**1. Foundation, Tenancy, Access & Setup**](#domain-1) | [§2.1](#s-2-1)–[§2.4](#s-2-4) | Auth proxy, roles, scopes, module switches, setup wizard, team/invites, settings, profiles, audit log, OpenAPI |
-| [**2. Core Calculation Platform & Alerts**](#domain-2) | [§2.5](#s-2-5)–[§2.8](#s-2-8) | Pure engine, Trace v2, config resolution, job queue, late-data cascades, alerts, playbooks, shift handover |
+| [**2. Core Calculation Platform & Alerts**](#domain-2) | [§2.5](#s-2-5)–[§2.8](#s-2-8), [§2.49](#s-2-49) | Pure engine, Trace v2, config resolution, job queue, late-data cascades, alerts, playbooks, shift handover |
 | [**3. Telemetry, Weather, IoT & Geospatial**](#domain-3) | [§2.9](#s-2-9)–[§2.16](#s-2-16) | 19 device types, ingest, sensor trust, MQTT bridge, simulator, weather, PostGIS map, terrain, satellite, Fire Watch, GPS |
 | [**4. Land, Water & Crops**](#domain-4) | [§2.17](#s-2-17)–[§2.22](#s-2-22) | Water balance `@1`/`@2`, irrigation planner, hydraulics, salinity, agronomy (`GDD`/`VPD`/risk/yield), NPK, PHI, oil palm, hydroponics |
 | [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26), [§2.47](#s-2-47) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, movement trips, Qurban, feed nutrients and feed mill |
@@ -750,6 +750,21 @@ Outgoing crews and supervisors record structured, immutable shift handover notes
 </details>
 
 ---
+
+<a id="s-2-49"></a>
+
+#### §2.49 List Pagination, Total Counts & Server-Side Alert Search
+
+Long lists now load page by page and report how many records match, and alerts can be searched and filtered on the server.
+
+<details><summary>Technical detail</summary>
+
+- **Envelope:** `PageResponse` (`items`, `limit`, `offset`, `totalCount`, `hasMore`) is returned when a request sends `paged=true`. Without it, routes keep returning a plain array and add `X-Total-Count`, `X-Limit`, `X-Offset` and `X-Has-More` headers. The default page size is 50 and the maximum is 200; the alert list keeps a default of 200.
+- **Alert search:** the alert list accepts `q`, `status`, `severity`, `from` and `to`. Search text is matched with `ILIKE` on the alert code, message and zone, with wildcard characters escaped.
+- **Covered lists:** alerts, harvests, palm harvests, field reports, plans, work orders, inputs and animals.
+- **Web surfaces:** Alerts search and paging controls, plus paging on the field data, irrigation plan and operations pages.
+
+</details>
 
 <a id="domain-3"></a>
 
@@ -1617,7 +1632,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-- **List pagination (`R4`):** Several list routes (harvests, reports, plans, work orders, animals) lack offset pagination or total-count metadata.
 - **Web polish (`W6`):** `FarmMapView.tsx` remains 1,473 lines, and WCAG text scaling and contrast have not been verified.
 - **Attachment test expectation drift:** `AttachmentCompleteTest` still asserts `ResponseStatusException` (`502`) even though `AttachmentService.complete` now throws `AttachmentStorageException` (`503` `STORAGE_UNAVAILABLE`, mapped by `ApiExceptionHandler`).
 - **Weather backfill early break:** `WeatherSyncService.importActualsRange` breaks out of the date loop on the first missing provider day in the requested backfill window; if an older day is absent (e.g., on initial sync against a provider returning only yesterday forward), subsequent available days including yesterday are skipped.
@@ -1672,7 +1686,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT
-- [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
 - [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
 
 <a id="s-4-3"></a>

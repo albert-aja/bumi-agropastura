@@ -96,8 +96,17 @@ public class FieldReportService {
     }
 
     public List<FieldReportDto> recent(UUID farmId) {
+        return recentPage(farmId, 100, 0).items();
+    }
+
+    public com.bumi.agropastura.dto.PageResponse<FieldReportDto> recentPage(UUID farmId, int limit, int offset) {
+        int safeLimit = com.bumi.agropastura.dto.PageResponse.clampLimit(limit);
+        int safeOffset = com.bumi.agropastura.dto.PageResponse.clampOffset(offset);
+        Long totalObj = jdbc.queryForObject("select count(*) from field_reports where farm_id = ?", Long.class, farmId);
+        long total = totalObj == null ? 0L : totalObj;
         Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "field_report");
-        return jdbc.query("select * from field_reports where farm_id = ? order by created_at desc limit 100",
+        List<FieldReportDto> items = jdbc.query(
+                "select * from field_reports where farm_id = ? order by created_at desc, id desc limit ? offset ?",
                 (rs, i) -> new FieldReportDto(rs.getObject("id", UUID.class),
                         rs.getObject("template_id", UUID.class), rs.getObject("zone_id", UUID.class),
                         rs.getObject("work_order_id", UUID.class), read(rs.getString("answers"), ANSWERS),
@@ -107,7 +116,8 @@ public class FieldReportService {
                         rs.getObject("reported_by", UUID.class),
                         rs.getTimestamp("created_at").toInstant().atOffset(ZoneOffset.UTC),
                         photos.getOrDefault(rs.getObject("id", UUID.class), List.of())),
-                farmId);
+                farmId, safeLimit, safeOffset);
+        return com.bumi.agropastura.dto.PageResponse.of(items, safeLimit, safeOffset, total);
     }
 
     /** Blank stays missing: an absent answer is never turned into 0 or false. */

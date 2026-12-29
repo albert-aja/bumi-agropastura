@@ -4899,6 +4899,14 @@ export interface OutboxPage {
   offset: number
 }
 
+export interface PageResponse<T = unknown> {
+  items: T[]
+  limit: number
+  offset: number
+  totalCount: number
+  hasMore: boolean
+}
+
 export interface DiagnosticRun {
   runId: string
   moduleKey: string

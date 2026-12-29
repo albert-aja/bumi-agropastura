@@ -182,33 +182,45 @@ public class PalmHarvestService {
     }
 
     public List<PalmHarvestEntryDto> entries(UUID farmId, UUID blockId, LocalDate from, LocalDate to, int limit) {
-        int capped = Math.max(1, Math.min(limit, 500));
-        StringBuilder sql = new StringBuilder(
-                "select e.id, e.block_id, b.code as block_code, b.name as block_name, e.zone_id,"
-                        + " e.harvest_date, e.bunch_count, e.total_weight_kg,"
-                        + " e.unharvested_bunches, e.uncollected_bunches, e.loose_fruit_loss_kg,"
-                        + " e.harvester_name, e.note, e.observed_at, e.recorded_by"
-                        + " from current_palm_harvest_entries e"
-                        + " join blocks b on b.id = e.block_id and b.farm_id = e.farm_id"
-                        + " where e.farm_id = ?");
-        List<Object> params = new ArrayList<>();
-        params.add(farmId);
+        return entriesPage(farmId, blockId, from, to, limit, 0).items();
+    }
+
+    public com.bumi.agropastura.dto.PageResponse<PalmHarvestEntryDto> entriesPage(
+            UUID farmId, UUID blockId, LocalDate from, LocalDate to, int limit, int offset) {
+        int capped = com.bumi.agropastura.dto.PageResponse.clampLimit(limit);
+        int safeOffset = com.bumi.agropastura.dto.PageResponse.clampOffset(offset);
+        StringBuilder where = new StringBuilder(" where e.farm_id = ?");
+        List<Object> filterParams = new ArrayList<>();
+        filterParams.add(farmId);
         if (blockId != null) {
-            sql.append(" and e.block_id = ?");
-            params.add(blockId);
+            where.append(" and e.block_id = ?");
+            filterParams.add(blockId);
         }
         if (from != null) {
-            sql.append(" and e.harvest_date >= ?");
-            params.add(Date.valueOf(from));
+            where.append(" and e.harvest_date >= ?");
+            filterParams.add(Date.valueOf(from));
         }
         if (to != null) {
-            sql.append(" and e.harvest_date <= ?");
-            params.add(Date.valueOf(to));
+            where.append(" and e.harvest_date <= ?");
+            filterParams.add(Date.valueOf(to));
         }
-        sql.append(" order by e.harvest_date desc, e.observed_at desc, e.created_at desc limit ?");
+        Long totalObj = jdbc.queryForObject(
+                "select count(*) from current_palm_harvest_entries e" + where,
+                Long.class, filterParams.toArray());
+        long total = totalObj == null ? 0L : totalObj;
+        String sql = "select e.id, e.block_id, b.code as block_code, b.name as block_name, e.zone_id,"
+                + " e.harvest_date, e.bunch_count, e.total_weight_kg,"
+                + " e.unharvested_bunches, e.uncollected_bunches, e.loose_fruit_loss_kg,"
+                + " e.harvester_name, e.note, e.observed_at, e.recorded_by"
+                + " from current_palm_harvest_entries e"
+                + " join blocks b on b.id = e.block_id and b.farm_id = e.farm_id"
+                + where
+                + " order by e.harvest_date desc, e.observed_at desc, e.created_at desc, e.id desc limit ? offset ?";
+        List<Object> params = new ArrayList<>(filterParams);
         params.add(capped);
+        params.add(safeOffset);
 
-        return jdbc.query(sql.toString(), (rs, i) -> {
+        List<PalmHarvestEntryDto> items = jdbc.query(sql, (rs, i) -> {
             int bunches = rs.getInt("bunch_count");
             BigDecimal weight = rs.getBigDecimal("total_weight_kg");
             return new PalmHarvestEntryDto(
@@ -229,6 +241,7 @@ public class PalmHarvestService {
                     rs.getObject("observed_at", OffsetDateTime.class),
                     rs.getObject("recorded_by", UUID.class));
         }, params.toArray());
+        return com.bumi.agropastura.dto.PageResponse.of(items, capped, safeOffset, total);
     }
 
     public PalmHarvestSummaryDto summary(UUID farmId, LocalDate from, LocalDate to) {

@@ -2,6 +2,7 @@ package com.bumi.agropastura.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.dto.ApiDtos.AnomalyAlertDto;
+import com.bumi.agropastura.dto.PageResponse;
 import com.bumi.agropastura.engine.alert.AlertLifecycle;
 import com.bumi.agropastura.entity.AlertTransition;
 import com.bumi.agropastura.entity.AnomalyAlert;
@@ -45,7 +46,13 @@ public class AlertService {
 
     public record AlertFilter(UUID zoneId, boolean includeResolved, OffsetDateTime updatedSince,
                               boolean includeHarvest, String status, String severity, LocalDate from, LocalDate to,
-                              int limit, int offset) {}
+                              int limit, int offset, String q) {
+        public AlertFilter(UUID zoneId, boolean includeResolved, OffsetDateTime updatedSince,
+                           boolean includeHarvest, String status, String severity, LocalDate from, LocalDate to,
+                           int limit, int offset) {
+            this(zoneId, includeResolved, updatedSince, includeHarvest, status, severity, from, to, limit, offset, null);
+        }
+    }
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved) {
         return list(farmIds, zoneId, includeResolved, null, true);
@@ -59,11 +66,17 @@ public class AlertService {
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, UUID zoneId, boolean includeResolved,
                                       OffsetDateTime updatedSince, boolean includeHarvest) {
         return list(farmIds, new AlertFilter(zoneId, includeResolved, updatedSince, includeHarvest,
-                null, null, null, null, 200, 0));
+                null, null, null, null, PageResponse.MAX_LIMIT, 0, null));
     }
 
     public List<AnomalyAlertDto> list(Collection<UUID> farmIds, AlertFilter f) {
-        if (farmIds.isEmpty()) return List.of();
+        return listPage(farmIds, f).items();
+    }
+
+    public PageResponse<AnomalyAlertDto> listPage(Collection<UUID> farmIds, AlertFilter f) {
+        int limit = PageResponse.clampLimit(f.limit());
+        int offset = PageResponse.clampOffset(f.offset());
+        if (farmIds.isEmpty()) return PageResponse.of(List.of(), limit, offset, 0);
         String status = f.status() == null || f.status().isBlank() ? null : f.status().trim().toUpperCase();
         String severity = f.severity() == null || f.severity().isBlank() ? null : f.severity().trim().toUpperCase();
         if (status != null && !VALID_STATUSES.contains(status)) {
@@ -72,14 +85,23 @@ public class AlertService {
         if (severity != null && !VALID_SEVERITIES.contains(severity)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown alert severity");
         }
-        int limit = Math.max(1, Math.min(f.limit(), 200));
-        int offset = Math.max(0, f.offset());
-        LambdaQueryWrapper<AnomalyAlert> q = new LambdaQueryWrapper<AnomalyAlert>()
-                .in(AnomalyAlert::getFarmId, farmIds)
+        String qText = f.q() == null || f.q().isBlank() ? null : f.q().trim();
+        LambdaQueryWrapper<AnomalyAlert> countQ = buildQuery(farmIds, f, status, severity, qText);
+        Long totalObj = alerts.selectCount(countQ);
+        long total = totalObj == null ? 0L : totalObj;
+        LambdaQueryWrapper<AnomalyAlert> dataQ = buildQuery(farmIds, f, status, severity, qText)
                 .orderByDesc(AnomalyAlert::getLastSeenDate)
                 .orderByDesc(AnomalyAlert::getCreatedAt)
                 .orderByDesc(AnomalyAlert::getId)
                 .last("limit " + limit + " offset " + offset);
+        List<AnomalyAlertDto> items = alerts.selectList(dataQ).stream().map(RunService::toDto).toList();
+        return PageResponse.of(items, limit, offset, total);
+    }
+
+    private LambdaQueryWrapper<AnomalyAlert> buildQuery(Collection<UUID> farmIds, AlertFilter f,
+                                                        String status, String severity, String qText) {
+        LambdaQueryWrapper<AnomalyAlert> q = new LambdaQueryWrapper<AnomalyAlert>()
+                .in(AnomalyAlert::getFarmId, farmIds);
         if (f.zoneId() != null) q.eq(AnomalyAlert::getZoneId, f.zoneId());
         if (status != null) {
             q.eq(AnomalyAlert::getStatus, status);
@@ -96,7 +118,14 @@ public class AlertService {
                     .or().ge(AnomalyAlert::getResolvedAt, f.updatedSince())
                     .or().ge(AnomalyAlert::getLastSeenDate, sinceDate));
         }
-        return alerts.selectList(q).stream().map(RunService::toDto).toList();
+        if (qText != null) {
+            String pattern = "%" + PageResponse.escapeLike(qText) + "%";
+            q.and(w -> w.apply("code ilike {0} escape '\\'", pattern)
+                    .or().apply("message ilike {0} escape '\\'", pattern)
+                    .or().apply("zone_id in (select z.id from zones z where z.farm_id = anomaly_alerts.farm_id"
+                            + " and (z.code ilike {0} escape '\\' or z.name ilike {0} escape '\\'))", pattern));
+        }
+        return q;
     }
 
     public List<AlertTransition> transitions(UUID alertId) {

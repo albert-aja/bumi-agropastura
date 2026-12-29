@@ -58,10 +58,16 @@ public class FieldOpsController {
 
     // ---------------------------------------------------------------- work orders
     @GetMapping("/farms/{farmId}/work-orders")
-    public List<WorkOrderDto> workOrders(Authentication auth, @PathVariable UUID farmId,
-                                         @RequestParam(required = false) OffsetDateTime updatedSince) {
+    public ResponseEntity<?> workOrders(Authentication auth, @PathVariable UUID farmId,
+                                        @RequestParam(required = false) OffsetDateTime updatedSince,
+                                        @RequestParam(required = false) Integer limit,
+                                        @RequestParam(required = false) Integer offset,
+                                        @RequestParam(defaultValue = "false") boolean paged) {
         caller(auth, farmId, Role.FIELD_OPERATOR);
-        return workOrders.list(farmId, updatedSince);
+        var page = workOrders.listPage(farmId, updatedSince,
+                limit == null ? com.bumi.agropastura.dto.PageResponse.MAX_LIMIT : limit,
+                offset == null ? 0 : offset);
+        return com.bumi.agropastura.dto.PageResponse.respond(page, paged);
     }
 
     @PostMapping("/farms/{farmId}/work-orders")
@@ -122,9 +128,15 @@ public class FieldOpsController {
     }
 
     @GetMapping("/farms/{farmId}/field-reports")
-    public List<FieldReportDto> fieldReports(Authentication auth, @PathVariable UUID farmId) {
+    public ResponseEntity<?> fieldReports(Authentication auth, @PathVariable UUID farmId,
+                                          @RequestParam(required = false) Integer limit,
+                                          @RequestParam(required = false) Integer offset,
+                                          @RequestParam(defaultValue = "false") boolean paged) {
         caller(auth, farmId, Role.FIELD_OPERATOR);
-        return reports.recent(farmId);
+        var page = reports.recentPage(farmId,
+                limit == null ? 100 : limit,
+                offset == null ? 0 : offset);
+        return com.bumi.agropastura.dto.PageResponse.respond(page, paged);
     }
 
     @PostMapping("/farms/{farmId}/field-reports")

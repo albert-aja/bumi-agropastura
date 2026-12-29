@@ -1205,6 +1205,152 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/bioconversion-profiles" : {
+      "get" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "listProfiles",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BioconversionProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "createOrgProfile",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBioconversionProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BioconversionProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/bioconversion-profiles/{profileId}/versions" : {
+      "get" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "listVersions",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BioconversionProfileVersionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "publishVersion_1",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublishBioconversionVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BioconversionProfileVersionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/analytics/whatif-presets" : {
       "get" : {
         "tags" : [ "what-if-preset-controller" ],
@@ -1546,6 +1692,30 @@
             "type" : "string",
             "format" : "date-time"
           }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "paged",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -1553,10 +1723,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/WorkOrderDto"
-                  }
+                  "type" : "object"
                 }
               }
             }
@@ -1868,6 +2035,30 @@
             "type" : "boolean",
             "default" : false
           }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "paged",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -1875,10 +2066,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/TruckLoadDto"
-                  }
+                  "type" : "object"
                 }
               }
             }
@@ -3516,6 +3704,23 @@
             "format" : "int32",
             "default" : 200
           }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "paged",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -3523,10 +3728,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/PalmHarvestEntryDto"
-                  }
+                  "type" : "object"
                 }
               }
             }
@@ -5525,6 +5727,30 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "paged",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -5532,10 +5758,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/AnimalDto"
-                  }
+                  "type" : "object"
                 }
               }
             }
@@ -5605,6 +5828,30 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "paged",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -5612,10 +5859,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/IrrigationPlanDto"
-                  }
+                  "type" : "object"
                 }
               }
             }
@@ -7171,6 +7415,30 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "paged",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -7178,10 +7446,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/HarvestReportDto"
-                  }
+                  "type" : "object"
                 }
               }
             }
@@ -8962,6 +9227,30 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "paged",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -8969,10 +9258,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/FieldReportDto"
-                  }
+                  "type" : "object"
                 }
               }
             }
@@ -12708,6 +12994,479 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/bioconversion/units" : {
+      "get" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "listUnits",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubstrateUnitDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "createUnit",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateSubstrateUnitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubstrateUnitDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/bioconversion/units/{unitId}/climate" : {
+      "get" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "listClimate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubstrateClimateReadingDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "recordClimate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordSubstrateClimateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubstrateClimateReadingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/bioconversion/batches" : {
+      "get" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "listBatches",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BioconversionBatchDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "createBatch_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBioconversionBatchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BioconversionBatchDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/bioconversion/batches/{batchId}/events" : {
+      "get" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "listEvents",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BioconversionEventDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "recordEvent",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordBioconversionEventRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BioconversionEventDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/bioconversion-lots" : {
+      "get" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "listLots_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BioconversionLotDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "createLot_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBioconversionLotRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BioconversionLotDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/bioconversion-lots/{lotId}/outputs" : {
+      "get" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "listOutputs",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BioconversionLotOutputDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "recordOutput",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordBioconversionOutputRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BioconversionLotOutputDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/attachments/{id}/complete" : {
       "post" : {
         "tags" : [ "field-ops-controller" ],
@@ -14675,6 +15434,51 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/bioconversion-lots/{lotId}/status" : {
+      "patch" : {
+        "tags" : [ "bioconversion-controller" ],
+        "operationId" : "updateLotStatus",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lotId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateBioconversionLotStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BioconversionLotDto"
+                }
+              }
+            }
           }
         }
       }
@@ -19420,6 +20224,36 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/bioconversion/profiles" : {
+      "get" : {
+        "tags" : [ "bioconversion-substrate-controller" ],
+        "operationId" : "listProfiles_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubstrateProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/audit-log" : {
       "get" : {
         "tags" : [ "audit-log-controller" ],
@@ -19782,6 +20616,13 @@
             "type" : "string"
           }
         }, {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "name" : "from",
           "in" : "query",
           "required" : false,
@@ -19815,6 +20656,14 @@
             "format" : "int32",
             "default" : 0
           }
+        }, {
+          "name" : "paged",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -19822,10 +20671,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/AnomalyAlertDto"
-                  }
+                  "type" : "object"
                 }
               }
             }
@@ -19874,7 +20720,7 @@
     "/api/v1/farms/{farmId}/admin/outbox" : {
       "get" : {
         "tags" : [ "outbox-admin-controller" ],
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -21279,6 +22125,215 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CreateBioconversionProfileRequest" : {
+        "required" : [ "code", "name", "substrateKind" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "substrateKind" : {
+            "pattern" : "insect_bioconversion|mushroom_substrate|other",
+            "type" : "string"
+          },
+          "primaryOutputs" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "BioconversionProfileDto" : {
+        "type" : "object",
+        "properties" : {
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "substrateKind" : {
+            "type" : "string"
+          },
+          "primaryOutputs" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "isActive" : {
+            "type" : "boolean"
+          },
+          "latestVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "latestVersionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "hasOrgOverride" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PublishBioconversionVersionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "feedstockExamples" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "cycleDaysMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cycleDaysMax" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expectedTempMinC" : {
+            "type" : "number"
+          },
+          "expectedTempMaxC" : {
+            "type" : "number"
+          },
+          "expectedRhMinPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "expectedRhMaxPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "expectedYieldPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "params" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "BioconversionProfileVersionDto" : {
+        "type" : "object",
+        "properties" : {
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "feedstockExamples" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "cycleDaysMin" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cycleDaysMax" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expectedTempMinC" : {
+            "type" : "number"
+          },
+          "expectedTempMaxC" : {
+            "type" : "number"
+          },
+          "expectedRhMinPct" : {
+            "type" : "number"
+          },
+          "expectedRhMaxPct" : {
+            "type" : "number"
+          },
+          "expectedYieldPct" : {
+            "type" : "number"
+          },
+          "params" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
           },
           "createdAt" : {
             "type" : "string",
@@ -32004,6 +33059,550 @@
           }
         }
       },
+      "CreateSubstrateUnitRequest" : {
+        "required" : [ "code", "name", "unitType" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "unitType" : {
+            "pattern" : "tray_rack|biopod|mushroom_house|bunker",
+            "type" : "string"
+          },
+          "capacityUnits" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SubstrateUnitDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unitType" : {
+            "type" : "string"
+          },
+          "capacityUnits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RecordSubstrateClimateRequest" : {
+        "required" : [ "measuredAt" ],
+        "type" : "object",
+        "properties" : {
+          "measuredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "tempC" : {
+            "type" : "number"
+          },
+          "rhPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "co2Ppm" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "substrateMoisturePct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "SubstrateClimateReadingDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "substrateUnitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "measuredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "tempC" : {
+            "type" : "number"
+          },
+          "rhPct" : {
+            "type" : "number"
+          },
+          "co2Ppm" : {
+            "type" : "number"
+          },
+          "substrateMoisturePct" : {
+            "type" : "number"
+          },
+          "advisoryFlags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CreateBioconversionBatchRequest" : {
+        "required" : [ "batchCode", "profileVersionId", "startedOn", "substrateUnitId" ],
+        "type" : "object",
+        "properties" : {
+          "substrateUnitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "batchCode" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "substrateInputKg" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "substrateSourceNotes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "unitCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "BioconversionBatchDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "substrateUnitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitName" : {
+            "type" : "string"
+          },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileCode" : {
+            "type" : "string"
+          },
+          "profileName" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "trackingUnit" : {
+            "type" : "string"
+          },
+          "harvestMode" : {
+            "type" : "string"
+          },
+          "primaryOutputType" : {
+            "type" : "string"
+          },
+          "byproductOutputTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "batchCode" : {
+            "type" : "string"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "substrateInputKg" : {
+            "type" : "number"
+          },
+          "totalSubstrateInputKg" : {
+            "type" : "number"
+          },
+          "primaryHarvestKg" : {
+            "type" : "number"
+          },
+          "byproductHarvestKg" : {
+            "type" : "number"
+          },
+          "conversionRatio" : {
+            "type" : "number"
+          },
+          "substrateSourceNotes" : {
+            "type" : "string"
+          },
+          "unitCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RecordBioconversionEventRequest" : {
+        "required" : [ "eventType", "occurredOn" ],
+        "type" : "object",
+        "properties" : {
+          "eventType" : {
+            "pattern" : "substrate_feed|harvest_primary|harvest_byproduct|contamination_discard|close",
+            "type" : "string"
+          },
+          "occurredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quantityKg" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "outputType" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invBinId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "BioconversionEventDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "batchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "eventType" : {
+            "type" : "string"
+          },
+          "occurredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quantityKg" : {
+            "type" : "number"
+          },
+          "outputType" : {
+            "type" : "string"
+          },
+          "traceLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "traceLotCode" : {
+            "type" : "string"
+          },
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "qaHoldApplied" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CreateBioconversionLotRequest" : {
+        "required" : [ "lotCode", "profileVersionId", "startedOn" ],
+        "type" : "object",
+        "properties" : {
+          "lotCode" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expectedHarvestOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "feedstockSource" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "feedstockKg" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "substrateUnits" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "BioconversionLotDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileCode" : {
+            "type" : "string"
+          },
+          "profileName" : {
+            "type" : "string"
+          },
+          "substrateKind" : {
+            "type" : "string"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expectedHarvestOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "closedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "feedstockSource" : {
+            "type" : "string"
+          },
+          "feedstockKg" : {
+            "type" : "number"
+          },
+          "substrateUnits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RecordBioconversionOutputRequest" : {
+        "required" : [ "outputKind", "recordedOn" ],
+        "type" : "object",
+        "properties" : {
+          "recordedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "outputKind" : {
+            "pattern" : "larvae_protein|frass|mushroom_fresh|spent_substrate|other",
+            "type" : "string"
+          },
+          "qtyKg" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "moisturePct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "note" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "BioconversionLotOutputDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "recordedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "outputKind" : {
+            "type" : "string"
+          },
+          "qtyKg" : {
+            "type" : "number"
+          },
+          "moisturePct" : {
+            "type" : "number"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "AttachmentInitRequest" : {
         "required" : [ "clientId", "contentType", "fileName", "sha256", "subjectId", "subjectType" ],
         "type" : "object",
@@ -33490,6 +35089,25 @@
           }
         }
       },
+      "UpdateBioconversionLotStatusRequest" : {
+        "required" : [ "status" ],
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "pattern" : "active|harvested|cancelled",
+            "type" : "string"
+          },
+          "closedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
       "CohortStatusRequest" : {
         "required" : [ "status" ],
         "type" : "object",
@@ -34332,38 +35950,6 @@
             "items" : {
               "$ref" : "#/components/schemas/ManifoldDto"
             }
-          }
-        }
-      },
-      "TruckLoadDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "rootId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "plate" : {
-            "type" : "string"
-          },
-          "driverName" : {
-            "type" : "string"
-          },
-          "loadedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "lines" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/LoadLine"
-            }
-          },
-          "hasTicket" : {
-            "type" : "boolean"
           }
         }
       },
@@ -35545,68 +37131,6 @@
           }
         }
       },
-      "PalmHarvestEntryDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "blockId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "blockCode" : {
-            "type" : "string"
-          },
-          "blockName" : {
-            "type" : "string"
-          },
-          "zoneId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "harvestDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "bunchCount" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "totalWeightKg" : {
-            "type" : "number"
-          },
-          "avgBunchWeightKg" : {
-            "type" : "number"
-          },
-          "unharvestedBunches" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "uncollectedBunches" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "looseFruitLossKg" : {
-            "type" : "number"
-          },
-          "harvesterName" : {
-            "type" : "string"
-          },
-          "note" : {
-            "type" : "string"
-          },
-          "observedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "recordedBy" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }
-      },
       "CandidateLineDto" : {
         "type" : "object",
         "properties" : {
@@ -36446,43 +37970,6 @@
           "date" : {
             "type" : "string",
             "format" : "date"
-          }
-        }
-      },
-      "AnimalDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "groupId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "tag" : {
-            "type" : "string"
-          },
-          "rfid" : {
-            "type" : "string"
-          },
-          "sex" : {
-            "type" : "string"
-          },
-          "birthDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "damId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "sireId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "status" : {
-            "type" : "string"
           }
         }
       },
@@ -39386,63 +40873,6 @@
           }
         }
       },
-      "FieldReportDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "templateId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "zoneId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "workOrderId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "answers" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "object"
-            }
-          },
-          "latitude" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "longitude" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "accuracyM" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "observedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "reportedBy" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "attachments" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/AttachmentRefDto"
-            }
-          }
-        }
-      },
       "BlockHoldDto" : {
         "type" : "object",
         "properties" : {
@@ -42073,6 +43503,89 @@
           },
           "voided" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "SubstrateProfileDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "latestVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "versionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "trackingUnit" : {
+            "type" : "string"
+          },
+          "harvestMode" : {
+            "type" : "string"
+          },
+          "primaryOutputType" : {
+            "type" : "string"
+          },
+          "byproductOutputTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "cycleDaysEst" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "targetTempMinC" : {
+            "type" : "number"
+          },
+          "targetTempMaxC" : {
+            "type" : "number"
+          },
+          "targetRhMinPct" : {
+            "type" : "number"
+          },
+          "targetRhMaxPct" : {
+            "type" : "number"
+          },
+          "targetCo2MaxPpm" : {
+            "type" : "number"
+          },
+          "targetSubstrateMoistureMinPct" : {
+            "type" : "number"
+          },
+          "targetSubstrateMoistureMaxPct" : {
+            "type" : "number"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

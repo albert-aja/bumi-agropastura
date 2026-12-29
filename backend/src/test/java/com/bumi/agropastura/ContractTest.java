@@ -42,7 +42,7 @@ class ContractTest {
     // ------------------------------------------------------------ DTO field names vs TS interfaces
 
     private static Set<String> tsFields(String ts, String iface) {
-        Matcher m = Pattern.compile("export interface " + iface + " \\{(.*?)\\n\\}", Pattern.DOTALL).matcher(ts);
+        Matcher m = Pattern.compile("export interface " + iface + "(?:<[^>]+>)? \\{(.*?)\\n\\}", Pattern.DOTALL).matcher(ts);
         assertTrue(m.find(), "TS interface missing: " + iface);
         Set<String> out = new TreeSet<>();
         for (String line : m.group(1).split("\\n")) {
@@ -129,6 +129,7 @@ class ContractTest {
         pairs.put("ZoneSummary", ApiDtos.ZoneSummaryDto.class);
         pairs.put("Snapshot", ApiDtos.SnapshotDto.class);
         pairs.put("Alert", ApiDtos.AnomalyAlertDto.class);
+        pairs.put("PageResponse", com.bumi.agropastura.dto.PageResponse.class);
         pairs.put("RunResult", ApiDtos.RunResultDto.class);
         pairs.put("ReadingRequest", ApiDtos.ReadingRequest.class);
         pairs.put("IrrigationPlanCancelRequest", ApiDtos.IrrigationPlanCancelRequest.class);

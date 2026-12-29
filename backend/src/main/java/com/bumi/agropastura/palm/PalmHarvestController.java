@@ -59,15 +59,18 @@ public class PalmHarvestController {
     }
 
     @GetMapping("/farms/{farmId}/palm-harvest/entries")
-    public List<PalmHarvestEntryDto> entries(
+    public org.springframework.http.ResponseEntity<?> entries(
             Authentication auth,
             @PathVariable UUID farmId,
             @RequestParam(required = false) UUID blockId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(defaultValue = "200") int limit) {
+            @RequestParam(defaultValue = "200") int limit,
+            @RequestParam(defaultValue = "0") int offset,
+            @RequestParam(defaultValue = "false") boolean paged) {
         requireCrop(auth, farmId, Role.FIELD_OPERATOR);
-        return service.entries(farmId, blockId, from, to, limit);
+        var page = service.entriesPage(farmId, blockId, from, to, limit, offset);
+        return com.bumi.agropastura.dto.PageResponse.respond(page, paged);
     }
 
     @PostMapping("/farms/{farmId}/palm-harvest/entries")

@@ -112,15 +112,43 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, label }
   )
 }
 
-export function Pagination({ page, pages, onChange, locale }: {
-  page: number; pages: number; onChange: (page: number) => void; locale: Locale
+export function Pagination({ page, pages, onChange, locale, totalCount, pageSize, onPageSizeChange }: {
+  page: number
+  pages: number
+  onChange: (page: number) => void
+  locale: Locale
+  totalCount?: number | null
+  pageSize?: number
+  onPageSizeChange?: (size: number) => void
 }) {
-  if (pages < 2) return null
+  const showControls = pages >= 2 || totalCount !== undefined || onPageSizeChange !== undefined
+  if (!showControls) return null
+  const safePages = Math.max(1, pages)
+  const totalLabel = totalCount === undefined ? null : t(locale, 'ui.totalItems', { count: totalCount === null ? '—' : totalCount })
   return (
-    <nav className="flex items-center justify-end gap-2 py-3" aria-label={t(locale, 'ui.pagination')}>
-      <Button disabled={page <= 1} onClick={() => onChange(page - 1)}>{t(locale, 'ui.previous')}</Button>
-      <span className="muted">{t(locale, 'ui.pageOf', { page, pages })}</span>
-      <Button disabled={page >= pages} onClick={() => onChange(page + 1)}>{t(locale, 'ui.next')}</Button>
+    <nav className="flex flex-wrap items-center justify-end gap-3 py-3" aria-label={t(locale, 'ui.pagination')}>
+      {totalLabel && <span className="muted" data-testid="pagination-total">{totalLabel}</span>}
+      {onPageSizeChange && pageSize !== undefined && (
+        <label className="flex items-center gap-1.5 text-sm">
+          <span className="muted">{t(locale, 'ui.pageSize')}</span>
+          <select
+            aria-label={t(locale, 'ui.pageSize')}
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+          >
+            {[10, 25, 50, 100].map((size) => (
+              <option key={size} value={size}>{size}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {safePages >= 2 && (
+        <div className="flex items-center gap-2">
+          <Button disabled={page <= 1} onClick={() => onChange(page - 1)}>{t(locale, 'ui.previous')}</Button>
+          <span className="muted">{t(locale, 'ui.pageOf', { page, pages: safePages })}</span>
+          <Button disabled={page >= safePages} onClick={() => onChange(page + 1)}>{t(locale, 'ui.next')}</Button>
+        </div>
+      )}
     </nav>
   )
 }

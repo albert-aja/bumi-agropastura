@@ -157,7 +157,7 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           </TableCard>
         )}
         <label className="mt-3 max-w-xl">{t(locale, 'work.completionNote')}<input maxLength={2000} value={values.completionNote ?? ''} onChange={(e) => setValues((v) => ({ ...v, completionNote: e.target.value }))} /></label>
-        <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
+        <Pagination page={page} pages={pages} totalCount={filteredOrders.length} onChange={setPage} locale={locale} />
       </>}
 
       {tab === 'equipment' && <>
@@ -353,6 +353,9 @@ function ReportPhoto({ farmId, file, locale }: { farmId: string; file: FieldRepo
 export function ReportsPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSummary[]; locale: Locale }) {
   const [reports, setReports] = useState<FieldReport[]>([])
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
+  const [totalCount, setTotalCount] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [nameEn, setNameEn] = useState('')
   const [nameId, setNameId] = useState('')
@@ -362,11 +365,18 @@ export function ReportsPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSu
   const canPublish = atLeast(farm.role, 'manager')
   useEffect(() => {
     let current = true
-    Promise.all([api.fieldReports(farm.id), api.reportTemplates(farm.id, true)])
-      .then(([list, allTemplates]) => { if (current) { setReports(list); setTemplates(allTemplates) } })
-      .catch((e: unknown) => { if (current) setError(failure(e)) })
+    Promise.all([api.fieldReportsPage(farm.id, pageSize, (page - 1) * pageSize), api.reportTemplates(farm.id, true)])
+      .then(([res, allTemplates]) => {
+        if (current) {
+          setReports(res.items)
+          setTotalCount(res.totalCount)
+          setTemplates(allTemplates)
+        }
+      })
+      .catch((e: unknown) => { if (current) { setTotalCount(null); setError(failure(e)) } })
     return () => { current = false }
-  }, [farm.id, revision])
+  }, [farm.id, revision, page, pageSize])
+  const pages = totalCount == null ? 1 : Math.max(1, Math.ceil(totalCount / pageSize))
   const zoneName = (id: string | null) => id ? zones.find((zone) => zone.id === id)?.code ?? id : '—'
   const publish = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError('')
@@ -416,6 +426,15 @@ export function ReportsPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSu
           </>}
         </Card>)}</div>
       )}
+      <Pagination
+        page={page}
+        pages={pages}
+        totalCount={totalCount}
+        pageSize={pageSize}
+        onPageSizeChange={(size) => { setPageSize(size); setPage(1) }}
+        onChange={setPage}
+        locale={locale}
+      />
     </section>
   )
 }
