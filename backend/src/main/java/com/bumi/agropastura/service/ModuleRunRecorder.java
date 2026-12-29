@@ -190,7 +190,7 @@ public class ModuleRunRecorder {
         flags.put("periodClosed", day.closed());
 
         if (skipUnchanged && !day.closed() && !p.alerts().perDay() && p.after() == null
-                && sameAsStored(q, cfg, start, outputs, flags, res.completeness())) {
+                && sameAsStored(q, cfg, start, res.acceptance(), outputs, flags, res.completeness())) {
             List<Action> actions = planAlerts(q, day, p.alerts(), ctx.alerts(), res);
             if (onlyRefreshes(actions, q.date())) {
                 refreshAlerts(actions);
@@ -294,21 +294,44 @@ public class ModuleRunRecorder {
     private static final List<String> CLOCK_OUTPUTS = List.of("evaluatedAt", "minutesSinceLastSeen", "lastReceivedAt");
     private static final List<String> CLOCK_PROVENANCE = List.of("closedHoursUntil", "batteryWindow", "featureIds");
 
-    private boolean sameAsStored(Request q, CalcConfigVersion cfg, Instant periodStart, Map<String, Object> outputs,
-                                 Map<String, Object> flags, Map<String, Object> completeness) {
+    private boolean sameAsStored(Request q, CalcConfigVersion cfg, Instant periodStart, String acceptanceStatus,
+                                 Map<String, Object> outputs, Map<String, Object> flags,
+                                 Map<String, Object> completeness) {
         List<Map<String, Object>> stored = jdbc.queryForList("""
-                select r.outputs::text as outputs, r.flags::text as flags, r.completeness::text as completeness
+                select r.acceptance_status, r.outputs::text as outputs, r.flags::text as flags,
+                       r.completeness::text as completeness
                 from calculation_results r join calculation_runs c on c.id = r.run_id
                 where r.module_key = ? and r.subject_type = ? and r.subject_id = ? and r.period_start = ?
-                  and r.farm_id = ? and r.is_latest_accepted and c.calc_config_version_id = ?""",
-                q.moduleKey(), q.subjectType(), q.subjectId(), Timestamp.from(periodStart), q.farmId(), cfg.getId());
+                  and r.farm_id = ? and c.calc_config_version_id = ? and c.module_version = ?
+                order by c.created_at desc, r.created_at desc, r.id desc
+                limit 1""",
+                q.moduleKey(), q.subjectType(), q.subjectId(), Timestamp.from(periodStart),
+                q.farmId(), cfg.getId(), cfg.getModuleVersion());
         if (stored.size() != 1) return false;
+        Map<String, Object> latest = stored.get(0);
+        return sameSemanticResult(
+                (String) latest.get("acceptance_status"),
+                (String) latest.get("outputs"),
+                (String) latest.get("flags"),
+                (String) latest.get("completeness"),
+                acceptanceStatus, outputs, flags, completeness);
+    }
+
+    /**
+     * Compares a candidate run against the latest stored run for the same config &amp; module version.
+     * Matches both {@code accepted} and repeated {@code incomplete} runs while ignoring clock-only output fields.
+     */
+    public boolean sameSemanticResult(String storedStatus, String storedOutputs, String storedFlags,
+                                      String storedCompleteness, String acceptanceStatus,
+                                      Map<String, Object> outputs, Map<String, Object> flags,
+                                      Map<String, Object> completeness) {
+        if (!Objects.equals(storedStatus, acceptanceStatus)) return false;
         try {
-            return comparable(json.writeValueAsString(outputs)).equals(comparable((String) stored.get(0).get("outputs")))
+            return comparable(json.writeValueAsString(outputs)).equals(comparable(storedOutputs))
                     && json.readTree(json.writeValueAsString(flags))
-                            .equals(json.readTree((String) stored.get(0).get("flags")))
+                            .equals(json.readTree(storedFlags))
                     && json.readTree(json.writeValueAsString(completeness))
-                            .equals(json.readTree((String) stored.get(0).get("completeness")));
+                            .equals(json.readTree(storedCompleteness));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("result is not serializable", e);
         }

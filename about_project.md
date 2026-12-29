@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 108 ordered SQL migrations (001_v1_schema.sql .. 110_harvest_round_planner_config.sql)
+│   ├── migrations/           # 109 ordered SQL migrations (001_v1_schema.sql .. 110_harvest_round_planner_config.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -420,7 +420,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`108` SQL files numbered `001`–`054`, `056`–`108` and `110`; `055` and `109` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`109` SQL files numbered `001`–`054` and `056`–`110`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -526,6 +526,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `106` | `106_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
 | `107` | `107_phi_stock_hold_and_product_catalog.sql` | Adds `reason_code` (`MANUAL_HOLD`, `QA_HOLD`, `PHI_HOLD`, `RETRO_PHI_HOLD`, `RETRO_WITHDRAWAL_HOLD`, `RELEASE`), `reference_type`, and `reference_id` to `inv_lot_hold_events`; updates `inv_lot_block_reason(p_lot)` to surface `RETRO_PHI_HOLD`/`PHI_HOLD`; creates RLS-protected `crop_protection_products` and immutable `crop_protection_product_versions` (`forbid_mutation()`, generated `is_placeholder`); adds nullable provenance links `crop_treatments.product_version_id` and `inv_items.crop_protection_product_id`; seeds 8 global `PLACEHOLDER` crop-protection templates; ends with `call public.apply_api_policies();`. |
 | `108` | `108_block_device_attachment_target.sql` | Widens `device_attachments_target_type_check` to include `'block'` alongside `'biogas_digester'` and existing targets so `RAIN_GAUGE` devices can attach directly to blocks. |
+| `109` | `109_same_date_config_supersede.sql` | Adds `revision` (`integer not null default 1 check (revision > 0)`) and `supersedes_id` FK to `calc_config_versions`, replaces strict `ux_calc_config_scope_effective` with revisioned `ux_calc_config_scope_effective_rev`, keeps `forbid_mutation()` untouched, and calls `public.apply_api_policies()`. |
 | `110` | `110_harvest_round_planner_config.sql` | Seeds the global `PLACEHOLDER` defaults of `plantation.harvest_planner@1` in `calc_config_versions`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
@@ -644,13 +645,15 @@ Managers can inspect and schedule effective-dated calculation thresholds, clone 
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `org_settings`, `calc_config_versions`, `crop_profiles` / `crop_profile_versions`, `soil_profiles` / `soil_profile_versions`, `species_profiles` / `species_profile_versions`, `aqua_profiles` / `aqua_profile_versions`, `product_profiles` / `product_profile_versions`, `uom_definitions` (`001`, `002`, `053`, `071`, `074`, `084`, `085`, `086`, `092`).
+- **Tables:** `org_settings`, `calc_config_versions` (including `revision` and `supersedes_id` for same-start-date corrections), `crop_profiles` / `crop_profile_versions`, `soil_profiles` / `soil_profile_versions`, `species_profiles` / `species_profile_versions`, `aqua_profiles` / `aqua_profile_versions`, `product_profiles` / `product_profile_versions`, `uom_definitions` (`001`, `002`, `053`, `071`, `074`, `084`, `085`, `086`, `092`, `109`).
 - **Rules & invariants:**
   - Every `*_profile_versions` and `calc_config_versions` row is immutable (`forbid_mutation()`) and exposes a generated `is_placeholder` boolean (`notes ILIKE '%PLACEHOLDER%'`).
+  - Publishing a `calc_config_versions` row on an already-used `(module, organization_id, effective_from)` auto-increments `revision` and records `supersedes_id` pointing to the prior row (`CalcConfigService`); `ConfigResolver` orders deterministically by `effective_from desc, organization_id nulls last, revision desc, created_at desc, id desc` so past runs retain exact `calc_config_version_id` provenance.
+  - `ApiExceptionHandler` and `ConflictException` emit stable `UPPER_SNAKE_CASE` `code` fields on all `409`/`422` refusals (including `CONFLICT`, `DUPLICATE_CODE`, `VALIDATION_ERROR`, `INSUFFICIENT_STOCK`, `LOT_HELD`, `PHI_HOLD_ACTIVE`, `WITHDRAWAL_HOLD_ACTIVE`, and `INVALID_STATE_TRANSITION`), translated client-side via `apiError.*` keys in `frontend/src/i18n/{en,id}.ts`.
   - Organization clones set `organization_id` to the tenant UUID and enforce private tenant RLS so competitors never see custom breeding, palm age-band, or water-limit parameters.
   - `AuditLogService` aggregates chronological state changes across calculations, alerts, approvals, holds, stock movements, and membership/module edits for a farm without creating a mutable shadow log.
 - **API routes:** `/api/v1/organizations/{organizationId}/settings` and `/api/v1/organizations/{organizationId}/calc-configs` (`CalcConfigController`); `/api/v1/organizations/{organizationId}/profiles/*` (`OrgProfileController`); `GET /api/v1/reference/lists` (`ReferenceController`); `GET /api/v1/farms/{farmId}/audit-log` (`AuditLogController`); `/actuator/health` (`liveness`/`readiness` probes, unauthenticated `status` only); `/v3/api-docs` when `BUMI_API_DOCS=true`.
-- **Web surfaces:** Manager+ **Settings**, **Profiles**, and **Audit log** views under **Company**, plus `UnconfirmedNotice` banners whenever a calculation cites a placeholder version.
+- **Web surfaces:** Manager+ **Settings** (including `"Correction rev. N"` badges and same-date superseding hints), **Profiles**, and **Audit log** views under **Company**, plus `UnconfirmedNotice` banners whenever a calculation cites a placeholder version.
 
 </details>
 
@@ -672,6 +675,7 @@ All 27 scientific, hydraulic, biological, cold-chain, circular, and costing mode
 - **Rules & invariants:**
   - `ModuleRegistry` registers 27 descriptors across 12 subject types: `zone`, `batch`, `hort_cycle`, `irrigation_line`, `farm`, `device`, `herd_pen`, `herd`, `truck_load`, `water_unit`, `aqua_cohort`, `lot`, `cold_room`, and `fertilizer_batch`.
   - Concurrent runs for the same subject and date serialize via PostgreSQL transaction advisory locks (`LockMapper`).
+  - `ModuleRunRecorder.sameSemanticResult(...)` compares scheduled intraday runs (including `telemetry.dewpoint@1` and repeated `incomplete` runs) against the latest stored run for the same `(module_key, module_version, subject_type, subject_id, period_start, calc_config_version_id)` ignoring clock-only fields; identical runs skip writing duplicate rows while keeping `Outcome(null, "unchanged", false, null)`.
   - Zero-vs-missing enforcement: missing required inputs skip dependent `FormulaStep` nodes (`c.skipV2(...)`) and mark the run `incomplete` with explicit missing keys rather than substituting `0`.
 - **API routes:** `POST /api/v1/farms/{farmId}/runs` (requires `supervisor+` and `Idempotency-Key`), `GET /api/v1/farms/{farmId}/runs/{runId}` (`ApiController`), plus domain-specific `.../run` and analysis endpoints.
 - **Web surfaces:** Reusable `TraceDrawer.tsx` accessible from zone cards, agronomy/hydroponic cards, cold-chain panels, compost analysis, and batch costing views, displaying formula steps, cited input IDs, estimated-input badges, and placeholder warnings.
@@ -689,7 +693,7 @@ When backdated readings, delayed sensor packets, or retroactive profile assignme
 - **Tables:** `calc_jobs` (`status` in `queued | running | succeeded | failed`, `reason` in `nightly | manual | late_data | cascade | dependency`, `lease_until`, `attempts`), `domain_events_outbox`, `domain_event_consumptions` (`002`, `009`, `028`).
 - **Rules & invariants:**
   - Twenty-two `@Scheduled` methods run on a dedicated 22-thread scheduler pool (`JobWorker` every `30 s` with `PT15M` orphan lease recovery, `NightlyScheduler`, `FieldModuleScheduler`, `TelemetryAnalyticsScheduler`, `FaunaScheduler`, `AggregationService`, `WeatherSyncWorker` ×2, `FireSyncWorker` ×2, `TerrainWorker`, `SatelliteWorker`, `PaddockAlarmService`, `OutboxDispatcher`, `DeliveryWorker`, `FertilizerExpiryAlerts`, `NutrientPlanAlerts`, `BiogasOutputAlerts`, `VaccinationAlerts`, `AttachmentCleanup`, `TelemetryRetentionWorker`, `OrgDigestScheduler`). `TerrainWorker` and `SatelliteWorker` decouple claim/attempt persistence and failure recording from job execution in separate `REQUIRES_NEW` transactions so uncaught job failures roll back only job work while preserving `attempt_count`.
-  - `CascadePlanner` enqueues same-subject dependent modules on accepted output changes and chains next-day `cascade` jobs up to `bumi.jobs.max-cascade-days` (`60` days).
+  - `CascadePlanner` enqueues same-subject dependent modules on accepted output changes and chains next-day `cascade` jobs up to `bumi.jobs.max-cascade-days` (`60` days). When an accepted, changed `water_balance@2` (`zone`) run finishes, `CascadeService` also queries active `batches` on that date (`status = 'active'`, `start_date <= date`, `end_date is null or end_date > date`) and enqueues cross-subject `flora.yield@1` (`batch`, `dependency`) jobs; `water_balance@1` runs never enqueue `flora.yield@1`.
 - **API routes:** `GET /api/v1/farms/{farmId}/jobs` (`ApiController`).
 - **Web surfaces:** Job queue status indicators and recalculation triggers across **Zones**, **Settings**, and domain analytics cards.
 
@@ -1526,8 +1530,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-- **Cross-subject `flora.yield@1` queueing:** `CascadePlanner` cascades dependents only on matching `subject_type`; completing a `water_balance@2` (`zone`) run does not yet automatically enqueue `flora.yield@1` (`batch`) for active batches in that zone.
-- **List pagination, error codes & query efficiency (`R4`–`R5`):** Several list routes (harvests, reports, plans, work orders, animals) lack offset pagination or total-count metadata (`R4`) and several `409`/`422` responses omit machine-readable translation codes (`R5`).
+- **List pagination (`R4`):** Several list routes (harvests, reports, plans, work orders, animals) lack offset pagination or total-count metadata.
 - **Web polish (`W6`):** `FarmMapView.tsx` remains 1,473 lines, and WCAG text scaling and contrast have not been verified.
 
 <a id="s-3-5"></a>
@@ -1564,7 +1567,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 ### 4.2 Active Engineering Backlog
 
 #### Administration
-- [ ] **Same-start-date config & profile correction flow** `S`: provide a safe superseding mechanism when a manager needs to fix a newly scheduled `calc_config_versions` row on its exact `effective_from` date without mutating history.
 - [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 
 #### Web Application
@@ -1581,14 +1583,11 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Calculations & Science
-- [ ] **Auto-enqueue `flora.yield@1` from `water_balance@2` runs** `S`: extend cascade planning so accepted `water_balance@2` (`zone`) changes enqueue `flora.yield@1` (`batch`) for active batches planted in that zone.
 - [ ] **Automated fertilizer & crop-removal ledger feeds** `M`: derive purchased block nutrient additions automatically from warehouse fertilizer stock issues and derive crop nutrient removal from recorded harvest weights.
 - [ ] **Poultry/swine heat index & pen-climate forecast warnings** `M`: species-specific thermal stress formulas for poultry and swine, clean alert handling when a pen sensor is detached, and day-ahead heat warnings from cached weather forecasts.
-- [ ] **Skip storing unchanged daily `telemetry.dewpoint@1` & repeated `incomplete` runs** `S`: suppress redundant identical run rows on 15-minute passes.
 
 #### Server, Data & IoT
 - [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
-- [ ] **Bilingual machine-readable refusal codes (`R5`)** `S`: attach structured error codes across remaining `ConflictException` and validation handlers.
 - [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
 - [ ] **Outbox admin view, unit normalization & attachment atomicity** `M`: failed domain-event viewer with retry action, canonical sensor unit spelling normalization, single-transaction photo + work-order creation, retired-equipment target rejection, and S3 failure status mapping.
 - [ ] **MQTT bridge & simulator hardening** `M`: forward GPS tracker fixes over MQTT, isolate per-device bridge errors, persist simulator tank/soil/battery state across restarts, verify `--escape=SIM-COL-01` paddock alarm end-to-end, and isolate heavy DEM/Sentinel raster jobs in a dedicated worker process.

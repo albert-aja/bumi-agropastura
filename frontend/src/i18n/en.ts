@@ -4057,6 +4057,23 @@ export const en = {
   'cropProtection.cropOverrideBadge': 'Crop-specific override',
   'cropProtection.reiHoursLabel': 'Re-entry interval (REI hours, optional)',
   'cropProtection.loadError': 'Could not load crop-protection product catalog.',
+  'settings.badge.correctionRev': 'Correction rev. {rev}',
+  'settings.sameDateHint': 'Publishes same-date correction rev. {rev} without modifying history.',
+  'apiError.CONFLICT': 'This action conflicts with the current record state.',
+  'apiError.VALIDATION_ERROR': 'Submitted data failed validation constraints.',
+  'apiError.DUPLICATE_CODE': 'A record with this code or identifier already exists.',
+  'apiError.INSUFFICIENT_STOCK': 'Not enough stock or balance available for this action.',
+  'apiError.LOT_HELD': 'This lot is currently held or quarantined.',
+  'apiError.LOT_IN_USE': 'This lot is already referenced and cannot be modified.',
+  'apiError.PHI_HOLD_ACTIVE': 'Pre-harvest interval (PHI) hold is currently active.',
+  'apiError.WITHDRAWAL_HOLD_ACTIVE': 'Withdrawal period is active; wait until it expires.',
+  'apiError.INVALID_STATE_TRANSITION': 'This status transition is not allowed in the current state.',
+  'apiError.LAST_OWNER_REQUIRED': 'At least one organization owner must remain.',
+  'apiError.UNREGISTERED_MODULE_VERSION': 'Requested calculation module version is not registered.',
+  'apiError.NOT_A_PHOTO': 'The uploaded file is not a valid photo.',
+  'apiError.HALAL_ESTATE_PORCINE_FORBIDDEN': 'Porcine livestock or outputs are forbidden on Halal-designated farms.',
+  'apiError.PORCINE_NOT_ALLOWED_ON_FARM': 'This farm has not opted into porcine livestock.',
+  'apiError.BEE_COLONY_NOT_FED': 'Bee colonies do not use a ration; feeding is not recorded.',
 } as const
 
 export type TranslationKey = keyof typeof en

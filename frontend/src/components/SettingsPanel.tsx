@@ -102,7 +102,11 @@ export function SettingsView({
         </form>
       </Card>
 
-      {editingModule && (
+      {editingModule && (() => {
+        const currentCfg = configs.find((c) => c.module === editingModule)
+        const sameDate = Boolean(currentCfg && currentCfg.effectiveFrom === effectiveFrom)
+        const nextRev = sameDate ? (currentCfg?.revision ?? 1) + 1 : 1
+        return (
         <Card>
           <SectionHeader title={editingModule} />
           <form className="space-y-3" onSubmit={submitPublish}>
@@ -110,6 +114,9 @@ export function SettingsView({
               <label>
                 {t(locale, 'settings.col.effectiveFrom')}
                 <input type="date" required value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} />
+                {sameDate && (
+                  <span className="muted text-xs">{t(locale, 'settings.sameDateHint', { rev: nextRev })}</span>
+                )}
               </label>
               <label>
                 {t(locale, 'settings.publishNotes')}
@@ -136,7 +143,8 @@ export function SettingsView({
             </div>
           </form>
         </Card>
-      )}
+        )
+      })()}
 
       <div className="space-y-3">
         <SectionHeader title={t(locale, 'settings.configsHeading')} />
@@ -160,7 +168,14 @@ export function SettingsView({
                     <div className="font-mono text-xs font-semibold">{cfg.module}</div>
                     {cfg.notes && <div className="muted text-xs">{cfg.notes}</div>}
                   </td>
-                  <td>v{cfg.version}</td>
+                  <td>
+                    v{cfg.version}
+                    {(cfg.revision ?? 1) > 1 && (
+                      <div className="mt-0.5">
+                        <Badge tone="flag">{t(locale, 'settings.badge.correctionRev', { rev: cfg.revision ?? 1 })}</Badge>
+                      </div>
+                    )}
+                  </td>
                   <td className="muted text-xs">{cfg.effectiveFrom}</td>
                   <td>
                     <div className="flex flex-wrap gap-1">

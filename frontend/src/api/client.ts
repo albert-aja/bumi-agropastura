@@ -133,6 +133,11 @@ async function toApiError(res: Response): Promise<ApiError> {
     msg = body.detail || body.message || msg
     code = body.code
   } catch { /* keep statusText */ }
+  if (code && code !== 'IDEMPOTENCY_KEY_REUSED') {
+    const key = `apiError.${code}`
+    const translated = t(loadStoredLocale() ?? 'en', key as Parameters<typeof t>[1])
+    if (translated !== key) msg = translated
+  }
   return new ApiError(res.status, msg, code)
 }
 

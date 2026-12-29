@@ -43,15 +43,17 @@ public class CalcConfigService {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         for (String module : MANAGED_MODULES) {
             List<CalcConfigSummaryDto> rows = jdbc.query(
-                    "select module, version, effective_from, is_placeholder, organization_id, config::text, notes, created_at"
+                    "select module, version, revision, supersedes_id, effective_from, is_placeholder, organization_id, config::text, notes, created_at"
                             + " from calc_config_versions"
                             + " where module = ? and effective_from <= ?"
                             + "   and (organization_id is null or organization_id = ?)"
-                            + " order by effective_from desc, organization_id nulls last, version desc"
+                            + " order by effective_from desc, organization_id nulls last, revision desc, created_at desc, id desc"
                             + " limit 1",
                     (rs, i) -> new CalcConfigSummaryDto(
                             rs.getString("module"),
                             rs.getInt("version"),
+                            rs.getInt("revision"),
+                            rs.getObject("supersedes_id", UUID.class),
                             rs.getDate("effective_from").toLocalDate(),
                             rs.getBoolean("is_placeholder"),
                             rs.getObject("organization_id", UUID.class) != null,
@@ -78,23 +80,40 @@ public class CalcConfigService {
                         + " where module = ? and organization_id = ?",
                 Integer.class, moduleKey, orgId);
         int nextVersion = (maxVersion == null ? 0 : maxVersion) + 1;
+
+        List<Map<String, Object>> priorSameDate = jdbc.queryForList(
+                "select id, revision from calc_config_versions"
+                        + " where module = ? and organization_id = ? and effective_from = ?"
+                        + " order by revision desc, created_at desc, id desc limit 1",
+                moduleKey, orgId, req.effectiveFrom());
+        int nextRevision = 1;
+        UUID supersedesId = null;
+        if (!priorSameDate.isEmpty()) {
+            Map<String, Object> prev = priorSameDate.get(0);
+            supersedesId = (UUID) prev.get("id");
+            Number prevRev = (Number) prev.get("revision");
+            nextRevision = (prevRev == null ? 1 : prevRev.intValue()) + 1;
+        }
+
         String json = toJson(req.config());
         String notes = (req.notes() == null || req.notes().isBlank()) ? null : req.notes().trim();
 
         return jdbc.queryForObject(
-                "insert into calc_config_versions (module, version, module_version, effective_from, config, notes, organization_id)"
-                        + " values (?, ?, 1, ?, ?::jsonb, ?, ?)"
-                        + " returning module, version, effective_from, is_placeholder, organization_id, config::text, notes, created_at",
+                "insert into calc_config_versions (module, version, revision, supersedes_id, module_version, effective_from, config, notes, organization_id)"
+                        + " values (?, ?, ?, ?, 1, ?, ?::jsonb, ?, ?)"
+                        + " returning module, version, revision, supersedes_id, effective_from, is_placeholder, organization_id, config::text, notes, created_at",
                 (rs, i) -> new CalcConfigSummaryDto(
                         rs.getString("module"),
                         rs.getInt("version"),
+                        rs.getInt("revision"),
+                        rs.getObject("supersedes_id", UUID.class),
                         rs.getDate("effective_from").toLocalDate(),
                         rs.getBoolean("is_placeholder"),
                         true,
                         parseJson(rs.getString("config")),
                         rs.getString("notes"),
                         toOffsetDateTime(rs.getObject("created_at"))),
-                moduleKey, nextVersion, req.effectiveFrom(), json, notes, orgId);
+                moduleKey, nextVersion, nextRevision, supersedesId, req.effectiveFrom(), json, notes, orgId);
     }
 
     public OrgSettingsDto getSettings(UUID userId, UUID orgId) {
