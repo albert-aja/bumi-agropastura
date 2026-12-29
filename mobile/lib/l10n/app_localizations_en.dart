@@ -4008,5 +4008,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaPrepOther => 'Other';
 
   @override
+  String get vaccinationSelectAll => 'Select all';
+
+  @override
+  String get vaccinationClearSelection => 'Clear selection';
+
+  @override
+  String vaccinationSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String vaccinationShortfallBadge(String count) {
+    return 'Stock shortfall: $count doses';
+  }
+
+  @override
   String get uiLoading => 'Loading...';
 }

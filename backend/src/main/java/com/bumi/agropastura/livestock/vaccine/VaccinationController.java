@@ -92,6 +92,15 @@ public class VaccinationController {
         return vaccinations.due(farmId);
     }
 
+    @GetMapping("/vaccinations/demand-forecast")
+    public VaccinationDemandForecastDto demandForecast(
+            Authentication auth,
+            @PathVariable UUID farmId,
+            @RequestParam(defaultValue = "30") int days) {
+        reader(auth, farmId);
+        return vaccinations.demandForecast(farmId, days);
+    }
+
     @GetMapping("/vaccine-schedules")
     public List<ScheduleDto> schedules(Authentication auth, @PathVariable UUID farmId) {
         reader(auth, farmId);

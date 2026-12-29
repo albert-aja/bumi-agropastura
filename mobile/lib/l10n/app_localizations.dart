@@ -7199,6 +7199,30 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get aquaPrepOther;
 
+  /// No description provided for @vaccinationSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get vaccinationSelectAll;
+
+  /// No description provided for @vaccinationClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get vaccinationClearSelection;
+
+  /// No description provided for @vaccinationSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String vaccinationSelectedCount(int count);
+
+  /// No description provided for @vaccinationShortfallBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock shortfall: {count} doses'**
+  String vaccinationShortfallBadge(String count);
+
   /// No description provided for @uiLoading.
   ///
   /// In en, this message translates to:

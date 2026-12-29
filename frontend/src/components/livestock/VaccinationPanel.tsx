@@ -6,7 +6,7 @@ import { addDays, daysBetween } from '../../lib/dates'
 import { fmtDate } from '../../lib/locale'
 import { atLeast } from '../../lib/roles'
 import type {
-  AnimalGroup, Farm, LivestockAnimal, UnnamedShot, VaccinationDue, VaccinationDueRow, VaccinationDueState,
+  AnimalGroup, Farm, LivestockAnimal, UnnamedShot, VaccinationDemandForecast, VaccinationDue, VaccinationDueRow, VaccinationDueState,
   VaccineSchedule,
 } from '../../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Modal, Notice, PageHeader, SectionHeader, TableCard } from '../ui'
@@ -19,6 +19,7 @@ type View = { name: 'list' } | { name: 'schedules' } | { name: 'record'; selecti
 
 interface Data {
   due: VaccinationDue
+  demand: VaccinationDemandForecast | null
   groups: AnimalGroup[]
   animals: LivestockAnimal[]
   unnamed: UnnamedShot[]
@@ -77,11 +78,13 @@ export default function VaccinationPanel({ farm, locale, refresh }: { farm: Farm
     setLoading(true)
     setError('')
     Promise.all([
-      api.vaccinationDue(farm.id), api.animalGroups(farm.id), api.livestockAnimals(farm.id), api.unnamedShots(farm.id),
+      api.vaccinationDue(farm.id),
+      api.vaccinationDemandForecast(farm.id, 30).catch(() => null),
+      api.animalGroups(farm.id), api.livestockAnimals(farm.id), api.unnamedShots(farm.id),
       api.vaccineSchedules(farm.id),
-    ]).then(([due, groups, animals, unnamed, schedules]) => {
+    ]).then(([due, demand, groups, animals, unnamed, schedules]) => {
       if (!current) return
-      setData({ due, groups, animals, unnamed, schedules })
+      setData({ due, demand, groups, animals, unnamed, schedules })
       setTicked([])
     }).catch((e: unknown) => { if (current) setError(failure(e, locale)) })
       .finally(() => { if (current) setLoading(false) })
@@ -131,6 +134,10 @@ export default function VaccinationPanel({ farm, locale, refresh }: { farm: Farm
   const shown = rows.filter((row) => (!disease || row.disease === disease) && (!herdId || row.groupId === herdId)
     && (show === 'all' || !DONE.includes(row.state)))
   const selected = rows.filter((row) => ticked.includes(rowKey(row)))
+  const anchorKey = selected[0] ? shotKey(selected[0]) : (shown[0] ? shotKey(shown[0]) : null)
+  const selectableKeys = anchorKey ? shown.filter((row) => shotKey(row) === anchorKey).map(rowKey) : []
+  const allSelectableTicked = selectableKeys.length > 0 && selectableKeys.every((k) => ticked.includes(k))
+  const toggleSelectAll = () => setTicked(allSelectableTicked ? [] : selectableKeys)
   const withoutSchedule = DISEASES.filter((d) => (!disease || d === disease) && !due?.activeDiseases.includes(d))
   const filter = (change: () => void) => { change(); setTicked([]) }
 
@@ -170,9 +177,32 @@ export default function VaccinationPanel({ farm, locale, refresh }: { farm: Farm
           {COUNTERS.map(({ state, icon, tone }) => <KpiCard key={state} icon={icon} tone={tone}
             label={t(locale, `vaccine.state.${state}`)} value={rows.filter((row) => row.state === state).length} />)}
         </div>
+        {data?.demand && data.demand.items.length > 0 && (
+          <Card>
+            <SectionHeader title={t(locale, 'vaccine.demand.title')} />
+            <div className="flex flex-wrap gap-2">
+              {data.demand.items.map((item) => {
+                const isShort = item.shortfallDoses != null && item.shortfallDoses > 0
+                const label = item.shortfallDoses == null
+                  ? `${item.disease}: ${t(locale, 'vaccine.demand.required', { count: item.requiredDoses })} (${t(locale, 'vaccine.demand.unlinked')})`
+                  : isShort
+                    ? `${item.disease}: ${t(locale, 'vaccine.demand.required', { count: item.requiredDoses })} — ${t(locale, 'vaccine.demand.shortfall', { count: item.shortfallDoses })}`
+                    : `${item.disease}: ${t(locale, 'vaccine.demand.required', { count: item.requiredDoses })} — ${t(locale, 'vaccine.demand.ok')}`
+                return <Badge key={item.disease} tone={isShort ? 'WARNING' : item.shortfallDoses == null ? 'flag' : 'OK'}>{label}</Badge>
+              })}
+            </div>
+          </Card>
+        )}
         <Card>
           <SectionHeader title={t(locale, 'vaccine.dueList')} description={t(locale, 'vaccine.selectHelp')}
-            actions={selected.length > 0 && <span className="muted">{t(locale, 'vaccine.selected', { count: selected.length })}</span>} />
+            actions={<div className="flex items-center gap-2">
+              {selectableKeys.length > 0 && (
+                <Button disabled={!ready} onClick={toggleSelectAll}>
+                  {t(locale, allSelectableTicked ? 'vaccine.deselectAll' : 'vaccine.selectAll')}
+                </Button>
+              )}
+              {selected.length > 0 && <span className="muted">{t(locale, 'vaccine.selected', { count: selected.length })}</span>}
+            </div>} />
           <div className="filter-row mb-3">
             <label>{t(locale, 'vaccine.disease')}<select value={disease} onChange={(e) => filter(() => setDisease(e.target.value))}>
               <option value="">{t(locale, 'ui.all')}</option>

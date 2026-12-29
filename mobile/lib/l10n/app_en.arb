@@ -1477,5 +1477,19 @@
   "aquaPrepFertilizing": "Fertilizing",
   "aquaPrepDisinfection": "Disinfection",
   "aquaPrepOther": "Other",
+  "vaccinationSelectAll": "Select all",
+  "vaccinationClearSelection": "Clear selection",
+  "vaccinationSelectedCount": "{count} selected",
+  "@vaccinationSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "vaccinationShortfallBadge": "Stock shortfall: {count} doses",
+  "@vaccinationShortfallBadge": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
   "uiLoading": "Loading..."
 }
