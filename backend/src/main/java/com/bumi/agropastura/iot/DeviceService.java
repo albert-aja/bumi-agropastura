@@ -87,6 +87,7 @@ public class DeviceService {
         if ("retired".equals(d.getStatus())) throw new IllegalArgumentException("device is retired");
         String table = switch (r.targetType()) {
             case "zone" -> "zones";
+            case "block" -> "blocks";
             case "irrigation_line" -> "irrigation_lines";
             case "pump" -> "pumps";
             case "tank" -> "tanks";
@@ -207,6 +208,7 @@ public class DeviceService {
               when 'pump' then (select name from pumps where id = a.target_id)
               when 'tank' then (select name from tanks where id = a.target_id)
               when 'cold_room' then (select name from cold_rooms where id = a.target_id)
+              when 'block' then (select name from blocks where id = a.target_id)
               when 'herd_pen' then (select name from livestock_pens where id = a.target_id)
               when 'warehouse' then (select name from inv_warehouses where id = a.target_id)
               when 'animal' then (select tag from lvs_animals where id = a.target_id)

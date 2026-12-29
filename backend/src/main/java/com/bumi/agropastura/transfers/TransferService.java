@@ -150,9 +150,9 @@ public class TransferService {
         }
 
         if (receivedInvLotId != null) {
-            inventory.linkTraceLot(farmId, receivedInvLotId, transferLotId);
+            inventory.linkTraceLot(farmId, receivedInvLotId, transferLotId, user);
             if (sourceLotId != null) {
-                inventory.linkTraceLot(farmId, receivedInvLotId, sourceLotId);
+                inventory.linkTraceLot(farmId, receivedInvLotId, sourceLotId, user);
             }
         }
 

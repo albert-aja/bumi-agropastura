@@ -22,4 +22,12 @@ public interface WeatherProvider {
 
     /** Yesterday plus the next seven days, by the location's own calendar. */
     List<DailyWeather> fetch(Location location);
+
+    /**
+     * Batched daily weather for an explicit inclusive date range in the location's own calendar.
+     * Implementations that support historical windows should issue a single HTTP request covering the range.
+     */
+    default List<DailyWeather> fetch(Location location, LocalDate startDate, LocalDate endDate) {
+        return fetch(location);
+    }
 }

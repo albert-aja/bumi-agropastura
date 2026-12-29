@@ -136,3 +136,36 @@ class AlertItem {
     'resolvedAt': resolvedAt,
   };
 }
+
+class AlertTransitionItem {
+  const AlertTransitionItem({
+    required this.id,
+    required this.alertId,
+    this.fromStatus,
+    required this.toStatus,
+    this.actorUserId,
+    this.reason,
+    this.createdAt,
+  });
+
+  final String id;
+  final String alertId;
+  final String? fromStatus;
+  final String toStatus;
+  final String? actorUserId;
+  final String? reason;
+  final DateTime? createdAt;
+
+  factory AlertTransitionItem.fromJson(Map<String, dynamic> json) =>
+      AlertTransitionItem(
+        id: json['id'] as String,
+        alertId: json['alertId'] as String,
+        fromStatus: json['fromStatus'] as String?,
+        toStatus: json['toStatus'] as String,
+        actorUserId: json['actorUserId'] as String?,
+        reason: json['reason'] as String?,
+        createdAt: json['createdAt'] != null
+            ? DateTime.tryParse(json['createdAt'].toString())
+            : null,
+      );
+}

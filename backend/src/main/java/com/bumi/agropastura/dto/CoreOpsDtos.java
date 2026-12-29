@@ -139,7 +139,7 @@ public final class CoreOpsDtos {
 
     public record TreatmentRequest(@NotBlank @Size(max = 200) String productName, UUID inventoryItemId,
                                    @NotNull OffsetDateTime appliedAt,
-                                   @NotNull @jakarta.validation.constraints.Min(0)
+                                   @jakarta.validation.constraints.Min(0)
                                    @jakarta.validation.constraints.Max(3650) Integer phiDays,
                                    @Size(max = 2000) String notes,
                                    UUID invLotId,
@@ -148,16 +148,24 @@ public final class CoreOpsDtos {
                                    @Size(max = 20) String uomCode,
                                    java.util.Map<String, Boolean> ppeChecklist,
                                    @jakarta.validation.constraints.DecimalMin("0")
-                                   @jakarta.validation.constraints.DecimalMax("8760") BigDecimal reiHours) {
+                                   @jakarta.validation.constraints.DecimalMax("8760") BigDecimal reiHours,
+                                   UUID productVersionId) {
         public TreatmentRequest(String productName, UUID inventoryItemId, OffsetDateTime appliedAt,
                                 Integer phiDays, String notes) {
-            this(productName, inventoryItemId, appliedAt, phiDays, notes, null, null, null, null, null, null);
+            this(productName, inventoryItemId, appliedAt, phiDays, notes, null, null, null, null, null, null, null);
+        }
+        public TreatmentRequest(String productName, UUID inventoryItemId, OffsetDateTime appliedAt,
+                                Integer phiDays, String notes, UUID invLotId, UUID invLedgerId,
+                                BigDecimal quantityUsed, String uomCode,
+                                java.util.Map<String, Boolean> ppeChecklist, BigDecimal reiHours) {
+            this(productName, inventoryItemId, appliedAt, phiDays, notes, invLotId, invLedgerId,
+                    quantityUsed, uomCode, ppeChecklist, reiHours, null);
         }
         public TreatmentRequest(String productName, UUID inventoryItemId, OffsetDateTime appliedAt,
                                 Integer phiDays, String notes, UUID invLotId, UUID invLedgerId,
                                 BigDecimal quantityUsed, String uomCode) {
             this(productName, inventoryItemId, appliedAt, phiDays, notes, invLotId, invLedgerId,
-                    quantityUsed, uomCode, null, null);
+                    quantityUsed, uomCode, null, null, null);
         }
     }
 
@@ -168,13 +176,26 @@ public final class CoreOpsDtos {
                                java.util.Map<String, Boolean> ppeChecklist,
                                BigDecimal reiHours,
                                OffsetDateTime reentryAllowedAt,
-                               boolean reiActive) {
+                               boolean reiActive,
+                               UUID productVersionId) {
         public TreatmentDto(UUID id, UUID zoneId, String productName, OffsetDateTime appliedAt,
                             java.time.LocalDate appliedDate, int phiDays, java.time.LocalDate phiUntilDate,
                             String notes, UUID invLotId, String invLotCode, UUID invLedgerId,
                             BigDecimal quantityUsed, String uomCode) {
             this(id, zoneId, productName, appliedAt, appliedDate, phiDays, phiUntilDate, notes,
-                    invLotId, invLotCode, invLedgerId, quantityUsed, uomCode, null, null, null, false);
+                    invLotId, invLotCode, invLedgerId, quantityUsed, uomCode, null, null, null, false, null);
+        }
+        public TreatmentDto(UUID id, UUID zoneId, String productName, OffsetDateTime appliedAt,
+                            java.time.LocalDate appliedDate, int phiDays, java.time.LocalDate phiUntilDate,
+                            String notes, UUID invLotId, String invLotCode, UUID invLedgerId,
+                            BigDecimal quantityUsed, String uomCode,
+                            java.util.Map<String, Boolean> ppeChecklist,
+                            BigDecimal reiHours,
+                            OffsetDateTime reentryAllowedAt,
+                            boolean reiActive) {
+            this(id, zoneId, productName, appliedAt, appliedDate, phiDays, phiUntilDate, notes,
+                    invLotId, invLotCode, invLedgerId, quantityUsed, uomCode,
+                    ppeChecklist, reiHours, reentryAllowedAt, reiActive, null);
         }
     }
 

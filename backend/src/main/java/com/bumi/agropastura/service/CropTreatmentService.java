@@ -36,6 +36,7 @@ public class CropTreatmentService {
     private final AlertService alerts;
     private final IdempotencyService idempotency;
     private final com.bumi.agropastura.lots.ProductionLotService lots;
+    private final com.bumi.agropastura.cropprotection.CropProtectionCatalogService catalog;
     private final ObjectMapper objectMapper;
 
     public record Hold(UUID treatmentId, LocalDate phiUntilDate) {
@@ -55,7 +56,22 @@ public class CropTreatmentService {
         ZoneId tz = zone(farmId);
         Timestamp appliedAt = WorkOrderService.deviceTime(r.appliedAt());
         LocalDate applied = LocalDate.ofInstant(appliedAt.toInstant(), tz);
-        LocalDate until = applied.plusDays(r.phiDays());
+        Integer effectivePhiDays = r.phiDays();
+        BigDecimal effectiveReiHours = r.reiHours();
+        if (r.productVersionId() != null) {
+            var resolved = catalog.resolveVersionForTreatment(farmId, r.productVersionId(), zoneId, applied);
+            if (effectivePhiDays == null) {
+                effectivePhiDays = resolved.phiDays();
+            }
+            if (effectiveReiHours == null && resolved.reiHours() != null) {
+                effectiveReiHours = BigDecimal.valueOf(resolved.reiHours());
+            }
+        }
+        if (effectivePhiDays == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "phiDays is required when no catalog product version is selected");
+        }
+        LocalDate until = applied.plusDays(effectivePhiDays);
         if (r.inventoryItemId() != null && jdbc.queryForObject("select count(*) from inv_items i"
                 + " join farms f on f.organization_id = i.organization_id where i.id = ? and f.id = ?",
                 Integer.class, r.inventoryItemId(), farmId) == 0) {
@@ -79,17 +95,17 @@ public class CropTreatmentService {
             throw new org.springframework.security.access.AccessDeniedException("access denied");
         }
         String ppeJson = writePpeJson(r.ppeChecklist());
-        Timestamp reentryAllowedTs = computeReentryAllowedAt(appliedAt, r.reiHours());
+        Timestamp reentryAllowedTs = computeReentryAllowedAt(appliedAt, effectiveReiHours);
         UUID id = jdbc.queryForObject("insert into crop_treatments (farm_id, zone_id, applied_at, applied_date,"
                         + " product_name, inventory_item_id, phi_days, phi_until_date, operator_id, notes,"
                         + " idempotency_key, inv_lot_id, inv_ledger_id, quantity_used, uom_code,"
-                        + " ppe_checklist_json, rei_hours, reentry_allowed_at)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?,?) returning id",
+                        + " ppe_checklist_json, rei_hours, reentry_allowed_at, product_version_id)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?,?,?) returning id",
                 UUID.class, farmId, zoneId, appliedAt, Date.valueOf(applied), r.productName().trim(),
-                r.inventoryItemId(), r.phiDays(), Date.valueOf(until), user, r.notes(), key,
+                r.inventoryItemId(), effectivePhiDays, Date.valueOf(until), user, r.notes(), key,
                 r.invLotId(), r.invLedgerId(), r.quantityUsed(),
                 r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim(),
-                ppeJson, r.reiHours(), reentryAllowedTs);
+                ppeJson, effectiveReiHours, reentryAllowedTs, r.productVersionId());
 
         // harvests that reached the server first are kept as they are and flagged
         List<UUID> harvested = jdbc.queryForList("select id from harvest_reports where farm_id = ? and zone_id = ?"
@@ -101,14 +117,14 @@ public class CropTreatmentService {
             raise(farmId, zoneId, ComplianceAlerts.RETRO_PHI, id, until,
                     "Treatment recorded after harvest inside its pre-harvest interval (advisory)", tz);
         }
-        lots.quarantineLotsForRetroactiveTreatment(farmId, zoneId, applied, until);
+        lots.quarantineLotsForRetroactiveTreatment(farmId, zoneId, applied, until, id, user);
         OffsetDateTime reentryOffset = reentryAllowedTs == null ? null : reentryAllowedTs.toInstant().atOffset(ZoneOffset.UTC);
         boolean reiActive = isReiActive(reentryOffset, Instant.now());
         return new TreatmentDto(id, zoneId, r.productName().trim(), appliedAt.toInstant()
-                .atOffset(ZoneOffset.UTC), applied, r.phiDays(), until, r.notes(),
+                .atOffset(ZoneOffset.UTC), applied, effectivePhiDays, until, r.notes(),
                 r.invLotId(), invLotCode, r.invLedgerId(), r.quantityUsed(),
                 r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim(),
-                r.ppeChecklist(), r.reiHours(), reentryOffset, reiActive);
+                r.ppeChecklist(), effectiveReiHours, reentryOffset, reiActive, r.productVersionId());
     }
 
     public TreatmentListDto list(UUID farmId, UUID zoneId) {
@@ -130,7 +146,8 @@ public class CropTreatmentService {
                             readPpeJson(rs.getString("ppe_json_text")),
                             rs.getBigDecimal("rei_hours"),
                             reentryOffset,
-                            isReiActive(reentryOffset, now));
+                            isReiActive(reentryOffset, now),
+                            rs.getObject("product_version_id", UUID.class));
                 },
                 farmId, zoneId);
         LocalDate today = LocalDate.now(zone(farmId));

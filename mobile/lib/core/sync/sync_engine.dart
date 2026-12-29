@@ -22,15 +22,30 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'field_report' ||
   'fire_patrol' ||
   'fire_stop' ||
-  'fire_finish' => ConflictPolicy.appendOnly,
+  'fire_finish' ||
+  'work_order_create' ||
+  'soil_test' ||
+  'irrigation_line_attribute' ||
+  'power_limit' ||
+  'power_load' ||
+  'internal_transfer' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
-  'consumption_intent' => ConflictPolicy.stockLedger,
+  'consumption_intent' || 'inventory_reservation' => ConflictPolicy.stockLedger,
   'animal_movement' || 'harvest_release' => ConflictPolicy.biosecurityGate,
   _ => ConflictPolicy.serverFsm,
 };
 
 /// Queue type of a stock usage.
 const consumptionType = 'consumption_intent';
+
+/// Queue types for Supervisor Field Tools & Material / Transfer requests.
+const workOrderCreateType = 'work_order_create';
+const soilTestType = 'soil_test';
+const lineAttributeType = 'irrigation_line_attribute';
+const powerLimitType = 'power_limit';
+const powerLoadType = 'power_load';
+const reservationType = 'inventory_reservation';
+const internalTransferType = 'internal_transfer';
 
 /// Conflict detail when the server may or may not have taken the stock; the app translates it.
 const stockUnconfirmed = 'STOCK_UNCONFIRMED';
