@@ -180,6 +180,55 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
                 : notifyComingSoon,
           ),
         ], tone: Tone.info),
+        if (farm != null && farm.isSupervisorOrAbove) ...[
+          _section(context, l10n.supervisorToolsTitle, Photos.fields),
+          _grid(context, [
+            if (fieldOps && farm.hasScope('field_ops'))
+              open(
+                Icons.add_task_outlined,
+                l10n.supervisorToolsCreateWorkOrder,
+                '/work-order/new',
+              ),
+            if (farm.isModuleEnabled('crop_plantation') &&
+                farm.hasScope('crop'))
+              open(
+                Icons.science_outlined,
+                l10n.supervisorToolsSoilTest,
+                '/ops/soil-test',
+              ),
+            if (farm.isManagerOrAbove && farm.hasScope('water'))
+              open(
+                Icons.water_outlined,
+                l10n.supervisorToolsLineAttributes,
+                '/ops/line-attributes',
+              ),
+            if (farm.isManagerOrAbove && farm.hasScope('water'))
+              open(
+                Icons.bolt_outlined,
+                l10n.supervisorToolsPowerLimits,
+                '/ops/power-limits',
+              ),
+            if (farm.isModuleEnabled('inventory') &&
+                farm.hasScope('inventory'))
+              open(
+                Icons.bookmark_add_outlined,
+                l10n.supervisorToolsMaterialRequest,
+                '/stock/request',
+              ),
+            if ([
+              'inventory',
+              'crop',
+              'livestock',
+              'post_production',
+              'fertilizer',
+            ].any(farm.hasScope))
+              open(
+                Icons.swap_horiz,
+                l10n.supervisorToolsInternalTransfer,
+                '/ops/internal-transfer',
+              ),
+          ], tone: Tone.brand),
+        ],
       ],
     );
   }
