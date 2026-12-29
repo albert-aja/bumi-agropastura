@@ -12958,6 +12958,77 @@
         }
       }
     },
+    "/api/v1/admin/bootstrap/setup-codes" : {
+      "post" : {
+        "tags" : [ "admin-bootstrap-controller" ],
+        "operationId" : "createSetupCode",
+        "parameters" : [ {
+          "name" : "X-Bumi-Bootstrap-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetupCodeRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SetupCodeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/bootstrap/organizations" : {
+      "post" : {
+        "tags" : [ "admin-bootstrap-controller" ],
+        "operationId" : "createOrganization",
+        "parameters" : [ {
+          "name" : "X-Bumi-Bootstrap-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrganizationBootstrapRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrganizationBootstrapResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/team/members/{userId}" : {
       "patch" : {
         "tags" : [ "org-team-controller" ],
@@ -30110,6 +30181,84 @@
           },
           "password" : {
             "type" : "string"
+          }
+        }
+      },
+      "SetupCodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "expiresInHours" : {
+            "maximum" : 720,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SetupCodeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "setupCodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "OrganizationBootstrapRequest" : {
+        "required" : [ "companyName" ],
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "ownerUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "expiresInHours" : {
+            "maximum" : 720,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "OrganizationBootstrapResponse" : {
+        "type" : "object",
+        "properties" : {
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "setupCodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "setupCode" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

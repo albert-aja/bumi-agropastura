@@ -185,7 +185,13 @@ public class AttachmentService {
         }
         AttachmentStorage store = stores.active();
         boolean remote = !store.provider().equals("local");
-        String key = remote ? farmId + "/" + id : id.toString();
+        String key;
+        if (store.provider().equals("supabase")) {
+            UUID orgId = jdbc.queryForObject("select organization_id from farms where id = ?", UUID.class, farmId);
+            key = AttachmentStorage.sanitizeKey(orgId + "/" + farmId + "/" + id);
+        } else {
+            key = AttachmentStorage.sanitizeKey(remote ? farmId + "/" + id : id.toString());
+        }
         try {
             store.put(key, path(id), contentType);
         } catch (RuntimeException e) {
@@ -247,16 +253,26 @@ public class AttachmentService {
                 body.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "photo file is missing")));
     }
 
-    /** Deletes stale pending uploads (row first, then staged file) older than {@code maxAgeDays}. */
+    /** Deletes stale pending uploads (row first, then staged file and any remote object) older than {@code maxAgeDays}. */
     public int cleanupPending(int maxAgeDays) {
-        List<UUID> stale = jdbc.query(
-                "select id from attachments where status = 'pending' and created_at < now() - make_interval(days => ?)",
-                (rs, i) -> rs.getObject("id", UUID.class), maxAgeDays);
+        record Stale(UUID id, String provider, String key) {}
+        List<Stale> stale = jdbc.query(
+                "select id, storage_provider, storage_key from attachments where status = 'pending' and created_at < now() - make_interval(days => ?)",
+                (rs, i) -> new Stale(rs.getObject("id", UUID.class),
+                        rs.getString("storage_provider"), rs.getString("storage_key")),
+                maxAgeDays);
         int removed = 0;
-        for (UUID id : stale) {
-            int deleted = jdbc.update("delete from attachments where id = ? and status = 'pending'", id);
+        for (Stale item : stale) {
+            int deleted = jdbc.update("delete from attachments where id = ? and status = 'pending'", item.id());
             if (deleted > 0) {
-                removeStaged(id);
+                removeStaged(item.id());
+                if (item.provider() != null && item.key() != null && !item.provider().equals("local")) {
+                    try {
+                        stores.of(item.provider()).delete(item.key());
+                    } catch (RuntimeException e) {
+                        log.warn("remote pending attachment {} not removed: {}", item.id(), e.toString());
+                    }
+                }
                 removed++;
             }
         }

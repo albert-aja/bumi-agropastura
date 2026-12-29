@@ -59,6 +59,8 @@ bumi:
     # Used by /api/v1/auth/* so mobile never connects directly to Supabase.
     supabase-url: ${SUPABASE_URL:}
     supabase-anon-key: ${SUPABASE_ANON_KEY:}
+    # Dedicated platform-bootstrap secret for /api/v1/admin/bootstrap/** (blank = disabled / 503).
+    bootstrap-key: ${BUMI_BOOTSTRAP_KEY:}
   limits:
     # Per-minute token buckets in memory; 0 switches a limit off.
     user-per-minute: ${BUMI_LIMIT_USER_PER_MINUTE:600}
@@ -91,7 +93,11 @@ bumi:
     daily-max-bytes: ${BUMI_ATTACHMENTS_DAILY_MAX_BYTES:1073741824}
     # Half-uploaded pending photos older than this are removed daily.
     pending-max-age-days: ${BUMI_ATTACHMENTS_PENDING_MAX_AGE_DAYS:7}
-    # local | s3 (any S3-compatible service, Supabase Storage included; keep the bucket private)
+    # local | supabase | s3 (keep remote buckets private; clients always stream through Spring Boot)
+    backend: ${BUMI_ATTACHMENTS_BACKEND:${BUMI_ATTACHMENTS_STORAGE:local}}
+    supabase-url: ${BUMI_ATTACHMENTS_SUPABASE_URL:${SUPABASE_URL:}}
+    supabase-service-key: ${BUMI_ATTACHMENTS_SUPABASE_SERVICE_KEY:${SUPABASE_SERVICE_ROLE_KEY:}}
+    supabase-bucket: ${BUMI_ATTACHMENTS_SUPABASE_BUCKET:bumi-attachments}
     storage: ${BUMI_ATTACHMENTS_STORAGE:local}
     s3:
       endpoint: ${BUMI_S3_ENDPOINT:}
@@ -109,3 +115,14 @@ bumi:
   aggregation:
     # one scheduled aggregation run processes 72-hour chunks (one transaction each) until caught up or this is spent
     time-budget: PT60S
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
