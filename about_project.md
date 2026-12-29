@@ -514,6 +514,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `095` | `095_costing_batch_calc.sql` | Extends `run_input_refs` for finance/transfer/ledger cost lineage and seeds `costing.batch@1`. |
 | `096` | `096_restore_run_input_ref_types.sql` | Restores `'fertilizer_nutrient_credit'`, `'block_nutrient_entry'`, and `'species_profile_version'` in `run_input_refs_ref_type_check` alongside all `001`–`095` reference types. |
 | `097` | `097_base_integrity_hardening.sql` | Adds `pk_unit` (`'element' \| 'oxide'`) to `block_nutrient_plans`, `halal_designated` & `allow_porcine` guards on `farms`, `ix_device_positions_received_id`, controlled `forbid_telemetry_mutation()` retention trigger on raw telemetry/positions, and drops duplicate `idx_telemetry_readings_received`. |
+| `101` | `101_company_analytics_and_ispo.sql` | Adds `company_whatif_presets`, `inv_items.reorder_threshold`, `org_digest_schedules`, append-only `org_digest_deliveries`, nullable `ppe_checklist_json` / `rei_hours` / `reentry_allowed_at` on `crop_treatments`, org-scoped RLS, and `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1552,7 +1553,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 #### Domain Follow-Ups
 - [ ] **Livestock feeding Phase 2** `L`: feed ingredient dry-matter & nutrient tables, automatic QA hold on home-grown feed lots, dry-matter `fauna.ration@2`, and feed-mill ration mixing runs on top of post-production processing.
 - [ ] **Oil palm harvest & mill delivery enhancements** `M`: split weighings across two mill tickets for one trip, optional trip freight and withholding-tax deductions, mill comparison by average grading cut % and net effective price, bank settlement amount matching against expected delivery payouts (management record only; zero payment execution), filtered delivery CSV export, organization-scoped `harvest.trip@1` / `harvest.block@1` config overrides, stale `bunch_weights` sample reminders, overdue harvest-round alerts, and per-block peat water-table logs.
-- [ ] **Company analytics & ISPO/RSPO operational records** `M`: saved named what-if scenario presets, high-risk machine preventive-maintenance prompts on **Morning round**, low-stock reorder thresholds with **Today** tile, scheduled CSV/PDF email digests, and expanded ISPO/RSPO spray records (PPE checklist and re-entry intervals).
 - [ ] **Remaining approved Tier 2 & Phase 3 biological catalog profiles** `L`: Citrus, Durian, Avocado, Pineapple, Mango, Ginger/Turmeric, Black Pepper, Grapes, Strawberry, expanded hydroponic greens, Bees (*Trigona* / Honeybees with `tracking_unit = 'colony'`, `uses_feed = false`), Eel (*Sidat* / *Belut*), Oyster, and Phase 3 `bioconversion_substrate` (Black Soldier Fly maggot waste-to-protein lots + frass, and *Jamur Tiram* / *Merang* mushrooms; Luwak, Crocodile, and field Wheat remain permanently excluded).
 
 <a id="s-4-3"></a>
