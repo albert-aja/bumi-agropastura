@@ -140,7 +140,7 @@ bumi-agropastura/
 
 **Key Runtime Configuration (`backend/src/main/resources/application.yml`):**
 - **Database & RLS:** `SUPABASE_DB_URL` (requires `?stringtype=unspecified` for JSONB binding), `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`, and `BUMI_DB_RLS_ROLE` (optional restricted role such as `bumi_api` for per-transaction `SET LOCAL ROLE` enforcement; blank by default).
-- **Authentication, Bootstrap & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so mobile clients never talk directly to Supabase); `BUMI_BOOTSTRAP_KEY` (blank by default, disabling `/api/v1/admin/bootstrap/**` with `503`); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`).
+- **Authentication, Bootstrap & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so neither web nor mobile clients talk directly to Supabase); `BUMI_BOOTSTRAP_KEY` (blank by default, disabling `/api/v1/admin/bootstrap/**` with `503`); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`).
 - **Attachments, Rate Limits & Quotas:** `BUMI_ATTACHMENTS_BACKEND` (`local` default, `supabase`, or `s3`), `BUMI_ATTACHMENTS_DIR` (`data/attachments`), `BUMI_ATTACHMENTS_SUPABASE_URL` / `BUMI_ATTACHMENTS_SUPABASE_SERVICE_KEY` / `BUMI_ATTACHMENTS_SUPABASE_BUCKET` (`bumi-attachments`), `BUMI_ATTACHMENTS_DAILY_MAX_COUNT` (`300`), `BUMI_ATTACHMENTS_DAILY_MAX_BYTES` (`1 GiB`), `BUMI_LIMIT_USER_PER_MINUTE` (`600`), `BUMI_LIMIT_DEVICE_PER_MINUTE` (`120`).
 - **Health, Retention, External Feeds & Docs:** Spring Boot Actuator exposes `/actuator/health` (with liveness/readiness probes and `show-details: when-authorized`); `BUMI_TELEMETRY_RETENTION_DAYS` (`180` default; `<= 0` disables nightly batched purging of aged raw `telemetry_readings` and `device_positions`); `BUMI_FIRMS_MAP_KEY` (enables NASA FIRMS hotspot polling when set), `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` (enables Firebase Cloud Messaging push dispatch), and `BUMI_API_DOCS` (`false` by default; setting `true` exposes `/v3/api-docs` and `/swagger-ui.html`, used to regenerate `docs/api/openapi.json`).
 
@@ -572,7 +572,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 
 #### §2.1 Multi-Tenant Organizations, Farms, Authentication & RBAC
 
-Every user signs in with a Supabase JWT (validated directly by the backend via JWKS or HS256 secret, or proxied through `/api/v1/auth/*` for mobile clients) and operates strictly inside their assigned organizations and farms. Access is enforced twice: first in Java (`FarmAccessGuard`) by intersecting role hierarchy, farm membership scopes, and active module switches, and second in PostgreSQL via Row-Level Security policies and the restricted `bumi_api` database role.
+Every user signs in through the backend auth proxy (`/api/v1/auth/*`, which issues and refreshes Supabase JWTs validated by JWKS or HS256 secret so neither web nor mobile clients hold Supabase URLs or keys) and operates strictly inside their assigned organizations and farms. Access is enforced twice: first in Java (`FarmAccessGuard`) by intersecting role hierarchy, farm membership scopes, and active module switches, and second in PostgreSQL via Row-Level Security policies and the restricted `bumi_api` database role.
 
 <details><summary>Technical detail</summary>
 

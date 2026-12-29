@@ -3,7 +3,7 @@ import { Boxes, ClipboardList, Droplets } from 'lucide-react'
 import logo from '../assets/logo.png'
 import paddy from '../assets/paddy.jpg'
 import { t, type Locale } from '../i18n'
-import { supabase } from '../lib/supabase'
+import { signInWithPassword } from '../lib/auth'
 import LangToggle from './shell/LangToggle'
 import ThemeToggle from './shell/ThemeToggle'
 import { Button, Notice } from './ui'
@@ -20,8 +20,8 @@ export default function Login({ locale = 'en', onChangeLocale }: {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true); setErr('')
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setErr(error.message)
+    const { error } = await signInWithPassword(email, password)
+    if (error) setErr(error)
     setBusy(false)
   }
 

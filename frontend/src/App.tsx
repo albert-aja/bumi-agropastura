@@ -6,9 +6,9 @@ import landFire from './assets/land-fire.jpg'
 import palmRoad from './assets/oil-palm-road.jpg'
 import sacks from './assets/warehouse-sacks.jpg'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import type { AuthSession } from './lib/auth'
 import { api } from './api/client'
-import { supabase } from './lib/supabase'
+import { getSession, onAuthStateChange, signOut } from './lib/auth'
 import { atLeast } from './lib/roles'
 import { canAccessMenuItem, getVisibleMenuGroups, getVisibleMenuItems, type MenuAccessContext } from './lib/menuRegistry'
 import type { SetupAction } from './lib/setup'
@@ -97,12 +97,11 @@ const PAGE_PHOTOS: Record<string, string> = {
 }
 
 export default function App() {
-  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [session, setSession] = useState<AuthSession | null | undefined>(undefined)
   const [loginLocale, setLoginLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
-    return () => data.subscription.unsubscribe()
+    void getSession().then(setSession)
+    return onAuthStateChange(setSession)
   }, [])
 
   if (session === undefined) return null
@@ -114,7 +113,7 @@ export default function App() {
       />
     )
   }
-  return <Workspace email={session.user.email ?? ''} />
+  return <Workspace email={session.email} />
 }
 
 function Workspace({ email }: { email: string }) {
@@ -412,7 +411,7 @@ function Workspace({ email }: { email: string }) {
       <CodeStep
         locale={locale}
         onDone={() => void loadAll()}
-        onSignOut={() => void supabase.auth.signOut()}
+        onSignOut={() => void signOut()}
       />
     )
   }
@@ -449,7 +448,7 @@ function Workspace({ email }: { email: string }) {
   return (
     <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} role={activeRole}
-      onSignOut={() => void supabase.auth.signOut()} alertCount={queue.length} connected={![err, ...failedFarms.map((f) => f.error)].some(isNetworkError)} incomplete={!!err || failedFarms.length > 0}
+      onSignOut={() => void signOut()} alertCount={queue.length} connected={![err, ...failedFarms.map((f) => f.error)].some(isNetworkError)} incomplete={!!err || failedFarms.length > 0}
       menuGroups={visibleMenuGroups}>
       {(!!err || failedFarms.length > 0) && <div className="px-6 pt-3"><LoadBanner error={err} failed={failedFarms} onRetry={() => void loadAll()} locale={locale} /></div>}
       {loaded && PAGE_PHOTOS[view] && (

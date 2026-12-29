@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }))
+vi.mock('./auth', () => ({ getSession: async () => null }))
 
 import { api, ApiError } from '../api/client'
 import LoadBanner from '../components/LoadBanner'

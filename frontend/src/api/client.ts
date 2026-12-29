@@ -1,6 +1,6 @@
 import { loadStoredLocale, t } from '../i18n'
 import { sendHeld } from '../lib/idempotency'
-import { supabase } from '../lib/supabase'
+import { getSession } from '../lib/auth'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
@@ -116,13 +116,13 @@ export class ApiError extends Error {
 }
 
 export async function getAccessToken(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession()
-  return data.session?.access_token ?? null
+  const session = await getSession()
+  return session?.accessToken ?? null
 }
 
 export async function getUserId(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession()
-  return data.session?.user.id ?? null
+  const session = await getSession()
+  return session?.userId ?? null
 }
 
 async function toApiError(res: Response): Promise<ApiError> {
