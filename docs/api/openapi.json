@@ -32104,7 +32104,7 @@
             "type" : "string"
           },
           "species" : {
-            "pattern" : "cattle|buffalo|goat|sheep|pig|poultry|fish|other",
+            "pattern" : "cattle|buffalo|goat|sheep|pig|poultry|fish|bee|other",
             "type" : "string"
           },
           "penId" : {
@@ -32173,7 +32173,7 @@
             "type" : "string"
           },
           "product" : {
-            "pattern" : "milk|egg|wool|live_animal",
+            "pattern" : "milk|egg|wool|honey|beeswax|live_animal",
             "type" : "string"
           },
           "toPenId" : {
