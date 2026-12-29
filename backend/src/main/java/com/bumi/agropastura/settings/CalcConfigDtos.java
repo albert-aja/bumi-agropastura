@@ -14,6 +14,8 @@ public final class CalcConfigDtos {
     public record CalcConfigSummaryDto(
             String module,
             int version,
+            int revision,
+            UUID supersedesId,
             LocalDate effectiveFrom,
             boolean isPlaceholder,
             boolean orgOverride,
