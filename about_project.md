@@ -791,6 +791,7 @@ A background weather worker polls Open-Meteo using each farm's centroid coordina
   - Manual crew readings and local `WEATHER_STATION` / `RAIN_GAUGE` features always take precedence; imported weather never overwrites field measurements.
 - **API routes:** `GET /api/v1/farms/{farmId}/weather` and `POST /api/v1/farms/{farmId}/weather/sync` (`WeatherController`).
 - **Web surfaces:** 7-day weather strip and sync status banner on **Today** (`Dashboard`), **Morning round**, and **Forecasts & risk**.
+- **Spray & fertilizer timing badges:** `sprayAdvisory` (`frontend/src/lib/sprayAdvisory.ts`) derives *Good spray window*, *High wind drift risk*, and *Rain wash-off risk* from the cached daily forecast. Wind uses today's max (`>= 15 km/h`); wash-off flags today or tomorrow with `>= 1 mm` rain or `>= 60%` chance; a good window needs both days calm, dry, and under `40%` rain chance. A missing wind, rain, or probability value is never read as calm or dry, so it can only withhold the good badge. Shown on **Today** (inside the forecast card), **Crops**, and **Fertilizer** (`SprayAdvisory` fetches the farm forecast and shows nothing if it is unavailable). Thresholds are `PLACEHOLDER` guidance (`SPRAY_LIMITS`), advisory only. Daily data cannot resolve sub-6-hour wash-off windows, so no hourly sync was added.
 
 </details>
 
@@ -1562,9 +1563,10 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 Unscheduled product concepts (`💡`). Every item below requires explicit approval before implementation and must preserve all platform guardrails (advisory-only, non-diagnostic, append-only, zero payment execution).
 
 #### Field Operations & Estate Intelligence
+
+- [ ] 💡 **Mobile spray-window badges & hourly wash-off window** `S`: show the web spray/fertilizer timing badges on the mobile Today weather strip (needs wind added to the cached `WeatherDay`), and add hourly forecast sync if a sub-6-hour wash-off window is wanted.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **90-day pre-season input & demand forecaster (Agri-MRP lite)** `M`: project 90–180 days of fertilizer, feed, vaccine dose, and seedling/fingerling demand from active and planned batches, herds, and cohorts using pinned `*_profile_versions` against warehouse stock to surface procurement shortfalls early.
-- [ ] 💡 **Weather-window spray & fertilizer advisory** `S`: derive advisory badges on **Today**, **Crops**, and **Fertilizer** (*Good spray window*, *High wind drift risk*, *Rain wash-off risk*) from cached Open-Meteo forecasts (adding hourly forecast sync if sub-6-hour wash-off windows are needed).
 - [ ] 💡 **Single-page Asset Passport (block, animal, or pond)** `M`: read-only drawer launched from any QR or ear-tag scan showing chronological lineage, yield or ADG curve, active PHI/withdrawal/QA holds, accumulated cost rollup, and linked `trace_lots`.
 - [ ] 💡 **Morning Briefing expansion & printable A4 layout** `S`: extend the web Morning Briefing ([§2.44](#s-2-44)) to also include `shift_handovers`, unsettled feed shortfalls, overdue work orders, and pending irrigation plans, add parity on mobile **Morning round**, and offer a printable A4 layout requiring zero external messaging API keys.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
