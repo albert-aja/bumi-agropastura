@@ -415,7 +415,13 @@ export function LotListSection({
               {l.lotCode}: {fmtNum(l.onHand, locale)}
               {l.unitCostIdr !== null && ` · ${fmtNum(l.unitCostIdr, locale)} ${l.currency ?? 'IDR'}`}
               {l.expiresOn && ` · ${t(locale, l.expired ? 'inv.expiredOn' : 'inv.expiresOn', { date: fmtDate(l.expiresOn, locale) })}`}
-              {l.blocked && ` · ${t(locale, l.blockReason === 'trace_lot' ? 'inv.heldTrace' : 'inv.heldManual')}`}
+              {l.blocked && ` · ${t(locale,
+                l.blockReason === 'trace_lot'
+                  ? 'inv.heldTrace'
+                  : l.blockReason === 'RETRO_PHI_HOLD' || l.blockReason === 'PHI_HOLD'
+                    ? 'inv.heldPhi'
+                    : 'inv.heldManual',
+              )}`}
             </span>
             {canHold && activeLotId !== l.lotId && (
               <span className="flex gap-1 mt-1">

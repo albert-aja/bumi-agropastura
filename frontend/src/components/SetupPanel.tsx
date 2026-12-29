@@ -6,6 +6,7 @@ import { locationReady, planReady, soilTestReady, SETUP, type SetupAction } from
 import type { Farm, IrrigationLine, SoilTest, ZoneAttribute, ZoneSummary } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
+import CropTreatmentForm from './CropTreatmentForm'
 import IrrigationPlans from './IrrigationPlans'
 
 export default function SetupPanel({ farms, zones, locale, onSaved, start, onOpenWizard, onAddFarm }: {
@@ -116,23 +117,39 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start, onOpe
             </p>
           )}
           <Card className="mb-4">
-          <ApiForm
-            key={`${id}:${active}`}
-            prefix="setup.field"
-            fields={SETUP[active].fields}
-            locale={locale}
-            choices={choices}
-            initial={zoneId ? { zoneId } : {}}
-            ready={active === 'location' ? locationReady : active === 'soilTest' ? soilTestReady : active === 'plan' ? (body) =>
-              planReady(body) && (!body.irrigationLineId || choices.irrigationLineId.some(([line]) => line === body.irrigationLineId))
-              : undefined}
-            onValues={(v) => setZoneId(v.zoneId ?? '')}
-            onSubmit={async (body, key) => {
-              await api.setup(id, active, body, key)
-              setSaved((n) => n + 1)
-              onSaved()
-            }}
-          />
+          {active === 'treatment' && farm ? (
+            <CropTreatmentForm
+              key={`${id}:treatment`}
+              farmId={id}
+              organizationId={farm.organizationId}
+              zones={zones.filter((z) => z.farmId === id)}
+              locale={locale}
+              initialZoneId={zoneId}
+              onZoneChange={(z) => setZoneId(z)}
+              onSaved={() => {
+                setSaved((n) => n + 1)
+                onSaved()
+              }}
+            />
+          ) : (
+            <ApiForm
+              key={`${id}:${active}`}
+              prefix="setup.field"
+              fields={SETUP[active].fields}
+              locale={locale}
+              choices={choices}
+              initial={zoneId ? { zoneId } : {}}
+              ready={active === 'location' ? locationReady : active === 'soilTest' ? soilTestReady : active === 'plan' ? (body) =>
+                planReady(body) && (!body.irrigationLineId || choices.irrigationLineId.some(([line]) => line === body.irrigationLineId))
+                : undefined}
+              onValues={(v) => setZoneId(v.zoneId ?? '')}
+              onSubmit={async (body, key) => {
+                await api.setup(id, active, body, key)
+                setSaved((n) => n + 1)
+                onSaved()
+              }}
+            />
+          )}
           </Card>
           {active === 'plan' && (
             <IrrigationPlans key={id} farmId={id} locale={locale} revision={saved} zoneId={zoneId}

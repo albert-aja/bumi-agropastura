@@ -1342,4 +1342,27 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  listCropProtectionProducts: (
+    organizationId: string,
+    params?: { q?: string; cropCode?: string; asOf?: string },
+  ) => {
+    const q = new URLSearchParams()
+    if (params?.q && params.q.trim()) q.set('q', params.q.trim())
+    if (params?.cropCode && params.cropCode.trim()) q.set('cropCode', params.cropCode.trim())
+    if (params?.asOf && params.asOf.trim()) q.set('asOf', params.asOf.trim())
+    const suffix = q.toString() ? `?${q.toString()}` : ''
+    return request<import('../types/api').CropProtectionProduct[]>(
+      `/organizations/${organizationId}/crop-protection-products${suffix}`,
+    )
+  },
+  createCropProtectionProduct: (
+    organizationId: string,
+    body: import('../types/api').CreateCropProtectionProductRequest,
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').CropProtectionProduct>(
+      `/organizations/${organizationId}/crop-protection-products`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
 }
