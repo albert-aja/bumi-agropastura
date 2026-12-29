@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n'
 
-export type CareDomain = 'crop' | 'livestock' | 'aquaculture'
+export type CareDomain = 'crop' | 'livestock' | 'aquaculture' | 'bioconversion'
 
 export interface CareEntry {
   code: string
@@ -420,6 +420,36 @@ export const CARE_ENCYCLOPEDIA: readonly CareEntry[] = [
     housingField: { en: 'Maintain clean hanging ropes/baskets to sustain steady tidal flow.', id: 'Jaga kebersihan tali/keranjang gantung agar aliran air tetap lancar.' },
     biosecurity: { en: 'Check for fouling organisms and follow safe harvest-water guidelines.', id: 'Pantau organisme penempel dan patuhi kelayakan perairan panen.' },
     warningSigns: { en: 'Slow gaping shells, heavy biofouling, or unusual mortality after heavy rain.', id: 'Cangkang terbuka lambat, penempelan berat, atau kematian pascahujan deras.' },
+  },
+  {
+    code: 'BSF_MAGGOT',
+    domain: 'bioconversion',
+    title: { en: 'Black Soldier Fly (BSF / Maggot)', id: 'Black Soldier Fly (BSF / Maggot)' },
+    traits: { en: 'Insect bioconversion substrate producing larvae protein and frass. PLACEHOLDER numeric targets stay unset until review.', id: 'Substrat biokonversi serangga penghasil protein larva dan kasgot (frass). Target angka berstatus PLACEHOLDER hingga dikonfirmasi ahli.' },
+    feedingWater: { en: 'Feed sorted organic waste (e.g., kitchen waste, palm kernel meal) in shallow moist layers; avoid standing liquid.', id: 'Berikan limbah organik terpilah (sisa dapur, bungkil sawit) tipis merata; hindari genangan air.' },
+    housingField: { en: 'Shaded, ventilated bioconversion trays with dry escape-controlled harvest ramps.', id: 'Wadah biokonversi teduh berventilasi dengan jalur panen kering terkendali.' },
+    biosecurity: { en: 'Exclude hazardous or non-approved waste streams and separate larvae harvesting from frass curing.', id: 'Pisahkan limbah berbahaya/non-layak dan pisahkan area panen larva dari pematangan kasgot.' },
+    warningSigns: { en: 'Strong ammonia/putrid odor, standing water, overheating trays, or pest fly contamination.', id: 'Bau amonia/busuk menyengat, air menggenang, wadah terlalu panas, atau lalat hama.' },
+  },
+  {
+    code: 'JAMUR_TIRAM',
+    domain: 'bioconversion',
+    title: { en: 'Oyster Mushroom (Jamur Tiram)', id: 'Jamur Tiram (Pleurotus)' },
+    traits: { en: 'Baglog mushroom substrate producing fresh mushrooms. PLACEHOLDER numeric targets stay unset until review.', id: 'Substrat baglog penghasil jamur segar. Target angka berstatus PLACEHOLDER hingga dikonfirmasi ahli.' },
+    feedingWater: { en: 'Uses pasteurized sawdust/rice-bran baglogs; mist room humidity rather than soaking fruiting faces.', id: 'Menggunakan baglog serbuk kayu/dedak yang dipasteurisasi; jaga kelembapan ruang tanpa merendam permukaan tubuh buah.' },
+    housingField: { en: 'Clean shaded kumbung (grow house) with steady airflow and elevated racks.', id: 'Kumbung bersih dan teduh dengan sirkulasi udara stabil serta rak bertingkat.' },
+    biosecurity: { en: 'Isolate contaminated baglogs immediately and sanitize racks between cycles.', id: 'Pisahkan segera baglog terkontaminasi dan bersihkan rak antar siklus.' },
+    warningSigns: { en: 'Green/black mold patches, sour odor, dried caps, or stalled pinhead formation.', id: 'Bercak jamur hijau/hitam, bau asam, tudung mengering, atau pinhead macet.' },
+  },
+  {
+    code: 'JAMUR_MERANG',
+    domain: 'bioconversion',
+    title: { en: 'Straw Mushroom (Jamur Merang)', id: 'Jamur Merang (Volvariella)' },
+    traits: { en: 'Composted straw/EFB substrate producing fresh mushrooms. PLACEHOLDER numeric targets stay unset until review.', id: 'Substrat jerami/tandan kosong sawit penghasil jamur segar. Target angka berstatus PLACEHOLDER hingga dikonfirmasi ahli.' },
+    feedingWater: { en: 'Prepared from composted rice straw or oil palm EFB fiber; avoid over-wetting beds.', id: 'Disusun dari jerami padi atau serat tandan kosong sawit terkompos; hindari media terlalu basah.' },
+    housingField: { en: 'Warm, insulated kumbung beds with controlled ventilation and clean floors.', id: 'Kumbung hangat bersekat dengan ventilasi terkendali dan lantai bersih.' },
+    biosecurity: { en: 'Pasteurize media thoroughly before spawning and keep spent substrate away from fresh beds.', id: 'Pasteurisasi media sebelum penebaran bibit dan jauhkan substrat bekas dari rak baru.' },
+    warningSigns: { en: 'Slimy beds, foul ammonia smell, competitor fungi, or premature button opening.', id: 'Media berlendir, bau amonia tajam, jamur pesaing, atau tudung pecah terlalu dini.' },
   },
 ]
 

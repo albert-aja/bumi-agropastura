@@ -2438,6 +2438,7 @@ export const en = {
   'help.encyclopedia.filter.crop': 'Crops',
   'help.encyclopedia.filter.livestock': 'Livestock',
   'help.encyclopedia.filter.aquaculture': 'Aquaculture',
+  'help.encyclopedia.filter.bioconversion': 'Bioconversion',
   'help.encyclopedia.traits': 'Traits',
   'help.encyclopedia.feedingWater': 'Feeding & water',
   'help.encyclopedia.housingField': 'Housing / field',

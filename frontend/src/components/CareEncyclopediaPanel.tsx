@@ -3,7 +3,7 @@ import { CARE_ENCYCLOPEDIA, filterCareEntries, type CareDomain } from '../data/c
 import { t, type Locale } from '../i18n'
 import { Badge, Card, EmptyState, Notice, SectionHeader, SegmentedTabs } from './ui'
 
-const FILTER_TABS: (CareDomain | 'all')[] = ['all', 'crop', 'livestock', 'aquaculture']
+const FILTER_TABS: (CareDomain | 'all')[] = ['all', 'crop', 'livestock', 'aquaculture', 'bioconversion']
 
 export default function CareEncyclopediaPanel({ locale }: { locale: Locale }) {
   const [domain, setDomain] = useState<CareDomain | 'all'>('all')
