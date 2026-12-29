@@ -4,11 +4,8 @@ import { t, type Locale } from '../i18n'
 import type { OrgModuleConfig } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader, TableCard } from './ui'
 
-/** Confirmed by audit: these two switches do not gate backend routes yet. */
-export const INFORMATIONAL_MODULES: ReadonlySet<string> = new Set([
-  'water_iot',
-  'health_biosecurity',
-])
+/** All 11 org_module_configs switches actively gate backend routes and UI surfaces. */
+export const INFORMATIONAL_MODULES: ReadonlySet<string> = new Set()
 
 const formatUpdatedAt = (iso: string | null, locale: Locale) => {
   if (!iso) return '—'

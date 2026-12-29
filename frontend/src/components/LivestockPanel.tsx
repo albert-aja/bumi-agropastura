@@ -16,7 +16,15 @@ type LivestockTab = 'herds' | 'pens' | 'vaccination' | 'trips' | 'operations' | 
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: Locale }) {
+export default function LivestockPanel({
+  farm,
+  locale,
+  healthBiosecurityEnabled = true,
+}: {
+  farm: Farm
+  locale: Locale
+  healthBiosecurityEnabled?: boolean
+}) {
   const [plans, setPlans] = useState<QurbanPlan[]>([])
   const [selectedId, setSelectedId] = useState('')
   const [buyerName, setBuyerName] = useState('')
@@ -105,7 +113,7 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
         { id: 'operations', label: t(locale, 'livestock.operations') },
         { id: 'qurban', label: t(locale, 'qurban.heading') },
         { id: 'manure', label: t(locale, 'manure.heading') },
-        { id: 'vetVisits', label: t(locale, 'livestock.vetVisits') },
+        ...(healthBiosecurityEnabled ? [{ id: 'vetVisits' as const, label: t(locale, 'livestock.vetVisits') }] : []),
       ]} />
     </div>
     {/* hidden, not removed: an open shot form and its retry id must survive a look at another tab */}
@@ -114,7 +122,7 @@ export default function LivestockPanel({ farm, locale }: { farm: Farm; locale: L
       : tab === 'trips' ? <TripsPanel farm={farm} locale={locale} />
       : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} />
       : tab === 'manure' ? <ManurePanel key={farm.id} farm={farm} locale={locale} />
-      : tab === 'vetVisits' ? <section className="page"><VetVisitsSection key={farm.id} farm={farm} locale={locale} /></section>
+      : tab === 'vetVisits' && healthBiosecurityEnabled ? <section className="page"><VetVisitsSection key={farm.id} farm={farm} locale={locale} /></section>
       : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">
       <h2>{t(locale, 'qurban.heading')}</h2>
       <p className="muted">{t(locale, 'qurban.help')}</p>

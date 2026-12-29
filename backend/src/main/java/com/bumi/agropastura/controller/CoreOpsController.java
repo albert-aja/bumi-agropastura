@@ -52,6 +52,16 @@ public class CoreOpsController {
         return require(auth, farmId, min, "livestock", "livestock");
     }
 
+    private UUID quarantineAccess(Authentication auth, UUID farmId, Role min) {
+        UUID user = stock(auth, farmId, min);
+        UUID org = guard.accessibleFarms(user).stream()
+                .filter(f -> f.getId().equals(farmId)).findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"))
+                .getOrganizationId();
+        modules.requireEnabled(org, "health_biosecurity");
+        return user;
+    }
+
     // ---------------------------------------------------------------- crops
     @PostMapping("/farms/{farmId}/crop-observations")
     @ResponseStatus(HttpStatus.CREATED)
@@ -175,7 +185,7 @@ public class CoreOpsController {
 
     @GetMapping("/farms/{farmId}/animal-groups/{id}/quarantine")
     public List<QuarantineHoldDto> holds(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
-        stock(auth, farmId, Role.FIELD_OPERATOR);
+        quarantineAccess(auth, farmId, Role.FIELD_OPERATOR);
         return livestock.holds(farmId, id);
     }
 
@@ -189,12 +199,12 @@ public class CoreOpsController {
     @PostMapping("/farms/{farmId}/animal-groups/{id}/quarantine")
     public void quarantine(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                            @Valid @RequestBody QuarantineRequest r) {
-        livestock.quarantine(farmId, id, r, stock(auth, farmId, Role.SUPERVISOR));
+        livestock.quarantine(farmId, id, r, quarantineAccess(auth, farmId, Role.SUPERVISOR));
     }
 
     @PostMapping("/farms/{farmId}/animal-groups/{id}/quarantine/release")
     public void release(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                         @Valid @RequestBody ReleaseRequest r) {
-        livestock.release(farmId, id, r, stock(auth, farmId, Role.SUPERVISOR));
+        livestock.release(farmId, id, r, quarantineAccess(auth, farmId, Role.SUPERVISOR));
     }
 }

@@ -264,16 +264,19 @@ function Workspace({ email }: { email: string }) {
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
 
-  // keyed by farm ids, not the farms array: each loadAll() builds a new array and would restart polling (duplicate health calls)
-  const farmIdsKey = farms.map((f) => f.id).join(',')
+  // keyed by farm ids + water_iot flag, not the farms array: each loadAll() builds a new array and would restart polling (duplicate health calls)
+  const waterIotFarmIdsKey = useMemo(
+    () => farms.filter((f) => modulesByFarm[f.id]?.water_iot === true).map((f) => f.id).join(','),
+    [farms, modulesByFarm],
+  )
   useEffect(() => {
-    if ((view !== 'Devices' && view !== 'Dashboard') || !farmIdsKey) return
+    if ((view !== 'Devices' && view !== 'Dashboard') || !waterIotFarmIdsKey) return
     setNow(new Date())
-    return watchDeviceHealth(farmIdsKey.split(','), api.deviceHealth, (farmId, state) => {
+    return watchDeviceHealth(waterIotFarmIdsKey.split(','), api.deviceHealth, (farmId, state) => {
       setNow(new Date())
       setDevices((cur) => ({ ...cur, [farmId]: mergeFarm(cur[farmId], state) }))
     }, DEVICE_RELOAD_MS)
-  }, [view, farmIdsKey, deviceReload])
+  }, [view, waterIotFarmIdsKey, deviceReload])
 
   // '' means all farms; screens that work on one farm fall back to the first
   const chosen = farms.find((f) => f.id === farmChoice)
@@ -478,7 +481,7 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Irrigation' ? (
         active ? <IrrigationPage key={active.id} farm={active} zones={shownZones} locale={locale} onChanged={() => void loadAll()} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Crops' ? (
-        active ? <CropsPage key={active.id} farm={active} zones={shownZones} locale={locale} onChanged={() => void loadAll()} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+        active ? <CropsPage key={active.id} farm={active} zones={shownZones} locale={locale} healthBiosecurityEnabled={modulesByFarm[active.id]?.health_biosecurity === true} onChanged={() => void loadAll()} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Work' ? (
         active ? <WorkPage key={active.id} farm={active} zones={shownZones} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Reports' ? (
@@ -549,7 +552,7 @@ function Workspace({ email }: { email: string }) {
           ? <PostProductionPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Livestock' ? (
-        active ? <LivestockPanel key={active.id} farm={active} locale={locale} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
+        active ? <LivestockPanel key={active.id} farm={active} locale={locale} healthBiosecurityEnabled={modulesByFarm[active.id]?.health_biosecurity === true} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
       ) : view === 'Aquaculture' ? (
         active && canAccessMenuItem('Aquaculture', accessCtx)
           ? <AquaculturePanel key={active.id} farm={active} locale={locale} />
@@ -573,7 +576,7 @@ function Workspace({ email }: { email: string }) {
         )}
         </>
       ) : view === 'Sensors' ? (
-        <SensorsPage key={active?.id} farms={shownFarms} locale={locale} />
+        <SensorsPage key={active?.id} farms={shownFarms.filter((f) => modulesByFarm[f.id]?.water_iot === true)} locale={locale} />
       ) : view === 'Labels' ? (
         <LabelsPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
       ) : view === 'Devices' ? (
@@ -586,7 +589,7 @@ function Workspace({ email }: { email: string }) {
               <KpiCard icon={FlaskConical} label={t(locale, 'devices.simulatedKpi')} value={shownDevices.filter((d) => d.simulated).length} />
             </div>
           )}
-          {shownFarms.map((f) => (
+          {shownFarms.filter((f) => modulesByFarm[f.id]?.water_iot === true).map((f) => (
             <div key={f.id} className="mb-6">
               <SectionHeader title={t(locale, 'workspace.devicesHeading', { farm: f.name })} />
               <DevicesPanel {...devices[f.id]} now={now} locale={locale} focusDeviceId={focusDeviceId ?? undefined} timeZone={f.timezone} />
@@ -649,7 +652,7 @@ function Workspace({ email }: { email: string }) {
       )}
       </Suspense>
       </ErrorBoundary>
-      <QuickSearch open={searchOpen} farms={farms} zones={zones} navItems={visibleMenuItems} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
+      <QuickSearch open={searchOpen} farms={farms} zones={zones} modulesByFarm={modulesByFarm} navItems={visibleMenuItems} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
     </AppShell>
   )
 }

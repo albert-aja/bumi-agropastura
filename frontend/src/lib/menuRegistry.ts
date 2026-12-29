@@ -152,7 +152,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   { id: 'Compare', group: 'land_water', labelKey: 'nav.compare', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
   { id: 'Irrigation', group: 'land_water', labelKey: 'nav.irrigation', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
   { id: 'Map', group: 'land_water', labelKey: 'nav.map', minRole: 'field_operator', scopes: ['map'], singleFarm: true },
-  { id: 'Sensors', group: 'land_water', labelKey: 'nav.sensors', minRole: 'field_operator', scopes: ['sensors'] },
+  { id: 'Sensors', group: 'land_water', labelKey: 'nav.sensors', minRole: 'field_operator', scopes: ['sensors'], modules: ['water_iot'] },
   { id: 'Fire', group: 'land_water', labelKey: 'nav.fire', minRole: 'field_operator', scopes: ['field_ops'], modules: ['field_ops'], singleFarm: true },
 
   // Group: crops
@@ -182,7 +182,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   { id: 'Profiles', group: 'company', labelKey: 'nav.profiles', minRole: 'manager' },
   { id: 'AuditLog', group: 'company', labelKey: 'nav.auditlog', minRole: 'manager', singleFarm: true },
   { id: 'Setup', group: 'company', labelKey: 'nav.setup', minRole: 'field_operator', singleFarm: true },
-  { id: 'Devices', group: 'company', labelKey: 'nav.devices', minRole: 'field_operator', scopes: ['sensors'] },
+  { id: 'Devices', group: 'company', labelKey: 'nav.devices', minRole: 'field_operator', scopes: ['sensors'], modules: ['water_iot'] },
   { id: 'Labels', group: 'company', labelKey: 'nav.labels', minRole: 'field_operator', singleFarm: true },
   { id: 'Help', group: 'company', labelKey: 'nav.help', minRole: 'field_operator' },
 ]

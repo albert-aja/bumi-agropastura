@@ -71,6 +71,7 @@ describe('menuRegistry', () => {
       ['post_production', ['PostProd']],
       ['commerce_b2b', ['Commerce']],
       ['field_ops', ['Fire', 'Work', 'Reports']],
+      ['water_iot', ['Sensors', 'Devices']],
     ]
 
     for (const [moduleKey, expectedHidden] of cases) {
@@ -81,11 +82,6 @@ describe('menuRegistry', () => {
       }
       expect(visible.has('Dashboard')).toBe(true)
     }
-
-    // Sensors and Devices stay visible when water_iot is off (livestock estates still use sensors/collars)
-    const noWaterIot = fullAccess({ modules: { ...ALL_MODULES, water_iot: false } })
-    expect(canAccessMenuItem('Sensors', noWaterIot)).toBe(true)
-    expect(canAccessMenuItem('Devices', noWaterIot)).toBe(true)
   })
 
   it('keeps Modules owner-only with no module gate and allows crop scope on Fertilizer', () => {

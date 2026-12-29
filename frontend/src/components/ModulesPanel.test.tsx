@@ -13,7 +13,7 @@ const sampleModules: OrgModuleConfig[] = MODULE_KEYS.map((key) => ({
 }))
 
 describe('ModulesView', () => {
-  it('renders all 11 modules in EN and ID with honest advisory labels on idle switches', () => {
+  it('renders all 11 active modules in EN and ID with no advisory-only badges', () => {
     const enHtml = renderToStaticMarkup(
       <ModulesView
         organizationName="Bumi Estate"
@@ -27,8 +27,8 @@ describe('ModulesView', () => {
     expect(enHtml).toContain('Bumi Estate')
     expect(enHtml).toContain('Oil palm &amp; crops')
     expect(enHtml).toContain('Aquaculture')
-    expect(enHtml).toContain('Advisory only')
-    expect(enHtml).toContain('does not restrict routes yet')
+    expect(enHtml).not.toContain('Advisory only')
+    expect(enHtml).not.toContain('does not restrict routes yet')
     expect(enHtml).toContain('—')
     expect(enHtml).not.toContain('modules.name.')
 
@@ -44,8 +44,8 @@ describe('ModulesView', () => {
     )
     expect(idHtml).toContain('Kelapa sawit &amp; tanaman')
     expect(idHtml).toContain('Akuakultur')
-    expect(idHtml).toContain('Hanya informasi')
-    expect(idHtml).toContain('belum membatasi rute')
+    expect(idHtml).not.toContain('Hanya informasi')
+    expect(idHtml).not.toContain('belum membatasi rute')
     expect(idHtml).not.toContain('modules.name.')
   })
 

@@ -2,11 +2,15 @@ package com.bumi.agropastura.iot;
 
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.dto.PlaceDtos.*;
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +23,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PlaceController {
 
+    private static final String WATER_IOT = "water_iot";
+
     private final FarmAccessGuard guard;
+    private final FarmMapper farms;
+    private final ModuleConfigService modules;
     private final PlaceService places;
 
     @GetMapping("/farms/{farmId}/tanks")
@@ -71,5 +79,8 @@ public class PlaceController {
 
     private void require(Authentication auth, UUID farmId, Role role, String scope) {
         guard.requireScope(FarmAccessGuard.userId(auth), farmId, role, scope);
+        Farm farm = farms.selectById(farmId);
+        if (farm == null) throw new AccessDeniedException("access denied");
+        modules.requireEnabled(farm.getOrganizationId(), WATER_IOT);
     }
 }

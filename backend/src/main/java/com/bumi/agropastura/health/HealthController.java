@@ -1,13 +1,17 @@
 package com.bumi.agropastura.health;
 
+import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.health.HealthDtos.*;
+import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.IdempotencyService;
+import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,9 +25,21 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class HealthController {
 
+    private static final String HEALTH_BIOSECURITY = "health_biosecurity";
+
     private final FarmAccessGuard guard;
+    private final FarmMapper farms;
+    private final ModuleConfigService modules;
     private final HealthService health;
     private final IdempotencyService idempotency;
+
+    private Role requireHealth(UUID user, UUID farmId, Role min, String... scopes) {
+        Role role = guard.requireAnyScope(user, farmId, min, scopes);
+        Farm farm = farms.selectById(farmId);
+        if (farm == null) throw new AccessDeniedException("access denied");
+        modules.requireEnabled(farm.getOrganizationId(), HEALTH_BIOSECURITY);
+        return role;
+    }
 
     @GetMapping("/scouting")
     public List<PestScoutingDto> listScouting(
@@ -33,7 +49,7 @@ public class HealthController {
             @RequestParam(required = false) UUID zoneId,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String severity) {
-        guard.requireAnyScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "crop", "compliance");
+        requireHealth(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "crop", "compliance");
         return health.listScouting(farmId, from, to, zoneId, category, severity);
     }
 
@@ -45,7 +61,7 @@ public class HealthController {
             @Valid @RequestBody PestScoutingRequest req) {
         UUID user = FarmAccessGuard.userId(auth);
         Role min = req.correctsId() == null ? Role.FIELD_OPERATOR : Role.SUPERVISOR;
-        Role role = guard.requireAnyScope(user, farmId, min, "crop", "compliance");
+        Role role = requireHealth(user, farmId, min, "crop", "compliance");
         return idempotency.executeAtomic(farmId, user, "POST /health/scouting", key, req, 201,
                 () -> health.recordScouting(farmId, req, user, role.atLeast(Role.SUPERVISOR)),
                 PestScoutingDto.class);
@@ -57,7 +73,7 @@ public class HealthController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) UUID groupId) {
-        Role role = guard.requireAnyScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR,
+        Role role = requireHealth(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR,
                 "livestock", "compliance");
         return health.listVetVisits(farmId, from, to, groupId, role.atLeast(Role.SUPERVISOR));
     }
@@ -69,7 +85,7 @@ public class HealthController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody VetVisitRequest req) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireAnyScope(user, farmId, Role.SUPERVISOR, "livestock", "compliance");
+        requireHealth(user, farmId, Role.SUPERVISOR, "livestock", "compliance");
         return idempotency.executeAtomic(farmId, user, "POST /health/vet-visits", key, req, 201,
                 () -> health.recordVetVisit(farmId, req, user), VetVisitDto.class);
     }
@@ -79,7 +95,7 @@ public class HealthController {
             Authentication auth, @PathVariable UUID farmId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        guard.requireAnyScope(FarmAccessGuard.userId(auth), farmId, Role.MANAGER,
+        requireHealth(FarmAccessGuard.userId(auth), farmId, Role.MANAGER,
                 "compliance", "crop", "livestock");
         return health.auditPack(farmId, from, to);
     }

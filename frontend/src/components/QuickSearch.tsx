@@ -19,8 +19,8 @@ function contains(value: string | null | undefined, query: string) {
   return (value ?? '').toLocaleLowerCase().includes(query)
 }
 
-export default function QuickSearch({ open, farms, zones, navItems = [], locale, onClose, onPick }: {
-  open: boolean; farms: Farm[]; zones: ZoneSummary[]; navItems?: readonly MenuItemSpec[]; locale: Locale
+export default function QuickSearch({ open, farms, zones, modulesByFarm, navItems = [], locale, onClose, onPick }: {
+  open: boolean; farms: Farm[]; zones: ZoneSummary[]; modulesByFarm?: Record<string, Record<string, boolean>>; navItems?: readonly MenuItemSpec[]; locale: Locale
   onClose: () => void; onPick: (hit: SearchHit) => void
 }) {
   const [query, setQuery] = useState('')
@@ -61,8 +61,9 @@ export default function QuickSearch({ open, farms, zones, navItems = [], locale,
     const timer = window.setTimeout(() => {
       setLoading(true); setErrors([])
       void Promise.all(farms.map(async (farm) => {
+        const waterIotOn = modulesByFarm?.[farm.id]?.water_iot !== false
         const domains = await Promise.allSettled([
-          api.deviceHealth(farm.id),
+          waterIotOn ? api.deviceHealth(farm.id) : Promise.resolve([] as DeviceHealth[]),
           api.invItems(farm.id),
           api.gisSearch(farm.id, { q: query.trim(), limit: 10 }),
         ])

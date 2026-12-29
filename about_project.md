@@ -161,8 +161,8 @@ Access to domain capabilities requires **both** an enabled organization module s
 | `post_production` | **Opt-in (`false`)** | **Active gate** | `PostProductionController` (bulk storage, grading, processing runs, CoA, recall, handoffs) | `PostProd` |
 | `commerce_b2b` | **Opt-in (`false`)** | **Active gate** | `CommerceController` (counterparties, contracts, quotes, orders, weighbridge, invoices, CSV exports), commercial fertilizer sales | `Commerce` |
 | `ag_business` | Enabled (`true`) | **Active gate** | `FinanceController` (budgets, expenses, margin, `costing.batch@1`), `CompanyAnalyticsController`, `RoleDashboardService` | `Finance`, `Company` |
-| `water_iot` | Enabled (`true`) | **Informational only** | Stored in `org_module_configs` and toggleable in UI, but currently gates no backend routes or web views ([§3.3](#s-3-3)) | None (zones/irrigation/sensors gate by `water`/`sensors` scopes) |
-| `health_biosecurity` | Enabled (`true`) | **Informational only** | Stored in `org_module_configs` and toggleable in UI, but currently gates no backend routes or web views ([§3.3](#s-3-3)) | None (reserved for future biosecurity gate workflows) |
+| `water_iot` | Enabled (`true`) | **Active gate** | `DeviceController`, `SensorController`, `PositionController`, `PlaceController` (`tanks`, `cold-rooms`, `pumps`) | `Sensors`, `Devices`, device-health polling & quick search |
+| `health_biosecurity` | Enabled (`true`) | **Active gate** | `HealthController` (`scouting`, `vet-visits`, `audit-pack`), `CoreOpsController` quarantine endpoints (`GET`/`POST .../quarantine`, `POST .../quarantine/release`) | Pest scouting tab (`Crops`), vet visits tab (`Livestock`) |
 
 **Farm Scope Tokens (`12` values in `ck_fm_scopes`):** `all`, `water`, `sensors`, `map`, `crop`, `livestock`, `aquaculture`, `field_ops`, `inventory`, `equipment`, `post_production`, `commerce`.
 
@@ -1472,7 +1472,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
-- **Two informational module switches:** Nine of the eleven `org_module_configs` switches actively gate backend routes and web menus, whereas `water_iot` and `health_biosecurity` are stored and toggleable on **Modules** without yet gating routes or views ([§1.4](#s-1-4)).
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Domain outbox subscribers:** `domain_events_outbox` reliably records harvest, fertilizer-credit, stock-issue, and herd events, but currently only herd occupancy events trigger automated downstream jobs.
 
@@ -1518,7 +1517,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 ### 4.2 Active Engineering Backlog
 
 #### Administration
-- [ ] **Activate `water_iot` and `health_biosecurity` module switches** `M`: wire the two remaining informational switches in `org_module_configs` to gate their corresponding telemetry/health endpoints and UI surfaces.
 - [ ] **Same-start-date config & profile correction flow** `S`: provide a safe superseding mechanism when a manager needs to fix a newly scheduled `calc_config_versions` row on its exact `effective_from` date without mutating history.
 - [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 

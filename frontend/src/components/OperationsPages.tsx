@@ -428,8 +428,8 @@ export function IrrigationPage({ farm, zones, locale, onChanged }: {
   )
 }
 
-export function CropsPage({ farm, zones, locale, onChanged }: {
-  farm: Farm; zones: ZoneSummary[]; locale: Locale; onChanged: () => void
+export function CropsPage({ farm, zones, locale, healthBiosecurityEnabled = true, onChanged }: {
+  farm: Farm; zones: ZoneSummary[]; locale: Locale; healthBiosecurityEnabled?: boolean; onChanged: () => void
 }) {
   const [observations, setObservations] = useState<CropObservation[]>([])
   const [harvests, setHarvests] = useState<HarvestReport[]>([])
@@ -514,7 +514,7 @@ export function CropsPage({ farm, zones, locale, onChanged }: {
           {zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.code} · {zone.name}</option>)}
         </select></label>
         <div className="segmented" role="group" aria-label={t(locale, 'crop.heading')}>
-          {(['observations', 'harvests', 'stages', 'scouting', 'garden'] as const).map((id) => (
+          {(['observations', 'harvests', 'stages', ...(healthBiosecurityEnabled ? (['scouting'] as const) : []), 'garden'] as const).map((id) => (
             <button key={id} type="button" className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>
               {t(locale, id === 'scouting' ? 'crop.scouting' : `crop.${id}`)}
             </button>
@@ -538,7 +538,7 @@ export function CropsPage({ farm, zones, locale, onChanged }: {
           </tr>)}</tbody>
         </TableCard>
       ))}
-      {tab === 'scouting' && <HealthScoutingSection farm={farm} zones={zones} locale={locale} />}
+      {tab === 'scouting' && healthBiosecurityEnabled && <HealthScoutingSection farm={farm} zones={zones} locale={locale} />}
       {tab === 'stages' && (
         timeline.length === 0 ? <EmptyState>{t(locale, 'zones.noActiveBatch')}</EmptyState> : (
           <TableCard><thead><tr><th>{t(locale, 'crop.zone')}</th><th>{t(locale, 'dash.crop')}</th><th>{t(locale, 'crop.currentStage')}</th>
