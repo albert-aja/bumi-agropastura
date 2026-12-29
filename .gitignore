@@ -5,6 +5,7 @@ frontend/dist/
 .env
 scripts/*.local
 .superpowers/
+*-firebase-adminsdk-*.json
 
 # uploaded photos (local dev storage)
 backend/data/

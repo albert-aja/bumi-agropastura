@@ -42,7 +42,7 @@ export default function Login({ locale = 'en', onChangeLocale }: {
       <section className="auth-hero" aria-label={t(locale, 'login.title')}>
         <img className="auth-photo" src={plantSoil} alt="" />
         <div className="auth-copy">
-          <h2>{t(locale, 'login.headline')}</h2>
+          <h2 className='login-hero-title'>{t(locale, 'login.headline')}</h2>
           <p className="auth-tagline">{t(locale, 'login.tagline')}</p>
         </div>
         <ul className="auth-features">

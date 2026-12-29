@@ -1606,7 +1606,7 @@ export const id: Record<TranslationKey, string> = {
   'queue.empty': "Tidak ada yang perlu ditindak.",
   'queue.ack': "Tandai diterima",
   'queue.resolve': "Selesaikan",
-  'login.headline': "Rencanakan kebun. Catat lapangan. Lacak setiap batch.",
+  'login.headline': "Rencanakan kebun.\nCatat lapangan.\nLacak setiap batch.",
   'login.tagline': "Tanaman, ternak, dan bukti lapangan dalam satu tempat.",
   'login.welcomeTitle': "Selamat datang kembali!",
   'login.welcome': "Masuk ke kebun Anda",

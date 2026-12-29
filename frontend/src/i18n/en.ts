@@ -1604,7 +1604,7 @@ export const en = {
   'queue.empty': "Nothing needs attention.",
   'queue.ack': "Acknowledge",
   'queue.resolve': "Resolve",
-  'login.headline': "Plan the estate. Record the field. Trace every batch.",
+  'login.headline': "Plan the estate.\nRecord the field.\n Trace every batch.",
   'login.tagline': "Crops, herds, and field proof in one place.",
   'login.welcomeTitle': "Welcome back!",
   'login.welcome': "Sign in to your estate",
