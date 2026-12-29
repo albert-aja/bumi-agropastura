@@ -1034,11 +1034,14 @@ Scheduled fauna analytics evaluate pen Temperature-Humidity Index ($THI$) and mu
 
 - **Tables, view & modules:** `lvs_ration_plans`, `lvs_feeding_stock_entries`, `lvs_feeding_ledger_links`, view `current_lvs_feeding_stock`; modules `fauna.thi@1` (`herd_pen`), `fauna.stocking@1` (`herd_pen`), and `fauna.ration@1` (`herd`) (`017`, `031`, `042`, `072`).
 - **Rules & invariants:**
-  - `fauna.thi@1` classifies hourly pen climate into mild, moderate, or critical heat stress; `fauna.stocking@1` sums head- or biomass-based utilization across all groups occupying a pen (`OVERCROWDING_WARN`, `PEN_SPLIT_RECOMMENDED`).
+  - `fauna.thi@1` classifies hourly pen climate into mild or critical heat stress (`FAUNA_HEAT_MILD`, `FAUNA_HEAT_CRITICAL`). For poultry (`POULTRY_BROILER`, `POULTRY_LAYER`, `POULTRY_KAMPUNG`, `DUCK`, `QUAIL`) and swine (`PIG`), `FaunaHeatIndexHelper` evaluates species-profile thresholds (`PLACEHOLDER` pending veterinary review unless overridden in `calc_config_versions`), computes the NOAA Rothfusz Heat Index alongside THI, records `formulaVariant` and `isPlaceholder` in Trace v2, and respects farm `halal_designated` / `allow_porcine` boundaries; ruminants keep the existing standard THI rules.
+  - When a pen has no active `PEN_CLIMATE` attachment for the evaluated day, `fauna.thi@1` skips stale readings, records `sensorAttached = false` and `DATA_INCOMPLETE`, and reports no evaluated alert codes so `FAUNA_HEAT_*` alerts are never falsely raised, escalated, or auto-resolved.
+  - On read, `FaunaAnalyticsService.analytics` evaluates cached `weather_forecasts` for farm-local `today + 1` and `today + 2` without mutating calculation runs, emitting an advisory `PEN_HEAT_FORECAST_WARN` (`WARNING` or `CRITICAL`) when fresh forecasts exceed the pen's active threshold; stale (>36 h) or incomplete forecasts (`NULL` temperature/humidity) are skipped cleanly.
+  - `fauna.stocking@1` sums head- or biomass-based utilization across all groups occupying a pen (`OVERCROWDING_WARN`, `PEN_SPLIT_RECOMMENDED`).
   - `fauna.ration@1` detects consecutive appetite drops (`APPETITE_DROP_ALERT`), computes warehouse feed runway days, and skips weight-gain $FCR$ cleanly on non-terminal (`dairy` / `eggs`) herds ([§1.6.6](#s-1-6)).
   - `FeedingService` (`072`) records what animals actually ate even if warehouse stock has not yet been booked: FEFO lots are deducted immediately up to available unheld quantity, any unbacked balance is tracked as an unsettled shortfall, and subsequent stock receipts can settle shortfalls idempotently without double-counting intake.
 - **API routes:** Pen analytics and ration endpoints on `LivestockController`; `GET` / `POST /api/v1/farms/{farmId}/livestock/feedings/*` (`FeedingController`).
-- **Web & mobile surfaces:** Pen THI/crowding cards, ration efficiency charts, and unsettled feed-shortfall settlement drawer in Web **Livestock**; mobile `OpsScreen` feeding form with offline Ration Split Helper.
+- **Web & mobile surfaces:** Pen THI/crowding cards (including detached-sensor pills and day-ahead `PEN_HEAT_FORECAST_WARN` badges), ration efficiency charts, and unsettled feed-shortfall settlement drawer in Web **Livestock**; mobile `OpsScreen` feeding form with offline Ration Split Helper.
 
 </details>
 
@@ -1494,6 +1497,32 @@ Oil palm harvest and mill delivery now support split weighings across up to two 
 
 ---
 
+<a id="s-2-46"></a>
+
+### 2.46 Outbox Admin View, Unit Normalization & Attachment Atomicity
+
+Farm managers can inspect `domain_events_outbox` records (defaulting to `failed`) and safely retry failed deliveries without deleting rows or erasing prior error history. Telemetry ingestion normalizes unambiguous sensor unit spelling/case/symbol variants while preserving unrecognized units untouched. Work-order creation validates and links optional `attachmentIds` atomically in a single transaction, retired equipment targets are rejected across operational write paths, and upstream object-storage failures return structured `UPPER_SNAKE_CASE` HTTP errors.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Outbox Admin Viewer & Safe Retry (Backend + Web):**
+  - `OutboxAdminController` / `OutboxAdminService` / `OutboxAdminDtos` expose `GET /api/v1/farms/{farmId}/admin/outbox` (`manager+`, paginated: `status` defaulting to `failed`, optional `eventType`, `limit`/`offset`, total count) and `POST /api/v1/farms/{farmId}/admin/outbox/{eventId}/retry` (`manager+`, `Idempotency-Key` via `IdempotencyService.executeAtomic`).
+  - Retrying requires `status = 'failed'` (returning `409 Conflict` with `INVALID_STATE_TRANSITION` otherwise), resets `status = 'pending'`, `attempt_count = 0`, and `next_attempt_at = now()`, and preserves prior `last_error` text by prepending an auditable `[RETRY <timestamp> by <userId>; prev_attempts=<n>]` note.
+  - `OutboxAdminPanel.tsx` (wired as a tab in `AuditLogPanel.tsx`) uses `theme/colors.ts` tokens and full EN/ID keys in `frontend/src/i18n/{en,id}.ts`. `OutboxEvent` and `OutboxPage` are registered in `ContractTest.java`.
+- **Canonical Sensor Unit Normalization:**
+  - `UnitNormalizer` trims whitespace, applies Unicode NFC, and maps unambiguous spelling/case/symbol variants (`c`/`°c`/`degc`/`deg c` → `°C`, `pct`/`percent` → `%`, `l/m`/`lpm`/`l/min` → `L/min`, `m3`/`m^3` → `m³`, `ms/cm` → `mS/cm`, `ds/m` → `dS/m`, `ph` → `pH`, `mg/l` → `mg/L`, `kpa` → `kPa`, `mm/h`/`mm/hr` → `mm/h`, `km/h` → `km/h`, `v` → `V`, `w` → `W`, `kw` → `kW`, `w/m2` → `W/m²`, etc.).
+  - `IngestService` uses `UnitNormalizer` during unit comparison and persistence; unrecognized units remain untouched (never guessed or coerced) and log a warning when causing `unit_mismatch`.
+- **Transactional Work-Order Attachment Linking:**
+  - `FieldOpsDtos.WorkOrderRequest` accepts optional `attachmentIds` (`@Size(max = 20)`). `WorkOrderService.create` runs in a single `@Transactional` boundary, verifies every referenced attachment exists on `{farmId}` with `status = 'complete'`, and links them to the new work order—rolling back cleanly if any check or link update fails.
+- **Retired-Equipment Rejection & Storage Failure Mapping:**
+  - `WorkOrderService.create`, `EquipmentService.log`, `EquipmentService.setServiceInterval`, and `DeviceService.attach` reject writes targeting `equipment` rows with `retired = true` using `409 Conflict` (`EQUIPMENT_RETIRED`), while preserving historical read access.
+  - `AttachmentStorageException` and `ApiExceptionHandler` map upstream `AttachmentStorage` failures in `AttachmentService` to `503 Service Unavailable` (`STORAGE_UNAVAILABLE`) for I/O, timeout, unreachable, or 5xx errors; `502 Bad Gateway` (`STORAGE_ERROR`) for other upstream errors; and `404 Not Found` (`ATTACHMENT_NOT_FOUND`) when a requested object is missing. Matching `apiError.*` EN/ID strings are defined in `frontend/src/i18n/{en,id}.ts`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1584,13 +1613,9 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, bundled Plus Jakarta Sans / Fraunces fonts, and `>= 12 px` typography audit.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
-#### Calculations & Science
-- [ ] **Poultry/swine heat index & pen-climate forecast warnings** `M`: species-specific thermal stress formulas for poultry and swine, clean alert handling when a pen sensor is detached, and day-ahead heat warnings from cached weather forecasts.
-
 #### Server, Data & IoT
 - [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
 - [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
-- [ ] **Outbox admin view, unit normalization & attachment atomicity** `M`: failed domain-event viewer with retry action, canonical sensor unit spelling normalization, single-transaction photo + work-order creation, retired-equipment target rejection, and S3 failure status mapping.
 - [ ] **MQTT bridge & simulator hardening** `M`: forward GPS tracker fixes over MQTT, isolate per-device bridge errors, persist simulator tank/soil/battery state across restarts, verify `--escape=SIM-COL-01` paddock alarm end-to-end, and isolate heavy DEM/Sentinel raster jobs in a dedicated worker process.
 
 #### Domain Follow-Ups

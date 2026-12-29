@@ -5,6 +5,7 @@ import { downloadCsv } from '../lib/csv'
 import { farmTodayIso } from '../lib/farmDate'
 import { fmtDate, localeTag } from '../lib/locale'
 import type { AuditLogEntry, Farm } from '../types/api'
+import OutboxAdminPanel from './OutboxAdminPanel'
 import { Badge, Button, Card, DataTable, EmptyState, Notice, Pagination, SectionHeader } from './ui'
 
 function fmtDateTime(iso: string | null | undefined, locale: Locale): string {
@@ -25,6 +26,7 @@ const ENTITY_TYPES = [
 const PAGE_SIZE = 25
 
 export default function AuditLogPanel({ farm, locale }: { farm: Farm; locale: Locale }) {
+  const [tab, setTab] = useState<'audit' | 'outbox'>('audit')
   const [items, setItems] = useState<AuditLogEntry[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -95,6 +97,28 @@ export default function AuditLogPanel({ farm, locale }: { farm: Farm; locale: Lo
 
   return (
     <section className="page">
+      <div className="flex gap-2 mb-4" role="tablist">
+        <Button
+          role="tab"
+          aria-selected={tab === 'audit'}
+          variant={tab === 'audit' ? 'primary' : 'secondary'}
+          onClick={() => setTab('audit')}
+        >
+          {t(locale, 'outbox.tabAudit')}
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={tab === 'outbox'}
+          variant={tab === 'outbox' ? 'primary' : 'secondary'}
+          onClick={() => setTab('outbox')}
+        >
+          {t(locale, 'outbox.tabOutbox')}
+        </Button>
+      </div>
+      {tab === 'outbox' ? (
+        <OutboxAdminPanel farm={farm} locale={locale} />
+      ) : (
+        <>
       <SectionHeader title={t(locale, 'audit.heading')} />
       <p className="muted mb-3">{t(locale, 'audit.subtitle', { farm: farm.name })}</p>
 
@@ -192,6 +216,8 @@ export default function AuditLogPanel({ farm, locale }: { farm: Farm; locale: Lo
             </div>
           )}
         </Card>
+      )}
+        </>
       )}
     </section>
   )

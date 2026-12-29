@@ -4879,6 +4879,26 @@ export interface AuditLogPage {
   offset: number
 }
 
+export interface OutboxEvent {
+  id: string
+  eventType: string
+  aggregateType: string
+  aggregateId: string
+  status: 'pending' | 'published' | 'failed'
+  attemptCount: number
+  lastError: string | null
+  nextAttemptAt: string
+  createdAt: string
+  publishedAt: string | null
+}
+
+export interface OutboxPage {
+  items: OutboxEvent[]
+  total: number
+  limit: number
+  offset: number
+}
+
 export interface DiagnosticRun {
   runId: string
   moduleKey: string

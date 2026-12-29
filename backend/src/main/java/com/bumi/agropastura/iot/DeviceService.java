@@ -5,6 +5,7 @@ import com.bumi.agropastura.entity.Device;
 import com.bumi.agropastura.entity.DeviceAttachment;
 import com.bumi.agropastura.mapper.DeviceAttachmentMapper;
 import com.bumi.agropastura.mapper.DeviceMapper;
+import com.bumi.agropastura.service.ConflictException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -106,6 +107,14 @@ public class DeviceService {
         // not found and foreign farm look identical, so tenants cannot probe ids
         Integer n = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?", Integer.class, r.targetId(), farmId);
         if (n == null || n == 0) throw new AccessDeniedException("access denied");
+        if ("equipment".equals(r.targetType())) {
+            Boolean eqRetired = jdbc.queryForObject(
+                    "select retired from equipment where id = ? and farm_id = ?",
+                    Boolean.class, r.targetId(), farmId);
+            if (Boolean.TRUE.equals(eqRetired)) {
+                throw new ConflictException("EQUIPMENT_RETIRED", "equipment is retired");
+            }
+        }
 
         requirePairing(d, r);
 
