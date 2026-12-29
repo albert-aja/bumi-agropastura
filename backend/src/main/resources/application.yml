@@ -123,6 +123,7 @@ bumi:
   weather:
     enabled: ${BUMI_WEATHER_ENABLED:true}
     forecast-interval: PT6H
+    backfill-max-days: ${BUMI_WEATHER_BACKFILL_MAX_DAYS:14}
     open-meteo:
       # A commercial plan needs both its key and its own host (https://customer-api.open-meteo.com/v1/forecast).
       base-url: ${BUMI_OPEN_METEO_URL:https://api.open-meteo.com/v1/forecast}

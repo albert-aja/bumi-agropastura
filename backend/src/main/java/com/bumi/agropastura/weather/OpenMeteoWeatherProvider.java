@@ -45,14 +45,32 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
 
     @Override
     public List<DailyWeather> fetch(Location at) {
+        StringBuilder url = baseUrl(at)
+                .append("&past_days=1&forecast_days=7&daily=").append(DAILY);
+        return execute(url);
+    }
+
+    @Override
+    public List<DailyWeather> fetch(Location at, LocalDate startDate, LocalDate endDate) {
+        StringBuilder url = baseUrl(at)
+                .append("&start_date=").append(startDate)
+                .append("&end_date=").append(endDate)
+                .append("&daily=").append(DAILY);
+        return execute(url);
+    }
+
+    private StringBuilder baseUrl(Location at) {
         StringBuilder url = new StringBuilder(baseUrl)
                 .append("?latitude=").append(at.latitude().toPlainString())
                 .append("&longitude=").append(at.longitude().toPlainString())
-                .append("&timezone=").append(URLEncoder.encode(at.timezone(), StandardCharsets.UTF_8))
-                .append("&past_days=1&forecast_days=7&daily=").append(DAILY);
+                .append("&timezone=").append(URLEncoder.encode(at.timezone(), StandardCharsets.UTF_8));
         if (at.elevationM() != null) url.append("&elevation=").append(at.elevationM().toPlainString());
         if (apiKey != null && !apiKey.isBlank())
             url.append("&apikey=").append(URLEncoder.encode(apiKey, StandardCharsets.UTF_8));
+        return url;
+    }
+
+    private List<DailyWeather> execute(StringBuilder url) {
         try {
             HttpResponse<String> res = http.send(
                     HttpRequest.newBuilder(URI.create(url.toString())).timeout(readTimeout).GET().build(),

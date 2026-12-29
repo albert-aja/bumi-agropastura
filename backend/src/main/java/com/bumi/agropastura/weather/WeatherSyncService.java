@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
 import com.bumi.agropastura.service.InputService;
+import com.bumi.agropastura.weather.WeatherBackfillPlanner.DateRange;
 import com.bumi.agropastura.weather.WeatherDtos.WeatherForecastDayDto;
 import com.bumi.agropastura.weather.WeatherDtos.WeatherForecastResponseDto;
 import com.bumi.agropastura.weather.WeatherProvider.DailyWeather;
@@ -15,10 +16,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.*;
-import java.util.List;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-/** Fetches one farm's weather: the forecast goes to its own table, yesterday's actuals into the zones' readings. */
+/**
+ * Fetches one farm's weather: the forecast goes to its own table, and completed farm-local daily actuals
+ * (including automatic multi-day outage backfill capped at {@code bumi.weather.backfill-max-days}) are merged
+ * into active zones' readings while respecting manual and local {@code RAIN_GAUGE} / {@code WEATHER_STATION}
+ * precedence.
+ */
 @Slf4j
 @Service
 public class WeatherSyncService {
@@ -29,23 +38,29 @@ public class WeatherSyncService {
     private final ZoneMapper zones;
     private final FieldReadingMapper readings;
     private final InputService inputs;
+    private final RainGaugeLookup rainGauges;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final boolean enabled;
+    private final int backfillMaxDays;
 
     public WeatherSyncService(WeatherProvider provider, WeatherForecastMapper forecasts,
                               WeatherSyncStatusMapper statuses, ZoneMapper zones, FieldReadingMapper readings,
-                              InputService inputs, PlatformTransactionManager txManager, Clock clock,
-                              @Value("${bumi.weather.enabled:true}") boolean enabled) {
+                              InputService inputs, RainGaugeLookup rainGauges, PlatformTransactionManager txManager,
+                              Clock clock,
+                              @Value("${bumi.weather.enabled:true}") boolean enabled,
+                              @Value("${bumi.weather.backfill-max-days:14}") int backfillMaxDays) {
         this.provider = provider;
         this.forecasts = forecasts;
         this.statuses = statuses;
         this.zones = zones;
         this.readings = readings;
         this.inputs = inputs;
+        this.rainGauges = rainGauges;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
         this.enabled = enabled;
+        this.backfillMaxDays = backfillMaxDays;
     }
 
     /** The HTTP call is made outside any transaction. */
@@ -55,23 +70,36 @@ public class WeatherSyncService {
             record(farm, "skipped_no_coords", null, null, null);
             return;
         }
+        LocalDate today = today(farm);
+        Optional<DateRange> backfillRange = importActuals
+                ? WeatherBackfillPlanner.plan(lastActualsDate(farm), today, backfillMaxDays)
+                : Optional.empty();
+
+        Location location = new Location(farm.getLatitude(), farm.getLongitude(), farm.getElevationM(),
+                farm.getTimezone());
         List<DailyWeather> days;
         try {
-            days = provider.fetch(new Location(farm.getLatitude(), farm.getLongitude(), farm.getElevationM(),
-                    farm.getTimezone()));
+            if (backfillRange.isPresent()) {
+                DateRange range = backfillRange.get();
+                days = provider.fetch(location, range.startDate(), today.plusDays(7));
+            } else {
+                days = provider.fetch(location);
+            }
         } catch (WeatherProviderException e) {
             log.warn("weather for farm {} failed: {}", farm.getId(), e.getMessage());
             record(farm, "failed", e.getMessage(), null, null);
             return;
         }
-        LocalDate today = today(farm);
+
         OffsetDateTime now = clock.instant().atOffset(ZoneOffset.UTC);
         tx.executeWithoutResult(s -> days.stream().filter(d -> !d.date().isBefore(today))
                 .forEach(d -> forecasts.upsert(row(farm, d, now))));
-        LocalDate yesterday = today.minusDays(1);
-        boolean imported = importActuals && days.stream().filter(d -> d.date().equals(yesterday)).findFirst()
-                .map(d -> importActuals(farm, d)).orElse(false);
-        record(farm, "ok", null, now, imported ? yesterday : null);
+
+        LocalDate completedUpTo = null;
+        if (backfillRange.isPresent()) {
+            completedUpTo = importActualsRange(farm, backfillRange.get(), days);
+        }
+        record(farm, "ok", null, now, completedUpTo);
     }
 
     public WeatherForecastResponseDto forecast(Farm farm) {
@@ -101,18 +129,49 @@ public class WeatherSyncService {
         return status == null ? null : status.getLastActualsDate();
     }
 
-    /** @return true when the day is finished: the API had values and every active zone took them */
-    private boolean importActuals(Farm farm, DailyWeather day) {
-        var actuals = new WeatherReadingMerger.Actuals(day.rainMm(), day.tempMaxC(), day.et0Mm());
-        if (day.rainMm() == null && day.tempMaxC() == null && day.et0Mm() == null) return false;
+    /**
+     * Imports each missing farm-local day in chronological order. Advances {@code lastActualsDate} only across
+     * consecutive completed days so a partial failure or missing provider day is retried on the next sync.
+     */
+    private LocalDate importActualsRange(Farm farm, DateRange range, List<DailyWeather> fetched) {
+        Map<LocalDate, DailyWeather> byDate = fetched.stream()
+                .collect(Collectors.toMap(DailyWeather::date, Function.identity(), (a, b) -> b));
+        List<Zone> activeZones = zones.selectList(new LambdaQueryWrapper<Zone>()
+                .eq(Zone::getFarmId, farm.getId()).eq(Zone::getIsActive, true));
+        ZoneId tz = ZoneId.of(farm.getTimezone());
+
+        LocalDate lastCompleted = null;
+        for (LocalDate d = range.startDate(); !d.isAfter(range.endDate()); d = d.plusDays(1)) {
+            DailyWeather day = byDate.get(d);
+            if (day == null || !importActualsDay(farm, activeZones, tz, day)) {
+                break;
+            }
+            lastCompleted = d;
+        }
+        return lastCompleted;
+    }
+
+    /** @return true when the day is finished: the API had at least one actual value and every active zone processed */
+    private boolean importActualsDay(Farm farm, List<Zone> activeZones, ZoneId tz, DailyWeather day) {
+        var actuals = new WeatherReadingMerger.Actuals(
+                day.rainMm(), day.tempMaxC(), day.et0Mm(), day.tempMinC(), day.rhMeanPct());
+        if (day.rainMm() == null && day.tempMaxC() == null && day.et0Mm() == null
+                && day.tempMinC() == null && day.rhMeanPct() == null) {
+            return false;
+        }
+        Map<UUID, Optional<BigDecimal>> blockRainCache = new HashMap<>();
         boolean complete = true;
-        for (Zone zone : zones.selectList(new LambdaQueryWrapper<Zone>()
-                .eq(Zone::getFarmId, farm.getId()).eq(Zone::getIsActive, true))) {
+        for (Zone zone : activeZones) {
             try {
+                Optional<BigDecimal> zoneRain = rainGauges.zoneDailyRainMm(farm.getId(), zone.getId(), day.date(), tz);
+                Optional<BigDecimal> blockRain = zone.getBlockId() == null ? Optional.empty()
+                        : blockRainCache.computeIfAbsent(zone.getBlockId(),
+                                bid -> rainGauges.blockDailyRainMm(farm.getId(), bid, day.date(), tz));
                 tx.executeWithoutResult(s -> {
                     readings.lock(InputService.lockKey(zone.getId(), day.date()));
                     WeatherReadingMerger.merge(zone.getId(), day.date(),
-                                    inputs.current(zone.getId(), day.date()), actuals)
+                                    inputs.current(zone.getId(), day.date()), actuals,
+                                    zoneRain.orElse(null), blockRain.orElse(null))
                             .ifPresent(r -> inputs.saveReading(zone, r, null));
                 });
             } catch (RuntimeException e) {

@@ -46,7 +46,8 @@ class WeatherReadingMergerTest {
         assertEquals("missing", r.tempMaxQuality());
         assertEquals("imported", r.et0Quality());
         assertNull(r.soilMoistureMm());
-        assertNull(r.tempMinQuality(), "temp_min is not imported");
+        assertNull(r.tempMinQuality(), "omitted temp_min stays null");
+        assertNull(r.rhMeanQuality(), "omitted rh_mean stays null");
         assertNull(r.et0ForecastQuality(), "a forecast never reaches field_readings");
     }
 
