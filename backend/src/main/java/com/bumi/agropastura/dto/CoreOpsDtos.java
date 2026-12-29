@@ -92,7 +92,7 @@ public final class CoreOpsDtos {
     }
 
     public record GroupRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
-                               @NotBlank @Pattern(regexp = "cattle|buffalo|goat|sheep|pig|poultry|fish|other")
+                               @NotBlank @Pattern(regexp = "cattle|buffalo|goat|sheep|pig|poultry|fish|bee|other")
                                String species,
                                @NotNull UUID penId, @NotNull @PositiveOrZero Integer initialHead) {
     }
@@ -107,7 +107,7 @@ public final class CoreOpsDtos {
             String type,
             @Positive Integer head, @DecimalMin("0") BigDecimal quantity,
             @Pattern(regexp = "kg|l|piece|head") String uom, @Size(max = 200) String item,
-            @Pattern(regexp = "milk|egg|wool|live_animal") String product, UUID toPenId,
+            @Pattern(regexp = "milk|egg|wool|honey|beeswax|live_animal") String product, UUID toPenId,
             @Min(0) @Max(3650) Integer withdrawalDays, @Size(max = 2000) String note,
             @NotNull OffsetDateTime observedAt,
             /* a tagged animal that died or was sold; head is then 1 */

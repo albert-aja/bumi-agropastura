@@ -65,7 +65,15 @@ class SeedSmokeTest {
         assertEquals(2, jdbc.queryForObject("select count(*) from farms where organization_id='a0000000-0000-0000-0000-000000000001'", Integer.class));
         assertEquals(4, jdbc.queryForObject("select count(*) from zones where farm_id in ('c0000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000002')", Integer.class));
         assertTrue(jdbc.queryForObject("select count(*) from zone_irrigation_lines zl where irrigation_line_id='f3000000-0000-0000-0000-00000000000a'", Integer.class) == 2, "shared line");
-        assertEquals(35, jdbc.queryForObject("select count(*) from (select code from soil_profiles union all select code from crop_profiles union all select code from species_profiles) x", Integer.class));
+        // 35 before Tier 2 part 2 + 15 crop profiles (10 fruits/spices, 5 hydroponic greens) + 2 bee species profiles
+        assertEquals(52, jdbc.queryForObject("select count(*) from (select code from soil_profiles union all select code from crop_profiles union all select code from species_profiles) x", Integer.class));
+        assertEquals(3, jdbc.queryForObject("select count(*) from aqua_profiles where organization_id is null and code in ('EEL_SIDAT', 'EEL_BELUT', 'OYSTER')", Integer.class));
+        // every new global version is a placeholder; aquaculture limits stay NULL; oyster never uses feed
+        assertEquals(15, jdbc.queryForObject("select count(*) from crop_profile_versions v join crop_profiles p on p.id = v.crop_profile_id where p.code in ('CITRUS','DURIAN','AVOCADO','PINEAPPLE','MANGO','GINGER','TURMERIC','BLACK_PEPPER','GRAPES','STRAWBERRY','LETTUCE','PAK_CHOI','KALE','SPINACH_BAYAM','KANGKUNG') and v.version = 1 and v.is_placeholder", Integer.class));
+        assertEquals(2, jdbc.queryForObject("select count(*) from species_profile_versions v join species_profiles p on p.id = v.species_profile_id where p.code in ('BEE_TRIGONA','BEE_HONEY') and coalesce(v.notes, '') ~* '(placeholder|pending)' and v.tracking_mode = 'colony' and v.tracking_unit = 'colony' and v.uses_feed = false and v.feed_mode = 'none' and v.harvest_mode = 'recurring' and v.gestation_days is null and v.oestrous_cycle_days is null and v.output_types = array['honey','beeswax']", Integer.class));
+        assertEquals(3, jdbc.queryForObject("select count(*) from aqua_profile_versions v join aqua_profiles p on p.id = v.aqua_profile_id where p.code in ('EEL_SIDAT','EEL_BELUT','OYSTER') and v.is_placeholder", Integer.class));
+        assertEquals(Boolean.FALSE, jdbc.queryForObject("select uses_feed from aqua_profiles where code = 'OYSTER'", Boolean.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from (select code from crop_profiles union all select code from species_profiles union all select code from aqua_profiles) x where code ~* '(luwak|crocodile|wheat|bsf|maggot|frass|tiram_jamur|merang)'", Integer.class));
         assertEquals(1, jdbc.queryForObject("select count(*) from field_readings where rainfall_quality='missing' and rainfall_mm is null", Integer.class));
     }
 

@@ -146,6 +146,9 @@ public class HerdEventService {
     public UUID record(UUID farmId, UUID groupId, LivestockEventRequest r, UUID user) {
         if ("feeding".equals(r.type())) {
             validate(r);
+            if ("bee".equals(species(farmId, groupId))) {
+                throw new ConflictException("BEE_COLONY_NOT_FED: bee colonies do not use a ration, feeding is not recorded");
+            }
             var farm = farms.selectById(farmId);
             if (farm == null) throw new AccessDeniedException("access denied");
             return feeding.record(farmId, farm.getOrganizationId(), user, new FeedingService.FeedingCommand(

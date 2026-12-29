@@ -19,7 +19,7 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **470** API endpoints across **50** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **27** feature screens & **23** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
-| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **105** SQL migration files (`001`–`054`, `056`–`105` with `102` used twice) + **14** dev-only seed files |
+| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **106** SQL migration files (`001`–`054`, `056`–`106` with `102` used twice) + **14** dev-only seed files |
 | **19** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
 
 ---
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 105 ordered SQL migrations (001_v1_schema.sql .. 106_biogas_valuation_and_iot.sql)
+│   ├── migrations/           # 106 ordered SQL migrations (001_v1_schema.sql .. 106_biogas_valuation_and_iot.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -172,13 +172,13 @@ Access to domain capabilities requires **both** an enabled organization module s
 
 Global templates (`organization_id IS NULL`) provide starter parameters and can be cloned into private, organization-scoped effective-dated versions (`organization_id = <org>`) on the **Profiles** page without affecting other tenants.
 
-| Catalog Table | Count | Tier 1 Global Profiles | Tier 2 Indonesian Profiles (`086`, `092`) | Guardrails & Notes |
+| Catalog Table | Count | Tier 1 Global Profiles | Tier 2 Indonesian Profiles (`086`, `092`, `105`) | Guardrails & Notes |
 |---|---:|---|---|---|
-| `crop_profiles` | **12** | `OIL_PALM`, `CORN`, `NAPIER_GRASS` | `PADI` (Paddy Rice), `RUBBER` (Karet), `COCOA` (Kakao), `COFFEE` (Kopi), `COCONUT` (Kelapa), `CASSAVA` (Singkong), `CHILI` (Cabai), `SHALLOT` (Bawang Merah), `BANANA` (Pisang) | `OIL_PALM` includes `age_band_rules` (`084`); `CORN`, `NAPIER_GRASS`, and `OIL_PALM` carry `crop_agronomy_param_versions` (`090`). Field-grown Wheat is excluded (post-production input only). |
+| `crop_profiles` | **30** | `OIL_PALM`, `CORN`, `NAPIER_GRASS` | `PADI`, `RUBBER`, `COCOA`, `COFFEE`, `COCONUT`, `CASSAVA`, `CHILI`, `SHALLOT`, `BANANA` (`086`); `CITRUS`, `DURIAN`, `AVOCADO`, `PINEAPPLE`, `MANGO`, `GINGER`, `TURMERIC`, `BLACK_PEPPER`, `GRAPES`, `STRAWBERRY`, `LETTUCE`, `PAK_CHOI`, `KALE`, `SPINACH_BAYAM`, `KANGKUNG` (`105`) | `OIL_PALM` includes `age_band_rules` (`084`); `CORN`, `NAPIER_GRASS`, and `OIL_PALM` carry `crop_agronomy_param_versions` (`090`). Hydroponic leafy greens work with soilless `hort_cycles`. Field-grown Wheat is excluded (post-production input only). |
 | `soil_profiles` | **8** | `clay`, `loam`, `sandy` | `peat` (Gambut), `ultisol` (PMK), `latosol`, `andosol`, `alluvial` | Nullable on soilless/hydroponic zones (`zones.soil_profile_version_id IS NULL`). |
 | `growing_medium_profiles` | **4** | `nft_leafy`, `dwc_raft`, `coco_drip`, `rockwool_slab` | — | Used by `hort_cycles` and `flora.hydro_solution@1` (`063`, `091`). |
-| `species_profiles` | **12** | `CATTLE`, `GOAT`, `CATTLE_BEEF`, `CATTLE_DAIRY`, `POULTRY_BROILER`, `POULTRY_LAYER` | `BUFFALO` (Kerbau), `SHEEP` (Domba), `POULTRY_KAMPUNG`, `DUCK` (Itik), `QUAIL` (Puyuh), `PIG` (Babi) | Includes breeding calendar traits (`084`) and dated herd assignments (`075`). **Luwak** and **Crocodile** are permanently excluded. **`PIG` is strictly opt-in multi-tenant only** and must never be enabled on Halal estates or linked into shared downstream food supply chains. |
-| `aqua_profiles` | **13** | `CATFISH` (Lele), `BANDENG`, `KERAPU`, `KAKAP`, `VANNAMEI`, `LOBSTER`, `GREEN_MUSSEL`, `COTTONII`, `GRACILARIA` | `TILAPIA` (Nila), `GURAME`, `PATIN`, `CARP` (Ikan Mas) | Database constraint `ck_aqua_profiles_feed` enforces `uses_feed = false` for `bivalve` (`GREEN_MUSSEL`) and `macroalgae` (`COTTONII`, `GRACILARIA`). Global water-quality and density limits default to `NULL` until expert-confirmed. |
+| `species_profiles` | **14** | `CATTLE`, `GOAT`, `CATTLE_BEEF`, `CATTLE_DAIRY`, `POULTRY_BROILER`, `POULTRY_LAYER` | `BUFFALO`, `SHEEP`, `POULTRY_KAMPUNG`, `DUCK`, `QUAIL`, `PIG` (`086`); `BEE_TRIGONA` (Lebah Kelulut), `BEE_HONEY` (Lebah Madu) (`105`) | Includes breeding calendar traits (`084`) and dated herd assignments (`075`). Bees use `tracking_mode = 'colony'`, `tracking_unit = 'colony'`, `uses_feed = false`, `feed_mode = 'none'`, `harvest_mode = 'recurring'`, `output_types = ['honey', 'beeswax']`, and `NULL` gestation/estrus traits (`105`). **Luwak** and **Crocodile** are permanently excluded. **`PIG` is strictly opt-in multi-tenant only** and must never be enabled on Halal estates or linked into shared downstream food supply chains. |
+| `aqua_profiles` | **16** | `CATFISH` (Lele), `BANDENG`, `KERAPU`, `KAKAP`, `VANNAMEI`, `LOBSTER`, `GREEN_MUSSEL`, `COTTONII`, `GRACILARIA` | `TILAPIA` (Nila), `GURAME`, `PATIN`, `CARP` (`086`); `EEL_SIDAT` (Sidat), `EEL_BELUT` (Belut), `OYSTER` (Tiram) (`105`) | Database constraint `ck_aqua_profiles_feed` enforces `uses_feed = false` for `bivalve` (`GREEN_MUSSEL`, `OYSTER`) and `macroalgae` (`COTTONII`, `GRACILARIA`). Global water-quality and density limits default to `NULL` until expert-confirmed. |
 | `product_profiles` | **5** | — | `BEEF_CARCASS`, `GOAT_SHEEP_CARCASS`, `POULTRY_CARCASS`, `CHILLED_MILK`, `FRESH_PRODUCE` | Effective-dated `PLACEHOLDER` dressing, shrink, and temperature-band templates for `meat.carcass@1` and `cold.*@1` (`092`, `093`). |
 
 <a id="s-1-6"></a>
@@ -420,7 +420,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`105` SQL files numbered `001`–`054` and `056`–`105`; `102` is used by two files and `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`106` SQL files numbered `001`–`054` and `056`–`106`; `102` is used by two files and `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -522,6 +522,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `097` | `097_base_integrity_hardening.sql` | Adds `pk_unit` (`'element' \| 'oxide'`) to `block_nutrient_plans`, `halal_designated` & `allow_porcine` guards on `farms`, `ix_device_positions_received_id`, controlled `forbid_telemetry_mutation()` retention trigger on raw telemetry/positions, and drops duplicate `idx_telemetry_readings_received`. |
 | `101` | `101_company_analytics_and_ispo.sql` | Adds `company_whatif_presets`, `inv_items.reorder_threshold`, `org_digest_schedules`, append-only `org_digest_deliveries`, nullable `ppe_checklist_json` / `rei_hours` / `reentry_allowed_at` on `crop_treatments`, org-scoped RLS, and `call public.apply_api_policies();`. |
 | `102` | `102_oil_palm_harvest_enhancements.sql` | Adds `mill_tickets.split_sequence` (`1..2`), nullable `freight_deduction_idr` / `withholding_tax_pct` / `withholding_tax_idr` on `ticket_prices`, refreshes `current_mill_tickets` and `current_ticket_prices`, adds append-only `mill_settlement_matches` (generated `variance_idr`, `manager` RLS) and `block_peat_water_table_logs` (`field_operator` RLS), and runs `call public.apply_api_policies();`. |
+| `105` | `105_tier2_biological_catalog_part2.sql` | Widens `animal_groups.species` and `species_profiles.species_key` for `'bee'`, `species_profiles.purpose` for `'honey'`, and `livestock_events.product` / `species_profile_versions.output_types` for `'honey'` and `'beeswax'`; seeds 15 Tier 2 `crop_profiles` (10 fruits/spices + 5 hydroponic greens), 2 colony-tracked `uses_feed = false` bee `species_profiles` (`BEE_TRIGONA`, `BEE_HONEY`), and 3 `aqua_profiles` (`EEL_SIDAT`, `EEL_BELUT`, `OYSTER` with `uses_feed = false` and `NULL` water-quality limits), all v1 `PLACEHOLDER`; runs `call public.apply_api_policies();`. |
 | `106` | `106_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
@@ -1590,7 +1591,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Domain Follow-Ups
 - [ ] **Livestock feeding Phase 2** `L`: feed ingredient dry-matter & nutrient tables, automatic QA hold on home-grown feed lots, dry-matter `fauna.ration@2`, and feed-mill ration mixing runs on top of post-production processing.
-- [ ] **Remaining approved Tier 2 & Phase 3 biological catalog profiles** `L`: Citrus, Durian, Avocado, Pineapple, Mango, Ginger/Turmeric, Black Pepper, Grapes, Strawberry, expanded hydroponic greens, Bees (*Trigona* / Honeybees with `tracking_unit = 'colony'`, `uses_feed = false`), Eel (*Sidat* / *Belut*), Oyster, and Phase 3 `bioconversion_substrate` (Black Soldier Fly maggot waste-to-protein lots + frass, and *Jamur Tiram* / *Merang* mushrooms; Luwak, Crocodile, and field Wheat remain permanently excluded).
+- [ ] **Phase 3 `bioconversion_substrate` biological catalog profiles** `L`: Black Soldier Fly (BSF) maggot waste-to-protein lots + frass, and *Jamur Tiram* / *Merang* mushrooms (Luwak, Crocodile, and field Wheat remain permanently excluded).
 
 <a id="s-4-3"></a>
 
