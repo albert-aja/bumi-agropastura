@@ -1,5 +1,5 @@
 // Shared building blocks. Screens use these instead of styling their own.
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { Inbox, type LucideIcon } from 'lucide-react'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -125,19 +125,62 @@ export function Pagination({ page, pages, onChange, locale }: {
   )
 }
 
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])'
+
+/**
+ * The box of a modal dialog: Tab and Shift+Tab stay inside, Escape closes, and focus goes back to what
+ * opened it. Mount it only while the dialog is open.
+ */
+export function FocusTrap({ onClose, onKeyDown, children, ...props }: HTMLAttributes<HTMLDivElement> & { onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  // read while rendering: an autoFocus inside has moved the focus before any effect runs
+  const [opener] = useState(() => document.activeElement as HTMLElement | null)
+  useEffect(() => {
+    const node = box.current
+    if (node && !node.contains(document.activeElement)) (node.querySelector<HTMLElement>(FOCUSABLE) ?? node).focus()
+    return () => { if (opener?.isConnected) opener.focus() }
+  }, [opener])
+  const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(e)
+    if (e.key !== 'Escape' && e.key !== 'Tab') return
+    e.stopPropagation() // a dialog opened from a dialog answers for itself
+    if (e.key === 'Escape') { onClose(); return }
+    const inside = Array.from(box.current!.querySelectorAll<HTMLElement>(FOCUSABLE))
+    const [first, last] = [inside[0], inside[inside.length - 1]]
+    const at = document.activeElement
+    if (e.shiftKey && (at === first || at === box.current)) { e.preventDefault(); last?.focus() }
+    else if (!e.shiftKey && at === last) { e.preventDefault(); first?.focus() }
+  }
+  return <div ref={box} tabIndex={-1} onKeyDown={keys} {...props}>{children}</div>
+}
+
+/** `await ask(question)` is true only after the person confirms in the dialog; render `dialog` once. */
+export function useConfirm(locale: Locale) {
+  const [pending, setPending] = useState<{ message: string; done: (yes: boolean) => void } | null>(null)
+  const ask = (message: string) => new Promise<boolean>((done) => setPending({ message, done }))
+  const answer = (yes: boolean) => { pending?.done(yes); setPending(null) }
+  const dialog = pending && (
+    <Modal title={t(locale, 'ui.confirm')} closeLabel={t(locale, 'ui.cancel')} onClose={() => answer(false)}>
+      <p>{pending.message}</p>
+      <Button variant="primary" onClick={() => answer(true)}>{t(locale, 'ui.confirm')}</Button>
+    </Modal>
+  )
+  return [ask, dialog] as const
+}
+
 function Overlay({ title, onClose, closeLabel, side, children }: {
   title: ReactNode; onClose: () => void; closeLabel: string; side?: boolean; children: ReactNode
 }) {
   return (
-    <div className={cn('overlay', side && 'overlay-side')} onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
+    <div className={cn('overlay', side && 'overlay-side')}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="overlay-panel" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
+      <FocusTrap onClose={onClose} className="overlay-panel" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="mb-3 flex items-start justify-between gap-3">
           <h3 className="m-0">{title}</h3>
           <Button onClick={onClose} autoFocus>{closeLabel}</Button>
         </div>
         {children}
-      </div>
+      </FocusTrap>
     </div>
   )
 }

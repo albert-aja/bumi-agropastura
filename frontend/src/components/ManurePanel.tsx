@@ -203,6 +203,7 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
               choices={choices}
               locale={locale}
               ready={active === 'gas' ? gasReady : undefined}
+              confirm={active === 'release' ? () => t(locale, 'ui.confirmReleaseManure') : undefined}
               onSubmit={submit}
             />
           </Card>

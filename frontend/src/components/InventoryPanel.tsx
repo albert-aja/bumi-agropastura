@@ -11,7 +11,7 @@ import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-rea
 import InventoryCostSection from './InventoryCostSection'
 import InventoryMovements from './InventoryMovements'
 import TransfersSection from './TransfersSection'
-import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
+import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard, useConfirm } from './ui'
 
 interface Data {
   stock: InvStock[]
@@ -55,6 +55,7 @@ export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; local
 export default function InventoryPanel({ farms, zones, locale, selectedItemId }: {
   farms: Farm[]; zones: ZoneSummary[]; locale: Locale; selectedItemId?: string
 }) {
+  const [ask, dialog] = useConfirm(locale)
   const [farmId, setFarmId] = useState('')
   const [data, setData] = useState<Data>(EMPTY)
   const [action, setAction] = useState<Action>('receipts')
@@ -288,6 +289,8 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
           onSubmit={async () => {
             if (!id || !holdLotId) return
             if (!holdReason.trim()) { setErr(t(locale, 'inv.holdReasonRequired')); return }
+            const code = shownLots.find((x) => x.lotId === holdLotId)?.lotCode ?? ''
+            if (holdAction === 'release' && !(await ask(t(locale, 'ui.confirmReleaseHold', { name: code })))) return
             setHoldBusy(true); setErr('')
             try {
               const updated = holdAction === 'hold'
@@ -351,7 +354,9 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
               <li key={r.id}>
                 {itemName(r.itemId)}: {r.quantity - r.fulfilledQuantity} · {t(locale, `inv.consumer.${r.referenceType}`)}{' '}
                 {atLeast(farm?.role, 'supervisor') && (
-                  <Button disabled={busy} onClick={() => void run(() => api.invRelease(id, r.id))}>
+                  <Button disabled={busy} onClick={async () => {
+                    if (await ask(t(locale, 'ui.confirmReleaseHold', { name: itemName(r.itemId) }))) await run(() => api.invRelease(id, r.id))
+                  }}>
                     {t(locale, 'inv.release')}
                   </Button>
                 )}
@@ -360,6 +365,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
           </ul>
         </>
       )}
+      {dialog}
     </section>
   )
 }

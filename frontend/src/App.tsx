@@ -15,7 +15,7 @@ import type { SetupAction } from './lib/setup'
 import { startScreen } from './lib/wizard'
 import { mergeFarm, watchDeviceHealth, type FarmDevices } from './lib/deviceHealth'
 import { defaultLocaleForRole, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
-import { fetchAll, mergePage, PAGE_LIMIT } from './lib/paging'
+import { mergePage, PAGE_LIMIT } from './lib/paging'
 import { waterStaleFrom } from './lib/staleness'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
 import AlertsPanel from './components/AlertsPanel'
@@ -127,6 +127,7 @@ function Workspace({ email }: { email: string }) {
   const [scopesByFarm, setScopesByFarm] = useState<Record<string, string[]>>({})
   const [zones, setZones] = useState<ZoneSummary[]>([])
   const [alerts, setAlerts] = useState<QueueAlert[]>([])
+  const [hiddenAlertFarms, setHiddenAlertFarms] = useState<string[]>([])
   const [zoneId, setZoneId] = useState<string | null>(() => routeFromHash().zoneId ?? null)
   const [tab, setTab] = useState<Tab>('Snapshots')
   const [history, setHistory] = useState<Snapshot[]>([])
@@ -199,6 +200,8 @@ function Workspace({ email }: { email: string }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  useEffect(() => { document.documentElement.lang = locale }, [locale])
+
   const changeLocale = (next: Locale) => {
     setLocale(next)
     setLocaleSeeded(true)
@@ -222,7 +225,7 @@ function Workspace({ email }: { email: string }) {
     }
   }, [])
 
-  /** Farms, bootstrap, then zones + open alerts for each farm. The queue is built from this, not from the selected zone. */
+  /** Farms, bootstrap, then one overview (zones + open alerts) for each farm. The queue is built from this, not from the selected zone. */
   const loadAll = useCallback(async () => {
     const isLatest = loadRequest.next()
     const bootPromise = api.bootstrap()
@@ -246,15 +249,21 @@ function Workspace({ email }: { email: string }) {
         setLocale(defaultLocaleForRole(fs[0].role))
         setLocaleSeeded(true)
       }
-      const { loaded: perFarm, failed } = await loadPerFarm(fs, async (f) => ({
-        zones: await api.zones(f.id),
-        alerts: (await fetchAll((offset) => api.alerts(f.id, { offset }), PAGE_LIMIT)).rows.map((a) => ({ ...a, farmId: f.id })),
-      }))
+      const { loaded: perFarm, failed } = await loadPerFarm(fs, async (f) => {
+        const o = await api.farmOverview(f.id)
+        return {
+          zones: o.zones,
+          alerts: (o.alerts ?? []).map((a) => ({ ...a, farmId: f.id })),
+          // no field_ops scope: the list was not sent, which is not the same as nothing open
+          hiddenAlertsFarm: o.alerts == null ? f.id : null,
+        }
+      })
       if (!isLatest()) return
       setFailedFarms(failed)
       const zs = perFarm.flatMap((p) => p.zones)
       setZones(zs)
       setAlerts(perFarm.flatMap((p) => p.alerts))
+      setHiddenAlertFarms(perFarm.flatMap((p) => p.hiddenAlertsFarm ?? []))
       setZoneId((cur) => cur ?? zs[0]?.id ?? null)
       setChecklistRev((n) => n + 1)
       setErr(null)
@@ -464,7 +473,8 @@ function Workspace({ email }: { email: string }) {
         <>
           <GettingStarted farms={shownFarms} locale={locale} revision={checklistRev} onGo={handleChecklistGo} />
           <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
-            onOpenZone={openZone} onSetLocation={openLocation} onOpenAlerts={() => setView('Alerts')} />
+            onOpenZone={openZone} onSetLocation={openLocation} onOpenAlerts={() => setView('Alerts')}
+            alertsUnknown={shownFarms.some((f) => hiddenAlertFarms.includes(f.id))} />
           <section className="page"><IncompleteQueue farms={shownFarms} zones={shownZones} locale={locale} onOpenZone={openZone}
             onNavigate={(next, farmId) => { chooseFarm(farmId); setView(next) }} /></section>
         </>

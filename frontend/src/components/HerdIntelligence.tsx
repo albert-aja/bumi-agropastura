@@ -13,7 +13,7 @@ import type {
 } from '../types/api'
 import TraceDrawer from './TraceDrawer'
 import UnconfirmedNotice from './UnconfirmedNotice'
-import { Badge, Button, EmptyState, KpiCard, Notice, Progress, SlideOverDrawer, TableCard } from './ui'
+import { Badge, Button, EmptyState, KpiCard, Notice, Progress, SlideOverDrawer, TableCard, useConfirm } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -159,6 +159,7 @@ function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged
   farm: Farm; group: AnimalGroup; canManage: boolean; alerts: Alert[]; locale: Locale
   onClose: () => void; onChanged: () => void
 }) {
+  const [ask, dialog] = useConfirm(locale)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [items, setItems] = useState<InvItem[]>([])
   const [reason, setReason] = useState('')
@@ -211,7 +212,9 @@ function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged
       <h4>{t(locale, 'herd.quarantine')}</h4>
       {open && <p>{open.reason} · {fmtDate(open.startsAt, locale)}</p>}
       {canManage && detail && (open ? (
-        <Button disabled={busy} onClick={() => void act(() => api.releaseQuarantine(farm.id, group.id, { at: now() }))}>
+        <Button disabled={busy} onClick={async () => {
+          if (await ask(t(locale, 'ui.confirmReleaseQuarantine', { name: group.code }))) await act(() => api.releaseQuarantine(farm.id, group.id, { at: now() }))
+        }}>
           {t(locale, 'herd.release')}
         </Button>
       ) : (
@@ -256,6 +259,7 @@ function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged
 
       <h4>{t(locale, 'herd.timeline')}</h4>
       {detail && <HerdTimeline events={detail.events} locale={locale} />}
+      {dialog}
     </SlideOverDrawer>
   )
 }

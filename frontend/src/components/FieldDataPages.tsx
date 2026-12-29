@@ -9,7 +9,7 @@ import type {
 import { fmtDate } from '../lib/locale'
 import { formatEnumLabel } from '../lib/format'
 import CrewsPanel from './CrewsPanel'
-import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard, useConfirm } from './ui'
 import EquipmentCostSection from './EquipmentCostSection'
 
 const failure = (e: unknown) => e instanceof Error ? e.message : String(e)
@@ -18,6 +18,7 @@ const now = () => new Date().toISOString()
 type WorkTab = 'orders' | 'crews' | 'equipment' | 'livestock'
 
 export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSummary[]; locale: Locale }) {
+  const [ask, dialog] = useConfirm(locale)
   const [tab, setTab] = useState<WorkTab>('orders')
   const [orders, setOrders] = useState<WorkOrder[]>([])
   const [members, setMembers] = useState<Member[]>([])
@@ -122,7 +123,7 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
               {zones.filter((zone) => zone.farmId === farm.id).map((zone) => <option key={zone.id} value={zone.id}>{zone.code} · {zone.name}</option>)}
             </select></label>
             <label>{t(locale, 'work.priority')}<select value={values.priority ?? 'normal'} onChange={(e) => setValues((v) => ({ ...v, priority: e.target.value }))}>
-              {['low', 'normal', 'high'].map((level) => <option key={level}>{level}</option>)}
+              {['low', 'normal', 'high'].map((level) => <option key={level} value={level}>{t(locale, `work.priorityValue.${level}`)}</option>)}
             </select></label>
             <label>{t(locale, 'work.assignee')}<select value={values.assignedTo ?? ''} onChange={(e) => setValues((v) => ({ ...v, assignedTo: e.target.value }))}>
               <option value="">{t(locale, 'work.unassigned')}</option>
@@ -137,15 +138,15 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           <input type="search" aria-label={t(locale, 'ui.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
           <label>{t(locale, 'alerts.filterStatus')}<select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">{t(locale, 'alerts.allStatuses')}</option>
-            {['assigned', 'in_progress', 'completed', 'cancelled'].map((value) => <option key={value}>{value}</option>)}
+            {['assigned', 'in_progress', 'completed', 'cancelled'].map((value) => <option key={value} value={value}>{t(locale, `work.status.${value}`)}</option>)}
           </select></label>
         </div>
         {visibleOrders.length === 0 ? <EmptyState>{t(locale, 'work.noOrders')}</EmptyState> : (
           <TableCard><thead><tr><th>{t(locale, 'work.title')}</th><th>{t(locale, 'work.zone')}</th><th>{t(locale, 'work.priority')}</th><th>{t(locale, 'work.assignee')}</th><th>{t(locale, 'work.dueDate')}</th><th>{t(locale, 'alerts.filterStatus')}</th><th /></tr></thead>
             <tbody>{visibleOrders.map((order) => <tr key={order.id} id={`record-${order.id}`}>
               <td><strong>{order.title}</strong>{order.description && <div className="muted">{order.description}</div>}</td>
-              <td>{order.targetName ?? order.zoneId ?? '—'}</td><td>{order.priority}</td><td>{memberName(order.assignedTo)}</td>
-              <td>{order.dueDate ? fmtDate(order.dueDate, locale) : '—'}</td><td><Badge tone={order.status}>{order.status}</Badge></td>
+              <td>{order.targetName ?? order.zoneId ?? '—'}</td><td>{t(locale, `work.priorityValue.${order.priority}`)}</td><td>{memberName(order.assignedTo)}</td>
+              <td>{order.dueDate ? fmtDate(order.dueDate, locale) : '—'}</td><td><Badge tone={order.status}>{t(locale, `work.status.${order.status}`)}</Badge></td>
               <td className="table-actions">
                 {order.status === 'assigned' && <Button disabled={busy} onClick={() => void action(() => api.beginWorkOrder(farm.id, order.id, now()))}>{t(locale, 'work.begin')}</Button>}
                 {order.status === 'in_progress' && <Button disabled={busy} onClick={() => void action(() => api.completeWorkOrder(farm.id, order.id, now(), values.completionNote))}>{t(locale, 'work.complete')}</Button>}
@@ -288,7 +289,9 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
                     await api.quarantine(farm.id, selectedHerd.id, { reason: reason.trim(), at: now() })
                   })
                 }}>{t(locale, 'livestock.quarantine')}</Button>
-              : selectedHerd.quarantined ? <Button onClick={() => void action(() => api.releaseQuarantine(farm.id, selectedHerd.id, { at: now() }))}>{t(locale, 'livestock.release')}</Button>
+              : selectedHerd.quarantined ? <Button onClick={async () => {
+                if (await ask(t(locale, 'ui.confirmReleaseQuarantine', { name: selectedHerd.code }))) await action(() => api.releaseQuarantine(farm.id, selectedHerd.id, { at: now() }))
+              }}>{t(locale, 'livestock.release')}</Button>
                 : undefined
           } />
           <p className="muted mb-3">{t(locale, 'vaccine.herdFormHint')}{' '}
@@ -326,6 +329,7 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           </TableCard>
         </Card>}
       </>}
+      {dialog}
     </section>
   )
 }

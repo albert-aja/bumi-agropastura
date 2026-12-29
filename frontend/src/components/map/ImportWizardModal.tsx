@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { X } from 'lucide-react'
+import { FocusTrap } from '../ui'
 import type { ImportSummary } from '../../types/api'
 import { ASSET_CATEGORIES, IMPORT_TARGET_TYPES } from './mapGeometry'
 
@@ -140,8 +141,8 @@ export default function ImportWizardModal({
   const previewRows = staged?.previewFeatures.slice(0, 5) ?? []
 
   return (
-    <div className="map-modal-backdrop" role="dialog" aria-modal="true" aria-label={t(locale, 'gis.import.title')}>
-      <div className="map-modal">
+    <div className="map-modal-backdrop">
+      <FocusTrap onClose={onClose} className="map-modal" role="dialog" aria-modal="true" aria-label={t(locale, 'gis.import.title')}>
         <div className="map-drawer-head">
           <h3 className="m-[0]">{t(locale, 'gis.import.title')}</h3>
           <button type="button" className="map-icon-btn" onClick={onClose} aria-label={t(locale, 'common.close')}>
@@ -354,7 +355,7 @@ export default function ImportWizardModal({
             </table>
           )
         )}
-      </div>
+      </FocusTrap>
     </div>
   )
 }

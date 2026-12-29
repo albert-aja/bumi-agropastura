@@ -189,9 +189,9 @@ export function RoleDashboardView({
                   <tr key={w.id}>
                     <td>{w.title}</td>
                     <td>{w.zoneCode ?? '—'}</td>
-                    <td><Badge tone={w.priority === 'high' ? 'bad' : w.priority === 'normal' ? 'warn' : 'muted'}>{w.priority}</Badge></td>
+                    <td><Badge tone={w.priority === 'high' ? 'bad' : w.priority === 'normal' ? 'warn' : 'muted'}>{t(locale, `work.priorityValue.${w.priority}`)}</Badge></td>
                     <td>{w.dueDate ? fmtDate(w.dueDate, locale) : '—'}</td>
-                    <td>{w.status}</td>
+                    <td>{t(locale, `work.status.${w.status}`)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -276,9 +276,9 @@ export default function RoleDashboardSection({ farms, locale }: { farms: Farm[];
       downloadCsv(`supervisor-workorders-${farm.code}-${day}.csv`, supervisor.upcomingWorkOrders.map((w) => ({
         title: w.title,
         zoneCode: w.zoneCode,
-        priority: w.priority,
+        priority: t(locale, `work.priorityValue.${w.priority}`),
         dueDate: w.dueDate,
-        status: w.status,
+        status: t(locale, `work.status.${w.status}`),
       })))
     }
   }

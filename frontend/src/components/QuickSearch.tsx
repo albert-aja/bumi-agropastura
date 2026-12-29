@@ -4,7 +4,7 @@ import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
 import type { MenuItemSpec } from '../lib/menuRegistry'
 import type { DeviceHealth, Farm, InvItem, SpatialSearchResult, ZoneSummary } from '../types/api'
-import { Button, Notice } from './ui'
+import { Button, FocusTrap, Notice } from './ui'
 
 export type SearchHit = {
   kind: 'view' | 'farm' | 'zone' | 'device' | 'item' | 'place'
@@ -109,15 +109,14 @@ export default function QuickSearch({ open, farms, zones, navItems = [], locale,
   const hits = [...local, ...remote].slice(0, 40)
   return (
     <div className="quick-search-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section className="quick-search-dialog" role="dialog" aria-modal="true" aria-labelledby="quick-search-title">
+      <FocusTrap onClose={onClose} className="quick-search-dialog" role="dialog" aria-modal="true" aria-labelledby="quick-search-title">
         <div className="quick-search-head">
           <h2 id="quick-search-title">{t(locale, 'quickSearch.heading')}</h2>
           <Button onClick={onClose}>{t(locale, 'common.close')}</Button>
         </div>
         <input ref={inputRef} type="search" value={query} autoComplete="off"
           placeholder={t(locale, 'quickSearch.placeholder')} aria-label={t(locale, 'quickSearch.heading')}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => { if (event.key === 'Escape') onClose() }} />
+          onChange={(event) => setQuery(event.target.value)} />
         {loading && <p role="status">{t(locale, 'common.loading')}</p>}
         {errors.length > 0 && <Notice tone="error">{errors.join(' · ')}</Notice>}
         {normalized && hits.length === 0 && !loading && <p>{t(locale, 'quickSearch.empty')}</p>}
@@ -130,7 +129,7 @@ export default function QuickSearch({ open, farms, zones, navItems = [], locale,
           </li>)}
         </ul>
         <p className="muted">{t(locale, 'quickSearch.hint')}</p>
-      </section>
+      </FocusTrap>
     </div>
   )
 }

@@ -10,12 +10,10 @@ import com.bumi.agropastura.mapper.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -23,11 +21,6 @@ import java.util.stream.Collectors;
 public class QueryService {
 
     private final ZoneMapper zones;
-    private final SoilProfileVersionMapper soilVersions;
-    private final SoilProfileMapper soils;
-    private final BatchMapper batches;
-    private final CropProfileVersionMapper cropVersions;
-    private final CropProfileMapper crops;
     private final WaterBalanceSnapshotMapper snapshots;
     private final AnomalyAlertMapper alerts;
     private final CalculationRunMapper runs;
@@ -36,43 +29,48 @@ public class QueryService {
     private final UnconfirmedValuesService unconfirmedValues;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+    /**
+     * Active zones with their soil, running crop, latest accepted water balance, open alerts and running
+     * pre-harvest interval, read in one statement however many zones there are.
+     */
     public List<ZoneSummaryDto> zoneSummaries(List<Farm> farms) {
         if (farms.isEmpty()) return List.of();
-        Map<UUID, String> farmNames = farms.stream().collect(Collectors.toMap(Farm::getId, Farm::getName));
-        return zones.selectList(new LambdaQueryWrapper<Zone>().in(Zone::getFarmId, farmNames.keySet())
-                        .eq(Zone::getIsActive, true).orderByAsc(Zone::getCode)).stream().map(z -> {
-            SoilProfileVersion sv = z.getSoilProfileVersionId() == null ? null
-                    : soilVersions.selectById(z.getSoilProfileVersionId());
-            SoilProfile sp = sv == null ? null : soils.selectById(sv.getSoilProfileId());
-            Batch b = batches.selectOne(new LambdaQueryWrapper<Batch>().eq(Batch::getZoneId, z.getId())
-                    .eq(Batch::getSubareaKey, "").eq(Batch::getStatus, "active").orderByDesc(Batch::getStartDate).last("limit 1"));
-            String cropCode = null;
-            if (b != null) {
-                CropProfileVersion cv = cropVersions.selectById(b.getCropProfileVersionId());
-                cropCode = crops.selectById(cv.getCropProfileId()).getCode();
-            }
-            WaterBalanceSnapshot s = snapshots.selectOne(new LambdaQueryWrapper<WaterBalanceSnapshot>()
-                    .eq(WaterBalanceSnapshot::getZoneId, z.getId()).eq(WaterBalanceSnapshot::getIsLatestAccepted, true)
-                    .orderByDesc(WaterBalanceSnapshot::getSnapshotDate).last("limit 1"));
-            long open = alerts.selectCount(new LambdaQueryWrapper<AnomalyAlert>().eq(AnomalyAlert::getZoneId, z.getId())
-                    .in(AnomalyAlert::getStatus, "OPEN", "ACKNOWLEDGED")
-                    .apply("code not like 'HARVEST\\_%'"));
-            return new ZoneSummaryDto(z.getId(), z.getFarmId(), farmNames.get(z.getFarmId()), z.getCode(), z.getName(),
-                    z.getAreaM2(), sp == null ? null : sp.getCode(),
-                    sv == null ? null : sv.getFieldCapacityMm(),
-                    sv == null ? null : sv.getWiltingPointMm(),
-                    cropCode, b == null ? null : b.getStage(),
-                    s == null ? null : s.getId(), s == null ? null : s.getRunId(), s == null ? null : s.getSnapshotDate(),
-                    s == null ? null : s.getClosingMm(), s == null ? null : s.getWaterStatus(), open, activePhi(z.getId()));
-        }).toList();
-    }
-
-    /** Last day of the running pre-harvest interval, on the farm's calendar; null when harvest is allowed. */
-    private java.time.LocalDate activePhi(UUID zoneId) {
-        return jdbc.queryForObject("select max(t.phi_until_date) from crop_treatments t"
-                        + " join farms f on f.id = t.farm_id where t.zone_id = ?"
-                        + " and (now() at time zone f.timezone)::date between t.applied_date and t.phi_until_date",
-                java.time.LocalDate.class, zoneId);
+        String marks = String.join(",", java.util.Collections.nCopies(farms.size(), "?"));
+        return jdbc.query("""
+                select z.id, z.farm_id, f.name as farm_name, z.code, z.name, z.area_m2,
+                       sp.code as soil_code, sv.field_capacity_mm, sv.wilting_point_mm,
+                       b.crop_code, b.stage,
+                       s.id as snapshot_id, s.run_id, s.snapshot_date, s.closing_mm, s.water_status,
+                       (select count(*) from anomaly_alerts a where a.zone_id = z.id
+                           and a.status in ('OPEN', 'ACKNOWLEDGED') and a.code not like 'HARVEST\\_%%') as open_alerts,
+                       (select max(t.phi_until_date) from crop_treatments t where t.zone_id = z.id
+                           and (now() at time zone f.timezone)::date between t.applied_date and t.phi_until_date
+                       ) as phi_until
+                  from zones z
+                  join farms f on f.id = z.farm_id
+                  left join soil_profile_versions sv on sv.id = z.soil_profile_version_id
+                  left join soil_profiles sp on sp.id = sv.soil_profile_id
+                  left join lateral (select cp.code as crop_code, x.stage from batches x
+                           join crop_profile_versions cv on cv.id = x.crop_profile_version_id
+                           join crop_profiles cp on cp.id = cv.crop_profile_id
+                          where x.zone_id = z.id and x.subarea_key = '' and x.status = 'active'
+                          order by x.start_date desc limit 1) b on true
+                  left join lateral (select w.id, w.run_id, w.snapshot_date, w.closing_mm, w.water_status
+                           from water_balance_snapshots w
+                          where w.zone_id = z.id and w.is_latest_accepted
+                          order by w.snapshot_date desc limit 1) s on true
+                 where z.is_active and z.farm_id in (%s)
+                 order by z.code
+                """.formatted(marks), (rs, i) -> new ZoneSummaryDto(
+                        rs.getObject("id", UUID.class), rs.getObject("farm_id", UUID.class), rs.getString("farm_name"),
+                        rs.getString("code"), rs.getString("name"), rs.getBigDecimal("area_m2"),
+                        rs.getString("soil_code"), rs.getBigDecimal("field_capacity_mm"),
+                        rs.getBigDecimal("wilting_point_mm"), rs.getString("crop_code"), rs.getString("stage"),
+                        rs.getObject("snapshot_id", UUID.class), rs.getObject("run_id", UUID.class),
+                        rs.getObject("snapshot_date", java.time.LocalDate.class), rs.getBigDecimal("closing_mm"),
+                        rs.getString("water_status"), rs.getLong("open_alerts"),
+                        rs.getObject("phi_until", java.time.LocalDate.class)),
+                farms.stream().map(Farm::getId).toArray());
     }
 
     /** History for one zone, newest first; incomplete snapshots included so gaps are visible. */

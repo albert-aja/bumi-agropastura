@@ -30,6 +30,23 @@ export interface ZoneAttribute {
   notes: string | null
 }
 
+/** A count is null when it is not known: no zone measured, or the caller's scope hides that part. */
+export interface FarmOverviewSummary {
+  zoneCount: number
+  totalAreaM2: number
+  stressedZoneCount: number | null
+  openAlertCount: number | null
+  pendingRecommendationCount: number | null
+}
+
+export interface FarmOverview {
+  farmId: string
+  summary: FarmOverviewSummary
+  zones: ZoneSummary[]
+  alerts: Alert[] | null
+  pendingRecommendations: IrrigationPlan[] | null
+}
+
 export interface ZoneSummary {
   id: string
   farmId: string

@@ -56,6 +56,13 @@ public final class ApiDtos {
                                  UUID latestSnapshotId, UUID latestRunId, LocalDate latestSnapshotDate, BigDecimal latestClosingMm,
                                  String latestWaterStatus, long openAlertCount, LocalDate activePhiUntilDate) {}
 
+    /** A count is null when it is not known: no zone measured, or the caller's scope hides that part. */
+    public record FarmOverviewSummaryDto(int zoneCount, BigDecimal totalAreaM2, Integer stressedZoneCount,
+                                         Integer openAlertCount, Integer pendingRecommendationCount) {}
+
+    public record FarmOverviewDto(UUID farmId, FarmOverviewSummaryDto summary, List<ZoneSummaryDto> zones,
+                                  List<AnomalyAlertDto> alerts, List<IrrigationPlanDto> pendingRecommendations) {}
+
     public record AnomalyAlertDto(UUID id, UUID zoneId, String code, String severity, String status, String message,
                                   Map<String, Object> details, LocalDate firstSeenDate, LocalDate lastSeenDate,
                                   int occurrenceCount, OffsetDateTime resolvedAt) {}

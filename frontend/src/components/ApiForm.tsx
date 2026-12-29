@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { t, type Locale } from '../i18n'
 import { newKey } from '../lib/idempotency'
 import { buildForm, buildLines, type Body, type FieldSpec, type LinesSpec } from '../lib/forms'
-import { Button, Notice } from './ui'
+import { Button, Notice, useConfirm } from './ui'
 
 export type Choices = Record<string, [value: string, label: string][]>
 
@@ -19,10 +19,13 @@ interface Props {
   /** Lets the parent react to picks, e.g. load the list that depends on another field. */
   onValues?: (values: Record<string, string>) => void
   submitLabel?: string
+  /** A question to confirm before this body is sent; return null to send without asking. */
+  confirm?: (body: Body) => string | null
   onSubmit: (body: Body, idempotencyKey: string) => Promise<unknown>
 }
 
-export default function ApiForm({ prefix, fields, locale, choices = {}, lines, initial = {}, ready, onValues, submitLabel, onSubmit }: Props) {
+export default function ApiForm({ prefix, fields, locale, choices = {}, lines, initial = {}, ready, onValues, submitLabel, confirm, onSubmit }: Props) {
+  const [ask, dialog] = useConfirm(locale)
   const [values, setValues] = useState<Record<string, string>>(initial)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -48,6 +51,8 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, lines, i
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!body || !ok) return
+    const question = confirm?.(body)
+    if (question && !(await ask(question))) return
     const text = JSON.stringify(body)
     if (sent.current.body !== text) sent.current = { body: text, key: newKey() }
     setBusy(true); setErr(''); setDone(false)
@@ -120,6 +125,7 @@ export default function ApiForm({ prefix, fields, locale, choices = {}, lines, i
       <Button type="submit" variant="primary" disabled={busy || !ok}>{busy ? t(locale, 'common.saving') : submitLabel ?? t(locale, 'common.save')}</Button>
       {err && <Notice tone="error">{err}</Notice>}
       {done && <span className="text-ok" role="status">{t(locale, 'form.saved')}</span>}
+      {dialog}
     </form>
   )
 }
