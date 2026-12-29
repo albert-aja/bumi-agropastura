@@ -3,6 +3,7 @@ package com.bumi.agropastura.iot.agg;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.aquaculture.ProbeReadings;
+import com.bumi.agropastura.weather.RainGaugeLookup;
 import com.bumi.agropastura.entity.DeviceTypeVersion;
 import com.bumi.agropastura.entity.TelemetryFeature;
 import com.bumi.agropastura.iot.agg.FeatureMath.ChannelSpec;
@@ -114,6 +115,7 @@ public class AggregationService {
     private final ConfigResolver configs;
     private final LineRecalcService lineRecalc;
     private final ProbeReadings probeReadings;
+    private final RainGaugeLookup rainGaugeLookup;
     private final Clock clock;
     private final TransactionTemplate tx;
     private final boolean enabled;
@@ -124,7 +126,7 @@ public class AggregationService {
 
     public AggregationService(JdbcTemplate jdbc, TelemetryFeatureMapper features, DeviceTypeVersionMapper typeVersions,
                               ModuleRegistry registry, JobQueue queue, ConfigResolver configs, LineRecalcService lineRecalc,
-                              ProbeReadings probeReadings, Clock clock,
+                              ProbeReadings probeReadings, RainGaugeLookup rainGaugeLookup, Clock clock,
                               PlatformTransactionManager txm, @Value("${bumi.jobs.enabled:true}") boolean enabled,
                               @Value("${bumi.aggregation.time-budget:PT60S}") Duration timeBudget) {
         this.jdbc = jdbc;
@@ -135,6 +137,7 @@ public class AggregationService {
         this.configs = configs;
         this.lineRecalc = lineRecalc;
         this.probeReadings = probeReadings;
+        this.rainGaugeLookup = rainGaugeLookup;
         this.clock = clock;
         // explicit template, not @Transactional: scheduled() -> runOnce() are self-calls that bypass the proxy
         this.tx = new TransactionTemplate(txm);
@@ -730,6 +733,9 @@ public class AggregationService {
         // what hydraulics.line can judge decides what water_balance@2 still checks with its zone meter
         if ("irrigation_line".equals(t.subjectType()) && ("flow_l_min".equals(channel) || "pressure_kpa".equals(channel)))
             lineRecalc.telemetryChanged(t.farmId(), t.subjectId(), t.localDate());
+        // block-level RAIN_GAUGE daily total supersedes weather_api rainfall on zones in that block
+        if ("block".equals(t.subjectType()) && "gauge_rain_mm".equals(channel))
+            rainGaugeLookup.applyBlockGaugeToZones(t.farmId(), t.subjectId(), t.localDate());
     }
 
     /**
