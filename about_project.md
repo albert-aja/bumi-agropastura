@@ -19,7 +19,7 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **470** API endpoints across **50** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **27** feature screens & **23** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
-| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **103** SQL migration files (`001`–`054`, `056`–`102` with `102` used twice, `105`) + **14** dev-only seed files |
+| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **105** SQL migration files (`001`–`054`, `056`–`105` with `102` used twice) + **14** dev-only seed files |
 | **19** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
 
 ---
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 103 ordered SQL migrations (001_v1_schema.sql .. 105_biogas_valuation_and_iot.sql)
+│   ├── migrations/           # 105 ordered SQL migrations (001_v1_schema.sql .. 105_biogas_valuation_and_iot.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -420,7 +420,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`103` SQL files numbered `001`–`054`, `056`–`102` and `105`; `102` is used by two files and `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`105` SQL files numbered `001`–`054` and `056`–`105`; `102` is used by two files and `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
