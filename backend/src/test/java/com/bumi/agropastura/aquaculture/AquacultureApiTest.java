@@ -257,6 +257,12 @@ class AquacultureApiTest {
     }
 
     @Test
+    void oysterRefusesFeeding() throws Exception {
+        String oyster = active("OYSTER");
+        event(oyster, "feeding", TODAY, "'weightKg':2").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void dryingYieldIsOnlyForSeaweed() throws Exception {
         idOf(event(active("GRACILARIA"), "drying_yield", TODAY, "'weightKg':8,'moisturePct':35"));
         event(active("CATFISH"), "drying_yield", TODAY, "'weightKg':8,'moisturePct':35")

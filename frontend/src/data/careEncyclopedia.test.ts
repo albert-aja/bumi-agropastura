@@ -26,4 +26,18 @@ describe('careEncyclopedia', () => {
     expect(filterCareEntries(CARE_ENCYCLOPEDIA, 'nila', 'all').map((e) => e.code)).toContain('TILAPIA')
     expect(filterCareEntries(CARE_ENCYCLOPEDIA, 'sawit', 'crop').map((e) => e.code)).toContain('OIL_PALM')
   })
+
+  it('includes Tier 2 Part 2 fruits, spices, hydroponic greens, bees, eels, and oyster', () => {
+    const codes = CARE_ENCYCLOPEDIA.map((e) => e.code)
+    for (const c of [
+      'CITRUS', 'DURIAN', 'AVOCADO', 'PINEAPPLE', 'MANGO',
+      'GINGER', 'TURMERIC', 'BLACK_PEPPER', 'GRAPES', 'STRAWBERRY',
+      'LETTUCE', 'PAK_CHOI', 'KALE', 'SPINACH_BAYAM', 'KANGKUNG',
+      'BEE_TRIGONA', 'BEE_HONEY', 'EEL_SIDAT', 'EEL_BELUT', 'OYSTER',
+    ]) {
+      expect(codes).toContain(c)
+    }
+    expect(CARE_ENCYCLOPEDIA.find((e) => e.code === 'BEE_TRIGONA')?.traits.en).toContain('uses_feed = false')
+    expect(CARE_ENCYCLOPEDIA.find((e) => e.code === 'OYSTER')?.traits.en).toContain('uses_feed = false')
+  })
 })

@@ -1,7 +1,8 @@
 import type { Alert, AnimalGroup, GroupAnalytics, PenAnalytics, Role } from '../types/api'
 import { atLeast } from './roles'
 
-export const SPECIES = ['cattle', 'buffalo', 'goat', 'sheep', 'pig', 'poultry', 'fish', 'other']
+export const SPECIES = ['cattle', 'buffalo', 'goat', 'sheep', 'pig', 'poultry', 'fish', 'bee', 'other']
+export const LIVESTOCK_OUTPUT_PRODUCTS = ['milk', 'egg', 'wool', 'honey', 'beeswax', 'live_animal'] as const
 export const WITHDRAWAL_CONFLICT = 'RETROACTIVE_WITHDRAWAL_CONFLICT'
 
 /** Changes need supervisor or higher and the livestock scope; the server enforces the same. */

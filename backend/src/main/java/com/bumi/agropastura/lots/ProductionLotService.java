@@ -162,6 +162,8 @@ public class ProductionLotService {
             case "milk" -> "MILK";
             case "egg" -> "EGG";
             case "wool" -> "WOOL";
+            case "honey" -> "HONEY";
+            case "beeswax" -> "BEESWAX";
             default -> "LVS";
         };
         String holdReason = livestockHoldReason(groupId, observedAt);

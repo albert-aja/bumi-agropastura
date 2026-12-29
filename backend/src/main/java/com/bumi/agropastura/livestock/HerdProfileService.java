@@ -33,7 +33,13 @@ import java.util.*;
 @Service
 public class HerdProfileService {
 
-    public record HerdProfile(UUID versionId, String code, String harvestMode, List<String> calcModules) {}
+    /** usesFeed is null when the profile version leaves it unset; only an explicit false skips feed-driven modules. */
+    public record HerdProfile(UUID versionId, String code, String harvestMode, List<String> calcModules,
+                              Boolean usesFeed) {
+        public HerdProfile(UUID versionId, String code, String harvestMode, List<String> calcModules) {
+            this(versionId, code, harvestMode, calcModules, null);
+        }
+    }
 
     public record ProfileOptionDto(UUID versionId, String code, String name, String speciesKey,
                                    String purpose, int version, String harvestMode,
@@ -61,7 +67,7 @@ public class HerdProfileService {
 
     public Optional<HerdProfile> profileOn(UUID farmId, UUID groupId, LocalDate day) {
         List<HerdProfile> rows = jdbc.query("""
-                select v.id as version_id, p.code, v.harvest_mode, v.enabled_calc_modules
+                select v.id as version_id, p.code, v.harvest_mode, v.enabled_calc_modules, v.uses_feed
                   from herd_profile_assignments a
                   join species_profile_versions v on v.id = a.species_profile_version_id
                   join species_profiles p on p.id = v.species_profile_id
@@ -76,7 +82,7 @@ public class HerdProfileService {
                 if (raw instanceof String[] s) mods = List.of(s);
             }
             return new HerdProfile(rs.getObject("version_id", UUID.class), rs.getString("code"),
-                    rs.getString("harvest_mode"), mods);
+                    rs.getString("harvest_mode"), mods, (Boolean) rs.getObject("uses_feed"));
         }, farmId, groupId, Date.valueOf(day));
         return rows.stream().findFirst();
     }
