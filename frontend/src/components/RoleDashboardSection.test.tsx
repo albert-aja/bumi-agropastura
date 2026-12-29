@@ -42,6 +42,7 @@ const supervisorDash: SupervisorDashboard = {
   upcomingWorkOrders: [{ id: 'w1', title: 'Inspect drip lines', priority: 'high', status: 'assigned', dueDate: '2026-12-25', zoneCode: 'Z1' }],
   lotsLast7d: 4, quarantinedLots: 0, downEquipmentCount: 1, activeReservationsCount: 2, openQuarantineHolds: 0,
   criticalAlerts: 1, warningAlerts: 1, infoAlerts: 0, penHeat,
+  machineMaintenancePrompts: [], lowStockItems: [],
 }
 
 describe('RoleDashboardView', () => {

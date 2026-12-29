@@ -1,16 +1,22 @@
 package com.bumi.agropastura.service;
 
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,10 +30,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CropTreatmentService {
 
+    private static final TypeReference<Map<String, Boolean>> PPE_TYPE = new TypeReference<>() {};
+
     private final JdbcTemplate jdbc;
     private final AlertService alerts;
     private final IdempotencyService idempotency;
     private final com.bumi.agropastura.lots.ProductionLotService lots;
+    private final ObjectMapper objectMapper;
 
     public record Hold(UUID treatmentId, LocalDate phiUntilDate) {
     }
@@ -69,14 +78,18 @@ public class CropTreatmentService {
                 Integer.class, r.invLedgerId(), farmId) == 0) {
             throw new org.springframework.security.access.AccessDeniedException("access denied");
         }
+        String ppeJson = writePpeJson(r.ppeChecklist());
+        Timestamp reentryAllowedTs = computeReentryAllowedAt(appliedAt, r.reiHours());
         UUID id = jdbc.queryForObject("insert into crop_treatments (farm_id, zone_id, applied_at, applied_date,"
                         + " product_name, inventory_item_id, phi_days, phi_until_date, operator_id, notes,"
-                        + " idempotency_key, inv_lot_id, inv_ledger_id, quantity_used, uom_code)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) returning id",
+                        + " idempotency_key, inv_lot_id, inv_ledger_id, quantity_used, uom_code,"
+                        + " ppe_checklist_json, rei_hours, reentry_allowed_at)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?,?) returning id",
                 UUID.class, farmId, zoneId, appliedAt, Date.valueOf(applied), r.productName().trim(),
                 r.inventoryItemId(), r.phiDays(), Date.valueOf(until), user, r.notes(), key,
                 r.invLotId(), r.invLedgerId(), r.quantityUsed(),
-                r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim());
+                r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim(),
+                ppeJson, r.reiHours(), reentryAllowedTs);
 
         // harvests that reached the server first are kept as they are and flagged
         List<UUID> harvested = jdbc.queryForList("select id from harvest_reports where farm_id = ? and zone_id = ?"
@@ -89,27 +102,67 @@ public class CropTreatmentService {
                     "Treatment recorded after harvest inside its pre-harvest interval (advisory)", tz);
         }
         lots.quarantineLotsForRetroactiveTreatment(farmId, zoneId, applied, until);
+        OffsetDateTime reentryOffset = reentryAllowedTs == null ? null : reentryAllowedTs.toInstant().atOffset(ZoneOffset.UTC);
+        boolean reiActive = isReiActive(reentryOffset, Instant.now());
         return new TreatmentDto(id, zoneId, r.productName().trim(), appliedAt.toInstant()
-                .atOffset(java.time.ZoneOffset.UTC), applied, r.phiDays(), until, r.notes(),
+                .atOffset(ZoneOffset.UTC), applied, r.phiDays(), until, r.notes(),
                 r.invLotId(), invLotCode, r.invLedgerId(), r.quantityUsed(),
-                r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim());
+                r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim(),
+                r.ppeChecklist(), r.reiHours(), reentryOffset, reiActive);
     }
 
     public TreatmentListDto list(UUID farmId, UUID zoneId) {
-        List<TreatmentDto> all = jdbc.query("select t.*, l.lot_code as inv_lot_code from crop_treatments t"
+        Instant now = Instant.now();
+        List<TreatmentDto> all = jdbc.query("select t.*, t.ppe_checklist_json::text as ppe_json_text, l.lot_code as inv_lot_code from crop_treatments t"
                         + " left join inv_lots l on l.id = t.inv_lot_id"
                         + " where t.farm_id = ? and t.zone_id = ?"
                         + " order by t.applied_at desc limit 200",
-                (rs, i) -> new TreatmentDto(rs.getObject("id", UUID.class), zoneId, rs.getString("product_name"),
-                        rs.getTimestamp("applied_at").toInstant().atOffset(java.time.ZoneOffset.UTC),
-                        rs.getObject("applied_date", LocalDate.class), rs.getInt("phi_days"),
-                        rs.getObject("phi_until_date", LocalDate.class), rs.getString("notes"),
-                        rs.getObject("inv_lot_id", UUID.class), rs.getString("inv_lot_code"),
-                        rs.getObject("inv_ledger_id", UUID.class), rs.getBigDecimal("quantity_used"),
-                        rs.getString("uom_code")),
+                (rs, i) -> {
+                    Timestamp reentryTs = rs.getTimestamp("reentry_allowed_at");
+                    OffsetDateTime reentryOffset = reentryTs == null ? null : reentryTs.toInstant().atOffset(ZoneOffset.UTC);
+                    return new TreatmentDto(rs.getObject("id", UUID.class), zoneId, rs.getString("product_name"),
+                            rs.getTimestamp("applied_at").toInstant().atOffset(ZoneOffset.UTC),
+                            rs.getObject("applied_date", LocalDate.class), rs.getInt("phi_days"),
+                            rs.getObject("phi_until_date", LocalDate.class), rs.getString("notes"),
+                            rs.getObject("inv_lot_id", UUID.class), rs.getString("inv_lot_code"),
+                            rs.getObject("inv_ledger_id", UUID.class), rs.getBigDecimal("quantity_used"),
+                            rs.getString("uom_code"),
+                            readPpeJson(rs.getString("ppe_json_text")),
+                            rs.getBigDecimal("rei_hours"),
+                            reentryOffset,
+                            isReiActive(reentryOffset, now));
+                },
                 farmId, zoneId);
         LocalDate today = LocalDate.now(zone(farmId));
         return new TreatmentListDto(holdOn(farmId, zoneId, today).map(Hold::phiUntilDate).orElse(null), all);
+    }
+
+    public static Timestamp computeReentryAllowedAt(Timestamp appliedAt, BigDecimal reiHours) {
+        if (appliedAt == null || reiHours == null) return null;
+        long seconds = reiHours.multiply(BigDecimal.valueOf(3600)).setScale(0, java.math.RoundingMode.CEILING).longValue();
+        return Timestamp.from(appliedAt.toInstant().plusSeconds(seconds));
+    }
+
+    public static boolean isReiActive(OffsetDateTime reentryAllowedAt, Instant now) {
+        return reentryAllowedAt != null && now.isBefore(reentryAllowedAt.toInstant());
+    }
+
+    private String writePpeJson(Map<String, Boolean> ppe) {
+        if (ppe == null) return null;
+        try {
+            return objectMapper.writeValueAsString(ppe);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("invalid ppeChecklist");
+        }
+    }
+
+    private Map<String, Boolean> readPpeJson(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return objectMapper.readValue(json, PPE_TYPE);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** The longest-running interval covering {@code day}. */

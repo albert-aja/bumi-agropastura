@@ -5,7 +5,8 @@ import { farmLocalDate } from '../lib/dates'
 import './today.css'
 import { fmtDate } from '../lib/locale'
 import { t, type Locale } from '../i18n'
-import type { CropStageTimeline, Farm, IrrigationPlan, ReadingRequest, Snapshot, WorkOrder, ZoneSummary } from '../types/api'
+import type { CropStageTimeline, Farm, IrrigationPlan, MachineRiskItem, ReadingRequest, Snapshot, WorkOrder, ZoneSummary } from '../types/api'
+import { MorningPmPrompts } from './MorningPmPrompts'
 import { Button, Card, EmptyState, Notice, PageHeader, TableCard } from './ui'
 import CareEncyclopediaPanel from './CareEncyclopediaPanel'
 import { loadErrorText, loadPerFarm } from '../lib/loads'
@@ -38,6 +39,15 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged }: {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [attempted, setAttempted] = useState(false)
+  const [riskMachines, setRiskMachines] = useState<MachineRiskItem[]>([])
+
+  useEffect(() => {
+    let current = true
+    api.companyMachineRisk(farm.id, date, 365)
+      .then((res) => { if (current) setRiskMachines(res.machines) })
+      .catch(() => { if (current) setRiskMachines([]) })
+    return () => { current = false }
+  }, [farm.id, date])
 
   useEffect(() => {
     let current = true
@@ -124,6 +134,7 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged }: {
           <Button type="submit" variant="primary" disabled={busy || loading}>{t(locale, 'morning.saveRun')}</Button>
         </form>
       )}
+      <MorningPmPrompts locale={locale} machines={riskMachines} />
       {printable && <div className="print-only daily-sheet">
         <h1>{t(locale, 'morning.heading')} · {farm.name}</h1>
         <h2>{printable.code} · {printable.name} · {date}</h2>

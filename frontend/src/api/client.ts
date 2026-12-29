@@ -423,7 +423,16 @@ export const api = {
   biogasSummary: (farmId: string, id: string, from: string, to: string) =>
     request<BiogasSummary>(`/farms/${farmId}/biogas/digesters/${id}/summary?from=${from}&to=${to}`),
   invStock: (farmId: string) => request<InvStock[]>(`/farms/${farmId}/inventory/stock`),
+  invLowStock: (farmId: string) => request<InvStock[]>(`/farms/${farmId}/inventory/low-stock`),
   invItems: (farmId: string) => request<InvItem[]>(`/farms/${farmId}/inventory/items`),
+  invUpdateItemThreshold: (farmId: string, itemId: string, reorderThreshold: number | null) =>
+    request<InvItem>(`/farms/${farmId}/inventory/items/${itemId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        reorderThreshold,
+        clearReorderThreshold: reorderThreshold === null,
+      }),
+    }),
   invWarehouses: (farmId: string) => request<InvWarehouse[]>(`/farms/${farmId}/inventory/warehouses`),
   invBins: (farmId: string) => request<InvBin[]>(`/farms/${farmId}/inventory/bins`),
   invLots: (farmId: string, itemId: string) => request<InvLot[]>(`/farms/${farmId}/inventory/items/${itemId}/lots`),
@@ -1241,4 +1250,40 @@ export const api = {
   },
   companySustainability: (farmId: string, from: string, to: string) =>
     request<SustainabilityReport>(`/farms/${farmId}/company/sustainability?from=${from}&to=${to}`),
+  whatIfPresets: (orgId: string) =>
+    request<import('../types/api').WhatIfPreset[]>(`/organizations/${orgId}/analytics/whatif-presets`),
+  createWhatIfPreset: (orgId: string, body: { name: string; params: import('../types/api').WhatIfParams; notes?: string | null }) =>
+    post<import('../types/api').WhatIfPreset>(`/organizations/${orgId}/analytics/whatif-presets`, body),
+  deleteWhatIfPreset: (orgId: string, presetId: string) =>
+    request<void>(`/organizations/${orgId}/analytics/whatif-presets/${presetId}`, { method: 'DELETE' }),
+  digestSchedules: (orgId: string) =>
+    request<import('../types/api').DigestSchedule[]>(`/organizations/${orgId}/digest-schedules`),
+  createDigestSchedule: (orgId: string, body: {
+    farmId?: string | null
+    name: string
+    format: 'csv' | 'pdf'
+    cadence: 'daily' | 'weekly'
+    sendHourLocal: number
+    dayOfWeek?: number | null
+    recipientEmails: string[]
+    enabled?: boolean
+  }) => post<import('../types/api').DigestSchedule>(`/organizations/${orgId}/digest-schedules`, body),
+  updateDigestSchedule: (orgId: string, scheduleId: string, body: Partial<{
+    name: string
+    format: 'csv' | 'pdf'
+    cadence: 'daily' | 'weekly'
+    sendHourLocal: number
+    dayOfWeek: number | null
+    recipientEmails: string[]
+    enabled: boolean
+  }>) => request<import('../types/api').DigestSchedule>(`/organizations/${orgId}/digest-schedules/${scheduleId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  }),
+  deleteDigestSchedule: (orgId: string, scheduleId: string) =>
+    request<void>(`/organizations/${orgId}/digest-schedules/${scheduleId}`, { method: 'DELETE' }),
+  digestDeliveries: (orgId: string, scheduleId: string) =>
+    request<import('../types/api').DigestDelivery[]>(`/organizations/${orgId}/digest-schedules/${scheduleId}/deliveries`),
+  runDigestNow: (orgId: string, scheduleId: string) =>
+    post<import('../types/api').DigestDelivery>(`/organizations/${orgId}/digest-schedules/${scheduleId}/run-now`, {}),
 }

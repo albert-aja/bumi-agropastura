@@ -98,6 +98,13 @@ public class InventoryController {
         return inventory.items(c.organizationId());
     }
 
+    @PatchMapping("/farms/{farmId}/inventory/items/{itemId}")
+    public ItemDto updateItem(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID itemId,
+                              @Valid @RequestBody ItemUpdateRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return inventory.updateItemThreshold(c.organizationId(), itemId, r);
+    }
+
     // ------------------------------------------------------------------ movements
 
     @PostMapping("/farms/{farmId}/inventory/receipts")
@@ -170,6 +177,12 @@ public class InventoryController {
     public List<StockDto> stock(Authentication auth, @PathVariable UUID farmId) {
         Caller c = reader(auth, farmId);
         return inventory.stock(farmId, c.organizationId());
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/low-stock")
+    public List<StockDto> lowStock(Authentication auth, @PathVariable UUID farmId) {
+        Caller c = reader(auth, farmId);
+        return inventory.lowStock(farmId, c.organizationId());
     }
 
     @GetMapping("/farms/{farmId}/inventory/movements")

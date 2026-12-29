@@ -37,10 +37,23 @@ public final class InventoryDtos {
             @NotBlank @Size(max = 60) String code,
             @NotBlank @Size(max = 160) String name,
             @NotBlank String category,
-            @NotBlank String uomCode) {
+            @NotBlank String uomCode,
+            @DecimalMin("0") BigDecimal reorderThreshold) {
+        public ItemRequest(String code, String name, String category, String uomCode) {
+            this(code, name, category, uomCode, null);
+        }
     }
 
-    public record ItemDto(UUID id, String code, String name, String category, String uomCode) {
+    public record ItemUpdateRequest(
+            @DecimalMin("0") BigDecimal reorderThreshold,
+            boolean clearReorderThreshold) {
+    }
+
+    public record ItemDto(UUID id, String code, String name, String category, String uomCode,
+                          BigDecimal reorderThreshold) {
+        public ItemDto(UUID id, String code, String name, String category, String uomCode) {
+            this(id, code, name, category, uomCode, null);
+        }
     }
 
     /** Receipt creates the lot when {@code lotCode} is new. Expiry of an existing lot cannot change. */
@@ -109,7 +122,13 @@ public final class InventoryDtos {
             BigDecimal onHand,
             BigDecimal expired,
             BigDecimal reserved,
-            BigDecimal available) {
+            BigDecimal available,
+            BigDecimal reorderThreshold,
+            boolean lowStock) {
+        public StockDto(UUID itemId, String code, String name, String uomCode,
+                        BigDecimal onHand, BigDecimal expired, BigDecimal reserved, BigDecimal available) {
+            this(itemId, code, name, uomCode, onHand, expired, reserved, available, null, false);
+        }
     }
 
     public record LotHoldRequest(

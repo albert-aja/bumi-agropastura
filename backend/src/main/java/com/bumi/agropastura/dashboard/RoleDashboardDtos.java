@@ -33,6 +33,27 @@ public final class RoleDashboardDtos {
             String zoneCode
     ) {}
 
+    public record MachineMaintenancePromptDto(
+            UUID equipmentId,
+            String code,
+            String name,
+            int riskScore,
+            String riskLevel,
+            List<String> reasons,
+            Integer daysSinceLastMaintenance,
+            BigDecimal latestHours,
+            boolean currentlyDown
+    ) {}
+
+    public record LowStockItemDto(
+            UUID itemId,
+            String code,
+            String name,
+            String uomCode,
+            BigDecimal available,
+            BigDecimal reorderThreshold
+    ) {}
+
     public record SupervisorDashboardDto(
             UUID farmId,
             LocalDate date,
@@ -53,8 +74,24 @@ public final class RoleDashboardDtos {
             int criticalAlerts,
             int warningAlerts,
             int infoAlerts,
-            List<PenHeatCardDto> penHeat
-    ) {}
+            List<PenHeatCardDto> penHeat,
+            List<MachineMaintenancePromptDto> machineMaintenancePrompts,
+            List<LowStockItemDto> lowStockItems
+    ) {
+        public SupervisorDashboardDto(
+                UUID farmId, LocalDate date, int activeWorkers, int presentToday, int halfDayToday,
+                int absentToday, int leaveToday, int openWorkOrders, int overdueWorkOrders,
+                int highPriorityWorkOrders, List<WorkOrderBriefDto> upcomingWorkOrders,
+                int lotsLast7d, int quarantinedLots, int downEquipmentCount,
+                int activeReservationsCount, int openQuarantineHolds,
+                int criticalAlerts, int warningAlerts, int infoAlerts, List<PenHeatCardDto> penHeat) {
+            this(farmId, date, activeWorkers, presentToday, halfDayToday, absentToday, leaveToday,
+                    openWorkOrders, overdueWorkOrders, highPriorityWorkOrders, upcomingWorkOrders,
+                    lotsLast7d, quarantinedLots, downEquipmentCount, activeReservationsCount,
+                    openQuarantineHolds, criticalAlerts, warningAlerts, infoAlerts, penHeat,
+                    List.of(), List.of());
+        }
+    }
 
     public record ManagerFinanceBlockDto(
             boolean enabled,
