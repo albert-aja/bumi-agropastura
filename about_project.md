@@ -19,8 +19,8 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **470** API endpoints across **50** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **27** feature screens & **23** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
-| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **106** SQL migration files (`001`–`054`, `056`–`106` with `102` used twice) + **14** dev-only seed files |
-| **19** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
+| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **108** SQL migration files (`001`–`054`, `056`–`108` with `102` used twice) + **14** dev-only seed files |
+| **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
 
 ---
 
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 107 ordered SQL migrations (001_v1_schema.sql .. 107_phi_stock_hold_and_product_catalog.sql)
+│   ├── migrations/           # 108 ordered SQL migrations (001_v1_schema.sql .. 108_block_device_attachment_target.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -525,6 +525,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `105` | `105_tier2_biological_catalog_part2.sql` | Widens `animal_groups.species` and `species_profiles.species_key` for `'bee'`, `species_profiles.purpose` for `'honey'`, and `livestock_events.product` / `species_profile_versions.output_types` for `'honey'` and `'beeswax'`; seeds 15 Tier 2 `crop_profiles` (10 fruits/spices + 5 hydroponic greens), 2 colony-tracked `uses_feed = false` bee `species_profiles` (`BEE_TRIGONA`, `BEE_HONEY`), and 3 `aqua_profiles` (`EEL_SIDAT`, `EEL_BELUT`, `OYSTER` with `uses_feed = false` and `NULL` water-quality limits), all v1 `PLACEHOLDER`; runs `call public.apply_api_policies();`. |
 | `106` | `106_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
 | `107` | `107_phi_stock_hold_and_product_catalog.sql` | Adds `reason_code` (`MANUAL_HOLD`, `QA_HOLD`, `PHI_HOLD`, `RETRO_PHI_HOLD`, `RETRO_WITHDRAWAL_HOLD`, `RELEASE`), `reference_type`, and `reference_id` to `inv_lot_hold_events`; updates `inv_lot_block_reason(p_lot)` to surface `RETRO_PHI_HOLD`/`PHI_HOLD`; creates RLS-protected `crop_protection_products` and immutable `crop_protection_product_versions` (`forbid_mutation()`, generated `is_placeholder`); adds nullable provenance links `crop_treatments.product_version_id` and `inv_items.crop_protection_product_id`; seeds 8 global `PLACEHOLDER` crop-protection templates; ends with `call public.apply_api_policies();`. |
+| `108` | `108_block_device_attachment_target.sql` | Widens `device_attachments_target_type_check` to include `'block'` alongside `'biogas_digester'` and existing targets so `RAIN_GAUGE` devices can attach directly to blocks. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -686,7 +687,7 @@ When backdated readings, delayed sensor packets, or retroactive profile assignme
 
 - **Tables:** `calc_jobs` (`status` in `queued | running | succeeded | failed`, `reason` in `nightly | manual | late_data | cascade | dependency`, `lease_until`, `attempts`), `domain_events_outbox`, `domain_event_consumptions` (`002`, `009`, `028`).
 - **Rules & invariants:**
-  - Twenty `@Scheduled` methods run on a dedicated 20-thread scheduler pool (`JobWorker` every `30 s` with `PT15M` orphan lease recovery, `NightlyScheduler`, `FieldModuleScheduler`, `TelemetryAnalyticsScheduler`, `FaunaScheduler`, `AggregationService`, `WeatherSyncWorker` ×2, `FireSyncWorker` ×2, `TerrainWorker`, `SatelliteWorker`, `PaddockAlarmService`, `OutboxDispatcher`, `DeliveryWorker`, `FertilizerExpiryAlerts`, `NutrientPlanAlerts`, `VaccinationAlerts`, `AttachmentCleanup`, `TelemetryRetentionWorker`). `TerrainWorker` and `SatelliteWorker` decouple claim/attempt persistence and failure recording from job execution in separate `REQUIRES_NEW` transactions so uncaught job failures roll back only job work while preserving `attempt_count`.
+  - Twenty-two `@Scheduled` methods run on a dedicated 22-thread scheduler pool (`JobWorker` every `30 s` with `PT15M` orphan lease recovery, `NightlyScheduler`, `FieldModuleScheduler`, `TelemetryAnalyticsScheduler`, `FaunaScheduler`, `AggregationService`, `WeatherSyncWorker` ×2, `FireSyncWorker` ×2, `TerrainWorker`, `SatelliteWorker`, `PaddockAlarmService`, `OutboxDispatcher`, `DeliveryWorker`, `FertilizerExpiryAlerts`, `NutrientPlanAlerts`, `BiogasOutputAlerts`, `VaccinationAlerts`, `AttachmentCleanup`, `TelemetryRetentionWorker`, `OrgDigestScheduler`). `TerrainWorker` and `SatelliteWorker` decouple claim/attempt persistence and failure recording from job execution in separate `REQUIRES_NEW` transactions so uncaught job failures roll back only job work while preserving `attempt_count`.
   - `CascadePlanner` enqueues same-subject dependent modules on accepted output changes and chains next-day `cascade` jobs up to `bumi.jobs.max-cascade-days` (`60` days).
 - **API routes:** `GET /api/v1/farms/{farmId}/jobs` (`ApiController`).
 - **Web surfaces:** Job queue status indicators and recalculation triggers across **Zones**, **Settings**, and domain analytics cards.
@@ -795,10 +796,12 @@ A background weather worker polls Open-Meteo using each farm's centroid coordina
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `weather_forecasts`, `weather_sync_status`, `field_readings` (`source = 'weather_api'`, `025`).
+- **Tables:** `weather_forecasts`, `weather_sync_status`, `field_readings` (`source = 'weather_api'`, `025`), `device_attachments` (`'block'` target added in `108`).
 - **Rules & invariants:**
-  - Forecast sync runs every `PT6H` (configurable via `bumi.weather.forecast-interval`); actuals check runs every `15 min` and imports yesterday's completed farm-local day shortly after midnight farm time.
-  - Manual crew readings and local `WEATHER_STATION` / `RAIN_GAUGE` features always take precedence; imported weather never overwrites field measurements.
+  - Forecast sync runs every `PT6H` (configurable via `bumi.weather.forecast-interval`); actuals check runs every `15 min` and imports completed farm-local days shortly after midnight farm time.
+  - **Rainfall precedence** (per zone, per farm-local date): zone `manual` reading > zone-attached `RAIN_GAUGE` / `WEATHER_STATION` daily total > block-attached `RAIN_GAUGE` daily total (deterministic mean of valid non-simulated per-device sums via `RainGaugeLookup`) > farm-centroid Open-Meteo `weather_api` fallback. When `AggregationService` writes or revises a daily `gauge_rain_mm` feature on a `block`, `RainGaugeLookup.applyBlockGaugeToZones` overrides `missing` or `weather_api` rainfall on active zones in that block (never overwriting `manual` or zone-level `iot_sensor` rainfall) and triggers `late_data` water-balance recalculation via `InputService.saveReading`.
+  - **Daily `temp_min_c` & `rh_mean_pct` import:** `WeatherReadingMerger` merges Open-Meteo `temperature_2m_min` and `relative_humidity_2m_mean` field-by-field alongside `rainfall_mm`, `temp_max_c`, and `et0_mm`, filling only missing or earlier `weather_api` fields, preserving `NULL` for omitted provider values, and enforcing `temp_min_c <= temp_max_c`.
+  - **Automatic multi-day outage backfill:** `WeatherBackfillPlanner` computes the missing completed farm-local range `[startDate, yesterday]` from `weather_sync_status.last_actuals_date`, clamped to `bumi.weather.backfill-max-days` (default `14`, multi-day backfill disabled when `<= 1`). `WeatherSyncService` fetches the missing window plus the 7-day forecast in one batched Open-Meteo `start_date`/`end_date` request, imports days chronologically with full gauge precedence, advances `last_actuals_date` only across consecutive completed days, and leaves state untouched on HTTP timeout/5xx so the next run recovers the gap. Re-running on already-imported days is an idempotent no-op.
 - **API routes:** `GET /api/v1/farms/{farmId}/weather` and `POST /api/v1/farms/{farmId}/weather/sync` (`WeatherController`).
 - **Web surfaces:** 7-day weather strip and sync status banner on **Today** (`Dashboard`), **Morning round**, and **Forecasts & risk**.
 - **Spray & fertilizer timing badges:** `sprayAdvisory` (`frontend/src/lib/sprayAdvisory.ts`) derives *Good spray window*, *High wind drift risk*, and *Rain wash-off risk* from the cached daily forecast. Days are matched by farm-local `date` against today and tomorrow in the farm timezone (never by array position), so a stale cached forecast yields no good-window badge. Wind uses today's max (`>= 15 km/h`); wash-off flags today or tomorrow with `>= 1 mm` rain or `>= 60%` chance; a good window needs both days calm, dry, and under `40%` rain chance. A missing wind, rain, or probability value is never read as calm or dry, so it can only withhold the good badge. Shown on **Today** (inside the forecast card), **Crops**, and **Fertilizer** (`SprayAdvisory` fetches the farm forecast and shows nothing if it is unavailable). Thresholds are `PLACEHOLDER` guidance (`SPRAY_LIMITS`), advisory only. Daily data cannot resolve sub-6-hour wash-off windows, so no hourly sync was added.
@@ -1583,7 +1586,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Automated fertilizer & crop-removal ledger feeds** `M`: derive purchased block nutrient additions automatically from warehouse fertilizer stock issues and derive crop nutrient removal from recorded harvest weights.
 - [ ] **Poultry/swine heat index & pen-climate forecast warnings** `M`: species-specific thermal stress formulas for poultry and swine, clean alert handling when a pen sensor is detached, and day-ahead heat warnings from cached weather forecasts.
 - [ ] **Skip storing unchanged daily `telemetry.dewpoint@1` & repeated `incomplete` runs** `S`: suppress redundant identical run rows on 15-minute passes.
-- [ ] **Weather gauge precedence & outage backfill** `M`: let block-level `RAIN_GAUGE` totals override farm-centroid Open-Meteo imports, ingest daily minimum temperature and humidity actuals, and backfill multi-day outage gaps automatically.
 
 #### Server, Data & IoT
 - [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
