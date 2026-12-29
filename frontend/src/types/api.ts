@@ -158,6 +158,7 @@ export interface Treatment {
   reiHours: number | null
   reentryAllowedAt: string | null
   reiActive: boolean
+  productVersionId?: string | null
 }
 
 export interface TreatmentList {
@@ -1425,7 +1426,7 @@ export interface InvLot {
   unitCostIdr: number | null
   currency: string | null
   blocked?: boolean
-  blockReason?: 'manual' | 'trace_lot' | null
+  blockReason?: 'manual' | 'trace_lot' | 'RETRO_PHI_HOLD' | 'PHI_HOLD' | null
 }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
 export interface InvMovement {
@@ -4892,4 +4893,38 @@ export interface HarvestAdvisories {
   overdueHarvestRounds: OverdueHarvestRoundAlert[]
   bunchWeightStaleDays: number
   harvestRoundOverdueDays: number
+}
+
+export interface CropProtectionProduct {
+  productId: string
+  versionId: string
+  code: string
+  name: string
+  activeIngredient: string
+  category: string
+  source: string
+  overridesGlobal: boolean
+  versionNo: number
+  effectiveFrom: string
+  defaultPhiDays: number
+  defaultReiHours: number | null
+  phiDays: number
+  reiHours: number | null
+  matchedCropOverride: boolean
+  cropPhiOverrides: Record<string, number>
+  isPlaceholder: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface CreateCropProtectionProductRequest {
+  code: string
+  name: string
+  activeIngredient: string
+  category: 'insecticide' | 'fungicide' | 'herbicide' | 'bactericide' | 'biological' | 'other'
+  effectiveFrom?: string
+  defaultPhiDays: number
+  defaultReiHours?: number | null
+  cropPhiOverrides?: Record<string, number>
+  notes?: string | null
 }

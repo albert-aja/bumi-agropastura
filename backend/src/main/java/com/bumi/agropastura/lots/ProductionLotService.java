@@ -256,12 +256,98 @@ public class ProductionLotService {
     /** Retroactive crop treatment puts already-recorded active harvest lots in that zone under quarantine. */
     @Transactional
     public void quarantineLotsForRetroactiveTreatment(UUID farmId, UUID zoneId, LocalDate applied, LocalDate until) {
+        quarantineLotsForRetroactiveTreatment(farmId, zoneId, applied, until, null, null);
+    }
+
+    /**
+     * Retroactive crop treatment quarantine with full forward lineage & warehouse stock hold propagation.
+     * Quarantines matching harvest {@code trace_lots} and all active downstream child {@code trace_lots},
+     * then appends idempotent {@code RETRO_PHI_HOLD} events to any linked {@code inv_lots}.
+     */
+    @Transactional
+    public void quarantineLotsForRetroactiveTreatment(UUID farmId, UUID zoneId, LocalDate applied, LocalDate until,
+                                                      UUID treatmentId, UUID actorId) {
+        // 1. Collect matching harvest lots (active OR already held for RETRO_PHI_HOLD for retry safety)
+        List<UUID> rootLotIds = jdbc.queryForList(
+                "select id from trace_lots"
+                        + " where farm_id = ? and source_zone_id = ?"
+                        + " and origin_domain in ('harvest_report', 'palm_harvest')"
+                        + " and harvested_on between ? and ?"
+                        + " and status in ('active', 'quarantined')",
+                UUID.class, farmId, zoneId, Date.valueOf(applied), Date.valueOf(until));
+        if (rootLotIds.isEmpty()) {
+            return;
+        }
+
+        // 2. Quarantine active root harvest lots
         jdbc.update(
                 "update trace_lots set status = 'quarantined', quarantine_reason = 'RETRO_PHI_HOLD'"
                         + " where farm_id = ? and source_zone_id = ?"
                         + " and origin_domain in ('harvest_report', 'palm_harvest')"
                         + " and status = 'active' and harvested_on between ? and ?",
                 farmId, zoneId, Date.valueOf(applied), Date.valueOf(until));
+
+        // 3. Walk trace_lot_edges forward (cycle-safe UNION) to collect root + all descendant trace_lots
+        List<UUID> allLotIds = jdbc.queryForList(
+                "with recursive roots as ("
+                        + " select id from trace_lots"
+                        + " where farm_id = ? and source_zone_id = ?"
+                        + " and origin_domain in ('harvest_report', 'palm_harvest')"
+                        + " and harvested_on between ? and ?"
+                        + " and status = 'quarantined' and quarantine_reason = 'RETRO_PHI_HOLD'"
+                        + "), descendants(id) as ("
+                        + " select id from roots"
+                        + " union"
+                        + " select e.child_lot_id from trace_lot_edges e join descendants d on d.id = e.parent_lot_id"
+                        + " where e.farm_id = ? and e.child_lot_id is not null and e.relation_type <> 'correction'"
+                        + ") select distinct id from descendants",
+                UUID.class, farmId, zoneId, Date.valueOf(applied), Date.valueOf(until), farmId);
+
+        if (allLotIds.isEmpty()) {
+            return;
+        }
+
+        // 4. Quarantine any still-active child trace_lots
+        String inPlaceholders = String.join(",", java.util.Collections.nCopies(allLotIds.size(), "?"));
+        List<Object> updateArgs = new ArrayList<>();
+        updateArgs.add(farmId);
+        updateArgs.addAll(allLotIds);
+        jdbc.update(
+                "update trace_lots set status = 'quarantined', quarantine_reason = 'RETRO_PHI_HOLD'"
+                        + " where farm_id = ? and status = 'active' and id in (" + inPlaceholders + ")",
+                updateArgs.toArray());
+
+        // 5. Propagate RETRO_PHI_HOLD to all linked inventory lots via inv_lot_trace_links (idempotent)
+        List<Object> linkArgs = new ArrayList<>();
+        linkArgs.add(farmId);
+        linkArgs.addAll(allLotIds);
+        List<UUID> linkedInvLotIds = jdbc.queryForList(
+                "select distinct inv_lot_id from inv_lot_trace_links"
+                        + " where farm_id = ? and trace_lot_id in (" + inPlaceholders + ")",
+                UUID.class, linkArgs.toArray());
+        if (linkedInvLotIds.isEmpty()) {
+            return;
+        }
+        UUID recordedBy = actorId != null ? actorId : UUID.fromString("00000000-0000-0000-0000-000000000000");
+        String reason = treatmentId != null
+                ? "Retroactive PHI hold from crop treatment " + treatmentId
+                : "Retroactive PHI hold from crop treatment (" + applied + " to " + until + ")";
+        for (UUID invLotId : linkedInvLotIds) {
+            if (treatmentId != null) {
+                Integer existing = jdbc.queryForObject(
+                        "select count(*) from inv_lot_hold_events"
+                                + " where lot_id = ? and reference_id = ? and reason_code = 'RETRO_PHI_HOLD' and action = 'hold'",
+                        Integer.class, invLotId, treatmentId);
+                if (existing != null && existing > 0) {
+                    continue;
+                }
+            }
+            jdbc.update(
+                    "insert into inv_lot_hold_events"
+                            + " (farm_id, lot_id, action, reason, reason_code, reference_type, reference_id, recorded_by)"
+                            + " values (?, ?, 'hold', ?, 'RETRO_PHI_HOLD', 'crop_treatment', ?, ?)",
+                    farmId, invLotId, reason, treatmentId, recordedBy);
+        }
     }
 
     /** Ensures no active downstream edge, internal transfer, or fertilizer BOM line depends on this lot. */

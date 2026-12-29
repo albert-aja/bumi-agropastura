@@ -4009,6 +4009,16 @@ export const en = {
   'peat.advisoryOk': 'Within limit',
   'peat.advisoryWarn': 'Advisory: > threshold',
   'peat.thresholdLabel': 'Advisory threshold',
+  'inv.heldPhi': 'Held (PHI conflict)',
+  'lots.reason.RETRO_PHI_HOLD': 'Retroactive PHI hold',
+  'lots.reason.PHI_HOLD': 'PHI hold',
+  'cropProtection.catalogLabel': 'Catalog product (optional)',
+  'cropProtection.searchPlaceholder': 'Search active ingredient or product name...',
+  'cropProtection.customOption': 'Custom / not in catalog',
+  'cropProtection.placeholderNotice': 'Placeholder waiting days — verify against the physical product label.',
+  'cropProtection.cropOverrideBadge': 'Crop-specific override',
+  'cropProtection.reiHoursLabel': 'Re-entry interval (REI hours, optional)',
+  'cropProtection.loadError': 'Could not load crop-protection product catalog.',
 } as const
 
 export type TranslationKey = keyof typeof en

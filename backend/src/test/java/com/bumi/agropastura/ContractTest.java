@@ -346,6 +346,7 @@ class ContractTest {
         pairs.put("StaleBunchWeightAlert", com.bumi.agropastura.harvest.HarvestDtos.StaleBunchWeightAlertDto.class);
         pairs.put("OverdueHarvestRoundAlert", com.bumi.agropastura.harvest.HarvestDtos.OverdueHarvestRoundAlertDto.class);
         pairs.put("HarvestAdvisories", com.bumi.agropastura.harvest.HarvestDtos.HarvestAdvisoriesDto.class);
+        pairs.put("CropProtectionProduct", com.bumi.agropastura.cropprotection.CropProtectionDtos.CropProtectionProductDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
@@ -478,6 +479,7 @@ class ContractTest {
                                 || path.equals("/organizations/{organizationId}/digest-schedules")
                                 || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/deliveries")
                                 || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/run-now")
+                                || path.equals("/organizations/{organizationId}/crop-protection-products")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")
