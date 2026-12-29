@@ -123,7 +123,7 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
           value={devices ? `${devices.filter((d) => !d.stale).length} / ${devices.length}` : '—'} />
       </div>
       {farms.map((f) => (
-        <WeatherForecastCard key={f.id} farmId={f.id} farmName={f.name} locale={locale}
+        <WeatherForecastCard key={f.id} farmId={f.id} farmName={f.name} timeZone={f.timezone} locale={locale}
           canRefresh={atLeast(f.role, 'manager')} onSetLocation={() => onSetLocation(f.id)} />
       ))}
       <div className="dash-grid">
