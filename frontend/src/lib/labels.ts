@@ -1,7 +1,9 @@
 /** QR label content read by the mobile scanner (`scan_target.dart`): `bumi://v1/{type}/{id}`. */
-export type LabelType = 'zone' | 'group' | 'pen' | 'equipment' | 'work_order'
+export type LabelType = 'zone' | 'group' | 'pen' | 'equipment' | 'work_order' | 'manure_lot'
+/** Manure lot labels are printed from the manure screen, not listed on the labels page. */
+export type ListedLabelType = Exclude<LabelType, 'manure_lot'>
 
-export const LABEL_TYPES: LabelType[] = ['zone', 'group', 'pen', 'equipment', 'work_order']
+export const LABEL_TYPES: ListedLabelType[] = ['zone', 'group', 'pen', 'equipment', 'work_order']
 
 export interface Label {
   id: string

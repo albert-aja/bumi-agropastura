@@ -20,6 +20,8 @@ public class CalcConfigVersion extends BaseEntity {
     private UUID organizationId;   // null = global default
     private String module;
     private Integer version;
+    private Integer revision;
+    private UUID supersedesId;
     private LocalDate effectiveFrom;
     private Integer moduleVersion;
     @TableField(typeHandler = JacksonTypeHandler.class)

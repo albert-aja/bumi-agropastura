@@ -33,8 +33,13 @@ import java.util.*;
 @Service
 public class HerdProfileService {
 
+    /** usesFeed is null when the profile version leaves it unset; only an explicit false skips feed-driven modules. */
     public record HerdProfile(UUID versionId, String code, String harvestMode, List<String> calcModules,
-                              Boolean usesFeed) {}
+                              Boolean usesFeed) {
+        public HerdProfile(UUID versionId, String code, String harvestMode, List<String> calcModules) {
+            this(versionId, code, harvestMode, calcModules, null);
+        }
+    }
 
     public record ProfileOptionDto(UUID versionId, String code, String name, String speciesKey,
                                    String purpose, int version, String harvestMode,

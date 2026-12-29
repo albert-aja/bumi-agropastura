@@ -210,7 +210,7 @@ public class FaunaRationV2Module extends TelemetryModule {
         ctx.alerts().forEach(a -> decided.add(a.code()));
         if (b.accepted()) {
             decided.addAll(evaluated);
-            if (ration.headCount() <= 0) decided.addAll(List.of(DMI, PROTEIN, ENERGY));
+            if (ration.noFeedReason() != null || ration.headCount() <= 0) decided.addAll(List.of(DMI, PROTEIN, ENERGY));
         }
         return new TelemetryResult(b.acceptance(), out, b.flags(), b.completeness(), decided);
     }

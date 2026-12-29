@@ -158,6 +158,7 @@ export interface Treatment {
   reiHours: number | null
   reentryAllowedAt: string | null
   reiActive: boolean
+  productVersionId?: string | null
 }
 
 export interface TreatmentList {
@@ -1225,7 +1226,9 @@ export interface FertBatch {
 export interface NutrientCredit {
   id: string
   blockId: string
-  batchId: string
+  /** Null when manure or digestate was spread without a batch; {@link manureLotId} is then set. */
+  batchId: string | null
+  manureLotId: string | null
   creditDate: string
   estimatedNKg: number | null
   estimatedPKg: number | null
@@ -1425,7 +1428,7 @@ export interface InvLot {
   unitCostIdr: number | null
   currency: string | null
   blocked?: boolean
-  blockReason?: 'manual' | 'trace_lot' | null
+  blockReason?: 'manual' | 'trace_lot' | 'RETRO_PHI_HOLD' | 'PHI_HOLD' | null
 }
 export interface InvReservation { id: string; itemId: string; quantity: number; fulfilledQuantity: number; referenceType: string; referenceId: string; status: string }
 export interface InvMovement {
@@ -1821,6 +1824,57 @@ export interface LivestockGrazing {
   blockId: string
   enteredOn: string
   exitedOn: string | null
+  restTargetDays?: number | null
+  residualForageKgDmHa?: number | null
+}
+
+export interface ProductionCurvePoint {
+  date: string
+  totalQuantity: number | null
+  ratePerHead: number | null
+  missing: boolean
+}
+
+export interface ProductionCurve {
+  groupId: string
+  groupCode: string
+  product: 'milk' | 'egg'
+  unit: string
+  baselineRate: number | null
+  latestRate: number | null
+  dropPct: number | null
+  alertCode: string
+  alertAction: 'OPEN' | 'RESOLVE' | 'NONE'
+  alertTriggered: boolean
+  dedupKey: string
+  points: ProductionCurvePoint[]
+}
+
+export interface TargetWeightPlan {
+  groupId: string
+  groupCode: string
+  species: string
+  firstWeighedOn: string | null
+  lastWeighedOn: string | null
+  firstAvgKg: number | null
+  lastAvgKg: number | null
+  adgKgDay: number | null
+  targetWeightKg: number | null
+  daysToTarget: number | null
+  projectedSaleDate: string | null
+  status: 'on_track' | 'ready' | 'no_recent_sample' | 'no_gain' | 'no_target'
+}
+
+export interface PaddockRest {
+  blockId: string
+  blockCode: string
+  blockName: string
+  lastExitedOn: string | null
+  daysRested: number | null
+  restTargetDays: number | null
+  status: 'READY' | 'RESTING' | 'NO_HISTORY'
+  residualForageKgDmHa: number | null
+  occupied: boolean
 }
 
 export interface LivestockEvent {
@@ -2292,6 +2346,8 @@ export interface ReferenceLists {
 export interface CalcConfigSummary {
   module: string
   version: number
+  revision?: number
+  supersedesId?: string | null
   effectiveFrom: string
   isPlaceholder: boolean
   orgOverride: boolean
@@ -2503,6 +2559,44 @@ export interface PalmHarvestSummary {
   byPlantingYear: PalmPlantingYearSummary[]
 }
 
+export type HarvestPlanStatus = 'OVERDUE' | 'DUE_SOON' | 'ON_TRACK' | 'NO_HISTORY'
+
+export interface HarvestPlanTotals {
+  overdueCount: number
+  dueSoonCount: number
+  onTrackCount: number
+  noHistoryCount: number
+  totalEstimatedFfbKg: number | null
+  totalSuggestedCrewCount: number | null
+  totalSuggestedTruckTrips: number | null
+}
+
+export interface HarvestPlanBlock {
+  blockId: string
+  blockCode: string
+  blockName: string
+  lastHarvestDate: string | null
+  daysSinceLastHarvest: number | null
+  targetRotationDays: number
+  overdueDays: number | null
+  status: HarvestPlanStatus
+  yieldBasis: 'yield_per_ha' | 'yield_per_palm' | null
+  estimatedFfbKg: number | null
+  suggestedCrewCount: number | null
+  suggestedTruckTrips: number | null
+}
+
+export interface HarvestPlan {
+  asOf: string
+  configSource: string
+  isPlaceholder: boolean
+  defaultTargetRotationDays: number
+  kgPerHarvesterDay: number
+  truckCapacityKg: number
+  totals: HarvestPlanTotals
+  blocks: HarvestPlanBlock[]
+}
+
 export interface PalmHarvestRequest {
   id: string
   blockId: string
@@ -2547,6 +2641,55 @@ export interface ManureLot {
   held: boolean
   voided: boolean
   note: string | null
+  qrPayload: string
+}
+
+export interface OutputDrop {
+  status: string
+  recentAvgM3: number
+  baselineAvgM3: number
+  dropPct: number
+}
+
+export interface ManureSpread {
+  id: string
+  creditId: string
+  onHand: number
+  estimatedNKg: number
+  estimatedPKg: number
+  estimatedKKg: number
+}
+
+export interface BiogasRate {
+  id: string
+  organizationWide: boolean
+  effectiveFrom: string
+  idrPerM3: number
+  kwhPerM3: number
+  idrPerKwh: number
+  notes: string | null
+  placeholder: boolean
+}
+
+export interface BiogasValuationDay {
+  date: string
+  gasM3: number | null
+  energyKwh: number | null
+  valueIdr: number | null
+  source: 'log' | 'meter' | 'mixed'
+  rateId: string | null
+}
+
+export interface BiogasValuation {
+  from: string
+  to: string
+  days: BiogasValuationDay[]
+  gasM3: number | null
+  energyKwh: number | null
+  totalValueIdr: number | null
+  knownValueIdr: number | null
+  unpricedDays: number
+  placeholder: boolean
 }
 
 export interface Digester {
@@ -2556,6 +2699,7 @@ export interface Digester {
   volumeM3: number | null
   retentionDays: number
   retiredOn: string | null
+  outputDrop: OutputDrop | null
 }
 
 export interface GasLog {
@@ -2700,6 +2844,11 @@ export interface TicketPrice {
   currency: string
   pricedOn: string
   note: string | null
+  freightDeductionIdr?: number | null
+  withholdingTaxPct?: number | null
+  withholdingTaxIdr?: number | null
+  computedTaxIdr?: number | null
+  expectedNetIdr?: number | null
 }
 
 export interface FruitDelivery {
@@ -2714,6 +2863,7 @@ export interface FruitDelivery {
   payableKg: number | null
   amount: number | null
   changedSincePriced: boolean
+  splitSequence?: number | null
 }
 
 export interface GradingTotal {
@@ -4155,6 +4305,40 @@ export interface PondPrepLogRequest {
   notes?: string
 }
 
+export type AquaHealthVisitType =
+  | 'routine_check'
+  | 'mortality_investigation'
+  | 'water_incident'
+  | 'treatment_followup'
+  | 'biosecurity'
+  | 'other'
+
+export interface AquaHealthVisit {
+  id: string
+  waterUnitId: string
+  cohortId: string | null
+  visitedAt: string
+  visitorName: string
+  visitType: AquaHealthVisitType
+  observations: string | null
+  nonDiagnosticNotes: string | null
+  recommendedActions: string | null
+  treatmentWithdrawalDays: number | null
+  recordedBy: string
+  createdAt: string
+}
+
+export interface AquaHealthVisitRequest {
+  cohortId?: string
+  visitedAt: string
+  visitorName: string
+  visitType: AquaHealthVisitType
+  observations?: string
+  nonDiagnosticNotes?: string
+  recommendedActions?: string
+  treatmentWithdrawalDays?: number
+}
+
 export interface WaterQualityAnalysis {
   waterUnitId: string
   evaluatedAt: string
@@ -4701,6 +4885,112 @@ export interface FertDispatch {
   currency: string
   dispatchDate: string
   documentRef: string | null
+}
+
+export interface MillComparison {
+  millId: string
+  millName: string
+  ticketCount: number
+  totalNetKg: number
+  totalDeductionKg: number | null
+  avgGradingCutPct: number | null
+  totalFreightIdr: number | null
+  totalTaxIdr: number | null
+  totalGrossAmountIdr: number | null
+  totalExpectedNetIdr: number | null
+  netEffectivePricePerKg: number | null
+}
+
+export interface SettlementMatch {
+  id: string
+  farmId: string
+  millTicketId: string
+  ticketNo: string
+  millName: string
+  bankReference: string
+  settledOn: string
+  expectedNetIdr: number
+  receivedIdr: number
+  varianceIdr: number
+  status: 'matched' | 'short' | 'over' | string
+  notes: string | null
+  recordedBy: string
+  createdAt: string
+}
+
+export interface PeatWaterTableLog {
+  id: string
+  farmId: string
+  blockId: string
+  blockCode: string
+  measuredOn: string
+  waterTableDepthCm: number
+  piezometerCode: string | null
+  notes: string | null
+  advisoryExceeded: boolean
+  advisoryThresholdCm: number
+  recordedBy: string
+  createdAt: string
+}
+
+export interface StaleBunchWeightAlert {
+  zoneId: string
+  zoneCode: string
+  blockId: string
+  blockCode: string
+  lastEffectiveFrom: string | null
+  daysSinceSample: number | null
+  thresholdDays: number
+}
+
+export interface OverdueHarvestRoundAlert {
+  blockId: string
+  blockCode: string
+  plantingYear: number | null
+  lastHarvestDate: string | null
+  daysSinceHarvest: number | null
+  thresholdDays: number
+}
+
+export interface HarvestAdvisories {
+  staleBunchWeights: StaleBunchWeightAlert[]
+  overdueHarvestRounds: OverdueHarvestRoundAlert[]
+  bunchWeightStaleDays: number
+  harvestRoundOverdueDays: number
+}
+
+export interface CropProtectionProduct {
+  productId: string
+  versionId: string
+  code: string
+  name: string
+  activeIngredient: string
+  category: string
+  source: string
+  overridesGlobal: boolean
+  versionNo: number
+  effectiveFrom: string
+  defaultPhiDays: number
+  defaultReiHours: number | null
+  phiDays: number
+  reiHours: number | null
+  matchedCropOverride: boolean
+  cropPhiOverrides: Record<string, number>
+  isPlaceholder: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface CreateCropProtectionProductRequest {
+  code: string
+  name: string
+  activeIngredient: string
+  category: 'insecticide' | 'fungicide' | 'herbicide' | 'bactericide' | 'biological' | 'other'
+  effectiveFrom?: string
+  defaultPhiDays: number
+  defaultReiHours?: number | null
+  cropPhiOverrides?: Record<string, number>
+  notes?: string | null
 }
 
 export type FeedNutrientSource = 'manual' | 'lab_assay' | 'supplier_coa' | 'reference'

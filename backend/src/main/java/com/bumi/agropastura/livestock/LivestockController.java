@@ -10,11 +10,14 @@ import com.bumi.agropastura.service.IdempotencyService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -36,6 +39,7 @@ public class LivestockController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final LivestockService livestock;
+    private final LivestockCurvesService curves;
     private final HerdProfileService profiles;
     private final IdempotencyService idempotency;
 
@@ -229,6 +233,40 @@ public class LivestockController {
     public List<GrazingDto> grazing(Authentication auth, @PathVariable UUID farmId) {
         reader(auth, farmId);
         return livestock.grazing(farmId);
+    }
+
+    // ------------------------------------------------------------------ curves, sale planner & paddock rest
+
+    @GetMapping("/farms/{farmId}/livestock/groups/{groupId}/production-curve")
+    public ProductionCurveDto productionCurve(
+            Authentication auth,
+            @PathVariable UUID farmId,
+            @PathVariable UUID groupId,
+            @RequestParam(defaultValue = "milk") String product,
+            @RequestParam(defaultValue = "14") int days,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        reader(auth, farmId);
+        return curves.productionCurve(farmId, groupId, product, days, asOf);
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/groups/{groupId}/sale-plan")
+    public TargetWeightPlanDto salePlan(
+            Authentication auth,
+            @PathVariable UUID farmId,
+            @PathVariable UUID groupId,
+            @RequestParam BigDecimal targetWeightKg,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        reader(auth, farmId);
+        return curves.salePlan(farmId, groupId, targetWeightKg, asOf);
+    }
+
+    @GetMapping("/farms/{farmId}/livestock/paddock-rest")
+    public List<PaddockRestDto> paddockRest(
+            Authentication auth,
+            @PathVariable UUID farmId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        reader(auth, farmId);
+        return curves.paddockRest(farmId, asOf);
     }
 
     // ------------------------------------------------------------------ qurban planner

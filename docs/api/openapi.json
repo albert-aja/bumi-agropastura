@@ -3740,6 +3740,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/manure/lots/{id}/spread" : {
+      "post" : {
+        "tags" : [ "manure-controller" ],
+        "operationId" : "spread",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SpreadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpreadDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/manure/lots/{id}/release" : {
       "post" : {
         "tags" : [ "manure-controller" ],
@@ -5278,50 +5323,6 @@
         }
       }
     },
-    "/api/v1/farms/{farmId}/livestock/feed-mill/mix" : {
-      "post" : {
-        "tags" : [ "feed-mill-controller" ],
-        "operationId" : "mix",
-        "parameters" : [ {
-          "name" : "farmId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "name" : "Idempotency-Key",
-          "in" : "header",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/FeedMillMixRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "description" : "Created",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/FeedMillRunDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/farms/{farmId}/livestock/births" : {
       "post" : {
         "tags" : [ "livestock-controller" ],
@@ -6263,78 +6264,6 @@
         }
       }
     },
-    "/api/v1/farms/{farmId}/inventory/feed-nutrients" : {
-      "get" : {
-        "tags" : [ "feed-nutrient-controller" ],
-        "operationId" : "list_9",
-        "parameters" : [ {
-          "name" : "farmId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/FeedNutrientSpecDto"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post" : {
-        "tags" : [ "feed-nutrient-controller" ],
-        "operationId" : "add",
-        "parameters" : [ {
-          "name" : "farmId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "name" : "Idempotency-Key",
-          "in" : "header",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/FeedNutrientSpecRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "description" : "Created",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/FeedNutrientSpecDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/farms/{farmId}/inventory/bins" : {
       "get" : {
         "tags" : [ "inventory-controller" ],
@@ -6941,6 +6870,78 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PestScoutingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/harvest/settlements" : {
+      "get" : {
+        "tags" : [ "harvest-enhancement-controller" ],
+        "operationId" : "settlements",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SettlementMatchDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "harvest-enhancement-controller" ],
+        "operationId" : "recordSettlement",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettlementMatchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettlementMatchDto"
                 }
               }
             }
@@ -9691,7 +9692,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_10",
+        "operationId" : "list_9",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9917,7 +9918,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_11",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -11989,6 +11990,159 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/blocks/{blockId}/peat-water-table" : {
+      "get" : {
+        "tags" : [ "harvest-enhancement-controller" ],
+        "operationId" : "peatWaterTable",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "blockId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PeatWaterTableDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "harvest-enhancement-controller" ],
+        "operationId" : "recordPeatWaterTable",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "blockId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PeatWaterTableRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeatWaterTableDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/biogas/rates" : {
+      "get" : {
+        "tags" : [ "manure-controller" ],
+        "operationId" : "rates",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RateDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "manure-controller" ],
+        "operationId" : "addRate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/biogas/logs/{id}/void" : {
       "post" : {
         "tags" : [ "manure-controller" ],
@@ -12658,6 +12812,94 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PondPrepLogDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/aquaculture/water-units/{unitId}/health-visits" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "healthVisits",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AquaHealthVisitDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "addHealthVisit",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AquaHealthVisitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaHealthVisitDto"
                 }
               }
             }
@@ -15327,6 +15569,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/plantation/harvest-plan" : {
+      "get" : {
+        "tags" : [ "plantation-controller" ],
+        "operationId" : "harvestPlan",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HarvestPlanDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/pens/analytics" : {
       "get" : {
         "tags" : [ "core-ops-controller" ],
@@ -15790,6 +16067,94 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/paddock-rest" : {
+      "get" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "paddockRest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PaddockRestDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/groups/{groupId}/sale-plan" : {
+      "get" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "salePlan",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "targetWeightKg",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TargetWeightPlanDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/groups/{groupId}/ration" : {
       "get" : {
         "tags" : [ "livestock-controller" ],
@@ -15821,6 +16186,66 @@
                   "items" : {
                     "$ref" : "#/components/schemas/RationDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/groups/{groupId}/production-curve" : {
+      "get" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "productionCurve",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "product",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "milk"
+          }
+        }, {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 14
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductionCurveDto"
                 }
               }
             }
@@ -15883,36 +16308,6 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/UnsettledFeedingsResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/farms/{farmId}/livestock/feed-mill/runs" : {
-      "get" : {
-        "tags" : [ "feed-mill-controller" ],
-        "operationId" : "runs",
-        "parameters" : [ {
-          "name" : "farmId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/FeedMillRunDto"
-                  }
                 }
               }
             }
@@ -16402,6 +16797,137 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AuditEvidencePackDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/harvest/mills/comparison" : {
+      "get" : {
+        "tags" : [ "harvest-enhancement-controller" ],
+        "operationId" : "millComparison",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MillComparisonDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/harvest/deliveries/export.csv" : {
+      "get" : {
+        "tags" : [ "harvest-enhancement-controller" ],
+        "operationId" : "exportDeliveriesCsv",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "millName",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "blockId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/harvest/advisories" : {
+      "get" : {
+        "tags" : [ "harvest-enhancement-controller" ],
+        "operationId" : "advisories",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HarvestAdvisoriesDto"
                 }
               }
             }
@@ -18484,6 +19010,49 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RunDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/biogas/valuation" : {
+      "get" : {
+        "tags" : [ "manure-controller" ],
+        "operationId" : "valuation",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValuationDto"
                 }
               }
             }
@@ -21187,6 +21756,19 @@
           },
           "voided" : {
             "type" : "boolean"
+          },
+          "freightDeductionIdr" : {
+            "type" : "number"
+          },
+          "withholdingTaxPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "withholdingTaxIdr" : {
+            "type" : "number"
           }
         }
       },
@@ -23193,6 +23775,12 @@
             "items" : {
               "$ref" : "#/components/schemas/GradingLine"
             }
+          },
+          "splitSequence" : {
+            "maximum" : 2,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -23255,6 +23843,56 @@
         "properties" : {
           "reason" : {
             "type" : "string"
+          }
+        }
+      },
+      "SpreadRequest" : {
+        "required" : [ "blockId", "id", "quantity", "spreadOn" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "spreadOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "pkUnit" : {
+            "pattern" : "element|oxide",
+            "type" : "string"
+          }
+        }
+      },
+      "SpreadDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "creditId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "onHand" : {
+            "type" : "number"
+          },
+          "estimatedNKg" : {
+            "type" : "number"
+          },
+          "estimatedPKg" : {
+            "type" : "number"
+          },
+          "estimatedKKg" : {
+            "type" : "number"
           }
         }
       },
@@ -24284,6 +24922,10 @@
           "enteredOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "restTargetDays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -24294,6 +24936,9 @@
           "exitedOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "residualForageKgDmHa" : {
+            "type" : "number"
           }
         }
       },
@@ -24319,6 +24964,13 @@
           "exitedOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "restTargetDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "residualForageKgDmHa" : {
+            "type" : "number"
           }
         }
       },
@@ -24386,139 +25038,6 @@
             "maxLength" : 500,
             "minLength" : 0,
             "type" : "string"
-          }
-        }
-      },
-      "FeedMillInputLine" : {
-        "required" : [ "lotId", "quantityKg" ],
-        "type" : "object",
-        "properties" : {
-          "lotId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "quantityKg" : {
-            "minimum" : 0.001,
-            "exclusiveMinimum" : false,
-            "type" : "number"
-          }
-        }
-      },
-      "FeedMillMixRequest" : {
-        "required" : [ "expiresOn", "inputs", "mixedOn", "outputBinId", "outputItemId" ],
-        "type" : "object",
-        "properties" : {
-          "mixedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "outputItemId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "outputBinId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "expiresOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "inputs" : {
-            "maxItems" : 30,
-            "minItems" : 2,
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/FeedMillInputLine"
-            }
-          },
-          "recordSpec" : {
-            "type" : "boolean"
-          },
-          "notes" : {
-            "maxLength" : 1000,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        }
-      },
-      "FeedMillInputDto" : {
-        "type" : "object",
-        "properties" : {
-          "itemId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "itemCode" : {
-            "type" : "string"
-          },
-          "lotId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "lotCode" : {
-            "type" : "string"
-          },
-          "quantityKg" : {
-            "type" : "number"
-          }
-        }
-      },
-      "FeedMillRunDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "runCode" : {
-            "type" : "string"
-          },
-          "mixedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "outputItemId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "outputItemCode" : {
-            "type" : "string"
-          },
-          "outputLotId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "outputLotCode" : {
-            "type" : "string"
-          },
-          "totalKg" : {
-            "type" : "number"
-          },
-          "dryMatterPct" : {
-            "type" : "number"
-          },
-          "crudeProteinPct" : {
-            "type" : "number"
-          },
-          "meMjKg" : {
-            "type" : "number"
-          },
-          "unitCostIdrPerKg" : {
-            "type" : "number"
-          },
-          "expiresOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "specRecorded" : {
-            "type" : "boolean"
-          },
-          "inputs" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/FeedMillInputDto"
-            }
           }
         }
       },
@@ -25078,110 +25597,6 @@
           },
           "costIncomplete" : {
             "type" : "boolean"
-          }
-        }
-      },
-      "FeedNutrientSpecRequest" : {
-        "required" : [ "effectiveFrom", "itemId" ],
-        "type" : "object",
-        "properties" : {
-          "itemId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "effectiveFrom" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "dryMatterPct" : {
-            "maximum" : 100,
-            "exclusiveMaximum" : false,
-            "minimum" : 0.1,
-            "exclusiveMinimum" : false,
-            "type" : "number"
-          },
-          "moisturePct" : {
-            "maximum" : 99.9,
-            "exclusiveMaximum" : false,
-            "minimum" : 0,
-            "exclusiveMinimum" : false,
-            "type" : "number"
-          },
-          "crudeProteinPct" : {
-            "maximum" : 100,
-            "exclusiveMaximum" : false,
-            "minimum" : 0,
-            "exclusiveMinimum" : false,
-            "type" : "number"
-          },
-          "meMjKg" : {
-            "minimum" : 0,
-            "exclusiveMinimum" : false,
-            "type" : "number"
-          },
-          "tdnPct" : {
-            "maximum" : 100,
-            "exclusiveMaximum" : false,
-            "minimum" : 0,
-            "exclusiveMinimum" : false,
-            "type" : "number"
-          },
-          "source" : {
-            "pattern" : "manual|lab_assay|supplier_coa|reference",
-            "type" : "string"
-          },
-          "notes" : {
-            "maxLength" : 1000,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        }
-      },
-      "FeedNutrientSpecDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "itemId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "itemCode" : {
-            "type" : "string"
-          },
-          "itemName" : {
-            "type" : "string"
-          },
-          "effectiveFrom" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "dryMatterPct" : {
-            "type" : "number"
-          },
-          "moisturePct" : {
-            "type" : "number"
-          },
-          "crudeProteinPct" : {
-            "type" : "number"
-          },
-          "meMjKg" : {
-            "type" : "number"
-          },
-          "tdnPct" : {
-            "type" : "number"
-          },
-          "source" : {
-            "type" : "string"
-          },
-          "notes" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
           }
         }
       },
@@ -25951,6 +26366,86 @@
             "type" : "string"
           },
           "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "SettlementMatchRequest" : {
+        "required" : [ "bankReference", "millTicketId", "receivedIdr", "settledOn" ],
+        "type" : "object",
+        "properties" : {
+          "millTicketId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "bankReference" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "settledOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "receivedIdr" : {
+            "type" : "number"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "SettlementMatchDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "millTicketId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ticketNo" : {
+            "type" : "string"
+          },
+          "millName" : {
+            "type" : "string"
+          },
+          "bankReference" : {
+            "type" : "string"
+          },
+          "settledOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expectedNetIdr" : {
+            "type" : "number"
+          },
+          "receivedIdr" : {
+            "type" : "number"
+          },
+          "varianceIdr" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "recordedBy" : {
             "type" : "string",
             "format" : "uuid"
           },
@@ -28538,7 +29033,7 @@
         "type" : "object",
         "properties" : {
           "targetType" : {
-            "pattern" : "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment|water_unit",
+            "pattern" : "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment|water_unit|biogas_digester",
             "type" : "string"
           },
           "targetId" : {
@@ -30476,6 +30971,113 @@
           }
         }
       },
+      "PeatWaterTableRequest" : {
+        "required" : [ "measuredOn", "waterTableDepthCm" ],
+        "type" : "object",
+        "properties" : {
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "waterTableDepthCm" : {
+            "maximum" : 500,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "piezometerCode" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PeatWaterTableDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "waterTableDepthCm" : {
+            "type" : "number"
+          },
+          "piezometerCode" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "advisoryExceeded" : {
+            "type" : "boolean"
+          },
+          "advisoryThresholdCm" : {
+            "type" : "number"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RateRequest" : {
+        "required" : [ "effectiveFrom", "idrPerKwh", "idrPerM3", "kwhPerM3" ],
+        "type" : "object",
+        "properties" : {
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "idrPerM3" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "kwhPerM3" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "idrPerKwh" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "organizationWide" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "DigesterRequest" : {
         "required" : [ "code", "name" ],
         "type" : "object",
@@ -30912,6 +31514,98 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "AquaHealthVisitRequest" : {
+        "required" : [ "visitType", "visitedAt", "visitorName" ],
+        "type" : "object",
+        "properties" : {
+          "cohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "visitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visitorName" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "visitType" : {
+            "pattern" : "routine_check|mortality_investigation|water_incident|treatment_followup|biosecurity|other",
+            "type" : "string"
+          },
+          "observations" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "nonDiagnosticNotes" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "recommendedActions" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "treatmentWithdrawalDays" : {
+            "maximum" : 3650,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AquaHealthVisitDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "waterUnitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "visitedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visitorName" : {
+            "type" : "string"
+          },
+          "visitType" : {
+            "type" : "string"
+          },
+          "observations" : {
+            "type" : "string"
+          },
+          "nonDiagnosticNotes" : {
+            "type" : "string"
+          },
+          "recommendedActions" : {
+            "type" : "string"
+          },
+          "treatmentWithdrawalDays" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "recordedBy" : {
             "type" : "string",
@@ -31410,7 +32104,7 @@
             "type" : "string"
           },
           "species" : {
-            "pattern" : "cattle|buffalo|goat|sheep|pig|poultry|fish|other",
+            "pattern" : "cattle|buffalo|goat|sheep|pig|poultry|fish|bee|other",
             "type" : "string"
           },
           "penId" : {
@@ -31479,7 +32173,7 @@
             "type" : "string"
           },
           "product" : {
-            "pattern" : "milk|egg|wool|live_animal",
+            "pattern" : "milk|egg|wool|honey|beeswax|live_animal",
             "type" : "string"
           },
           "toPenId" : {
@@ -33538,6 +34232,121 @@
           }
         }
       },
+      "HarvestPlanBlockDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "blockName" : {
+            "type" : "string"
+          },
+          "lastHarvestDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "daysSinceLastHarvest" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "targetRotationDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "overdueDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OVERDUE", "DUE_SOON", "ON_TRACK", "NO_HISTORY" ]
+          },
+          "yieldBasis" : {
+            "type" : "string"
+          },
+          "estimatedFfbKg" : {
+            "type" : "number"
+          },
+          "suggestedCrewCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "suggestedTruckTrips" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "HarvestPlanDto" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "configSource" : {
+            "type" : "string"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "defaultTargetRotationDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kgPerHarvesterDay" : {
+            "type" : "number"
+          },
+          "truckCapacityKg" : {
+            "type" : "number"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/HarvestPlanTotalsDto"
+          },
+          "blocks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HarvestPlanBlockDto"
+            }
+          }
+        }
+      },
+      "HarvestPlanTotalsDto" : {
+        "type" : "object",
+        "properties" : {
+          "overdueCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueSoonCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "onTrackCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noHistoryCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalEstimatedFfbKg" : {
+            "type" : "number"
+          },
+          "totalSuggestedCrewCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalSuggestedTruckTrips" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PenDto" : {
         "type" : "object",
         "properties" : {
@@ -34401,6 +35210,42 @@
           }
         }
       },
+      "PaddockRestDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "blockName" : {
+            "type" : "string"
+          },
+          "lastExitedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "daysRested" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "restTargetDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "residualForageKgDmHa" : {
+            "type" : "number"
+          },
+          "occupied" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "MatingDto" : {
         "type" : "object",
         "properties" : {
@@ -34429,6 +35274,52 @@
           }
         }
       },
+      "TargetWeightPlanDto" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "species" : {
+            "type" : "string"
+          },
+          "firstWeighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lastWeighedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "firstAvgKg" : {
+            "type" : "number"
+          },
+          "lastAvgKg" : {
+            "type" : "number"
+          },
+          "adgKgDay" : {
+            "type" : "number"
+          },
+          "targetWeightKg" : {
+            "type" : "number"
+          },
+          "daysToTarget" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "projectedSaleDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
       "RationDto" : {
         "type" : "object",
         "properties" : {
@@ -34448,6 +35339,69 @@
           },
           "kgPerDay" : {
             "type" : "number"
+          }
+        }
+      },
+      "ProductionCurveDto" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "product" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "baselineRate" : {
+            "type" : "number"
+          },
+          "latestRate" : {
+            "type" : "number"
+          },
+          "dropPct" : {
+            "type" : "number"
+          },
+          "alertCode" : {
+            "type" : "string"
+          },
+          "alertAction" : {
+            "type" : "string"
+          },
+          "alertTriggered" : {
+            "type" : "boolean"
+          },
+          "dedupKey" : {
+            "type" : "string"
+          },
+          "points" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductionCurvePointDto"
+            }
+          }
+        }
+      },
+      "ProductionCurvePointDto" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "totalQuantity" : {
+            "type" : "number"
+          },
+          "ratePerHead" : {
+            "type" : "number"
+          },
+          "missing" : {
+            "type" : "boolean"
           }
         }
       },
@@ -35267,6 +36221,130 @@
           },
           "notes" : {
             "type" : "string"
+          }
+        }
+      },
+      "MillComparisonDto" : {
+        "type" : "object",
+        "properties" : {
+          "millId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "millName" : {
+            "type" : "string"
+          },
+          "ticketCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalNetKg" : {
+            "type" : "number"
+          },
+          "totalDeductionKg" : {
+            "type" : "number"
+          },
+          "avgGradingCutPct" : {
+            "type" : "number"
+          },
+          "totalFreightIdr" : {
+            "type" : "number"
+          },
+          "totalTaxIdr" : {
+            "type" : "number"
+          },
+          "totalGrossAmountIdr" : {
+            "type" : "number"
+          },
+          "totalExpectedNetIdr" : {
+            "type" : "number"
+          },
+          "netEffectivePricePerKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HarvestAdvisoriesDto" : {
+        "type" : "object",
+        "properties" : {
+          "staleBunchWeights" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StaleBunchWeightAlertDto"
+            }
+          },
+          "overdueHarvestRounds" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OverdueHarvestRoundAlertDto"
+            }
+          },
+          "bunchWeightStaleDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "harvestRoundOverdueDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "OverdueHarvestRoundAlertDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "plantingYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastHarvestDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "daysSinceHarvest" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "thresholdDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "StaleBunchWeightAlertDto" : {
+        "type" : "object",
+        "properties" : {
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneCode" : {
+            "type" : "string"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "lastEffectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "daysSinceSample" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "thresholdDays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -36623,6 +37701,10 @@
           },
           "changedSincePriced" : {
             "type" : "boolean"
+          },
+          "splitSequence" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -36693,6 +37775,21 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "freightDeductionIdr" : {
+            "type" : "number"
+          },
+          "withholdingTaxPct" : {
+            "type" : "number"
+          },
+          "withholdingTaxIdr" : {
+            "type" : "number"
+          },
+          "computedTaxIdr" : {
+            "type" : "number"
+          },
+          "expectedNetIdr" : {
+            "type" : "number"
           }
         }
       },
@@ -37677,6 +38774,10 @@
             "format" : "uuid"
           },
           "batchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "manureLotId" : {
             "type" : "string",
             "format" : "uuid"
           },
@@ -39879,6 +40980,100 @@
           }
         }
       },
+      "ValuationDayDto" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "gasM3" : {
+            "type" : "number"
+          },
+          "energyKwh" : {
+            "type" : "number"
+          },
+          "valueIdr" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "rateId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "ValuationDto" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ValuationDayDto"
+            }
+          },
+          "gasM3" : {
+            "type" : "number"
+          },
+          "energyKwh" : {
+            "type" : "number"
+          },
+          "totalValueIdr" : {
+            "type" : "number"
+          },
+          "knownValueIdr" : {
+            "type" : "number"
+          },
+          "unpricedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "RateDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationWide" : {
+            "type" : "boolean"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "idrPerM3" : {
+            "type" : "number"
+          },
+          "kwhPerM3" : {
+            "type" : "number"
+          },
+          "idrPerKwh" : {
+            "type" : "number"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "DigesterDto" : {
         "type" : "object",
         "properties" : {
@@ -39902,6 +41097,26 @@
           "retiredOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "outputDrop" : {
+            "$ref" : "#/components/schemas/OutputDropDto"
+          }
+        }
+      },
+      "OutputDropDto" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "recentAvgM3" : {
+            "type" : "number"
+          },
+          "baselineAvgM3" : {
+            "type" : "number"
+          },
+          "dropPct" : {
+            "type" : "number"
           }
         }
       },
@@ -40459,41 +41674,6 @@
             "items" : {
               "type" : "string"
             }
-          },
-          "moduleVersion" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "dmiKg" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "targetDmiKg" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "cpKg" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "targetCpKg" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "cpPctDm" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "energyBasis" : {
-            "type" : "string"
-          },
-          "energy" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "targetEnergy" : {
-            "type" : "number",
-            "format" : "double"
           }
         }
       },

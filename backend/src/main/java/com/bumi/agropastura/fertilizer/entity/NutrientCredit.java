@@ -17,6 +17,8 @@ public class NutrientCredit extends BaseEntity {
     private UUID farmId;
     private UUID blockId;
     private UUID batchId;
+    /** Set instead of {@link #batchId} when manure or digestate was spread without a batch. */
+    private UUID manureLotId;
     private UUID internalTransferId;
     private LocalDate creditDate;
     @TableField("n_kg")

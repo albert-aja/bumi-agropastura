@@ -124,7 +124,9 @@ public class TransferService {
             receivedInvLotId = rec.lotId();
             // home-grown feed stays undrawable until a supervisor has inspected and released the lot
             if (isFeedItem(r.invItemId())) {
-                inventory.holdLot(farmId, orgId, user, receivedInvLotId, HOME_GROWN_HOLD_REASON);
+                jdbc.update("insert into inv_lot_hold_events (farm_id, lot_id, action, reason, reason_code, recorded_by)"
+                        + " values (?, ?, 'hold', ?, 'QA_HOLD', ?)",
+                        farmId, receivedInvLotId, HOME_GROWN_HOLD_REASON, user);
             }
         } else if ("issue".equals(r.stockAction())) {
             if (r.invItemId() == null || r.issueReferenceType() == null || r.issueReferenceId() == null) {
@@ -156,9 +158,9 @@ public class TransferService {
         }
 
         if (receivedInvLotId != null) {
-            inventory.linkTraceLot(farmId, receivedInvLotId, transferLotId);
+            inventory.linkTraceLot(farmId, receivedInvLotId, transferLotId, user);
             if (sourceLotId != null) {
-                inventory.linkTraceLot(farmId, receivedInvLotId, sourceLotId);
+                inventory.linkTraceLot(farmId, receivedInvLotId, sourceLotId, user);
             }
         }
 

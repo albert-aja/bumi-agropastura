@@ -21,13 +21,17 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(DuplicateKeyException.class)
     ProblemDetail duplicate(DuplicateKeyException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "already exists");
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "already exists");
+        body.setProperty("code", "DUPLICATE_CODE");
+        return body;
     }
 
     /** CHECK / FK violations that slipped past validation; do not leak SQL text. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail integrity(DataIntegrityViolationException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, "data violates a database constraint");
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, "data violates a database constraint");
+        body.setProperty("code", "VALIDATION_ERROR");
+        return body;
     }
 
     /** Carries a code, so a client can tell "already recorded" from any other conflict. */
@@ -86,6 +90,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        body.setProperty("code", e.code());
+        return body;
     }
 }

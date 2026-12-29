@@ -1782,6 +1782,24 @@ abstract class AppLocalizations {
   /// **'Camera unavailable. Allow camera access.'**
   String get scanNoCamera;
 
+  /// No description provided for @scanManureLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Manure lot'**
+  String get scanManureLot;
+
+  /// No description provided for @scanLotHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get scanLotHeld;
+
+  /// No description provided for @scanCopyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ID'**
+  String get scanCopyId;
+
   /// No description provided for @compareSent.
   ///
   /// In en, this message translates to:
@@ -7109,6 +7127,114 @@ abstract class AppLocalizations {
   /// **'Prep'**
   String get aquaTabPrep;
 
+  /// No description provided for @aquaTabHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get aquaTabHealth;
+
+  /// No description provided for @aquaHealthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Observational, non-diagnostic records saved offline until synced. Positive withdrawal days hold cohort harvests.'**
+  String get aquaHealthHint;
+
+  /// No description provided for @aquaHealthCohort.
+  ///
+  /// In en, this message translates to:
+  /// **'Cohort (optional)'**
+  String get aquaHealthCohort;
+
+  /// No description provided for @aquaHealthNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get aquaHealthNone;
+
+  /// No description provided for @aquaHealthVisitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor name'**
+  String get aquaHealthVisitor;
+
+  /// No description provided for @aquaHealthVisitType.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit type'**
+  String get aquaHealthVisitType;
+
+  /// No description provided for @aquaHealthWithdrawalDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days (optional)'**
+  String get aquaHealthWithdrawalDays;
+
+  /// No description provided for @aquaHealthObservations.
+  ///
+  /// In en, this message translates to:
+  /// **'Observations'**
+  String get aquaHealthObservations;
+
+  /// No description provided for @aquaHealthNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-diagnostic notes'**
+  String get aquaHealthNotes;
+
+  /// No description provided for @aquaHealthActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended actions'**
+  String get aquaHealthActions;
+
+  /// No description provided for @aquaHealthSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save health visit'**
+  String get aquaHealthSave;
+
+  /// No description provided for @aquaHealthSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Health visit queued.'**
+  String get aquaHealthSaved;
+
+  /// No description provided for @aquaHealthRoutineCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine check'**
+  String get aquaHealthRoutineCheck;
+
+  /// No description provided for @aquaHealthMortality.
+  ///
+  /// In en, this message translates to:
+  /// **'Mortality investigation'**
+  String get aquaHealthMortality;
+
+  /// No description provided for @aquaHealthWaterIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Water incident'**
+  String get aquaHealthWaterIncident;
+
+  /// No description provided for @aquaHealthTreatmentFollowup.
+  ///
+  /// In en, this message translates to:
+  /// **'Treatment follow-up'**
+  String get aquaHealthTreatmentFollowup;
+
+  /// No description provided for @aquaHealthBiosecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Biosecurity'**
+  String get aquaHealthBiosecurity;
+
+  /// No description provided for @aquaHealthOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get aquaHealthOther;
+
   /// No description provided for @aquaPrepHint.
   ///
   /// In en, this message translates to:
@@ -7228,6 +7354,846 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading...'**
   String get uiLoading;
+
+  /// No description provided for @alertDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert Detail'**
+  String get alertDetailTitle;
+
+  /// No description provided for @alertDetailFirstSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'First seen: {date}'**
+  String alertDetailFirstSeen(String date);
+
+  /// No description provided for @alertDetailHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Status History'**
+  String get alertDetailHistoryTitle;
+
+  /// No description provided for @alertDetailHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No status transitions recorded yet.'**
+  String get alertDetailHistoryEmpty;
+
+  /// No description provided for @alertDetailHistoryOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Status history requires a live connection.'**
+  String get alertDetailHistoryOffline;
+
+  /// No description provided for @alertDetailHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load status history right now.'**
+  String get alertDetailHistoryError;
+
+  /// No description provided for @alertDetailHistoryInitial.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get alertDetailHistoryInitial;
+
+  /// No description provided for @alertDetailMapTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open farm map'**
+  String get alertDetailMapTapHint;
+
+  /// No description provided for @alertDetailMapFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Map preview unavailable offline — tap to open map.'**
+  String get alertDetailMapFallback;
+
+  /// No description provided for @alertDetailCreateWorkOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Create work order'**
+  String get alertDetailCreateWorkOrder;
+
+  /// No description provided for @alertDetailViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get alertDetailViewDetails;
+
+  /// No description provided for @supervisorToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor Tools'**
+  String get supervisorToolsTitle;
+
+  /// No description provided for @supervisorToolsCreateWorkOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'New work order'**
+  String get supervisorToolsCreateWorkOrder;
+
+  /// No description provided for @supervisorToolsSoilTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil test'**
+  String get supervisorToolsSoilTest;
+
+  /// No description provided for @supervisorToolsLineAttributes.
+  ///
+  /// In en, this message translates to:
+  /// **'Line attributes'**
+  String get supervisorToolsLineAttributes;
+
+  /// No description provided for @supervisorToolsPowerLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Power limits'**
+  String get supervisorToolsPowerLimits;
+
+  /// No description provided for @supervisorToolsMaterialRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request material'**
+  String get supervisorToolsMaterialRequest;
+
+  /// No description provided for @supervisorToolsInternalTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal transfer'**
+  String get supervisorToolsInternalTransfer;
+
+  /// No description provided for @supervisorToolsRoleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor role or higher is required.'**
+  String get supervisorToolsRoleRequired;
+
+  /// No description provided for @managerToolsRoleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager role or higher is required.'**
+  String get managerToolsRoleRequired;
+
+  /// No description provided for @versionedEffectiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Versioned effective-dated record — does not alter past runs.'**
+  String get versionedEffectiveNote;
+
+  /// No description provided for @woCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Work Order'**
+  String get woCreateTitle;
+
+  /// No description provided for @woCreateTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get woCreateTitleLabel;
+
+  /// No description provided for @woCreateTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a work order title.'**
+  String get woCreateTitleRequired;
+
+  /// No description provided for @woCreateDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get woCreateDescriptionLabel;
+
+  /// No description provided for @woCreatePriorityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get woCreatePriorityLabel;
+
+  /// No description provided for @woCreatePriorityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get woCreatePriorityLow;
+
+  /// No description provided for @woCreatePriorityNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get woCreatePriorityNormal;
+
+  /// No description provided for @woCreatePriorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get woCreatePriorityHigh;
+
+  /// No description provided for @woCreateDueDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date (optional)'**
+  String get woCreateDueDateLabel;
+
+  /// No description provided for @woCreateAssigneeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignee (optional)'**
+  String get woCreateAssigneeLabel;
+
+  /// No description provided for @woCreateAssigneeUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned'**
+  String get woCreateAssigneeUnassigned;
+
+  /// No description provided for @woCreateTargetTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target type (optional)'**
+  String get woCreateTargetTypeLabel;
+
+  /// No description provided for @woCreateTargetNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No target'**
+  String get woCreateTargetNone;
+
+  /// No description provided for @woCreateTargetZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get woCreateTargetZone;
+
+  /// No description provided for @woCreateTargetEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get woCreateTargetEquipment;
+
+  /// No description provided for @woCreateTargetGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Livestock group'**
+  String get woCreateTargetGroup;
+
+  /// No description provided for @woCreateTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get woCreateTargetLabel;
+
+  /// No description provided for @woCreateChecklistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get woCreateChecklistTitle;
+
+  /// No description provided for @woCreateChecklistAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get woCreateChecklistAdd;
+
+  /// No description provided for @woCreateChecklistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist step'**
+  String get woCreateChecklistHint;
+
+  /// No description provided for @woCreateChecklistRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get woCreateChecklistRequired;
+
+  /// No description provided for @woCreateSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save work order'**
+  String get woCreateSubmit;
+
+  /// No description provided for @woCreateDraftRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved draft restored.'**
+  String get woCreateDraftRestored;
+
+  /// No description provided for @soilTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil Test'**
+  String get soilTestTitle;
+
+  /// No description provided for @soilTestZoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get soilTestZoneLabel;
+
+  /// No description provided for @soilTestDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample date'**
+  String get soilTestDateLabel;
+
+  /// No description provided for @soilTestDepthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample depth'**
+  String get soilTestDepthLabel;
+
+  /// No description provided for @soilTestBulkDensityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk density'**
+  String get soilTestBulkDensityLabel;
+
+  /// No description provided for @soilTestEcLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil EC_e'**
+  String get soilTestEcLabel;
+
+  /// No description provided for @soilTestUnitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrient input unit'**
+  String get soilTestUnitLabel;
+
+  /// No description provided for @soilTestUnitKgHa.
+  ///
+  /// In en, this message translates to:
+  /// **'kg/ha'**
+  String get soilTestUnitKgHa;
+
+  /// No description provided for @soilTestUnitMgKg.
+  ///
+  /// In en, this message translates to:
+  /// **'mg/kg'**
+  String get soilTestUnitMgKg;
+
+  /// No description provided for @soilTestBasisLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'P / K basis'**
+  String get soilTestBasisLabel;
+
+  /// No description provided for @soilTestBasisElemental.
+  ///
+  /// In en, this message translates to:
+  /// **'Elemental (P, K)'**
+  String get soilTestBasisElemental;
+
+  /// No description provided for @soilTestBasisOxide.
+  ///
+  /// In en, this message translates to:
+  /// **'Oxide (P2O5, K2O)'**
+  String get soilTestBasisOxide;
+
+  /// No description provided for @soilTestNLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Available N'**
+  String get soilTestNLabel;
+
+  /// No description provided for @soilTestPLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Available P'**
+  String get soilTestPLabel;
+
+  /// No description provided for @soilTestKLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Available K'**
+  String get soilTestKLabel;
+
+  /// No description provided for @soilTestOrganicNLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Organic N'**
+  String get soilTestOrganicNLabel;
+
+  /// No description provided for @soilTestSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get soilTestSourceLabel;
+
+  /// No description provided for @soilTestQualityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get soilTestQualityLabel;
+
+  /// No description provided for @soilTestNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab notes (optional)'**
+  String get soilTestNotesLabel;
+
+  /// No description provided for @soilTestBlankError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one measurement (EC_e, N, P, or K).'**
+  String get soilTestBlankError;
+
+  /// No description provided for @soilTestMgKgMetaRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Depth and bulk density are required for mg/kg.'**
+  String get soilTestMgKgMetaRequired;
+
+  /// No description provided for @soilTestSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save soil test'**
+  String get soilTestSubmit;
+
+  /// No description provided for @soilTestSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil test queued for sync.'**
+  String get soilTestSaved;
+
+  /// No description provided for @lineAttrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation Line Attributes'**
+  String get lineAttrTitle;
+
+  /// No description provided for @lineAttrLineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation line'**
+  String get lineAttrLineLabel;
+
+  /// No description provided for @lineAttrEffectiveDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective from'**
+  String get lineAttrEffectiveDateLabel;
+
+  /// No description provided for @lineAttrMethodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrigation method'**
+  String get lineAttrMethodLabel;
+
+  /// No description provided for @lineAttrMethodDrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Drip'**
+  String get lineAttrMethodDrip;
+
+  /// No description provided for @lineAttrMethodMicroSprinkler.
+  ///
+  /// In en, this message translates to:
+  /// **'Micro-sprinkler'**
+  String get lineAttrMethodMicroSprinkler;
+
+  /// No description provided for @lineAttrMethodSprinkler.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprinkler'**
+  String get lineAttrMethodSprinkler;
+
+  /// No description provided for @lineAttrMethodFurrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Furrow'**
+  String get lineAttrMethodFurrow;
+
+  /// No description provided for @lineAttrMethodFlood.
+  ///
+  /// In en, this message translates to:
+  /// **'Flood'**
+  String get lineAttrMethodFlood;
+
+  /// No description provided for @lineAttrWettedFractionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wetted fraction (0.001–1)'**
+  String get lineAttrWettedFractionLabel;
+
+  /// No description provided for @lineAttrWaterEcLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Water EC_w'**
+  String get lineAttrWaterEcLabel;
+
+  /// No description provided for @lineAttrPressureLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Nominal pressure'**
+  String get lineAttrPressureLabel;
+
+  /// No description provided for @lineAttrNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get lineAttrNotesLabel;
+
+  /// No description provided for @lineAttrWettedInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Wetted fraction must be between 0.001 and 1.'**
+  String get lineAttrWettedInvalid;
+
+  /// No description provided for @lineAttrSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save line attributes'**
+  String get lineAttrSubmit;
+
+  /// No description provided for @lineAttrNoLines.
+  ///
+  /// In en, this message translates to:
+  /// **'No irrigation lines loaded.'**
+  String get lineAttrNoLines;
+
+  /// No description provided for @powerLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Power Limits'**
+  String get powerLimitTitle;
+
+  /// No description provided for @powerLimitModeSupply.
+  ///
+  /// In en, this message translates to:
+  /// **'Supply limit'**
+  String get powerLimitModeSupply;
+
+  /// No description provided for @powerLimitModePump.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump load'**
+  String get powerLimitModePump;
+
+  /// No description provided for @powerLimitSupplyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Power supply'**
+  String get powerLimitSupplyLabel;
+
+  /// No description provided for @powerLimitPumpLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump'**
+  String get powerLimitPumpLabel;
+
+  /// No description provided for @powerLimitEffectiveDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective from'**
+  String get powerLimitEffectiveDateLabel;
+
+  /// No description provided for @powerLimitMaxKwLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max power limit'**
+  String get powerLimitMaxKwLabel;
+
+  /// No description provided for @powerLimitRatedKwLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated pump power'**
+  String get powerLimitRatedKwLabel;
+
+  /// No description provided for @powerLimitKwRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive kW value.'**
+  String get powerLimitKwRequired;
+
+  /// No description provided for @powerLimitSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save power record'**
+  String get powerLimitSubmit;
+
+  /// No description provided for @powerLimitNoSupplies.
+  ///
+  /// In en, this message translates to:
+  /// **'No power supplies loaded.'**
+  String get powerLimitNoSupplies;
+
+  /// No description provided for @powerLimitNoPumps.
+  ///
+  /// In en, this message translates to:
+  /// **'No pumps loaded.'**
+  String get powerLimitNoPumps;
+
+  /// No description provided for @powerLimitOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect once to load power supplies and pumps.'**
+  String get powerLimitOfflineHint;
+
+  /// No description provided for @matReqTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Material'**
+  String get matReqTitle;
+
+  /// No description provided for @matReqItemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse item'**
+  String get matReqItemLabel;
+
+  /// No description provided for @matReqQuantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested quantity'**
+  String get matReqQuantityLabel;
+
+  /// No description provided for @matReqQuantityRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity greater than 0.'**
+  String get matReqQuantityRequired;
+
+  /// No description provided for @matReqRefTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get matReqRefTypeLabel;
+
+  /// No description provided for @matReqRefIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get matReqRefIdLabel;
+
+  /// No description provided for @matReqNeededByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed by (optional)'**
+  String get matReqNeededByLabel;
+
+  /// No description provided for @matReqSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit reservation'**
+  String get matReqSubmit;
+
+  /// No description provided for @matReqSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Material reservation queued for sync.'**
+  String get matReqSaved;
+
+  /// No description provided for @transferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal Transfer'**
+  String get transferTitle;
+
+  /// No description provided for @transferDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer date'**
+  String get transferDateLabel;
+
+  /// No description provided for @transferOriginLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From enterprise'**
+  String get transferOriginLabel;
+
+  /// No description provided for @transferDestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To enterprise'**
+  String get transferDestLabel;
+
+  /// No description provided for @transferKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer kind'**
+  String get transferKindLabel;
+
+  /// No description provided for @transferKindResidueToFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Residue to feed'**
+  String get transferKindResidueToFeed;
+
+  /// No description provided for @transferKindManureToSoil.
+  ///
+  /// In en, this message translates to:
+  /// **'Manure to soil'**
+  String get transferKindManureToSoil;
+
+  /// No description provided for @transferKindByproductToFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Byproduct to feed'**
+  String get transferKindByproductToFeed;
+
+  /// No description provided for @transferKindSharedResource.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared resource'**
+  String get transferKindSharedResource;
+
+  /// No description provided for @transferKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get transferKindOther;
+
+  /// No description provided for @transferDomainCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get transferDomainCrop;
+
+  /// No description provided for @transferDomainHorticulture.
+  ///
+  /// In en, this message translates to:
+  /// **'Horticulture'**
+  String get transferDomainHorticulture;
+
+  /// No description provided for @transferDomainLivestock.
+  ///
+  /// In en, this message translates to:
+  /// **'Livestock'**
+  String get transferDomainLivestock;
+
+  /// No description provided for @transferDomainPostProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Post-production'**
+  String get transferDomainPostProduction;
+
+  /// No description provided for @transferDomainInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get transferDomainInventory;
+
+  /// No description provided for @transferItemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Item label'**
+  String get transferItemLabel;
+
+  /// No description provided for @transferItemRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an item label.'**
+  String get transferItemRequired;
+
+  /// No description provided for @transferQuantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get transferQuantityLabel;
+
+  /// No description provided for @transferQuantityRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity greater than 0.'**
+  String get transferQuantityRequired;
+
+  /// No description provided for @transferUomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit (e.g. kg, L, bag)'**
+  String get transferUomLabel;
+
+  /// No description provided for @transferUomRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a unit.'**
+  String get transferUomRequired;
+
+  /// No description provided for @transferUnitCostLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit cost (optional)'**
+  String get transferUnitCostLabel;
+
+  /// No description provided for @transferNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get transferNotesLabel;
+
+  /// No description provided for @transferSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save transfer'**
+  String get transferSubmit;
+
+  /// No description provided for @transferSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal transfer queued for sync.'**
+  String get transferSaved;
+
+  /// No description provided for @syncItemWorkOrderCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New work order'**
+  String get syncItemWorkOrderCreate;
+
+  /// No description provided for @syncItemSoilTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Soil test'**
+  String get syncItemSoilTest;
+
+  /// No description provided for @syncItemLineAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Line attributes'**
+  String get syncItemLineAttribute;
+
+  /// No description provided for @syncItemPowerLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Power supply limit'**
+  String get syncItemPowerLimit;
+
+  /// No description provided for @syncItemPowerLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump power load'**
+  String get syncItemPowerLoad;
+
+  /// No description provided for @syncItemReservation.
+  ///
+  /// In en, this message translates to:
+  /// **'Material reservation'**
+  String get syncItemReservation;
+
+  /// No description provided for @syncItemInternalTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal transfer'**
+  String get syncItemInternalTransfer;
+
+  /// No description provided for @fieldMissingDash.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get fieldMissingDash;
+
+  /// No description provided for @fieldPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date'**
+  String get fieldPickDate;
+
+  /// No description provided for @fieldClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get fieldClear;
 }
 
 class _AppLocalizationsDelegate

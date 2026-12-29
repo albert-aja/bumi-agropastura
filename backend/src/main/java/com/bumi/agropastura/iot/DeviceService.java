@@ -87,6 +87,7 @@ public class DeviceService {
         if ("retired".equals(d.getStatus())) throw new IllegalArgumentException("device is retired");
         String table = switch (r.targetType()) {
             case "zone" -> "zones";
+            case "block" -> "blocks";
             case "irrigation_line" -> "irrigation_lines";
             case "pump" -> "pumps";
             case "tank" -> "tanks";
@@ -96,6 +97,7 @@ public class DeviceService {
             case "animal" -> "lvs_animals";
             case "equipment" -> "equipment";
             case "water_unit" -> "water_units";
+            case "biogas_digester" -> "biogas_digesters";
             default -> throw new IllegalArgumentException("unknown attachment target");
         };
         if (r.meterRole() != null && !r.targetType().equals("zone") && !r.targetType().equals("irrigation_line")) {
@@ -179,9 +181,11 @@ public class DeviceService {
         String wanted = switch (type) {
             case "ANIMAL_COLLAR" -> "animal";
             case "TRACTOR_TRACKER" -> "equipment";
+            case "BIOGAS_METER" -> "biogas_digester";
             default -> null;
         };
-        boolean tracked = r.targetType().equals("animal") || r.targetType().equals("equipment");
+        // targets only one device type may use
+        boolean tracked = List.of("animal", "equipment", "biogas_digester").contains(r.targetType());
         if (wanted == null ? tracked : !wanted.equals(r.targetType())) {
             throw new IllegalArgumentException(type + " cannot be attached to " + r.targetType());
         }
@@ -204,11 +208,13 @@ public class DeviceService {
               when 'pump' then (select name from pumps where id = a.target_id)
               when 'tank' then (select name from tanks where id = a.target_id)
               when 'cold_room' then (select name from cold_rooms where id = a.target_id)
+              when 'block' then (select name from blocks where id = a.target_id)
               when 'herd_pen' then (select name from livestock_pens where id = a.target_id)
               when 'warehouse' then (select name from inv_warehouses where id = a.target_id)
               when 'animal' then (select tag from lvs_animals where id = a.target_id)
               when 'equipment' then (select name from equipment where id = a.target_id)
-              when 'water_unit' then (select name from water_units where id = a.target_id) end""";
+              when 'water_unit' then (select name from water_units where id = a.target_id)
+              when 'biogas_digester' then (select name from biogas_digesters where id = a.target_id) end""";
 
     private static AttachmentDto attachment(ResultSet rs) throws SQLException {
         return new AttachmentDto(rs.getString("target_type"), rs.getObject("target_id", UUID.class),

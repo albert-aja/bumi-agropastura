@@ -64,10 +64,12 @@ public class DeliveryService {
 
         String note = (r.note() == null || r.note().isBlank()) ? null : r.note().strip();
         jdbc.update("insert into ticket_prices (id, farm_id, ticket_root_id, price_per_kg, currency, priced_on,"
-                        + " note, corrects_id, voided, recorded_by, created_at)"
-                        + " values (?, ?, ?, ?, 'IDR', ?, ?, ?, ?, ?, clock_timestamp())",
+                        + " note, corrects_id, voided, recorded_by, created_at,"
+                        + " freight_deduction_idr, withholding_tax_pct, withholding_tax_idr)"
+                        + " values (?, ?, ?, ?, 'IDR', ?, ?, ?, ?, ?, clock_timestamp(), ?, ?, ?)",
                 r.id(), farmId, ticketRoot, r.pricePerKg(), Date.valueOf(r.pricedOn()),
-                note, r.correctsId(), voided, user);
+                note, r.correctsId(), voided, user,
+                r.freightDeductionIdr(), r.withholdingTaxPct(), r.withholdingTaxIdr());
         return r.id();
     }
 
@@ -104,30 +106,34 @@ public class DeliveryService {
                     new DeliveryTotals(0, 0, null, null, null, null, null, null, List.of()));
         }
 
-        // 2. Current tickets for those loads
-        Map<UUID, TicketRow> ticketsByLoad = new HashMap<>();
+        // 2. Current tickets for those loads (supports up to 2 split tickets per load)
+        Map<UUID, List<TicketRow>> ticketsByLoad = new HashMap<>();
         jdbc.query("""
                 select t.id, t.root_id, t.load_root_id, t.mill_id, m.name as mill_name, t.ticket_no,
-                       t.gross_kg, t.tare_kg, t.net_kg, t.deduction_kg, t.weighed_at, t.created_at
+                       t.gross_kg, t.tare_kg, t.net_kg, t.deduction_kg, t.weighed_at, t.created_at,
+                       t.split_sequence
                   from current_mill_tickets t
                   join mills m on m.id = t.mill_id
                   join current_truck_loads l on l.root_id = t.load_root_id and l.farm_id = t.farm_id
                   join farms f on f.id = l.farm_id
                  where t.farm_id = ?
-                   and (l.loaded_at at time zone f.timezone)::date between ? and ?""",
+                   and (l.loaded_at at time zone f.timezone)::date between ? and ?
+                 order by t.split_sequence nulls first, t.created_at asc, t.id asc""",
                 rs -> {
-                    ticketsByLoad.put(rs.getObject("load_root_id", UUID.class), new TicketRow(
-                            rs.getObject("id", UUID.class),
-                            rs.getObject("root_id", UUID.class),
-                            rs.getObject("mill_id", UUID.class),
-                            rs.getString("mill_name"),
-                            rs.getString("ticket_no"),
-                            rs.getBigDecimal("gross_kg"),
-                            rs.getBigDecimal("tare_kg"),
-                            rs.getBigDecimal("net_kg"),
-                            rs.getBigDecimal("deduction_kg"),
-                            rs.getTimestamp("weighed_at").toInstant().atOffset(ZoneOffset.UTC),
-                            rs.getTimestamp("created_at").toInstant()));
+                    ticketsByLoad.computeIfAbsent(rs.getObject("load_root_id", UUID.class), k -> new ArrayList<>())
+                            .add(new TicketRow(
+                                    rs.getObject("id", UUID.class),
+                                    rs.getObject("root_id", UUID.class),
+                                    rs.getObject("mill_id", UUID.class),
+                                    rs.getString("mill_name"),
+                                    rs.getString("ticket_no"),
+                                    rs.getBigDecimal("gross_kg"),
+                                    rs.getBigDecimal("tare_kg"),
+                                    rs.getBigDecimal("net_kg"),
+                                    rs.getBigDecimal("deduction_kg"),
+                                    rs.getTimestamp("weighed_at").toInstant().atOffset(ZoneOffset.UTC),
+                                    rs.getTimestamp("created_at").toInstant(),
+                                    rs.getObject("split_sequence") == null ? null : rs.getInt("split_sequence")));
                 }, farmId, sqlFrom, sqlTo);
 
         // 3. Grading rows
@@ -166,7 +172,8 @@ public class DeliveryService {
         // 5. Current prices by ticket_root_id
         Map<UUID, PriceRow> pricesByRoot = new HashMap<>();
         jdbc.query("""
-                select p.id, p.ticket_root_id, p.price_per_kg, p.currency, p.priced_on, p.note, p.created_at
+                select p.id, p.ticket_root_id, p.price_per_kg, p.currency, p.priced_on, p.note, p.created_at,
+                       p.freight_deduction_idr, p.withholding_tax_pct, p.withholding_tax_idr
                   from current_ticket_prices p
                   join current_mill_tickets t on t.root_id = p.ticket_root_id and t.farm_id = p.farm_id
                   join current_truck_loads l on l.root_id = t.load_root_id and l.farm_id = t.farm_id
@@ -180,7 +187,10 @@ public class DeliveryService {
                             rs.getString("currency"),
                             rs.getObject("priced_on", LocalDate.class),
                             rs.getString("note"),
-                            rs.getTimestamp("created_at").toInstant()));
+                            rs.getTimestamp("created_at").toInstant(),
+                            rs.getBigDecimal("freight_deduction_idr"),
+                            rs.getBigDecimal("withholding_tax_pct"),
+                            rs.getBigDecimal("withholding_tax_idr")));
                 }, farmId, sqlFrom, sqlTo);
 
         // Build rows + totals strictly per spec
@@ -194,40 +204,49 @@ public class DeliveryService {
         Map<String, BigDecimal> gradingTotals = new LinkedHashMap<>();
 
         for (LoadRow l : loads) {
-            TicketRow t = ticketsByLoad.get(l.rootId());
-            PriceRow p = t == null ? null : pricesByRoot.get(t.rootId());
-            List<GradingLine> gRows = t == null ? List.of() : gradingByTicket.getOrDefault(t.id(), List.of());
-            TicketDto ticketDto = t == null ? null : new TicketDto(
-                    t.id(), t.millId(), t.millName(), t.ticketNo(), t.grossKg(), t.tareKg(), t.netKg(),
-                    t.deductionKg(), t.weighedAt(), photosByRoot.getOrDefault(t.rootId(), List.of()), gRows);
-            TicketPriceDto priceDto = p == null ? null : new TicketPriceDto(
-                    p.id(), p.pricePerKg(), p.currency(), p.pricedOn(), p.note());
+            List<TicketRow> loadTickets = ticketsByLoad.getOrDefault(l.rootId(), List.of());
+            List<TicketRow> iter = loadTickets.isEmpty() ? java.util.Collections.singletonList(null) : loadTickets;
+            for (TicketRow t : iter) {
+                PriceRow p = t == null ? null : pricesByRoot.get(t.rootId());
+                List<GradingLine> gRows = t == null ? List.of() : gradingByTicket.getOrDefault(t.id(), List.of());
+                TicketDto ticketDto = t == null ? null : new TicketDto(
+                        t.id(), t.millId(), t.millName(), t.ticketNo(), t.grossKg(), t.tareKg(), t.netKg(),
+                        t.deductionKg(), t.weighedAt(), photosByRoot.getOrDefault(t.rootId(), List.of()), gRows);
 
-            BigDecimal net = t == null ? null : t.netKg();
-            BigDecimal cut = t == null ? null : t.deductionKg();
-            BigDecimal unitPrice = p == null ? null : p.pricePerKg();
-            PayStatus st = DeliveryMath.status(net, cut, unitPrice);
-            BigDecimal payable = DeliveryMath.payableKg(net, cut);
-            BigDecimal amount = DeliveryMath.amount(payable, unitPrice);
-            boolean changed = t != null && p != null && t.createdAt().isAfter(p.createdAt());
+                BigDecimal net = t == null ? null : t.netKg();
+                BigDecimal cut = t == null ? null : t.deductionKg();
+                BigDecimal unitPrice = p == null ? null : p.pricePerKg();
+                PayStatus st = DeliveryMath.status(net, cut, unitPrice);
+                BigDecimal payable = DeliveryMath.payableKg(net, cut);
+                BigDecimal amount = DeliveryMath.amount(payable, unitPrice);
+                BigDecimal computedTax = p == null ? null
+                        : DeliveryMath.withholdingTax(amount, p.withholdingTaxIdr(), p.withholdingTaxPct());
+                BigDecimal expectedNet = p == null ? null
+                        : DeliveryMath.netPayout(amount, p.freightDeductionIdr(), computedTax);
+                TicketPriceDto priceDto = p == null ? null : new TicketPriceDto(
+                        p.id(), p.pricePerKg(), p.currency(), p.pricedOn(), p.note(),
+                        p.freightDeductionIdr(), p.withholdingTaxPct(), p.withholdingTaxIdr(),
+                        computedTax, expectedNet);
+                boolean changed = t != null && p != null && t.createdAt().isAfter(p.createdAt());
 
-            trips.add(new DeliveryDto(l.rootId(), l.loadedAt(), l.plate(), l.driverName(), l.bunches(),
-                    ticketDto, priceDto, st, payable, amount, changed));
+                trips.add(new DeliveryDto(l.rootId(), l.loadedAt(), l.plate(), l.driverName(), l.bunches(),
+                        ticketDto, priceDto, st, payable, amount, changed, t == null ? null : t.splitSequence()));
 
-            if (net != null) {
-                totalNet = totalNet == null ? net : totalNet.add(net);
-            }
-            if (net != null && cut != null) {
-                knownCutNet = knownCutNet == null ? net : knownCutNet.add(net);
-                totalCut = totalCut == null ? cut : totalCut.add(cut);
-            }
-            for (GradingLine g : gRows) {
-                gradingTotals.merge(g.reason(), g.kg(), BigDecimal::add);
-            }
-            if (st == PayStatus.PRICED) {
-                pricedTrips++;
-                totalPayable = totalPayable == null ? payable : totalPayable.add(payable);
-                totalAmount = totalAmount == null ? amount : totalAmount.add(amount);
+                if (net != null) {
+                    totalNet = totalNet == null ? net : totalNet.add(net);
+                }
+                if (net != null && cut != null) {
+                    knownCutNet = knownCutNet == null ? net : knownCutNet.add(net);
+                    totalCut = totalCut == null ? cut : totalCut.add(cut);
+                }
+                for (GradingLine g : gRows) {
+                    gradingTotals.merge(g.reason(), g.kg(), BigDecimal::add);
+                }
+                if (st == PayStatus.PRICED) {
+                    pricedTrips++;
+                    totalPayable = totalPayable == null ? payable : totalPayable.add(payable);
+                    totalAmount = totalAmount == null ? amount : totalAmount.add(amount);
+                }
             }
         }
 
@@ -251,8 +270,9 @@ public class DeliveryService {
 
     private record TicketRow(UUID id, UUID rootId, UUID millId, String millName, String ticketNo,
                              BigDecimal grossKg, BigDecimal tareKg, BigDecimal netKg, BigDecimal deductionKg,
-                             OffsetDateTime weighedAt, Instant createdAt) {}
+                             OffsetDateTime weighedAt, Instant createdAt, Integer splitSequence) {}
 
     private record PriceRow(UUID id, BigDecimal pricePerKg, String currency, LocalDate pricedOn,
-                            String note, Instant createdAt) {}
+                            String note, Instant createdAt, BigDecimal freightDeductionIdr,
+                            BigDecimal withholdingTaxPct, BigDecimal withholdingTaxIdr) {}
 }

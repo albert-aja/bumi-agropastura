@@ -109,6 +109,9 @@ class FeedingPhase2Test extends FieldModulesTestBase {
         assertEquals("HOME_GROWN_FEED_QA_PENDING", jdbc.queryForObject(
                 "select reason from inv_lot_hold_events where lot_id = ?", String.class, lot));
 
+        assertEquals("QA_HOLD", jdbc.queryForObject(
+                "select reason_code from inv_lot_hold_events where lot_id = ?", String.class, lot));
+
         var held = feeding.record(FARM, org, SUPERVISOR, feed(forage, "5"));
         assertEquals("short", held.stockStatus());
         assertEquals(0, held.issuedKg().signum());
@@ -192,6 +195,8 @@ class FeedingPhase2Test extends FieldModulesTestBase {
                 + " effective_from, created_by) values (?,?,?,?,?)", FARM, herd, version, today.minusDays(30),
                 SUPERVISOR);
 
-        assertNull(ration(today));
+        Map<String, Object> out = ration(today);
+        assertEquals(List.of(), out.get("activeCodes"));
+        assertNull(out.get("dmiKg"));
     }
 }

@@ -694,6 +694,17 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     extra: {'holdOnRefusal': false},
   );
 
+  Future<void> queueAquaHealthVisit(
+    String waterUnitId,
+    Map<String, Object?> body,
+  ) => _enqueue(
+    'aqua_health_visit',
+    waterUnitId,
+    '/aquaculture/water-units/$waterUnitId/health-visits',
+    body,
+    extra: {'holdOnRefusal': false},
+  );
+
   Future<void> queueAquaEvent(
     String cohortId,
     Map<String, Object?> body, {
@@ -804,6 +815,91 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       'referenceType': referenceType,
       'referenceId': referenceId,
     },
+    extra: {'holdOnRefusal': false},
+  );
+
+  /// Queues a new work order created by a supervisor+.
+  Future<void> createWorkOrder(Map<String, Object?> body) => _enqueue(
+    workOrderCreateType,
+    'work_order:new',
+    '/work-orders',
+    body,
+    extra: {'holdOnRefusal': false},
+  );
+
+  /// Queues a laboratory soil test record (blank numeric values stay null).
+  Future<void> submitSoilTest(String zoneId, Map<String, Object?> body) =>
+      _enqueue(
+        soilTestType,
+        zoneId,
+        '/soil-tests',
+        body,
+        extra: {'holdOnRefusal': false},
+      );
+
+  /// Queues a versioned effective-dated irrigation line attribute record (manager+).
+  Future<void> submitLineAttribute(
+    String lineId,
+    Map<String, Object?> body,
+  ) => _enqueue(
+    lineAttributeType,
+    'line:$lineId',
+    '/irrigation-line-attributes',
+    body,
+    extra: {'holdOnRefusal': false},
+  );
+
+  /// Queues a versioned power supply max kW limit record (manager+).
+  Future<void> submitPowerLimit(
+    String supplyId,
+    Map<String, Object?> body,
+  ) => _enqueue(
+    powerLimitType,
+    'power_supply:$supplyId',
+    '/power-supplies/$supplyId/limits',
+    body,
+    extra: {'holdOnRefusal': false},
+  );
+
+  /// Queues a versioned pump rated power load record (manager+).
+  Future<void> submitPowerLoad(
+    String supplyId,
+    Map<String, Object?> body,
+  ) => _enqueue(
+    powerLoadType,
+    'power_supply:$supplyId',
+    '/power-supplies/$supplyId/loads',
+    body,
+    extra: {'holdOnRefusal': false},
+  );
+
+  /// Queues a material / stock reservation request (supervisor+).
+  Future<void> requestReservation({
+    required String itemId,
+    required num quantity,
+    required String referenceType,
+    required String referenceId,
+    String? neededBy,
+  }) => _enqueue(
+    reservationType,
+    'stock:$itemId',
+    '/inventory/reservations',
+    {
+      'itemId': itemId,
+      'quantity': quantity,
+      'referenceType': referenceType,
+      'referenceId': referenceId,
+      if (neededBy != null && neededBy.isNotEmpty) 'neededBy': neededBy,
+    },
+    extra: {'holdOnRefusal': false},
+  );
+
+  /// Queues a circular internal transfer record (supervisor+).
+  Future<void> submitInternalTransfer(Map<String, Object?> body) => _enqueue(
+    internalTransferType,
+    'transfer:${body['originDomain']}',
+    '/transfers',
+    body,
     extra: {'holdOnRefusal': false},
   );
 

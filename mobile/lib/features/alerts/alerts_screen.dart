@@ -23,6 +23,7 @@ import '../../widgets/ui/bumi_status_badge.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
+import 'alert_detail_screen.dart';
 import 'alert_summary_card.dart';
 
 enum _AlertFilter { all, critical, warning, open }
@@ -243,6 +244,11 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             final info = describeEnum(l10n, alert.code);
             return BumiCard(
               accentColor: tone.color(context),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AlertDetailScreen(alert: alert),
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

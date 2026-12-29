@@ -34,7 +34,7 @@ public class ConfigResolver {
         else q.and(w -> w.isNull(CalcConfigVersion::getOrganizationId)
                 .or().eq(CalcConfigVersion::getOrganizationId, organizationId));
         return java.util.Optional.ofNullable(configs.selectOne(
-                q.last("order by effective_from desc, organization_id nulls last, version desc limit 1")));
+                q.last("order by effective_from desc, organization_id nulls last, revision desc, created_at desc, id desc limit 1")));
     }
 
     /** Same precedence, among the rows of one module version only: for a caller that picks the version itself. */

@@ -514,11 +514,63 @@ public class InventoryService {
 
     @Transactional
     public void linkTraceLot(UUID farmId, UUID invLotId, UUID traceLotId) {
+        linkTraceLot(farmId, invLotId, traceLotId, null);
+    }
+
+    @Transactional
+    public void linkTraceLot(UUID farmId, UUID invLotId, UUID traceLotId, UUID actorId) {
         if (invLotId == null || traceLotId == null) return;
         jdbc.update(
                 "insert into inv_lot_trace_links (inv_lot_id, trace_lot_id, farm_id) values (?, ?, ?)"
                         + " on conflict (inv_lot_id, trace_lot_id) do nothing",
                 invLotId, traceLotId, farmId);
+        // Forward PHI hold propagation: if the linked trace lot or any ancestor is PHI-quarantined,
+        // automatically place the inventory lot on hold in the same transaction.
+        List<Map<String, Object>> phiAncestors = jdbc.queryForList(
+                "with recursive ancestors(id) as ("
+                        + " select ?::uuid"
+                        + " union"
+                        + " select e.parent_lot_id from trace_lot_edges e join ancestors a on a.id = e.child_lot_id"
+                        + " where e.parent_lot_id is not null"
+                        + ") select t.id, t.quarantine_reason from ancestors a"
+                        + " join trace_lots t on t.id = a.id"
+                        + " where t.status = 'quarantined' and t.quarantine_reason in ('RETRO_PHI_HOLD', 'PHI_HOLD')"
+                        + " limit 1",
+                traceLotId);
+        if (!phiAncestors.isEmpty()) {
+            UUID sourceTraceLotId = (UUID) phiAncestors.get(0).get("id");
+            String reasonCode = (String) phiAncestors.get(0).get("quarantine_reason");
+            UUID recordedBy = actorId != null ? actorId : UUID.fromString(NIL);
+            appendSystemHoldIfAbsent(farmId, invLotId, reasonCode,
+                    "Automatic hold propagated from PHI-quarantined trace lot " + sourceTraceLotId,
+                    "trace_lot", sourceTraceLotId, recordedBy);
+        }
+    }
+
+    /**
+     * Appends an automated hold event in {@code inv_lot_hold_events} if no hold event
+     * already exists for the same {@code (invLotId, referenceId, reasonCode)}.
+     */
+    @Transactional
+    public boolean appendSystemHoldIfAbsent(UUID farmId, UUID invLotId, String reasonCode,
+                                            String reason, String referenceType, UUID referenceId,
+                                            UUID actorId) {
+        if (referenceId != null) {
+            Integer existing = jdbc.queryForObject(
+                    "select count(*) from inv_lot_hold_events"
+                            + " where lot_id = ? and reference_id = ? and reason_code = ? and action = 'hold'",
+                    Integer.class, invLotId, referenceId, reasonCode);
+            if (existing != null && existing > 0) {
+                return false;
+            }
+        }
+        UUID recordedBy = actorId != null ? actorId : UUID.fromString(NIL);
+        jdbc.update(
+                "insert into inv_lot_hold_events"
+                        + " (farm_id, lot_id, action, reason, reason_code, reference_type, reference_id, recorded_by)"
+                        + " values (?, ?, 'hold', ?, ?, ?, ?, ?)",
+                farmId, invLotId, reason.trim(), reasonCode, referenceType, referenceId, recordedBy);
+        return true;
     }
 
     /** True if any non-expired lot of this item on the farm with positive on-hand stock is blocked. */

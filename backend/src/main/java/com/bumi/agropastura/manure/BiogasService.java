@@ -42,10 +42,18 @@ public class BiogasService {
     }
 
     public List<DigesterDto> digesters(UUID farmId) {
-        return jdbc.query("select * from biogas_digesters where farm_id = ? order by code",
+        return jdbc.query("select d.*, a.status as alert_status, (a.details->>'recentAvgM3')::numeric as recent,"
+                        + " (a.details->>'baselineAvgM3')::numeric as baseline,"
+                        + " (a.details->>'dropPct')::numeric as drop_pct from biogas_digesters d"
+                        + " left join anomaly_alerts a on a.farm_id = d.farm_id and a.status <> 'RESOLVED'"
+                        + " and a.dedup_key = d.farm_id::text || ':" + BiogasDropAlerts.CODE + ":' || d.id::text"
+                        + " where d.farm_id = ? order by d.code",
                 (rs, i) -> new DigesterDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
                         rs.getBigDecimal("volume_m3"), rs.getInt("retention_days"),
-                        rs.getObject("retired_on", LocalDate.class)),
+                        rs.getObject("retired_on", LocalDate.class),
+                        rs.getString("alert_status") == null ? null : new OutputDropDto(rs.getString("alert_status"),
+                                rs.getBigDecimal("recent"), rs.getBigDecimal("baseline"),
+                                rs.getBigDecimal("drop_pct"))),
                 farmId);
     }
 
@@ -131,7 +139,7 @@ public class BiogasService {
     }
 
     @Transactional
-    public void voidLog(UUID farmId, UUID logId, String reason, UUID user) {
+    public UUID voidLog(UUID farmId, UUID logId, String reason, UUID user) {
         boolean voided = jdbc.queryForList("select voided_at is not null from biogas_logs where id = ? and farm_id = ?"
                         + " for update", Boolean.class, logId, farmId)
                 .stream().findFirst()
@@ -139,6 +147,7 @@ public class BiogasService {
         if (voided) throw new ConflictException("entry is already voided");
         jdbc.update("update biogas_logs set voided_at = ?, voided_by = ?, void_reason = ? where id = ?",
                 Timestamp.from(clock.instant()), user, reason.trim(), logId);
+        return jdbc.queryForObject("select digester_id from biogas_logs where id = ?", UUID.class, logId);
     }
 
     /** Newest day first, voided entries included. */

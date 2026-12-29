@@ -89,6 +89,7 @@ class ContractTest {
         pairs.put("AquaSettleResult", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaSettleResultDto.class);
         pairs.put("CohortPerformance", com.bumi.agropastura.aquaculture.AquacultureDtos.CohortPerformanceDto.class);
         pairs.put("AquaGrowth", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaGrowthDto.class);
+        pairs.put("AquaHealthVisit", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaHealthVisitDto.class);
         pairs.put("BlockHold", com.bumi.agropastura.fertilizer.FertilizerDtos.BlockHoldDto.class);
         pairs.put("NutrientCredit", com.bumi.agropastura.fertilizer.FertilizerDtos.NutrientCreditDto.class);
         pairs.put("SoilTest", ApiDtos.SoilTestDto.class);
@@ -215,6 +216,9 @@ class ContractTest {
         pairs.put("ReplantingPlan", com.bumi.agropastura.plantation.PlantationDtos.ReplantingPlanDto.class);
         pairs.put("AgeGroupBucket", com.bumi.agropastura.plantation.PlantationDtos.AgeGroupBucketDto.class);
         pairs.put("PlantationSummary", com.bumi.agropastura.plantation.PlantationDtos.PlantationSummaryDto.class);
+        pairs.put("HarvestPlan", com.bumi.agropastura.plantation.PlantationDtos.HarvestPlanDto.class);
+        pairs.put("HarvestPlanTotals", com.bumi.agropastura.plantation.PlantationDtos.HarvestPlanTotalsDto.class);
+        pairs.put("HarvestPlanBlock", com.bumi.agropastura.plantation.PlantationDtos.HarvestPlanBlockDto.class);
         pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
         pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);
@@ -260,6 +264,11 @@ class ContractTest {
         pairs.put("EarningsSummary", com.bumi.agropastura.crews.CrewDtos.EarningsSummaryDto.class);
         pairs.put("Ration", com.bumi.agropastura.livestock.LivestockDtos.RationDto.class);
         pairs.put("HerdPerformance", com.bumi.agropastura.livestock.LivestockDtos.PerformanceDto.class);
+        pairs.put("LivestockGrazing", com.bumi.agropastura.livestock.LivestockDtos.GrazingDto.class);
+        pairs.put("ProductionCurvePoint", com.bumi.agropastura.livestock.LivestockDtos.ProductionCurvePointDto.class);
+        pairs.put("ProductionCurve", com.bumi.agropastura.livestock.LivestockDtos.ProductionCurveDto.class);
+        pairs.put("TargetWeightPlan", com.bumi.agropastura.livestock.LivestockDtos.TargetWeightPlanDto.class);
+        pairs.put("PaddockRest", com.bumi.agropastura.livestock.LivestockDtos.PaddockRestDto.class);
         pairs.put("PalmBlock", com.bumi.agropastura.palm.PalmHarvestDtos.PalmBlockDto.class);
         pairs.put("PalmHarvestEntry", com.bumi.agropastura.palm.PalmHarvestDtos.PalmHarvestEntryDto.class);
         pairs.put("PalmBlockSummary", com.bumi.agropastura.palm.PalmHarvestDtos.PalmBlockSummaryDto.class);
@@ -269,6 +278,11 @@ class ContractTest {
         pairs.put("Digester", com.bumi.agropastura.manure.ManureDtos.DigesterDto.class);
         pairs.put("GasLog", com.bumi.agropastura.manure.ManureDtos.GasLogDto.class);
         pairs.put("BiogasSummary", com.bumi.agropastura.manure.ManureDtos.BiogasSummaryDto.class);
+        pairs.put("ManureSpread", com.bumi.agropastura.manure.ManureDtos.SpreadDto.class);
+        pairs.put("BiogasRate", com.bumi.agropastura.manure.ManureDtos.RateDto.class);
+        pairs.put("BiogasValuation", com.bumi.agropastura.manure.ManureDtos.ValuationDto.class);
+        pairs.put("BiogasValuationDay", com.bumi.agropastura.manure.ManureDtos.ValuationDayDto.class);
+        pairs.put("OutputDrop", com.bumi.agropastura.manure.ManureDtos.OutputDropDto.class);
         pairs.put("GrowingMedium", com.bumi.agropastura.horticulture.HorticultureDtos.GrowingMediumDto.class);
         pairs.put("HortCycle", com.bumi.agropastura.horticulture.HorticultureDtos.HortCycleDto.class);
         pairs.put("NutrientReading", com.bumi.agropastura.horticulture.HorticultureDtos.NutrientReadingDto.class);
@@ -338,6 +352,13 @@ class ContractTest {
         pairs.put("DigestDelivery", com.bumi.agropastura.company.DigestDtos.DigestDeliveryDto.class);
         pairs.put("MachineMaintenancePrompt", com.bumi.agropastura.dashboard.RoleDashboardDtos.MachineMaintenancePromptDto.class);
         pairs.put("LowStockItem", com.bumi.agropastura.dashboard.RoleDashboardDtos.LowStockItemDto.class);
+        pairs.put("MillComparison", com.bumi.agropastura.harvest.HarvestDtos.MillComparisonDto.class);
+        pairs.put("SettlementMatch", com.bumi.agropastura.harvest.HarvestDtos.SettlementMatchDto.class);
+        pairs.put("PeatWaterTableLog", com.bumi.agropastura.harvest.HarvestDtos.PeatWaterTableDto.class);
+        pairs.put("StaleBunchWeightAlert", com.bumi.agropastura.harvest.HarvestDtos.StaleBunchWeightAlertDto.class);
+        pairs.put("OverdueHarvestRoundAlert", com.bumi.agropastura.harvest.HarvestDtos.OverdueHarvestRoundAlertDto.class);
+        pairs.put("HarvestAdvisories", com.bumi.agropastura.harvest.HarvestDtos.HarvestAdvisoriesDto.class);
+        pairs.put("CropProtectionProduct", com.bumi.agropastura.cropprotection.CropProtectionDtos.CropProtectionProductDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
@@ -470,6 +491,7 @@ class ContractTest {
                                 || path.equals("/organizations/{organizationId}/digest-schedules")
                                 || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/deliveries")
                                 || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/run-now")
+                                || path.equals("/organizations/{organizationId}/crop-protection-products")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")

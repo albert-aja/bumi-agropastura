@@ -67,6 +67,10 @@ public class FaunaAnalyticsService implements ModuleRunner {
         for (Group g : occupancy.occupants(farmId, penId, day.date())) {
             UUID gid = UUID.fromString(g.groupId());
             var prof = profiles.profileOn(farmId, gid, day.date());
+            // colony / no-feed herds are not counted by head: never judged for heat or crowding
+            if ("bee".equals(g.species()) || prof.map(p -> Boolean.FALSE.equals(p.usesFeed())).orElse(false)) {
+                continue;
+            }
             if (prof.isPresent()) {
                 var p = prof.get();
                 if (p.calcModules() != null && !p.calcModules().contains(moduleKey)) {

@@ -39,6 +39,7 @@ const makeLot = (overrides: Partial<ManureLot> = {}): ManureLot => ({
   held: false,
   voided: false,
   note: null,
+  qrPayload: 'bumi://v1/manure_lot/lot-1',
   ...overrides,
 })
 

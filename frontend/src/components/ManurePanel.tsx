@@ -9,13 +9,15 @@ import {
 } from '../lib/manure'
 import type { Body } from '../lib/forms'
 import { atLeast } from '../lib/roles'
-import type { BiogasSummary, Digester, Farm, GasLog, ManureLot, Pen } from '../types/api'
+import type { BiogasSummary, Digester, Farm, GasLog, LivestockBlock, ManureLot, Pen } from '../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Modal, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
+import BiogasValueCard from './BiogasValueCard'
+import { LabelSheet } from './LabelsPanel'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-interface Stock { lots: ManureLot[]; digesters: Digester[]; pens: Pen[] }
+interface Stock { lots: ManureLot[]; digesters: Digester[]; pens: Pen[]; blocks: LivestockBlock[] }
 interface Period { key: string; summary: BiogasSummary; logs: GasLog[] }
 
 /** Manure stock, digesters and the gas and electricity log. Mount with `key={farm.id}` so a farm switch starts clean. */
@@ -30,6 +32,7 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
   const [action, setAction] = useState<ManureAction>('collect')
   const [voiding, setVoiding] = useState<GasLog | null>(null)
   const [retiring, setRetiring] = useState(false)
+  const [labelLot, setLabelLot] = useState<ManureLot | null>(null)
   const [error, setError] = useState('')
   const [periodError, setPeriodError] = useState('')
   const [revision, setRevision] = useState(0)
@@ -47,8 +50,9 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
   useEffect(() => {
     let current = true
     setError('')
-    Promise.all([api.manureLots(farm.id, !showUsed), api.digesters(farm.id), api.pens(farm.id)])
-      .then(([lots, found, pens]) => { if (current) setStock({ lots, digesters: found, pens }) })
+    Promise.all([api.manureLots(farm.id, !showUsed), api.digesters(farm.id), api.pens(farm.id),
+      api.livestockBlocks(farm.id)])
+      .then(([lots, found, pens, blocks]) => { if (current) setStock({ lots, digesters: found, pens, blocks }) })
       .catch((e: unknown) => { if (current) { setStock(null); setError(message(e)) } })
     return () => { current = false }
   }, [farm.id, showUsed, revision])
@@ -62,6 +66,13 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
       .catch((e: unknown) => { if (current) { setPeriod(null); setPeriodError(message(e)) } })
     return () => { current = false }
   }, [farm.id, periodKey, revision])
+
+  // only the label prints while this class is on
+  useEffect(() => {
+    if (!labelLot) return
+    document.body.classList.add('printing-label')
+    return () => document.body.classList.remove('printing-label')
+  }, [labelLot])
 
   const reload = () => setRevision((n) => n + 1)
   const num = (value: number | null) => fmtNum(value, locale, 4)
@@ -79,6 +90,7 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
     penId: (stock?.pens ?? []).map((p) => [p.id, `${p.code} · ${p.name}`]),
     lotId: (active ? lotsFor(active, stock?.lots ?? []) : [])
       .map((l) => [l.id, `${l.lotCode} · ${num(l.onHand)} ${l.uomCode}`]),
+    blockId: (stock?.blocks ?? []).map((b) => [b.id, `${b.code} · ${b.name}`]),
   }
 
   const submit = async (body: Body, key: string) => {
@@ -86,6 +98,7 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
     const lot = String(lotId)
     const withId = { id: recordId(key), ...rest }
     if (active === 'collect') await api.manureCollect(farm.id, withId)
+    if (active === 'spread') await api.spreadManure(farm.id, lot, withId)
     if (active === 'feed') await api.feedDigester(farm.id, digesterId, { ...withId, lotId })
     if (active === 'digestate') await api.takeDigestate(farm.id, digesterId, withId)
     if (active === 'gas') await api.logGas(farm.id, digesterId, withId)
@@ -120,7 +133,7 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
       } />
       {stock && (stock.lots.length === 0 ? <EmptyState>{t(locale, 'manure.noLots')}</EmptyState> : (
         <TableCard>
-          {head(['lot', 'from', 'date', 'left', 'npk', 'status'])}
+          {head(['lot', 'from', 'date', 'left', 'npk', 'status', 'label'])}
           <tbody>
             {stock.lots.map((lot) => (
               <tr key={lot.id}>
@@ -134,6 +147,7 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
                   {lot.held && <Badge tone="WARNING">{t(locale, 'manure.held')}</Badge>}
                   {lot.voided && <Badge tone="CRITICAL">{t(locale, 'manure.voided')}</Badge>}
                 </td>
+                <td>{!lot.voided && <Button onClick={() => setLabelLot(lot)}>{t(locale, 'manure.qr')}</Button>}</td>
               </tr>
             ))}
           </tbody>
@@ -157,6 +171,14 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
             {t(locale, 'manure.digesterInfo', { volume: num(digester.volumeM3), days: digester.retentionDays })}
             {digester.retiredOn && ` ${t(locale, 'manure.retiredOn', { date: fmtDate(digester.retiredOn, locale) })}`}
           </p>
+          {digester.outputDrop && (
+            <p>
+              <Badge tone="WARNING">{t(locale, 'biogas.drop.badge', { pct: num(digester.outputDrop.dropPct) })}</Badge>{' '}
+              {t(locale, 'biogas.drop.detail', {
+                recent: num(digester.outputDrop.recentAvgM3), baseline: num(digester.outputDrop.baselineAvgM3),
+              })}
+            </p>
+          )}
           {badRange && <Notice tone="error">{t(locale, 'manure.badRange')}</Notice>}
           {periodError && <Notice tone="error">{periodError} <Button onClick={reload}>{t(locale, 'sensors.retry')}</Button></Notice>}
           <div className="kpi-grid">
@@ -187,6 +209,10 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
         </>}
       </>}
 
+      {stock && canManage && periodKey && (
+        <BiogasValueCard farm={farm} from={from} to={to} today={today} revision={revision} locale={locale} />
+      )}
+
       {stock && active && <>
         <SectionHeader title={t(locale, 'manure.actions')} />
         <SegmentedTabs label={t(locale, 'manure.actions')} value={active} onChange={setAction}
@@ -210,6 +236,15 @@ export default function ManurePanel({ farm, locale }: { farm: Farm; locale: Loca
         )}
       </>}
 
+      {labelLot && (
+        <Modal title={t(locale, 'manure.qr')} closeLabel={t(locale, 'manure.close')} onClose={() => setLabelLot(null)}>
+          <LabelSheet type="manure_lot" locale={locale} labels={[{
+            id: labelLot.id, title: labelLot.lotCode,
+            code: `${source(labelLot)} · ${fmtDate(labelLot.collectedOn, locale)}`,
+          }]} />
+          <Button variant="primary" onClick={() => window.print()}>{t(locale, 'manure.print')}</Button>
+        </Modal>
+      )}
       {voiding && (
         <Modal title={t(locale, 'manure.voidLog', { date: fmtDate(voiding.loggedOn, locale) })}
           closeLabel={t(locale, 'manure.close')} onClose={() => setVoiding(null)}>

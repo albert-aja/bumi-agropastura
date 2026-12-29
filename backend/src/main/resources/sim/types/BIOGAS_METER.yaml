@@ -1,0 +1,3 @@
+interval_s: 900
+channels:
+  gas_m3: {unit: "m³", min: 0, max: 1000}

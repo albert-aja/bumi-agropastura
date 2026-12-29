@@ -31,10 +31,10 @@ spring:
     scheduling:
       # One thread per @Scheduled method (jobs, nightly, field modules, analytics, fauna, aggregation, terrain,
       # satellite, weather forecasts and actuals, fire feeds and hotspots, outbox, delivery, fertilizer expiry and
-      # plans, vaccination, paddock alarms, attachment cleanup, telemetry retention) so heavy catch-up or raster
+      # plans, biogas output, vaccination, paddock alarms, attachment cleanup, telemetry retention) so heavy catch-up or raster
       # runs never starve calc jobs or schedulers. ApplicationConfigTest counts the methods.
       pool:
-        size: 20
+        size: 22
 
 logging:
   level:
@@ -123,6 +123,7 @@ bumi:
   weather:
     enabled: ${BUMI_WEATHER_ENABLED:true}
     forecast-interval: PT6H
+    backfill-max-days: ${BUMI_WEATHER_BACKFILL_MAX_DAYS:14}
     open-meteo:
       # A commercial plan needs both its key and its own host (https://customer-api.open-meteo.com/v1/forecast).
       base-url: ${BUMI_OPEN_METEO_URL:https://api.open-meteo.com/v1/forecast}

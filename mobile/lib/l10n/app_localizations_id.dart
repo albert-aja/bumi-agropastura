@@ -914,6 +914,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get scanNoCamera => 'Kamera tidak tersedia. Izinkan akses kamera.';
 
   @override
+  String get scanManureLot => 'Lot pupuk kandang';
+
+  @override
+  String get scanLotHeld => 'Ditahan';
+
+  @override
+  String get scanCopyId => 'Salin ID';
+
+  @override
   String get compareSent => 'Yang Anda kirim';
 
   @override
@@ -3988,6 +3997,61 @@ class AppLocalizationsId extends AppLocalizations {
   String get aquaTabPrep => 'Persiapan';
 
   @override
+  String get aquaTabHealth => 'Kesehatan';
+
+  @override
+  String get aquaHealthHint =>
+      'Catatan observasional non-diagnostik disimpan offline hingga tersinkron. Hari henti obat positif mengunci panen kohort.';
+
+  @override
+  String get aquaHealthCohort => 'Kohort (opsional)';
+
+  @override
+  String get aquaHealthNone => 'Tidak ada';
+
+  @override
+  String get aquaHealthVisitor => 'Nama pemeriksa';
+
+  @override
+  String get aquaHealthVisitType => 'Jenis kunjungan';
+
+  @override
+  String get aquaHealthWithdrawalDays => 'Hari henti obat (opsional)';
+
+  @override
+  String get aquaHealthObservations => 'Observasi';
+
+  @override
+  String get aquaHealthNotes => 'Catatan non-diagnostik';
+
+  @override
+  String get aquaHealthActions => 'Tindakan disarankan';
+
+  @override
+  String get aquaHealthSave => 'Simpan kunjungan';
+
+  @override
+  String get aquaHealthSaved => 'Kunjungan kesehatan masuk antrean.';
+
+  @override
+  String get aquaHealthRoutineCheck => 'Pemeriksaan rutin';
+
+  @override
+  String get aquaHealthMortality => 'Investigasi mortalitas';
+
+  @override
+  String get aquaHealthWaterIncident => 'Insiden air';
+
+  @override
+  String get aquaHealthTreatmentFollowup => 'Tindak lanjut perawatan';
+
+  @override
+  String get aquaHealthBiosecurity => 'Biosekuriti';
+
+  @override
+  String get aquaHealthOther => 'Lainnya';
+
+  @override
   String get aquaPrepHint =>
       'Disimpan offline hingga tersinkron. Jumlah kosong tetap tidak tercatat (bukan nol).';
 
@@ -4052,4 +4116,435 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get uiLoading => 'Memuat...';
+
+  @override
+  String get alertDetailTitle => 'Detail Peringatan';
+
+  @override
+  String alertDetailFirstSeen(String date) {
+    return 'Pertama terlihat: $date';
+  }
+
+  @override
+  String get alertDetailHistoryTitle => 'Riwayat Status';
+
+  @override
+  String get alertDetailHistoryEmpty =>
+      'Belum ada perubahan status yang tercatat.';
+
+  @override
+  String get alertDetailHistoryOffline =>
+      'Riwayat status memerlukan koneksi langsung.';
+
+  @override
+  String get alertDetailHistoryError => 'Gagal memuat riwayat status saat ini.';
+
+  @override
+  String get alertDetailHistoryInitial => 'Dibuka';
+
+  @override
+  String get alertDetailMapTapHint => 'Ketuk untuk membuka peta kebun';
+
+  @override
+  String get alertDetailMapFallback =>
+      'Pratinjau peta tidak tersedia offline — ketuk untuk membuka peta.';
+
+  @override
+  String get alertDetailCreateWorkOrder => 'Buat perintah kerja';
+
+  @override
+  String get alertDetailViewDetails => 'Lihat detail';
+
+  @override
+  String get supervisorToolsTitle => 'Alat Supervisor';
+
+  @override
+  String get supervisorToolsCreateWorkOrder => 'Perintah kerja baru';
+
+  @override
+  String get supervisorToolsSoilTest => 'Uji tanah';
+
+  @override
+  String get supervisorToolsLineAttributes => 'Atribut jalur';
+
+  @override
+  String get supervisorToolsPowerLimits => 'Batas daya';
+
+  @override
+  String get supervisorToolsMaterialRequest => 'Minta material';
+
+  @override
+  String get supervisorToolsInternalTransfer => 'Transfer internal';
+
+  @override
+  String get supervisorToolsRoleRequired =>
+      'Peran supervisor atau lebih tinggi diperlukan.';
+
+  @override
+  String get managerToolsRoleRequired =>
+      'Peran manajer atau lebih tinggi diperlukan.';
+
+  @override
+  String get versionedEffectiveNote =>
+      'Catatan berversi sesuai tanggal efektif — tidak mengubah perhitungan sebelumnya.';
+
+  @override
+  String get woCreateTitle => 'Buat Perintah Kerja';
+
+  @override
+  String get woCreateTitleLabel => 'Judul';
+
+  @override
+  String get woCreateTitleRequired => 'Masukkan judul perintah kerja.';
+
+  @override
+  String get woCreateDescriptionLabel => 'Deskripsi (opsional)';
+
+  @override
+  String get woCreatePriorityLabel => 'Prioritas';
+
+  @override
+  String get woCreatePriorityLow => 'Rendah';
+
+  @override
+  String get woCreatePriorityNormal => 'Normal';
+
+  @override
+  String get woCreatePriorityHigh => 'Tinggi';
+
+  @override
+  String get woCreateDueDateLabel => 'Batas waktu (opsional)';
+
+  @override
+  String get woCreateAssigneeLabel => 'Penanggung jawab (opsional)';
+
+  @override
+  String get woCreateAssigneeUnassigned => 'Belum ditugaskan';
+
+  @override
+  String get woCreateTargetTypeLabel => 'Jenis target (opsional)';
+
+  @override
+  String get woCreateTargetNone => 'Tanpa target';
+
+  @override
+  String get woCreateTargetZone => 'Zona';
+
+  @override
+  String get woCreateTargetEquipment => 'Alat / Mesin';
+
+  @override
+  String get woCreateTargetGroup => 'Kelompok ternak';
+
+  @override
+  String get woCreateTargetLabel => 'Target';
+
+  @override
+  String get woCreateChecklistTitle => 'Daftar periksa';
+
+  @override
+  String get woCreateChecklistAdd => 'Tambah item';
+
+  @override
+  String get woCreateChecklistHint => 'Langkah daftar periksa';
+
+  @override
+  String get woCreateChecklistRequired => 'Wajib';
+
+  @override
+  String get woCreateSubmit => 'Simpan perintah kerja';
+
+  @override
+  String get woCreateDraftRestored => 'Draf yang belum disimpan dipulihkan.';
+
+  @override
+  String get soilTestTitle => 'Uji Tanah';
+
+  @override
+  String get soilTestZoneLabel => 'Zona';
+
+  @override
+  String get soilTestDateLabel => 'Tanggal sampel';
+
+  @override
+  String get soilTestDepthLabel => 'Kedalaman sampel';
+
+  @override
+  String get soilTestBulkDensityLabel => 'Berat isi (bulk density)';
+
+  @override
+  String get soilTestEcLabel => 'EC_e tanah';
+
+  @override
+  String get soilTestUnitLabel => 'Satuan input hara';
+
+  @override
+  String get soilTestUnitKgHa => 'kg/ha';
+
+  @override
+  String get soilTestUnitMgKg => 'mg/kg';
+
+  @override
+  String get soilTestBasisLabel => 'Basis P / K';
+
+  @override
+  String get soilTestBasisElemental => 'Elemental (P, K)';
+
+  @override
+  String get soilTestBasisOxide => 'Oksida (P2O5, K2O)';
+
+  @override
+  String get soilTestNLabel => 'N tersedia';
+
+  @override
+  String get soilTestPLabel => 'P tersedia';
+
+  @override
+  String get soilTestKLabel => 'K tersedia';
+
+  @override
+  String get soilTestOrganicNLabel => 'N organik';
+
+  @override
+  String get soilTestSourceLabel => 'Sumber';
+
+  @override
+  String get soilTestQualityLabel => 'Kualitas';
+
+  @override
+  String get soilTestNotesLabel => 'Catatan lab (opsional)';
+
+  @override
+  String get soilTestBlankError =>
+      'Masukkan setidaknya satu hasil ukur (EC_e, N, P, atau K).';
+
+  @override
+  String get soilTestMgKgMetaRequired =>
+      'Kedalaman dan berat isi wajib diisi untuk mg/kg.';
+
+  @override
+  String get soilTestSubmit => 'Simpan uji tanah';
+
+  @override
+  String get soilTestSaved => 'Uji tanah masuk antrean sinkronisasi.';
+
+  @override
+  String get lineAttrTitle => 'Atribut Jalur Irigasi';
+
+  @override
+  String get lineAttrLineLabel => 'Jalur irigasi';
+
+  @override
+  String get lineAttrEffectiveDateLabel => 'Berlaku mulai';
+
+  @override
+  String get lineAttrMethodLabel => 'Metode irigasi';
+
+  @override
+  String get lineAttrMethodDrip => 'Tetes (drip)';
+
+  @override
+  String get lineAttrMethodMicroSprinkler => 'Mikro-sprinkler';
+
+  @override
+  String get lineAttrMethodSprinkler => 'Sprinkler';
+
+  @override
+  String get lineAttrMethodFurrow => 'Alur (furrow)';
+
+  @override
+  String get lineAttrMethodFlood => 'Genang (flood)';
+
+  @override
+  String get lineAttrWettedFractionLabel => 'Fraksi basah (0.001–1)';
+
+  @override
+  String get lineAttrWaterEcLabel => 'EC_w air';
+
+  @override
+  String get lineAttrPressureLabel => 'Tekanan nominal';
+
+  @override
+  String get lineAttrNotesLabel => 'Catatan (opsional)';
+
+  @override
+  String get lineAttrWettedInvalid => 'Fraksi basah harus antara 0.001 dan 1.';
+
+  @override
+  String get lineAttrSubmit => 'Simpan atribut jalur';
+
+  @override
+  String get lineAttrNoLines => 'Belum ada data jalur irigasi.';
+
+  @override
+  String get powerLimitTitle => 'Batas Daya';
+
+  @override
+  String get powerLimitModeSupply => 'Batas sumber daya';
+
+  @override
+  String get powerLimitModePump => 'Beban pompa';
+
+  @override
+  String get powerLimitSupplyLabel => 'Sumber daya listrik';
+
+  @override
+  String get powerLimitPumpLabel => 'Pompa';
+
+  @override
+  String get powerLimitEffectiveDateLabel => 'Berlaku mulai';
+
+  @override
+  String get powerLimitMaxKwLabel => 'Batas daya maks';
+
+  @override
+  String get powerLimitRatedKwLabel => 'Daya terpasang pompa';
+
+  @override
+  String get powerLimitKwRequired => 'Masukkan nilai kW lebih dari 0.';
+
+  @override
+  String get powerLimitSubmit => 'Simpan catatan daya';
+
+  @override
+  String get powerLimitNoSupplies => 'Belum ada data sumber daya.';
+
+  @override
+  String get powerLimitNoPumps => 'Belum ada data pompa.';
+
+  @override
+  String get powerLimitOfflineHint =>
+      'Hubungkan sekali untuk memuat sumber daya dan pompa.';
+
+  @override
+  String get matReqTitle => 'Minta Material';
+
+  @override
+  String get matReqItemLabel => 'Item gudang';
+
+  @override
+  String get matReqQuantityLabel => 'Jumlah diminta';
+
+  @override
+  String get matReqQuantityRequired => 'Masukkan jumlah lebih dari 0.';
+
+  @override
+  String get matReqRefTypeLabel => 'Untuk';
+
+  @override
+  String get matReqRefIdLabel => 'Target';
+
+  @override
+  String get matReqNeededByLabel => 'Dibutuhkan pada (opsional)';
+
+  @override
+  String get matReqSubmit => 'Kirim reservasi';
+
+  @override
+  String get matReqSaved => 'Reservasi material masuk antrean sinkronisasi.';
+
+  @override
+  String get transferTitle => 'Transfer Internal';
+
+  @override
+  String get transferDateLabel => 'Tanggal transfer';
+
+  @override
+  String get transferOriginLabel => 'Dari unit usaha';
+
+  @override
+  String get transferDestLabel => 'Ke unit usaha';
+
+  @override
+  String get transferKindLabel => 'Jenis transfer';
+
+  @override
+  String get transferKindResidueToFeed => 'Residu ke pakan';
+
+  @override
+  String get transferKindManureToSoil => 'Pupuk kandang ke lahan';
+
+  @override
+  String get transferKindByproductToFeed => 'Produk samping ke pakan';
+
+  @override
+  String get transferKindSharedResource => 'Sumber daya bersama';
+
+  @override
+  String get transferKindOther => 'Lainnya';
+
+  @override
+  String get transferDomainCrop => 'Tanaman';
+
+  @override
+  String get transferDomainHorticulture => 'Hortikultura';
+
+  @override
+  String get transferDomainLivestock => 'Ternak';
+
+  @override
+  String get transferDomainPostProduction => 'Pascapanen';
+
+  @override
+  String get transferDomainInventory => 'Inventori';
+
+  @override
+  String get transferItemLabel => 'Nama item';
+
+  @override
+  String get transferItemRequired => 'Masukkan nama item.';
+
+  @override
+  String get transferQuantityLabel => 'Jumlah';
+
+  @override
+  String get transferQuantityRequired => 'Masukkan jumlah lebih dari 0.';
+
+  @override
+  String get transferUomLabel => 'Satuan (mis. kg, L, karung)';
+
+  @override
+  String get transferUomRequired => 'Masukkan satuan.';
+
+  @override
+  String get transferUnitCostLabel => 'Biaya per unit (opsional)';
+
+  @override
+  String get transferNotesLabel => 'Catatan (opsional)';
+
+  @override
+  String get transferSubmit => 'Simpan transfer';
+
+  @override
+  String get transferSaved => 'Transfer internal masuk antrean sinkronisasi.';
+
+  @override
+  String get syncItemWorkOrderCreate => 'Perintah kerja baru';
+
+  @override
+  String get syncItemSoilTest => 'Uji tanah';
+
+  @override
+  String get syncItemLineAttribute => 'Atribut jalur';
+
+  @override
+  String get syncItemPowerLimit => 'Batas daya sumber';
+
+  @override
+  String get syncItemPowerLoad => 'Beban daya pompa';
+
+  @override
+  String get syncItemReservation => 'Reservasi material';
+
+  @override
+  String get syncItemInternalTransfer => 'Transfer internal';
+
+  @override
+  String get fieldMissingDash => '—';
+
+  @override
+  String get fieldPickDate => 'Pilih tanggal';
+
+  @override
+  String get fieldClear => 'Hapus';
 }

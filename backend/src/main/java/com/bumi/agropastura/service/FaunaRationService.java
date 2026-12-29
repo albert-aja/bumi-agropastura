@@ -79,9 +79,6 @@ public class FaunaRationService implements ModuleRunner {
         String species = (String) group.get(0).get("species");
         LocalDate date = day.date();
         var profile = profiles.profileOn(farmId, groupId, date);
-        // a herd of a species that is not fed has no appetite or deficit to judge
-        if (profile.isPresent() && Boolean.FALSE.equals(profile.get().usesFeed())) return null;
-
         boolean dryMatter = day.config().getModuleVersion() == 2;
         CalcConfigVersion rationRow = day.config();
         if (dryMatter) {
@@ -113,18 +110,20 @@ public class FaunaRationService implements ModuleRunner {
 
         String thresholdKey = null;
         String harvestMode = null;
+        String noFeedReason = "bee".equals(species) ? "bee colonies do not use a ration" : null;
         if (profile.isPresent()) {
             var p = profile.get();
             day.ref("species_profile_version", p.versionId(), Map.of("code", p.code()));
             thresholdKey = config.maxFcr().containsKey(p.code()) ? p.code() : null;
             harvestMode = p.harvestMode();
+            if (Boolean.FALSE.equals(p.usesFeed())) noFeedReason = "profile " + p.code() + " does not use feed";
         }
 
         day.provenance().put("herdCode", code);
         day.provenance().put("items", items.stream().map(Item::itemCode).toList());
 
         RationInput input = new RationInput(species, heads(groupId, date), day.closed(), window, items, stock, skip,
-                gain(farmId, groupId, date, config), config, thresholdKey, harvestMode);
+                gain(farmId, groupId, date, config), config, thresholdKey, harvestMode, noFeedReason);
         TelemetryModule module = dryMatter ? new FaunaRationV2Module(input, nutrients(farmId, groupId, items, day))
                 : new FaunaRationModule(input);
         // the module lists only the codes it could decide, so an open day may clear one (stock is live)

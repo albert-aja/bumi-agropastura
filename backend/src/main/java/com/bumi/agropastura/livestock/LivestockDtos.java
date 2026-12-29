@@ -172,13 +172,32 @@ public final class LivestockDtos {
     public record GrazingRequest(
             @NotNull UUID groupId,
             @NotNull UUID blockId,
-            @NotNull LocalDate enteredOn) {
+            @NotNull LocalDate enteredOn,
+            @Positive Integer restTargetDays) {
+        public GrazingRequest(UUID groupId, UUID blockId, LocalDate enteredOn) {
+            this(groupId, blockId, enteredOn, null);
+        }
     }
 
-    public record GrazingExitRequest(@NotNull LocalDate exitedOn) {
+    public record GrazingExitRequest(
+            @NotNull LocalDate exitedOn,
+            @PositiveOrZero BigDecimal residualForageKgDmHa) {
+        public GrazingExitRequest(LocalDate exitedOn) {
+            this(exitedOn, null);
+        }
     }
 
-    public record GrazingDto(UUID id, UUID groupId, UUID blockId, LocalDate enteredOn, LocalDate exitedOn) {
+    public record GrazingDto(
+            UUID id,
+            UUID groupId,
+            UUID blockId,
+            LocalDate enteredOn,
+            LocalDate exitedOn,
+            Integer restTargetDays,
+            BigDecimal residualForageKgDmHa) {
+        public GrazingDto(UUID id, UUID groupId, UUID blockId, LocalDate enteredOn, LocalDate exitedOn) {
+            this(id, groupId, blockId, enteredOn, exitedOn, null, null);
+        }
     }
 
     public record QurbanPlanRequest(
@@ -235,5 +254,54 @@ public final class LivestockDtos {
     public record PerformanceDto(UUID groupId, LocalDate firstWeighedOn, LocalDate lastWeighedOn,
                                  BigDecimal firstAvgKg, BigDecimal lastAvgKg, BigDecimal adgKg,
                                  BigDecimal feedKg, BigDecimal fcr) {
+    }
+
+    public record ProductionCurvePointDto(
+            LocalDate date,
+            BigDecimal totalQuantity,
+            BigDecimal ratePerHead,
+            boolean missing) {
+    }
+
+    public record ProductionCurveDto(
+            UUID groupId,
+            String groupCode,
+            String product,
+            String unit,
+            BigDecimal baselineRate,
+            BigDecimal latestRate,
+            BigDecimal dropPct,
+            String alertCode,
+            String alertAction,
+            boolean alertTriggered,
+            String dedupKey,
+            List<ProductionCurvePointDto> points) {
+    }
+
+    public record TargetWeightPlanDto(
+            UUID groupId,
+            String groupCode,
+            String species,
+            LocalDate firstWeighedOn,
+            LocalDate lastWeighedOn,
+            BigDecimal firstAvgKg,
+            BigDecimal lastAvgKg,
+            BigDecimal adgKgDay,
+            BigDecimal targetWeightKg,
+            Integer daysToTarget,
+            LocalDate projectedSaleDate,
+            String status) {
+    }
+
+    public record PaddockRestDto(
+            UUID blockId,
+            String blockCode,
+            String blockName,
+            LocalDate lastExitedOn,
+            Integer daysRested,
+            Integer restTargetDays,
+            String status,
+            BigDecimal residualForageKgDmHa,
+            boolean occupied) {
     }
 }

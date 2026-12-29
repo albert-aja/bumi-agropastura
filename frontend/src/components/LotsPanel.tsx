@@ -225,7 +225,12 @@ export function LotsView({
 
           {detail.lot.quarantineReason && (
             <Notice tone="warn">
-              {t(locale, 'lots.quarantineReason', { reason: detail.lot.quarantineReason })}
+              {t(locale, 'lots.quarantineReason', {
+                reason:
+                  detail.lot.quarantineReason === 'RETRO_PHI_HOLD' || detail.lot.quarantineReason === 'PHI_HOLD'
+                    ? `${t(locale, `lots.reason.${detail.lot.quarantineReason}`)} (${detail.lot.quarantineReason})`
+                    : detail.lot.quarantineReason,
+              })}
             </Notice>
           )}
           {detail.lot.quarantineReleaseReason && (

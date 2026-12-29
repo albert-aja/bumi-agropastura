@@ -9,6 +9,7 @@ import type { ManureLot, Farm, FertAvailability, FertBatch, FertDispatch, BlockH
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard, useConfirm } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
 import NutrientPanel from './NutrientPanel'
+import { SprayAdvisory } from './WeatherForecastCard'
 
 interface Hold { id: string; batchId: string; internal: boolean; label: string }
 type Options = [string, string][]
@@ -155,6 +156,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   return (
     <section className="page">
       <h2>{t(locale, 'fert.heading')}</h2>
+      {farm && <SprayAdvisory farmId={id} timeZone={farm.timezone} locale={locale} />}
       <div className="mb-3 flex flex-wrap items-end gap-3">
         {farms.length > 1 && <label>{t(locale, 'gis.farm')}
           <select value={id} onChange={(e) => { setFarmId(e.target.value); setPicked({}) }}>
@@ -277,7 +279,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                 <tr key={i}>
                   <td>{fmtDate(c.creditDate, locale)}</td>
                   <td>{blockName(c.blockId)}</td>
-                  <td>{batchName(c.batchId)}</td>
+                  <td>{c.batchId ? batchName(c.batchId) : t(locale, 'fert.creditManure')}</td>
                   <td>
                     {num(c.estimatedNKg)} / {num(c.estimatedPKg)} / {num(c.estimatedKKg)} · {t(locale, `opt.pkUnit.${c.pkUnit ?? 'unknown'}`)}
                     {!c.pkUnit && atLeast(farm?.role, 'supervisor') && (

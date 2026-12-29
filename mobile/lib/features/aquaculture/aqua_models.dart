@@ -235,3 +235,12 @@ Map<String, Object?> buildCohortEventBody({
   }
   return body;
 }
+
+const aquaHealthVisitTypes = <String>[
+  'routine_check',
+  'mortality_investigation',
+  'water_incident',
+  'treatment_followup',
+  'biosecurity',
+  'other',
+];
