@@ -12,14 +12,14 @@
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
 > [!IMPORTANT]
-> **Open Pre-Pilot Gates:** (1) Thirty-one global calculation configurations and Tier 2 biological/cold-chain profile templates carry `is_placeholder = true` (`PLACEHOLDER` notes) and require domain-expert review before pilot sign-off; `water_balance@1` remains pinned by default until an agronomist approves `water_balance@2` parameters ([§3.1](#s-3-1)). (2) The restricted PostgreSQL role `bumi_api` (`BUMI_DB_RLS_ROLE`) is opt-in in `application.yml` pending a live browser and physical-phone smoke pass ([§3.2](#s-3-2)).
+> **Open Pre-Pilot Gates:** (1) Thirty-two global calculation configurations and Tier 2 biological/cold-chain profile templates carry `is_placeholder = true` (`PLACEHOLDER` notes) and require domain-expert review before pilot sign-off; `water_balance@1` remains pinned by default until an agronomist approves `water_balance@2` parameters ([§3.1](#s-3-1)). (2) The restricted PostgreSQL role `bumi_api` (`BUMI_DB_RLS_ROLE`) is opt-in in `application.yml` pending a live browser and physical-phone smoke pass ([§3.2](#s-3-2)).
 
 ### Project in Numbers
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **470** API endpoints across **50** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **30** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
-| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,339** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **108** SQL migration files (`001`–`054`, `056`–`108` with `102` used twice) + **14** dev-only seed files |
+| **474** API endpoints across **52** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **30** offline-queued mutation types | **219** PostgreSQL + PostGIS tables |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **3,760** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,339** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **111** SQL migration files (`001`–`054`, `056`–`112`) + **14** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
 
 ---
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 110 ordered SQL migrations (001_v1_schema.sql .. 111_automated_npk_ledger_feeds.sql)
+│   ├── migrations/           # 111 ordered SQL migrations (001_v1_schema.sql .. 112_livestock_feeding_phase2.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -154,7 +154,7 @@ Access to domain capabilities requires **both** an enabled organization module s
 |---|---|---|---|---|
 | `crop_plantation` | Enabled (`true`) | **Active gate** | `CoreOpsController`, `FieldOpsController`, `PlantationController`, `PalmHarvestController`, `HarvestController`, `DeliveryController`, `SoilNutrientController` | `Crops`, `Palm`, `Harvest` |
 | `horticulture_hydroponics` | Enabled (`true`) | **Active gate** | `HorticultureController`, `HydroSolutionService`, horticulture hooks in `TransferService`, `FinanceService`, `ForecastService` | Horticulture & hydroponics sub-panels (under `Crops`) |
-| `livestock` | Enabled (`true`) | **Active gate** | `LivestockController`, `FeedingController`, `VaccinationController`, `TripController`, `HealthController`, `ManureController`, `ColdChainController` (`meat.carcass@1`) | `Livestock` |
+| `livestock` | Enabled (`true`) | **Active gate** | `LivestockController`, `FeedNutrientController`, `FeedMillController`, `FeedingController`, `VaccinationController`, `TripController`, `HealthController`, `ManureController`, `ColdChainController` (`meat.carcass@1`) | `Livestock` |
 | `aquaculture` | **Opt-in (`false`)** | **Active gate** | `AquacultureController`, `AquaFeedingService`, `AquaGrowthService`, `AquaWaterQualityService`, `CohortPerformanceService`, `ProbeReadings`, `WaterLimitAlerts` | `Aquaculture` |
 | `field_ops` | Enabled (`true`) | **Active gate** | `FieldOpsController` (work orders/reports), `CrewController`, `EquipmentController`, `FireController` | `Fire`, `Work`, `Reports` |
 | `inventory` | Enabled (`true`) | **Active gate** | `InventoryController`, `FertilizerController`, `TransferController`, feeding/stock links | `Fertilizer`, `Inventory` |
@@ -330,7 +330,7 @@ $$
 
 - **Variables & units:** $N_{\text{bunches},b}$ loaded bunches from block $b$, $\overline{w}_{\text{bunch},b}$ sampled average bunch weight ($\text{kg}$), $W_{\text{net}}$ weighbridge net FFB mass ($\text{kg}$), $W_{\text{deduction}}$ grading deduction mass ($\text{kg}$), $P_{\text{kg}}$ dated mill ticket price per $\text{kg}$. `harvest.block@1` allocates loads and write-offs FIFO against daily harvested bunches to flag overloaded surplus and uncollected bunches older than `uncollected_days`. *`harvest.*@1` thresholds are `PLACEHOLDER`.*
 
-#### 1.6.6 Livestock Heat Stress, Stocking, Ration & Biogas (`fauna.thi@1`, `fauna.stocking@1`, `fauna.ration@1`)
+#### 1.6.6 Livestock Heat Stress, Stocking, Ration & Biogas (`fauna.thi@1`, `fauna.stocking@1`, `fauna.ration@1` / `@2`)
 
 $$
 THI = (1.8\,T + 32) - (0.55 - 0.0055\,RH)(1.8\,T - 26), \qquad U_{\text{pen}} = \sum_{g} \frac{L_g}{A_{\text{pen}} \cdot \rho_{\text{max},g}}
@@ -338,6 +338,10 @@ $$
 
 $$
 F_{\text{expected}} = N_{\text{heads}} \cdot \left(\sum_{i} r_i\right) \cdot f_{\text{heat}}, \qquad \text{Runway}_{\text{days}} = \frac{\max(0,\ S_{\text{avail,kg}})}{D_{\text{farm,kg}}}, \qquad FCR = \frac{\sum F_{\text{actual,kg}}}{(W_{\text{last}} - W_{\text{first}}) \times \overline{N}_{\text{heads}}}
+$$
+
+$$
+\text{DMI} = \sum_{i} q_i \cdot \frac{DM_i}{100}, \qquad CP = \sum_{i} q_i \cdot \frac{DM_i}{100} \cdot \frac{CP_i}{100}, \qquad \text{Deficit}_{\text{\%}} = \frac{\text{Target} - \text{Actual}}{\text{Target}} \times 100
 $$
 
 $$
@@ -420,7 +424,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`109` SQL files numbered `001`–`054` and `056`–`110`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`111` SQL files numbered `001`–`054` and `056`–`112`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -529,6 +533,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `109` | `109_same_date_config_supersede.sql` | Adds `revision` (`integer not null default 1 check (revision > 0)`) and `supersedes_id` FK to `calc_config_versions`, replaces strict `ux_calc_config_scope_effective` with revisioned `ux_calc_config_scope_effective_rev`, keeps `forbid_mutation()` untouched, and calls `public.apply_api_policies()`. |
 | `110` | `110_harvest_round_planner_config.sql` | Seeds the global `PLACEHOLDER` defaults of `plantation.harvest_planner@1` in `calc_config_versions`. |
 | `111` | `111_automated_npk_ledger_feeds.sql` | Adds provenance/idempotency columns (`source_type`, `source_id`, `source_revision_no`, `is_placeholder`, `metadata`) and unique partial index `ux_block_nutrient_source_idempotent` on `block_nutrient_entries`; adds nullable NPK composition columns (`n_pct`, `p_pct`, `k_pct`, `pk_unit`) on `inv_items`; creates append-only, read-only-RLS `crop_nutrient_removal_versions` with 10 global `PLACEHOLDER` crop seeds (`OIL_PALM`, `CORN`, `NAPIER_GRASS`, `PADI`, `CASSAVA`, `CHILI`, `COCOA`, `COFFEE`, `COCONUT`, `BANANA`) and runs `call public.apply_api_policies();`. |
+| `112` | `112_livestock_feeding_phase2.sql` | Adds append-only `feed_nutrient_specs`, `feed_mill_mix_runs` and `feed_mill_mix_inputs` with RLS; seeds the `fauna.ration@2` configuration with `PLACEHOLDER` deficit thresholds; allows `feed_nutrient_spec` as a calculation input reference; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -570,7 +575,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**2. Core Calculation Platform & Alerts**](#domain-2) | [§2.5](#s-2-5)–[§2.8](#s-2-8) | Pure engine, Trace v2, config resolution, job queue, late-data cascades, alerts, playbooks, shift handover |
 | [**3. Telemetry, Weather, IoT & Geospatial**](#domain-3) | [§2.9](#s-2-9)–[§2.16](#s-2-16) | 19 device types, ingest, sensor trust, MQTT bridge, simulator, weather, PostGIS map, terrain, satellite, Fire Watch, GPS |
 | [**4. Land, Water & Crops**](#domain-4) | [§2.17](#s-2-17)–[§2.22](#s-2-22) | Water balance `@1`/`@2`, irrigation planner, hydraulics, salinity, agronomy (`GDD`/`VPD`/risk/yield), NPK, PHI, oil palm, hydroponics |
-| [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, movement trips, Qurban |
+| [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26), [§2.47](#s-2-47) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, movement trips, Qurban, feed nutrients and feed mill |
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
 | [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
 | [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1` |
@@ -1082,6 +1087,26 @@ Moving animals off a pen for sale, slaughter, inter-farm transfer, or temporary 
 
 ---
 
+<a id="s-2-47"></a>
+
+#### §2.47 Feed Nutrient Tables, Home-Grown Feed QA Hold, Dry-Matter Ration & Feed-Mill Mixing
+
+Supervisors record the dry matter and nutrient content of each feed item, and herd rations are then assessed on a dry-matter basis. Feed grown on the estate stays on hold until a supervisor releases it, and feed-mill runs record which ingredient lots went into each mixed batch.
+
+<details><summary>Technical detail</summary>
+
+- **Tables & module:** `feed_nutrient_specs`, `feed_mill_mix_runs`, `feed_mill_mix_inputs`, all append-only with RLS (`112`); module `fauna.ration@2` (`herd`).
+- **Rules & invariants:**
+  - A herd uses `fauna.ration@2` when any planned or fed item has a nutrient record, and `fauna.ration@1` otherwise.
+  - Crude protein and energy (ME or TDN) are computed on a dry-matter basis. The target is the ration plan supply multiplied by head count and the heat factor. Missing values stay `NULL`; a missing dry-matter percentage or an unlinked feeding makes the run `DATA_INCOMPLETE`.
+  - `DMI_DEFICIT`, `PROTEIN_DEFICIT` and `ENERGY_DEFICIT` are raised only for a closed day, using `PLACEHOLDER` thresholds of 10%. Profiles with `uses_feed = false` and days with a recorded no-feed reason raise no deficit.
+  - A transfer received into a `feed` item places the lot on `QA_HOLD` (`HOME_GROWN_FEED_QA_PENDING`). It cannot be issued or fed until a supervisor releases it.
+  - A mixing run draws the chosen ingredient lots, creates one output feed lot, and is idempotent by `Idempotency-Key`. There is no least-cost optimisation.
+- **API routes:** `GET` / `POST /api/v1/farms/{farmId}/inventory/feed-nutrients`; `POST /api/v1/farms/{farmId}/livestock/feed-mill/mix` and `GET .../feed-mill/runs` (supervisor and above).
+- **Web surfaces:** Feed nutrient and feed-mill panels in **Livestock**, plus dry-matter, protein and energy badges on herd cards. There is no mobile screen for these.
+
+</details>
+
 <a id="domain-6"></a>
 
 ### Domain 6 — Aquaculture
@@ -1538,7 +1563,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Water balance v2, salinity & hydraulics:** `crop_water_param_versions`, `soil_water_param_versions`, and `irrigation_line_attribute_versions` (`water_balance@2`, `021`), `flora.salinity@1` (`022`), and `hydraulics.line@1` (`023`).
 - **Telemetry & operational risk thresholds:** `telemetry.health@1`, `telemetry.dewpoint@1`, and `telemetry.residual@1` (`015`), plus the 7 global threshold configs in `085` (`iot.sensor_limits@1`, `iot.paddock_alarm@1`, `forecast.risk@1`, `company.machine_risk@1`, `fire.dry_day@1`, `livestock.calendar@1`, and `livestock.vaccine_drafts@1` PMK/LSD schedule drafts).
 - **Crop agronomy, circular NPK & hydroponics:** `flora.npk@1` (`032`), `fertilizer_policy_versions` (`043`), `crop_agronomy_param_versions` and `flora.gdd@1` / `flora.vpd@1` / `flora.disease@1` / `flora.yield@1` (`090`), `flora.hydro_solution@1` (`091`), oil palm `age_band_rules` (`084`), `harvest.trip@1` / `harvest.block@1` reconciliation tolerances (`041`), and Tier 2 Indonesian crop/soil profiles (`086`).
-- **Livestock & aquaculture:** `fauna.thi@1` and `fauna.stocking@1` (`031`), `fauna.ration@1` (`042`), Tier 2 livestock `species_profile_versions` (`086`), `aqua.growth@1` weight-band tables (`080`), `aqua.water_quality@1` (`089`), and populating verified water-quality and stocking-density limits across global `aqua_profile_versions` (`071` and Tier 2 `TILAPIA`, `GURAME`, `PATIN`, `CARP` in `086`, which currently default to `NULL`).
+- **Livestock & aquaculture:** `fauna.thi@1` and `fauna.stocking@1` (`031`), `fauna.ration@1` (`042`) and the `fauna.ration@2` deficit thresholds (`112`), Tier 2 livestock `species_profile_versions` (`086`), `aqua.growth@1` weight-band tables (`080`), `aqua.water_quality@1` (`089`), and populating verified water-quality and stocking-density limits across global `aqua_profile_versions` (`071` and Tier 2 `TILAPIA`, `GURAME`, `PATIN`, `CARP` in `086`, which currently default to `NULL`).
 - **Cold chain, circular compost & batch costing:** `product_profile_versions` and `meat.carcass@1` (`092`), `cold.heat_load@1` / `cold.storage@1` / `cold.unit_cost@1` (`093`), `circular.compost@1` (`094`), and `costing.batch@1` (`095`).
 
 <a id="s-3-2"></a>
@@ -1585,7 +1610,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 ### 4.1 Pre-Pilot, Sign-Off & Operations
 
-- [ ] **Domain-expert sign-off on `PLACEHOLDER` parameters (`A1`)** `M`: agronomist, veterinarian, aquaculture specialist, refrigeration engineer, and finance review of the 31 `PLACEHOLDER` `calc_config_versions` seeds, Tier 2 crop/soil/species/product/cold-room profiles, `crop_agronomy_param_versions`, PMK/LSD vaccine schedule drafts, oil palm harvest tolerances, and `NULL` water-quality/density limits on global `aqua_profile_versions` ([§3.1](#s-3-1)).
+- [ ] **Domain-expert sign-off on `PLACEHOLDER` parameters (`A1`)** `M`: agronomist, veterinarian, aquaculture specialist, refrigeration engineer, and finance review of the 32 `PLACEHOLDER` `calc_config_versions` seeds, Tier 2 crop/soil/species/product/cold-room profiles, `crop_agronomy_param_versions`, PMK/LSD vaccine schedule drafts, oil palm harvest tolerances, and `NULL` water-quality/density limits on global `aqua_profile_versions` ([§3.1](#s-3-1)).
 - [ ] **Manual browser + physical-phone smoke pass & `bumi_api` default flip (`S4`)** `M`: execute [docs/manual-field-test-checklist.md](docs/manual-field-test-checklist.md) against a database running `BUMI_DB_RLS_ROLE=bumi_api` (web module toggle, Audit Log, Zone diagnostics + `TraceDrawer`, fertilizer dispatch, offline mobile aquaculture reading + photo sync), then set `bumi_api` as the default in `application.yml`.
 - [ ] **Verify migration `096` on any pre-existing database** `S`: ensure `096_restore_run_input_ref_types.sql` is applied on any environment that ran `089`–`095`.
 - [ ] **Mobile release keystore & iOS SQLCipher/backup hardening (`S8`)** `S`: provision production Android signing credentials (`android/key.properties` / `BUMI_KEYSTORE_*`), set `NSURLIsExcludedFromBackupKey` on `bumi_agropastura.db`, and verify SQLCipher compilation via iOS `Podfile`.
@@ -1619,7 +1644,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **MQTT bridge & simulator hardening** `M`: forward GPS tracker fixes over MQTT, isolate per-device bridge errors, persist simulator tank/soil/battery state across restarts, verify `--escape=SIM-COL-01` paddock alarm end-to-end, and isolate heavy DEM/Sentinel raster jobs in a dedicated worker process.
 
 #### Domain Follow-Ups
-- [ ] **Livestock feeding Phase 2** `L`: feed ingredient dry-matter & nutrient tables, automatic QA hold on home-grown feed lots, dry-matter `fauna.ration@2`, and feed-mill ration mixing runs on top of post-production processing.
 - [ ] **Phase 3 `bioconversion_substrate` biological catalog profiles** `L`: Black Soldier Fly (BSF) maggot waste-to-protein lots + frass, and *Jamur Tiram* / *Merang* mushrooms (Luwak, Crocodile, and field Wheat remain permanently excluded).
 
 <a id="s-4-3"></a>
