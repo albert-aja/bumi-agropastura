@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 105 ordered SQL migrations (001_v1_schema.sql .. 105_biogas_valuation_and_iot.sql)
+│   ├── migrations/           # 105 ordered SQL migrations (001_v1_schema.sql .. 106_biogas_valuation_and_iot.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -522,7 +522,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `097` | `097_base_integrity_hardening.sql` | Adds `pk_unit` (`'element' \| 'oxide'`) to `block_nutrient_plans`, `halal_designated` & `allow_porcine` guards on `farms`, `ix_device_positions_received_id`, controlled `forbid_telemetry_mutation()` retention trigger on raw telemetry/positions, and drops duplicate `idx_telemetry_readings_received`. |
 | `101` | `101_company_analytics_and_ispo.sql` | Adds `company_whatif_presets`, `inv_items.reorder_threshold`, `org_digest_schedules`, append-only `org_digest_deliveries`, nullable `ppe_checklist_json` / `rei_hours` / `reentry_allowed_at` on `crop_treatments`, org-scoped RLS, and `call public.apply_api_policies();`. |
 | `102` | `102_oil_palm_harvest_enhancements.sql` | Adds `mill_tickets.split_sequence` (`1..2`), nullable `freight_deduction_idr` / `withholding_tax_pct` / `withholding_tax_idr` on `ticket_prices`, refreshes `current_mill_tickets` and `current_ticket_prices`, adds append-only `mill_settlement_matches` (generated `variance_idr`, `manager` RLS) and `block_peat_water_table_logs` (`field_operator` RLS), and runs `call public.apply_api_policies();`. |
-| `105` | `105_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
+| `106` | `106_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 

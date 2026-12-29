@@ -1,5 +1,5 @@
 -- =====================================================================
--- 105_biogas_valuation_and_iot.sql
+-- 106_biogas_valuation_and_iot.sql
 -- Core Operations PR D:
 --   1. Dated, append-only biogas energy rates (farm rate overrides the organisation rate).
 --   2. Gas meter device type (BIOGAS_METER) attachable to a digester.
