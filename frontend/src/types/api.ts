@@ -1348,6 +1348,7 @@ export interface BlockBalance {
 export interface NutrientEntry {
   id: string
   blockId: string
+  zoneId?: string | null
   kind: string
   entryDate: string
   nKg: number

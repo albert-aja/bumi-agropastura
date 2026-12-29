@@ -85,4 +85,22 @@ describe('nutrient screens', () => {
       onConfirmUnit={() => {}} onVoid={() => {}} />)
     expect(readOnly).not.toContain('Confirm Element')
   })
+
+  it('shows targeted zone label or whole-block fallback on entries', () => {
+    const base: NutrientEntry = {
+      id: 'e2', blockId: 'b', kind: 'purchased_input', entryDate: '2026-12-26',
+      nKg: 10, pKg: 5, kKg: 5, note: null, voided: false, pkUnit: 'oxide',
+    }
+    const whole = renderToString(<EntryTable rows={[base]} blockName={name} locale="en" canWrite={false}
+      onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(whole).toContain('Whole block')
+    const wholeId = renderToString(<EntryTable rows={[base]} blockName={name} locale="id" canWrite={false}
+      onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(wholeId).toContain('Seluruh blok')
+    const targeted = renderToString(
+      <EntryTable rows={[{ ...base, zoneId: 'z1' }]} blockName={name}
+        zoneName={(id) => (id === 'z1' ? 'Z1 · East' : id)} locale="en" canWrite={false}
+        onConfirmUnit={() => {}} onVoid={() => {}} />)
+    expect(targeted).toContain('Z1 · East')
+  })
 })

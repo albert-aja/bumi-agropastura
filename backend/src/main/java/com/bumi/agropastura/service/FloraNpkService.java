@@ -142,23 +142,29 @@ public class FloraNpkService implements ModuleRunner {
             }, farmId, zone.getBlockId(), date);
 
             jdbc.query("""
-                    select e.id, e.n_kg, e.p_kg, e.k_kg, e.pk_unit
+                    select e.id, e.zone_id, e.n_kg, e.p_kg, e.k_kg, e.pk_unit
                     from block_nutrient_entries e
                     where e.farm_id = ? and e.block_id = ? and e.entry_date = ?
                       and e.kind = 'purchased_input'
+                      and (e.zone_id is null or e.zone_id = ?)
                       and not exists (select 1 from block_nutrient_entries v where v.voids_entry_id = e.id)
                     order by e.seq, e.id""", rs -> {
                 UUID id = rs.getObject("id", UUID.class);
+                UUID entryZoneId = rs.getObject("zone_id", UUID.class);
+                double entryShare = entryZoneShare(entryZoneId, zoneId, zoneShare);
+                if (entryShare <= 0) {
+                    return;
+                }
                 double blockN = rs.getDouble("n_kg");
                 double blockP = rs.getDouble("p_kg");
                 double blockK = rs.getDouble("k_kg");
                 String pkUnit = rs.getString("pk_unit");
-                double nKgHa = blockN * zoneShare / hectares;
-                double pKgHa = pkUnit == null ? 0.0 : NutrientUnitConverter.elementalP(blockP, pkUnit) * zoneShare / hectares;
-                double kKgHa = pkUnit == null ? 0.0 : NutrientUnitConverter.elementalK(blockK, pkUnit) * zoneShare / hectares;
+                double nKgHa = blockN * entryShare / hectares;
+                double pKgHa = pkUnit == null ? 0.0 : NutrientUnitConverter.elementalP(blockP, pkUnit) * entryShare / hectares;
+                double kKgHa = pkUnit == null ? 0.0 : NutrientUnitConverter.elementalK(blockK, pkUnit) * entryShare / hectares;
                 day.ref("block_nutrient_entry", id, Map.of("date", date.toString()));
-                purchased.add(new PurchasedInput(blockN, blockP, blockK, zoneShare, pkUnit, nKgHa, pKgHa, kKgHa));
-            }, farmId, zone.getBlockId(), date);
+                purchased.add(new PurchasedInput(blockN, blockP, blockK, entryShare, pkUnit, nKgHa, pKgHa, kKgHa));
+            }, farmId, zone.getBlockId(), date, zoneId);
         }
 
         Batch batch = batches.selectOne(new LambdaQueryWrapper<Batch>()
@@ -212,6 +218,17 @@ public class FloraNpkService implements ModuleRunner {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("stored JSON is not an object", e);
         }
+    }
+
+    /**
+     * When a block nutrient entry targets a specific zone, that zone receives 100% of the entry
+     * (and sibling zones receive 0%). When {@code entryZoneId} is null, the entry splits by area share.
+     */
+    static double entryZoneShare(UUID entryZoneId, UUID targetZoneId, double blockShare) {
+        if (entryZoneId != null) {
+            return entryZoneId.equals(targetZoneId) ? 1.0 : 0.0;
+        }
+        return blockShare;
     }
 
     private static Double number(Map<String, Object> m, String key) {
