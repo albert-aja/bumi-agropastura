@@ -87,8 +87,15 @@ public final class CoreOpsDtos {
                                     Double actualFeedKg, Double fcr, Double runwayDays, List<String> activeCodes) {
     }
 
+    public record PenHeatForecastWarningDto(LocalDate forecastDate, String code, String severity,
+                                            Double projectedThi, Double heatIndexC, Double tempMaxC,
+                                            Double rhMeanPct, Double rainMm, Double thresholdThi,
+                                            boolean isPlaceholder, List<String> species) {
+    }
+
     public record PenAnalyticsDto(UUID penId, String code, String name, BigDecimal areaM2, FaunaThiSummary thi,
-                                  FaunaStockingSummary stocking) {
+                                  FaunaStockingSummary stocking, Boolean sensorAttached,
+                                  PenHeatForecastWarningDto forecastWarning) {
     }
 
     public record GroupRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
