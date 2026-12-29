@@ -264,14 +264,16 @@ function Workspace({ email }: { email: string }) {
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
 
+  // keyed by farm ids, not the farms array: each loadAll() builds a new array and would restart polling (duplicate health calls)
+  const farmIdsKey = farms.map((f) => f.id).join(',')
   useEffect(() => {
-    if ((view !== 'Devices' && view !== 'Dashboard') || farms.length === 0) return
+    if ((view !== 'Devices' && view !== 'Dashboard') || !farmIdsKey) return
     setNow(new Date())
-    return watchDeviceHealth(farms.map((f) => f.id), api.deviceHealth, (farmId, state) => {
+    return watchDeviceHealth(farmIdsKey.split(','), api.deviceHealth, (farmId, state) => {
       setNow(new Date())
       setDevices((cur) => ({ ...cur, [farmId]: mergeFarm(cur[farmId], state) }))
     }, DEVICE_RELOAD_MS)
-  }, [view, farms, deviceReload])
+  }, [view, farmIdsKey, deviceReload])
 
   // '' means all farms; screens that work on one farm fall back to the first
   const chosen = farms.find((f) => f.id === farmChoice)

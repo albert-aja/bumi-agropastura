@@ -34,7 +34,7 @@ describe('backend auth proxy client', () => {
     const res = await signInWithPassword('user@example.com', 'secret')
     expect(res.error).toBeNull()
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:8080/api/v1/auth/login',
+      '/api/v1/auth/login',
       expect.objectContaining({ method: 'POST' }),
     )
     const session = await getSession()
@@ -67,7 +67,7 @@ describe('backend auth proxy client', () => {
 
     const session = await getSession()
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:8080/api/v1/auth/refresh',
+      '/api/v1/auth/refresh',
       expect.objectContaining({ method: 'POST' }),
     )
     expect(session?.accessToken).toBe('new-jwt')

@@ -105,8 +105,8 @@ import type {
   ZoneTerrainStat,
 } from '../types/api'
 
-// Must point at the backend's /api/v1 (CORS allows http://localhost:5173 by default).
-const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
+// Must point at the backend's /api/v1 (dev: proxied via Vite /api, no CORS preflight).
+const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api/v1' : 'http://localhost:8080/api/v1')
 export const API_BASE = BASE
 
 export class ApiError extends Error {
@@ -148,8 +148,18 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     })
 }
 
-async function exchange<T>(path: string, init: RequestInit): Promise<T> {
-  const token = await getAccessToken()
+const META_TTL_MS = 2500
+const META_PATHS = new Set(['/me/bootstrap', '/farms'])
+const inflight = new Map<string, Promise<string>>()
+const metaCache = new Map<string, { at: number; text: string }>()
+
+/** Test hook: forget every in-flight and cached read. */
+export function resetRequestCache(): void {
+  inflight.clear()
+  metaCache.clear()
+}
+
+async function exchangeText(path: string, init: RequestInit, token: string | null): Promise<string> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {
@@ -159,8 +169,34 @@ async function exchange<T>(path: string, init: RequestInit): Promise<T> {
     },
   })
   if (!res.ok) throw await toApiError(res)
-  const text = await res.text()
-  return (text ? JSON.parse(text) : undefined) as T
+  return res.text()
+}
+
+async function exchange<T>(path: string, init: RequestInit): Promise<T> {
+  const token = await getAccessToken()
+  const method = (init.method ?? 'GET').toUpperCase()
+  const parse = (text: string) => (text ? JSON.parse(text) : undefined) as T
+  if (method !== 'GET') {
+    // any write may change bootstrap/farms: drop cached reads, and let later reads refetch
+    metaCache.clear()
+    inflight.clear()
+    return parse(await exchangeText(path, init, token))
+  }
+  const key = `${token ?? ''}|${JSON.stringify(init.headers ?? {})}|${path}`
+  const cacheable = META_PATHS.has(path.split('?')[0])
+  const hit = cacheable ? metaCache.get(key) : undefined
+  if (hit && Date.now() - hit.at < META_TTL_MS) return parse(hit.text)
+  let p = inflight.get(key)
+  if (!p) {
+    p = exchangeText(path, init, token).then((text) => {
+      if (cacheable && inflight.get(key) === p) metaCache.set(key, { at: Date.now(), text })
+      return text
+    })
+    inflight.set(key, p)
+    const clear = () => { if (inflight.get(key) === p) inflight.delete(key) }
+    p.then(clear, clear)
+  }
+  return parse(await p) // each caller parses its own copy
 }
 
 const post = <T,>(path: string, body?: unknown, headers?: Record<string, string>) =>
