@@ -707,7 +707,7 @@ When backdated readings, delayed sensor packets, or retroactive profile assignme
 
 - **Tables:** `calc_jobs` (`status` in `queued | running | succeeded | failed`, `reason` in `nightly | manual | late_data | cascade | dependency`, `lease_until`, `attempts`), `domain_events_outbox`, `domain_event_consumptions` (`002`, `009`, `028`).
 - **Rules & invariants:**
-  - Twenty-two `@Scheduled` methods run on a dedicated 22-thread scheduler pool (`JobWorker` every `30 s` with `PT15M` orphan lease recovery, `NightlyScheduler`, `FieldModuleScheduler`, `TelemetryAnalyticsScheduler`, `FaunaScheduler`, `AggregationService`, `WeatherSyncWorker` ×2, `FireSyncWorker` ×2, `TerrainWorker`, `SatelliteWorker`, `PaddockAlarmService`, `OutboxDispatcher`, `DeliveryWorker`, `FertilizerExpiryAlerts`, `NutrientPlanAlerts`, `BiogasOutputAlerts`, `VaccinationAlerts`, `AttachmentCleanup`, `TelemetryRetentionWorker`, `OrgDigestScheduler`). `TerrainWorker` and `SatelliteWorker` decouple claim/attempt persistence and failure recording from job execution in separate `REQUIRES_NEW` transactions so uncaught job failures roll back only job work while preserving `attempt_count`.
+  - Twenty-two `@Scheduled` methods run on a dedicated 22-thread scheduler pool (`JobWorker` every `30 s` with `PT15M` orphan lease recovery, `NightlyScheduler`, `FieldModuleScheduler`, `TelemetryAnalyticsScheduler`, `FaunaScheduler`, `AggregationService`, `WeatherSyncWorker` ×2, `FireSyncWorker` ×2, `TerrainWorker`, `SatelliteWorker`, `PaddockAlarmService`, `OutboxDispatcher`, `DeliveryWorker`, `FertilizerExpiryAlerts`, `NutrientPlanAlerts`, `BiogasOutputAlerts`, `VaccinationAlerts`, `AttachmentCleanup`, `TelemetryRetentionWorker`, `OrgDigestScheduler`). `TerrainWorker` and `SatelliteWorker` dispatch heavy DEM/Sentinel raster work onto a dedicated bounded `gisRasterExecutor` pool (`core=1`, `max=2`, `queue=16`, `AbortPolicy`, `gis-raster-` threads, configurable via `bumi.gis.raster-executor.*`) with overlapping-poll guards so saturated raster work never stalls the core scheduler pool; claim/attempt persistence and failure recording stay decoupled in separate `REQUIRES_NEW` transactions so uncaught job failures roll back only job work while preserving `attempt_count`.
   - `CascadePlanner` enqueues same-subject dependent modules on accepted output changes and chains next-day `cascade` jobs up to `bumi.jobs.max-cascade-days` (`60` days). When an accepted, changed `water_balance@2` (`zone`) run finishes, `CascadeService` also queries active `batches` on that date (`status = 'active'`, `start_date <= date`, `end_date is null or end_date > date`) and enqueues cross-subject `flora.yield@1` (`batch`, `dependency`) jobs; `water_balance@1` runs never enqueue `flora.yield@1`.
 - **API routes:** `GET /api/v1/farms/{farmId}/jobs` (`ApiController`).
 - **Web surfaces:** Job queue status indicators and recalculation triggers across **Zones**, **Settings**, and domain analytics cards.
@@ -800,10 +800,14 @@ An embedded or standalone Eclipse Paho MQTT bridge translates broker topics into
 
 <details><summary>Technical detail</summary>
 
-- **Components:** `backend/.../mqtt/` (`MqttBridgeService`, topic pattern `bumi/v1/{deviceCode}/telemetry`, per-device key lookup via `mqtt-keys.properties`) and `backend/.../simulator/` (`SimulatorCli`, `CsvReplayRunner`, `simulator/farm/` continuous physics engine).
+- **Components:** `backend/.../mqtt/` (`MqttBridge`, `MqttBridgeMain`, per-device key lookup via `mqtt-keys.properties`) and `backend/.../simulator/` (`SimulatorMain`, `CsvReplay`, `HttpIngestSink`, `simulator/farm/` continuous physics engine with `SimulatorState`).
 - **Rules & invariants:**
+  - The MQTT bridge subscribes in one batch to `bumi/+/readings`, `bumi/+/positions`, `bumi/v1/+/readings`, and `bumi/v1/+/positions`, forwarding telemetry to `POST /api/v1/ingest` and GPS fixes to `POST /api/v1/ingest/positions`. It validates coordinate ranges (`|lat| <= 90`, `|lon| <= 180`), non-negative nullable `accuracyM` (missing stays `NULL`), required timestamps, and allowed `source` values (`iot_sensor` or `simulated`).
+  - Per-message and per-device errors (malformed payloads, unknown device keys, unauthorized responses, unexpected sink exceptions) are isolated with structured per-device counters (`accepted`, `dropped`, `retried`, `failures`) and bounded exponential retries (default max 8 retries, capped at 60 s wait) so one bad device never drops the subscription or starves others.
   - All simulated payloads tag `source = 'simulated'` so safety-critical alert writers (such as aquaculture `WaterLimitAlerts` when configured to exclude simulated streams) and audit trails distinguish synthetic traffic from live `iot_sensor` hardware.
-  - The MQTT bridge strictly consumes telemetry and never publishes downward actuator commands.
+  - Opt-in simulator state persistence (`--state-file=<json>` with `--mode=live`) atomically snapshots and reloads battery voltage, tank levels, soil moisture, cold-room temperature, pump motor temperature, recipe drift, `nextSlot`, and last collar/tracker positions via temp-file writes, falling back cleanly to cold defaults when missing or corrupt.
+  - The `--escape=SIM-COL-01` live-mode scenario schedules an arming window inside the 50 m paddock, a sustained exit past the 5 m margin, and a return back inside, keeping missing `accuracyM` values `NULL` through JSON serialization.
+  - The MQTT bridge strictly consumes telemetry and position data and never publishes downward actuator commands.
 - **Interfaces:** CLI flags and Spring profiles in `backend/` (no public user-facing REST endpoints).
 
 </details>
@@ -1670,7 +1674,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 #### Server, Data & IoT
 - [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
 - [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
-- [ ] **MQTT bridge & simulator hardening** `M`: forward GPS tracker fixes over MQTT, isolate per-device bridge errors, persist simulator tank/soil/battery state across restarts, verify `--escape=SIM-COL-01` paddock alarm end-to-end, and isolate heavy DEM/Sentinel raster jobs in a dedicated worker process.
 
 <a id="s-4-3"></a>
 
