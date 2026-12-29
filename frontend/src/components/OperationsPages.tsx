@@ -509,7 +509,7 @@ export function CropsPage({ farm, zones, locale, healthBiosecurityEnabled = true
           {t(locale, tab === 'harvests' ? 'crop.recordHarvest' : 'crop.recordObservation')}
         </Button>
       } />
-      <SprayAdvisory farmId={farm.id} locale={locale} />
+      <SprayAdvisory farmId={farm.id} timeZone={farm.timezone} locale={locale} />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="filter-row mb-3">
         <label>{t(locale, 'crop.zone')}<select value={zoneId} onChange={(e) => setZoneId(e.target.value)}>

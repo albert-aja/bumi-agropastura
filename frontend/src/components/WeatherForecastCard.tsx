@@ -3,6 +3,7 @@ import { Cloud, CloudFog, CloudLightning, CloudOff, CloudRain, CloudSnow, CloudS
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { hoursSince, isStale, lookAhead, weatherKind, type WeatherKind } from '../lib/weather'
+import { farmLocalDate } from '../lib/dates'
 import { sprayAdvisory, type SprayFlag } from '../lib/sprayAdvisory'
 import rainClouds from '../assets/rain-clouds.jpg'
 import type { WeatherForecastResponseDto } from '../types/api'
@@ -18,8 +19,9 @@ const dayName = (date: string, locale: Locale) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-GB',
     { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-export function ForecastView({ farmName, data, now, locale, canRefresh, busy, onRefresh, onSetLocation }: {
+export function ForecastView({ farmName, timeZone, data, now, locale, canRefresh, busy, onRefresh, onSetLocation }: {
   farmName: string
+  timeZone: string
   data: WeatherForecastResponseDto
   now: Date
   locale: Locale
@@ -55,7 +57,7 @@ export function ForecastView({ farmName, data, now, locale, canRefresh, busy, on
       {data.lastStatus === 'failed' && (
         <Notice tone="warn">{t(locale, 'weather.failed', { reason: data.lastError ?? '' })}</Notice>
       )}
-      <SprayAdvisoryView data={data} locale={locale} />
+      <SprayAdvisoryView data={data} locale={locale} today={farmLocalDate(timeZone, now)} />
       {data.days.length === 0 ? <EmptyState icon={CloudOff}>{t(locale, 'weather.none')}</EmptyState> : (
         <div className="grid grid-flow-col auto-cols-[minmax(104px,1fr)] gap-2 overflow-x-auto">
           {data.days.map((d) => {
@@ -82,9 +84,9 @@ export function ForecastView({ farmName, data, now, locale, canRefresh, busy, on
 const SPRAY_TONE: Record<SprayFlag, string> = { good: 'OK', wind: 'WARNING', rain: 'WARNING' }
 
 /** Spray and fertilizer timing badges from the daily forecast. Nothing is shown when no badge applies. */
-export function SprayAdvisoryView({ data, locale }: { data: WeatherForecastResponseDto; locale: Locale }) {
+export function SprayAdvisoryView({ data, locale, today }: { data: WeatherForecastResponseDto; locale: Locale; today: string }) {
   if (!data.hasCoordinates) return null
-  const flags = sprayAdvisory(data.days)
+  const flags = sprayAdvisory(data.days, today)
   if (flags.length === 0) return null
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={t(locale, 'spray.heading')}>
@@ -94,7 +96,7 @@ export function SprayAdvisoryView({ data, locale }: { data: WeatherForecastRespo
   )
 }
 
-export function SprayAdvisory({ farmId, locale }: { farmId: string; locale: Locale }) {
+export function SprayAdvisory({ farmId, timeZone, locale }: { farmId: string; timeZone: string; locale: Locale }) {
   const [data, setData] = useState<WeatherForecastResponseDto | null>(null)
   useEffect(() => {
     let current = true
@@ -103,7 +105,7 @@ export function SprayAdvisory({ farmId, locale }: { farmId: string; locale: Loca
     api.getWeatherForecast(farmId).then((d) => { if (current) setData(d) }).catch(() => {})
     return () => { current = false }
   }, [farmId])
-  return data && <SprayAdvisoryView data={data} locale={locale} />
+  return data && <SprayAdvisoryView data={data} locale={locale} today={farmLocalDate(timeZone)} />
 }
 
 export function LookAheadView({ data, locale }: { data: WeatherForecastResponseDto; locale: Locale }) {
@@ -129,9 +131,10 @@ export function LookAhead({ farmId, locale }: { farmId: string; locale: Locale }
   return data && <LookAheadView data={data} locale={locale} />
 }
 
-export default function WeatherForecastCard({ farmId, farmName, locale, canRefresh, onSetLocation }: {
+export default function WeatherForecastCard({ farmId, farmName, timeZone, locale, canRefresh, onSetLocation }: {
   farmId: string
   farmName: string
+  timeZone: string
   locale: Locale
   canRefresh: boolean
   onSetLocation: () => void
@@ -157,7 +160,7 @@ export default function WeatherForecastCard({ farmId, farmName, locale, canRefre
     <>
       {err && <Notice tone="error">{err}</Notice>}
       {data
-        ? <ForecastView farmName={farmName} data={data} now={new Date()} locale={locale} canRefresh={canRefresh}
+        ? <ForecastView farmName={farmName} timeZone={timeZone} data={data} now={new Date()} locale={locale} canRefresh={canRefresh}
             busy={busy} onRefresh={() => void refresh()} onSetLocation={onSetLocation} />
         : !err && <SkeletonLoader rows={2} label={t(locale, 'ui.loading')} />}
     </>

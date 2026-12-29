@@ -1,3 +1,4 @@
+import { addDays } from './dates'
 import type { WeatherForecastDayDto } from '../types/api'
 
 /**
@@ -23,12 +24,15 @@ const rainy = (d: WeatherForecastDayDto) =>
 
 /**
  * Badges for spraying or spreading in the next day or so, from the cached daily forecast.
+ * Days are matched by their farm-local date against `today` (a `yyyy-MM-dd` farm date), never by array
+ * position, so a stale cache whose first day is already over yields no badge.
  * Wind uses today. Rain wash-off looks at today and tomorrow, because a daily forecast
  * cannot show a sub-6-hour window. A value the provider did not send is never read as calm
  * or dry, so a gap can add a warning but can never produce "good window".
  */
-export function sprayAdvisory(days: WeatherForecastDayDto[]): SprayFlag[] {
-  const [today, tomorrow] = days
+export function sprayAdvisory(days: WeatherForecastDayDto[], todayDate: string): SprayFlag[] {
+  const today = days.find((d) => d.date === todayDate)
+  const tomorrow = days.find((d) => d.date === addDays(todayDate, 1))
   if (!today) return []
   const flags: SprayFlag[] = []
   const windy = today.windMaxKmh != null && today.windMaxKmh >= SPRAY_LIMITS.windKmh

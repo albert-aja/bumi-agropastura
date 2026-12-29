@@ -156,7 +156,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   return (
     <section className="page">
       <h2>{t(locale, 'fert.heading')}</h2>
-      {id && <SprayAdvisory farmId={id} locale={locale} />}
+      {farm && <SprayAdvisory farmId={id} timeZone={farm.timezone} locale={locale} />}
       <div className="mb-3 flex flex-wrap items-end gap-3">
         {farms.length > 1 && <label>{t(locale, 'gis.farm')}
           <select value={id} onChange={(e) => { setFarmId(e.target.value); setPicked({}) }}>
