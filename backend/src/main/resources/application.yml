@@ -34,7 +34,7 @@ spring:
       # plans, biogas output, vaccination, paddock alarms, attachment cleanup, telemetry retention) so heavy catch-up or raster
       # runs never starve calc jobs or schedulers. ApplicationConfigTest counts the methods.
       pool:
-        size: 21
+        size: 22
 
 logging:
   level:
