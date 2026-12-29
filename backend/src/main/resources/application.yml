@@ -28,10 +28,10 @@ spring:
     scheduling:
       # One thread per @Scheduled method (jobs, nightly, field modules, analytics, fauna, aggregation, terrain,
       # satellite, weather forecasts and actuals, fire feeds and hotspots, outbox, delivery, fertilizer expiry and
-      # plans, vaccination, paddock alarms, attachment cleanup) so heavy catch-up or raster runs never starve calc
-      # jobs or schedulers. ApplicationConfigTest counts the methods.
+      # plans, vaccination, paddock alarms, attachment cleanup, telemetry retention) so heavy catch-up or raster
+      # runs never starve calc jobs or schedulers. ApplicationConfigTest counts the methods.
       pool:
-        size: 19
+        size: 20
 
 springdoc:
   api-docs:
@@ -115,6 +115,10 @@ bumi:
   aggregation:
     # one scheduled aggregation run processes 72-hour chunks (one transaction each) until caught up or this is spent
     time-budget: PT60S
+  telemetry:
+    # Raw telemetry_readings and device_positions older than this are purged nightly in small batches (<= 0 disables).
+    retention-days: ${BUMI_TELEMETRY_RETENTION_DAYS:180}
+    retention-batch-size: ${BUMI_TELEMETRY_RETENTION_BATCH_SIZE:5000}
 
 management:
   endpoints:

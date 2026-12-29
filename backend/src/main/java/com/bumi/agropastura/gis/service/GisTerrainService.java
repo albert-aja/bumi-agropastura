@@ -200,79 +200,95 @@ public class GisTerrainService {
         return toDto(runs.selectById(run.getId()));
     }
 
-    /** Executes a queued terrain processing run synchronously (called by TerrainWorker or tests). */
+    /** Executes a queued terrain processing run synchronously (called by direct callers/tests). */
     @Transactional
     public SpatialProcessingRunDto executeRun(UUID farmId, UUID runId) {
+        markRunStarted(farmId, runId);
+        try {
+            executeClaimedRun(farmId, runId);
+        } catch (Exception e) {
+            markRunFailed(farmId, runId, e.getMessage());
+        }
+        return toDto(runs.selectById(runId));
+    }
+
+    /** Marks a claimed run as running and increments attempt_count (called in its own tx by TerrainWorker). */
+    public void markRunStarted(UUID farmId, UUID runId) {
         SpatialProcessingRun run = requireRunInFarm(farmId, runId);
         run.setStatus("running");
         run.setAttemptCount((run.getAttemptCount() == null ? 0 : run.getAttemptCount()) + 1);
         run.setStartedAt(OffsetDateTime.now(ZoneOffset.UTC));
         runs.updateById(run);
+    }
 
-        try {
-            TerrainDataset ds = requireDatasetInFarm(farmId, run.getSourceDatasetId());
-            DemGrid grid = DemGrid.fromGridPayload(ds.getGridPayload());
-            TerrainAnalyzer.DerivedGrids dg = TerrainAnalyzer.derive(grid);
-            List<SpatialQueryDao.ZoneTerrainGeometry> zoneGeoms = spatialDao.queryZoneGeometriesForTerrain(farmId);
+    /** Executes the terrain job work; propagates exceptions so the caller's tx rolls back cleanly. */
+    public void executeClaimedRun(UUID farmId, UUID runId) throws Exception {
+        SpatialProcessingRun run = requireRunInFarm(farmId, runId);
+        TerrainDataset ds = requireDatasetInFarm(farmId, run.getSourceDatasetId());
+        DemGrid grid = DemGrid.fromGridPayload(ds.getGridPayload());
+        TerrainAnalyzer.DerivedGrids dg = TerrainAnalyzer.derive(grid);
+        List<SpatialQueryDao.ZoneTerrainGeometry> zoneGeoms = spatialDao.queryZoneGeometriesForTerrain(farmId);
 
-            WKTReader wktReader = new WKTReader();
-            int analyzed = 0;
-            int outsideCoverage = 0;
+        WKTReader wktReader = new WKTReader();
+        int analyzed = 0;
+        int outsideCoverage = 0;
 
-            for (SpatialQueryDao.ZoneTerrainGeometry zg : zoneGeoms) {
-                Geometry geom = wktReader.read(zg.wkt());
-                TerrainAnalyzer.ZoneTerrainMetrics m = TerrainAnalyzer.analyzeZone(dg, geom);
-                if (m == null) {
-                    outsideCoverage++;
-                    continue;
-                }
-                spatialDao.demoteCurrentZoneTerrainStat(farmId, zg.zoneId());
-
-                ZoneTerrainStat st = new ZoneTerrainStat();
-                st.setFarmId(farmId);
-                st.setRunId(run.getId());
-                st.setTerrainDatasetId(ds.getId());
-                st.setZoneId(zg.zoneId());
-                st.setSpatialFeatureVersionId(zg.featureVersionId());
-                st.setIsCurrent(true);
-                st.setElevationMinM(m.elevationMinM());
-                st.setElevationMaxM(m.elevationMaxM());
-                st.setElevationMeanM(m.elevationMeanM());
-                st.setElevationReliefM(m.elevationReliefM());
-                st.setSlopeMeanDeg(m.slopeMeanDeg());
-                st.setSlopeMaxDeg(m.slopeMaxDeg());
-                st.setSlopeMeanPct(m.slopeMeanPct());
-                st.setSlopeClass(m.slopeClass());
-                st.setAspectMeanDeg(m.aspectMeanDeg());
-                st.setAspectCardinal(m.aspectCardinal());
-                st.setTwiMean(m.twiMean());
-                st.setTwiMax(m.twiMax());
-                st.setFlowAccumulationMax(m.flowAccumulationMax());
-                st.setDrainageClass(m.drainageClass());
-                st.setRunoffRiskClass(m.runoffRiskClass());
-                st.setSampleCount(m.sampleCount());
-                st.setSamplingMethod(m.samplingMethod());
-                stats.insert(st);
-                analyzed++;
+        for (SpatialQueryDao.ZoneTerrainGeometry zg : zoneGeoms) {
+            Geometry geom = wktReader.read(zg.wkt());
+            TerrainAnalyzer.ZoneTerrainMetrics m = TerrainAnalyzer.analyzeZone(dg, geom);
+            if (m == null) {
+                outsideCoverage++;
+                continue;
             }
+            spatialDao.demoteCurrentZoneTerrainStat(farmId, zg.zoneId());
 
-            run.setStatus("completed");
-            run.setFinishedAt(OffsetDateTime.now(ZoneOffset.UTC));
-            run.setErrorDetail(null);
-            run.setResultSummary(Map.of(
-                    "datasetCode", ds.getCode(),
-                    "zonesAnalyzed", analyzed,
-                    "zonesOutsideCoverage", outsideCoverage,
-                    "pipelineVersion", PIPELINE_VERSION
-            ));
-            runs.updateById(run);
-        } catch (Exception e) {
-            run.setStatus("failed");
-            run.setFinishedAt(OffsetDateTime.now(ZoneOffset.UTC));
-            run.setErrorDetail(e.getMessage());
-            runs.updateById(run);
+            ZoneTerrainStat st = new ZoneTerrainStat();
+            st.setFarmId(farmId);
+            st.setRunId(run.getId());
+            st.setTerrainDatasetId(ds.getId());
+            st.setZoneId(zg.zoneId());
+            st.setSpatialFeatureVersionId(zg.featureVersionId());
+            st.setIsCurrent(true);
+            st.setElevationMinM(m.elevationMinM());
+            st.setElevationMaxM(m.elevationMaxM());
+            st.setElevationMeanM(m.elevationMeanM());
+            st.setElevationReliefM(m.elevationReliefM());
+            st.setSlopeMeanDeg(m.slopeMeanDeg());
+            st.setSlopeMaxDeg(m.slopeMaxDeg());
+            st.setSlopeMeanPct(m.slopeMeanPct());
+            st.setSlopeClass(m.slopeClass());
+            st.setAspectMeanDeg(m.aspectMeanDeg());
+            st.setAspectCardinal(m.aspectCardinal());
+            st.setTwiMean(m.twiMean());
+            st.setTwiMax(m.twiMax());
+            st.setFlowAccumulationMax(m.flowAccumulationMax());
+            st.setDrainageClass(m.drainageClass());
+            st.setRunoffRiskClass(m.runoffRiskClass());
+            st.setSampleCount(m.sampleCount());
+            st.setSamplingMethod(m.samplingMethod());
+            stats.insert(st);
+            analyzed++;
         }
-        return toDto(runs.selectById(run.getId()));
+
+        run.setStatus("completed");
+        run.setFinishedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        run.setErrorDetail(null);
+        run.setResultSummary(Map.of(
+                "datasetCode", ds.getCode(),
+                "zonesAnalyzed", analyzed,
+                "zonesOutsideCoverage", outsideCoverage,
+                "pipelineVersion", PIPELINE_VERSION
+        ));
+        runs.updateById(run);
+    }
+
+    /** Records a run failure in a fresh transaction after the job work rolls back. */
+    public void markRunFailed(UUID farmId, UUID runId, String errorDetail) {
+        SpatialProcessingRun run = requireRunInFarm(farmId, runId);
+        run.setStatus("failed");
+        run.setFinishedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        run.setErrorDetail(errorDetail == null ? "terrain run failed" : errorDetail);
+        runs.updateById(run);
     }
 
     // ------------------------------------------------------------------ queries

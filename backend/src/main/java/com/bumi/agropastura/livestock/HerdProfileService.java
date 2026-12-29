@@ -5,6 +5,7 @@ import com.bumi.agropastura.engine.modules.fauna.FaunaStockingModule;
 import com.bumi.agropastura.engine.modules.fauna.FaunaThiModule;
 import com.bumi.agropastura.platform.jobs.JobQueue;
 import com.bumi.agropastura.platform.jobs.JobRequest;
+import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.FaunaOccupancy;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Value;
@@ -144,6 +145,19 @@ public class HerdProfileService {
         if (!herdSpecies.equals(prof.get("species_key"))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "species profile does not match herd species: " + herdSpecies);
+        }
+        if ("pig".equalsIgnoreCase((String) prof.get("species_key"))
+                || "PIG".equalsIgnoreCase((String) prof.get("code"))) {
+            Map<String, Object> flags = jdbc.queryForMap(
+                    "select halal_designated, allow_porcine from farms where id = ?", farmId);
+            boolean halal = Boolean.TRUE.equals(flags.get("halal_designated"));
+            boolean allowPorcine = Boolean.TRUE.equals(flags.get("allow_porcine"));
+            if (halal) {
+                throw new ConflictException("HALAL_ESTATE_PORCINE_FORBIDDEN: PIG profile cannot be assigned on a Halal-designated farm");
+            }
+            if (!allowPorcine) {
+                throw new ConflictException("PORCINE_NOT_ALLOWED_ON_FARM: farm must explicitly enable allow_porcine before assigning a PIG profile");
+            }
         }
 
         UUID id = jdbc.queryForObject("""

@@ -232,21 +232,9 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return (res.data! as Map)['fire'] as bool? ?? on;
   }
 
-  /// Sends a queued mutation; the record carries its own path and body.
+  /// Sends a queued mutation; the record carries its own path, body, and persistent Idempotency-Key.
   @override
   Future<MutationOutcome> send(SyncRecord record) async {
-    final isStock = record.recordType == consumptionType;
-    if (isStock) {
-      // Proves the server is reachable, so being offline never leaves a usage unconfirmed.
-      try {
-        await _dio.get<Object?>('/farms/${record.farmId}/inventory/stock');
-      } on DioException catch (e) {
-        return switch (e.response?.statusCode) {
-          403 || 404 => MutationOutcome.rejected(e.message),
-          _ => MutationOutcome.retryableError(e.message),
-        };
-      }
-    }
     try {
       await _dio.post<Object?>(
         record.payload['path']! as String,
@@ -258,12 +246,6 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
       final data = e.response?.data;
       final message = (data is Map ? data['detail'] as String? : null) ?? e.message;
       final status = e.response?.statusCode;
-      // Kept from before the server de-duplicated stock issues: resend only when it surely did nothing.
-      if (isStock &&
-          e.type != DioExceptionType.connectionTimeout &&
-          (status == null || status >= 500)) {
-        return const MutationOutcome.conflict(stockUnconfirmed);
-      }
       return switch (status) {
         409 => MutationOutcome.conflict(message),
         429 => MutationOutcome.retryableError(message, stopQueue: true),

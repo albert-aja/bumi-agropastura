@@ -6,6 +6,7 @@ import com.bumi.agropastura.engine.modules.meat.MeatCarcassModule.CarcassInput;
 import com.bumi.agropastura.engine.modules.meat.MeatCarcassModule.CarcassOutput;
 import com.bumi.agropastura.service.ModuleRunRecorder;
 import com.bumi.agropastura.service.ModuleRunner;
+import com.bumi.agropastura.service.ConflictException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -113,6 +114,7 @@ public class ColdChainService implements ModuleRunner {
 
     @Transactional
     public ColdChainLotDto createLot(UUID farmId, UUID orgId, ColdChainLotCreateRequest r, UUID user) {
+        guardHalalFoodLot(farmId, r.sourceGroupId(), r.sourceAnimalId());
         UUID traceLotId = UUID.randomUUID();
         String code = r.lotCode() != null && !r.lotCode().isBlank()
                 ? r.lotCode().trim()
@@ -132,6 +134,33 @@ public class ColdChainService implements ModuleRunner {
                 r.sourceGroupId(), r.sourceAnimalId(), Date.valueOf(r.slaughteredOrPackedOn()),
                 r.headCount(), r.liveWeightKg(), r.entryTempC(), r.notes(), user);
         return listLots(farmId).stream().filter(l -> r.id().equals(l.id())).findFirst().orElseThrow();
+    }
+
+    private void guardHalalFoodLot(UUID farmId, UUID sourceGroupId, UUID sourceAnimalId) {
+        Boolean halal = jdbc.queryForObject("select halal_designated from farms where id = ?", Boolean.class, farmId);
+        if (!Boolean.TRUE.equals(halal)) return;
+        UUID groupId = sourceGroupId;
+        if (groupId == null && sourceAnimalId != null) {
+            List<UUID> gids = jdbc.queryForList(
+                    "select group_id from lvs_animals where id = ? and farm_id = ?", UUID.class, sourceAnimalId, farmId);
+            if (!gids.isEmpty()) groupId = gids.get(0);
+        }
+        if (groupId == null) return;
+        List<String> species = jdbc.queryForList(
+                "select species from animal_groups where id = ?", String.class, groupId);
+        boolean isPorcine = !species.isEmpty() && "pig".equalsIgnoreCase(species.get(0));
+        if (!isPorcine) {
+            Integer pigProfile = jdbc.queryForObject("""
+                    select count(*) from herd_profile_assignments a
+                      join species_profile_versions v on v.id = a.species_profile_version_id
+                      join species_profiles p on p.id = v.species_profile_id
+                     where a.group_id = ? and (lower(p.species_key) = 'pig' or upper(p.code) = 'PIG')
+                    """, Integer.class, groupId);
+            isPorcine = pigProfile != null && pigProfile > 0;
+        }
+        if (isPorcine) {
+            throw new ConflictException("HALAL_ESTATE_PORCINE_FORBIDDEN: porcine livestock outputs cannot enter Halal-designated food lots");
+        }
     }
 
     public List<ColdLotMovementDto> listMovements(UUID farmId, UUID lotId) {

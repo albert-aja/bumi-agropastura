@@ -62,6 +62,7 @@ class ContractTest {
      */
     private static final Map<String, Set<String>> PENDING_IN_WEB = Map.of(
             "Snapshot", Set.of("moduleVersion", "surfaceDepletionCloseMm"),
+            "PlanCoverage", Set.of("pkUnit"),
             "ReadingRequest", Set.of("tempMinC", "tempMinSource", "tempMinQuality", "rhMeanPct", "rhMeanSource",
                     "rhMeanQuality", "et0ForecastMm", "et0ForecastSource", "et0ForecastQuality"));
 

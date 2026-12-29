@@ -25,7 +25,7 @@ import java.util.*;
 public class NutrientPlanService {
 
     private record Plan(UUID id, UUID farmId, UUID organizationId, UUID blockId, String season, LocalDate startsOn,
-                        LocalDate endsOn, String status, Npk planned) {
+                        LocalDate endsOn, String status, Npk planned, String pkUnit) {
         boolean active() {
             return status.equals("active");
         }
@@ -43,7 +43,8 @@ public class NutrientPlanService {
             rs.getObject("block_id", UUID.class), rs.getString("season"),
             rs.getObject("starts_on", LocalDate.class), rs.getObject("ends_on", LocalDate.class),
             rs.getString("status"),
-            new Npk(rs.getBigDecimal("n_kg"), rs.getBigDecimal("p_kg"), rs.getBigDecimal("k_kg")));
+            new Npk(rs.getBigDecimal("n_kg"), rs.getBigDecimal("p_kg"), rs.getBigDecimal("k_kg")),
+            rs.getString("pk_unit"));
 
     private final JdbcTemplate jdbc;
     private final NutrientBalanceService balances;
@@ -64,11 +65,12 @@ public class NutrientPlanService {
             throw overlap();
         }
         UUID id = UUID.randomUUID();
+        String pkUnit = r.pkUnit() == null ? "oxide" : r.pkUnit();
         try {
             jdbc.update("insert into block_nutrient_plans (id, farm_id, block_id, season, starts_on, ends_on, n_kg,"
-                            + " p_kg, k_kg, created_by) values (?,?,?,?,?,?,?,?,?,?)",
+                            + " p_kg, k_kg, pk_unit, created_by) values (?,?,?,?,?,?,?,?,?,?,?)",
                     id, farmId, r.blockId(), r.season().trim(), r.startsOn(), r.endsOn(), r.nKg(), r.pKg(), r.kKg(),
-                    user);
+                    pkUnit, user);
         } catch (DataIntegrityViolationException e) {
             throw overlap(); // two requests at once: the exclusion constraint caught the second
         }
@@ -108,6 +110,7 @@ public class NutrientPlanService {
     }
 
     private PlanCoverageDto cover(Plan p, List<Plan> ofFarm, List<Hold> holds, UUID organizationId, LocalDate asOf) {
+        requireConsistentPkUnit(p);
         Npk supplied = balances.netCredits(p.farmId(), organizationId, p.blockId(), p.startsOn(), p.endsOn())
                 .plus(balances.entries(p.farmId(), p.blockId(), "purchased_input", p.startsOn(), p.endsOn()));
         Npk held = Npk.ZERO;
@@ -131,7 +134,21 @@ public class NutrientPlanService {
         Npk shortfall = p.active() ? positive(p.planned().minus(supplied).minus(held)) : Npk.ZERO;
         boolean covered = shortfall.n().signum() == 0 && shortfall.p().signum() == 0 && shortfall.k().signum() == 0;
         return new PlanCoverageDto(p.id(), p.blockId(), p.season(), p.startsOn(), p.endsOn(), p.status(),
-                p.planned(), supplied, held, shortfall, covered);
+                p.planned(), supplied, held, shortfall, covered, p.pkUnit());
+    }
+
+    /** Blocks mixed-basis (element vs. oxide) P/K arithmetic unless explicitly converted. */
+    private void requireConsistentPkUnit(Plan p) {
+        if (p.pkUnit() == null) return;
+        Set<String> units = new LinkedHashSet<>();
+        units.addAll(balances.entryPkUnits(p.farmId(), p.blockId(), "purchased_input", p.startsOn(), p.endsOn()));
+        units.addAll(balances.creditPkUnits(p.farmId(), p.blockId(), p.startsOn(), p.endsOn()));
+        for (String u : units) {
+            if (!p.pkUnit().equals(u)) {
+                throw new ConflictException("MIXED_PK_UNIT_BASIS: nutrient plan uses '" + p.pkUnit()
+                        + "' basis but ledger contains '" + u + "' entries; convert explicitly before comparing");
+            }
+        }
     }
 
     private static Npk positive(Npk v) {

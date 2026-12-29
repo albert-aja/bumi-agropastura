@@ -160,16 +160,6 @@ class SyncEngine {
         }
         continue;
       }
-      // Kept from before the server de-duplicated stock issues: hold the record before sending it,
-      // so if the app dies here it waits for review.
-      if (policyForRecordType(record.recordType) == ConflictPolicy.stockLedger) {
-        await _db.markConflict(
-          localId: record.localId,
-          conflictStatus: 'needs_review',
-          detail: stockUnconfirmed,
-          now: _clock().toUtc(),
-        );
-      }
       final outcome = await _transport.send(record);
       final ts = _clock().toUtc();
       switch (outcome.status) {
