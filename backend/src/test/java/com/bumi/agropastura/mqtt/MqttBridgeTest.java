@@ -3,6 +3,7 @@ package com.bumi.agropastura.mqtt;
 import com.bumi.agropastura.simulator.IngestException;
 import com.bumi.agropastura.simulator.IngestResultDto;
 import com.bumi.agropastura.simulator.IngestSink;
+import com.bumi.agropastura.simulator.SimPosition;
 import com.bumi.agropastura.simulator.SimReading;
 import org.junit.jupiter.api.Test;
 
@@ -90,5 +91,56 @@ class MqttBridgeTest {
         assertThat(sent).hasSize(1);
         assertThat(waits).isEmpty();
         assertThat(log).anyMatch(l -> l.contains("401"));
+    }
+
+    @Test
+    void forwardsGpsPositionsOnLegacyAndV1TopicsAndPreservesNullAccuracy() throws Exception {
+        handle("bumi/DEV-1/positions",
+                "{\"source\":\"simulated\",\"positions\":[{\"ts\":\"2026-12-25T10:00:00+07:00\",\"lat\":-6.9134,\"lon\":107.6075,\"accuracyM\":null}]}");
+        handle("bumi/v1/DEV-1/positions",
+                "{\"positions\":[{\"ts\":\"2026-12-25T10:01:00+07:00\",\"lat\":-6.9135,\"lon\":107.6076,\"accuracyM\":4.5,\"source\":\"iot_sensor\"}]}");
+
+        assertThat(sent).containsExactly("DEV-1:k1", "DEV-1:k1");
+        assertThat(readings).containsExactly(
+                new SimReading("DEV-1", "position", Instant.parse("2026-12-25T03:00:00Z"), null, null, 0, null,
+                        new SimPosition(-6.9134, 107.6075, null)),
+                new SimReading("DEV-1", "position", Instant.parse("2026-12-25T03:01:00Z"), null, null, 0, null,
+                        new SimPosition(-6.9135, 107.6076, 4.5)));
+        assertThat(bridge.metricsFor("DEV-1").accepted()).isEqualTo(2);
+    }
+
+    @Test
+    void rejectsMalformedOrInvalidPositionsWithoutCrashing() throws Exception {
+        handle("bumi/DEV-1/positions", "{\"positions\":[]}");
+        handle("bumi/DEV-1/positions", "{\"positions\":[{\"ts\":\"2026-12-25T03:00:00Z\",\"lat\":91,\"lon\":107}]}");
+        handle("bumi/DEV-1/positions", "{\"positions\":[{\"ts\":\"2026-12-25T03:00:00Z\",\"lat\":-6,\"lon\":181}]}");
+        handle("bumi/DEV-1/positions", "{\"positions\":[{\"ts\":\"2026-12-25T03:00:00Z\",\"lat\":-6,\"lon\":107,\"accuracyM\":-1}]}");
+        handle("bumi/DEV-1/positions", "{\"positions\":[{\"lat\":-6,\"lon\":107}]}");
+        handle("bumi/DEV-1/positions", "{\"source\":\"bogus\",\"positions\":[{\"ts\":\"2026-12-25T03:00:00Z\",\"lat\":-6,\"lon\":107}]}");
+
+        assertThat(sent).isEmpty();
+        assertThat(bridge.metrics().dropped()).isEqualTo(6);
+        assertThat(bridge.metricsFor("DEV-1").dropped()).isEqualTo(6);
+    }
+
+    @Test
+    void isolatesUnexpectedSinkErrorsAndStopsAfterBoundedRetries() throws Exception {
+        MqttBridge bounded = new MqttBridge(Map.of("BAD", "kbad", "OK", "kok"),
+                (serial, key, batch) -> {
+                    if ("BAD".equals(serial)) throw new IngestException(503, "down");
+                    readings.addAll(batch);
+                    return new IngestResultDto(batch.size(), 0, List.of());
+                },
+                waits::add, log::add, 2);
+
+        bounded.handle("bumi/BAD/readings", ONE.getBytes(StandardCharsets.UTF_8));
+        bounded.handle("bumi/OK/readings", ONE.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(bounded.metricsFor("BAD").failures()).isEqualTo(3);
+        assertThat(bounded.metricsFor("BAD").retried()).isEqualTo(2);
+        assertThat(bounded.metricsFor("BAD").dropped()).isEqualTo(1);
+        assertThat(bounded.metricsFor("OK").accepted()).isEqualTo(1);
+        assertThat(readings).hasSize(1);
+        assertThat(readings.get(0).deviceSerial()).isEqualTo("OK");
     }
 }

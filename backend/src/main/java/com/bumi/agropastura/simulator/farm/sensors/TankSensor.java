@@ -6,6 +6,7 @@ import com.bumi.agropastura.simulator.generators.GenContext;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.SplittableRandom;
 
@@ -28,5 +29,26 @@ public final class TankSensor implements Sensor {
         });
         last = ts;
         return Values.of("level_pct", level);
+    }
+
+    @Override
+    public Map<String, Object> snapshotState() {
+        Map<String, Object> s = new LinkedHashMap<>();
+        s.put("level", level);
+        if (last != null) s.put("last", last.toString());
+        return s;
+    }
+
+    @Override
+    public void restoreState(Map<String, Object> state) {
+        if (state == null) return;
+        Object lvl = state.get("level");
+        if (lvl instanceof Number n && Double.isFinite(n.doubleValue())) {
+            level = Values.clamp(n.doubleValue(), 0, 100);
+        }
+        Object ts = state.get("last");
+        if (ts instanceof String str && !str.isBlank()) {
+            last = Instant.parse(str);
+        }
     }
 }

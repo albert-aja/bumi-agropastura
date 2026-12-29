@@ -36,7 +36,7 @@ public final class SimulatorMain {
     static final int MAX_BATCH = 500;
     static final String DEFAULT_URL = "http://localhost:8080/api/v1/ingest";
     private static final Set<String> OPTIONS = Set.of("scenario", "ingest-url", "mode", "replay",
-            "backfill-days", "fault-rate", "escape");
+            "backfill-days", "fault-rate", "escape", "state-file");
 
     public enum Mode { FAST, REALTIME, LIVE }
 
@@ -75,6 +75,7 @@ public final class SimulatorMain {
             return usage(out, "--backfill-days and --fault-rate need --mode=live");
         }
         if (mode != Mode.LIVE && opts.containsKey("escape")) return usage(out, "--escape needs --mode=live");
+        if (mode != Mode.LIVE && opts.containsKey("state-file")) return usage(out, "--state-file needs --mode=live");
         int backfill;
         double faultRate;
         try {
@@ -93,10 +94,13 @@ public final class SimulatorMain {
                     return usage(out, "--mode=live needs an engine: farm scenario and no --replay");
                 }
                 if (opts.containsKey("escape")) spec = withEscape(spec, opts.get("escape"), Instant.now());
-                out.printf("live: %s, %d devices, backfill %d days, ingest %s (Ctrl+C to stop)%n", spec.name(),
-                        spec.devices().size(), backfill, url);
+                Path stateFile = opts.containsKey("state-file") && !opts.get("state-file").isBlank()
+                        ? Path.of(opts.get("state-file")) : null;
+                out.printf("live: %s, %d devices, backfill %d days, ingest %s%s (Ctrl+C to stop)%n", spec.name(),
+                        spec.devices().size(), backfill, url,
+                        stateFile != null ? ", state " + stateFile : "");
                 LiveRunner live = new LiveRunner(FarmEngine.devices(spec, faultRate), FarmEngine.world(spec),
-                        sinks.apply(url), Clock.systemUTC(), Thread::sleep, out);
+                        sinks.apply(url), Clock.systemUTC(), Thread::sleep, out, stateFile);
                 live.run(backfill, () -> true);
                 return live.alive() == 0 ? 2 : 0;
             }
@@ -125,7 +129,7 @@ public final class SimulatorMain {
     }
 
     /** A demo switch: this cow walks out in 5 minutes (by then the alarm has seen it inside) and is back 20 later. */
-    private static ScenarioSpec withEscape(ScenarioSpec s, String serial, Instant now) {
+    static ScenarioSpec withEscape(ScenarioSpec s, String serial, Instant now) {
         if (s.devices().stream().noneMatch(d -> d.serial().equals(serial) && d.type().equals("ANIMAL_COLLAR"))) {
             throw new IllegalArgumentException("--escape needs the serial of a collar in the scenario");
         }
@@ -138,7 +142,7 @@ public final class SimulatorMain {
     private static int usage(PrintStream out, String error) {
         out.println("error: " + error);
         out.println("usage: --scenario=<classpath or file> [--ingest-url=" + DEFAULT_URL + "] [--mode=fast|realtime|live]"
-                + " [--escape=<collar serial>] [--replay=<csv>] [--backfill-days=0..365] [--fault-rate=0..1]");
+                + " [--escape=<collar serial>] [--state-file=<json>] [--replay=<csv>] [--backfill-days=0..365] [--fault-rate=0..1]");
         return 2;
     }
 

@@ -61,4 +61,29 @@ public final class RecipeSensor implements Sensor {
         });
         return out;
     }
+
+    @Override
+    public Map<String, Object> snapshotState() {
+        Map<String, Object> s = new LinkedHashMap<>();
+        if (!drifted.isEmpty()) s.put("drifted", new LinkedHashMap<>(drifted));
+        if (last != null) s.put("last", last.toString());
+        return s;
+    }
+
+    @Override
+    public void restoreState(Map<String, Object> state) {
+        if (state == null) return;
+        Object d = state.get("drifted");
+        if (d instanceof Map<?, ?> map) {
+            map.forEach((k, v) -> {
+                if (k instanceof String key && v instanceof Number n && Double.isFinite(n.doubleValue())) {
+                    drifted.put(key, n.doubleValue());
+                }
+            });
+        }
+        Object ts = state.get("last");
+        if (ts instanceof String str && !str.isBlank()) {
+            last = Instant.parse(str);
+        }
+    }
 }

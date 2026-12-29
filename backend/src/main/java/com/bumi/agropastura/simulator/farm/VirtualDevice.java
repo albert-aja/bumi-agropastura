@@ -1,6 +1,7 @@
 package com.bumi.agropastura.simulator.farm;
 
 import com.bumi.agropastura.simulator.ScenarioSpec;
+import com.bumi.agropastura.simulator.SimPosition;
 import com.bumi.agropastura.simulator.SimReading;
 import com.bumi.agropastura.simulator.generators.GenContext;
 
@@ -37,6 +38,7 @@ public final class VirtualDevice {
     private LocalDate faultDay;
     private double battery;
     private Instant last, emptySince;
+    private SimulatorState.PositionState lastPosition;
 
     public VirtualDevice(ScenarioSpec.DeviceSpec spec, DeviceType type, Sensor sensor,
                          List<ScenarioSpec.EventSpec> events, ZoneId zone, double faultRatePerDay, long seed) {
@@ -120,12 +122,33 @@ public final class VirtualDevice {
         if (sensor instanceof Mover mover) {
             Mover.Escape escape = active.stream().filter(f -> f.type().equals("escape")).findFirst()
                     .map(f -> new Mover.Escape(f.from(), f.to())).orElse(null);
-            out.add(new SimReading(serial(), "position", ts, null, null, 0, deliver, mover.position(ts, escape)));
+            SimPosition pos = mover.position(ts, escape);
+            lastPosition = new SimulatorState.PositionState(pos.lat(), pos.lon(), pos.accuracyM(), ts);
+            out.add(new SimReading(serial(), "position", ts, null, null, 0, deliver, pos));
         }
         if (Math.floorMod(ts.getEpochSecond(), GenContext.BATTERY_INTERVAL_S) == 0) {
             out.add(new SimReading(serial(), "battery_v", ts, Math.round(battery * 10000) / 10000.0, "V", 0, deliver));
         }
         return out;
+    }
+
+    public SimulatorState.DeviceState snapshotState(Instant nextSlot) {
+        return new SimulatorState.DeviceState(battery, last, emptySince, lastPosition, nextSlot, sensor.snapshotState());
+    }
+
+    public void restoreState(SimulatorState.DeviceState state) {
+        if (state == null) return;
+        if (state.batteryV() != null && Double.isFinite(state.batteryV())) {
+            battery = state.batteryV();
+        }
+        if (state.lastTs() != null) last = state.lastTs();
+        emptySince = state.emptySince();
+        if (state.lastPosition() != null) lastPosition = state.lastPosition();
+        sensor.restoreState(state.sensor());
+    }
+
+    public SimulatorState.PositionState lastPosition() {
+        return lastPosition;
     }
 
     /** At most one random fault per local day, the same one whenever the day is replayed. */

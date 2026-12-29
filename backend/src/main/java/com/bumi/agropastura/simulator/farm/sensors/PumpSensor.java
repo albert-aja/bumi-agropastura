@@ -32,4 +32,25 @@ public final class PumpSensor implements Sensor {
                 "motor_temp_c", Values.clamp(motorTemp, -20, 150),
                 "running", on ? 1 : 0);
     }
+
+    @Override
+    public Map<String, Object> snapshotState() {
+        Map<String, Object> s = new java.util.LinkedHashMap<>();
+        if (Double.isFinite(motorTemp)) s.put("motorTemp", motorTemp);
+        if (last != null) s.put("last", last.toString());
+        return s;
+    }
+
+    @Override
+    public void restoreState(Map<String, Object> state) {
+        if (state == null) return;
+        Object mt = state.get("motorTemp");
+        if (mt instanceof Number n && Double.isFinite(n.doubleValue())) {
+            motorTemp = Values.clamp(n.doubleValue(), -20, 150);
+        }
+        Object ts = state.get("last");
+        if (ts instanceof String str && !str.isBlank()) {
+            last = Instant.parse(str);
+        }
+    }
 }

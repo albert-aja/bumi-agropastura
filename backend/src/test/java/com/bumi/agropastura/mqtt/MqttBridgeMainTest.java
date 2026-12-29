@@ -45,8 +45,10 @@ class MqttBridgeMainTest {
             out.write(new byte[]{0x20, 2, 0, 0});                        // CONNACK
             Packet subscribe = read(in);
             assertThat(subscribe.type).isEqualTo(8);
-            assertThat(new String(subscribe.body, StandardCharsets.UTF_8)).contains("bumi/+/readings");
-            out.write(new byte[]{(byte) 0x90, 3, subscribe.body[0], subscribe.body[1], 1});
+            String subBody = new String(subscribe.body, StandardCharsets.UTF_8);
+            assertThat(subBody).contains("bumi/+/readings", "bumi/+/positions",
+                    "bumi/v1/+/readings", "bumi/v1/+/positions");
+            out.write(new byte[]{(byte) 0x90, 6, subscribe.body[0], subscribe.body[1], 1, 1, 1, 1});
 
             out.write(publish("bumi/DEV-1/readings", "{\"readings\":[{\"channel\":\"soil\",\"value\":1}]}", 7));
             Packet ack = read(in);

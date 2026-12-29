@@ -77,7 +77,7 @@ class HttpIngestSinkTest {
     }
 
     static final Instant T = Instant.parse("2026-03-01T00:00:00Z");
-    static final SimReading FIX = new SimReading("SN-1", "position", T, null, null, 0, T, new SimPosition(-6.2, 106.8, 4));
+    static final SimReading FIX = new SimReading("SN-1", "position", T, null, null, 0, T, new SimPosition(-6.2, 106.8, 4.0));
     static final List<SimReading> BATCH = List.of(
             new SimReading("SN-1", "soil_moisture_mm", T, 120.5, "mm", 0, T.plusSeconds(60)),
             new SimReading("SN-1", "soil_moisture_mm", T.plusSeconds(900), null, "mm", 1, T.plusSeconds(960)));

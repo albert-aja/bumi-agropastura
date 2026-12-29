@@ -5,7 +5,9 @@ import com.bumi.agropastura.simulator.IngestResultDto;
 import com.bumi.agropastura.simulator.IngestSink;
 import com.bumi.agropastura.simulator.SimReading;
 
+import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -45,6 +47,7 @@ public final class LiveRunner {
     private final Clock clock;
     private final Sleeper sleeper;
     private final PrintStream out;
+    private final Path stateFile;
     int bufferCap = 20_000;
     private boolean down;            // the backend failed in this pass: keep the readings, try again next pass
     private boolean lost;
@@ -52,12 +55,18 @@ public final class LiveRunner {
 
     public LiveRunner(List<VirtualDevice> devices, World world, IngestSink sink, Clock clock, Sleeper sleeper,
                       PrintStream out) {
+        this(devices, world, sink, clock, sleeper, out, null);
+    }
+
+    public LiveRunner(List<VirtualDevice> devices, World world, IngestSink sink, Clock clock, Sleeper sleeper,
+                      PrintStream out, Path stateFile) {
         devices.forEach(d -> feeds.add(new Feed(d)));
         this.world = world;
         this.sink = sink;
         this.clock = clock;
         this.sleeper = sleeper;
         this.out = out;
+        this.stateFile = stateFile;
     }
 
     /** Devices still sending; a device whose key is refused is removed. */
@@ -67,18 +76,44 @@ public final class LiveRunner {
 
     public void run(int backfillDays, BooleanSupplier keepRunning) {
         Instant from = clock.instant().minus(Duration.ofDays(backfillDays));
+        SimulatorState loaded = stateFile == null ? SimulatorState.empty() : SimulatorState.load(stateFile, out::println);
         for (Feed f : feeds) {
             long step = f.device.intervalS();
-            f.next = Instant.ofEpochSecond(Math.floorDiv(from.getEpochSecond(), step) * step);
+            SimulatorState.DeviceState st = loaded.devices().get(f.device.serial());
+            if (st != null) {
+                f.device.restoreState(st);
+                f.next = st.nextSlot() != null ? st.nextSlot()
+                        : Instant.ofEpochSecond(Math.floorDiv(from.getEpochSecond(), step) * step);
+            } else {
+                f.next = Instant.ofEpochSecond(Math.floorDiv(from.getEpochSecond(), step) * step);
+            }
+        }
+        if (stateFile != null && !loaded.devices().isEmpty()) {
+            out.println("restored simulator state for " + loaded.devices().size() + " devices from " + stateFile);
         }
         while (keepRunning.getAsBoolean() && !feeds.isEmpty()) {
-            pass(clock.instant());
+            Instant now = clock.instant();
+            pass(now);
+            saveState(now);
             try {
                 sleeper.sleep(POLL);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;
             }
+        }
+    }
+
+    private void saveState(Instant now) {
+        if (stateFile == null) return;
+        Map<String, SimulatorState.DeviceState> snapshot = new LinkedHashMap<>();
+        for (Feed f : feeds) {
+            snapshot.put(f.device.serial(), f.device.snapshotState(f.next));
+        }
+        try {
+            SimulatorState.save(stateFile, new SimulatorState(SimulatorState.CURRENT_VERSION, now, snapshot));
+        } catch (IOException e) {
+            out.println("warning: failed to save simulator state to " + stateFile + ": " + e.getMessage());
         }
     }
 

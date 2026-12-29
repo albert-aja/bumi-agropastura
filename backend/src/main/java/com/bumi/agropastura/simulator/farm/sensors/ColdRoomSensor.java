@@ -31,4 +31,18 @@ public final class ColdRoomSensor implements Sensor {
         return Values.of("temp_c", temp + r.nextDouble(-0.1, 0.1), "rh_pct", (open ? 92 : 85) + r.nextDouble(-2, 2),
                 "door_open", open ? 1 : 0);
     }
+
+    @Override
+    public Map<String, Object> snapshotState() {
+        return Map.of("temp", temp);
+    }
+
+    @Override
+    public void restoreState(Map<String, Object> state) {
+        if (state == null) return;
+        Object t = state.get("temp");
+        if (t instanceof Number n && Double.isFinite(n.doubleValue())) {
+            temp = Values.clamp(n.doubleValue(), -30, 60);
+        }
+    }
 }

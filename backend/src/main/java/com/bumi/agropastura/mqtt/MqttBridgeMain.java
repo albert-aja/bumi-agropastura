@@ -76,7 +76,10 @@ public final class MqttBridgeMain {
             @Override
             public void connectComplete(boolean reconnect, String serverUri) {
                 try {
-                    client.subscribe(MqttBridge.TOPIC_FILTER, 1);
+                    String[] filters = MqttBridge.TOPIC_FILTERS.toArray(String[]::new);
+                    int[] qos = new int[filters.length];
+                    java.util.Arrays.fill(qos, 1);
+                    client.subscribe(filters, qos);
                 } catch (MqttException e) {
                     System.out.println("subscribe failed: " + e.getMessage());
                 }
@@ -92,6 +95,11 @@ public final class MqttBridgeMain {
                         Thread.currentThread().interrupt();   // shutting down: leave it unacknowledged
                     } catch (Exception e) {
                         System.out.println("failed on " + topic + ": " + e);
+                        try {
+                            client.messageArrivedComplete(message.getId(), message.getQos());
+                        } catch (MqttException ackErr) {
+                            System.out.println("ack failed on " + topic + ": " + ackErr.getMessage());
+                        }
                     }
                 });
             }

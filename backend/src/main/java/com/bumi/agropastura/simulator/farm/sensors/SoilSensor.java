@@ -6,6 +6,7 @@ import com.bumi.agropastura.simulator.generators.GenContext;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.SplittableRandom;
 
@@ -36,5 +37,26 @@ public final class SoilSensor implements Sensor {
         last = ts;
         return Values.of("soil_moisture_mm", Values.clamp(moisture + random.nextGaussian() * 0.5, 0, 500),
                 "soil_ec_ds_m", Values.clamp(1.2 + random.nextGaussian() * 0.02, 0, 20));
+    }
+
+    @Override
+    public Map<String, Object> snapshotState() {
+        Map<String, Object> s = new LinkedHashMap<>();
+        s.put("moisture", moisture);
+        if (last != null) s.put("last", last.toString());
+        return s;
+    }
+
+    @Override
+    public void restoreState(Map<String, Object> state) {
+        if (state == null) return;
+        Object m = state.get("moisture");
+        if (m instanceof Number n && Double.isFinite(n.doubleValue())) {
+            moisture = Values.clamp(n.doubleValue(), 0, fc);
+        }
+        Object ts = state.get("last");
+        if (ts instanceof String str && !str.isBlank()) {
+            last = Instant.parse(str);
+        }
     }
 }
