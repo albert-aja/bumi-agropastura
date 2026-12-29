@@ -1420,6 +1420,25 @@ Embedded directly inside offline field forms and alert cards, Mobile Field Coach
 
 </details>
 
+<a id="s-2-44"></a>
+
+#### §2.44 Web WhatsApp-Ready Morning Briefing
+
+On the web **Dashboard** header, a zero-API-key **Copy for WhatsApp** (*Salin untuk WhatsApp*) button formats the active farm's current overview data into a concise, plain-text summary ready to paste into WhatsApp, with an immediate confirmation toast (*Copied* / *Disalin*) and full EN/ID localization.
+
+<details><summary>Technical detail</summary>
+
+- **Formatter (`frontend/src/lib/morningBriefing.ts`):** Pure, side-effect-free `formatMorningBriefing` accepting active `farmName`, farm-local `date` (`YYYY-MM-DD` formatted via `fmtDate`), active `locale` (`en` | `id`), `zones`, `queue`, optional `devices`, and `alertsUnknown`.
+  - Outputs WhatsApp-friendly `*bold*` headings, `_italic_` advisory footer, and `- ` bullets using localized labels (`formatEnumLabel`, `alertText`, `fmtNum`) with zero raw enum codes.
+  - Groups non-`RESOLVED` alerts strictly by severity (`CRITICAL` → `WARNING` → `INFO`), then `OPEN` before `ACKNOWLEDGED`, then most recently seen date and zone code.
+  - Lists zones needing attention or irrigation (`CRITICAL` before `STRESS`, then zone code) alongside crop name and closing soil water (`mm`, or `—` when null).
+  - Preserves zero-vs-missing integrity: unmeasured water stress, unavailable alert lists (`alertsUnknown` when the account lacks `field_ops` scope), unloaded devices (`devices == null`), zones missing soil-water readings, and stale/offline devices are surfaced explicitly as `—` and under a *Missing Data* section rather than coerced to `0`.
+- **UI integration (`frontend/src/components/Dashboard.tsx`):** Compact `PageHeader` with a `Button` (`Copy for WhatsApp` / `Salin untuk WhatsApp`) that calls `navigator.clipboard.writeText` with a hidden-textarea fallback and shows an accessible `role="status"` toast styled solely via `theme/colors.ts` CSS variables.
+- **Localization (`frontend/src/i18n/en.ts`, `id.ts`):** Full EN/ID parity for all `briefing.*` keys.
+- **Unit tests (`frontend/src/lib/morningBriefing.test.ts`):** Covers EN/ID output, strict severity ordering, resolved-alert exclusion, all-clear state, missing-data flags (`—` rather than `0`), and stale device reporting.
+
+</details>
+
 ---
 
 <a id="s-3"></a>
@@ -1549,7 +1568,7 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **90-day pre-season input & demand forecaster (Agri-MRP lite)** `M`: project 90–180 days of fertilizer, feed, vaccine dose, and seedling/fingerling demand from active and planned batches, herds, and cohorts using pinned `*_profile_versions` against warehouse stock to surface procurement shortfalls early.
 - [ ] 💡 **Weather-window spray & fertilizer advisory** `S`: derive advisory badges on **Today**, **Crops**, and **Fertilizer** (*Good spray window*, *High wind drift risk*, *Rain wash-off risk*) from cached Open-Meteo forecasts (adding hourly forecast sync if sub-6-hour wash-off windows are needed).
 - [ ] 💡 **Single-page Asset Passport (block, animal, or pond)** `M`: read-only drawer launched from any QR or ear-tag scan showing chronological lineage, yield or ADG curve, active PHI/withdrawal/QA holds, accumulated cost rollup, and linked `trace_lots`.
-- [ ] 💡 **1-click WhatsApp-ready Morning Briefing** `S`: combine `shift_handovers`, critical alerts, unsettled feed shortfalls, overdue work orders, and pending irrigation plans on **Today** / **Morning round** with a *"Copy for WhatsApp (EN/ID)"* action and printable A4 layout requiring zero external messaging API keys.
+- [ ] 💡 **Morning Briefing expansion & printable A4 layout** `S`: extend the web Morning Briefing ([§2.44](#s-2-44)) to also include `shift_handovers`, unsettled feed shortfalls, overdue work orders, and pending irrigation plans, add parity on mobile **Morning round**, and offer a printable A4 layout requiring zero external messaging API keys.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
 - [ ] 💡 **Contract farming & livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*)** `L`: support partner-operated blocks, herds, and ponds (`ownership_mode`, `partner_id` -> `com_counterparties`), tracking input advances (*saprodi*, DOC, feed, vet supplies) netted against harvest buybacks (*inti–plasma*) or offspring/profit splits (*titip ternak / gaduhan*) strictly as management settlement records with zero payment execution.
 
