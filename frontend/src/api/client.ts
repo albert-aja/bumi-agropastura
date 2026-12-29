@@ -9,7 +9,7 @@ import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnse
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDemandForecast, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
-import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
+import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
   InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
@@ -409,6 +409,12 @@ export const api = {
   manureVoid: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/manure/lots/${id}/void`, body),
   manureDiscard: (farmId: string, id: string, body: unknown) =>
     post<{ onHand: number }>(`/farms/${farmId}/manure/lots/${id}/discard`, body),
+  spreadManure: (farmId: string, id: string, body: unknown) =>
+    post<ManureSpread>(`/farms/${farmId}/manure/lots/${id}/spread`, body),
+  biogasRates: (farmId: string) => request<BiogasRate[]>(`/farms/${farmId}/biogas/rates`),
+  addBiogasRate: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/biogas/rates`, body),
+  biogasValuation: (farmId: string, from: string, to: string) =>
+    request<BiogasValuation>(`/farms/${farmId}/biogas/valuation?from=${from}&to=${to}`),
   digesters: (farmId: string) => request<Digester[]>(`/farms/${farmId}/biogas/digesters`),
   createDigester: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/biogas/digesters`, body),
   retireDigester: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/biogas/digesters/${id}/retire`, body),

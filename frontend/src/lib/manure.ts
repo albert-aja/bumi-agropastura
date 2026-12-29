@@ -3,7 +3,7 @@ import { addDays } from './dates'
 import type { Body, FieldSpec } from './forms'
 import { atLeast } from './roles'
 
-export type ManureAction = 'collect' | 'feed' | 'digestate' | 'gas' | 'digester' | 'discard' | 'release' | 'void'
+export type ManureAction = 'collect' | 'spread' | 'feed' | 'digestate' | 'gas' | 'digester' | 'discard' | 'release' | 'void'
 
 const text = (key: string, maxLength?: number): FieldSpec => ({ key, kind: 'text', maxLength })
 const date = (key: string): FieldSpec => ({ key, kind: 'date' })
@@ -19,6 +19,11 @@ const amount = [select('form', ['solid', 'liquid']), quantity, select('basis', [
 
 export const MANURE: Record<ManureAction, { role: Role; fields: FieldSpec[] }> = {
   collect: { role: 'field_operator', fields: [select('penId'), date('collectedOn'), ...amount] },
+  spread: {
+    role: 'supervisor',
+    fields: [select('lotId'), select('blockId'), quantity, date('spreadOn'),
+      { ...select('pkUnit', ['element', 'oxide']), optional: true }],
+  },
   feed: { role: 'field_operator', fields: [select('lotId'), quantity, date('fedOn')] },
   digestate: { role: 'field_operator', fields: [date('collectedOn'), ...amount] },
   gas: {
@@ -56,7 +61,17 @@ export function lotsFor(action: ManureAction, lots: ManureLot[]): ManureLot[] {
   if (action === 'release') return lots.filter((l) => l.held && !l.voided)
   if (action === 'void') return lots.filter((l) => !l.voided && l.onHand === l.quantity)
   if (action === 'discard') return lots.filter((l) => !l.voided && l.onHand > 0)
+  // a credit needs all three figures: an unmeasured nutrient is not zero
+  if (action === 'spread') return usableLots(lots).filter((l) => l.nPct !== null && l.pPct !== null && l.kPct !== null)
   return usableLots(lots)
+}
+
+/** A farm manager may set the farm's rate; the server also asks for an organisation manager for an org-wide one. */
+export function rateFields(role: Role | undefined): FieldSpec[] {
+  const money = (key: string): FieldSpec => ({ key, kind: 'number', min: 0 })
+  const fields: FieldSpec[] = [date('effectiveFrom'), money('idrPerM3'), money('kwhPerM3'), money('idrPerKwh'),
+    { key: 'notes', kind: 'text', optional: true, maxLength: 1000 }]
+  return atLeast(role, 'manager') ? [...fields, { key: 'organizationWide', kind: 'checkbox' }] : fields
 }
 
 /** The last 30 days, today included. */

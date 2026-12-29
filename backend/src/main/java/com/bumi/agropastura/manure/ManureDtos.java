@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /** Request and response shapes of {@code /manure} and {@code /biogas}. Missing values stay {@code null}. */
@@ -38,7 +39,48 @@ public final class ManureDtos {
     public record LotDto(UUID id, UUID traceLotId, String lotCode, String kind, UUID penId, UUID digesterId,
                          LocalDate collectedOn, String form, String uomCode, BigDecimal quantity, BigDecimal onHand,
                          String basis, BigDecimal nPct, BigDecimal pPct, BigDecimal kPct, boolean held,
-                         boolean voided, String note) {
+                         boolean voided, String note, String qrPayload) {
+    }
+
+    /** {@code id} becomes the id of the internal transfer. */
+    public record SpreadRequest(
+            @NotNull UUID id,
+            @NotNull UUID blockId,
+            @NotNull @Positive @Digits(integer = 10, fraction = 20) BigDecimal quantity,
+            @NotNull LocalDate spreadOn,
+            @Pattern(regexp = "element|oxide") String pkUnit) {
+    }
+
+    public record SpreadDto(UUID id, UUID creditId, BigDecimal onHand, BigDecimal estimatedNKg,
+                            BigDecimal estimatedPKg, BigDecimal estimatedKKg) {
+    }
+
+    public record RateRequest(
+            @NotNull LocalDate effectiveFrom,
+            @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 4) BigDecimal idrPerM3,
+            @NotNull @DecimalMin("0") @Digits(integer = 6, fraction = 4) BigDecimal kwhPerM3,
+            @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 4) BigDecimal idrPerKwh,
+            @Size(max = 1000) String notes,
+            boolean organizationWide) {
+    }
+
+    public record RateDto(UUID id, boolean organizationWide, LocalDate effectiveFrom, BigDecimal idrPerM3,
+                          BigDecimal kwhPerM3, BigDecimal idrPerKwh, String notes, boolean placeholder) {
+    }
+
+    /** {@code rateId}, {@code energyKwh} and {@code valueIdr} are {@code null} when no rate covers the day. */
+    public record ValuationDayDto(LocalDate date, BigDecimal gasM3, BigDecimal energyKwh, BigDecimal valueIdr,
+                                  String source, UUID rateId) {
+    }
+
+    /** A total is {@code null} while any day is unpriced; {@code knownValueIdr} sums the priced days. */
+    public record ValuationDto(LocalDate from, LocalDate to, List<ValuationDayDto> days, BigDecimal gasM3,
+                               BigDecimal energyKwh, BigDecimal totalValueIdr, BigDecimal knownValueIdr,
+                               int unpricedDays, boolean placeholder) {
+    }
+
+    /** The digester's open or acknowledged low-gas alert. */
+    public record OutputDropDto(String status, BigDecimal recentAvgM3, BigDecimal baselineAvgM3, BigDecimal dropPct) {
     }
 
     /** Body of release and void. */
@@ -64,7 +106,7 @@ public final class ManureDtos {
     }
 
     public record DigesterDto(UUID id, String code, String name, BigDecimal volumeM3, int retentionDays,
-                              LocalDate retiredOn) {
+                              LocalDate retiredOn, OutputDropDto outputDrop) {
     }
 
     public record RetireRequest(@NotNull LocalDate retiredOn) {

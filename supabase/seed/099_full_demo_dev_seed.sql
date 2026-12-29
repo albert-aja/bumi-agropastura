@@ -131,7 +131,7 @@ begin
         on conflict (id) do nothing;
     end if;
 
-    select id into v_tpl from field_report_templates where farm_id = 'c0000000-0000-0000-0000-000000000001' order by created_at asc limit 1;
+    select id into v_tpl from field_report_templates where organization_id is null or organization_id = (select organization_id from farms where id = 'c0000000-0000-0000-0000-000000000001') order by created_at asc limit 1;
     if v_tpl is not null then
         insert into field_reports (id, farm_id, zone_id, work_order_id, template_id, answers, latitude, longitude, accuracy_m, observed_at, reported_by)
         values ('99000000-0000-0000-0000-000000000611', 'c0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', null, v_tpl, '{"note":"DEV DEMO visual inspection complete"}'::jsonb, -6.9147, 107.6098, 5.0, timestamptz '2026-03-04T08:15:00Z', 'b0000000-0000-0000-0000-000000000004')
@@ -141,7 +141,35 @@ begin
     select id into v_grp from animal_groups where farm_id = 'c0000000-0000-0000-0000-000000000001' order by created_at asc limit 1;
     if v_grp is not null and not exists (select 1 from quarantine_holds where group_id = v_grp and released_at is null) then
         insert into quarantine_holds (id, farm_id, group_id, reason, starts_at, released_at, created_by, released_by)
-        values ('99000000-0000-0000-0000-000000000621', 'c0000000-0000-0000-0000-000000000001', v_grp, 'DEV DEMO routine arrival isolation', timestamptz '2026-03-01T08:00:00Z', timestamptz '2026-03-03T08:00:00Z', 'b0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000003')
+        values ('99000000-0000-0000-0000-000000000621', 'c0000000-0000-0000-0000-000000000001', v_grp, 'DEV DEMO routine arrival isolation', timestamptz '2025-12-01T08:00:00Z', timestamptz '2025-12-03T08:00:00Z', 'b0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000003')
         on conflict (id) do nothing;
     end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Biogas: one digester, two weeks of gas readings ending in a drop, and a placeholder energy rate
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_digester uuid := '99000000-0000-0000-0000-000000000701';
+begin
+    insert into biogas_energy_rates (id, organization_id, farm_id, effective_from, idr_per_m3, kwh_per_m3, idr_per_kwh, notes, created_by)
+    select '99000000-0000-0000-0000-000000000702', organization_id, null, date '2026-01-01', 6000, 2.0, 1450,
+           'PLACEHOLDER dev demo rate, not a tariff', v_user
+      from farms where id = v_farm
+    on conflict (id) do nothing;
+
+    insert into biogas_digesters (id, farm_id, code, name, volume_m3, retention_days, created_by)
+    values (v_digester, v_farm, 'DEMO-BG1', 'DEV DEMO digester', 12, 30, v_user)
+    on conflict do nothing;
+
+    insert into biogas_logs (id, farm_id, digester_id, logged_on, gas_m3, gas_use, note, recorded_by)
+    select ('99000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, v_farm, v_digester, current_date - n,
+           case when n <= 3 then 2.5 else 6.0 end, 'cooking', 'DEV DEMO', v_user
+      from generate_series(1, 17) n
+     where n <> 9                                             -- one day left unlogged on purpose
+       and exists (select 1 from biogas_digesters where id = v_digester)
+    on conflict (id) do nothing;
 end $$;

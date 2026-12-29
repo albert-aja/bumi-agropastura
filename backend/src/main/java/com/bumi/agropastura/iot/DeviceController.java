@@ -75,6 +75,10 @@ public class DeviceController {
             guard.requireScope(user, farmId, Role.MANAGER, "aquaculture");
             modules.requireEnabled(farms.selectById(farmId).getOrganizationId(), "aquaculture");
         }
+        if ("biogas_digester".equals(r.targetType())) {
+            guard.requireScope(user, farmId, Role.MANAGER, "livestock");
+            modules.requireEnabled(farms.selectById(farmId).getOrganizationId(), "livestock");
+        }
         return devices.attach(farmId, id, r);
     }
 

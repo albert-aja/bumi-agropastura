@@ -107,7 +107,7 @@ public final class FertilizerDtos {
                               BigDecimal estimatedPKg, BigDecimal estimatedKKg, String basis) {
     }
 
-    public record NutrientCreditDto(UUID id, UUID blockId, UUID batchId, LocalDate creditDate, BigDecimal estimatedNKg,
+    public record NutrientCreditDto(UUID id, UUID blockId, UUID batchId, UUID manureLotId, LocalDate creditDate, BigDecimal estimatedNKg,
                                     BigDecimal estimatedPKg, BigDecimal estimatedKKg, String basis,
                                     String pkUnit) {
     }

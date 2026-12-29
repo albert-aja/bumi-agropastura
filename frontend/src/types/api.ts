@@ -1225,7 +1225,9 @@ export interface FertBatch {
 export interface NutrientCredit {
   id: string
   blockId: string
-  batchId: string
+  /** Null when manure or digestate was spread without a batch; {@link manureLotId} is then set. */
+  batchId: string | null
+  manureLotId: string | null
   creditDate: string
   estimatedNKg: number | null
   estimatedPKg: number | null
@@ -2626,6 +2628,55 @@ export interface ManureLot {
   held: boolean
   voided: boolean
   note: string | null
+  qrPayload: string
+}
+
+export interface OutputDrop {
+  status: string
+  recentAvgM3: number
+  baselineAvgM3: number
+  dropPct: number
+}
+
+export interface ManureSpread {
+  id: string
+  creditId: string
+  onHand: number
+  estimatedNKg: number
+  estimatedPKg: number
+  estimatedKKg: number
+}
+
+export interface BiogasRate {
+  id: string
+  organizationWide: boolean
+  effectiveFrom: string
+  idrPerM3: number
+  kwhPerM3: number
+  idrPerKwh: number
+  notes: string | null
+  placeholder: boolean
+}
+
+export interface BiogasValuationDay {
+  date: string
+  gasM3: number | null
+  energyKwh: number | null
+  valueIdr: number | null
+  source: 'log' | 'meter' | 'mixed'
+  rateId: string | null
+}
+
+export interface BiogasValuation {
+  from: string
+  to: string
+  days: BiogasValuationDay[]
+  gasM3: number | null
+  energyKwh: number | null
+  totalValueIdr: number | null
+  knownValueIdr: number | null
+  unpricedDays: number
+  placeholder: boolean
 }
 
 export interface Digester {
@@ -2635,6 +2686,7 @@ export interface Digester {
   volumeM3: number | null
   retentionDays: number
   retiredOn: string | null
+  outputDrop: OutputDrop | null
 }
 
 export interface GasLog {
