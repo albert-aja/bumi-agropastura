@@ -174,89 +174,107 @@ public class GisSatelliteService {
 
     @Transactional
     public SpatialProcessingRunDto executeRun(UUID farmId, UUID runId) {
+        markRunStarted(farmId, runId);
+        try {
+            executeClaimedRun(farmId, runId);
+        } catch (Exception e) {
+            markRunFailed(farmId, runId, e.getMessage());
+        }
+        return toRunDto(runs.selectById(runId));
+    }
+
+    /** Marks a claimed run as running and increments attempt_count (called in its own tx by SatelliteWorker). */
+    public void markRunStarted(UUID farmId, UUID runId) {
         SpatialProcessingRun run = requireRunInFarm(farmId, runId);
         run.setStatus("running");
         run.setAttemptCount((run.getAttemptCount() == null ? 0 : run.getAttemptCount()) + 1);
         run.setStartedAt(OffsetDateTime.now(ZoneOffset.UTC));
         runs.updateById(run);
+    }
 
-        SatelliteObservation obs = null;
-        try {
-            obs = requireObservationInFarm(farmId, run.getSourceDatasetId());
-            Map<String, Object> bands = obs.getBandSamplesJson() == null ? Map.of() : obs.getBandSamplesJson();
-            List<Zone> farmZones = zones.selectList(new LambdaQueryWrapper<Zone>()
-                    .eq(Zone::getFarmId, farmId).orderByAsc(Zone::getCode));
-            Map<UUID, UUID> zoneSfvIds = new HashMap<>();
-            for (SpatialQueryDao.ZoneTerrainGeometry zg : spatialDao.queryZoneGeometriesForTerrain(farmId)) {
-                zoneSfvIds.put(zg.zoneId(), zg.featureVersionId());
+    /** Executes the satellite job work; propagates exceptions so the caller's tx rolls back cleanly. */
+    public void executeClaimedRun(UUID farmId, UUID runId) {
+        SpatialProcessingRun run = requireRunInFarm(farmId, runId);
+        SatelliteObservation obs = requireObservationInFarm(farmId, run.getSourceDatasetId());
+        Map<String, Object> bands = obs.getBandSamplesJson() == null ? Map.of() : obs.getBandSamplesJson();
+        List<Zone> farmZones = zones.selectList(new LambdaQueryWrapper<Zone>()
+                .eq(Zone::getFarmId, farmId).orderByAsc(Zone::getCode));
+        Map<UUID, UUID> zoneSfvIds = new HashMap<>();
+        for (SpatialQueryDao.ZoneTerrainGeometry zg : spatialDao.queryZoneGeometriesForTerrain(farmId)) {
+            zoneSfvIds.put(zg.zoneId(), zg.featureVersionId());
+        }
+
+        int validCount = 0;
+        int cloudyCount = 0;
+        for (Zone z : farmZones) {
+            var pixels = VegetationIndexCalculator.parseZonePixelsFromJson(bands.get(z.getCode()));
+            var m = VegetationIndexCalculator.compute(pixels);
+
+            spatialDao.demoteLatestVegetationIndex(farmId, z.getId(), obs.getObservationDate());
+
+            VegetationIndexResult vir = new VegetationIndexResult();
+            vir.setFarmId(farmId);
+            vir.setObservationId(obs.getId());
+            vir.setRunId(run.getId());
+            vir.setZoneId(z.getId());
+            vir.setSpatialFeatureVersionId(zoneSfvIds.get(z.getId()));
+            vir.setObservationDate(obs.getObservationDate());
+            vir.setIsLatest(true);
+            vir.setObservationQuality(m.observationQuality());
+            vir.setValidPixelRatio(m.validPixelRatio());
+            vir.setCloudMaskedPct(m.cloudMaskedPct());
+            vir.setNdviMean(m.ndviMean());
+            vir.setNdviMin(m.ndviMin());
+            vir.setNdviMax(m.ndviMax());
+            vir.setNdviStd(m.ndviStd());
+            vir.setNdwiMean(m.ndwiMean());
+            vir.setNdwiMin(m.ndwiMin());
+            vir.setNdwiMax(m.ndwiMax());
+            vir.setEviMean(m.eviMean());
+            vir.setEviMin(m.eviMin());
+            vir.setEviMax(m.eviMax());
+            vir.setSuggestedFCover(m.suggestedFCover());
+            vir.setAdvisoryNote(m.advisoryNote());
+            vir.setSampleCount(m.sampleCount());
+            results.insert(vir);
+
+            if ("valid".equals(m.observationQuality()) || "partial_cloud".equals(m.observationQuality())) {
+                validCount++;
+            } else {
+                cloudyCount++;
             }
+        }
 
-            int validCount = 0;
-            int cloudyCount = 0;
-            for (Zone z : farmZones) {
-                var pixels = VegetationIndexCalculator.parseZonePixelsFromJson(bands.get(z.getCode()));
-                var m = VegetationIndexCalculator.compute(pixels);
+        obs.setProcessingStatus(validCount == 0 ? "cloudy_skipped" : "processed");
+        observations.updateById(obs);
 
-                spatialDao.demoteLatestVegetationIndex(farmId, z.getId(), obs.getObservationDate());
+        run.setStatus("completed");
+        run.setFinishedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        run.setErrorDetail(null);
+        run.setResultSummary(Map.of(
+                "sceneId", obs.getSceneId(),
+                "zonesProcessed", farmZones.size(),
+                "validZones", validCount,
+                "cloudyZones", cloudyCount,
+                "pipelineVersion", PIPELINE_VERSION
+        ));
+        runs.updateById(run);
+    }
 
-                VegetationIndexResult vir = new VegetationIndexResult();
-                vir.setFarmId(farmId);
-                vir.setObservationId(obs.getId());
-                vir.setRunId(run.getId());
-                vir.setZoneId(z.getId());
-                vir.setSpatialFeatureVersionId(zoneSfvIds.get(z.getId()));
-                vir.setObservationDate(obs.getObservationDate());
-                vir.setIsLatest(true);
-                vir.setObservationQuality(m.observationQuality());
-                vir.setValidPixelRatio(m.validPixelRatio());
-                vir.setCloudMaskedPct(m.cloudMaskedPct());
-                vir.setNdviMean(m.ndviMean());
-                vir.setNdviMin(m.ndviMin());
-                vir.setNdviMax(m.ndviMax());
-                vir.setNdviStd(m.ndviStd());
-                vir.setNdwiMean(m.ndwiMean());
-                vir.setNdwiMin(m.ndwiMin());
-                vir.setNdwiMax(m.ndwiMax());
-                vir.setEviMean(m.eviMean());
-                vir.setEviMin(m.eviMin());
-                vir.setEviMax(m.eviMax());
-                vir.setSuggestedFCover(m.suggestedFCover());
-                vir.setAdvisoryNote(m.advisoryNote());
-                vir.setSampleCount(m.sampleCount());
-                results.insert(vir);
-
-                if ("valid".equals(m.observationQuality()) || "partial_cloud".equals(m.observationQuality())) {
-                    validCount++;
-                } else {
-                    cloudyCount++;
-                }
-            }
-
-            obs.setProcessingStatus(validCount == 0 ? "cloudy_skipped" : "processed");
-            observations.updateById(obs);
-
-            run.setStatus("completed");
-            run.setFinishedAt(OffsetDateTime.now(ZoneOffset.UTC));
-            run.setErrorDetail(null);
-            run.setResultSummary(Map.of(
-                    "sceneId", obs.getSceneId(),
-                    "zonesProcessed", farmZones.size(),
-                    "validZones", validCount,
-                    "cloudyZones", cloudyCount,
-                    "pipelineVersion", PIPELINE_VERSION
-            ));
-            runs.updateById(run);
-        } catch (Exception e) {
-            if (obs != null) {
+    /** Records a run failure in a fresh transaction after the job work rolls back. */
+    public void markRunFailed(UUID farmId, UUID runId, String errorDetail) {
+        SpatialProcessingRun run = requireRunInFarm(farmId, runId);
+        if (run.getSourceDatasetId() != null) {
+            SatelliteObservation obs = observations.selectById(run.getSourceDatasetId());
+            if (obs != null && farmId.equals(obs.getFarmId())) {
                 obs.setProcessingStatus("failed");
                 observations.updateById(obs);
             }
-            run.setStatus("failed");
-            run.setFinishedAt(OffsetDateTime.now(ZoneOffset.UTC));
-            run.setErrorDetail(e.getMessage());
-            runs.updateById(run);
         }
-        return toRunDto(runs.selectById(run.getId()));
+        run.setStatus("failed");
+        run.setFinishedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        run.setErrorDetail(errorDetail == null ? "satellite run failed" : errorDetail);
+        runs.updateById(run);
     }
 
     // ------------------------------------------------------------------ queries & comparison

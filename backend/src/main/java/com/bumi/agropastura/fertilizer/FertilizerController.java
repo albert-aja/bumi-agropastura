@@ -5,6 +5,7 @@ import com.bumi.agropastura.fertilizer.FertilizerAccess.Caller;
 import com.bumi.agropastura.fertilizer.FertilizerDtos.*;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.IdempotencyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static com.bumi.agropastura.fertilizer.FertilizerAccess.COMMERCE;
@@ -31,12 +33,16 @@ public class FertilizerController {
     private final FertilizerBatchService batches;
     private final FertilizerStockService stock;
     private final CircularCompostService compost;
+    private final IdempotencyService idempotency;
 
     @PostMapping("/farms/{farmId}/fertilizer/batches")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto createBatch(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody BatchRequest r) {
+    public IdDto createBatch(Authentication auth, @PathVariable UUID farmId,
+                             @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                             @Valid @RequestBody BatchRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
-        return new IdDto(batches.create(farmId, c.organizationId(), r, c.user()));
+        return idempotency.execute(farmId, c.user(), "POST /fertilizer/batches", key, r, 201,
+                () -> new IdDto(batches.create(farmId, c.organizationId(), r, c.user())), IdDto.class);
     }
 
     @GetMapping("/farms/{farmId}/fertilizer/batches")
@@ -69,17 +75,23 @@ public class FertilizerController {
     @PostMapping("/farms/{farmId}/fertilizer/batches/{id}/qa-logs")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto qaLog(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                       @RequestHeader(value = "Idempotency-Key", required = false) String key,
                        @Valid @RequestBody QaLogRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
-        return new IdDto(batches.addQaLog(farmId, id, r, c.user()));
+        return idempotency.execute(farmId, c.user(), "POST /fertilizer/batches/qa-logs", key,
+                Map.of("batchId", id, "request", r), 201,
+                () -> new IdDto(batches.addQaLog(farmId, id, r, c.user())), IdDto.class);
     }
 
     /** QA release and hold. */
     @PostMapping("/farms/{farmId}/fertilizer/batches/{id}/disposition")
     public BatchDto disposition(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                 @Valid @RequestBody DispositionRequest r) {
         Caller c = access.writer(auth, farmId, Role.MANAGER, INVENTORY);
-        return batches.changeDisposition(farmId, id, r, c.user());
+        return idempotency.execute(farmId, c.user(), "POST /fertilizer/batches/disposition", key,
+                Map.of("batchId", id, "request", r), 200,
+                () -> batches.changeDisposition(farmId, id, r, c.user()), BatchDto.class);
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/internal-transfers")
@@ -100,24 +112,32 @@ public class FertilizerController {
 
     @PostMapping("/farms/{farmId}/fertilizer/skus")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto createSku(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody SkuRequest r) {
+    public IdDto createSku(Authentication auth, @PathVariable UUID farmId,
+                           @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                           @Valid @RequestBody SkuRequest r) {
         Caller c = access.writer(auth, farmId, Role.MANAGER, INVENTORY);
-        return new IdDto(stock.createSku(c.organizationId(), r, c.user()));
+        return idempotency.execute(farmId, c.user(), "POST /fertilizer/skus", key, r, 201,
+                () -> new IdDto(stock.createSku(c.organizationId(), r, c.user())), IdDto.class);
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/packing-runs")
     @ResponseStatus(HttpStatus.CREATED)
-    public PackingDto pack(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody PackingRequest r) {
+    public PackingDto pack(Authentication auth, @PathVariable UUID farmId,
+                           @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                           @Valid @RequestBody PackingRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
-        return stock.pack(farmId, c.organizationId(), r, c.user());
+        return idempotency.execute(farmId, c.user(), "POST /fertilizer/packing-runs", key, r, 201,
+                () -> stock.pack(farmId, c.organizationId(), r, c.user()), PackingDto.class);
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/reservations")
     @ResponseStatus(HttpStatus.CREATED)
     public ReservationDto reserve(Authentication auth, @PathVariable UUID farmId,
+                                  @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                   @Valid @RequestBody ReservationRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, r.type().equals("internal_block") ? INVENTORY : COMMERCE);
-        return stock.reserve(farmId, c.organizationId(), r, c.user());
+        return idempotency.execute(farmId, c.user(), "POST /fertilizer/reservations", key, r, 201,
+                () -> stock.reserve(farmId, c.organizationId(), r, c.user()), ReservationDto.class);
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/reservations/{id}/release")

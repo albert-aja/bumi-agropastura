@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -157,17 +158,24 @@ public class InventoryService {
         requireConsumer(farmId, r.referenceType(), r.referenceId());
         if (r.reservationId() != null) {
             List<Map<String, Object>> rows = jdbc.queryForList(
-                    "select quantity, fulfilled_quantity, status from inv_reservations"
+                    "select quantity, fulfilled_quantity, status, reference_type, reference_id from inv_reservations"
                             + " where id = ? and farm_id = ? and item_id = ? for update",
                     r.reservationId(), farmId, r.itemId());
             if (rows.isEmpty()) {
                 throw new AccessDeniedException("access denied");
             }
-            if (!"active".equals(rows.get(0).get("status"))) {
-                throw conflict("reservation is " + rows.get(0).get("status"));
+            Map<String, Object> resRow = rows.get(0);
+            if (!"active".equals(resRow.get("status"))) {
+                throw conflict("reservation is " + resRow.get("status"));
             }
-            BigDecimal left = ((BigDecimal) rows.get(0).get("quantity"))
-                    .subtract((BigDecimal) rows.get(0).get("fulfilled_quantity"));
+            String resRefType = (String) resRow.get("reference_type");
+            UUID resRefId = (UUID) resRow.get("reference_id");
+            if (!Objects.equals(resRefType, r.referenceType()) || !Objects.equals(resRefId, r.referenceId())) {
+                throw conflict("RESERVATION_CONSUMER_MISMATCH: reservation is held for "
+                        + resRefType + " " + resRefId + ", not " + r.referenceType() + " " + r.referenceId());
+            }
+            BigDecimal left = ((BigDecimal) resRow.get("quantity"))
+                    .subtract((BigDecimal) resRow.get("fulfilled_quantity"));
             if (r.quantity().compareTo(left) > 0) {
                 throw conflict("reservation has only " + left + " left");
             }

@@ -109,4 +109,71 @@ void main() {
     expect(r3.retryCount, 1);
     expect(r3.nextRetryAt, t0.add(const Duration(seconds: 5)));
   });
+
+  test('M8: consumption_intent retries automatically with same Idempotency-Key after dropped reply', () async {
+    final db = await openMemDb();
+    addTearDown(db.close);
+    var now = DateTime.utc(2026, 4, 1, 7, 0);
+    await db.enqueue(rec('stock-1', 'consumption_intent', now));
+
+    var attempt = 0;
+    final transport = _FakeTransport((r) {
+      attempt++;
+      if (attempt == 1) return const MutationOutcome.retryableError('receiveTimeout');
+      return const MutationOutcome.success(serverId: 'srv-stock-1');
+    });
+
+    final engine = SyncEngine(
+      db: db,
+      tokenRefresher: _FakeRefresher(true),
+      transport: transport,
+      clock: () => now,
+    );
+
+    final first = await engine.flushQueue();
+    expect(first.retried, 1);
+    expect(first.conflicts, 0);
+    final afterDrop = (await db.getRecord('stock-1'))!;
+    expect(afterDrop.syncStatus, 'failed');
+    expect(afterDrop.conflictStatus, 'none');
+    expect(afterDrop.idempotencyKey, 'idem-stock-1');
+
+    // Advance past 5s backoff and flush again: same Idempotency-Key is resent and succeeds.
+    now = now.add(const Duration(seconds: 6));
+    final second = await engine.flushQueue();
+    expect(second.synced, 1);
+    expect(transport.seenKeys, ['idem-stock-1', 'idem-stock-1']);
+    expect((await db.getRecord('stock-1'))!.syncStatus, 'synced');
+  });
+
+  test('M8: consumption_intent stops without retrying on 409 conflict or 422 rejection', () async {
+    final db = await openMemDb();
+    addTearDown(db.close);
+    var now = DateTime.utc(2026, 4, 1, 7, 0);
+    await db.enqueue(rec('s409', 'consumption_intent', now));
+    await db.enqueue(rec('s422', 'consumption_intent', now.add(const Duration(seconds: 1))));
+
+    final transport = _FakeTransport((r) => r.localId == 's409'
+        ? const MutationOutcome.conflict('RESERVATION_CONSUMER_MISMATCH')
+        : const MutationOutcome.rejected('invalid quantity'));
+
+    final engine = SyncEngine(
+      db: db,
+      tokenRefresher: _FakeRefresher(true),
+      transport: transport,
+      clock: () => now,
+    );
+
+    final first = await engine.flushQueue();
+    expect(first.conflicts, 1);
+    expect(first.rejected, 1);
+    expect(transport.seenKeys, ['idem-s409', 'idem-s422']);
+
+    // Subsequent flushes do not retry refused stock intents.
+    now = now.add(const Duration(hours: 1));
+    final second = await engine.flushQueue();
+    expect(second.synced, 0);
+    expect(second.retried, 0);
+    expect(transport.seenKeys, ['idem-s409', 'idem-s422']);
+  });
 }

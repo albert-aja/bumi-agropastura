@@ -37,7 +37,7 @@ public class NutrientBalanceService {
                          boolean voided, String pkUnit) {
     }
 
-    private record Credit(UUID blockId, LocalDate date, String form, Npk npk) {
+    private record Credit(UUID blockId, LocalDate date, String form, Npk npk, String pkUnit) {
     }
 
     private static final RowMapper<Entry> ENTRY = (rs, i) -> new Entry(rs.getObject("id", UUID.class),
@@ -171,6 +171,24 @@ public class NutrientBalanceService {
                 .map(Entry::npk));
     }
 
+    /** Distinct non-null pk_unit values on live entries with non-zero P or K in [from, to]. */
+    Set<String> entryPkUnits(UUID farmId, UUID blockId, String kind, LocalDate from, LocalDate to) {
+        return liveEntries(farmId, to).stream()
+                .filter(e -> e.blockId().equals(blockId) && e.kind().equals(kind) && !e.date().isBefore(from))
+                .filter(e -> e.pkUnit() != null && (e.npk().p().signum() > 0 || e.npk().k().signum() > 0))
+                .map(Entry::pkUnit)
+                .collect(Collectors.toSet());
+    }
+
+    /** Distinct non-null pk_unit values on nutrient credits with non-zero P or K in [from, to]. */
+    Set<String> creditPkUnits(UUID farmId, UUID blockId, LocalDate from, LocalDate to) {
+        return credits(farmId, to).stream()
+                .filter(c -> c.blockId().equals(blockId) && !c.date().isBefore(from))
+                .filter(c -> c.pkUnit() != null && (c.npk().p().signum() > 0 || c.npk().k().signum() > 0))
+                .map(Credit::pkUnit)
+                .collect(Collectors.toSet());
+    }
+
     public List<BlockBalanceDto> balances(UUID farmId, UUID organizationId, LocalDate asOf) {
         Map<UUID, List<Entry>> entries = liveEntries(farmId, asOf).stream()
                 .collect(Collectors.groupingBy(Entry::blockId));
@@ -222,11 +240,11 @@ public class NutrientBalanceService {
     }
 
     private List<Credit> credits(UUID farmId, LocalDate to) {
-        return jdbc.query("select c.block_id, c.credit_date, b.form, c.n_kg, c.p_kg, c.k_kg"
+        return jdbc.query("select c.block_id, c.credit_date, b.form, c.n_kg, c.p_kg, c.k_kg, c.pk_unit"
                         + " from fertilizer_nutrient_credits c join fertilizer_batches b on b.id = c.batch_id"
                         + " where c.farm_id = ? and c.credit_date <= ?",
                 (rs, i) -> new Credit(rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class), rs.getString(3),
-                        new Npk(rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6))),
+                        new Npk(rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6)), rs.getString(7)),
                 farmId, to);
     }
 
