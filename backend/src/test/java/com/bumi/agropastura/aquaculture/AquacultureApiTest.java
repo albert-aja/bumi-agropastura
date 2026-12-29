@@ -335,4 +335,26 @@ class AquacultureApiTest {
         assertThrows(DataAccessException.class,
                 () -> jdbc.update("update water_quality_readings set do_mg_l = 9 where revision = 1"));
     }
+
+    @Test
+    void pondPrepLogsAreAppendOnlyAndScoped() throws Exception {
+        String unitId = unit();
+        String url = BASE + "/water-units/" + unitId + "/prep-logs";
+        String body = "{'activityType':'liming','performedAt':'" + TODAY.minusDays(2)
+                + "T05:00:00Z','quantity':25.5,'uom':'kg','notes':'lime broadcast'}";
+        String id = idOf(send(OPERATOR, url, body, "prep-1"));
+        assertEquals(id, idOf(send(OPERATOR, url, body, "prep-1")));
+        send(OPERATOR, url, "{'activityType':'drying','performedAt':'" + TODAY.minusDays(1)
+                + "T05:00:00Z'}", "prep-2")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.quantity").isEmpty())
+                .andExpect(jsonPath("$.waterExchangePct").isEmpty());
+        read(url).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        send(OPERATOR, url, "{'activityType':'water_exchange','performedAt':'" + TODAY.minusDays(1)
+                + "T06:00:00Z','waterExchangePct':150}", "prep-bad")
+                .andExpect(status().isBadRequest());
+        assertThrows(DataAccessException.class,
+                () -> jdbc.update("update aqua_pond_prep_logs set notes = 'tampered' where id = ?::uuid", id));
+    }
 }

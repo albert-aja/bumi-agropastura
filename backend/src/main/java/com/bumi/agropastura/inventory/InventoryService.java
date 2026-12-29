@@ -85,16 +85,34 @@ public class InventoryService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown category: " + r.category());
         }
         return jdbc.queryForObject(
-                "insert into inv_items (organization_id, code, name, category, uom_code, created_by)"
-                        + " values (?,?,?,?,?,?) returning id",
-                UUID.class, orgId, r.code().trim(), r.name().trim(), r.category(), r.uomCode(), user);
+                "insert into inv_items (organization_id, code, name, category, uom_code, reorder_threshold, created_by)"
+                        + " values (?,?,?,?,?,?,?) returning id",
+                UUID.class, orgId, r.code().trim(), r.name().trim(), r.category(), r.uomCode(), r.reorderThreshold(), user);
+    }
+
+    @Transactional
+    public ItemDto updateItemThreshold(UUID orgId, UUID itemId, ItemUpdateRequest r) {
+        BigDecimal threshold = r.clearReorderThreshold() ? null : r.reorderThreshold();
+        int updated = jdbc.update(
+                "update inv_items set reorder_threshold = ? where id = ? and organization_id = ?",
+                threshold, itemId, orgId);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "item not found");
+        }
+        return jdbc.queryForObject(
+                "select id, code, name, category, uom_code, reorder_threshold from inv_items where id = ? and organization_id = ?",
+                (rs, n) -> new ItemDto(rs.getObject("id", UUID.class), rs.getString("code"),
+                        rs.getString("name"), rs.getString("category"), rs.getString("uom_code"),
+                        rs.getBigDecimal("reorder_threshold")),
+                itemId, orgId);
     }
 
     public List<ItemDto> items(UUID orgId) {
-        return jdbc.query("select id, code, name, category, uom_code from inv_items"
+        return jdbc.query("select id, code, name, category, uom_code, reorder_threshold from inv_items"
                         + " where organization_id = ? order by code",
                 (rs, n) -> new ItemDto(rs.getObject("id", UUID.class), rs.getString("code"),
-                        rs.getString("name"), rs.getString("category"), rs.getString("uom_code")), orgId);
+                        rs.getString("name"), rs.getString("category"), rs.getString("uom_code"),
+                        rs.getBigDecimal("reorder_threshold")), orgId);
     }
 
     // ------------------------------------------------------------------ movements
@@ -369,10 +387,22 @@ public class InventoryService {
             BigDecimal[] t = totals.getOrDefault(item.id(), new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
             BigDecimal res = reserved.getOrDefault(item.id(), BigDecimal.ZERO);
             BigDecimal usable = t[0].subtract(t[1]);
+            BigDecimal avail = usable.subtract(res).max(BigDecimal.ZERO);
+            boolean lowStock = isLowStock(avail, item.reorderThreshold());
             out.add(new StockDto(item.id(), item.code(), item.name(), item.uomCode(),
-                    t[0], t[1], res, usable.subtract(res).max(BigDecimal.ZERO)));
+                    t[0], t[1], res, avail, item.reorderThreshold(), lowStock));
         }
         return out;
+    }
+
+    /** Items where reorderThreshold is configured (non-null) and usable available stock <= reorderThreshold. */
+    public List<StockDto> lowStock(UUID farmId, UUID orgId) {
+        return stock(farmId, orgId).stream().filter(StockDto::lowStock).toList();
+    }
+
+    public static boolean isLowStock(BigDecimal usableAvailable, BigDecimal reorderThreshold) {
+        if (reorderThreshold == null || usableAvailable == null) return false;
+        return usableAvailable.compareTo(reorderThreshold) <= 0;
     }
 
     /** Lots of one item with stock left, in FEFO order. */

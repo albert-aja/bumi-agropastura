@@ -11,7 +11,7 @@ import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-rea
 import InventoryCostSection from './InventoryCostSection'
 import InventoryMovements from './InventoryMovements'
 import TransfersSection from './TransfersSection'
-import { Button, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard, useConfirm } from './ui'
+import { Button, Badge, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard, useConfirm } from './ui'
 
 interface Data {
   stock: InvStock[]
@@ -30,7 +30,11 @@ export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; local
   return (
     <TableCard className="bench-table">
         <thead>
-          <tr>{['item', 'onHand', 'expired', 'reserved', 'available', 'level'].map((k) => <th key={k}>{t(locale, `inv.${k}`)}</th>)}</tr>
+          <tr>
+            {['item', 'onHand', 'expired', 'reserved', 'available', 'reorderThreshold', 'level'].map((k) => (
+              <th key={k}>{t(locale, `inv.${k}`)}</th>
+            ))}
+          </tr>
         </thead>
         <tbody>
           {stock.map((s) => (
@@ -39,12 +43,16 @@ export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; local
                 <button type="button" className="map-link-btn inv-item-btn" onClick={() => onPick?.(s.itemId)}>
                   {s.code} · {s.name}
                 </button>
+                {s.lowStock && (
+                  <span className="ml-2"><Badge tone="warn">{t(locale, 'inv.lowStock')}</Badge></span>
+                )}
               </td>
               <td>{fmtNum(s.onHand, locale)} {s.uomCode}</td>
               <td className={s.expired > 0 ? 'inv-warn' : ''}>{s.expired}</td>
               <td>{fmtNum(s.reserved, locale)}</td>
               <td><strong>{fmtNum(s.available, locale)}</strong></td>
-              <td className="w-40"><Progress label={t(locale, 'inv.level')} tone="ok" value={s.onHand > 0 ? s.available / s.onHand : null} /></td>
+              <td>{s.reorderThreshold == null ? '—' : `${fmtNum(s.reorderThreshold, locale)} ${s.uomCode}`}</td>
+              <td className="w-40"><Progress label={t(locale, 'inv.level')} tone={s.lowStock ? 'warn' : 'ok'} value={s.onHand > 0 ? s.available / s.onHand : null} /></td>
             </tr>
           ))}
         </tbody>

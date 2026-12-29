@@ -144,6 +144,15 @@ public class LivestockController {
         return livestock.matings(farmId);
     }
 
+    @PostMapping("/farms/{farmId}/livestock/matings/{matingId}/link-birth")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto linkMatingBirth(Authentication auth, @PathVariable UUID farmId,
+                                 @PathVariable UUID matingId,
+                                 @Valid @RequestBody MatingBirthLinkRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return new IdDto(livestock.linkMatingBirth(farmId, c.user(), matingId, r.birthEventId()));
+    }
+
     @GetMapping("/farms/{farmId}/livestock/breeding-calendar")
     public List<BreedingEventDto> breedingCalendar(Authentication auth, @PathVariable UUID farmId) {
         reader(auth, farmId);

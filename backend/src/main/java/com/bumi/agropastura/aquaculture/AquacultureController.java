@@ -11,6 +11,8 @@ import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortPerformanceDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.MoveProfileRequest;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.PondPrepLogDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.PondPrepLogRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.ProfileVersionRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingRequest;
@@ -158,6 +160,24 @@ public class AquacultureController {
         UUID user = require(auth, farmId, Role.FIELD_OPERATOR);
         return idempotency.executeAtomic(farmId, user, "POST /aquaculture/water-units/" + unitId + "/water-quality",
                 requireKey(key), req, 201, () -> service.addReading(farmId, unitId, req, user), WaterReadingDto.class);
+    }
+
+    @GetMapping("/water-units/{unitId}/prep-logs")
+    public List<PondPrepLogDto> pondPrepLogs(Authentication auth, @PathVariable UUID farmId,
+                                             @PathVariable UUID unitId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return service.pondPrepLogs(farmId, unitId);
+    }
+
+    @PostMapping("/water-units/{unitId}/prep-logs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PondPrepLogDto addPondPrepLog(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID unitId,
+                                         @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                         @Valid @RequestBody PondPrepLogRequest req) {
+        UUID user = require(auth, farmId, Role.FIELD_OPERATOR);
+        return idempotency.executeAtomic(farmId, user, "POST /aquaculture/water-units/" + unitId + "/prep-logs",
+                requireKey(key), req, 201, () -> service.addPondPrepLog(farmId, unitId, req, user),
+                PondPrepLogDto.class);
     }
 
     @GetMapping("/water-units/{unitId}/water-quality/analysis")

@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
 import 'aqua_forms.dart';
 import 'aqua_models.dart';
+import 'aqua_prep_form.dart';
 
 class AquacultureScreen extends ConsumerWidget {
   const AquacultureScreen({super.key});
@@ -20,19 +21,21 @@ class AquacultureScreen extends ConsumerWidget {
         .where(
           (r) =>
               (r.recordType == 'aqua_reading' ||
+                  r.recordType == 'aqua_prep_log' ||
                   r.recordType == 'aqua_event') &&
               r.syncStatus == 'conflict',
         )
         .toList();
 
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.aquaTitle),
           bottom: TabBar(
             tabs: [
               Tab(text: l10n.aquaTabWater),
+              Tab(text: l10n.aquaTabPrep),
               Tab(text: l10n.aquaTabEvents),
               Tab(text: l10n.aquaTabHeld),
             ],
@@ -41,6 +44,7 @@ class AquacultureScreen extends ConsumerWidget {
         body: TabBarView(
           children: [
             AquaWaterForm(units: units),
+            AquaPrepLogForm(units: units, cohorts: cohorts),
             AquaEventForm(cohorts: cohorts),
             ListView(
               padding: const EdgeInsets.all(AppSpace.screen),

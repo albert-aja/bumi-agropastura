@@ -3979,7 +3979,76 @@ class AppLocalizationsId extends AppLocalizations {
   String get syncItemAquaReading => 'Pembacaan kualitas air';
 
   @override
+  String get syncItemAquaPrepLog => 'Log persiapan kolam';
+
+  @override
   String get syncItemAquaEvent => 'Kegiatan budidaya perairan';
+
+  @override
+  String get aquaTabPrep => 'Persiapan';
+
+  @override
+  String get aquaPrepHint =>
+      'Disimpan offline hingga tersinkron. Jumlah kosong tetap tidak tercatat (bukan nol).';
+
+  @override
+  String get aquaPrepActivity => 'Aktivitas';
+
+  @override
+  String get aquaPrepPreviousCohort => 'Kohort sebelumnya (opsional)';
+
+  @override
+  String get aquaPrepNextCohort => 'Kohort berikutnya (opsional)';
+
+  @override
+  String get aquaPrepNoneCohort => 'Tidak ada';
+
+  @override
+  String get aquaPrepQuantity => 'Jumlah';
+
+  @override
+  String get aquaPrepUom => 'Satuan (mis. kg, L)';
+
+  @override
+  String get aquaPrepExchangePct => 'Pergantian air (%)';
+
+  @override
+  String get aquaPrepExchangePctInvalid =>
+      'Pergantian air harus antara 0 dan 100%.';
+
+  @override
+  String get aquaPrepDrying => 'Pengeringan';
+
+  @override
+  String get aquaPrepLiming => 'Pengapuran';
+
+  @override
+  String get aquaPrepWaterExchange => 'Pergantian air';
+
+  @override
+  String get aquaPrepFertilizing => 'Pemupukan';
+
+  @override
+  String get aquaPrepDisinfection => 'Disinfeksi';
+
+  @override
+  String get aquaPrepOther => 'Lainnya';
+
+  @override
+  String get vaccinationSelectAll => 'Pilih semua';
+
+  @override
+  String get vaccinationClearSelection => 'Hapus pilihan';
+
+  @override
+  String vaccinationSelectedCount(int count) {
+    return '$count dipilih';
+  }
+
+  @override
+  String vaccinationShortfallBadge(String count) {
+    return 'Kekurangan stok: $count dosis';
+  }
 
   @override
   String get uiLoading => 'Memuat...';

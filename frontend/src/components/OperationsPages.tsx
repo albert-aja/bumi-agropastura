@@ -16,6 +16,7 @@ import AlertHistory from './AlertHistory'
 import HealthScoutingSection from './HealthScoutingSection'
 import HorticultureSection from './HorticultureSection'
 import UnconfirmedNotice from './UnconfirmedNotice'
+import { SprayAdvisory } from './WeatherForecastCard'
 import {
   Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard,
 } from './ui'
@@ -508,6 +509,7 @@ export function CropsPage({ farm, zones, locale, healthBiosecurityEnabled = true
           {t(locale, tab === 'harvests' ? 'crop.recordHarvest' : 'crop.recordObservation')}
         </Button>
       } />
+      <SprayAdvisory farmId={farm.id} timeZone={farm.timezone} locale={locale} />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="filter-row mb-3">
         <label>{t(locale, 'crop.zone')}<select value={zoneId} onChange={(e) => setZoneId(e.target.value)}>

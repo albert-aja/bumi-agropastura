@@ -225,6 +225,21 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
               <td>{mating.expectedDueOn ? fmtDate(mating.expectedDueOn, locale) : '—'}</td><td>{t(locale, `livestock.method.${mating.method}`)}</td></tr>)}</tbody>
           </TableCard>
         )}
+        {canManage && matings.length > 0 && (
+          <form className="form-grid mt-3" onSubmit={(e) => void submit(e, () => api.linkMatingBirth(
+            farm.id,
+            value('linkMatingId', matings[0].id),
+            value('linkBirthEventId').trim(),
+          ))}>
+            {select('linkMatingId', t(locale, 'livestock.linkBirth'), matings.map((m) => (
+              <option key={m.id} value={m.id}>
+                {(animals.find((a) => a.id === m.damId)?.tag ?? m.damId)} · {fmtDate(m.bredOn, locale)}
+              </option>
+            )), matings[0].id)}
+            {field('linkBirthEventId', t(locale, 'livestock.linkBirthPlaceholder'), { required: true })}
+            <Button type="submit" disabled={busy}>{t(locale, 'livestock.linkBirthSubmit')}</Button>
+          </form>
+        )}
       </Card>
 
       <Card className="mt-4">

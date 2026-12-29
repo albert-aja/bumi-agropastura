@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { ForecastView, LookAheadView } from './WeatherForecastCard'
+import { ForecastView, LookAheadView, SprayAdvisoryView } from './WeatherForecastCard'
 import type { WeatherForecastResponseDto } from '../types/api'
 
 const now = new Date('2026-03-10T12:00:00Z')
@@ -12,7 +12,7 @@ const data = (over: Partial<WeatherForecastResponseDto> = {}): WeatherForecastRe
   ...over,
 })
 const html = (d: WeatherForecastResponseDto, canRefresh = false, locale: 'en' | 'id' = 'en') =>
-  renderToString(<ForecastView farmName="Alpha" data={d} now={now} locale={locale} canRefresh={canRefresh}
+  renderToString(<ForecastView farmName="Alpha" timeZone="UTC" data={d} now={now} locale={locale} canRefresh={canRefresh}
     busy={false} onRefresh={() => {}} onSetLocation={() => {}} />).replace(/<!-- -->/g, '')
 
 describe('WeatherForecastCard', () => {
@@ -54,5 +54,26 @@ describe('WeatherForecastCard', () => {
     expect(h).toContain('24 mm rain')
     expect(h).toContain('— mm ET0')
     expect(h).toContain('border-dashed')
+  })
+})
+
+describe('SprayAdvisoryView', () => {
+  const calm = (over: Partial<WeatherForecastResponseDto['days'][number]> = {}) =>
+    ({ date: '2026-03-10', rainMm: 0, rainProbPct: 10, tempMaxC: 31, tempMinC: 22, rhMeanPct: 80, windMaxKmh: 8, et0FaoMm: 4, weatherCode: 1, ...over })
+  const view = (d: WeatherForecastResponseDto, locale: 'en' | 'id' = 'en') =>
+    renderToString(<SprayAdvisoryView data={d} locale={locale} today="2026-03-10" />).replace(/<!-- -->/g, '')
+
+  it('shows the good window badge', () => {
+    expect(view(data({ days: [calm(), calm({ date: '2026-03-11' })] }))).toContain('Good spray window')
+  })
+  it('shows wind and wash-off badges, in Indonesian too', () => {
+    const d = data({ days: [calm({ windMaxKmh: 25, rainMm: 6 }), calm({ date: '2026-03-11' })] })
+    expect(view(d)).toContain('High wind drift risk')
+    expect(view(d)).toContain('Rain wash-off risk')
+    expect(view(d, 'id')).toContain('Risiko tercuci hujan')
+  })
+  it('shows nothing without coordinates or a complete forecast', () => {
+    expect(view(data({ hasCoordinates: false, days: [calm(), calm({ date: '2026-03-11' })] }))).toBe('')
+    expect(view(data({ days: [calm()] }))).toBe('')
   })
 })

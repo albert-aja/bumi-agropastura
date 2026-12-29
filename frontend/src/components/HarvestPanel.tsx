@@ -7,18 +7,23 @@ import { t, type Locale } from '../i18n'
 import type {
   BunchWeight,
   Farm,
+  HarvestAdvisories,
   HarvestBlock,
   HarvestMill,
   HarvestReconciliation,
   HarvestReportRow,
   HarvestTrip,
+  MillComparison,
   PalmHarvestEntry,
+  SettlementMatch,
   TripHistory,
   ZoneSummary,
 } from '../types/api'
 import DeliveryPanel from './DeliveryPanel'
+import { HarvestEnhancementsSection } from './harvest/HarvestEnhancementsSection'
 import { TraceSteps } from './TraceViewer'
 import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
+import { atLeast } from '../lib/roles'
 import { farmTodayIso } from '../lib/farmDate'
 import { addDays } from '../lib/dates'
 
@@ -158,6 +163,7 @@ export default function HarvestPanel({
 }) {
   const farmId = farm.id
   const showPayment = canSeePayment(scopes)
+  const canReconcileSettlements = atLeast(farm.role, 'manager')
   const [tab, setTab] = useState<HarvestTab>('trips')
   const [from, setFrom] = useState(() => isoDaysAgo(13, farm.timezone))
   const [to, setTo] = useState(() => isoDaysAgo(0, farm.timezone))
@@ -165,6 +171,9 @@ export default function HarvestPanel({
   const [palmEntries, setPalmEntries] = useState<PalmHarvestEntry[]>([])
   const [mills, setMills] = useState<HarvestMill[]>([])
   const [weights, setWeights] = useState<BunchWeight[]>([])
+  const [comparisons, setComparisons] = useState<MillComparison[]>([])
+  const [settlements, setSettlements] = useState<SettlementMatch[]>([])
+  const [advisories, setAdvisories] = useState<HarvestAdvisories | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
   const [selected, setSelected] = useState<HarvestTrip | null>(null)
@@ -198,16 +207,22 @@ export default function HarvestPanel({
     setLoading(true)
     setErr('')
     try {
-      const [rec, pe, ms, bw] = await Promise.all([
+      const [rec, pe, ms, bw, cmp, adv, stm] = await Promise.all([
         api.harvestReconciliation(farmId, from, to),
         api.palmHarvestEntries(farmId, from, to),
         api.harvestMills(farmId),
         api.harvestBunchWeights(farmId),
+        api.harvestMillComparison(farmId, from, to).catch(() => [] as MillComparison[]),
+        api.harvestAdvisories(farmId).catch(() => null),
+        canReconcileSettlements ? api.harvestSettlements(farmId).catch(() => [] as SettlementMatch[]) : Promise.resolve([] as SettlementMatch[]),
       ])
       setData(rec)
       setPalmEntries(pe)
       setMills(ms)
       setWeights(bw)
+      setComparisons(cmp)
+      setAdvisories(adv)
+      setSettlements(stm)
       setStartDateInput(rec.startDate ?? '')
       setSelected((cur) => (cur ? rec.trips.find((tr) => tr.rootId === cur.rootId) ?? null : null))
     } catch (e) {
@@ -215,7 +230,7 @@ export default function HarvestPanel({
     } finally {
       setLoading(false)
     }
-  }, [farmId, from, to])
+  }, [farmId, from, to, canReconcileSettlements])
 
   useEffect(() => { void loadAll() }, [loadAll])
 
@@ -484,6 +499,24 @@ export default function HarvestPanel({
 
       <div className="mb-4">
         <SegmentedTabs<HarvestTab> label={t(locale, 'harvest.heading')} value={tab} onChange={setTab} tabs={tabs} />
+        <HarvestEnhancementsSection
+          farmId={farmId}
+          from={from}
+          to={to}
+          locale={locale}
+          canReconcileSettlements={canReconcileSettlements}
+          comparisons={comparisons}
+          settlements={settlements}
+          advisories={advisories}
+          ticketOptions={(data?.trips ?? [])
+            .filter((tr) => tr.ticket != null)
+            .map((tr) => ({
+              id: tr.ticket!.id,
+              ticketNo: tr.ticket!.ticketNo,
+              millName: tr.ticket!.millName,
+            }))}
+          onSettlementRecorded={() => void loadAll()}
+        />
       </div>
 
       {tab === 'trips' && <TripTable trips={data?.trips ?? []} locale={locale} onSelect={openTrip} />}

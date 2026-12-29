@@ -19,7 +19,7 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **470** API endpoints across **50** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **27** feature screens & **23** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
-| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **97** SQL migration files (`001`–`054`, `056`–`097`, `100`) + **14** dev-only seed files |
+| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **103** SQL migration files (`001`–`054`, `056`–`102` with `102` used twice, `105`) + **14** dev-only seed files |
 | **19** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
 
 ---
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 97 ordered SQL migrations (001_v1_schema.sql .. 100_biogas_valuation_and_iot.sql)
+│   ├── migrations/           # 103 ordered SQL migrations (001_v1_schema.sql .. 105_biogas_valuation_and_iot.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -420,7 +420,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`97` SQL files numbered `001`–`054`, `056`–`097` and `100`; number `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`103` SQL files numbered `001`–`054`, `056`–`102` and `105`; `102` is used by two files and `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -520,7 +520,9 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `095` | `095_costing_batch_calc.sql` | Extends `run_input_refs` for finance/transfer/ledger cost lineage and seeds `costing.batch@1`. |
 | `096` | `096_restore_run_input_ref_types.sql` | Restores `'fertilizer_nutrient_credit'`, `'block_nutrient_entry'`, and `'species_profile_version'` in `run_input_refs_ref_type_check` alongside all `001`–`095` reference types. |
 | `097` | `097_base_integrity_hardening.sql` | Adds `pk_unit` (`'element' \| 'oxide'`) to `block_nutrient_plans`, `halal_designated` & `allow_porcine` guards on `farms`, `ix_device_positions_received_id`, controlled `forbid_telemetry_mutation()` retention trigger on raw telemetry/positions, and drops duplicate `idx_telemetry_readings_received`. |
-| `100` | `100_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
+| `101` | `101_company_analytics_and_ispo.sql` | Adds `company_whatif_presets`, `inv_items.reorder_threshold`, `org_digest_schedules`, append-only `org_digest_deliveries`, nullable `ppe_checklist_json` / `rei_hours` / `reentry_allowed_at` on `crop_treatments`, org-scoped RLS, and `call public.apply_api_policies();`. |
+| `102` | `102_oil_palm_harvest_enhancements.sql` | Adds `mill_tickets.split_sequence` (`1..2`), nullable `freight_deduction_idr` / `withholding_tax_pct` / `withholding_tax_idr` on `ticket_prices`, refreshes `current_mill_tickets` and `current_ticket_prices`, adds append-only `mill_settlement_matches` (generated `variance_idr`, `manager` RLS) and `block_peat_water_table_logs` (`field_operator` RLS), and runs `call public.apply_api_policies();`. |
+| `105` | `105_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -797,6 +799,7 @@ A background weather worker polls Open-Meteo using each farm's centroid coordina
   - Manual crew readings and local `WEATHER_STATION` / `RAIN_GAUGE` features always take precedence; imported weather never overwrites field measurements.
 - **API routes:** `GET /api/v1/farms/{farmId}/weather` and `POST /api/v1/farms/{farmId}/weather/sync` (`WeatherController`).
 - **Web surfaces:** 7-day weather strip and sync status banner on **Today** (`Dashboard`), **Morning round**, and **Forecasts & risk**.
+- **Spray & fertilizer timing badges:** `sprayAdvisory` (`frontend/src/lib/sprayAdvisory.ts`) derives *Good spray window*, *High wind drift risk*, and *Rain wash-off risk* from the cached daily forecast. Days are matched by farm-local `date` against today and tomorrow in the farm timezone (never by array position), so a stale cached forecast yields no good-window badge. Wind uses today's max (`>= 15 km/h`); wash-off flags today or tomorrow with `>= 1 mm` rain or `>= 60%` chance; a good window needs both days calm, dry, and under `40%` rain chance. A missing wind, rain, or probability value is never read as calm or dry, so it can only withhold the good badge. Shown on **Today** (inside the forecast card), **Crops**, and **Fertilizer** (`SprayAdvisory` fetches the farm forecast and shows nothing if it is unavailable). Thresholds are `PLACEHOLDER` guidance (`SPRAY_LIMITS`), advisory only. Daily data cannot resolve sub-6-hour wash-off windows, so no hourly sync was added.
 
 </details>
 
@@ -1450,6 +1453,30 @@ On the web **Dashboard** header, a zero-API-key **Copy for WhatsApp** (*Salin un
 
 </details>
 
+<a id="s-2-45"></a>
+
+#### §2.45 Oil Palm Harvest & Mill Delivery Enhancements
+
+Oil palm harvest and mill delivery now support split weighings across up to two mill tickets per truck load, optional freight and withholding-tax deductions, per-mill comparison analytics (average grading cut % and net effective IDR/kg), advisory bank settlement amount matching (management record only — zero payment execution), filtered delivery CSV exports, stale bunch-weight and overdue harvest-round advisories, and append-only per-block peat water-table depth logs for ISPO/RSPO advisory monitoring.
+
+<details><summary>Technical detail</summary>
+
+- **Database (`supabase/migrations/102_oil_palm_harvest_enhancements.sql`):**
+  - Preserves the existing `corrects_id` / `root_id` revision pattern and `current_*` views on `truck_loads` and `mill_tickets`.
+  - Adds nullable `split_sequence smallint CHECK (split_sequence IS NULL OR split_sequence BETWEEN 1 AND 2)` on `mill_tickets` and nullable `freight_deduction_idr`, `withholding_tax_pct`, and `withholding_tax_idr` on `ticket_prices` (unrecorded inputs remain `NULL`, never coerced to `0`).
+  - Adds append-only `mill_settlement_matches` (generated `variance_idr = received_idr - expected_net_idr`, `forbid_mutation()`, RLS `SELECT` for `manager`, direct writes revoked) and `block_peat_water_table_logs` (`forbid_mutation()`, index on `(farm_id, block_id, measured_on DESC)`, RLS `SELECT` for `field_operator`, direct writes revoked), ending with `call public.apply_api_policies();`.
+- **Backend (`com.bumi.agropastura.harvest`):**
+  - `HarvestRecordService` allows a second active ticket per `load_root_id` when `splitSequence` (`1` or `2`) is supplied; `HarvestRunner` aggregates `net_kg` across all active tickets on `load_root_id` and records `run_input_refs` for each ticket.
+  - `DeliveryMath` & `DeliveryService` compute withholding tax (explicit IDR takes precedence over percentage), expected net payout after optional freight and tax deductions, settlement status (`matched` | `short` | `over`), net effective IDR/kg, and peat depth advisory flag (`> 40.0 cm` default).
+  - `HarvestEnhancementController` / `HarvestEnhancementService` expose `GET /farms/{farmId}/harvest/mills/comparison`, `GET`/`POST /farms/{farmId}/harvest/settlements` (`manager+`, `Idempotency-Key`), `GET /farms/{farmId}/harvest/deliveries/export.csv` (filtered by date, mill name, block), `GET /farms/{farmId}/harvest/advisories` (stale `bunch_weights` default `90` days, overdue harvest rounds default `14` days via org-scoped `ConfigResolver`), and `GET`/`POST /farms/{farmId}/blocks/{blockId}/peat-water-table` (`field_operator+`, `Idempotency-Key`).
+  - `ContractTest` registers `MillComparison`, `SettlementMatch`, `PeatWaterTableLog`, `StaleBunchWeightAlert`, `OverdueHarvestRoundAlert`, and `HarvestAdvisories`.
+- **Frontend (`frontend/src/components/harvest/`):**
+  - `HarvestEnhancementsSection.tsx` (wired into `HarvestPanel.tsx`) renders stale bunch-weight / overdue round advisory banners, mill comparison table, filtered CSV export link, and `manager+` bank settlement reconciliation with an explicit "Management record only" notice.
+  - `PeatWaterTableCard.tsx` (wired into `PalmHarvestPanel.tsx`) logs and lists per-block piezometer readings with advisory threshold badges.
+  - Styled strictly with `frontend/src/theme/colors.ts` tokens and full EN/ID key parity in `frontend/src/i18n/en.ts` and `id.ts`.
+
+</details>
+
 ---
 
 <a id="s-3"></a>
@@ -1563,8 +1590,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Domain Follow-Ups
 - [ ] **Livestock feeding Phase 2** `L`: feed ingredient dry-matter & nutrient tables, automatic QA hold on home-grown feed lots, dry-matter `fauna.ration@2`, and feed-mill ration mixing runs on top of post-production processing.
-- [ ] **Oil palm harvest & mill delivery enhancements** `M`: split weighings across two mill tickets for one trip, optional trip freight and withholding-tax deductions, mill comparison by average grading cut % and net effective price, bank settlement amount matching against expected delivery payouts (management record only; zero payment execution), filtered delivery CSV export, organization-scoped `harvest.trip@1` / `harvest.block@1` config overrides, stale `bunch_weights` sample reminders, overdue harvest-round alerts, and per-block peat water-table logs.
-- [ ] **Company analytics & ISPO/RSPO operational records** `M`: saved named what-if scenario presets, high-risk machine preventive-maintenance prompts on **Morning round**, low-stock reorder thresholds with **Today** tile, scheduled CSV/PDF email digests, and expanded ISPO/RSPO spray records (PPE checklist and re-entry intervals).
 - [ ] **Remaining approved Tier 2 & Phase 3 biological catalog profiles** `L`: Citrus, Durian, Avocado, Pineapple, Mango, Ginger/Turmeric, Black Pepper, Grapes, Strawberry, expanded hydroponic greens, Bees (*Trigona* / Honeybees with `tracking_unit = 'colony'`, `uses_feed = false`), Eel (*Sidat* / *Belut*), Oyster, and Phase 3 `bioconversion_substrate` (Black Soldier Fly maggot waste-to-protein lots + frass, and *Jamur Tiram* / *Merang* mushrooms; Luwak, Crocodile, and field Wheat remain permanently excluded).
 
 <a id="s-4-3"></a>
@@ -1574,9 +1599,10 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 Unscheduled product concepts (`💡`). Every item below requires explicit approval before implementation and must preserve all platform guardrails (advisory-only, non-diagnostic, append-only, zero payment execution).
 
 #### Field Operations & Estate Intelligence
+
+- [ ] 💡 **Mobile spray-window badges & hourly wash-off window** `S`: show the web spray/fertilizer timing badges on the mobile Today weather strip (needs wind added to the cached `WeatherDay`), and add hourly forecast sync if a sub-6-hour wash-off window is wanted.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **90-day pre-season input & demand forecaster (Agri-MRP lite)** `M`: project 90–180 days of fertilizer, feed, vaccine dose, and seedling/fingerling demand from active and planned batches, herds, and cohorts using pinned `*_profile_versions` against warehouse stock to surface procurement shortfalls early.
-- [ ] 💡 **Weather-window spray & fertilizer advisory** `S`: derive advisory badges on **Today**, **Crops**, and **Fertilizer** (*Good spray window*, *High wind drift risk*, *Rain wash-off risk*) from cached Open-Meteo forecasts (adding hourly forecast sync if sub-6-hour wash-off windows are needed).
 - [ ] 💡 **Single-page Asset Passport (block, animal, or pond)** `M`: read-only drawer launched from any QR or ear-tag scan showing chronological lineage, yield or ADG curve, active PHI/withdrawal/QA holds, accumulated cost rollup, and linked `trace_lots`.
 - [ ] 💡 **Morning Briefing expansion & printable A4 layout** `S`: extend the web Morning Briefing ([§2.44](#s-2-44)) to also include `shift_handovers`, unsettled feed shortfalls, overdue work orders, and pending irrigation plans, add parity on mobile **Morning round**, and offer a printable A4 layout requiring zero external messaging API keys.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.

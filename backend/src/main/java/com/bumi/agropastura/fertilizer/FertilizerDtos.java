@@ -192,12 +192,23 @@ public final class FertilizerDtos {
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal pKg,
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 4) BigDecimal kKg,
             @Size(max = 1000) String note,
-            @Pattern(regexp = "element|oxide") String pkUnit) {
+            @Pattern(regexp = "element|oxide") String pkUnit,
+            UUID zoneId) {
+        public NutrientEntryRequest(UUID blockId, String kind, LocalDate entryDate,
+                                    BigDecimal nKg, BigDecimal pKg, BigDecimal kKg,
+                                    String note, String pkUnit) {
+            this(blockId, kind, entryDate, nKg, pKg, kKg, note, pkUnit, null);
+        }
     }
 
     public record NutrientEntryDto(UUID id, UUID blockId, String kind, LocalDate entryDate, BigDecimal nKg,
                                    BigDecimal pKg, BigDecimal kKg, String note, boolean voided,
-                                   String pkUnit) {
+                                   String pkUnit, UUID zoneId) {
+        public NutrientEntryDto(UUID id, UUID blockId, String kind, LocalDate entryDate, BigDecimal nKg,
+                                BigDecimal pKg, BigDecimal kKg, String note, boolean voided,
+                                String pkUnit) {
+            this(id, blockId, kind, entryDate, nKg, pKg, kKg, note, voided, pkUnit, null);
+        }
     }
 
     public record BlockBalanceDto(UUID blockId, LocalDate asOf, String status, LocalDate baselineDate, Npk baseline,

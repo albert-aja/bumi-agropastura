@@ -93,7 +93,7 @@ describe('inventory forms', () => {
   })
   it('shows stock with unit and translated headings', () => {
     const h = renderToString(<StockTable locale="id" stock={[
-      { itemId: 'i', code: 'UREA', name: 'Urea', uomCode: 'kg', onHand: 100, expired: 5, reserved: 20, available: 75 },
+      { itemId: 'i', code: 'UREA', name: 'Urea', uomCode: 'kg', onHand: 100, expired: 5, reserved: 20, available: 75, reorderThreshold: null, lowStock: false },
     ]} />)
     expect(h).toContain('UREA')
     expect(h).toContain('Tersedia')

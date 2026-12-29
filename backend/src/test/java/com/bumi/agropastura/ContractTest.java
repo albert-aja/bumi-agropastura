@@ -208,6 +208,9 @@ class ContractTest {
         pairs.put("ReplantingPlan", com.bumi.agropastura.plantation.PlantationDtos.ReplantingPlanDto.class);
         pairs.put("AgeGroupBucket", com.bumi.agropastura.plantation.PlantationDtos.AgeGroupBucketDto.class);
         pairs.put("PlantationSummary", com.bumi.agropastura.plantation.PlantationDtos.PlantationSummaryDto.class);
+        pairs.put("HarvestPlan", com.bumi.agropastura.plantation.PlantationDtos.HarvestPlanDto.class);
+        pairs.put("HarvestPlanTotals", com.bumi.agropastura.plantation.PlantationDtos.HarvestPlanTotalsDto.class);
+        pairs.put("HarvestPlanBlock", com.bumi.agropastura.plantation.PlantationDtos.HarvestPlanBlockDto.class);
         pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
         pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);
@@ -330,6 +333,18 @@ class ContractTest {
         pairs.put("MachineRiskReport", com.bumi.agropastura.company.CompanyAnalyticsDtos.MachineRiskReportDto.class);
         pairs.put("FarmSustainability", com.bumi.agropastura.company.CompanyAnalyticsDtos.FarmSustainabilityDto.class);
         pairs.put("SustainabilityReport", com.bumi.agropastura.company.CompanyAnalyticsDtos.SustainabilityReportDto.class);
+        pairs.put("WhatIfParams", com.bumi.agropastura.company.WhatIfPresetDtos.WhatIfParamsDto.class);
+        pairs.put("WhatIfPreset", com.bumi.agropastura.company.WhatIfPresetDtos.WhatIfPresetDto.class);
+        pairs.put("DigestSchedule", com.bumi.agropastura.company.DigestDtos.DigestScheduleDto.class);
+        pairs.put("DigestDelivery", com.bumi.agropastura.company.DigestDtos.DigestDeliveryDto.class);
+        pairs.put("MachineMaintenancePrompt", com.bumi.agropastura.dashboard.RoleDashboardDtos.MachineMaintenancePromptDto.class);
+        pairs.put("LowStockItem", com.bumi.agropastura.dashboard.RoleDashboardDtos.LowStockItemDto.class);
+        pairs.put("MillComparison", com.bumi.agropastura.harvest.HarvestDtos.MillComparisonDto.class);
+        pairs.put("SettlementMatch", com.bumi.agropastura.harvest.HarvestDtos.SettlementMatchDto.class);
+        pairs.put("PeatWaterTableLog", com.bumi.agropastura.harvest.HarvestDtos.PeatWaterTableDto.class);
+        pairs.put("StaleBunchWeightAlert", com.bumi.agropastura.harvest.HarvestDtos.StaleBunchWeightAlertDto.class);
+        pairs.put("OverdueHarvestRoundAlert", com.bumi.agropastura.harvest.HarvestDtos.OverdueHarvestRoundAlertDto.class);
+        pairs.put("HarvestAdvisories", com.bumi.agropastura.harvest.HarvestDtos.HarvestAdvisoriesDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));
@@ -458,6 +473,10 @@ class ContractTest {
                                 || path.equals("/organizations/{organizationId}/profiles/{domain}")
                                 || path.equals("/organizations/{organizationId}/profiles/{domain}/{profileId}/versions")
                                 || path.equals("/organizations/{organizationId}/profiles/{domain}/{profileId}/copy")
+                                || path.equals("/organizations/{organizationId}/analytics/whatif-presets")
+                                || path.equals("/organizations/{organizationId}/digest-schedules")
+                                || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/deliveries")
+                                || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/run-now")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")

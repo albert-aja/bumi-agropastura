@@ -6,17 +6,22 @@ import { downloadCsv, type CsvRow } from '../lib/csv'
 import { fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import type {
+  DigestDelivery,
+  DigestSchedule,
   Farm,
   MachineRiskReport,
   SeasonComparison,
   SustainabilityReport,
+  WhatIfPreset,
   WhatIfResult,
 } from '../types/api'
+import { DigestSchedulesView, type NewDigestInput } from './DigestSchedulesSection'
+import { WhatIfPresetsBar, applyPresetParams } from './WhatIfPresetsBar'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
 import { addDays } from '../lib/dates'
 
-export type CompanyTab = 'seasons' | 'whatif' | 'machines' | 'sustainability'
+export type CompanyTab = 'seasons' | 'whatif' | 'machines' | 'sustainability' | 'digests'
 
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -70,6 +75,7 @@ export function CompanyAnalyticsView({
         { id: 'whatif', label: t(locale, 'h6.tab.whatif') },
         { id: 'machines', label: t(locale, 'h6.tab.machines') },
         { id: 'sustainability', label: t(locale, 'h6.tab.sustainability') },
+        { id: 'digests', label: t(locale, 'h6.tab.digests') },
       ]
     : [{ id: 'machines', label: t(locale, 'h6.tab.machines') }]
 
@@ -346,6 +352,11 @@ export default function CompanyAnalyticsPanel({ farm, locale }: { farm: Farm; lo
   const [whatIf, setWhatIf] = useState<WhatIfResult | null>(null)
   const [machines, setMachines] = useState<MachineRiskReport | null>(null)
   const [sustainability, setSustainability] = useState<SustainabilityReport | null>(null)
+  const [presets, setPresets] = useState<WhatIfPreset[]>([])
+  const [selectedPresetId, setSelectedPresetId] = useState('')
+  const [digests, setDigests] = useState<DigestSchedule[]>([])
+  const [deliveries, setDeliveries] = useState<DigestDelivery[]>([])
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const loadSeasons = useCallback(async () => {
@@ -387,12 +398,115 @@ export default function CompanyAnalyticsPanel({ farm, locale }: { farm: Farm; lo
     } catch (e) { setError(msgOf(e)) }
   }, [farm.id, isManager, susFrom, susTo])
 
+  const loadPresets = useCallback(async () => {
+    if (!isManager) return
+    try {
+      setPresets(await api.whatIfPresets(farm.organizationId))
+    } catch (e) { setError(msgOf(e)) }
+  }, [farm.organizationId, isManager])
+
+  const loadDigests = useCallback(async () => {
+    if (!isManager) return
+    try {
+      const list = await api.digestSchedules(farm.organizationId)
+      setDigests(list)
+      if (list.length > 0) {
+        setDeliveries(await api.digestDeliveries(farm.organizationId, list[0].id))
+      } else {
+        setDeliveries([])
+      }
+    } catch (e) { setError(msgOf(e)) }
+  }, [farm.organizationId, isManager])
+
   useEffect(() => {
     if (tab === 'seasons') void loadSeasons()
-    if (tab === 'whatif') void runWhatIf()
+    if (tab === 'whatif') { void runWhatIf(); void loadPresets() }
     if (tab === 'machines') void loadMachines()
     if (tab === 'sustainability') void loadSustainability()
-  }, [tab, loadSeasons, runWhatIf, loadMachines, loadSustainability])
+    if (tab === 'digests') void loadDigests()
+  }, [tab, loadSeasons, runWhatIf, loadPresets, loadMachines, loadSustainability, loadDigests])
+
+  const handleSelectPreset = (presetId: string) => {
+    setSelectedPresetId(presetId)
+    const found = presets.find((p) => p.id === presetId)
+    if (!found) return
+    const next = applyPresetParams(found.params)
+    setWaterPct(next.waterPct)
+    setFeedPct(next.feedPct)
+    setPricePct(next.pricePct)
+    setYieldPct(next.yieldPct)
+    setIncludeOrg(next.includeOrg)
+  }
+
+  const handleSavePreset = async (name: string, notes: string) => {
+    setBusy(true); setError('')
+    try {
+      const saved = await api.createWhatIfPreset(farm.organizationId, {
+        name,
+        notes: notes || null,
+        params: {
+          waterCostDeltaPct: Number(waterPct || '0'),
+          feedCostDeltaPct: Number(feedPct || '0'),
+          priceDeltaPct: Number(pricePct || '0'),
+          yieldDeltaPct: Number(yieldPct || '0'),
+          includeOrgFarms: includeOrg,
+        },
+      })
+      setPresets((old) => [saved, ...old])
+      setSelectedPresetId(saved.id)
+    } catch (e) { setError(msgOf(e)) } finally { setBusy(false) }
+  }
+
+  const handleArchivePreset = async (presetId: string) => {
+    setBusy(true); setError('')
+    try {
+      await api.deleteWhatIfPreset(farm.organizationId, presetId)
+      setPresets((old) => old.filter((p) => p.id !== presetId))
+      setSelectedPresetId('')
+    } catch (e) { setError(msgOf(e)) } finally { setBusy(false) }
+  }
+
+  const handleCreateDigest = async (input: NewDigestInput) => {
+    setBusy(true); setError('')
+    try {
+      await api.createDigestSchedule(farm.organizationId, {
+        farmId: input.thisFarmOnly ? farm.id : null,
+        name: input.name,
+        format: input.format,
+        cadence: input.cadence,
+        sendHourLocal: input.sendHourLocal,
+        dayOfWeek: input.dayOfWeek,
+        recipientEmails: input.recipientEmails,
+        enabled: true,
+      })
+      await loadDigests()
+    } catch (e) { setError(msgOf(e)) } finally { setBusy(false) }
+  }
+
+  const handleToggleDigest = async (s: DigestSchedule) => {
+    setBusy(true); setError('')
+    try {
+      await api.updateDigestSchedule(farm.organizationId, s.id, { enabled: !s.enabled })
+      await loadDigests()
+    } catch (e) { setError(msgOf(e)) } finally { setBusy(false) }
+  }
+
+  const handleRunDigestNow = async (scheduleId: string) => {
+    setBusy(true); setError('')
+    try {
+      const delivery = await api.runDigestNow(farm.organizationId, scheduleId)
+      setDeliveries((old) => [delivery, ...old])
+      await loadDigests()
+    } catch (e) { setError(msgOf(e)) } finally { setBusy(false) }
+  }
+
+  const handleDeleteDigest = async (scheduleId: string) => {
+    setBusy(true); setError('')
+    try {
+      await api.deleteDigestSchedule(farm.organizationId, scheduleId)
+      await loadDigests()
+    } catch (e) { setError(msgOf(e)) } finally { setBusy(false) }
+  }
 
   const exportSeasons = () => {
     if (!seasons) return
@@ -472,18 +586,41 @@ export default function CompanyAnalyticsPanel({ farm, locale }: { farm: Farm; lo
         </Card>
       )}
       {tab === 'whatif' && isManager && (
-        <Card className="mb-4">
-          <form className="form-row" onSubmit={(e: FormEvent) => { e.preventDefault(); void runWhatIf() }}>
-            <label>{t(locale, 'h6.from')} <input type="date" value={wfFrom} onChange={(e) => setWfFrom(e.target.value)} /></label>
-            <label>{t(locale, 'h6.to')} <input type="date" value={wfTo} onChange={(e) => setWfTo(e.target.value)} /></label>
-            <label>{t(locale, 'h6.waterPct')} <input type="number" step="1" min="-80" max="300" value={waterPct} onChange={(e) => setWaterPct(e.target.value)} /></label>
-            <label>{t(locale, 'h6.feedPct')} <input type="number" step="1" min="-80" max="300" value={feedPct} onChange={(e) => setFeedPct(e.target.value)} /></label>
-            <label>{t(locale, 'h6.pricePct')} <input type="number" step="1" min="-80" max="300" value={pricePct} onChange={(e) => setPricePct(e.target.value)} /></label>
-            <label>{t(locale, 'h6.yieldPct')} <input type="number" step="1" min="-80" max="200" value={yieldPct} onChange={(e) => setYieldPct(e.target.value)} /></label>
-            <label><input type="checkbox" checked={includeOrg} onChange={(e) => setIncludeOrg(e.target.checked)} /> {t(locale, 'h6.orgWide')}</label>
-            <Button type="submit">{t(locale, 'h6.runScenario')}</Button>
-          </form>
-        </Card>
+        <>
+          <WhatIfPresetsBar
+            locale={locale}
+            presets={presets}
+            selectedId={selectedPresetId}
+            busy={busy}
+            onSelect={handleSelectPreset}
+            onSave={(n, nt) => void handleSavePreset(n, nt)}
+            onArchive={(id) => void handleArchivePreset(id)}
+          />
+          <Card className="mb-4">
+            <form className="form-row" onSubmit={(e: FormEvent) => { e.preventDefault(); void runWhatIf() }}>
+              <label>{t(locale, 'h6.from')} <input type="date" value={wfFrom} onChange={(e) => setWfFrom(e.target.value)} /></label>
+              <label>{t(locale, 'h6.to')} <input type="date" value={wfTo} onChange={(e) => setWfTo(e.target.value)} /></label>
+              <label>{t(locale, 'h6.waterPct')} <input type="number" step="1" min="-80" max="300" value={waterPct} onChange={(e) => setWaterPct(e.target.value)} /></label>
+              <label>{t(locale, 'h6.feedPct')} <input type="number" step="1" min="-80" max="300" value={feedPct} onChange={(e) => setFeedPct(e.target.value)} /></label>
+              <label>{t(locale, 'h6.pricePct')} <input type="number" step="1" min="-80" max="300" value={pricePct} onChange={(e) => setPricePct(e.target.value)} /></label>
+              <label>{t(locale, 'h6.yieldPct')} <input type="number" step="1" min="-80" max="200" value={yieldPct} onChange={(e) => setYieldPct(e.target.value)} /></label>
+              <label><input type="checkbox" checked={includeOrg} onChange={(e) => setIncludeOrg(e.target.checked)} /> {t(locale, 'h6.orgWide')}</label>
+              <Button type="submit">{t(locale, 'h6.runScenario')}</Button>
+            </form>
+          </Card>
+        </>
+      )}
+      {tab === 'digests' && isManager && (
+        <DigestSchedulesView
+          locale={locale}
+          schedules={digests}
+          deliveries={deliveries}
+          busy={busy}
+          onCreate={(input) => void handleCreateDigest(input)}
+          onToggle={(s) => void handleToggleDigest(s)}
+          onRunNow={(id) => void handleRunDigestNow(id)}
+          onDelete={(id) => void handleDeleteDigest(id)}
+        />
       )}
       {tab === 'machines' && (
         <Card className="mb-4">

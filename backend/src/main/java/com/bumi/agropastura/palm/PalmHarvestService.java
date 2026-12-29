@@ -48,8 +48,11 @@ public class PalmHarvestService {
     public List<PalmBlockDto> blocks(UUID farmId) {
         Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
         return jdbc.query(
-                "select id, farm_id, code, name, area_m2, planting_year, target_rotation_days, palm_count"
-                        + " from blocks where farm_id = ? order by code",
+                "select b.id, b.farm_id, b.code, b.name, b.area_m2, b.planting_year, b.target_rotation_days,"
+                        + " cbc.effective_palm_count as palm_count"
+                        + " from blocks b"
+                        + " left join current_block_palm_counts cbc on cbc.block_id = b.id and cbc.farm_id = b.farm_id"
+                        + " where b.farm_id = ? order by b.code",
                 (rs, i) -> toBlockDto(rs, zonesByBlock),
                 farmId);
     }
@@ -94,8 +97,11 @@ public class PalmHarvestService {
         }
         Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
         return jdbc.queryForObject(
-                "select id, farm_id, code, name, area_m2, planting_year, target_rotation_days, palm_count"
-                        + " from blocks where id = ? and farm_id = ?",
+                "select b.id, b.farm_id, b.code, b.name, b.area_m2, b.planting_year, b.target_rotation_days,"
+                        + " cbc.effective_palm_count as palm_count"
+                        + " from blocks b"
+                        + " left join current_block_palm_counts cbc on cbc.block_id = b.id and cbc.farm_id = b.farm_id"
+                        + " where b.id = ? and b.farm_id = ?",
                 (rs, i) -> toBlockDto(rs, zonesByBlock),
                 blockId, farmId);
     }
@@ -411,6 +417,11 @@ public class PalmHarvestService {
         if (zoneBlockId != null && !zoneBlockId.equals(blockId)) {
             throw new IllegalArgumentException("zone does not belong to block");
         }
+    }
+
+    /** Mirrors current_block_palm_counts: non-cleared stand counts override manual blocks.palm_count without mutating it. */
+    static Integer effectivePalmCount(int standCount, int standPalmSum, Integer manualPalmCount) {
+        return standCount > 0 ? Integer.valueOf(Math.max(0, standPalmSum)) : manualPalmCount;
     }
 
     private static PalmBlockDto toBlockDto(ResultSet rs, Map<UUID, List<PalmBlockZoneDto>> zonesByBlock) throws SQLException {

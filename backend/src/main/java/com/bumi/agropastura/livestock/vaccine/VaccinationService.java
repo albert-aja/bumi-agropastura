@@ -1,5 +1,7 @@
 package com.bumi.agropastura.livestock.vaccine;
 
+import com.bumi.agropastura.inventory.InventoryService;
+import com.bumi.agropastura.inventory.InventoryService.PartialIssue;
 import com.bumi.agropastura.livestock.vaccine.HerdOnDay.Animal;
 import com.bumi.agropastura.livestock.vaccine.VaccinationDtos.*;
 import com.bumi.agropastura.livestock.vaccine.VaccineRules.Birth;
@@ -7,8 +9,10 @@ import com.bumi.agropastura.livestock.vaccine.VaccineRules.Dam;
 import com.bumi.agropastura.livestock.vaccine.VaccineRules.Due;
 import com.bumi.agropastura.livestock.vaccine.VaccineRules.Schedule;
 import com.bumi.agropastura.livestock.vaccine.VaccineRules.State;
+import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.HerdEventService;
+import com.bumi.agropastura.service.ModuleConfigService;
 import com.bumi.agropastura.service.WorkOrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +20,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -62,6 +67,9 @@ public class VaccinationService {
     private final HerdEventService herds;
     private final HerdOnDay herdOnDay;
     private final VaccineScheduleService schedules;
+    private final InventoryService inventory;
+    private final ModuleConfigService modules;
+    private final FarmMapper farms;
 
     /** The heads a shot was given to. */
     private record Heads(List<UUID> animalIds, int untagged) {
@@ -104,7 +112,12 @@ public class VaccinationService {
         Checked checked = check(farmId, s, locked);
         herds.insertVaccination(farmId, s.groupId(), s.eventId(), s.vaccine(), s.withdrawalDays(), s.note(), s.at(),
                 user, null);
-        insertDetail(farmId, user, s, checked.untaggedTotal());
+        UUID itemId = resolveInvItemId(farmId, r.disease(), s.givenOn(), r.invItemId());
+        insertDetail(farmId, user, s, checked.untaggedTotal(), itemId);
+        // Never block a field shot: deduct available unheld FEFO stock and record any shortage.
+        if (!s.elsewhere()) {
+            recordStockDeduction(farmId, user, s, itemId);
+        }
         holdOtherHerds(farmId, user, s, checked.animals());
         return shot(farmId, s.id());
     }
@@ -139,7 +152,7 @@ public class VaccinationService {
                         rs.getString("given_by"), (Integer) rs.getObject("withdrawal_days"),
                         rs.getBoolean("elsewhere"), rs.getString("note"), heads), eventId);
         Checked checked = check(farmId, s, locked);
-        insertDetail(farmId, user, s, checked.untaggedTotal());
+        insertDetail(farmId, user, s, checked.untaggedTotal(), null);
         holdOtherHerds(farmId, user, s, checked.animals());
         return shot(farmId, s.id());
     }
@@ -497,16 +510,117 @@ public class VaccinationService {
         return schedules.current(farmId, disease, day).filter(s -> s.dose2GapDays() == null).isPresent();
     }
 
-    private void insertDetail(UUID farmId, UUID user, Shot s, int untaggedTotal) {
+    private void insertDetail(UUID farmId, UUID user, Shot s, int untaggedTotal, UUID invItemId) {
         jdbc.update("insert into lvs_vaccinations (id, event_id, farm_id, group_id, disease, dose, vaccine, batch_no,"
-                        + " vaccine_expires_on, given_on, given_by, elsewhere, untagged_heads, untagged_total, created_by)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " vaccine_expires_on, given_on, given_by, elsewhere, untagged_heads, untagged_total,"
+                        + " inv_item_id, created_by)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 s.id(), s.eventId(), farmId, s.groupId(), s.disease(), s.dose(), s.vaccine(), s.batchNo(),
                 s.vaccineExpiresOn(), s.givenOn(), s.givenBy(), s.elsewhere(), s.heads().untagged(), untaggedTotal,
-                user);
+                invItemId, user);
         jdbc.batchUpdate("insert into lvs_vaccination_animals (vaccination_id, animal_id, from_untagged)"
                         + " values (?,?,false)",
                 s.heads().animalIds().stream().map(animal -> new Object[]{s.id(), animal}).toList());
+    }
+
+    private UUID resolveInvItemId(UUID farmId, String disease, LocalDate givenOn, UUID requestedItemId) {
+        if (requestedItemId != null) return requestedItemId;
+        List<UUID> found = jdbc.queryForList(
+                "select inv_item_id from lvs_vaccine_schedules"
+                        + " where farm_id = ? and disease = ? and valid_from <= ? and inv_item_id is not null"
+                        + " order by valid_from desc, created_at desc limit 1",
+                UUID.class, farmId, disease, givenOn);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    /** Deducts unheld FEFO doses when available; records shortfall without ever blocking a field shot. */
+    private void recordStockDeduction(UUID farmId, UUID user, Shot s, UUID itemId) {
+        int requestedDoses = s.heads().animalIds().size() + s.heads().untagged();
+        if (itemId == null) {
+            insertStockEntry(farmId, s.id(), "unlinked", null, requestedDoses, 0, false, user);
+            return;
+        }
+        UUID orgId = farms.selectById(farmId).getOrganizationId();
+        if (!modules.isEnabled(orgId, "inventory")) {
+            insertStockEntry(farmId, s.id(), "inventory_off", itemId, requestedDoses, 0, false, user);
+            return;
+        }
+        PartialIssue issued = inventory.issueAvailable(
+                farmId, orgId, user, itemId, BigDecimal.valueOf(requestedDoses), "herd", s.groupId(), s.givenOn());
+        int issuedDoses = issued.issued().intValue();
+        for (UUID ledgerId : issued.ledgerIds()) {
+            jdbc.update("insert into lvs_vaccination_ledger_links (farm_id, vaccination_id, inv_ledger_id)"
+                    + " values (?, ?, ?)", farmId, s.id(), ledgerId);
+        }
+        String status = computeStockStatus(true, itemId, requestedDoses, issuedDoses);
+        boolean heldPresent = "short".equals(status) && inventory.hasBlockedStock(farmId, itemId, s.givenOn());
+        insertStockEntry(farmId, s.id(), status, itemId, requestedDoses, issuedDoses, heldPresent, user);
+    }
+
+    private void insertStockEntry(UUID farmId, UUID vaccinationId, String status, UUID itemId,
+                                  int requestedDoses, int issuedDoses, boolean heldPresent, UUID user) {
+        jdbc.update("insert into lvs_vaccination_stock_entries"
+                        + " (farm_id, vaccination_id, status, item_id, requested_doses, issued_doses,"
+                        + " held_stock_present, recorded_by) values (?, ?, ?, ?, ?, ?, ?, ?)",
+                farmId, vaccinationId, status, itemId, requestedDoses, issuedDoses, heldPresent, user);
+    }
+
+    /** Computes vaccination stock status matching 072_feeding_stock.sql semantics. */
+    static String computeStockStatus(boolean inventoryEnabled, UUID itemId, int requestedDoses, int issuedDoses) {
+        if (itemId == null) return "unlinked";
+        if (!inventoryEnabled) return "inventory_off";
+        return issuedDoses >= requestedDoses ? "posted" : "short";
+    }
+
+    /** 30-day (or N-day) dose demand forecast aggregated against current unheld warehouse stock. */
+    @Transactional(readOnly = true)
+    public VaccinationDemandForecastDto demandForecast(UUID farmId, int horizonDays) {
+        int days = Math.max(1, Math.min(90, horizonDays));
+        DueListDto dueList = due(farmId);
+        Map<String, UUID> itemByDisease = new HashMap<>();
+        jdbc.query("select distinct on (disease) disease, inv_item_id from lvs_vaccine_schedules"
+                        + " where farm_id = ? and valid_from <= ? and inv_item_id is not null"
+                        + " order by disease, valid_from desc, created_at desc",
+                rs -> {
+                    itemByDisease.put(rs.getString("disease"), rs.getObject("inv_item_id", UUID.class));
+                }, farmId, dueList.asOf());
+
+        Map<UUID, BigDecimal> stockByItem = new HashMap<>();
+        for (UUID itemId : itemByDisease.values()) {
+            BigDecimal avail = jdbc.queryForObject(
+                    "select coalesce(sum(qty_delta), 0) from inv_ledger where farm_id = ? and item_id = ?",
+                    BigDecimal.class, farmId, itemId);
+            stockByItem.put(itemId, avail == null ? BigDecimal.ZERO : avail.max(BigDecimal.ZERO));
+        }
+        return computeDemandForecast(dueList.asOf(), days, dueList.rows(), itemByDisease, stockByItem);
+    }
+
+    static VaccinationDemandForecastDto computeDemandForecast(LocalDate asOf, int horizonDays,
+                                                              List<DueRowDto> rows,
+                                                              Map<String, UUID> itemByDisease,
+                                                              Map<UUID, BigDecimal> stockByItem) {
+        LocalDate horizonEnd = asOf.plusDays(horizonDays);
+        Map<String, Integer> requiredByDisease = new java.util.TreeMap<>();
+        for (DueRowDto row : rows) {
+            if (State.UP_TO_DATE.name().equals(row.state()) || State.POSTPONED.name().equals(row.state())) continue;
+            if (row.dueOn() != null && row.dueOn().isAfter(horizonEnd)) continue;
+            int needed = row.needed() != null ? row.needed() : (row.animalId() != null ? 1 : 0);
+            int covered = row.covered() != null ? row.covered() : 0;
+            int remaining = Math.max(0, needed - covered);
+            if (remaining > 0) {
+                requiredByDisease.merge(row.disease(), remaining, Integer::sum);
+            }
+        }
+        List<VaccinationDemandItemDto> items = requiredByDisease.entrySet().stream()
+                .map(e -> {
+                    UUID itemId = itemByDisease.get(e.getKey());
+                    BigDecimal avail = itemId == null ? null : stockByItem.getOrDefault(itemId, BigDecimal.ZERO);
+                    BigDecimal shortfall = avail == null ? null
+                            : BigDecimal.valueOf(e.getValue()).subtract(avail).max(BigDecimal.ZERO);
+                    return new VaccinationDemandItemDto(e.getKey(), itemId, e.getValue(), avail, shortfall);
+                })
+                .toList();
+        return new VaccinationDemandForecastDto(asOf, horizonDays, items);
     }
 
     /** An animal that was moved since the shot brings the withdrawal period to the herd it stands in now. */

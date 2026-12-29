@@ -4782,6 +4782,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/matings/{matingId}/link-birth" : {
+      "post" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "linkMatingBirth",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "matingId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MatingBirthLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/head-events" : {
       "post" : {
         "tags" : [ "livestock-controller" ],
@@ -12361,6 +12406,94 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/water-units/{unitId}/prep-logs" : {
+      "get" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "pondPrepLogs",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PondPrepLogDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "addPondPrepLog",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PondPrepLogRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PondPrepLogDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/aquaculture/feedings/{eventId}/settle" : {
       "post" : {
         "tags" : [ "aquaculture-controller" ],
@@ -15199,6 +15332,42 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DueListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/vaccinations/demand-forecast" : {
+      "get" : {
+        "tags" : [ "vaccination-controller" ],
+        "operationId" : "demandForecast",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VaccinationDemandForecastDto"
                 }
               }
             }
@@ -22785,6 +22954,10 @@
           "validFrom" : {
             "type" : "string",
             "format" : "date"
+          },
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -22915,6 +23088,10 @@
             "maxLength" : 2000,
             "minLength" : 0,
             "type" : "string"
+          },
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -23442,6 +23619,16 @@
           },
           "method" : {
             "type" : "string"
+          }
+        }
+      },
+      "MatingBirthLinkRequest" : {
+        "required" : [ "birthEventId" ],
+        "type" : "object",
+        "properties" : {
+          "birthEventId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -27156,6 +27343,10 @@
           "pkUnit" : {
             "pattern" : "element|oxide",
             "type" : "string"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -29865,6 +30056,96 @@
           "revision" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "PondPrepLogRequest" : {
+        "required" : [ "activityType", "performedAt" ],
+        "type" : "object",
+        "properties" : {
+          "activityType" : {
+            "pattern" : "drying|liming|water_exchange|fertilizing|disinfection|other",
+            "type" : "string"
+          },
+          "performedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "previousCohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nextCohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uom" : {
+            "maxLength" : 32,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "waterExchangePct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "notes" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PondPrepLogDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "waterUnitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "previousCohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nextCohortId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "activityType" : {
+            "type" : "string"
+          },
+          "performedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uom" : {
+            "type" : "string"
+          },
+          "waterExchangePct" : {
+            "type" : "number"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -33122,6 +33403,47 @@
           "postponedUntil" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "VaccinationDemandForecastDto" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "horizonDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VaccinationDemandItemDto"
+            }
+          }
+        }
+      },
+      "VaccinationDemandItemDto" : {
+        "type" : "object",
+        "properties" : {
+          "disease" : {
+            "type" : "string"
+          },
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "requiredDoses" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "availableDoses" : {
+            "type" : "number"
+          },
+          "shortfallDoses" : {
+            "type" : "number"
           }
         }
       },
@@ -36505,6 +36827,10 @@
           },
           "pkUnit" : {
             "type" : "string"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
