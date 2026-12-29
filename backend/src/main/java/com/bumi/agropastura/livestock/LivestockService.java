@@ -447,17 +447,17 @@ public class LivestockService {
             throw conflict("group is still in a paddock; record the exit first");
         }
         return jdbc.queryForObject(
-                "insert into lvs_grazing (farm_id, group_id, block_id, entered_on, recorded_by)"
-                        + " values (?,?,?,?,?) returning id",
-                UUID.class, farmId, group.id(), r.blockId(), r.enteredOn(), user);
+                "insert into lvs_grazing (farm_id, group_id, block_id, entered_on, rest_target_days, recorded_by)"
+                        + " values (?,?,?,?,?,?) returning id",
+                UUID.class, farmId, group.id(), r.blockId(), r.enteredOn(), r.restTargetDays(), user);
     }
 
     @Transactional
     public GrazingDto exitPaddock(UUID farmId, UUID id, GrazingExitRequest r) {
         requireNotFuture(farmId, r.exitedOn());
         List<GrazingDto> rows = jdbc.query(
-                "select id, group_id, block_id, entered_on, exited_on from lvs_grazing"
-                        + " where id = ? and farm_id = ? for update",
+                "select id, group_id, block_id, entered_on, exited_on, rest_target_days, residual_forage_kg_dm_ha"
+                        + " from lvs_grazing where id = ? and farm_id = ? for update",
                 grazingRow(), id, farmId);
         if (rows.isEmpty()) {
             throw new AccessDeniedException("access denied");
@@ -472,13 +472,18 @@ public class LivestockService {
         if (r.exitedOn().isBefore(g.enteredOn())) {
             throw bad("exit cannot be before entry");
         }
-        jdbc.update("update lvs_grazing set exited_on = ? where id = ?", r.exitedOn(), id);
-        return new GrazingDto(g.id(), g.groupId(), g.blockId(), g.enteredOn(), r.exitedOn());
+        jdbc.update(
+                "update lvs_grazing set exited_on = ?, residual_forage_kg_dm_ha = ? where id = ?",
+                r.exitedOn(), r.residualForageKgDmHa(), id);
+        return new GrazingDto(g.id(), g.groupId(), g.blockId(), g.enteredOn(), r.exitedOn(),
+                g.restTargetDays(), r.residualForageKgDmHa());
     }
 
     public List<GrazingDto> grazing(UUID farmId) {
-        return jdbc.query("select id, group_id, block_id, entered_on, exited_on from lvs_grazing"
-                + " where farm_id = ? order by entered_on desc", grazingRow(), farmId);
+        return jdbc.query(
+                "select id, group_id, block_id, entered_on, exited_on, rest_target_days, residual_forage_kg_dm_ha"
+                        + " from lvs_grazing where farm_id = ? order by entered_on desc",
+                grazingRow(), farmId);
     }
 
     // ------------------------------------------------------------------ qurban planner
@@ -600,7 +605,9 @@ public class LivestockService {
     private static RowMapper<GrazingDto> grazingRow() {
         return (rs, n) -> new GrazingDto(rs.getObject("id", UUID.class), rs.getObject("group_id", UUID.class),
                 rs.getObject("block_id", UUID.class), rs.getObject("entered_on", LocalDate.class),
-                rs.getObject("exited_on", LocalDate.class));
+                rs.getObject("exited_on", LocalDate.class),
+                (Integer) rs.getObject("rest_target_days"),
+                rs.getBigDecimal("residual_forage_kg_dm_ha"));
     }
 
     private IdDto once(UUID farmId, UUID user, String endpoint, String key, Object payload, Supplier<IdDto> action) {

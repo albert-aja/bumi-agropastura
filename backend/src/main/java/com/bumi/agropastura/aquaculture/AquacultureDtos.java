@@ -188,4 +188,30 @@ public final class AquacultureDtos {
             @Size(max = 32) String uom,
             @DecimalMin("0") @DecimalMax("100") BigDecimal waterExchangePct,
             @Size(max = 2000) String notes) {}
+
+    /** Append-only observational (non-diagnostic) aquaculture health visit record. */
+    public record AquaHealthVisitDto(
+            UUID id,
+            UUID waterUnitId,
+            UUID cohortId,
+            OffsetDateTime visitedAt,
+            String visitorName,
+            String visitType,
+            String observations,
+            String nonDiagnosticNotes,
+            String recommendedActions,
+            Integer treatmentWithdrawalDays,
+            UUID recordedBy,
+            OffsetDateTime createdAt) {}
+
+    public record AquaHealthVisitRequest(
+            UUID cohortId,
+            @NotNull OffsetDateTime visitedAt,
+            @NotBlank @Size(max = 160) String visitorName,
+            @NotNull @Pattern(regexp = "routine_check|mortality_investigation|water_incident|treatment_followup|biosecurity|other")
+            String visitType,
+            @Size(max = 2000) String observations,
+            @Size(max = 2000) String nonDiagnosticNotes,
+            @Size(max = 2000) String recommendedActions,
+            @Min(0) @Max(3650) Integer treatmentWithdrawalDays) {}
 }

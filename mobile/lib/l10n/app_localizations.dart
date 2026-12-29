@@ -7109,6 +7109,114 @@ abstract class AppLocalizations {
   /// **'Prep'**
   String get aquaTabPrep;
 
+  /// No description provided for @aquaTabHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get aquaTabHealth;
+
+  /// No description provided for @aquaHealthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Observational, non-diagnostic records saved offline until synced. Positive withdrawal days hold cohort harvests.'**
+  String get aquaHealthHint;
+
+  /// No description provided for @aquaHealthCohort.
+  ///
+  /// In en, this message translates to:
+  /// **'Cohort (optional)'**
+  String get aquaHealthCohort;
+
+  /// No description provided for @aquaHealthNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get aquaHealthNone;
+
+  /// No description provided for @aquaHealthVisitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor name'**
+  String get aquaHealthVisitor;
+
+  /// No description provided for @aquaHealthVisitType.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit type'**
+  String get aquaHealthVisitType;
+
+  /// No description provided for @aquaHealthWithdrawalDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal days (optional)'**
+  String get aquaHealthWithdrawalDays;
+
+  /// No description provided for @aquaHealthObservations.
+  ///
+  /// In en, this message translates to:
+  /// **'Observations'**
+  String get aquaHealthObservations;
+
+  /// No description provided for @aquaHealthNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-diagnostic notes'**
+  String get aquaHealthNotes;
+
+  /// No description provided for @aquaHealthActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended actions'**
+  String get aquaHealthActions;
+
+  /// No description provided for @aquaHealthSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save health visit'**
+  String get aquaHealthSave;
+
+  /// No description provided for @aquaHealthSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Health visit queued.'**
+  String get aquaHealthSaved;
+
+  /// No description provided for @aquaHealthRoutineCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Routine check'**
+  String get aquaHealthRoutineCheck;
+
+  /// No description provided for @aquaHealthMortality.
+  ///
+  /// In en, this message translates to:
+  /// **'Mortality investigation'**
+  String get aquaHealthMortality;
+
+  /// No description provided for @aquaHealthWaterIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Water incident'**
+  String get aquaHealthWaterIncident;
+
+  /// No description provided for @aquaHealthTreatmentFollowup.
+  ///
+  /// In en, this message translates to:
+  /// **'Treatment follow-up'**
+  String get aquaHealthTreatmentFollowup;
+
+  /// No description provided for @aquaHealthBiosecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Biosecurity'**
+  String get aquaHealthBiosecurity;
+
+  /// No description provided for @aquaHealthOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get aquaHealthOther;
+
   /// No description provided for @aquaPrepHint.
   ///
   /// In en, this message translates to:

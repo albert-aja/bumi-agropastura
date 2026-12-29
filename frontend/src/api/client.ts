@@ -4,14 +4,14 @@ import { getSession } from '../lib/auth'
 import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
-import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnsettledFeedingsResponse, CalcConfigSummary, CohortEvent, PondPrepLog, PondPrepLogRequest, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, CarcassAnalysis, CircularCompostAnalysis, CostingBatchAnalysis, ColdRoomSummary, ColdRoomSpec, ColdRoomEnergyLog, ColdHeatLoadAnalysis, ColdStorageAnalysis, ColdUnitCostAnalysis, ColdChainLot, ColdLotMovement, ColdProductProfile, HydroSolutionAdvice, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
+import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnsettledFeedingsResponse, CalcConfigSummary, CohortEvent, PondPrepLog, PondPrepLogRequest, AquaHealthVisit, AquaHealthVisitRequest, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, CarcassAnalysis, CircularCompostAnalysis, CostingBatchAnalysis, ColdRoomSummary, ColdRoomSpec, ColdRoomEnergyLog, ColdHeatLoadAnalysis, ColdStorageAnalysis, ColdUnitCostAnalysis, ColdChainLot, ColdLotMovement, ColdProductProfile, HydroSolutionAdvice, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDemandForecast, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
 } from '../types/api'
 import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
   FertDispatch,
@@ -478,6 +478,10 @@ export const api = {
     request<PondPrepLog[]>(`/farms/${farmId}/aquaculture/water-units/${unitId}/prep-logs`),
   addPondPrepLog: (farmId: string, unitId: string, body: PondPrepLogRequest, key: string) =>
     post<PondPrepLog>(`/farms/${farmId}/aquaculture/water-units/${unitId}/prep-logs`, body, { 'Idempotency-Key': key }),
+  aquaHealthVisits: (farmId: string, unitId: string) =>
+    request<AquaHealthVisit[]>(`/farms/${farmId}/aquaculture/water-units/${unitId}/health-visits`),
+  addAquaHealthVisit: (farmId: string, unitId: string, body: AquaHealthVisitRequest, key: string) =>
+    post<AquaHealthVisit>(`/farms/${farmId}/aquaculture/water-units/${unitId}/health-visits`, body, { 'Idempotency-Key': key }),
   cohortEvents: (farmId: string, cohortId: string) =>
     request<CohortEvent[]>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/events`),
   aquaCohortPerformance: (farmId: string, cohortId: string) =>
@@ -648,8 +652,13 @@ export const api = {
   livestockGrazing: (farmId: string) => request<LivestockGrazing[]>(`/farms/${farmId}/livestock/grazing`),
   enterLivestockGrazing: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/grazing`, body),
-  exitLivestockGrazing: (farmId: string, id: string, exitedOn: string) =>
-    post<LivestockGrazing>(`/farms/${farmId}/livestock/grazing/${id}/exit`, { exitedOn }),
+  exitLivestockGrazing: (farmId: string, id: string, exitedOn: string, residualForageKgDmHa?: number | null) =>
+    post<LivestockGrazing>(`/farms/${farmId}/livestock/grazing/${id}/exit`, { exitedOn, residualForageKgDmHa: residualForageKgDmHa ?? null }),
+  productionCurve: (farmId: string, groupId: string, product: 'milk' | 'egg' = 'milk', days = 14) =>
+    request<ProductionCurve>(`/farms/${farmId}/livestock/groups/${groupId}/production-curve?product=${product}&days=${days}`),
+  salePlan: (farmId: string, groupId: string, targetWeightKg: number) =>
+    request<TargetWeightPlan>(`/farms/${farmId}/livestock/groups/${groupId}/sale-plan?targetWeightKg=${encodeURIComponent(String(targetWeightKg))}`),
+  paddockRest: (farmId: string) => request<PaddockRest[]>(`/farms/${farmId}/livestock/paddock-rest`),
   qurbanPlans: (farmId: string) => request<QurbanPlan[]>(`/farms/${farmId}/livestock/qurban/plans`),
   createQurbanPlan: (farmId: string, body: unknown) => post<QurbanPlan>(`/farms/${farmId}/livestock/qurban/plans`, body),
   reserveQurban: (farmId: string, body: unknown) => post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations`, body),

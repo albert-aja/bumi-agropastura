@@ -3961,6 +3961,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaTabPrep => 'Prep';
 
   @override
+  String get aquaTabHealth => 'Health';
+
+  @override
+  String get aquaHealthHint =>
+      'Observational, non-diagnostic records saved offline until synced. Positive withdrawal days hold cohort harvests.';
+
+  @override
+  String get aquaHealthCohort => 'Cohort (optional)';
+
+  @override
+  String get aquaHealthNone => 'None';
+
+  @override
+  String get aquaHealthVisitor => 'Visitor name';
+
+  @override
+  String get aquaHealthVisitType => 'Visit type';
+
+  @override
+  String get aquaHealthWithdrawalDays => 'Withdrawal days (optional)';
+
+  @override
+  String get aquaHealthObservations => 'Observations';
+
+  @override
+  String get aquaHealthNotes => 'Non-diagnostic notes';
+
+  @override
+  String get aquaHealthActions => 'Recommended actions';
+
+  @override
+  String get aquaHealthSave => 'Save health visit';
+
+  @override
+  String get aquaHealthSaved => 'Health visit queued.';
+
+  @override
+  String get aquaHealthRoutineCheck => 'Routine check';
+
+  @override
+  String get aquaHealthMortality => 'Mortality investigation';
+
+  @override
+  String get aquaHealthWaterIncident => 'Water incident';
+
+  @override
+  String get aquaHealthTreatmentFollowup => 'Treatment follow-up';
+
+  @override
+  String get aquaHealthBiosecurity => 'Biosecurity';
+
+  @override
+  String get aquaHealthOther => 'Other';
+
+  @override
   String get aquaPrepHint =>
       'Saved offline until synced. Blank quantities stay missing (never zero).';
 
