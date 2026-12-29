@@ -147,6 +147,10 @@ public class InputService {
         }
         List<IrrigationPlan> rows = plans.selectList(query.orderByDesc(IrrigationPlan::getCreatedAt));
         Map<UUID, BigDecimal> zoneAreas = new java.util.HashMap<>();
+        if (!rows.isEmpty()) {
+            zones.selectList(new LambdaQueryWrapper<Zone>().eq(Zone::getFarmId, farmId))
+                    .forEach(z -> zoneAreas.put(z.getId(), z.getAreaM2()));
+        }
         return rows.stream().map(p -> {
             BigDecimal area = zoneAreas.computeIfAbsent(p.getZoneId(), id -> {
                 Zone z = zones.selectById(id);

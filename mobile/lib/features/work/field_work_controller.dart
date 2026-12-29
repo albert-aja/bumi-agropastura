@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +15,7 @@ import '../../core/sync/attachment_uploader.dart';
 import '../../core/sync/sync_engine.dart';
 import '../../core/sync/sync_steps.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../home/today_logic.dart';
 import '../ops/ops_forms.dart';
 import 'work_models.dart';
 import '../../core/network/fire_models.dart';
@@ -100,7 +102,19 @@ class FieldWorkState {
     this.firePoints,
     this.activeFarmTimezone,
     this.activePatrol,
+    this.waterAdvice = const [],
+    this.herdFed = const [],
+    this.sent = const [],
   });
+
+  /// Per zone: last downloaded moisture and irrigation advice (see [waterAdviceDoc]).
+  final List<Map<String, Object?>> waterAdvice;
+
+  /// Herds the server showed a feeding for on the day in `date`.
+  final List<Map<String, Object?>> herdFed;
+
+  /// This person's mutations the server accepted in the last two days.
+  final List<SyncRecord> sent;
 
   /// Cached GeoJSON FeatureCollection of the farm; null until first download.
   final Map<String, Object?>? mapFeatures;
@@ -264,6 +278,11 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final fire = await db.readDocs(farm.id, 'fire_summary');
     final firePoints = await db.readDocs(farm.id, 'fire_points');
     final patrol = await db.readDocs(farm.id, _patrolKind);
+    final waterAdvice = await db.readDocs(farm.id, 'water_advice');
+    final herdFed = await db.readDocs(farm.id, 'herd_fed');
+    final sent = await db.syncedRecords(
+      since: DateTime.now().subtract(const Duration(days: 2)),
+    );
     if (!mounted) return;
     state = FieldWorkState(
       orders: applyPending(orders, records),
@@ -292,6 +311,9 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       firePoints: firePoints.isEmpty ? null : FirePointsCache.fromJson(firePoints.first),
       activeFarmTimezone: farm.timezone,
       activePatrol: patrol.firstOrNull,
+      waterAdvice: waterAdvice,
+      herdFed: herdFed,
+      sent: sent,
     );
   }
 
@@ -376,6 +398,36 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
           await db.cacheZones(farm.id, await api.zones(farm.id), DateTime.now());
         }
       }),
+      SyncStep('water_advice', () async {
+        if (farm.hasScope('crop') &&
+            farm.hasScope('water') &&
+            (farm.isModuleEnabled('crop_plantation') ||
+                farm.isModuleEnabled('horticulture_hydroponics'))) {
+          final today = farmLocalDate(DateTime.now(), farm.timezone);
+          final before = {
+            for (final d in await db.readDocs(farm.id, 'water_advice')) d['id']: d,
+          };
+          final docs = <Map<String, Object?>>[];
+          for (final z in await db.readCachedZones(farm.id)) {
+            final zoneId = z['id']! as String;
+            try {
+              docs.add(
+                waterAdviceDoc(
+                  zoneId: zoneId,
+                  today: today,
+                  reading: await api.zoneReading(farm.id, zoneId, today),
+                  snapshots: await api.zoneSnapshots(farm.id, zoneId),
+                ),
+              );
+            } on DioException catch (e) {
+              if (e.response == null || e.response?.statusCode == 401) rethrow;
+              // one refused zone keeps what was cached and never fails the sync
+              if (before[zoneId] case final old?) docs.add(old);
+            }
+          }
+          await db.cacheDocs(farm.id, 'water_advice', docs);
+        }
+      }),
       SyncStep('palm', () async {
         if (farm.hasScope('crop') && farm.isModuleEnabled('crop_plantation')) {
           await db.cacheDocs(
@@ -408,6 +460,19 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             await api.animalGroups(farm.id),
           );
           await db.cacheDocs(farm.id, 'animal', await api.animals(farm.id));
+          try {
+            final today = farmLocalDate(DateTime.now(), farm.timezone);
+            final fed = <Map<String, Object?>>[];
+            for (final g in await db.readDocs(farm.id, 'animal_group')) {
+              final events = await api.herdEvents(farm.id, g['id']! as String);
+              if (fedOn(events, today, farm.timezone)) {
+                fed.add({'id': g['id'], 'date': today});
+              }
+            }
+            await db.cacheDocs(farm.id, 'herd_fed', fed);
+          } catch (_) {
+            // the checklist then relies on what this phone queued
+          }
           try {
             await db.cacheDocs(farm.id, 'vaccination_due', [
               {

@@ -10,6 +10,7 @@ import '../field_coach/sop_data.dart';
 import '../field_coach/visual_guides_sheet.dart';
 import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
+import '../work/form_draft.dart';
 import 'aqua_models.dart';
 
 String aquaEventLabel(AppLocalizations l10n, String type) => switch (type) {
@@ -33,7 +34,8 @@ class AquaWaterForm extends ConsumerStatefulWidget {
   ConsumerState<AquaWaterForm> createState() => _AquaWaterFormState();
 }
 
-class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
+class _AquaWaterFormState extends ConsumerState<AquaWaterForm>
+    with FormDraftMixin<AquaWaterForm> {
   String? _unitId;
   TriStateReadingValue _tempC = const TriStateReadingValue.missing();
   TriStateReadingValue _doMgL = const TriStateReadingValue.missing();
@@ -46,6 +48,37 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
   void initState() {
     super.initState();
     _unitId = widget.units.firstOrNull?.id;
+  }
+
+  @override
+  String? get draftName => 'aquaReading';
+
+  @override
+  Map<String, Object?> draftData() {
+    final values = <String, Object?>{
+      'tempC': ?encodeTriState(_tempC),
+      'doMgL': ?encodeTriState(_doMgL),
+      'ph': ?encodeTriState(_ph),
+      'salinityPsu': ?encodeTriState(_salinityPsu),
+      'nh3MgL': ?encodeTriState(_nh3MgL),
+    };
+    return values.isEmpty ? values : {...values, 'unitId': _unitId};
+  }
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    if (widget.units.any((u) => u.id == data['unitId'])) _unitId = data['unitId'] as String;
+    _tempC = decodeTriState(data['tempC']);
+    _doMgL = decodeTriState(data['doMgL']);
+    _ph = decodeTriState(data['ph']);
+    _salinityPsu = decodeTriState(data['salinityPsu']);
+    _nh3MgL = decodeTriState(data['nh3MgL']);
+  }
+
+  @override
+  void resetForm() {
+    _unitId = widget.units.firstOrNull?.id;
+    applyDraft(const {});
   }
 
   Future<void> _save() async {
@@ -121,6 +154,7 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
+        if (draftRestored) DraftBanner(onClear: clearDraft),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -134,6 +168,7 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
         ),
         const SizedBox(height: AppSpace.gap),
         DropdownButtonFormField<String>(
+          key: ValueKey('unit#$draftGeneration'),
           initialValue: _unitId,
           decoration: InputDecoration(labelText: l10n.aquaWaterUnit),
           items: [
@@ -144,6 +179,7 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
         ),
         const SizedBox(height: 12),
         TriStateNumberField(
+          key: ValueKey('tempC#$draftGeneration'),
           label: l10n.aquaTemp,
           unit: '°C',
           value: _tempC,
@@ -151,6 +187,7 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
         ),
         const SizedBox(height: 8),
         TriStateNumberField(
+          key: ValueKey('doMgL#$draftGeneration'),
           label: l10n.aquaDo,
           unit: 'mg/L',
           value: _doMgL,
@@ -158,6 +195,7 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
         ),
         const SizedBox(height: 8),
         TriStateNumberField(
+          key: ValueKey('ph#$draftGeneration'),
           label: l10n.aquaPh,
           unit: 'pH',
           value: _ph,
@@ -165,6 +203,7 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
         ),
         const SizedBox(height: 8),
         TriStateNumberField(
+          key: ValueKey('salinityPsu#$draftGeneration'),
           label: l10n.aquaSalinity,
           unit: 'psu',
           value: _salinityPsu,
@@ -172,6 +211,7 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm> {
         ),
         const SizedBox(height: 8),
         TriStateNumberField(
+          key: ValueKey('nh3MgL#$draftGeneration'),
           label: l10n.aquaNh3,
           unit: 'mg/L',
           value: _nh3MgL,
@@ -196,7 +236,8 @@ class AquaEventForm extends ConsumerStatefulWidget {
   ConsumerState<AquaEventForm> createState() => _AquaEventFormState();
 }
 
-class _AquaEventFormState extends ConsumerState<AquaEventForm> {
+class _AquaEventFormState extends ConsumerState<AquaEventForm>
+    with FormDraftMixin<AquaEventForm> {
   String? _cohortId;
   String? _eventType;
   String? _feedItemId;
@@ -214,7 +255,47 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
     final first = widget.cohorts.firstOrNull;
     _cohortId = first?.id;
     _eventType = first == null ? null : eventTypesForCohort(first).firstOrNull;
+    for (final c in _textInputs.values) {
+      c.addListener(saveDraft);
+    }
   }
+
+  Map<String, TextEditingController> get _textInputs => {
+    'count': _countCtrl,
+    'weight': _weightCtrl,
+    'avgWeight': _avgWeightCtrl,
+    'moisture': _moistureCtrl,
+    'withdrawal': _withdrawalCtrl,
+    'notes': _notesCtrl,
+  };
+
+  @override
+  String? get draftName => 'aquaEvent';
+
+  @override
+  Map<String, Object?> draftData() {
+    final values = <String, Object?>{
+      for (final e in _textInputs.entries)
+        if (e.value.text.isNotEmpty) e.key: e.value.text,
+      'feedItemId': ?_feedItemId,
+    };
+    return values.isEmpty ? values : {...values, 'cohortId': _cohortId, 'eventType': _eventType};
+  }
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    if (widget.cohorts.any((c) => c.id == data['cohortId'])) {
+      _cohortId = data['cohortId'] as String;
+      _eventType = data['eventType'] as String?;
+    }
+    _feedItemId = data['feedItemId'] as String?;
+    for (final e in _textInputs.entries) {
+      e.value.text = data[e.key] as String? ?? '';
+    }
+  }
+
+  @override
+  void resetForm() => applyDraft(const {});
 
   @override
   void dispose() {
@@ -296,6 +377,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
+        if (draftRestored) DraftBanner(onClear: clearDraft),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -309,6 +391,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
         ),
         const SizedBox(height: AppSpace.gap),
         DropdownButtonFormField<String>(
+          key: ValueKey('cohort#$draftGeneration'),
           initialValue: cohort.id,
           decoration: InputDecoration(labelText: l10n.aquaCohort),
           items: [
@@ -347,6 +430,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
         ],
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          key: ValueKey('type#$draftGeneration'),
           initialValue: selectedType,
           decoration: InputDecoration(labelText: l10n.aquaEventType),
           items: [
@@ -362,6 +446,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm> {
         const SizedBox(height: 12),
         if (selectedType == 'feeding') ...[
           DropdownButtonFormField<String?>(
+            key: ValueKey('feed#$draftGeneration'),
             initialValue: feedItems.any((i) => i['id'] == _feedItemId)
                 ? _feedItemId
                 : null,

@@ -15,7 +15,7 @@ import UnconfirmedNotice from './UnconfirmedNotice'
 import { Badge, Button, Card, DataTable, EmptyState, KpiCard, Progress, SectionHeader } from './ui'
 import WeatherForecastCard from './WeatherForecastCard'
 
-export default function Dashboard({ farms, zones, queue, devices, locale, onOpenZone, onSetLocation, onOpenAlerts }: {
+export default function Dashboard({ farms, zones, queue, devices, locale, onOpenZone, onSetLocation, onOpenAlerts, alertsUnknown = false }: {
   farms: Farm[]
   zones: ZoneSummary[]
   queue: QueueItem[]
@@ -25,6 +25,8 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
   onOpenZone: (zoneId: string) => void
   onSetLocation: (farmId: string) => void
   onOpenAlerts: () => void
+  /** a shown farm did not send its alerts, so neither a count of 0 nor "no open alerts" would be true */
+  alertsUnknown?: boolean
 }) {
   const stressed = zones.filter((z) => z.latestWaterStatus === 'STRESS' || z.latestWaterStatus === 'CRITICAL')
   const measured = zones.some((z) => z.latestWaterStatus)
@@ -43,7 +45,7 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
         <KpiCard icon={Sprout} label={t(locale, 'dash.zones')} value={zones.length} hint={t(locale, 'dash.area', { area: fmtNum(area, locale) })} />
         <KpiCard icon={Droplets} tone={stressed.length ? 'warn' : 'water'} label={t(locale, 'dash.stress')} value={measured ? stressed.length : '—'}
           hint={stressed.map((z) => z.code).join(', ')} />
-        <KpiCard icon={BellRing} tone={queue.length ? 'bad' : 'ok'} label={t(locale, 'dash.alerts')} value={queue.length} />
+        <KpiCard icon={BellRing} tone={queue.length ? 'bad' : 'ok'} label={t(locale, 'dash.alerts')} value={alertsUnknown ? '—' : queue.length} />
         <KpiCard icon={Cpu} label={t(locale, 'dash.reporting')}
           value={devices ? `${devices.filter((d) => !d.stale).length} / ${devices.length}` : '—'} />
       </div>
@@ -86,7 +88,7 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
               ))}
             </div>
           )}
-          {queue.length === 0 && <p className="muted">{t(locale, 'queue.empty')}</p>}
+          {queue.length === 0 && !alertsUnknown && <p className="muted">{t(locale, 'queue.empty')}</p>}
           {queue.slice(0, 6).map((i) => (
             <QueueCard key={i.alert.id} item={i} locale={locale} onOpen={onOpenZone} />
           ))}

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/offline_session_manager.dart';
 import '../../core/config/app_config.dart';
+import '../../core/db/form_draft_store.dart';
 import '../../core/db/local_database.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/api_models.dart';
@@ -332,7 +333,10 @@ class SessionController extends StateNotifier<SessionState> {
     final db = await _ref.read(localDatabaseProvider.future);
     await mgr.recordOnlineAuth(userId: userId, now: DateTime.now());
     if (refreshToken != null) await mgr.saveRefreshToken(refreshToken);
-    if (previous != null && previous != userId) await db.clearCaches();
+    if (previous != null && previous != userId) {
+      await db.clearCaches();
+      await FormDraftStore.wipeAll(db);
+    }
     db.owner = boot.userId;
     final nowIso = DateTime.now().toUtc().toIso8601String();
     await db.cacheFarms(
@@ -557,6 +561,7 @@ class SessionController extends StateNotifier<SessionState> {
     }
     await db.clearCaches();
     await DrillProgressStore.wipe(db, db.owner);
+    await FormDraftStore.wipeAll(db);
     await _ref.read(offlineSessionManagerProvider).wipeSession();
     db.owner = '';
     // Language is a preference: it stays after sign-out.

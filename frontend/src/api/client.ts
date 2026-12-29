@@ -97,6 +97,7 @@ import type {
   WeatherForecastResponseDto,
   WaterSourceCreateRequest,
   ZoneAreaSyncResult,
+  FarmOverview,
   ZoneSummary,
   SoilTest,
   ZoneAgronomy,
@@ -251,6 +252,7 @@ export const api = {
     request<void>(`/farms/${farmId}/fire/points/${id}/retire`, { method: 'POST' }),
   farms: () => request<Farm[]>('/farms'),
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
+  farmOverview: (farmId: string) => request<FarmOverview>(`/farms/${farmId}/overview`),
   penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
   irrigationLines: (farmId: string) => request<IrrigationLine[]>(`/farms/${farmId}/irrigation-lines`),
   irrigationPlans: (farmId: string, upcoming = false, status?: string) => {

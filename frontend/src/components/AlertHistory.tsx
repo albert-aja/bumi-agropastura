@@ -1,7 +1,7 @@
 import { phrase } from '../lib/traceNotes'
 import { t, type Locale } from '../i18n'
 import type { AlertTransition } from '../types/api'
-import { Badge, Button, Notice } from './ui'
+import { Badge, Button, FocusTrap, Notice } from './ui'
 import { formatEnumLabel } from '../lib/format'
 
 export default function AlertHistory({ code, transitions, currentUserId, actorNames = {}, error, onClose, locale = 'en' }: {
@@ -22,9 +22,8 @@ export default function AlertHistory({ code, transitions, currentUserId, actorNa
   const title = t(locale, 'alerts.historyTitle', { code })
 
   return (
-    <div className="map-modal-backdrop" role="dialog" aria-modal="true" aria-label={title}
-      onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}>
-      <div className="map-modal">
+    <div className="map-modal-backdrop">
+      <FocusTrap onClose={onClose} className="map-modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="map-drawer-head">
           <h3>{title}</h3>
           <Button autoFocus onClick={onClose}>{t(locale, 'common.close')}</Button>
@@ -44,7 +43,7 @@ export default function AlertHistory({ code, transitions, currentUserId, actorNa
                   ))}
                 </ol>
               )}
-      </div>
+      </FocusTrap>
     </div>
   )
 }

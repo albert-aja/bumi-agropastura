@@ -4,7 +4,7 @@ import { t, type Locale } from '../i18n'
 import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { Farm, LotBackfillResult, LotDetail, ProductionLot } from '../types/api'
-import { Button, Card, EmptyState, Notice, TableCard } from './ui'
+import { Button, Card, EmptyState, Notice, TableCard, useConfirm } from './ui'
 
 const STATUSES = ['', 'active', 'quarantined', 'consumed', 'dispatched', 'voided'] as const
 const KINDS = ['', 'crop_harvest', 'livestock_output', 'aquaculture_output', 'bulk_processed', 'input_batch', 'internal_transfer'] as const
@@ -307,6 +307,7 @@ export function LotsView({
 }
 
 export default function LotsPanel({ farm, locale }: { farm: Farm; locale: Locale }) {
+  const [ask, dialog] = useConfirm(locale)
   const [lots, setLots] = useState<ProductionLot[]>([])
   const [detail, setDetail] = useState<LotDetail | null>(null)
   const [statusFilter, setStatusFilter] = useState('')
@@ -349,6 +350,7 @@ export default function LotsPanel({ farm, locale }: { farm: Farm; locale: Locale
   const handleRelease = async (e: FormEvent) => {
     e.preventDefault()
     if (!detail || !releaseReason.trim() || busy) return
+    if (!(await ask(t(locale, 'ui.confirmReleaseHold', { name: detail.lot.lotCode })))) return
     setBusy(true)
     try {
       await api.releaseLot(farm.id, detail.lot.id, releaseReason.trim(), makeIdempotencyKey())
@@ -378,27 +380,30 @@ export default function LotsPanel({ farm, locale }: { farm: Farm; locale: Locale
   }
 
   return (
-    <LotsView
-      locale={locale}
-      canManage={atLeast(farm.role, 'manager')}
-      lots={lots}
-      detail={detail}
-      statusFilter={statusFilter}
-      kindFilter={kindFilter}
-      fromDate={fromDate}
-      toDate={toDate}
-      error={error}
-      backfillResult={backfillResult}
-      releaseReason={releaseReason}
-      busy={busy}
-      onStatusFilter={setStatusFilter}
-      onKindFilter={setKindFilter}
-      onFromDate={setFromDate}
-      onToDate={setToDate}
-      onSelectLot={(id) => void selectLot(id)}
-      onReleaseReason={setReleaseReason}
-      onRelease={(e) => void handleRelease(e)}
-      onBackfill={(from, to) => void handleBackfill(from, to)}
-    />
+    <>
+      <LotsView
+        locale={locale}
+        canManage={atLeast(farm.role, 'manager')}
+        lots={lots}
+        detail={detail}
+        statusFilter={statusFilter}
+        kindFilter={kindFilter}
+        fromDate={fromDate}
+        toDate={toDate}
+        error={error}
+        backfillResult={backfillResult}
+        releaseReason={releaseReason}
+        busy={busy}
+        onStatusFilter={setStatusFilter}
+        onKindFilter={setKindFilter}
+        onFromDate={setFromDate}
+        onToDate={setToDate}
+        onSelectLot={(id) => void selectLot(id)}
+        onReleaseReason={setReleaseReason}
+        onRelease={(e) => void handleRelease(e)}
+        onBackfill={(from, to) => void handleBackfill(from, to)}
+      />
+      {dialog}
+    </>
   )
 }

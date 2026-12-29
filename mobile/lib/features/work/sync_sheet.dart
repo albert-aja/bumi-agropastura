@@ -16,6 +16,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_sync_banner.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../home/today_logic.dart';
 import 'conflict_compare.dart';
 import 'field_work_controller.dart';
 
@@ -42,8 +43,32 @@ class SyncSheet extends ConsumerWidget {
     'livestock_event' => l10n.fieldOpsLivestockSection,
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,
+    'aqua_reading' => l10n.syncItemAquaReading,
+    'aqua_event' => l10n.syncItemAquaEvent,
     _ => type,
   };
+
+  String _sentLabel(AppLocalizations l10n, SyncRecord r) =>
+      r.recordType == 'livestock_event' && (r.payload['body'] as Map?)?['type'] == 'feeding'
+      ? l10n.actionFeedLog
+      : _label(l10n, r.recordType);
+
+  /// The zone, herd, pond or work order the record was about, when it is cached.
+  String? _target(SyncRecord r, FieldWorkState work) {
+    final id = r.payload['group'];
+    for (final z in work.zones) {
+      if (z['id'] == id) return '${z['name'] ?? z['code']}';
+    }
+    for (final g in work.groups) {
+      if (g['id'] == id) return '${g['name']}';
+    }
+    for (final list in [work.waterUnits, work.aquaCohorts, work.equipment]) {
+      for (final e in list) {
+        if (e['id'] == id) return '${e['code'] ?? e['name']}';
+      }
+    }
+    return work.order('$id')?.title;
+  }
 
   /// The sync engine prefixes its policy name; the user only needs the reason.
   String _reason(AppLocalizations l10n, SyncRecord r) {
@@ -106,6 +131,10 @@ class SyncSheet extends ConsumerWidget {
         .where((r) => r.syncStatus != 'conflict')
         .toList();
     final photos = work.attachments;
+    final farm = state.activeFarm;
+    final sent = farm == null
+        ? const <SyncRecord>[]
+        : sentToday(work.sent, farmId: farm.id, timezone: farm.timezone, now: DateTime.now());
 
     final lastSync = state.lastSyncedAt == null
         ? l10n.syncNeverSynced
@@ -295,6 +324,28 @@ class SyncSheet extends ConsumerWidget {
           icon: Icons.sync,
           onPressed: controller.sync,
         ),
+        const SizedBox(height: AppSpace.section),
+        Text(l10n.sentTodayTitle, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        if (sent.isEmpty)
+          Text(l10n.sentTodayEmpty, style: TextStyle(color: context.colors.muted)),
+        for (final r in sent)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            minTileHeight: 48,
+            title: Text(_sentLabel(l10n, r)),
+            subtitle: Text(
+              [
+                ?_target(r, work),
+                MaterialLocalizations.of(context).formatTimeOfDay(
+                  TimeOfDay.fromDateTime(r.lastSyncedAt!.toLocal()),
+                  alwaysUse24HourFormat: true,
+                ),
+              ].join(' · '),
+              style: const TextStyle(fontFeatures: BumiTheme.tabularFigures),
+            ),
+            trailing: StatusChip(label: l10n.sentSynced, tone: Tone.ok, icon: Icons.check),
+          ),
       ],
     );
   }

@@ -437,6 +437,26 @@ class LocalDatabase {
     await _db.delete('app_settings', where: 'key = ?', whereArgs: [key]);
   }
 
+  /// Removes every setting whose key starts with [prefix] (form drafts on sign-out).
+  Future<void> deleteSettingsWithPrefix(String prefix) async {
+    await _db.delete(
+      'app_settings',
+      where: 'substr(key, 1, ?) = ?',
+      whereArgs: [prefix.length, prefix],
+    );
+  }
+
+  /// This person's mutations the server accepted since [since], newest first.
+  Future<List<SyncRecord>> syncedRecords({required DateTime since}) async {
+    final rows = await _db.query(
+      'sync_records',
+      where: "sync_status = 'synced' AND user_id = ? AND last_synced_at >= ?",
+      whereArgs: [owner, since.toUtc().toIso8601String()],
+      orderBy: 'last_synced_at DESC',
+    );
+    return rows.map(SyncRecord.fromRow).toList();
+  }
+
   static Future<void> _upgradeToV3(Database db) async {
     await db.execute('''
       CREATE TABLE cached_weather_forecasts (

@@ -19,7 +19,7 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **470** API endpoints across **50** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **27** feature screens & **23** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
-| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,666** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,135** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **95** SQL migration files (`001`–`054`, `056`–`096`) + **14** dev-only seed files |
+| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,676** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **95** SQL migration files (`001`–`054`, `056`–`096`) + **14** dev-only seed files |
 | **19** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
 
 ---
@@ -1345,13 +1345,15 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 
 #### §2.40 Web Design System, Localization, Resilience & Visual Assets
 
-The web interface uses shared accessible UI primitives, light and dark semantic color tokens with zero raw hex codes, 100% English and Bahasa Indonesia translation parity (`3,666` keys), route-level lazy loading, fault-isolating error boundaries, repeat-safe write keys, and local estate photography.
+The web interface uses shared accessible UI primitives, light and dark semantic color tokens with zero raw hex codes, 100% English and Bahasa Indonesia translation parity (`3,676` keys), route-level lazy loading, fault-isolating error boundaries, repeat-safe write keys, and local estate photography. Dialogs keep keyboard focus inside, releasing any hold asks for confirmation first, and **Today** loads each farm from a single overview request.
 
 <details><summary>Technical detail</summary>
 
 - **Design system & tokens:** Reusable primitives live in `frontend/src/components/ui/` and consume semantic palettes exclusively from `frontend/src/theme/colors.ts` across light and dark modes (persisted per browser with OS preference fallback). Brand SVG marks and curated local farm photo strips (`assets/`) decorate domain headers without external CDN calls.
-- **Localization & formatting:** `frontend/src/i18n/en.ts` and `id.ts` maintain `3,666` matching keys verified by `i18n.test.ts`, defaulting `field_operator` sessions to Bahasa Indonesia (`id`) and `manager`/`owner` sessions to English (`en`), paired with locale-aware number, currency, and farm-timezone date formatting (`farmDate.ts`).
+- **Localization & formatting:** `frontend/src/i18n/en.ts` and `id.ts` maintain `3,676` matching keys verified by `i18n.test.ts`, defaulting `field_operator` sessions to Bahasa Indonesia (`id`) and `manager`/`owner` sessions to English (`en`), paired with locale-aware number, currency, and farm-timezone date formatting (`farmDate.ts`).
 - **Resilience & retry safety:** `App.tsx` code-splits heavy views via `React.lazy` + `<Suspense>`, wraps route panels in `ErrorBoundary.tsx` so an isolated render error never blanks the shell, loads farms progressively with per-farm retry banners, drops stale async responses on rapid zone switches, and routes idempotent writes through `sendHeld` (`lib/idempotency.ts`) so retrying a timed-out click reuses the same `Idempotency-Key`.
+- **Farm overview:** `GET /api/v1/farms/{farmId}/overview` (`FarmAccessGuard`, `map` scope) returns the farm summary, every active zone's latest water balance (read in one statement), unresolved alerts, and irrigation plans waiting for a person (`suggested`, `pending_approval`). Alerts need the `field_ops` scope and plans the `water` scope; a part outside the caller's scope is `null`, and **Today** shows `—` rather than a zero count.
+- **Accessibility & labels:** `FocusTrap` (in `components/ui/`) keeps `Tab` / `Shift+Tab` inside open dialogs, closes them on `Escape`, and returns focus to the trigger. `<html lang>` follows the `en`/`id` switch. Releasing a lot, stock, quarantine, fertilizer, or manure hold requires a confirmation dialog. Work-order status and priority are shown as translated labels.
 
 </details>
 
@@ -1365,7 +1367,7 @@ The web interface uses shared accessible UI primitives, light and dark semantic 
 
 #### §2.41 Mobile Screens, Offline SQLite Queue & Sync Conflict Policies
 
-Built for plantations, pens, and ponds without cellular coverage, the Flutter app caches assigned farm master data in an encrypted local SQLite database (`LocalDatabase`), lets crews complete 23 types of field mutations and multi-photo attachments offline across 27 screens, and synchronizes automatically in group order when connectivity returns.
+Built for plantations, pens, and ponds without cellular coverage, the Flutter app caches assigned farm master data in an encrypted local SQLite database (`LocalDatabase`), lets crews complete 23 types of field mutations and multi-photo attachments offline across 27 screens, and synchronizes automatically in group order when connectivity returns. **Home** shows a water-advice card per zone and a list of what is still missing today, half-typed forms survive the app being closed, and the sync sheet lists what the server accepted today.
 
 <details><summary>Technical detail</summary>
 
@@ -1375,12 +1377,15 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
   - *Water, Crops & Oil Palm:* `OpsScreen` + `OpsForms` (readings, irrigation events/plans, crop observations, treatments, harvests), `IrrigationPlansScreen`, `HarvestForms`, `TruckLoadScreen`, `MillTicketScreen`.
   - *Livestock & Aquaculture:* `OpsScreen` livestock/manure/biogas forms, `VaccinationDueScreen`, `TripsScreen`, `TripDetailScreen`, `AquaScreen`, `AquaForms`.
   - *Alerts, Sensors, Map, Stock, Equipment & Guides:* `AlertsScreen`, `SensorsScreen`, `SensorDetailScreen`, `FarmMapScreen`, `StockScreen`, `EquipmentScreen`, `CareGuideScreen`, `FieldDrillsScreen`, `DrillRunnerScreen`.
+- **Water advice & daily checklist (`features/home/today_logic.dart`, `today_sections.dart`):** each zone card shows soil moisture, recommended irrigation in mm, run minutes, a source badge, and shortcuts to **Log Irrigation** and **Log Reading**; unknown values read `—`, never `0`, and there are no pump controls. **Still missing today** lists zones without a reading and herds without a feeding on the farm-local date, counting cached server records and this phone's queued or accepted entries. Zones are those named by the user's open work orders, or all zones if none is named. Both are only as fresh as the last sync.
+- **Crash-safe drafts (`core/db/form_draft_store.dart`):** daily reading, irrigation, feeding, field report, and aquaculture forms save each change to the encrypted database under `draft:<userId>:<formKey>`, offer **Draft restored · Clear** when reopened, and are removed on save or queue. Sign-out and user switch wipe all drafts.
+- **Sent today:** the sync sheet lists the signed-in user's server-accepted entries of the farm's current day with type, target, time, and a synced badge; photo uploads are not listed.
 - **Twenty-three offline-queued mutation types & conflict policies (`sync_engine.dart`, `sync_sheet.dart`, `aqua_forms.dart`):**
   - *Append-only (`ConflictPolicy.appendOnly`):* `field_reading`, `irrigation_event`, `irrigation_plan`, `crop_observation`, `crop_treatment`, `harvest_report`, `palm_harvest`, `truck_load`, `mill_ticket`, `livestock_event`, `equipment_log`, `field_report`, `fire_patrol`, `fire_stop`, `fire_finish`, plus aquaculture water readings and cohort events (`stocking`, `sampling`, `mortality`, `feeding`, `treatment`, `partial_harvest`, `full_harvest`, `cutting_harvest`, `drying_yield`).
   - *Server state-machine (`ConflictPolicy.serverFsm`):* `work_order_start`, `work_order_checklist`, `work_order_complete`, `alert_action`.
   - *Biosecurity / compliance gate (`ConflictPolicy.biosecurityGate`):* `animal_movement`, `harvest_release` (surfaces side-by-side conflict details if a retroactive PHI or withdrawal hold landed while offline).
   - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` sends its persisted `Idempotency-Key` header and retries automatically with exponential backoff on transient network drops, timeouts, or `5xx` responses, while stopping immediately on genuine `409` conflicts or `400`/`403`/`404`/`422` server refusals without infinite retry loops.
-- **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,135` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
+- **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,159` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
 
 </details>
 
@@ -1457,8 +1462,8 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 ### 3.4 Known Open Code Issues
 
 - **Cross-subject `flora.yield@1` queueing:** `CascadePlanner` cascades dependents only on matching `subject_type`; completing a `water_balance@2` (`zone`) run does not yet automatically enqueue `flora.yield@1` (`batch`) for active batches in that zone.
-- **List pagination, error codes & query efficiency (`R4`–`R6`):** Several list routes (harvests, reports, plans, work orders, animals) lack offset pagination or total-count metadata (`R4`); several `409`/`422` responses omit machine-readable translation codes (`R5`); and Web **Today** issues per-zone summary calls (`R6`).
-- **Web polish (`W4`, `W6`, `W7`):** Modal dialogs do not yet trap `Tab` focus and `<html lang>` stays `"en"` when switched to Bahasa Indonesia (`W4`); `FarmMapView.tsx` remains 1,473 lines (`W6`); and a few work-order status/priority badges display raw enum codes (`W7`).
+- **List pagination, error codes & query efficiency (`R4`–`R5`):** Several list routes (harvests, reports, plans, work orders, animals) lack offset pagination or total-count metadata (`R4`) and several `409`/`422` responses omit machine-readable translation codes (`R5`).
+- **Web polish (`W6`):** `FarmMapView.tsx` remains 1,473 lines, and WCAG text scaling and contrast have not been verified.
 
 <a id="s-3-5"></a>
 
@@ -1499,9 +1504,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 
 #### Web Application
-- [ ] **Accessibility & locale pass (`W4`)** `M`: trap keyboard focus inside modal dialogs, sync `<html lang>` dynamically with active `en`/`id` locale, verify WCAG text scaling/contrast, and require confirmation dialogs before releasing holds.
-- [ ] **Single overview request for Today (`R6`)** `S`: replace per-zone summary calls on `Dashboard` with one batched farm overview endpoint.
-- [ ] **Translate remaining raw work-order enum codes (`W7`)** `S`: format all work-order status and priority pills through `en.ts` / `id.ts`.
+- [ ] **Text scaling & contrast check** `S`: verify WCAG text scaling and color contrast across the web app.
 - [ ] **Modularize `FarmMapView.tsx` (`W6`)** `M`: split the 1,473-line map component into focused layer, inspector, trail, and drawing submodules.
 - [ ] **Open `TraceDrawer` from alert cards & map popups** `S`: add direct calculation-trace triggers on alert cards and GIS zone popups with localized formula step titles.
 - [ ] **Responsive stacked cards below `640 px`** `M`: convert wide operational tables into stacked cards on narrow viewports.
@@ -1510,8 +1513,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
 
 #### Mobile Application
-- [ ] **Zone water-advice card & "still missing today" checklist** `M`: show latest soil moisture, recommended mm, and run minutes per zone, plus a daily checklist of unlogged zones and unfed herds.
-- [ ] **Crash-safe form drafts & "sent today" confirmation list** `M`: persist in-progress form drafts across camera launches or OS process eviction, and list server-confirmed submissions from the current shift.
 - [ ] **Mobile alert detail & supervisor field tools** `M`: alert detail view with mini-map, transition history, and *"Create work order"* action; mobile supervisor forms for work-order creation/assignment, soil tests, line attributes, and power limits; material and internal transfer requests.
 - [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, bundled Plus Jakarta Sans / Fraunces fonts, and `>= 12 px` typography audit.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.

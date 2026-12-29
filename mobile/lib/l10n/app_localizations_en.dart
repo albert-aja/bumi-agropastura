@@ -3874,4 +3874,83 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fdD6Q3Why =>
       'Queued records carry a unique key so syncing later never creates duplicates.';
+
+  @override
+  String get draftRestored => 'Draft restored';
+
+  @override
+  String get draftClear => 'Clear';
+
+  @override
+  String get waterAdviceTitle => 'Water advice';
+
+  @override
+  String get waterAdviceMoisture => 'Soil moisture';
+
+  @override
+  String get waterAdviceRecommended => 'Recommended irrigation';
+
+  @override
+  String get waterAdviceRunTime => 'Estimated run time';
+
+  @override
+  String waterAdviceMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String waterAdviceMoistureDate(String date) {
+    return 'Moisture from $date';
+  }
+
+  @override
+  String waterAdviceCalculated(String date) {
+    return 'Calculated for $date';
+  }
+
+  @override
+  String get waterAdviceNotCalculated => 'Not calculated yet';
+
+  @override
+  String get waterSourceMeasured => 'Measured';
+
+  @override
+  String get waterSourceImported => 'Imported';
+
+  @override
+  String get waterSourceEstimated => 'Estimated';
+
+  @override
+  String get waterSourceCarried => 'Carried forward';
+
+  @override
+  String get waterSourceMissing => 'Not recorded';
+
+  @override
+  String get stillMissingTitle => 'Still missing today';
+
+  @override
+  String get stillMissingNone => 'Nothing is missing today.';
+
+  @override
+  String get stillMissingReading => 'No reading yet today';
+
+  @override
+  String get stillMissingFeeding => 'No feeding recorded today';
+
+  @override
+  String get sentTodayTitle => 'Sent today';
+
+  @override
+  String get sentTodayEmpty =>
+      'Nothing has been confirmed by the server today.';
+
+  @override
+  String get sentSynced => 'Synced';
+
+  @override
+  String get syncItemAquaReading => 'Water quality reading';
+
+  @override
+  String get syncItemAquaEvent => 'Aquaculture event';
 }

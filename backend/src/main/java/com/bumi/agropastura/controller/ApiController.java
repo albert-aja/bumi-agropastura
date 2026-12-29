@@ -108,6 +108,47 @@ public class ApiController {
         return queries.zoneSummaries(List.of(farm));
     }
 
+    /**
+     * Everything Today needs for one farm in one answer. Alerts need the field_ops scope and proposals the
+     * water scope; without it the part is null, never an empty list that would read as "nothing open".
+     */
+    @GetMapping("/farms/{farmId}/overview")
+    public FarmOverviewDto overview(Authentication auth, @PathVariable UUID farmId) {
+        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "map");
+        Farm farm = guard.accessibleFarms(user).stream()
+                .filter(f -> f.getId().equals(farmId)).findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+        var scopes = guard.effectiveScopes(user, farmId);
+        List<ZoneSummaryDto> zones = queries.zoneSummaries(List.of(farm));
+
+        List<AnomalyAlertDto> alerts = null;
+        if (scopes.contains("all") || scopes.contains("field_ops")) {
+            boolean harvest = guard.require(user, farmId, Role.FIELD_OPERATOR).atLeast(Role.SUPERVISOR);
+            alerts = new java.util.ArrayList<>();
+            List<AnomalyAlertDto> page;
+            do {
+                page = alertService.list(List.of(farmId), new AlertService.AlertFilter(
+                        null, false, null, harvest, null, null, null, null, 200, alerts.size()));
+                alerts.addAll(page);
+            } while (page.size() == 200);
+        }
+        // waiting for a person: the system's proposals and hand-made plans not yet approved
+        List<IrrigationPlanDto> pending = scopes.contains("all") || scopes.contains("water")
+                ? java.util.stream.Stream.of("suggested", "pending_approval")
+                        .flatMap(status -> inputs.plans(farmId, false, status).stream()).toList()
+                : null;
+
+        boolean measured = zones.stream().anyMatch(z -> z.latestWaterStatus() != null);
+        var summary = new FarmOverviewSummaryDto(zones.size(),
+                zones.stream().map(ZoneSummaryDto::areaM2).filter(java.util.Objects::nonNull)
+                        .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add),
+                measured ? (int) zones.stream().filter(z -> "STRESS".equals(z.latestWaterStatus())
+                        || "CRITICAL".equals(z.latestWaterStatus())).count() : null,
+                alerts == null ? null : alerts.size(),
+                pending == null ? null : pending.size());
+        return new FarmOverviewDto(farmId, summary, zones, alerts, pending);
+    }
+
     @GetMapping("/farms/{farmId}/zones/{zoneId}/snapshots")
     public List<SnapshotDto> zoneSnapshots(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId,
                                            @RequestParam(defaultValue = "30") int limit,

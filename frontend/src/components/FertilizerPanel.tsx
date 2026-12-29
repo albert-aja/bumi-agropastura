@@ -6,7 +6,7 @@ import { FERT, NEXT_STATES, reserveBody, reserveReady, type FertAction } from '.
 import { usableLots } from '../lib/manure'
 import { atLeast } from '../lib/roles'
 import type { ManureLot, Farm, FertAvailability, FertBatch, FertDispatch, BlockHold, NutrientCredit } from '../types/api'
-import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
+import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard, useConfirm } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
 import NutrientPanel from './NutrientPanel'
 
@@ -16,6 +16,7 @@ type Options = [string, string][]
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; locale: Locale }) {
+  const [ask, dialog] = useConfirm(locale)
   const num = (n: number | null) => fmtNum(n, locale)
   const [farmId, setFarmId] = useState('')
   const [action, setAction] = useState<FertAction>('batch')
@@ -125,7 +126,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
   }
 
   const release = async (hold: string) => {
-    if (!window.confirm(t(locale, 'fert.confirmRelease'))) return
+    if (!(await ask(t(locale, 'fert.confirmRelease')))) return
     setErr('')
     try {
       await api.fertRelease(id, hold)
@@ -291,6 +292,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
       )}
 
       {farm && <NutrientPanel farm={farm} blocks={blocks} locale={locale} reload={reload} />}
+      {dialog}
     </section>
   )
 }
