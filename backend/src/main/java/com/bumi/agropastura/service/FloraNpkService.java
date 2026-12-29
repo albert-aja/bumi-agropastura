@@ -122,9 +122,10 @@ public class FloraNpkService implements ModuleRunner {
         if (share > 0) {
             double zoneShare = share;
             jdbc.query("""
-                    select c.id, c.n_kg, c.p_kg, c.k_kg, c.pk_unit, b.form
+                    select c.id, c.n_kg, c.p_kg, c.k_kg, c.pk_unit, coalesce(b.form, m.form) as form
                     from fertilizer_nutrient_credits c
-                    join fertilizer_batches b on b.id = c.batch_id
+                    left join fertilizer_batches b on b.id = c.batch_id
+                    left join manure_lots m on m.id = c.manure_lot_id
                     where c.farm_id = ? and c.block_id = ? and c.credit_date = ?
                     order by c.created_at, c.id""", rs -> {
                 UUID id = rs.getObject("id", UUID.class);

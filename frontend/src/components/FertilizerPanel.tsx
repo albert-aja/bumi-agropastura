@@ -273,7 +273,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
                 <tr key={i}>
                   <td>{fmtDate(c.creditDate, locale)}</td>
                   <td>{blockName(c.blockId)}</td>
-                  <td>{batchName(c.batchId)}</td>
+                  <td>{c.batchId ? batchName(c.batchId) : t(locale, 'fert.creditManure')}</td>
                   <td>
                     {num(c.estimatedNKg)} / {num(c.estimatedPKg)} / {num(c.estimatedKKg)} · {t(locale, `opt.pkUnit.${c.pkUnit ?? 'unknown'}`)}
                     {!c.pkUnit && atLeast(farm?.role, 'supervisor') && (

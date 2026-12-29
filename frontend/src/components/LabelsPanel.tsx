@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
-import { LABEL_TYPES, labelPayload, toLabels, type Label, type LabelType } from '../lib/labels'
+import { LABEL_TYPES, labelPayload, toLabels, type Label, type LabelType, type ListedLabelType } from '../lib/labels'
 import type { Farm, ZoneSummary } from '../types/api'
 import { Printer, Tag } from 'lucide-react'
 import { Button, Card, EmptyState, Notice, PageHeader } from './ui'
@@ -33,7 +33,7 @@ export function LabelSheet({ type, labels, locale }: { type: LabelType; labels: 
 
 export default function LabelsPanel({ farms, zones, locale }: { farms: Farm[]; zones: ZoneSummary[]; locale: Locale }) {
   const [farmId, setFarmId] = useState('')
-  const [type, setType] = useState<LabelType>('zone')
+  const [type, setType] = useState<ListedLabelType>('zone')
   const [labels, setLabels] = useState<Label[]>([])
   const [skipped, setSkipped] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(false)
@@ -80,7 +80,7 @@ export default function LabelsPanel({ farms, zones, locale }: { farms: Farm[]; z
             </select>
           </label>}
           <label>{t(locale, 'labels.kind')}
-            <select value={type} onChange={(e) => setType(e.target.value as LabelType)}>
+            <select value={type} onChange={(e) => setType(e.target.value as ListedLabelType)}>
               {LABEL_TYPES.map((k) => <option key={k} value={k}>{t(locale, `labels.type.${k}`)}</option>)}
             </select>
           </label>

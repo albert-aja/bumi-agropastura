@@ -3575,6 +3575,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/manure/lots/{id}/spread" : {
+      "post" : {
+        "tags" : [ "manure-controller" ],
+        "operationId" : "spread",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SpreadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SpreadDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/manure/lots/{id}/release" : {
       "post" : {
         "tags" : [ "manure-controller" ],
@@ -11663,6 +11708,71 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/biogas/rates" : {
+      "get" : {
+        "tags" : [ "manure-controller" ],
+        "operationId" : "rates",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RateDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "manure-controller" ],
+        "operationId" : "addRate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/biogas/logs/{id}/void" : {
       "post" : {
         "tags" : [ "manure-controller" ],
@@ -17827,6 +17937,49 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/biogas/valuation" : {
+      "get" : {
+        "tags" : [ "manure-controller" ],
+        "operationId" : "valuation",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValuationDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/biogas/digesters/{id}/summary" : {
       "get" : {
         "tags" : [ "manure-controller" ],
@@ -22318,6 +22471,56 @@
         "properties" : {
           "reason" : {
             "type" : "string"
+          }
+        }
+      },
+      "SpreadRequest" : {
+        "required" : [ "blockId", "id", "quantity", "spreadOn" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "spreadOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "pkUnit" : {
+            "pattern" : "element|oxide",
+            "type" : "string"
+          }
+        }
+      },
+      "SpreadDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "creditId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "onHand" : {
+            "type" : "number"
+          },
+          "estimatedNKg" : {
+            "type" : "number"
+          },
+          "estimatedPKg" : {
+            "type" : "number"
+          },
+          "estimatedKKg" : {
+            "type" : "number"
           }
         }
       },
@@ -27337,7 +27540,7 @@
         "type" : "object",
         "properties" : {
           "targetType" : {
-            "pattern" : "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment|water_unit",
+            "pattern" : "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment|water_unit|biogas_digester",
             "type" : "string"
           },
           "targetId" : {
@@ -29272,6 +29475,39 @@
           },
           "areaM2" : {
             "type" : "number"
+          }
+        }
+      },
+      "RateRequest" : {
+        "required" : [ "effectiveFrom", "idrPerKwh", "idrPerM3", "kwhPerM3" ],
+        "type" : "object",
+        "properties" : {
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "idrPerM3" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "kwhPerM3" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "idrPerKwh" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "organizationWide" : {
+            "type" : "boolean"
           }
         }
       },
@@ -36287,6 +36523,10 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "manureLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "creditDate" : {
             "type" : "string",
             "format" : "date"
@@ -38412,6 +38652,100 @@
           }
         }
       },
+      "ValuationDayDto" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "gasM3" : {
+            "type" : "number"
+          },
+          "energyKwh" : {
+            "type" : "number"
+          },
+          "valueIdr" : {
+            "type" : "number"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "rateId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "ValuationDto" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ValuationDayDto"
+            }
+          },
+          "gasM3" : {
+            "type" : "number"
+          },
+          "energyKwh" : {
+            "type" : "number"
+          },
+          "totalValueIdr" : {
+            "type" : "number"
+          },
+          "knownValueIdr" : {
+            "type" : "number"
+          },
+          "unpricedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "RateDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationWide" : {
+            "type" : "boolean"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "idrPerM3" : {
+            "type" : "number"
+          },
+          "kwhPerM3" : {
+            "type" : "number"
+          },
+          "idrPerKwh" : {
+            "type" : "number"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "DigesterDto" : {
         "type" : "object",
         "properties" : {
@@ -38435,6 +38769,26 @@
           "retiredOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "outputDrop" : {
+            "$ref" : "#/components/schemas/OutputDropDto"
+          }
+        }
+      },
+      "OutputDropDto" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "recentAvgM3" : {
+            "type" : "number"
+          },
+          "baselineAvgM3" : {
+            "type" : "number"
+          },
+          "dropPct" : {
+            "type" : "number"
           }
         }
       },

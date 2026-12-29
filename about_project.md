@@ -19,7 +19,7 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **470** API endpoints across **50** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **27** feature screens & **23** offline-queued mutation types | **216** PostgreSQL + PostGIS tables |
-| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,676** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **95** SQL migration files (`001`–`054`, `056`–`096`) + **14** dev-only seed files |
+| **27** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`) | **3,714** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,159** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **97** SQL migration files (`001`–`054`, `056`–`097`, `100`) + **14** dev-only seed files |
 | **19** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
 
 ---
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 96 ordered SQL migrations (001_v1_schema.sql .. 097_base_integrity_hardening.sql)
+│   ├── migrations/           # 97 ordered SQL migrations (001_v1_schema.sql .. 100_biogas_valuation_and_iot.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -344,6 +344,12 @@ $$
 Y_{\text{biogas}} = \frac{V_{\text{gas,m}^3}}{M_{\text{fed,kg}}}, \qquad s_{\text{draw,\%}} = \frac{Q_{\text{draw}}}{Q_{\text{lot}}} \times 100
 $$
 
+$$
+\text{IDR}_{\text{day}} = V_{\text{gas}} \cdot p_{\text{m}^3} + E_{\text{kWh}} \cdot p_{\text{kWh}}, \qquad \text{kWh}_{\text{day}} = V_{\text{gas}} \cdot e_{\text{m}^3} + E_{\text{kWh}}, \qquad \text{Drop}_{\text{\%}} = \frac{\overline{V}_{\text{before}} - \overline{V}_{\text{recent}}}{\overline{V}_{\text{before}}} \times 100
+$$
+
+- **Biogas value:** $p_{\text{m}^3}$, $e_{\text{m}^3}$ and $p_{\text{kWh}}$ come from the rate in force on the day. Flared gas counts as $0$. For an entry with electricity and use `generator` or none, $V_{\text{gas}}$ is taken as $0$ so the same gas is not counted twice. $\overline{V}$ averages only the days that have a reading (recent 3 days, at least 2; the 14 before, at least 7; alert at a $30\%$ drop, all `PLACEHOLDER`).
+
 - **Variables & units:** $T$ pen temperature (°C), $RH$ relative humidity ($\%$); $L_g$ group load (heads or live biomass $\text{kg}$), $A_{\text{pen}}$ pen area ($\text{m}^2$), $\rho_{\text{max},g}$ species/profile density ceiling; $r_i$ ration item rate ($\text{kg}\,\text{head}^{-1}\,\text{d}^{-1}$), $f_{\text{heat}}$ heat-stress intake factor ($-$), $S_{\text{avail,kg}}$ FEFO warehouse feed stock ($\text{kg}$), $D_{\text{farm,kg}}$ daily farm demand ($\text{kg}\,\text{d}^{-1}$). Weight-gain $FCR$ runs only for terminal/meat herds (`harvest_mode = terminal`). *`fauna.*@1` thresholds are `PLACEHOLDER`.*
 
 #### 1.6.7 Aquaculture Growth & Emerson Ammonia (`aqua.growth@1`, `aqua.water_quality@1`)
@@ -414,7 +420,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`95` SQL files numbered `001`–`054` and `056`–`096`; number `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`97` SQL files numbered `001`–`054`, `056`–`097` and `100`; number `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -514,6 +520,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `095` | `095_costing_batch_calc.sql` | Extends `run_input_refs` for finance/transfer/ledger cost lineage and seeds `costing.batch@1`. |
 | `096` | `096_restore_run_input_ref_types.sql` | Restores `'fertilizer_nutrient_credit'`, `'block_nutrient_entry'`, and `'species_profile_version'` in `run_input_refs_ref_type_check` alongside all `001`–`095` reference types. |
 | `097` | `097_base_integrity_hardening.sql` | Adds `pk_unit` (`'element' \| 'oxide'`) to `block_nutrient_plans`, `halal_designated` & `allow_porcine` guards on `farms`, `ix_device_positions_received_id`, controlled `forbid_telemetry_mutation()` retention trigger on raw telemetry/positions, and drops duplicate `idx_telemetry_readings_received`. |
+| `100` | `100_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -553,7 +560,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 |---|---|---|
 | [**1. Foundation, Tenancy, Access & Setup**](#domain-1) | [§2.1](#s-2-1)–[§2.4](#s-2-4) | Auth proxy, roles, scopes, module switches, setup wizard, team/invites, settings, profiles, audit log, OpenAPI |
 | [**2. Core Calculation Platform & Alerts**](#domain-2) | [§2.5](#s-2-5)–[§2.8](#s-2-8) | Pure engine, Trace v2, config resolution, job queue, late-data cascades, alerts, playbooks, shift handover |
-| [**3. Telemetry, Weather, IoT & Geospatial**](#domain-3) | [§2.9](#s-2-9)–[§2.16](#s-2-16) | 18 device types, ingest, sensor trust, MQTT bridge, simulator, weather, PostGIS map, terrain, satellite, Fire Watch, GPS |
+| [**3. Telemetry, Weather, IoT & Geospatial**](#domain-3) | [§2.9](#s-2-9)–[§2.16](#s-2-16) | 19 device types, ingest, sensor trust, MQTT bridge, simulator, weather, PostGIS map, terrain, satellite, Fire Watch, GPS |
 | [**4. Land, Water & Crops**](#domain-4) | [§2.17](#s-2-17)–[§2.22](#s-2-22) | Water balance `@1`/`@2`, irrigation planner, hydraulics, salinity, agronomy (`GDD`/`VPD`/risk/yield), NPK, PHI, oil palm, hydroponics |
 | [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, movement trips, Qurban |
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
@@ -727,12 +734,12 @@ Outgoing crews and supervisors record structured, immutable shift handover notes
 
 #### §2.9 IoT Devices, Telemetry Ingestion & Aggregation
 
-Farms register sensors, meters, and probes across 18 standardized device types, attach them to zones, lines, pumps, tanks, cold rooms, pens, warehouses, animals, equipment, or aquaculture water units, and ingest high-frequency readings via per-device API keys into append-only storage with automated 15-minute and daily feature rollups.
+Farms register sensors, meters, and probes across 19 standardized device types, attach them to zones, lines, pumps, tanks, cold rooms, pens, warehouses, animals, equipment, biogas digesters, or aquaculture water units, and ingest high-frequency readings via per-device API keys into append-only storage with automated 15-minute and daily feature rollups.
 
 <details><summary>Technical detail</summary>
 
 - **Tables:** `device_types`, `device_type_versions`, `devices` (hashed device key, status, firmware, metadata), `device_attachments` (temporal place history with non-overlapping active intervals and `meter_role`), `telemetry_readings` (`forbid_mutation()`, `quality` in `measured | missing`), `telemetry_features` (`15m` and `1d` rollups with `revision`), `aggregation_state`, `aggregation_requests`, `tanks`, `cold_rooms` (`003`, `018`, `030`, `079`).
-- **Eighteen seeded device types:** `WEATHER_STATION`, `SOIL_PROBE`, `FLOW_METER`, `RAIN_GAUGE`, `WATER_QUALITY`, `PUMP_MONITOR`, `TANK_LEVEL`, `WATER_METER`, `COLD_ROOM_SENSOR`, `SILO_SENSOR`, `PEN_CLIMATE`, `ANIMAL_SCALE`, `WIND_SENSOR`, `SUNLIGHT_SENSOR`, `FUEL_TANK`, `EGG_COUNTER`, `ANIMAL_COLLAR`, `TRACTOR_TRACKER`.
+- **Nineteen seeded device types:** `WEATHER_STATION`, `SOIL_PROBE`, `FLOW_METER`, `RAIN_GAUGE`, `WATER_QUALITY`, `PUMP_MONITOR`, `TANK_LEVEL`, `WATER_METER`, `COLD_ROOM_SENSOR`, `SILO_SENSOR`, `PEN_CLIMATE`, `ANIMAL_SCALE`, `WIND_SENSOR`, `SUNLIGHT_SENSOR`, `FUEL_TANK`, `EGG_COUNTER`, `ANIMAL_COLLAR`, `TRACTOR_TRACKER`, `BIOGAS_METER` (gas made per interval in $\text{m}^3$; attaches only to a digester).
 - **Rules & invariants:**
   - Out-of-range channel payloads are stored with `quality = 'missing'` and `reject_reason` rather than dropped silently; blank values never coerce to `0`.
   - `AggregationService` (every `5 min`) computes `min`, `max`, `mean`, `sum`, and `time_above` features; late packets trigger bumped feature revisions and downstream `late_data` calculation jobs.
@@ -1258,14 +1265,18 @@ Circular farm workflows collect pen manure into traceable lots, feed biogas dige
 
 <details><summary>Technical detail</summary>
 
-- **Tables & module:** `manure_lots`, `manure_movements`, `biogas_digesters`, `biogas_logs`, `fertilizer_batches`, `fertilizer_bom_lines` (`feedstock_type`, `cn_ratio`, `moisture_pct`), `fertilizer_qa_logs`, `fertilizer_lot_transitions`, `fertilizer_skus`, `fertilizer_packaging_boms`, `fertilizer_packing_runs`, `fertilizer_reservations`, `fertilizer_stock_movements`, `fertilizer_dispatches`, `fertilizer_nutrient_credits`, `internal_transfers`; module `circular.compost@1` (`009`, `011`, `019`, `040`, `060`, `094`).
+- **Tables & module:** `manure_lots`, `manure_movements`, `biogas_digesters`, `biogas_logs`, `fertilizer_batches`, `fertilizer_bom_lines` (`feedstock_type`, `cn_ratio`, `moisture_pct`), `fertilizer_qa_logs`, `fertilizer_lot_transitions`, `fertilizer_skus`, `fertilizer_packaging_boms`, `fertilizer_packing_runs`, `fertilizer_reservations`, `fertilizer_stock_movements`, `fertilizer_dispatches`, `fertilizer_nutrient_credits`, `internal_transfers`, `biogas_energy_rates`; module `circular.compost@1` (`009`, `011`, `019`, `040`, `060`, `094`, `100`).
 - **Rules & invariants:**
   - Manure collected from quarantined pens or herds under active veterinary withdrawal is automatically placed on hold so contaminated manure cannot enter field fertilizer batches.
   - `circular.compost@1` models curing nitrogen volatilization while conserving elemental P and K, checks blended C:N target bands (`COMPOST_CN_IMBALANCE`), moisture bands (`COMPOST_MOISTURE_OUT_OF_BAND`), and distinct thermophilic QA days ≥ 55 °C (`COMPOST_THERMOPHILIC_SHORT`), and marks unmeasured feedstock defaults with `MANURE_NUTRIENT_ESTIMATED` without posting duplicate `fertilizer_nutrient_credits` ([§1.6.9](#s-1-6)).
   - Dual-track disposition: batches approved for internal estate use post `fertilizer_nutrient_credits` into `flora.npk@1`; batches released for commercial sale (`manager+`) pack into `fertilizer_skus`, hold via `fertilizer_reservations`, ship via `fertilizer_dispatches`, and trigger hourly farm-timezone `FertilizerExpiryAlerts`. All fertilizer write endpoints (`batches`, `qa-logs`, `disposition`, `internal-transfers`, `skus`, `packing-runs`, `reservations`, `dispatch`) support claim-first `Idempotency-Key` replay via `IdempotencyService`.
+  - **Energy value (`100`):** `biogas_energy_rates` rows are append-only and dated; a farm rate overrides the organisation rate. Only the first rate of a scope may start in the past. A day without a rate is unpriced and leaves the totals `NULL`. Values are reported for the estate only and never change a fertilizer batch unit cost. Typed gas entries count first; a gas meter day is used only when nothing was typed and the day passed the telemetry completeness threshold.
+  - **`BIOGAS_OUTPUT_DROP`:** one live alert per digester, checked hourly and after each gas entry or void. Unlogged days are skipped, and too few readings neither raise nor resolve it.
+  - **Direct spreading:** a `supervisor+` can spread manure or digestate onto a block. One lot draw, one unpriced `manure_to_soil` transfer and one estimated `fertilizer_nutrient_credits` row (`manure_lot_id` set, `batch_id` empty) are written together and feed `flora.npk@1`. A lot without all of N, P and K is refused.
+  - **Labels:** every lot returns `bumi://v1/manure_lot/{id}` and the web prints it as a QR sticker.
   - Seasonal `block_nutrient_plans` carry an explicit `pk_unit` (`element` or `oxide`, default `oxide`, `097`) exposed on `PlanCoverageDto`; `NutrientPlanService` rejects mixed-basis P/K comparisons (`MIXED_PK_UNIT_BASIS`, `409 Conflict`) unless entries are converted explicitly.
-- **API routes:** 14 endpoints on `ManureController`, 16 endpoints on `FertilizerController` (including `.../batches/{id}/compost-analysis{/run}`), and 3 endpoints on `TransferController`.
-- **Web & mobile surfaces:** Manure & biogas panel inside Web **Livestock**, **Fertilizer** view (`CompostAnalysisCard.tsx` with `TraceDrawer`), internal transfers panel in **Inventory**, and mobile `OpsScreen` (`manure`, `digesterFeed`, `gasLog`) offline forms.
+- **API routes:** 18 endpoints on `ManureController`, 16 endpoints on `FertilizerController` (including `.../batches/{id}/compost-analysis{/run}`), and 3 endpoints on `TransferController`.
+- **Web & mobile surfaces:** Manure & biogas panel inside Web **Livestock** (energy value card, rates, low-gas badge, spreading, lot labels), **Fertilizer** view (`CompostAnalysisCard.tsx` with `TraceDrawer`), internal transfers panel in **Inventory**, and mobile `OpsScreen` (`manure`, `digesterFeed`, `gasLog`) offline forms.
 
 </details>
 
@@ -1472,6 +1483,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
+- **Manure lot labels on the phone:** the web prints `bumi://v1/manure_lot/{id}` stickers, but the mobile scanner does not accept that type yet.
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Domain outbox subscribers:** `domain_events_outbox` reliably records harvest, fertilizer-credit, stock-issue, and herd events, but currently only herd occupancy events trigger automated downstream jobs.
 
@@ -1579,7 +1591,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 #### Crops, Oil Palm, Biogas, Livestock & Aquaculture Ideas
 - [ ] 💡 **Zone-targeted block nutrient entries & plantation palm-count sync** `M`: optional `zone_id` on `block_nutrient_entries` for partial-block applications, plus deriving `blocks.palm_count` automatically from `plantation_palm_counts` stands.
 - [ ] 💡 **Harvest round planner & advisory photo ripeness check** `L`: suggest next oil palm blocks, crew sizes, and truck trips from harvest rotation and yield forecasts (`M`), plus an advisory-only camera FFB ripeness helper (`L`).
-- [ ] 💡 **Biogas energy valuation, low-gas alert & gas-meter IoT channel** `M`: dated $\text{IDR}/\text{m}^3$ and $\text{kWh}$ savings valuation, digester rolling-average drop alert, automated biogas meter device type, direct raw-manure/digestate block spreading credits, and printable QR labels per manure lot.
 - [ ] 💡 **Vaccination dose inventory link & field usability extras** `M`: deduct vaccine doses from `inv_ledger` on shot recording with 30-day dose demand forecast, bulk *"Select all"* on due lists, and linking untagged litter births back to close open matings on the breeding calendar.
 - [ ] 💡 **Milk/egg production curves, target-weight sale planner & paddock rest days** `M`: herd lactation/lay curve drop alerts, target-weight sale date projections reusing Qurban ADG math, and grazing paddock rest-day / residual-forage tracking.
 - [ ] 💡 **Pond preparation log & fish health module** `M`: structured pond drying/liming/water-exchange logs (`S`) and dedicated aquaculture health visit records (`M`).

@@ -262,6 +262,11 @@ class ContractTest {
         pairs.put("Digester", com.bumi.agropastura.manure.ManureDtos.DigesterDto.class);
         pairs.put("GasLog", com.bumi.agropastura.manure.ManureDtos.GasLogDto.class);
         pairs.put("BiogasSummary", com.bumi.agropastura.manure.ManureDtos.BiogasSummaryDto.class);
+        pairs.put("ManureSpread", com.bumi.agropastura.manure.ManureDtos.SpreadDto.class);
+        pairs.put("BiogasRate", com.bumi.agropastura.manure.ManureDtos.RateDto.class);
+        pairs.put("BiogasValuation", com.bumi.agropastura.manure.ManureDtos.ValuationDto.class);
+        pairs.put("BiogasValuationDay", com.bumi.agropastura.manure.ManureDtos.ValuationDayDto.class);
+        pairs.put("OutputDrop", com.bumi.agropastura.manure.ManureDtos.OutputDropDto.class);
         pairs.put("GrowingMedium", com.bumi.agropastura.horticulture.HorticultureDtos.GrowingMediumDto.class);
         pairs.put("HortCycle", com.bumi.agropastura.horticulture.HorticultureDtos.HortCycleDto.class);
         pairs.put("NutrientReading", com.bumi.agropastura.horticulture.HorticultureDtos.NutrientReadingDto.class);

@@ -156,6 +156,9 @@ th { background: var(--c-line); }
 
 @media print {
   header, .no-print { display: none !important; }
+  body.printing-label * { visibility: hidden; }
+  body.printing-label .label-sheet, body.printing-label .label-sheet * { visibility: visible; }
+  body.printing-label .label-sheet { position: fixed; top: 0; left: 0; }
   .label-sheet { margin: 0; }
   .content > :not(.morning-page) { display: none !important; }
   .morning-page > :not(.daily-sheet) { display: none !important; }

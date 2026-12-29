@@ -33,6 +33,7 @@ type Row = { id: string; code: string; name: string }
 export function loadRows(type: string, farmId: string, from: {
   tanks: (f: string) => Promise<Row[]>; coldRooms: (f: string) => Promise<Row[]>; pens: (f: string) => Promise<Row[]>
   invWarehouses: (f: string) => Promise<Row[]>; pumps: (f: string) => Promise<Row[]>; waterUnits: (f: string) => Promise<Row[]>
+  digesters: (f: string) => Promise<Row[]>
 }): Promise<Row[]> | null {
   const list = {
     tank: from.tanks,
@@ -41,6 +42,7 @@ export function loadRows(type: string, farmId: string, from: {
     warehouse: from.invWarehouses,
     pump: from.pumps,
     water_unit: from.waterUnits,
+    biogas_digester: from.digesters,
   }[type]
   return list ? list(farmId) : null
 }

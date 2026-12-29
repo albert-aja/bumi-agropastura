@@ -240,8 +240,9 @@ public class NutrientBalanceService {
     }
 
     private List<Credit> credits(UUID farmId, LocalDate to) {
-        return jdbc.query("select c.block_id, c.credit_date, b.form, c.n_kg, c.p_kg, c.k_kg, c.pk_unit"
-                        + " from fertilizer_nutrient_credits c join fertilizer_batches b on b.id = c.batch_id"
+        return jdbc.query("select c.block_id, c.credit_date, coalesce(b.form, m.form), c.n_kg, c.p_kg, c.k_kg, c.pk_unit"
+                        + " from fertilizer_nutrient_credits c left join fertilizer_batches b on b.id = c.batch_id"
+                        + " left join manure_lots m on m.id = c.manure_lot_id"
                         + " where c.farm_id = ? and c.credit_date <= ?",
                 (rs, i) -> new Credit(rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class), rs.getString(3),
                         new Npk(rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6)), rs.getString(7)),

@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -35,6 +36,9 @@ public class ManureController {
     private final ModuleConfigService modules;
     private final ManureLotService lots;
     private final BiogasService biogas;
+    private final BiogasValueService values;
+    private final BiogasDropAlerts dropAlerts;
+    private final ManureSpreadService spreads;
 
     private record Caller(UUID user, UUID organizationId) {
     }
@@ -93,6 +97,38 @@ public class ManureController {
                 r.reason().trim(), c.user()));
     }
 
+    @PostMapping("/farms/{farmId}/manure/lots/{id}/spread")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SpreadDto spread(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                            @Valid @RequestBody SpreadRequest r) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return spreads.spread(farmId, c.organizationId(), id, c.user(), r);
+    }
+
+    @GetMapping("/farms/{farmId}/biogas/rates")
+    public List<RateDto> rates(Authentication auth, @PathVariable UUID farmId) {
+        writer(auth, farmId, Role.SUPERVISOR); // money: supervisors and above
+        return values.rates(farmId);
+    }
+
+    @PostMapping("/farms/{farmId}/biogas/rates")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto addRate(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody RateRequest r) {
+        Caller c = writer(auth, farmId, Role.MANAGER);
+        if (r.organizationWide() && !guard.isOrganizationManager(c.user(), farmId)) {
+            throw new AccessDeniedException("access denied");
+        }
+        return new IdDto(values.addRate(farmId, c.organizationId(), c.user(), r));
+    }
+
+    @GetMapping("/farms/{farmId}/biogas/valuation")
+    public ValuationDto valuation(Authentication auth, @PathVariable UUID farmId,
+                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        writer(auth, farmId, Role.SUPERVISOR);
+        return values.valuation(farmId, from, to);
+    }
+
     @PostMapping("/farms/{farmId}/biogas/digesters")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto createDigester(Authentication auth, @PathVariable UUID farmId,
@@ -135,7 +171,9 @@ public class ManureController {
     public IdDto log(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                      @Valid @RequestBody GasLogRequest r) {
         Caller c = writer(auth, farmId, Role.FIELD_OPERATOR);
-        return new IdDto(biogas.log(farmId, id, c.user(), r));
+        UUID saved = biogas.log(farmId, id, c.user(), r);
+        dropAlerts.check(farmId, id);
+        return new IdDto(saved);
     }
 
     @GetMapping("/farms/{farmId}/biogas/digesters/{id}/logs")
@@ -150,7 +188,7 @@ public class ManureController {
     public void voidLog(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                         @Valid @RequestBody ReasonRequest r) {
         Caller c = writer(auth, farmId, Role.SUPERVISOR);
-        biogas.voidLog(farmId, id, r.reason(), c.user());
+        dropAlerts.check(farmId, biogas.voidLog(farmId, id, r.reason(), c.user()));
     }
 
     @GetMapping("/farms/{farmId}/biogas/digesters/{id}/summary")

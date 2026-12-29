@@ -131,7 +131,8 @@ public class ManureLotService {
                         rs.getString("form"), rs.getString("uom_code"), rs.getBigDecimal("quantity"),
                         rs.getBigDecimal("on_hand"), rs.getString("basis"), rs.getBigDecimal("n_pct"),
                         rs.getBigDecimal("p_pct"), rs.getBigDecimal("k_pct"), rs.getBoolean("held"),
-                        rs.getTimestamp("voided_at") != null, rs.getString("note")),
+                        rs.getTimestamp("voided_at") != null, rs.getString("note"),
+                        "bumi://v1/manure_lot/" + rs.getString("id")),
                 farmId);
     }
 
