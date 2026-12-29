@@ -683,6 +683,17 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     extra: {'holdOnRefusal': false},
   );
 
+  Future<void> queueAquaPrepLog(
+    String waterUnitId,
+    Map<String, Object?> body,
+  ) => _enqueue(
+    'aqua_prep_log',
+    waterUnitId,
+    '/aquaculture/water-units/$waterUnitId/prep-logs',
+    body,
+    extra: {'holdOnRefusal': false},
+  );
+
   Future<void> queueAquaEvent(
     String cohortId,
     Map<String, Object?> body, {

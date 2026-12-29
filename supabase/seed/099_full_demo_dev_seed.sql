@@ -91,6 +91,12 @@ insert into water_quality_readings (id, farm_id, water_unit_id, reading_at, temp
     ('99000000-0000-0000-0000-000000000421', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000401', timestamptz '2026-03-04T07:00:00Z', 27.8, 5.4, 7.2, null, null, 'manual', 'measured', 1, true, 'b0000000-0000-0000-0000-000000000004')
 on conflict do nothing;
 
+insert into aqua_pond_prep_logs (id, farm_id, water_unit_id, previous_cohort_id, next_cohort_id, activity_type, performed_at, quantity, uom, water_exchange_pct, notes, recorded_by) values
+    ('99000000-0000-0000-0000-000000000431', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000402', null, null, 'drying', timestamptz '2026-02-01T08:00:00Z', null, null, null, 'DEV DEMO sun drying pond bottom between cycles', 'b0000000-0000-0000-0000-000000000004'),
+    ('99000000-0000-0000-0000-000000000432', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000402', null, null, 'liming', timestamptz '2026-02-04T09:30:00Z', 50.0, 'kg', null, 'DEV DEMO agricultural lime broadcast', 'b0000000-0000-0000-0000-000000000004'),
+    ('99000000-0000-0000-0000-000000000433', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000401', null, '99000000-0000-0000-0000-000000000411', 'water_exchange', timestamptz '2026-02-13T07:00:00Z', null, null, 40.0, 'DEV DEMO pre-stocking flush', 'b0000000-0000-0000-0000-000000000004')
+on conflict (id) do nothing;
+
 -- ---------------------------------------------------------------------
 -- 5. Commerce B2B (counterparties, contract, quote)
 -- ---------------------------------------------------------------------

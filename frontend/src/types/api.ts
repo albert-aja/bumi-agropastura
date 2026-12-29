@@ -4025,6 +4025,40 @@ export interface WaterReading {
   revision: number
 }
 
+export type PondPrepActivityType =
+  | 'drying'
+  | 'liming'
+  | 'water_exchange'
+  | 'fertilizing'
+  | 'disinfection'
+  | 'other'
+
+export interface PondPrepLog {
+  id: string
+  waterUnitId: string
+  previousCohortId: string | null
+  nextCohortId: string | null
+  activityType: PondPrepActivityType
+  performedAt: string
+  quantity: number | null
+  uom: string | null
+  waterExchangePct: number | null
+  notes: string | null
+  recordedBy: string
+  createdAt: string
+}
+
+export interface PondPrepLogRequest {
+  activityType: PondPrepActivityType
+  performedAt: string
+  previousCohortId?: string
+  nextCohortId?: string
+  quantity?: number
+  uom?: string
+  waterExchangePct?: number
+  notes?: string
+}
+
 export interface WaterQualityAnalysis {
   waterUnitId: string
   evaluatedAt: string

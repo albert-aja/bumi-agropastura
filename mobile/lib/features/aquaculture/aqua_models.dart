@@ -118,6 +118,15 @@ const aquaEventTypes = <String>[
 ];
 
 const aquaHarvestTypes = <String>{'cutting_harvest', 'full_harvest'};
+
+const aquaPrepActivityTypes = <String>[
+  'drying',
+  'liming',
+  'water_exchange',
+  'fertilizing',
+  'disinfection',
+  'other',
+];
 const aquaHeldTypes = <String>{
   'treatment',
   'mortality',

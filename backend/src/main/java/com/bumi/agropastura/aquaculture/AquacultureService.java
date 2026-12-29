@@ -6,6 +6,8 @@ import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortEventRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.CohortStatusRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.HarvestGrade;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.PondPrepLogDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.PondPrepLogRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto;
@@ -245,6 +247,52 @@ public class AquacultureService {
                 r.source(), quality, last == null ? 1 : last + 1, user);
         waterLimitAlerts.check(farmId, unitId);
         return jdbc.queryForObject("select * from water_quality_readings where id = ?", (rs, i) -> reading(rs), id);
+    }
+
+    // ------------------------------------------------------------------ pond prep logs
+
+    public List<PondPrepLogDto> pondPrepLogs(UUID farmId, UUID unitId) {
+        requireUnit(farmId, unitId, false);
+        return jdbc.query("select * from aqua_pond_prep_logs where farm_id = ? and water_unit_id = ?"
+                        + " order by performed_at desc, created_at desc limit 200",
+                (rs, i) -> pondPrepLog(rs), farmId, unitId);
+    }
+
+    @Transactional
+    public PondPrepLogDto addPondPrepLog(UUID farmId, UUID unitId, PondPrepLogRequest r, UUID user) {
+        requireUnit(farmId, unitId, true);
+        if (r.previousCohortId() != null && r.previousCohortId().equals(r.nextCohortId())) {
+            throw new IllegalArgumentException("previousCohortId and nextCohortId must differ");
+        }
+        requireOptionalCohortOnUnit(farmId, unitId, r.previousCohortId(), "previousCohortId");
+        requireOptionalCohortOnUnit(farmId, unitId, r.nextCohortId(), "nextCohortId");
+        Timestamp performedAt = WorkOrderService.deviceTime(r.performedAt());
+        String uom = r.uom() == null || r.uom().isBlank() ? null : r.uom().trim();
+        String notes = r.notes() == null || r.notes().isBlank() ? null : r.notes().trim();
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into aqua_pond_prep_logs (id, farm_id, water_unit_id, previous_cohort_id,"
+                        + " next_cohort_id, activity_type, performed_at, quantity, uom, water_exchange_pct,"
+                        + " notes, recorded_by) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, farmId, unitId, r.previousCohortId(), r.nextCohortId(), r.activityType(), performedAt,
+                r.quantity(), uom, r.waterExchangePct(), notes, user);
+        return jdbc.queryForObject("select * from aqua_pond_prep_logs where id = ?", (rs, i) -> pondPrepLog(rs), id);
+    }
+
+    private void requireOptionalCohortOnUnit(UUID farmId, UUID unitId, UUID cohortId, String field) {
+        if (cohortId == null) return;
+        if (jdbc.queryForList("select 1 from aqua_cohorts where id = ? and farm_id = ? and water_unit_id = ?",
+                cohortId, farmId, unitId).isEmpty()) {
+            throw new IllegalArgumentException("unknown " + field + " for water unit");
+        }
+    }
+
+    private static PondPrepLogDto pondPrepLog(ResultSet rs) throws SQLException {
+        return new PondPrepLogDto(uuid(rs, "id"), uuid(rs, "water_unit_id"),
+                uuid(rs, "previous_cohort_id"), uuid(rs, "next_cohort_id"),
+                rs.getString("activity_type"), time(rs, "performed_at"),
+                rs.getBigDecimal("quantity"), rs.getString("uom"),
+                rs.getBigDecimal("water_exchange_pct"), rs.getString("notes"),
+                uuid(rs, "recorded_by"), time(rs, "created_at"));
     }
 
     private void requireUnit(UUID farmId, UUID unitId, boolean lock) {
