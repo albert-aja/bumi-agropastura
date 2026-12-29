@@ -66,8 +66,9 @@ class SupabaseAttachmentStorageTest {
         server.start();
         try {
             String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+            String legacyJwt = "eyJhbGciOiJIUzI1NiJ9.legacy-service-role";
             SupabaseAttachmentStorage store = new SupabaseAttachmentStorage(
-                    baseUrl, "service-role-secret", "bumi-attachments");
+                    baseUrl, legacyJwt, "bumi-attachments");
 
             String key = "org-1/farm-1/att-1";
             byte[] payload = "jpeg-bytes".getBytes(StandardCharsets.UTF_8);
@@ -75,8 +76,8 @@ class SupabaseAttachmentStorageTest {
 
             assertEquals("supabase", store.provider());
             assertEquals(1, upsertCount.get());
-            assertEquals("Bearer service-role-secret", lastHeaders.get("authorization"));
-            assertEquals("service-role-secret", lastHeaders.get("apikey"));
+            assertEquals("Bearer " + legacyJwt, lastHeaders.get("authorization"));
+            assertEquals(legacyJwt, lastHeaders.get("apikey"));
             assertEquals("image/jpeg", lastHeaders.get("content-type"));
             assertTrue(store.exists(key));
 
@@ -88,6 +89,52 @@ class SupabaseAttachmentStorageTest {
             assertFalse(store.exists(key));
             assertEquals(Optional.empty(), store.getStream(key));
             assertFalse(store.delete(key));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void secretKeyPrefix_sendsApikeyOnlyAndOmitsAuthorizationHeader() throws IOException {
+        Map<String, String> capturedHeaders = new ConcurrentHashMap<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/storage/v1/object/bumi-attachments/", exchange -> {
+            capturedHeaders.clear();
+            exchange.getRequestHeaders().forEach((k, v) -> capturedHeaders.put(k.toLowerCase(), v.get(0)));
+            exchange.getRequestBody().readAllBytes();
+            if ("GET".equals(exchange.getRequestMethod())) {
+                byte[] body = new byte[]{1, 2};
+                exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+            } else {
+                exchange.sendResponseHeaders(200, -1);
+            }
+            exchange.close();
+        });
+        server.start();
+        try {
+            String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+            String secretKey = "sb_secret_test_123456";
+            SupabaseAttachmentStorage store = new SupabaseAttachmentStorage(
+                    baseUrl, secretKey, "bumi-attachments");
+
+            store.put("org/farm/id", new byte[]{1, 2}, "image/png");
+            assertEquals(secretKey, capturedHeaders.get("apikey"));
+            assertFalse(capturedHeaders.containsKey("authorization"));
+
+            assertTrue(store.exists("org/farm/id"));
+            assertEquals(secretKey, capturedHeaders.get("apikey"));
+            assertFalse(capturedHeaders.containsKey("authorization"));
+
+            try (InputStream in = store.getStream("org/farm/id").orElseThrow()) {
+                assertArrayEquals(new byte[]{1, 2}, in.readAllBytes());
+            }
+            assertEquals(secretKey, capturedHeaders.get("apikey"));
+            assertFalse(capturedHeaders.containsKey("authorization"));
+
+            assertTrue(store.delete("org/farm/id"));
+            assertEquals(secretKey, capturedHeaders.get("apikey"));
+            assertFalse(capturedHeaders.containsKey("authorization"));
         } finally {
             server.stop(0);
         }

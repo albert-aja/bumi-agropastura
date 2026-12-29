@@ -104,10 +104,13 @@ public class SupabaseAttachmentStorage implements AttachmentStorage {
     }
 
     private HttpRequest.Builder baseRequest(String key) {
-        return HttpRequest.newBuilder(objectUri(key))
+        HttpRequest.Builder builder = HttpRequest.newBuilder(objectUri(key))
                 .timeout(REQUEST_TIMEOUT)
-                .header("Authorization", "Bearer " + serviceKey)
                 .header("apikey", serviceKey);
+        if (!serviceKey.startsWith("sb_secret_")) {
+            builder.header("Authorization", "Bearer " + serviceKey);
+        }
+        return builder;
     }
 
     private URI objectUri(String key) {
