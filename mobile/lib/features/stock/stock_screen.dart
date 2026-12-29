@@ -12,6 +12,7 @@ import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_skeleton.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
+import 'material_request_screen.dart';
 import 'stock_logic.dart';
 
 bool _canUse(WidgetRef ref) =>
@@ -35,13 +36,31 @@ class _StockScreenState extends ConsumerState<StockScreen> {
     final work = ref.watch(fieldWorkProvider);
     final lastSyncedAt = ref.watch(sessionControllerProvider).lastSyncedAt;
     final canUse = _canUse(ref);
+    final canReserve =
+        (ref.watch(sessionControllerProvider).activeFarm?.isSupervisorOrAbove ??
+            false) &&
+        canUse;
     final q = _query.trim().toLowerCase();
     final items = work.stock
         .where((s) => '${s['code']} ${s['name']}'.toLowerCase().contains(q))
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.actionStockLookup)),
+      appBar: AppBar(
+        title: Text(l10n.actionStockLookup),
+        actions: [
+          if (canReserve)
+            IconButton(
+              tooltip: l10n.matReqTitle,
+              icon: const Icon(Icons.bookmark_add_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MaterialRequestScreen(),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [

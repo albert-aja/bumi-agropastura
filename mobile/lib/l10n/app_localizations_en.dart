@@ -4080,4 +4080,435 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiLoading => 'Loading...';
+
+  @override
+  String get alertDetailTitle => 'Alert Detail';
+
+  @override
+  String alertDetailFirstSeen(String date) {
+    return 'First seen: $date';
+  }
+
+  @override
+  String get alertDetailHistoryTitle => 'Status History';
+
+  @override
+  String get alertDetailHistoryEmpty => 'No status transitions recorded yet.';
+
+  @override
+  String get alertDetailHistoryOffline =>
+      'Status history requires a live connection.';
+
+  @override
+  String get alertDetailHistoryError =>
+      'Could not load status history right now.';
+
+  @override
+  String get alertDetailHistoryInitial => 'Opened';
+
+  @override
+  String get alertDetailMapTapHint => 'Tap to open farm map';
+
+  @override
+  String get alertDetailMapFallback =>
+      'Map preview unavailable offline — tap to open map.';
+
+  @override
+  String get alertDetailCreateWorkOrder => 'Create work order';
+
+  @override
+  String get alertDetailViewDetails => 'View details';
+
+  @override
+  String get supervisorToolsTitle => 'Supervisor Tools';
+
+  @override
+  String get supervisorToolsCreateWorkOrder => 'New work order';
+
+  @override
+  String get supervisorToolsSoilTest => 'Soil test';
+
+  @override
+  String get supervisorToolsLineAttributes => 'Line attributes';
+
+  @override
+  String get supervisorToolsPowerLimits => 'Power limits';
+
+  @override
+  String get supervisorToolsMaterialRequest => 'Request material';
+
+  @override
+  String get supervisorToolsInternalTransfer => 'Internal transfer';
+
+  @override
+  String get supervisorToolsRoleRequired =>
+      'Supervisor role or higher is required.';
+
+  @override
+  String get managerToolsRoleRequired => 'Manager role or higher is required.';
+
+  @override
+  String get versionedEffectiveNote =>
+      'Versioned effective-dated record — does not alter past runs.';
+
+  @override
+  String get woCreateTitle => 'Create Work Order';
+
+  @override
+  String get woCreateTitleLabel => 'Title';
+
+  @override
+  String get woCreateTitleRequired => 'Enter a work order title.';
+
+  @override
+  String get woCreateDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get woCreatePriorityLabel => 'Priority';
+
+  @override
+  String get woCreatePriorityLow => 'Low';
+
+  @override
+  String get woCreatePriorityNormal => 'Normal';
+
+  @override
+  String get woCreatePriorityHigh => 'High';
+
+  @override
+  String get woCreateDueDateLabel => 'Due date (optional)';
+
+  @override
+  String get woCreateAssigneeLabel => 'Assignee (optional)';
+
+  @override
+  String get woCreateAssigneeUnassigned => 'Unassigned';
+
+  @override
+  String get woCreateTargetTypeLabel => 'Target type (optional)';
+
+  @override
+  String get woCreateTargetNone => 'No target';
+
+  @override
+  String get woCreateTargetZone => 'Zone';
+
+  @override
+  String get woCreateTargetEquipment => 'Equipment';
+
+  @override
+  String get woCreateTargetGroup => 'Livestock group';
+
+  @override
+  String get woCreateTargetLabel => 'Target';
+
+  @override
+  String get woCreateChecklistTitle => 'Checklist';
+
+  @override
+  String get woCreateChecklistAdd => 'Add item';
+
+  @override
+  String get woCreateChecklistHint => 'Checklist step';
+
+  @override
+  String get woCreateChecklistRequired => 'Required';
+
+  @override
+  String get woCreateSubmit => 'Save work order';
+
+  @override
+  String get woCreateDraftRestored => 'Unsaved draft restored.';
+
+  @override
+  String get soilTestTitle => 'Soil Test';
+
+  @override
+  String get soilTestZoneLabel => 'Zone';
+
+  @override
+  String get soilTestDateLabel => 'Sample date';
+
+  @override
+  String get soilTestDepthLabel => 'Sample depth';
+
+  @override
+  String get soilTestBulkDensityLabel => 'Bulk density';
+
+  @override
+  String get soilTestEcLabel => 'Soil EC_e';
+
+  @override
+  String get soilTestUnitLabel => 'Nutrient input unit';
+
+  @override
+  String get soilTestUnitKgHa => 'kg/ha';
+
+  @override
+  String get soilTestUnitMgKg => 'mg/kg';
+
+  @override
+  String get soilTestBasisLabel => 'P / K basis';
+
+  @override
+  String get soilTestBasisElemental => 'Elemental (P, K)';
+
+  @override
+  String get soilTestBasisOxide => 'Oxide (P2O5, K2O)';
+
+  @override
+  String get soilTestNLabel => 'Available N';
+
+  @override
+  String get soilTestPLabel => 'Available P';
+
+  @override
+  String get soilTestKLabel => 'Available K';
+
+  @override
+  String get soilTestOrganicNLabel => 'Organic N';
+
+  @override
+  String get soilTestSourceLabel => 'Source';
+
+  @override
+  String get soilTestQualityLabel => 'Quality';
+
+  @override
+  String get soilTestNotesLabel => 'Lab notes (optional)';
+
+  @override
+  String get soilTestBlankError =>
+      'Enter at least one measurement (EC_e, N, P, or K).';
+
+  @override
+  String get soilTestMgKgMetaRequired =>
+      'Depth and bulk density are required for mg/kg.';
+
+  @override
+  String get soilTestSubmit => 'Save soil test';
+
+  @override
+  String get soilTestSaved => 'Soil test queued for sync.';
+
+  @override
+  String get lineAttrTitle => 'Irrigation Line Attributes';
+
+  @override
+  String get lineAttrLineLabel => 'Irrigation line';
+
+  @override
+  String get lineAttrEffectiveDateLabel => 'Effective from';
+
+  @override
+  String get lineAttrMethodLabel => 'Irrigation method';
+
+  @override
+  String get lineAttrMethodDrip => 'Drip';
+
+  @override
+  String get lineAttrMethodMicroSprinkler => 'Micro-sprinkler';
+
+  @override
+  String get lineAttrMethodSprinkler => 'Sprinkler';
+
+  @override
+  String get lineAttrMethodFurrow => 'Furrow';
+
+  @override
+  String get lineAttrMethodFlood => 'Flood';
+
+  @override
+  String get lineAttrWettedFractionLabel => 'Wetted fraction (0.001–1)';
+
+  @override
+  String get lineAttrWaterEcLabel => 'Water EC_w';
+
+  @override
+  String get lineAttrPressureLabel => 'Nominal pressure';
+
+  @override
+  String get lineAttrNotesLabel => 'Notes (optional)';
+
+  @override
+  String get lineAttrWettedInvalid =>
+      'Wetted fraction must be between 0.001 and 1.';
+
+  @override
+  String get lineAttrSubmit => 'Save line attributes';
+
+  @override
+  String get lineAttrNoLines => 'No irrigation lines loaded.';
+
+  @override
+  String get powerLimitTitle => 'Power Limits';
+
+  @override
+  String get powerLimitModeSupply => 'Supply limit';
+
+  @override
+  String get powerLimitModePump => 'Pump load';
+
+  @override
+  String get powerLimitSupplyLabel => 'Power supply';
+
+  @override
+  String get powerLimitPumpLabel => 'Pump';
+
+  @override
+  String get powerLimitEffectiveDateLabel => 'Effective from';
+
+  @override
+  String get powerLimitMaxKwLabel => 'Max power limit';
+
+  @override
+  String get powerLimitRatedKwLabel => 'Rated pump power';
+
+  @override
+  String get powerLimitKwRequired => 'Enter a positive kW value.';
+
+  @override
+  String get powerLimitSubmit => 'Save power record';
+
+  @override
+  String get powerLimitNoSupplies => 'No power supplies loaded.';
+
+  @override
+  String get powerLimitNoPumps => 'No pumps loaded.';
+
+  @override
+  String get powerLimitOfflineHint =>
+      'Connect once to load power supplies and pumps.';
+
+  @override
+  String get matReqTitle => 'Request Material';
+
+  @override
+  String get matReqItemLabel => 'Warehouse item';
+
+  @override
+  String get matReqQuantityLabel => 'Requested quantity';
+
+  @override
+  String get matReqQuantityRequired => 'Enter a quantity greater than 0.';
+
+  @override
+  String get matReqRefTypeLabel => 'For';
+
+  @override
+  String get matReqRefIdLabel => 'Target';
+
+  @override
+  String get matReqNeededByLabel => 'Needed by (optional)';
+
+  @override
+  String get matReqSubmit => 'Submit reservation';
+
+  @override
+  String get matReqSaved => 'Material reservation queued for sync.';
+
+  @override
+  String get transferTitle => 'Internal Transfer';
+
+  @override
+  String get transferDateLabel => 'Transfer date';
+
+  @override
+  String get transferOriginLabel => 'From enterprise';
+
+  @override
+  String get transferDestLabel => 'To enterprise';
+
+  @override
+  String get transferKindLabel => 'Transfer kind';
+
+  @override
+  String get transferKindResidueToFeed => 'Residue to feed';
+
+  @override
+  String get transferKindManureToSoil => 'Manure to soil';
+
+  @override
+  String get transferKindByproductToFeed => 'Byproduct to feed';
+
+  @override
+  String get transferKindSharedResource => 'Shared resource';
+
+  @override
+  String get transferKindOther => 'Other';
+
+  @override
+  String get transferDomainCrop => 'Crop';
+
+  @override
+  String get transferDomainHorticulture => 'Horticulture';
+
+  @override
+  String get transferDomainLivestock => 'Livestock';
+
+  @override
+  String get transferDomainPostProduction => 'Post-production';
+
+  @override
+  String get transferDomainInventory => 'Inventory';
+
+  @override
+  String get transferItemLabel => 'Item label';
+
+  @override
+  String get transferItemRequired => 'Enter an item label.';
+
+  @override
+  String get transferQuantityLabel => 'Quantity';
+
+  @override
+  String get transferQuantityRequired => 'Enter a quantity greater than 0.';
+
+  @override
+  String get transferUomLabel => 'Unit (e.g. kg, L, bag)';
+
+  @override
+  String get transferUomRequired => 'Enter a unit.';
+
+  @override
+  String get transferUnitCostLabel => 'Unit cost (optional)';
+
+  @override
+  String get transferNotesLabel => 'Notes (optional)';
+
+  @override
+  String get transferSubmit => 'Save transfer';
+
+  @override
+  String get transferSaved => 'Internal transfer queued for sync.';
+
+  @override
+  String get syncItemWorkOrderCreate => 'New work order';
+
+  @override
+  String get syncItemSoilTest => 'Soil test';
+
+  @override
+  String get syncItemLineAttribute => 'Line attributes';
+
+  @override
+  String get syncItemPowerLimit => 'Power supply limit';
+
+  @override
+  String get syncItemPowerLoad => 'Pump power load';
+
+  @override
+  String get syncItemReservation => 'Material reservation';
+
+  @override
+  String get syncItemInternalTransfer => 'Internal transfer';
+
+  @override
+  String get fieldMissingDash => '—';
+
+  @override
+  String get fieldPickDate => 'Select date';
+
+  @override
+  String get fieldClear => 'Clear';
 }

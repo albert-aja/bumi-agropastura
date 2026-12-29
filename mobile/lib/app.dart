@@ -18,10 +18,13 @@ import 'features/home/home_screen.dart';
 import 'features/map/farm_map_screen.dart';
 import 'features/notifications/push_widgets.dart';
 import 'features/ops/equipment_screen.dart';
+import 'features/ops/internal_transfer_form.dart';
 import 'features/ops/irrigation_plans_screen.dart';
 import 'features/ops/ops_forms.dart';
 import 'features/ops/ops_screen.dart';
+import 'features/ops/soil_test_form.dart';
 import 'features/ops/vaccination_due_screen.dart';
+import 'features/ops/water_network_forms.dart';
 import 'features/aquaculture/aqua_screen.dart';
 import 'features/ops/trips_screen.dart';
 import 'features/ops/trip_detail_screen.dart';
@@ -29,7 +32,9 @@ import 'features/profile/profile_screen.dart';
 import 'features/scan/scan_screen.dart';
 import 'features/sensors/sensors_screen.dart';
 import 'features/shell/mobile_shell.dart';
+import 'features/stock/material_request_screen.dart';
 import 'features/stock/stock_screen.dart';
+import 'features/tasks/create_work_order_screen.dart';
 import 'features/tasks/tasks_screen.dart';
 import 'features/work/field_work_controller.dart';
 import 'features/work/report_screen.dart';
@@ -95,6 +100,30 @@ final _routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
       GoRoute(path: '/stock/use', builder: (_, _) => const StockUseScreen()),
+      GoRoute(
+        path: '/stock/request',
+        builder: (_, _) => const MaterialRequestScreen(),
+      ),
+      GoRoute(
+        path: '/work-order/new',
+        builder: (_, _) => const CreateWorkOrderScreen(),
+      ),
+      GoRoute(
+        path: '/ops/soil-test',
+        builder: (_, _) => const SoilTestFormScreen(),
+      ),
+      GoRoute(
+        path: '/ops/line-attributes',
+        builder: (_, _) => const LineAttributeFormScreen(),
+      ),
+      GoRoute(
+        path: '/ops/power-limits',
+        builder: (_, _) => const PowerLimitFormScreen(),
+      ),
+      GoRoute(
+        path: '/ops/internal-transfer',
+        builder: (_, _) => const InternalTransferFormScreen(),
+      ),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
       GoRoute(path: '/irrigation-plans', builder: (_, _) => const IrrigationPlansScreen()),
       GoRoute(path: '/vaccination-due', builder: (_, _) => const VaccinationDueScreen()),
