@@ -1034,11 +1034,14 @@ Scheduled fauna analytics evaluate pen Temperature-Humidity Index ($THI$) and mu
 
 - **Tables, view & modules:** `lvs_ration_plans`, `lvs_feeding_stock_entries`, `lvs_feeding_ledger_links`, view `current_lvs_feeding_stock`; modules `fauna.thi@1` (`herd_pen`), `fauna.stocking@1` (`herd_pen`), and `fauna.ration@1` (`herd`) (`017`, `031`, `042`, `072`).
 - **Rules & invariants:**
-  - `fauna.thi@1` classifies hourly pen climate into mild, moderate, or critical heat stress; `fauna.stocking@1` sums head- or biomass-based utilization across all groups occupying a pen (`OVERCROWDING_WARN`, `PEN_SPLIT_RECOMMENDED`).
+  - `fauna.thi@1` classifies hourly pen climate into mild or critical heat stress (`FAUNA_HEAT_MILD`, `FAUNA_HEAT_CRITICAL`). For poultry (`POULTRY_BROILER`, `POULTRY_LAYER`, `POULTRY_KAMPUNG`, `DUCK`, `QUAIL`) and swine (`PIG`), `FaunaHeatIndexHelper` evaluates species-profile thresholds (`PLACEHOLDER` pending veterinary review unless overridden in `calc_config_versions`), computes the NOAA Rothfusz Heat Index alongside THI, records `formulaVariant` and `isPlaceholder` in Trace v2, and respects farm `halal_designated` / `allow_porcine` boundaries; ruminants keep the existing standard THI rules.
+  - When a pen has no active `PEN_CLIMATE` attachment for the evaluated day, `fauna.thi@1` skips stale readings, records `sensorAttached = false` and `DATA_INCOMPLETE`, and reports no evaluated alert codes so `FAUNA_HEAT_*` alerts are never falsely raised, escalated, or auto-resolved.
+  - On read, `FaunaAnalyticsService.analytics` evaluates cached `weather_forecasts` for farm-local `today + 1` and `today + 2` without mutating calculation runs, emitting an advisory `PEN_HEAT_FORECAST_WARN` (`WARNING` or `CRITICAL`) when fresh forecasts exceed the pen's active threshold; stale (>36 h) or incomplete forecasts (`NULL` temperature/humidity) are skipped cleanly.
+  - `fauna.stocking@1` sums head- or biomass-based utilization across all groups occupying a pen (`OVERCROWDING_WARN`, `PEN_SPLIT_RECOMMENDED`).
   - `fauna.ration@1` detects consecutive appetite drops (`APPETITE_DROP_ALERT`), computes warehouse feed runway days, and skips weight-gain $FCR$ cleanly on non-terminal (`dairy` / `eggs`) herds ([§1.6.6](#s-1-6)).
   - `FeedingService` (`072`) records what animals actually ate even if warehouse stock has not yet been booked: FEFO lots are deducted immediately up to available unheld quantity, any unbacked balance is tracked as an unsettled shortfall, and subsequent stock receipts can settle shortfalls idempotently without double-counting intake.
 - **API routes:** Pen analytics and ration endpoints on `LivestockController`; `GET` / `POST /api/v1/farms/{farmId}/livestock/feedings/*` (`FeedingController`).
-- **Web & mobile surfaces:** Pen THI/crowding cards, ration efficiency charts, and unsettled feed-shortfall settlement drawer in Web **Livestock**; mobile `OpsScreen` feeding form with offline Ration Split Helper.
+- **Web & mobile surfaces:** Pen THI/crowding cards (including detached-sensor pills and day-ahead `PEN_HEAT_FORECAST_WARN` badges), ration efficiency charts, and unsettled feed-shortfall settlement drawer in Web **Livestock**; mobile `OpsScreen` feeding form with offline Ration Split Helper.
 
 </details>
 
@@ -1583,9 +1586,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 #### Mobile Application
 - [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, bundled Plus Jakarta Sans / Fraunces fonts, and `>= 12 px` typography audit.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
-
-#### Calculations & Science
-- [ ] **Poultry/swine heat index & pen-climate forecast warnings** `M`: species-specific thermal stress formulas for poultry and swine, clean alert handling when a pen sensor is detached, and day-ahead heat warnings from cached weather forecasts.
 
 #### Server, Data & IoT
 - [ ] **Complete list pagination, total counts & server-side alert search (`R4`)** `M`: add offset/cursor paging and total-row envelopes across harvests, reports, plans, work orders, and animals, plus server-side text search across paginated alerts.
