@@ -80,18 +80,21 @@ public class FaunaRationService implements ModuleRunner {
         var profile = profiles.profileOn(farmId, groupId, date);
         String thresholdKey = null;
         String harvestMode = null;
+        String noFeedReason = "bee".equals(species) ? "bee colonies do not use a ration" : null;
         if (profile.isPresent()) {
             var p = profile.get();
             day.ref("species_profile_version", p.versionId(), Map.of("code", p.code()));
             thresholdKey = config.maxFcr().containsKey(p.code()) ? p.code() : null;
             harvestMode = p.harvestMode();
+            if (Boolean.FALSE.equals(p.usesFeed())) noFeedReason = "profile " + p.code() + " does not use feed";
         }
 
         day.provenance().put("herdCode", code);
         day.provenance().put("items", items.stream().map(Item::itemCode).toList());
 
         FaunaRationModule module = new FaunaRationModule(new RationInput(species, heads(groupId, date), day.closed(),
-                window, items, stock, skip, gain(farmId, groupId, date, config), config, thresholdKey, harvestMode));
+                window, items, stock, skip, gain(farmId, groupId, date, config), config, thresholdKey, harvestMode,
+                noFeedReason));
         // the module lists only the codes it could decide, so an open day may clear one (stock is live)
         return new ModuleRunRecorder.Prepared(module, new ModuleRunRecorder.AlertScope(null, true, false, false,
                 Set.of(), d -> withHerd(d, groupId, code),

@@ -31,7 +31,7 @@ public class OrgProfileService {
     private static final Set<String> TRACKING_UNITS = Set.of("head", "kg", "colony", "tray", "bag", "line_m", "unit");
     private static final Set<String> FEED_MODES = Set.of("dmi_ration", "fcr_batch", "substrate_waste", "none");
     private static final Set<String> HARVEST_MODES = Set.of("terminal", "recurring", "mixed");
-    private static final Set<String> OUTPUT_TYPES = Set.of("milk", "egg", "wool", "live_animal");
+    private static final Set<String> OUTPUT_TYPES = Set.of("milk", "egg", "wool", "honey", "beeswax", "live_animal");
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final JdbcTemplate jdbc;

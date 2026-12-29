@@ -69,11 +69,18 @@ public class FaunaRationModule extends TelemetryModule {
      */
     public record RationInput(String species, long headCount, boolean dayClosed, List<DayInput> window,
                               List<Item> items, List<Stock> stock, String stockSkipReason, Gain gain,
-                              RationConfig config, String thresholdKey, String harvestMode) {
+                              RationConfig config, String thresholdKey, String harvestMode, String noFeedReason) {
+        public RationInput(String species, long headCount, boolean dayClosed, List<DayInput> window,
+                           List<Item> items, List<Stock> stock, String stockSkipReason, Gain gain,
+                           RationConfig config, String thresholdKey, String harvestMode) {
+            this(species, headCount, dayClosed, window, items, stock, stockSkipReason, gain, config,
+                    thresholdKey, harvestMode, null);
+        }
+
         public RationInput(String species, long headCount, boolean dayClosed, List<DayInput> window,
                            List<Item> items, List<Stock> stock, String stockSkipReason, Gain gain,
                            RationConfig config) {
-            this(species, headCount, dayClosed, window, items, stock, stockSkipReason, gain, config, null, null);
+            this(species, headCount, dayClosed, window, items, stock, stockSkipReason, gain, config, null, null, null);
         }
 
         public RationInput {
@@ -127,6 +134,14 @@ public class FaunaRationModule extends TelemetryModule {
     private FormulaStep intake() {
         return step("expected_intake", ctx -> {
             evaluated.clear();
+            if (in.noFeedReason() != null) {
+                // colony / filter-feeder herds have no ration: never emit appetite, runway or FCR alerts
+                baseKg = 0.0;
+                expectedKg = 0.0;
+                evaluated.addAll(List.of(APPETITE, STOCK, FCR));
+                ctx.halt(in.noFeedReason());
+                return;
+            }
             if (in.headCount() <= 0) {
                 baseKg = 0.0;
                 expectedKg = 0.0;
