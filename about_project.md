@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 106 ordered SQL migrations (001_v1_schema.sql .. 106_biogas_valuation_and_iot.sql)
+│   ├── migrations/           # 106 ordered SQL migrations (001_v1_schema.sql .. 107_harvest_round_planner_config.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -420,7 +420,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`106` SQL files numbered `001`–`054` and `056`–`106`; `102` is used by two files and `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`106` SQL files numbered `001`–`054` and `056`–`107`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -524,6 +524,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `102` | `102_oil_palm_harvest_enhancements.sql` | Adds `mill_tickets.split_sequence` (`1..2`), nullable `freight_deduction_idr` / `withholding_tax_pct` / `withholding_tax_idr` on `ticket_prices`, refreshes `current_mill_tickets` and `current_ticket_prices`, adds append-only `mill_settlement_matches` (generated `variance_idr`, `manager` RLS) and `block_peat_water_table_logs` (`field_operator` RLS), and runs `call public.apply_api_policies();`. |
 | `105` | `105_tier2_biological_catalog_part2.sql` | Widens `animal_groups.species` and `species_profiles.species_key` for `'bee'`, `species_profiles.purpose` for `'honey'`, and `livestock_events.product` / `species_profile_versions.output_types` for `'honey'` and `'beeswax'`; seeds 15 Tier 2 `crop_profiles` (10 fruits/spices + 5 hydroponic greens), 2 colony-tracked `uses_feed = false` bee `species_profiles` (`BEE_TRIGONA`, `BEE_HONEY`), and 3 `aqua_profiles` (`EEL_SIDAT`, `EEL_BELUT`, `OYSTER` with `uses_feed = false` and `NULL` water-quality limits), all v1 `PLACEHOLDER`; runs `call public.apply_api_policies();`. |
 | `106` | `106_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
+| `107` | `107_harvest_round_planner_config.sql` | Seeds the global `PLACEHOLDER` defaults of `plantation.harvest_planner@1` in `calc_config_versions`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1511,7 +1512,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
-- **Manure lot labels on the phone:** the web prints `bumi://v1/manure_lot/{id}` stickers, but the mobile scanner does not accept that type yet.
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Domain outbox subscribers:** `domain_events_outbox` reliably records harvest, fertilizer-credit, stock-issue, and herd events, but currently only herd occupancy events trigger automated downstream jobs.
 

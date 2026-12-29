@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 const _penId = '00000000-0000-0000-0012-000000000201';
 const _groupId = '00000000-0000-0000-0012-000000000301';
 const _zoneId = '00000000-0000-0000-0012-000000000401';
+const _lotId = '00000000-0000-0000-0012-000000000501';
 
 class _FakeNfcReader implements NfcReader {
   _FakeNfcReader({required this.available});
@@ -80,6 +81,33 @@ void main() {
     expect(ScanTarget.parse('https://example.com/pen/$_penId'), isNull);
     expect(ScanTarget.parse('bumi://v1/pen/not-a-uuid'), isNull);
     expect(ScanTarget.parse('bumi://v1/unknown/$_penId'), isNull);
+  });
+
+  test('ScanTarget accepts a manure lot sticker and rejects a bad id', () {
+    final target = ScanTarget.parse('bumi://v1/manure_lot/${_lotId.toUpperCase()}');
+    expect(target?.type, 'manure_lot');
+    expect(target?.id, _lotId);
+    expect(ScanTarget.parse('bumi://v1/manure_lot/not-a-uuid'), isNull);
+    expect(ScanTarget.parse('bumi://v1/manure_lot/'), isNull);
+  });
+
+  test('actionsFor manure lot offers digester feed only for usable stock', () {
+    const target = ScanTarget('manure_lot', _lotId);
+    FieldWorkState work({bool held = false, num onHand = 5}) => FieldWorkState(
+      manureLots: [
+        {'id': _lotId, 'lotCode': 'MNR-1', 'held': held, 'onHand': onHand},
+      ],
+      digesters: const [
+        {'id': 'd1'},
+      ],
+    );
+    expect(actionsFor(target, const FieldWorkState(), (_) => true), isNull);
+    expect(actionsFor(target, work(), (_) => false), isNull);
+    final found = actionsFor(target, work(), (s) => s == 'livestock')!;
+    expect(found.name, 'MNR-1');
+    expect(found.routes, [(OpsAction.digesterFeed, '/ops/digesterFeed?lotId=$_lotId')]);
+    expect(actionsFor(target, work(held: true), (_) => true)!.routes, isEmpty);
+    expect(actionsFor(target, work(onHand: 0), (_) => true)!.routes, isEmpty);
   });
 
   test('decodeNdefRecord handles URI, text, absolute URI and malformed payloads', () {

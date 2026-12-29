@@ -914,6 +914,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get scanNoCamera => 'Kamera tidak tersedia. Izinkan akses kamera.';
 
   @override
+  String get scanManureLot => 'Lot pupuk kandang';
+
+  @override
+  String get scanLotHeld => 'Ditahan';
+
+  @override
+  String get scanCopyId => 'Salin ID';
+
+  @override
   String get compareSent => 'Yang Anda kirim';
 
   @override
