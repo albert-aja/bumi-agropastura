@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 106 ordered SQL migrations (001_v1_schema.sql .. 106_biogas_valuation_and_iot.sql)
+│   ├── migrations/           # 107 ordered SQL migrations (001_v1_schema.sql .. 107_phi_stock_hold_and_product_catalog.sql)
 │   └── seed/                 # 14 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -524,6 +524,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `102` | `102_oil_palm_harvest_enhancements.sql` | Adds `mill_tickets.split_sequence` (`1..2`), nullable `freight_deduction_idr` / `withholding_tax_pct` / `withholding_tax_idr` on `ticket_prices`, refreshes `current_mill_tickets` and `current_ticket_prices`, adds append-only `mill_settlement_matches` (generated `variance_idr`, `manager` RLS) and `block_peat_water_table_logs` (`field_operator` RLS), and runs `call public.apply_api_policies();`. |
 | `105` | `105_tier2_biological_catalog_part2.sql` | Widens `animal_groups.species` and `species_profiles.species_key` for `'bee'`, `species_profiles.purpose` for `'honey'`, and `livestock_events.product` / `species_profile_versions.output_types` for `'honey'` and `'beeswax'`; seeds 15 Tier 2 `crop_profiles` (10 fruits/spices + 5 hydroponic greens), 2 colony-tracked `uses_feed = false` bee `species_profiles` (`BEE_TRIGONA`, `BEE_HONEY`), and 3 `aqua_profiles` (`EEL_SIDAT`, `EEL_BELUT`, `OYSTER` with `uses_feed = false` and `NULL` water-quality limits), all v1 `PLACEHOLDER`; runs `call public.apply_api_policies();`. |
 | `106` | `106_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
+| `107` | `107_phi_stock_hold_and_product_catalog.sql` | Adds `reason_code` (`MANUAL_HOLD`, `QA_HOLD`, `PHI_HOLD`, `RETRO_PHI_HOLD`, `RETRO_WITHDRAWAL_HOLD`, `RELEASE`), `reference_type`, and `reference_id` to `inv_lot_hold_events`; updates `inv_lot_block_reason(p_lot)` to surface `RETRO_PHI_HOLD`/`PHI_HOLD`; creates RLS-protected `crop_protection_products` and immutable `crop_protection_product_versions` (`forbid_mutation()`, generated `is_placeholder`); adds nullable provenance links `crop_treatments.product_version_id` and `inv_items.crop_protection_product_id`; seeds 8 global `PLACEHOLDER` crop-protection templates; ends with `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -941,13 +942,15 @@ Field crews log structured pest, weed, and canopy scouting observations alongsid
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `crop_observations`, `pest_scouting_records`, `crop_treatments`, `harvest_reports`, `compliance_conflicts` (`014`, `029`, `061`).
+- **Tables:** `crop_observations`, `pest_scouting_records`, `crop_treatments`, `harvest_reports`, `compliance_conflicts`, `crop_protection_products`, `crop_protection_product_versions` (`014`, `029`, `061`, `101`, `107`).
 - **Rules & invariants:**
-  - Every `crop_treatments` row records `applied_on` and `phi_days >= 0`, computing `phi_until_date = applied_on + phi_days`.
+  - Every `crop_treatments` row records `applied_on` and `phi_days >= 0`, computing `phi_until_date = applied_on + phi_days`. Optional `product_version_id` links to an immutable catalog version; publishing a newer version never retroactively alters `phi_until_date` on historical treatments.
+  - Org-overridable crop-protection catalog versions hold `default_phi_days`, optional `default_rei_hours` (nullable; never coerced to `0`), and optional `crop_phi_overrides` JSONB (`crop_profile_code -> phi_days`). Global starter seeds carry `notes = 'PLACEHOLDER pending agronomy & label review'` (`is_placeholder = true`), and the UI treats looked-up values as editable prefills with a label-verification warning. Free-text custom products remain allowed.
+  - When `phi_days` is omitted and `product_version_id` is supplied, the server resolves `phi_days` (and `rei_hours` if omitted) for the zone's active crop profile; explicit operator `phi_days` always overrides the catalog default; if neither provides `phi_days`, the request is rejected with `422`.
   - Attempting to log a harvest inside an active PHI window fails closed with `409 Conflict` (`PHI_HOLD_ACTIVE`, returning `phiUntilDate` and `treatmentId`) unless a supervisor explicitly logs an emergency held harvest quarantined from sale/consumption.
-  - If a late offline sync posts a backdated `crop_treatments` row whose PHI window covers an existing harvest, the treatment is accepted (preserving truthful field history), an immutable `compliance_conflicts` row (`RETROACTIVE_PHI_CONFLICT`) is created, a critical alert opens, and downstream `trace_lots` are quarantined.
-- **API routes:** `/api/v1/farms/{farmId}/scouting` (`HealthController`), `/api/v1/farms/{farmId}/treatments` and `/api/v1/farms/{farmId}/harvests` (`CoreOpsController`, `HarvestController`).
-- **Web & mobile surfaces:** Web **Crops** scouting, treatment, and PHI hold panels; mobile `OpsScreen` (`crop_observation`, `crop_treatment`, `harvest_report`) with offline PHI warnings and Field Coach sprayer dilution calculator.
+  - If a late offline sync posts a backdated `crop_treatments` row whose PHI window covers an existing harvest, the treatment is accepted (preserving truthful field history), an immutable `compliance_conflicts` row (`RETROACTIVE_PHI_CONFLICT`) is created, a critical alert opens, and the harvest `trace_lot`, its active downstream descendants, and all linked `inv_lots` are quarantined/held with `RETRO_PHI_HOLD`.
+- **API routes:** `/api/v1/farms/{farmId}/scouting` (`HealthController`), `/api/v1/farms/{farmId}/treatments` and `/api/v1/farms/{farmId}/harvests` (`CoreOpsController`, `HarvestController`), `/api/v1/organizations/{organizationId}/crop-protection-products` (`CropProtectionController`: `GET` `field_operator+`, `POST` `manager+`).
+- **Web & mobile surfaces:** Web **Crops** scouting, treatment, and PHI hold panels (`CropTreatmentForm` with searchable catalog combobox, crop-aware prefill, placeholder warning, and custom blank-PHI fallback); mobile `OpsScreen` (`crop_observation`, `crop_treatment`, `harvest_report`) with offline PHI warnings and Field Coach sprayer dilution calculator.
 
 </details>
 
@@ -1139,12 +1142,13 @@ Crop harvests, oil palm harvests, livestock outputs, aquaculture harvests, and h
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `trace_lots`, `trace_lot_edges`, `inv_lot_hold_events` (`forbid_mutation()`), `inv_lot_trace_links` (`009`, `057`, `073`).
+- **Tables:** `trace_lots`, `trace_lot_edges`, `inv_lot_hold_events` (`forbid_mutation()`), `inv_lot_trace_links` (`009`, `057`, `073`, `107`).
 - **Rules & invariants:**
   - `trace_lot_edges` enforces acyclic parent-to-child mass lineage across harvesting, storage blending, grading, processing, packing, and internal transfers.
-  - `inv_lot_hold_events` records append-only `hold` and `release` events with reason codes (`RETRO_PHI_HOLD`, `RETRO_WITHDRAWAL_HOLD`, `QA_HOLD`, `MANUAL_HOLD`); an `inv_lot` is held whenever active holds outnumber releases, excluding it immediately from FEFO issues, feedings, and commercial dispatches.
+  - `inv_lot_hold_events` records append-only `hold` and `release` events with structured `reason_code` (`MANUAL_HOLD`, `QA_HOLD`, `PHI_HOLD`, `RETRO_PHI_HOLD`, `RETRO_WITHDRAWAL_HOLD`, `RELEASE`), `reference_type`, and `reference_id`. `inv_lot_block_reason(p_lot)` returns `RETRO_PHI_HOLD` or `PHI_HOLD` for automated PHI holds, `'manual'` for manual holds, and `'trace_lot'` when an ancestor trace lot is quarantined/voided, immediately excluding held stock from FEFO issues, feedings, and commercial dispatches.
+  - **Bidirectional PHI stock hold propagation:** retroactively, a backdated `crop_treatments` overlap walks `trace_lot_edges` forward (cycle-safe recursive `UNION`), quarantines active descendant `trace_lots`, and appends idempotent `RETRO_PHI_HOLD` rows on linked `inv_lots`. Forward, linking an `inv_lot` to a PHI-quarantined `trace_lot` (or descendant) via `InventoryService.linkTraceLot` (including `TransferService` harvest-to-stock transfers) appends the matching hold event in the same transaction. Holds never auto-release; release requires explicit `supervisor+` confirmation.
 - **API routes:** `/api/v1/farms/{farmId}/lots/*` (`LotController`) and lot-hold routes on `InventoryController`.
-- **Web surfaces:** **Production lots** (`Lots`) view under **Work & stock** with upstream/downstream lineage explorer and supervisor+ hold controls.
+- **Web surfaces:** **Production lots** (`Lots`) view under **Work & stock** with upstream/downstream lineage explorer, localized quarantine reason labels (preserving raw codes such as `PHI_HOLD` / `RETRO_PHI_HOLD`), and supervisor+ hold controls; **Inventory** displays `Held (PHI conflict)` badges for automated PHI stock holds.
 
 </details>
 
@@ -1578,7 +1582,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Auto-enqueue `flora.yield@1` from `water_balance@2` runs** `S`: extend cascade planning so accepted `water_balance@2` (`zone`) changes enqueue `flora.yield@1` (`batch`) for active batches planted in that zone.
 - [ ] **Automated fertilizer & crop-removal ledger feeds** `M`: derive purchased block nutrient additions automatically from warehouse fertilizer stock issues and derive crop nutrient removal from recorded harvest weights.
 - [ ] **Poultry/swine heat index & pen-climate forecast warnings** `M`: species-specific thermal stress formulas for poultry and swine, clean alert handling when a pen sensor is detached, and day-ahead heat warnings from cached weather forecasts.
-- [ ] **PHI stock hold propagation & product waiting-day lookup** `M`: automatically hold warehouse lots created from PHI-held harvests and prefill `phi_days` from a crop-protection product catalog.
 - [ ] **Skip storing unchanged daily `telemetry.dewpoint@1` & repeated `incomplete` runs** `S`: suppress redundant identical run rows on 15-minute passes.
 - [ ] **Weather gauge precedence & outage backfill** `M`: let block-level `RAIN_GAUGE` totals override farm-centroid Open-Meteo imports, ingest daily minimum temperature and humidity actuals, and backfill multi-day outage gaps automatically.
 
