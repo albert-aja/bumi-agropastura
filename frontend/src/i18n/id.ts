@@ -2440,6 +2440,7 @@ export const id: Record<TranslationKey, string> = {
   'help.encyclopedia.filter.crop': 'Tanaman',
   'help.encyclopedia.filter.livestock': 'Ternak',
   'help.encyclopedia.filter.aquaculture': 'Akuakultur',
+  'help.encyclopedia.filter.bioconversion': 'Biokonversi',
   'help.encyclopedia.traits': 'Karakteristik',
   'help.encyclopedia.feedingWater': 'Pakan & air',
   'help.encyclopedia.housingField': 'Kandang / lahan',

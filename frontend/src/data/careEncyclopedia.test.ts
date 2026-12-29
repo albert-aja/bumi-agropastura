@@ -40,4 +40,13 @@ describe('careEncyclopedia', () => {
     expect(CARE_ENCYCLOPEDIA.find((e) => e.code === 'BEE_TRIGONA')?.traits.en).toContain('uses_feed = false')
     expect(CARE_ENCYCLOPEDIA.find((e) => e.code === 'OYSTER')?.traits.en).toContain('uses_feed = false')
   })
+
+  it('includes Phase 3 bioconversion substrate entries (BSF, Jamur Tiram, Jamur Merang)', () => {
+    const bio = filterCareEntries(CARE_ENCYCLOPEDIA, '', 'bioconversion')
+    expect(bio.map((e) => e.code)).toEqual(['BSF_MAGGOT', 'JAMUR_TIRAM', 'JAMUR_MERANG'])
+    for (const entry of bio) {
+      expect(entry.traits.en).toContain('PLACEHOLDER')
+      expect(entry.traits.id).toContain('PLACEHOLDER')
+    }
+  })
 })
