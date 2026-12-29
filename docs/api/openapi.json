@@ -9599,6 +9599,33 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/fertilizer/nutrient-entries/reconcile" : {
+      "post" : {
+        "tags" : [ "nutrient-controller" ],
+        "operationId" : "reconcileFeeds",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NpkFeedReconcileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fertilizer/nutrient-credits/{id}/confirm-pk-unit" : {
       "post" : {
         "tags" : [ "nutrient-controller" ],
@@ -13784,6 +13811,48 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AnomalyAlertDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/admin/outbox/{eventId}/retry" : {
+      "post" : {
+        "tags" : [ "outbox-admin-controller" ],
+        "operationId" : "retry",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "eventId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OutboxEventDto"
                 }
               }
             }
@@ -19802,6 +19871,66 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/admin/outbox" : {
+      "get" : {
+        "tags" : [ "outbox-admin-controller" ],
+        "operationId" : "list_12",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "failed"
+          }
+        }, {
+          "name" : "eventType",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OutboxPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/analytics/whatif-presets/{presetId}" : {
       "delete" : {
         "tags" : [ "what-if-preset-controller" ],
@@ -21600,6 +21729,15 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ChecklistItemRequest"
+            }
+          },
+          "attachmentIds" : {
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
             }
           }
         }
@@ -29281,6 +29419,39 @@
           }
         }
       },
+      "NpkFeedReconcileDto" : {
+        "type" : "object",
+        "properties" : {
+          "postedStock" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "postedHarvest" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedIncomplete" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedMissingCoefficient" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedNonMass" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedNoBlock" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "alreadyLinked" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "BatchRequest" : {
         "required" : [ "batchCode", "form", "lines", "outputQuantity", "startedOn" ],
         "type" : "object",
@@ -32842,6 +33013,47 @@
           }
         }
       },
+      "OutboxEventDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "eventType" : {
+            "type" : "string"
+          },
+          "aggregateType" : {
+            "type" : "string"
+          },
+          "aggregateId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "attemptCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastError" : {
+            "type" : "string"
+          },
+          "nextAttemptAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "RefreshRequest" : {
         "type" : "object",
         "properties" : {
@@ -35068,6 +35280,60 @@
           },
           "stocking" : {
             "$ref" : "#/components/schemas/FaunaStockingSummary"
+          },
+          "sensorAttached" : {
+            "type" : "boolean"
+          },
+          "forecastWarning" : {
+            "$ref" : "#/components/schemas/PenHeatForecastWarningDto"
+          }
+        }
+      },
+      "PenHeatForecastWarningDto" : {
+        "type" : "object",
+        "properties" : {
+          "forecastDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "projectedThi" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "heatIndexC" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "tempMaxC" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rhMeanPct" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rainMm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "thresholdThi" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "species" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -39378,6 +39644,19 @@
           "zoneId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "autoFed" : {
+            "type" : "boolean"
           }
         }
       },
@@ -42358,6 +42637,29 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "OutboxPageDto" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OutboxEventDto"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offset" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

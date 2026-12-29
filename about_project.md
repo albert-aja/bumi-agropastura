@@ -7,20 +7,20 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.43`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.46`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
 > [!IMPORTANT]
-> **Open Pre-Pilot Gates:** (1) Thirty-two global calculation configurations and Tier 2 biological/cold-chain profile templates carry `is_placeholder = true` (`PLACEHOLDER` notes) and require domain-expert review before pilot sign-off; `water_balance@1` remains pinned by default until an agronomist approves `water_balance@2` parameters ([§3.1](#s-3-1)). (2) The restricted PostgreSQL role `bumi_api` (`BUMI_DB_RLS_ROLE`) is opt-in in `application.yml` pending a live browser and physical-phone smoke pass ([§3.2](#s-3-2)).
+> **Open Pre-Pilot Gates:** (1) Thirty-six global calculation configurations and Tier 2 biological/cold-chain profile templates carry `is_placeholder = true` (`PLACEHOLDER` notes) and require domain-expert review before pilot sign-off; `water_balance@1` remains pinned by default until an agronomist approves `water_balance@2` parameters ([§3.1](#s-3-1)). (2) The restricted PostgreSQL role `bumi_api` (`BUMI_DB_RLS_ROLE`) is opt-in in `application.yml` pending a live browser and physical-phone smoke pass ([§3.2](#s-3-2)).
 
 ### Project in Numbers
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **474** API endpoints across **52** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **30** offline-queued mutation types | **219** PostgreSQL + PostGIS tables |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **3,760** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,339** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **111** SQL migration files (`001`–`054`, `056`–`112`) + **14** dev-only seed files |
-| **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **18** sensor & GPS tracker types; **54** seeded crop, soil, medium, species, aqua & product profiles |
+| **521** API endpoints across **58** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **30** offline-queued mutation types | **231+** PostgreSQL + PostGIS tables (+ **24** views) |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **3,760** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,339** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **112** SQL migration files (`001`–`054`, `056`–`113`; `055` unused) + **16** dev-only seed files |
+| **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **19** sensor & GPS tracker types; **79+** seeded global crop, soil, medium, species, aqua & product profiles |
 
 ---
 
@@ -424,7 +424,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`111` SQL files numbered `001`–`054` and `056`–`112`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`112` SQL files numbered `001`–`054` and `056`–`113`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -524,8 +524,13 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `095` | `095_costing_batch_calc.sql` | Extends `run_input_refs` for finance/transfer/ledger cost lineage and seeds `costing.batch@1`. |
 | `096` | `096_restore_run_input_ref_types.sql` | Restores `'fertilizer_nutrient_credit'`, `'block_nutrient_entry'`, and `'species_profile_version'` in `run_input_refs_ref_type_check` alongside all `001`–`095` reference types. |
 | `097` | `097_base_integrity_hardening.sql` | Adds `pk_unit` (`'element' \| 'oxide'`) to `block_nutrient_plans`, `halal_designated` & `allow_porcine` guards on `farms`, `ix_device_positions_received_id`, controlled `forbid_telemetry_mutation()` retention trigger on raw telemetry/positions, and drops duplicate `idx_telemetry_readings_received`. |
+| `098` | `098_pond_prep_logs.sql` | Adds append-only `aqua_pond_prep_logs` per water unit for pond drying, liming, and water-exchange preparation records (advisory/records only). |
+| `099` | `099_zone_nutrient_and_palm_sync.sql` | Adds optional validated `zone_id` on `block_nutrient_entries` for zone-targeted nutrient credits and read-only `current_block_palm_counts` view deriving effective palm counts from `plantation_palm_counts`. |
+| `100` | `100_vaccination_inv_link.sql` | Adds optional `inv_item_id` on `lvs_vaccine_schedules` and `lvs_vaccinations`, append-only `lvs_vaccination_stock_entries` / `lvs_vaccination_ledger_links` + `current_lvs_vaccination_stock` view, and `lvs_mating_birth_links`. |
 | `101` | `101_company_analytics_and_ispo.sql` | Adds `company_whatif_presets`, `inv_items.reorder_threshold`, `org_digest_schedules`, append-only `org_digest_deliveries`, nullable `ppe_checklist_json` / `rei_hours` / `reentry_allowed_at` on `crop_treatments`, org-scoped RLS, and `call public.apply_api_policies();`. |
 | `102` | `102_oil_palm_harvest_enhancements.sql` | Adds `mill_tickets.split_sequence` (`1..2`), nullable `freight_deduction_idr` / `withholding_tax_pct` / `withholding_tax_idr` on `ticket_prices`, refreshes `current_mill_tickets` and `current_ticket_prices`, adds append-only `mill_settlement_matches` (generated `variance_idr`, `manager` RLS) and `block_peat_water_table_logs` (`field_operator` RLS), and runs `call public.apply_api_policies();`. |
+| `103` | `103_livestock_curves_and_grazing.sql` | Adds optional nullable `rest_target_days` on `blocks` and `lvs_grazing` plus nullable `residual_forage_kg_dm_ha` on `lvs_grazing` for paddock rest-day and residual-forage tracking. |
+| `104` | `104_aqua_health_visits.sql` | Adds append-only `aqua_health_visits` protected by `forbid_mutation()` and read-only RLS (observational, non-diagnostic records only). |
 | `105` | `105_tier2_biological_catalog_part2.sql` | Widens `animal_groups.species` and `species_profiles.species_key` for `'bee'`, `species_profiles.purpose` for `'honey'`, and `livestock_events.product` / `species_profile_versions.output_types` for `'honey'` and `'beeswax'`; seeds 15 Tier 2 `crop_profiles` (10 fruits/spices + 5 hydroponic greens), 2 colony-tracked `uses_feed = false` bee `species_profiles` (`BEE_TRIGONA`, `BEE_HONEY`), and 3 `aqua_profiles` (`EEL_SIDAT`, `EEL_BELUT`, `OYSTER` with `uses_feed = false` and `NULL` water-quality limits), all v1 `PLACEHOLDER`; runs `call public.apply_api_policies();`. |
 | `106` | `106_biogas_valuation_and_iot.sql` | Append-only `biogas_energy_rates`, `BIOGAS_METER` device type and `biogas_digester` attachment target, `manure_lot_id` as the second source of `fertilizer_nutrient_credits`, and `biogas_output_alert` thresholds. |
 | `107` | `107_phi_stock_hold_and_product_catalog.sql` | Adds `reason_code` (`MANUAL_HOLD`, `QA_HOLD`, `PHI_HOLD`, `RETRO_PHI_HOLD`, `RETRO_WITHDRAWAL_HOLD`, `RELEASE`), `reference_type`, and `reference_id` to `inv_lot_hold_events`; updates `inv_lot_block_reason(p_lot)` to surface `RETRO_PHI_HOLD`/`PHI_HOLD`; creates RLS-protected `crop_protection_products` and immutable `crop_protection_product_versions` (`forbid_mutation()`, generated `is_placeholder`); adds nullable provenance links `crop_treatments.product_version_id` and `inv_items.crop_protection_product_id`; seeds 8 global `PLACEHOLDER` crop-protection templates; ends with `call public.apply_api_policies();`. |
@@ -538,7 +543,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
 > [!CAUTION]
-> **Never apply `supabase/seed/` to staging or production databases.** These `14` repeatable scripts (`ON CONFLICT DO NOTHING`) contain deterministic UUIDs, sample demo credentials, and public simulated device keys solely for local development and automated integration testing. Backend startup refuses demo seed state if a production profile guard is active.
+> **Never apply `supabase/seed/` to staging or production databases.** These `16` repeatable scripts (`ON CONFLICT DO NOTHING`) contain deterministic UUIDs, sample demo credentials, and public simulated device keys solely for local development and automated integration testing. Backend startup refuses demo seed state if a production profile guard is active.
 
 | Seed File | Purpose (Local Dev / Scratch DB Only) |
 |---|---|
@@ -556,6 +561,8 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `012_gps_iot_devices_seed.sql` | Simulated livestock GPS collars, tractor trackers, and paddock geofence tracks. |
 | `013_soil_npk_seed.sql` | Sample block fertilizer entries, organic nutrient credits, and seasonal nutrient plans. |
 | `014_fauna_ration_seed.sql` | Sample ration plans, feed warehouse lots, and animal weighing series for `fauna.ration@1`. |
+| `015_mixed_pilot_test_seed.sql` | Mixed integrated farm test data seeder for local development and scratch PostGIS databases. |
+| `099_full_demo_dev_seed.sql` | Catch-all idempotent local dev seed supplementing `001`–`015` for newer domain tables. |
 
 **Local Scratch Database & OpenAPI Contract Tooling:**
 - `scripts/scratch-db.sh` provisions an ephemeral Docker `postgis/postgis:16-3.4` container, applies all files in `supabase/migrations/` in numeric order, and optionally loads `supabase/seed/*.sql` for local development or integration testing.
@@ -567,7 +574,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.43`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.46`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -1588,6 +1595,8 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 - **List pagination (`R4`):** Several list routes (harvests, reports, plans, work orders, animals) lack offset pagination or total-count metadata.
 - **Web polish (`W6`):** `FarmMapView.tsx` remains 1,473 lines, and WCAG text scaling and contrast have not been verified.
+- **Attachment test expectation drift:** `AttachmentCompleteTest` still asserts `ResponseStatusException` (`502`) even though `AttachmentService.complete` now throws `AttachmentStorageException` (`503` `STORAGE_UNAVAILABLE`, mapped by `ApiExceptionHandler`).
+- **Weather backfill early break:** `WeatherSyncService.importActualsRange` breaks out of the date loop on the first missing provider day in the requested backfill window; if an older day is absent (e.g., on initial sync against a provider returning only yesterday forward), subsequent available days including yesterday are skipped.
 
 <a id="s-3-5"></a>
 
@@ -1610,7 +1619,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 ### 4.1 Pre-Pilot, Sign-Off & Operations
 
-- [ ] **Domain-expert sign-off on `PLACEHOLDER` parameters (`A1`)** `M`: agronomist, veterinarian, aquaculture specialist, refrigeration engineer, and finance review of the 32 `PLACEHOLDER` `calc_config_versions` seeds, Tier 2 crop/soil/species/product/cold-room profiles, `crop_agronomy_param_versions`, PMK/LSD vaccine schedule drafts, oil palm harvest tolerances, and `NULL` water-quality/density limits on global `aqua_profile_versions` ([§3.1](#s-3-1)).
+- [ ] **Domain-expert sign-off on `PLACEHOLDER` parameters (`A1`)** `M`: agronomist, veterinarian, aquaculture specialist, refrigeration engineer, and finance review of the 36 `PLACEHOLDER` `calc_config_versions` seeds, Tier 2 crop/soil/species/product/cold-room profiles, `crop_agronomy_param_versions`, PMK/LSD vaccine schedule drafts, oil palm harvest tolerances, and `NULL` water-quality/density limits on global `aqua_profile_versions` ([§3.1](#s-3-1)).
 - [ ] **Manual browser + physical-phone smoke pass & `bumi_api` default flip (`S4`)** `M`: execute [docs/manual-field-test-checklist.md](docs/manual-field-test-checklist.md) against a database running `BUMI_DB_RLS_ROLE=bumi_api` (web module toggle, Audit Log, Zone diagnostics + `TraceDrawer`, fertilizer dispatch, offline mobile aquaculture reading + photo sync), then set `bumi_api` as the default in `application.yml`.
 - [ ] **Verify migration `096` on any pre-existing database** `S`: ensure `096_restore_run_input_ref_types.sql` is applied on any environment that ran `089`–`095`.
 - [ ] **Mobile release keystore & iOS SQLCipher/backup hardening (`S8`)** `S`: provision production Android signing credentials (`android/key.properties` / `BUMI_KEYSTORE_*`), set `NSURLIsExcludedFromBackupKey` on `bumi_agropastura.db`, and verify SQLCipher compilation via iOS `Podfile`.
@@ -1669,11 +1678,8 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Tier 2 commodity & cold-chain Field Coach packs** `S`: extend offline `Cara Benar` SOPs, visual grading guides, and 60-second drills to cocoa/coffee fermentation, paddy moisture, carcass chilling hygiene, and compost thermophilic turning.
 
 #### Crops, Oil Palm, Biogas, Livestock & Aquaculture Ideas
-- [ ] 💡 **Zone-targeted block nutrient entries & plantation palm-count sync** `M`: optional `zone_id` on `block_nutrient_entries` for partial-block applications, plus deriving `blocks.palm_count` automatically from `plantation_palm_counts` stands.
-- [ ] 💡 **Harvest round planner & advisory photo ripeness check** `L`: suggest next oil palm blocks, crew sizes, and truck trips from harvest rotation and yield forecasts (`M`), plus an advisory-only camera FFB ripeness helper (`L`).
-- [ ] 💡 **Vaccination dose inventory link & field usability extras** `M`: deduct vaccine doses from `inv_ledger` on shot recording with 30-day dose demand forecast, bulk *"Select all"* on due lists, and linking untagged litter births back to close open matings on the breeding calendar.
-- [ ] 💡 **Milk/egg production curves, target-weight sale planner & paddock rest days** `M`: herd lactation/lay curve drop alerts, target-weight sale date projections reusing Qurban ADG math, and grazing paddock rest-day / residual-forage tracking.
-- [ ] 💡 **Pond preparation log & fish health module** `M`: structured pond drying/liming/water-exchange logs (`S`) and dedicated aquaculture health visit records (`M`).
+- [ ] 💡 **Advisory photo FFB ripeness check** `L`: advisory-only camera oil palm FFB ripeness helper (no autonomous grading overrides).
+- [ ] 💡 **Vaccination bulk actions & 30-day dose forecast** `S`: bulk *"Select all"* on vaccination due lists and a 30-day dose demand forecast on top of existing dose-inventory links.
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas
 - [ ] 💡 **Indonesian commodity reference price board** `M`: append-only producer/wholesale/retail reference prices (provincial Disbun TBS/FFB, KKP fish prices, Kemendag/Bapanas feeds with manual fallback) shown as read-only benchmarks on Margin, Quotes, Harvest, and Aquaculture views without revaluing historical ledgers.
