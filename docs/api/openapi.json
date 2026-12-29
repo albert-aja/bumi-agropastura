@@ -1067,6 +1067,100 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/crop-protection-products" : {
+      "get" : {
+        "tags" : [ "crop-protection-controller" ],
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "cropCode",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CropProtectionProductDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "crop-protection-controller" ],
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCropProtectionProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CropProtectionProductDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/calc-configs/{moduleKey}" : {
       "post" : {
         "tags" : [ "calc-config-controller" ],
@@ -1114,7 +1208,7 @@
     "/api/v1/organizations/{organizationId}/analytics/whatif-presets" : {
       "get" : {
         "tags" : [ "what-if-preset-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "organizationId",
           "in" : "path",
@@ -1142,7 +1236,7 @@
       },
       "post" : {
         "tags" : [ "what-if-preset-controller" ],
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "parameters" : [ {
           "name" : "organizationId",
           "in" : "path",
@@ -1830,7 +1924,7 @@
     "/api/v1/farms/{farmId}/transfers" : {
       "get" : {
         "tags" : [ "transfer-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -1899,7 +1993,7 @@
       },
       "post" : {
         "tags" : [ "transfer-controller" ],
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -2126,7 +2220,7 @@
     "/api/v1/farms/{farmId}/shift-handovers" : {
       "get" : {
         "tags" : [ "shift-handover-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -2163,7 +2257,7 @@
       },
       "post" : {
         "tags" : [ "shift-handover-controller" ],
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -3632,7 +3726,7 @@
     "/api/v1/farms/{farmId}/manure/lots" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -4306,7 +4400,7 @@
     "/api/v1/farms/{farmId}/livestock/trips" : {
       "get" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -4342,7 +4436,7 @@
       },
       "post" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9389,6 +9483,33 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/fertilizer/nutrient-entries/reconcile" : {
+      "post" : {
+        "tags" : [ "nutrient-controller" ],
+        "operationId" : "reconcileFeeds",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NpkFeedReconcileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fertilizer/nutrient-credits/{id}/confirm-pk-unit" : {
       "post" : {
         "tags" : [ "nutrient-controller" ],
@@ -9692,7 +9813,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9720,7 +9841,7 @@
       },
       "post" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9918,7 +10039,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -9954,7 +10075,7 @@
       },
       "post" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -13581,6 +13702,48 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/admin/outbox/{eventId}/retry" : {
+      "post" : {
+        "tags" : [ "outbox-admin-controller" ],
+        "operationId" : "retry",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "eventId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OutboxEventDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/refresh" : {
       "post" : {
         "tags" : [ "auth-controller" ],
@@ -15767,7 +15930,7 @@
     "/api/v1/farms/{farmId}/lots" : {
       "get" : {
         "tags" : [ "lot-controller" ],
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -19562,6 +19725,66 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/admin/outbox" : {
+      "get" : {
+        "tags" : [ "outbox-admin-controller" ],
+        "operationId" : "list_12",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "failed"
+          }
+        }, {
+          "name" : "eventType",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OutboxPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/analytics/whatif-presets/{presetId}" : {
       "delete" : {
         "tags" : [ "what-if-preset-controller" ],
@@ -20729,6 +20952,132 @@
           }
         }
       },
+      "CreateCropProtectionProductRequest" : {
+        "required" : [ "activeIngredient", "category", "code", "defaultPhiDays", "name" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "activeIngredient" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "category" : {
+            "pattern" : "insecticide|fungicide|herbicide|bactericide|biological|other",
+            "type" : "string"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "defaultPhiDays" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "defaultReiHours" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cropPhiOverrides" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "notes" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "CropProtectionProductDto" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "activeIngredient" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "overridesGlobal" : {
+            "type" : "boolean"
+          },
+          "versionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "defaultPhiDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "defaultReiHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "phiDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reiHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "matchedCropOverride" : {
+            "type" : "boolean"
+          },
+          "cropPhiOverrides" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "PublishCalcConfigRequest" : {
         "required" : [ "config", "effectiveFrom" ],
         "type" : "object",
@@ -20757,6 +21106,14 @@
           "version" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "supersedesId" : {
+            "type" : "string",
+            "format" : "uuid"
           },
           "effectiveFrom" : {
             "type" : "string",
@@ -21005,7 +21362,7 @@
         }
       },
       "TreatmentRequest" : {
-        "required" : [ "appliedAt", "phiDays", "productName" ],
+        "required" : [ "appliedAt", "productName" ],
         "type" : "object",
         "properties" : {
           "productName" : {
@@ -21060,6 +21417,10 @@
             "minimum" : 0,
             "exclusiveMinimum" : false,
             "type" : "number"
+          },
+          "productVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -21128,6 +21489,10 @@
           },
           "reiActive" : {
             "type" : "boolean"
+          },
+          "productVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -21218,6 +21583,15 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ChecklistItemRequest"
+            }
+          },
+          "attachmentIds" : {
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
             }
           }
         }
@@ -28662,6 +29036,39 @@
           }
         }
       },
+      "NpkFeedReconcileDto" : {
+        "type" : "object",
+        "properties" : {
+          "postedStock" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "postedHarvest" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedIncomplete" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedMissingCoefficient" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedNonMass" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedNoBlock" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "alreadyLinked" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "BatchRequest" : {
         "required" : [ "batchCode", "form", "lines", "outputQuantity", "startedOn" ],
         "type" : "object",
@@ -32223,6 +32630,47 @@
           }
         }
       },
+      "OutboxEventDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "eventType" : {
+            "type" : "string"
+          },
+          "aggregateType" : {
+            "type" : "string"
+          },
+          "aggregateId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "attemptCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastError" : {
+            "type" : "string"
+          },
+          "nextAttemptAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "RefreshRequest" : {
         "type" : "object",
         "properties" : {
@@ -34449,6 +34897,60 @@
           },
           "stocking" : {
             "$ref" : "#/components/schemas/FaunaStockingSummary"
+          },
+          "sensorAttached" : {
+            "type" : "boolean"
+          },
+          "forecastWarning" : {
+            "$ref" : "#/components/schemas/PenHeatForecastWarningDto"
+          }
+        }
+      },
+      "PenHeatForecastWarningDto" : {
+        "type" : "object",
+        "properties" : {
+          "forecastDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "projectedThi" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "heatIndexC" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "tempMaxC" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rhMeanPct" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rainMm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "thresholdThi" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "species" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -38759,6 +39261,19 @@
           "zoneId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "autoFed" : {
+            "type" : "boolean"
           }
         }
       },
@@ -41704,6 +42219,29 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "OutboxPageDto" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OutboxEventDto"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offset" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
