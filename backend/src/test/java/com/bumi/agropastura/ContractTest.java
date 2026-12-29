@@ -253,6 +253,11 @@ class ContractTest {
         pairs.put("EarningsSummary", com.bumi.agropastura.crews.CrewDtos.EarningsSummaryDto.class);
         pairs.put("Ration", com.bumi.agropastura.livestock.LivestockDtos.RationDto.class);
         pairs.put("HerdPerformance", com.bumi.agropastura.livestock.LivestockDtos.PerformanceDto.class);
+        pairs.put("LivestockGrazing", com.bumi.agropastura.livestock.LivestockDtos.GrazingDto.class);
+        pairs.put("ProductionCurvePoint", com.bumi.agropastura.livestock.LivestockDtos.ProductionCurvePointDto.class);
+        pairs.put("ProductionCurve", com.bumi.agropastura.livestock.LivestockDtos.ProductionCurveDto.class);
+        pairs.put("TargetWeightPlan", com.bumi.agropastura.livestock.LivestockDtos.TargetWeightPlanDto.class);
+        pairs.put("PaddockRest", com.bumi.agropastura.livestock.LivestockDtos.PaddockRestDto.class);
         pairs.put("PalmBlock", com.bumi.agropastura.palm.PalmHarvestDtos.PalmBlockDto.class);
         pairs.put("PalmHarvestEntry", com.bumi.agropastura.palm.PalmHarvestDtos.PalmHarvestEntryDto.class);
         pairs.put("PalmBlockSummary", com.bumi.agropastura.palm.PalmHarvestDtos.PalmBlockSummaryDto.class);

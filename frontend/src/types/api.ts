@@ -1811,6 +1811,57 @@ export interface LivestockGrazing {
   blockId: string
   enteredOn: string
   exitedOn: string | null
+  restTargetDays?: number | null
+  residualForageKgDmHa?: number | null
+}
+
+export interface ProductionCurvePoint {
+  date: string
+  totalQuantity: number | null
+  ratePerHead: number | null
+  missing: boolean
+}
+
+export interface ProductionCurve {
+  groupId: string
+  groupCode: string
+  product: 'milk' | 'egg'
+  unit: string
+  baselineRate: number | null
+  latestRate: number | null
+  dropPct: number | null
+  alertCode: string
+  alertAction: 'OPEN' | 'RESOLVE' | 'NONE'
+  alertTriggered: boolean
+  dedupKey: string
+  points: ProductionCurvePoint[]
+}
+
+export interface TargetWeightPlan {
+  groupId: string
+  groupCode: string
+  species: string
+  firstWeighedOn: string | null
+  lastWeighedOn: string | null
+  firstAvgKg: number | null
+  lastAvgKg: number | null
+  adgKgDay: number | null
+  targetWeightKg: number | null
+  daysToTarget: number | null
+  projectedSaleDate: string | null
+  status: 'on_track' | 'ready' | 'no_recent_sample' | 'no_gain' | 'no_target'
+}
+
+export interface PaddockRest {
+  blockId: string
+  blockCode: string
+  blockName: string
+  lastExitedOn: string | null
+  daysRested: number | null
+  restTargetDays: number | null
+  status: 'READY' | 'RESTING' | 'NO_HISTORY'
+  residualForageKgDmHa: number | null
+  occupied: boolean
 }
 
 export interface LivestockEvent {

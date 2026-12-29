@@ -11,8 +11,9 @@ import VaccinationPanel from './livestock/VaccinationPanel'
 import TripsPanel from './livestock/TripsPanel'
 import ManurePanel from './ManurePanel'
 import VetVisitsSection from './VetVisitsSection'
+import LivestockInsightsCard from './LivestockInsightsCard'
 
-type LivestockTab = 'herds' | 'pens' | 'vaccination' | 'trips' | 'operations' | 'qurban' | 'manure' | 'vetVisits'
+type LivestockTab = 'herds' | 'pens' | 'insights' | 'vaccination' | 'trips' | 'operations' | 'qurban' | 'manure' | 'vetVisits'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -108,6 +109,7 @@ export default function LivestockPanel({
       }} tabs={[
         { id: 'herds', label: t(locale, 'herd.tabHerds') },
         { id: 'pens', label: t(locale, 'herd.tabPens') },
+        { id: 'insights', label: t(locale, 'lvsInsights.tab') },
         { id: 'vaccination', label: t(locale, 'vaccine.heading') },
         { id: 'trips', label: t(locale, 'trip.tab') },
         { id: 'operations', label: t(locale, 'livestock.operations') },
@@ -121,6 +123,7 @@ export default function LivestockPanel({
     {tab === 'vaccination' ? null
       : tab === 'trips' ? <TripsPanel farm={farm} locale={locale} />
       : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} />
+      : tab === 'insights' ? <LivestockInsightsCard farm={farm} locale={locale} />
       : tab === 'manure' ? <ManurePanel key={farm.id} farm={farm} locale={locale} />
       : tab === 'vetVisits' && healthBiosecurityEnabled ? <section className="page"><VetVisitsSection key={farm.id} farm={farm} locale={locale} /></section>
       : tab === 'operations' ? <LivestockOperations farm={farm} locale={locale} /> : <section className="page">

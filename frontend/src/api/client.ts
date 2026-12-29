@@ -11,7 +11,7 @@ import type { BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnse
 } from '../types/api'
 import type { BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
   FertDispatch,
@@ -638,8 +638,13 @@ export const api = {
   livestockGrazing: (farmId: string) => request<LivestockGrazing[]>(`/farms/${farmId}/livestock/grazing`),
   enterLivestockGrazing: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/grazing`, body),
-  exitLivestockGrazing: (farmId: string, id: string, exitedOn: string) =>
-    post<LivestockGrazing>(`/farms/${farmId}/livestock/grazing/${id}/exit`, { exitedOn }),
+  exitLivestockGrazing: (farmId: string, id: string, exitedOn: string, residualForageKgDmHa?: number | null) =>
+    post<LivestockGrazing>(`/farms/${farmId}/livestock/grazing/${id}/exit`, { exitedOn, residualForageKgDmHa: residualForageKgDmHa ?? null }),
+  productionCurve: (farmId: string, groupId: string, product: 'milk' | 'egg' = 'milk', days = 14) =>
+    request<ProductionCurve>(`/farms/${farmId}/livestock/groups/${groupId}/production-curve?product=${product}&days=${days}`),
+  salePlan: (farmId: string, groupId: string, targetWeightKg: number) =>
+    request<TargetWeightPlan>(`/farms/${farmId}/livestock/groups/${groupId}/sale-plan?targetWeightKg=${encodeURIComponent(String(targetWeightKg))}`),
+  paddockRest: (farmId: string) => request<PaddockRest[]>(`/farms/${farmId}/livestock/paddock-rest`),
   qurbanPlans: (farmId: string) => request<QurbanPlan[]>(`/farms/${farmId}/livestock/qurban/plans`),
   createQurbanPlan: (farmId: string, body: unknown) => post<QurbanPlan>(`/farms/${farmId}/livestock/qurban/plans`, body),
   reserveQurban: (farmId: string, body: unknown) => post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations`, body),
