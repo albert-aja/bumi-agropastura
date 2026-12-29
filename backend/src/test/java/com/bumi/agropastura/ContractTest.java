@@ -110,6 +110,7 @@ class ContractTest {
         pairs.put("WeatherForecastResponseDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastResponseDto.class);
         pairs.put("Pen", com.bumi.agropastura.dto.CoreOpsDtos.PenDto.class);
         pairs.put("PenAnalytics", com.bumi.agropastura.dto.CoreOpsDtos.PenAnalyticsDto.class);
+        pairs.put("PenHeatForecastWarning", com.bumi.agropastura.dto.CoreOpsDtos.PenHeatForecastWarningDto.class);
         pairs.put("FaunaThiSummary", com.bumi.agropastura.dto.CoreOpsDtos.FaunaThiSummary.class);
         pairs.put("FaunaStockingSummary", com.bumi.agropastura.dto.CoreOpsDtos.FaunaStockingSummary.class);
         pairs.put("ZoneAttribute", ApiDtos.ZoneAttributeDto.class);

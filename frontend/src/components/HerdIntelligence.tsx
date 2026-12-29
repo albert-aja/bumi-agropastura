@@ -116,9 +116,24 @@ export function PensTable({ pens, groups, quarantinePens, canManage, locale, onT
               <td>{groups.filter((g) => g.penId === p.penId && g.headCount > 0).map((g) => g.code).join(', ') || '—'}</td>
               <td>
                 <TracePill runId={p.thi?.runId} onTrace={onTrace}
-                  tone={p.thi?.maxThi == null ? 'nodata' : penIsHot(p) ? 'STRESS' : 'OK'}>
-                  {p.thi?.maxThi == null ? t(locale, 'herd.ration.nodata') : `THI ${fmtNum(p.thi.maxThi, locale, 1)}`}
+                  tone={p.sensorAttached === false ? 'nodata' : p.thi?.maxThi == null ? 'nodata' : penIsHot(p) ? 'STRESS' : 'OK'}>
+                  {p.sensorAttached === false
+                    ? t(locale, 'herd.sensorDetached')
+                    : p.thi?.maxThi == null ? t(locale, 'herd.ration.nodata') : `THI ${fmtNum(p.thi.maxThi, locale, 1)}`}
                 </TracePill>
+                {p.forecastWarning && (
+                  <span title={t(locale, 'herd.forecastWarnTitle')
+                    .replace('{thi}', fmtNum(p.forecastWarning.projectedThi, locale, 1))
+                    .replace('{threshold}', fmtNum(p.forecastWarning.thresholdThi, locale, 1))
+                    .replace('{date}', fmtDate(p.forecastWarning.forecastDate, locale))}>
+                    {' '}
+                    <Badge tone={p.forecastWarning.severity === 'CRITICAL' ? 'STRESS' : 'WARNING'}>
+                      {t(locale, 'herd.forecastWarn')
+                        .replace('{date}', fmtDate(p.forecastWarning.forecastDate, locale))
+                        .replace('{thi}', fmtNum(p.forecastWarning.projectedThi, locale, 1))}
+                    </Badge>
+                  </span>
+                )}
               </td>
               <td className="w-48">
                 <TracePill runId={p.stocking?.runId} onTrace={onTrace}
