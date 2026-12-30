@@ -238,7 +238,7 @@ class ComplianceLocksTest {
     void treatment_needsPhiDays_andStaysInsideTheFarm() throws Exception {
         String url = ALPHA + "/zones/" + ZONE + "/treatments";
         send(OPERATOR, url, "{\"productName\":\"Spray X\",\"appliedAt\":\"2026-04-01T03:00:00Z\"}")
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
         send(OPERATOR, url, "{\"productName\":\"Spray X\",\"appliedAt\":\"2026-04-01T03:00:00Z\",\"phiDays\":-1}")
                 .andExpect(status().isBadRequest());
         send(OPERATOR, BRAVO + "/zones/" + ZONE + "/treatments",

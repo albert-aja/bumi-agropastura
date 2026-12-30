@@ -128,6 +128,9 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then
     create role authenticated;
   end if;
+  if not exists (select 1 from pg_roles where rolname = 'bumi_api') then
+    create role bumi_api nologin;
+  end if;
 end $$;
 grant usage on schema public, extensions, auth to authenticated;
 SQL
