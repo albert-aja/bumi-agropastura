@@ -21,6 +21,46 @@ export interface Farm {
   utmSrid: number | null
 }
 
+export interface FarmBenchmarkRow {
+  farmId: string
+  farmCode: string
+  farmName: string
+  zones: number
+  mappedAreaHa: number | null
+  activeAlerts: number
+  alertsPer100Ha: number | null
+  waterStressPct: number | null
+  sensorStalenessPct: number | null
+  completenessPct: number | null
+}
+
+export interface FarmBenchmark {
+  asOfDate: string
+  farmCount: number
+  farms: FarmBenchmarkRow[]
+}
+
+export interface FarmTrendBucket {
+  farmId: string
+  farmCode: string
+  farmName: string
+  bucketStart: string
+  bucketEnd: string
+  bucketLabel: string
+  alertsPer100Ha: number | null
+  waterStressPct: number | null
+  sensorStalenessPct: number | null
+  completenessPct: number | null
+}
+
+export interface FarmBenchmarkTrends {
+  granularity: string
+  weeks: number
+  fromDate: string
+  toDate: string
+  series: FarmTrendBucket[]
+}
+
 export interface ZoneAttribute {
   id: string
   zoneId: string
@@ -4979,6 +5019,32 @@ export interface AuditLogPage {
   offset: number
 }
 
+export interface ComplianceConflictItem {
+  id: string
+  conflictType: string
+  sourceTable: string
+  domain: string
+  status: 'active' | 'resolved'
+  targetType: string
+  targetId: string
+  targetCode: string
+  reasonCode: string
+  reasonDetail: string | null
+  detectedOn: string | null
+  holdUntilDate: string | null
+  resolvedAt: string | null
+  linkedTraceLotCode: string | null
+  linkedInvLotCode: string | null
+  recordedAt: string
+}
+
+export interface ComplianceConflictsResponse {
+  items: ComplianceConflictItem[]
+  total: number
+  limit: number
+  offset: number
+}
+
 export interface OutboxEvent {
   id: string
   eventType: string
@@ -5316,4 +5382,73 @@ export interface SubstrateClimateReading {
   advisoryFlags: string[]
   recordedBy: string
   createdAt: string
+}
+
+export type PassportAssetType = 'block' | 'zone' | 'animal' | 'herd' | 'water_unit'
+
+export interface PassportLineageNode {
+  nodeType: string
+  id: string
+  code: string | null
+  name: string | null
+  relation: string
+}
+
+export interface PassportEvent {
+  eventType: string
+  occurredAt: string | null
+  summary: string | null
+  valueLabel: string | null
+}
+
+export interface PassportCurvePoint {
+  date: string
+  value: number
+  unit: string | null
+  metricLabel: string
+}
+
+export interface PassportHold {
+  reasonCode: string
+  labelKey: string
+  source: string
+  holdUntil: string | null
+  detail: string | null
+}
+
+export interface PassportCostRollup {
+  runId: string | null
+  unitCostPerKg: number | null
+  totalCost: number | null
+  breakevenPricePerKg: number | null
+  currency: string
+  periodEnd: string | null
+}
+
+export interface PassportLot {
+  id: string
+  lotCode: string
+  lotKind: string
+  status: string
+  quantity: number | null
+  uomCode: string | null
+  createdAt: string | null
+}
+
+export interface AssetPassport {
+  assetType: PassportAssetType
+  assetId: string
+  farmId: string
+  code: string | null
+  name: string | null
+  status: string
+  activeProfileName: string | null
+  isPlaceholder: boolean
+  farmLocalTime: string
+  lineage: PassportLineageNode[]
+  recentEvents: PassportEvent[]
+  growthCurve: PassportCurvePoint[]
+  activeHolds: PassportHold[]
+  costRollup: PassportCostRollup | null
+  linkedLots: PassportLot[]
 }

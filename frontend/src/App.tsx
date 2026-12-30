@@ -39,6 +39,7 @@ const TeamPanel = lazy(() => import('./components/TeamPanel'))
 const SettingsPanel = lazy(() => import('./components/SettingsPanel'))
 const ProfilesPanel = lazy(() => import('./components/ProfilesPanel'))
 const AuditLogPanel = lazy(() => import('./components/AuditLogPanel'))
+const CompliancePanel = lazy(() => import('./components/CompliancePanel'))
 const FertilizerPanel = lazy(() => import('./components/FertilizerPanel'))
 const LivestockPanel = lazy(() => import('./components/LivestockPanel'))
 const HarvestPanel = lazy(() => import('./components/HarvestPanel'))
@@ -64,27 +65,35 @@ import QuickSearch, { type SearchHit } from './components/QuickSearch'
 import { AlertsPage, CropsPage, IrrigationPage } from './components/OperationsPages'
 import { ReportsPage, WorkPage } from './components/FieldDataPages'
 import { FieldGuide, IncompleteQueue, MorningRound, ZoneComparison } from './components/DailyAndComparison'
-import type { Farm, OrganizationInfo, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
+import type { Farm, OrganizationInfo, PassportAssetType, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
+import AssetPassportDrawer from './components/AssetPassportDrawer'
 import LoadBanner from './components/LoadBanner'
 import { createLatest, isNetworkError, loadPerFarm, type FarmFailure } from './lib/loads'
 
 type Tab = 'Snapshots' | 'Daily input' | 'Alerts'
 const FARM_KEY = 'bumi.farm'
 /** The view lives in the URL hash, so back and refresh work. */
+const PASSPORT_TYPES = new Set<PassportAssetType>(['block', 'zone', 'animal', 'herd', 'water_unit'])
 function routeFromHash() {
   const [path = '', query = ''] = window.location.hash.replace(/^#\/?/, '').split('?', 2)
+  const parts = path.split('/').filter(Boolean)
   const params = new URLSearchParams(query)
   const lonValue = params.get('lon')
   const latValue = params.get('lat')
   const lon = lonValue == null ? Number.NaN : Number(lonValue)
   const lat = latValue == null ? Number.NaN : Number(latValue)
+  const passport =
+    parts[0] === 'passport' && parts.length >= 3 && PASSPORT_TYPES.has(parts[1] as PassportAssetType)
+      ? { type: parts[1] as PassportAssetType, id: parts[2] }
+      : undefined
   return {
-    view: VIEWS.find((view) => view.toLowerCase() === path.split('/')[0]) ?? 'Dashboard',
+    view: VIEWS.find((view) => view.toLowerCase() === parts[0]) ?? 'Dashboard',
     farmId: params.get('farm') ?? undefined,
     zoneId: params.get('zone') ?? undefined,
     deviceId: params.get('device') ?? undefined,
     itemId: params.get('item') ?? undefined,
     center: Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] as [number, number] : undefined,
+    passport,
   }
 }
 const viewFromHash = (): View => routeFromHash().view
@@ -140,6 +149,7 @@ function Workspace({ email }: { email: string }) {
   const [alerts, setAlerts] = useState<QueueAlert[]>([])
   const [hiddenAlertFarms, setHiddenAlertFarms] = useState<string[]>([])
   const [zoneId, setZoneId] = useState<string | null>(() => routeFromHash().zoneId ?? null)
+  const [passportRoute, setPassportRoute] = useState<{ type: PassportAssetType; id: string } | null>(() => routeFromHash().passport ?? null)
   const [tab, setTab] = useState<Tab>('Snapshots')
   const [history, setHistory] = useState<Snapshot[]>([])
   const [historyOffset, setHistoryOffset] = useState(0)
@@ -190,6 +200,7 @@ function Workspace({ email }: { email: string }) {
       setFocusDeviceId(route.deviceId ?? null)
       setInventoryItemId(route.itemId)
       setMapCenter(route.center ?? null)
+      setPassportRoute(route.passport ?? null)
       if (route.farmId) {
         setFarmChoice(route.farmId)
         try { localStorage.setItem(FARM_KEY, route.farmId) } catch { /* private mode: route still applies */ }
@@ -545,6 +556,10 @@ function Workspace({ email }: { email: string }) {
         active && canAccessMenuItem('AuditLog', accessCtx)
           ? <AuditLogPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Compliance' ? (
+        active && canAccessMenuItem('Compliance', accessCtx)
+          ? <CompliancePanel key={active.id} farm={active} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Settings' ? (
         activeOrg && canAccessMenuItem('Settings', accessCtx)
           ? <SettingsPanel key={activeOrg.id} organizationId={activeOrg.id} organizationName={activeOrg.name} locale={locale} />
@@ -684,6 +699,20 @@ function Workspace({ email }: { email: string }) {
       </Suspense>
       </ErrorBoundary>
       <QuickSearch open={searchOpen} farms={farms} zones={zones} modulesByFarm={modulesByFarm} navItems={visibleMenuItems} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
+      {passportRoute && active && (
+        <AssetPassportDrawer
+          farmId={active.id}
+          assetType={passportRoute.type}
+          assetId={passportRoute.id}
+          locale={locale}
+          onClose={() => {
+            setPassportRoute(null)
+            if (window.location.hash.startsWith('#/passport/')) {
+              window.location.hash = `/${view.toLowerCase()}`
+            }
+          }}
+        />
+      )}
     </AppShell>
     </ToastProvider>
   )

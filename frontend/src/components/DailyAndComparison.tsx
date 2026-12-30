@@ -9,6 +9,7 @@ import type { CropStageTimeline, Farm, IrrigationPlan, MachineRiskItem, ReadingR
 import { MorningPmPrompts } from './MorningPmPrompts'
 import { Button, Card, EmptyState, Notice, PageHeader, TableCard, CardTable } from './ui'
 import CareEncyclopediaPanel from './CareEncyclopediaPanel'
+import { FarmBenchmarkPanel } from './FarmBenchmarkPanel'
 import { loadErrorText, loadPerFarm } from '../lib/loads'
 
 type ReadingValues = { rain: string; temp: string; et0: string; soil: string }
@@ -198,6 +199,7 @@ export function ZoneComparison({ farm, zones, locale }: { farm: Farm; zones: Zon
           </ResponsiveContainer>
         </Card>
       )}
+      <FarmBenchmarkPanel locale={locale} />
     </section>
   )
 }

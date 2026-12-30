@@ -7,6 +7,7 @@ import { availableShare, waterTone } from '../lib/water'
 import { filterZones, pageOf, type ZoneFilter } from '../lib/zoneFilter'
 import type { WaterStatus, ZoneSummary } from '../types/api'
 import { Badge, Pagination, Progress } from './ui'
+import { PassportButton } from './AssetPassportDrawer'
 
 const PAGE_SIZE = 12
 
@@ -59,6 +60,7 @@ export default function ZoneList({ zones, selectedId, onSelect, locale = 'en', s
             <span className="flex flex-wrap items-center gap-1">
               {z.latestWaterStatus && <Badge tone={z.latestWaterStatus}>{formatEnumLabel(z.latestWaterStatus, locale)}</Badge>}
               {isStale(z.latestSnapshotDate, staleByZone[z.id] ?? null) && <Badge tone="WARNING">{t(locale, 'workspace.staleDay')}</Badge>}
+              <PassportButton farmId={z.farmId} assetType="zone" assetId={z.id} locale={locale} />
             </span>
           </span>
           {z.activePhiUntilDate && <Badge tone="WARNING">{t(locale, 'phi.badge', { date: z.activePhiUntilDate })}</Badge>}

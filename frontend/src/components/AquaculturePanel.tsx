@@ -12,6 +12,7 @@ import AquaHealthVisitsSection from './aquaculture/AquaHealthVisitsSection'
 import ProfileLimits from './aquaculture/ProfileLimits'
 import WaterUnitChart from './aquaculture/WaterUnitChart'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { PassportButton } from './AssetPassportDrawer'
 
 const UNIT_TYPES = ['earthen_pond', 'biofloc_tank', 'ras_tank', 'marine_cage', 'raft_rack', 'longline_plot']
 const WATER_TYPES = ['freshwater', 'brackish', 'marine']
@@ -256,13 +257,16 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
       <SectionHeader title={t(locale, 'aqua.units')} />
       {units.length === 0 ? <EmptyState>{t(locale, 'aqua.noUnits')}</EmptyState> : (
         <TableCard>
-          <thead><tr>{['aqua.code', 'aqua.name', 'aqua.unitType', 'aqua.waterType'].map((k) => <th key={k}>{t(locale, k)}</th>)}</tr></thead>
+          <thead><tr>{['aqua.code', 'aqua.name', 'aqua.unitType', 'aqua.waterType'].map((k) => <th key={k}>{t(locale, k)}</th>)}<th /></tr></thead>
           <tbody>
             {units.map((u) => (
               <tr key={u.id}>
                 <td>{u.code}</td><td>{u.name}</td>
                 <td>{t(locale, `aqua.unitTypeName.${u.unitType}`)}</td>
                 <td>{t(locale, `aqua.waterTypeName.${u.waterType}`)}</td>
+                <td className="text-right">
+                  <PassportButton farmId={farm.id} assetType="water_unit" assetId={u.id} locale={locale} />
+                </td>
               </tr>
             ))}
           </tbody>

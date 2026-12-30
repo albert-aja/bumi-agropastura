@@ -499,6 +499,17 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
       options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
     );
   }
+
+  Future<Map<String, dynamic>> fetchAssetPassport(
+    String farmId,
+    String assetType,
+    String assetId,
+  ) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/farms/$farmId/passport/$assetType/$assetId',
+    );
+    return res.data ?? const {};
+  }
 }
 
 class AuthSessionResult {

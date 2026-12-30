@@ -222,6 +222,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           );
 
     if (result == null) {
+      if (target != null && target.supportsPassport) {
+        router.pushReplacement('/passport/${target.passportType}/${target.id}');
+        _handling = false;
+        return;
+      }
       messenger.showSnackBar(
         SnackBar(
           content: Text(target == null ? l10n.scanNotBumi : l10n.scanUnknown),
@@ -242,7 +247,27 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (target!.type == 'manure_lot') _ManureLotCard(id: target.id),
+            if (target!.supportsPassport)
+              BumiCard(
+                padding: const EdgeInsets.all(14),
+                onTap: () => Navigator.of(sheet).pop(
+                  '/passport/${target.passportType}/${target.id}',
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.badge_outlined, color: context.colors.brand),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n.passportViewAction,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: context.colors.muted),
+                  ],
+                ),
+              ),
+            if (target.type == 'manure_lot') _ManureLotCard(id: target.id),
             for (final (action, path) in result.routes)
               BumiCard(
                 padding: const EdgeInsets.all(14),

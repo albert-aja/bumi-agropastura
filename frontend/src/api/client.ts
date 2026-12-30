@@ -16,6 +16,7 @@ import type {
   InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
+  ComplianceConflictsResponse,
   OutboxEvent,
   OutboxPage,
   PageResponse,
@@ -303,6 +304,17 @@ export const api = {
   retireFirePoint: (farmId: string, id: string) =>
     request<void>(`/farms/${farmId}/fire/points/${id}/retire`, { method: 'POST' }),
   farms: () => request<Farm[]>('/farms'),
+  farmsBenchmark: (asOf?: string) => {
+    const q = new URLSearchParams()
+    if (asOf) q.set('asOf', asOf)
+    const qs = q.toString()
+    return request<import('../types/api').FarmBenchmark>(qs ? `/farms/benchmark?${qs}` : '/farms/benchmark')
+  },
+  farmsBenchmarkTrends: (granularity: 'weekly' | 'seasonal', weeks = 12, to?: string) => {
+    const q = new URLSearchParams({ granularity, weeks: String(weeks) })
+    if (to) q.set('to', to)
+    return request<import('../types/api').FarmBenchmarkTrends>(`/farms/benchmark/trends?${q}`)
+  },
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
   farmOverview: (farmId: string) => request<FarmOverview>(`/farms/${farmId}/overview`),
   penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),
@@ -434,6 +446,17 @@ export const api = {
     if (params.offset != null) q.set('offset', String(params.offset))
     const qs = q.toString()
     return request<AuditLogPage>(`/farms/${farmId}/audit-log` + (qs ? `?${qs}` : ''))
+  },
+  complianceConflicts: (farmId: string, params: { type?: string; status?: string; from?: string; to?: string; limit?: number; offset?: number } = {}) => {
+    const q = new URLSearchParams()
+    if (params.type) q.set('type', params.type)
+    if (params.status) q.set('status', params.status)
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.limit != null) q.set('limit', String(params.limit))
+    if (params.offset != null) q.set('offset', String(params.offset))
+    const qs = q.toString()
+    return request<ComplianceConflictsResponse>(`/farms/${farmId}/compliance/conflicts` + (qs ? `?${qs}` : ''))
   },
   outboxEvents: (farmId: string, params: { status?: string; eventType?: string; limit?: number; offset?: number } = {}) => {
     const q = new URLSearchParams()
@@ -1535,5 +1558,9 @@ export const api = {
       `/farms/${farmId}/bioconversion/units/${unitId}/climate`,
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  assetPassport: (farmId: string, assetType: import('../types/api').PassportAssetType, assetId: string) =>
+    request<import('../types/api').AssetPassport>(
+      `/farms/${farmId}/passport/${assetType}/${assetId}`,
     ),
 }

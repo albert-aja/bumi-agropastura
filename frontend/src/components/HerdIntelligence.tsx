@@ -12,6 +12,7 @@ import type {
   QuarantineHold, Ration, SpeciesProfileOption,
 } from '../types/api'
 import TraceDrawer from './TraceDrawer'
+import { PassportButton } from './AssetPassportDrawer'
 import UnconfirmedNotice from './UnconfirmedNotice'
 import { Badge, Button, EmptyState, KpiCard, Notice, Progress, SlideOverDrawer, TableCard, useConfirm } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
@@ -93,15 +94,15 @@ function HoldBadges({ group, alerts, locale }: { group: AnimalGroup; alerts: Ale
   )
 }
 
-export function HerdsTable({ groups, analytics, pens, alerts, locale, onOpen, onTrace }: {
-  groups: AnimalGroup[]; analytics: GroupAnalytics[]; pens: PenAnalytics[]; alerts: Alert[]; locale: Locale
+export function HerdsTable({ farmId, groups, analytics, pens, alerts, locale, onOpen, onTrace }: {
+  farmId?: string; groups: AnimalGroup[]; analytics: GroupAnalytics[]; pens: PenAnalytics[]; alerts: Alert[]; locale: Locale
   onOpen: (groupId: string) => void; onTrace: (runId: string) => void
 }) {
   if (groups.length === 0) return <EmptyState icon={Beef}>{t(locale, 'herd.noHerds')}</EmptyState>
   return (
     <TableCard className="bench-table">
       <thead>
-        <tr>{['herd', 'species', 'pen', 'head', 'holds', 'rationStatus'].map((k) => <th key={k}>{t(locale, `herd.${k}`)}</th>)}</tr>
+        <tr>{['herd', 'species', 'pen', 'head', 'holds', 'rationStatus'].map((k) => <th key={k}>{t(locale, `herd.${k}`)}</th>)}<th /></tr>
       </thead>
       <tbody>
         {groups.map((g) => (
@@ -112,6 +113,7 @@ export function HerdsTable({ groups, analytics, pens, alerts, locale, onOpen, on
             <td>{fmtNum(g.headCount, locale)}</td>
             <td><HoldBadges group={g} alerts={alerts} locale={locale} /></td>
             <td><RationPill row={analytics.find((a) => a.groupId === g.id)} locale={locale} onTrace={onTrace} /></td>
+            <td className="text-right">{farmId && <PassportButton farmId={farmId} assetType="herd" assetId={g.id} locale={locale} />}</td>
           </tr>
         ))}
       </tbody>
@@ -472,7 +474,7 @@ export default function HerdIntelligence({ farm, tab, locale }: { farm: Farm; ta
         <>
           <HerdKpis kpis={herdKpis(data.groups, data.analytics, data.pens, data.alerts)} locale={locale} />
           {canManage && <Button icon={Plus} onClick={() => setForm({ kind: 'group' })}>{t(locale, 'herd.addHerd')}</Button>}
-          <HerdsTable groups={data.groups} analytics={data.analytics} pens={data.pens} alerts={data.alerts}
+          <HerdsTable farmId={farm.id} groups={data.groups} analytics={data.analytics} pens={data.pens} alerts={data.alerts}
             locale={locale} onOpen={setOpenId} onTrace={setRunId} />
         </>
       ) : (

@@ -139,8 +139,13 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
 
           {summary?.sceneId && (
             <div className="muted text-[0.75rem] [margin:6px_0]">
-              {summary.sceneId}
-              <div>
+              <strong>{summary.sceneId}</strong>
+              {summary.observationDate && (
+                <div className="tabular-nums">
+                  {t(locale, 'gis.sat.sceneDate', { date: summary.observationDate })}
+                </div>
+              )}
+              <div className="tabular-nums">
                 {t(locale, 'gis.sat.sceneMeta', {
                   sat: formatEnumLabel(summary.satellite, locale),
                   cloud: summary.cloudCoverPct ?? '—',
@@ -174,23 +179,32 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                   </tr>
                 </thead>
                 <tbody>
-                  {summary.zones.map((z) => (
+                  {summary.zones.map((z) => {
+                    const isSkipped = z.observationQuality === 'cloudy_masked'
+                      || z.observationQuality === 'missing'
+                      || z.observationQuality === 'out_of_footprint'
+                    return (
                     <tr className="[cursor:pointer]" key={z.zoneId} onClick={() => props.onFocusZone(z)}>
                       <td><strong>{z.code ?? z.zoneId.slice(0, 8)}</strong></td>
                       <td>
                         <span className={`badge ${z.observationQuality === 'valid' ? 'OK' : z.observationQuality === 'partial_cloud' ? 'WARNING' : 'OPEN'}`}>
                           {t(locale, `gis.sat.quality.${z.observationQuality}`)}
+                          {isSkipped ? ` · ${t(locale, 'gis.sat.skippedBadge')}` : ''}
                         </span>
                       </td>
-                      <td>{z.ndviMean !== null ? fmtFixed(z.ndviMean, locale, 2) : '—'}</td>
-                      <td>{z.ndwiMean !== null ? fmtFixed(z.ndwiMean, locale, 2) : '—'}</td>
-                      <td>{z.eviMean !== null ? fmtFixed(z.eviMean, locale, 2) : '—'}</td>
-                      <td>{z.suggestedFCover !== null ? fmtFixed(z.suggestedFCover, locale, 2) : '—'}</td>
+                      <td className="tabular-nums">{isSkipped || z.ndviMean === null ? '—' : fmtFixed(z.ndviMean, locale, 2)}</td>
+                      <td className="tabular-nums">{isSkipped || z.ndwiMean === null ? '—' : fmtFixed(z.ndwiMean, locale, 2)}</td>
+                      <td className="tabular-nums">{isSkipped || z.eviMean === null ? '—' : fmtFixed(z.eviMean, locale, 2)}</td>
+                      <td className="tabular-nums">{isSkipped || z.suggestedFCover === null ? '—' : fmtFixed(z.suggestedFCover, locale, 2)}</td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </CardTable>
               </div>
+              {summary.unavailableZones > 0 && (
+                <p className="muted text-[0.75rem] [margin:4px_0_0]">{t(locale, 'gis.sat.cloudSkippedNote')}</p>
+              )}
               <p className="muted text-[0.75rem] [margin:4px_0_0]">{t(locale, 'gis.sat.fCoverHint')}</p>
             </>
           )}

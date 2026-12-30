@@ -861,7 +861,7 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
   - Pure-Java parsers and writers support **GeoJSON**, **KML**, **Shapefile (`.zip`)**, and **GeoPackage (`.gpkg`)** with CRS validation, topology self-intersection checks, and preview-before-commit staging.
   - Hydraulic network topology connects water sources through junctions/valves/manifolds (`hydraulic_nodes`) and directional pipe segments (`hydraulic_edges`) independently of mere polygon adjacency.
 - **API routes:** 47 endpoints under `/api/v1/farms/{farmId}/gis/*` (`GisController`, gated by `map` scope).
-- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx`, `ImportWizardModal.tsx`, layer switcher, hydraulic overlay, polygon inspector) and mobile `FarmMapScreen` (cached zone polygons and GPS location pin).
+- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons and GPS location pin).
 
 </details>
 
@@ -869,17 +869,18 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
 
 #### §2.14 Terrain Analysis, Satellite Indices, Digital Twin & Farm Benchmark
 
-Background geospatial workers derive per-zone elevation, slope, aspect, and Topographic Wetness Index ($TWI$) from uploaded Digital Elevation Models and compute vegetation indices ($NDVI$, $NDRE$, $NDWI$, $EVI$) from Sentinel-2 scenes, feeding a per-zone Digital Twin inspector and a multi-farm comparative benchmark view.
+Background geospatial workers derive per-zone elevation, slope, aspect, and Topographic Wetness Index ($TWI$) from uploaded Digital Elevation Models and compute vegetation indices ($NDVI$, $NDWI$, $EVI$) from Sentinel-2 scenes, feeding a per-zone Digital Twin inspector, stored history selectors inside **Map**, and a single-query multi-farm benchmark and trend view with CSV export.
 
 <details><summary>Technical detail</summary>
 
 - **Tables:** `terrain_datasets`, `spatial_processing_runs`, `zone_terrain_stats`, `satellite_observations`, `vegetation_index_results` (`007`, `008`).
 - **Rules & invariants:**
-  - Source DEM rasters (Copernicus GLO-30, Indonesian DEMNAS, or drone GeoTIFFs) stay strictly separated from derived `zone_terrain_stats` (`TWI` clamped at $\beta \ge 0.005\text{ rad}$, [§1.6.3](#s-1-6)).
-  - Sentinel-2 L2A bands compute $NDVI$, $NDRE$, $NDWI$, and $EVI$ with cloud-mask coverage percentages; heavily clouded scenes mark affected zones skipped/incomplete rather than distorting canopy trends.
-  - Farm Benchmark normalizes active alerts per 100 mapped hectares, stressed-zone share, sensor staleness, and water-balance completeness across all farms accessible to the user.
-- **API routes:** Terrain, satellite, and digital-twin endpoints on `GisController`; `GET /api/v1/farms/benchmark` (`ApiController`).
-- **Web surfaces:** Zone Digital Twin drawer inside **Map** and dedicated **Compare farms** (`Compare`) view under **Land & water**.
+  - Source DEM rasters (Copernicus GLO-30, Indonesian DEMNAS, or drone GeoTIFFs) stay strictly separated from derived `zone_terrain_stats` (`TWI` clamped at $\beta \ge 0.005\text{ rad}$, [§1.6.3](#s-1-6)). **Map** exposes a DEM dataset/run version selector backed by stored `spatial_processing_runs` (`runId` query parameter) without recalculating terrain metrics in the browser.
+  - Sentinel-2 L2A stored index rows expose $NDVI$, $NDWI$, and $EVI$ (`NDRE` is not stored in the current schema) alongside capture date and cloud-cover metadata; heavily clouded, missing, or out-of-footprint zones display explicit skipped/incomplete badges and em dashes (`—`), never `0`.
+  - Multi-farm benchmark (`FarmBenchmarkService`, `FarmBenchmarkDao`) uses set-based PostgreSQL CTEs and `GROUP BY farm_id` (`ANY(?::uuid[])`) to execute in constant database round-trips across all farms accessible to the caller (including estates with $> 25$ farms), normalizing active alerts per 100 mapped hectares, stressed-zone share, sensor staleness, and water-balance completeness while keeping zero-denominator values `NULL`.
+  - All web header and view photography is bundled locally under `frontend/src/assets/` with zero runtime dependency on external stock image URLs.
+- **API routes:** Terrain, satellite, and digital-twin endpoints on `GisController`; `GET /api/v1/farms/benchmark` and `GET /api/v1/farms/benchmark/trends?granularity=weekly|seasonal&weeks=12` (`FarmBenchmarkController`).
+- **Web surfaces:** Zone Digital Twin drawer and terrain/satellite history panels inside **Map** (`TerrainIntelligencePanel.tsx`, `SatelliteIntelligencePanel.tsx`), and **Compare farms** (`Compare`) view under **Land & water** hosting `FarmBenchmarkPanel.tsx` with a **Weekly / Seasonal** trend toggle, Recharts trend chart, and RFC 4180 formula-injection-safe CSV export (`benchmarkCsv.ts`).
 
 </details>
 
@@ -1626,6 +1627,45 @@ Operational hardening covers mobile release signing templates and iOS backup exc
 
 ---
 
+<a id="s-2-51"></a>
+
+### §2.51 Unified Compliance View & Commerce Form Builders
+
+Consolidates held-harvest PHI conflicts, retroactive holds, veterinary and aquaculture withdrawal windows, quarantined trace lots, and inventory lot holds into a single read-only web register with UTF-8 CSV export. Also adds inline contract and quote creation forms, a multi-line order builder with live subtotal preview, and searchable dropdown pickers for weighbridge orders and eligible trace lots in `CommercePanel.tsx`. Commercial flows remain record-only with zero payment execution, and quarantined or held lots cannot be dispatched.
+
+<details><summary>Technical detail</summary>
+
+- **Backend (`compliance/`):** New read-only `GET /api/v1/farms/{farmId}/compliance/conflicts` (`ComplianceController`, `ComplianceService`, `ComplianceDtos`) gated by `FarmAccessGuard` (`FIELD_OPERATOR+`) with effective domain scope filtering (`crop`, `livestock`, `aquaculture`, `inventory`, `post_production`, `commerce`, `compliance`, or `all`). Aggregates `compliance_conflicts`, `quarantine_holds`, `livestock_events` (withdrawal windows), `aqua_cohorts`, `trace_lots`, and `inv_lot_hold_events` with `type`, `status` (`active` / `resolved`), `from`/`to`, `limit`, and `offset` parameters. Zero SQL migrations and zero auto-release paths.
+- **Compliance Web UI:** New lazy-loaded `CompliancePanel.tsx` registered in `menuRegistry.ts` (`Compliance`, 34 views total), `AppShell.tsx`, and `App.tsx`. Missing dates and lot codes render as `—`. One-click UTF-8 CSV export uses `downloadCsv` with RFC 4180 quoting and leading formula-injection neutralization (`=`, `+`, `-`, `@`, tab, CR).
+- **Commerce Form Builders (`CommercePanel.tsx`):**
+  - Inline **Contract** creation form (counterparty dropdown, direction, product, UOM, min/max volume, effective date range validation, optional unit price, notes, toast feedback).
+  - Inline **Quote** creation form (counterparty dropdown, optional contract link, quantity `> 0`, optional unit price, valid-until date, notes) surfacing any `QUOTE_BELOW_BREAKEVEN` advisory warning if returned.
+  - **Multi-line Order Builder** with dynamic add/remove line rows and live line/order subtotal preview (`tabular-nums`, preserving `null` as `—` for unpriced lines).
+  - **Searchable Dropdown Pickers** on weighbridge tickets (`orderId`) and lot dispatches (`orderId`, optional `weighbridgeTicketId`, and `traceLotId` populated from `api.lots(farmId, { limit: 200 })`), disabling and tagging quarantined, voided, or unreleased held trace lots (`[HELD]` / `[DITAHAN]`).
+- **Contract & Localization Parity:** `ComplianceConflictItem` and `ComplianceConflictsResponse` are mirrored in `frontend/src/types/api.ts`, `frontend/src/api/client.ts`, and `ContractTest.java`. All new strings have 100% EN/ID parity in `frontend/src/i18n/{en,id}.ts` and use theme tokens only.
+
+</details>
+
+---
+
+<a id="s-2-52"></a>
+
+### §2.52 Single-Page Asset Passport
+
+Provides a read-only single-page Asset Passport across backend, web, and mobile for `block`, `zone`, `animal`, `herd`, and `water_unit` records. Launched from list rows, QR label previews, hash routes (`#/passport/{type}/{id}`), or mobile QR/NFC scans (`bumi://v1/{type}/{id}`), it shows asset identity, chronological lineage and recent lifecycle events, a lightweight yield or growth/ADG curve (`—` when fewer than 2 points), active PHI/withdrawal/quarantine/QA holds, linked `trace_lots`, and (for `manager+` with `ag_business` enabled) the latest `costing.batch@1` rollup with a link to `TraceDrawer`.
+
+<details><summary>Technical detail</summary>
+
+- **Backend (`passport/`):** New read-only `GET /api/v1/farms/{farmId}/passport/{assetType}/{assetId}` (`PassportController`, `PassportService`, `PassportDtos`) with zero SQL migrations and zero mutations. Gated by `FarmAccessGuard` and matching module/scope (`crop`/`water` + `crop_plantation` for `block`/`zone`; `livestock` for `animal`/`herd`; `aquaculture` for `water_unit`). Strict farm tenancy rejects missing or cross-farm IDs with `AccessDeniedException`.
+- **Financial Masking & Zero-vs-Missing Integrity:** `costRollup` (latest `costing.batch@1` `unitCostPerKg`, `totalCost`, `breakevenPricePerKg`, `runId`) is strictly `null` whenever caller role is below `manager` or `ag_business` is disabled. Missing yields, ADG, curve points, or costs stay `null` and render as `—`.
+- **Web UI (`AssetPassportDrawer.tsx`):** Reusable slide-over drawer (`SlideOverDrawer` with focus trap and `Escape` close, `Badge`, `Notice`, `Card`, `Button`, `TraceButton`) using theme tokens only and `tabular-nums`, with 100% EN/ID parity in `frontend/src/i18n/{en,id}.ts`. Wired via `PassportButton` onto `ZoneList`, `HerdIntelligence`, `AquaculturePanel`, and `LabelsPanel` (`no-print`), plus hash route `#/passport/{type}/{id}` in `App.tsx`.
+- **Mobile UI (`asset_passport_screen.dart`):** Read-only `/passport/:type/:id` screen using `BumiCard`, `BumiStatusBadge`, `context.colors`, and `FontFeature.tabularFigures()`, hiding the cost card when `costRollup` is `null` and falling back to cached local master data with an explicit offline notice when offline. `ScanTarget` parses `block`, `zone`, `animal`, `herd`, `water_unit`, and legacy `group` (mapped to `herd`); `ScanScreen` offers a direct **View Asset Passport** action.
+- **Contract Parity:** All 7 `Passport*` DTOs are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`, `frontend/src/api/client.ts`, and `mobile/lib/core/network/api_client.dart`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1665,7 +1705,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-- **Web polish (`W6`):** `FarmMapView.tsx` remains 1,473 lines.
 - **Attachment test expectation drift:** `AttachmentCompleteTest` still asserts `ResponseStatusException` (`502`) even though `AttachmentService.complete` now throws `AttachmentStorageException` (`503` `STORAGE_UNAVAILABLE`, mapped by `ApiExceptionHandler`).
 - **Weather backfill early break:** `WeatherSyncService.importActualsRange` breaks out of the date loop on the first missing provider day in the requested backfill window; if an older day is absent (e.g., on initial sync against a provider returning only yesterday forward), subsequent available days including yesterday are skipped.
 
@@ -1706,9 +1745,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 
 #### Web Application
-- [ ] **Modularize `FarmMapView.tsx` (`W6`)** `M`: split the 1,473-line map component into focused layer, inspector, trail, and drawing submodules.
-- [ ] **Unified Compliance view & Commerce form builders** `M`: consolidated held-harvest and veterinary-withdrawal conflict page with CSV export; inline contract/quote creation forms, multi-line order builder, and dropdown weighbridge/lot pickers in `CommercePanel.tsx`.
-- [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
 
 #### Mobile Application
 - [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
@@ -1728,16 +1764,15 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Mobile spray-window badges & hourly wash-off window** `S`: show the web spray/fertilizer timing badges on the mobile Today weather strip (needs wind added to the cached `WeatherDay`), and add hourly forecast sync if a sub-6-hour wash-off window is wanted.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **90-day pre-season input & demand forecaster (Agri-MRP lite)** `M`: project 90–180 days of fertilizer, feed, vaccine dose, and seedling/fingerling demand from active and planned batches, herds, and cohorts using pinned `*_profile_versions` against warehouse stock to surface procurement shortfalls early.
-- [ ] 💡 **Single-page Asset Passport (block, animal, or pond)** `M`: read-only drawer launched from any QR or ear-tag scan showing chronological lineage, yield or ADG curve, active PHI/withdrawal/QA holds, accumulated cost rollup, and linked `trace_lots`.
 - [ ] 💡 **Morning Briefing expansion & printable A4 layout** `S`: extend the web Morning Briefing ([§2.44](#s-2-44)) to also include `shift_handovers`, unsettled feed shortfalls, overdue work orders, and pending irrigation plans, add parity on mobile **Morning round**, and offer a printable A4 layout requiring zero external messaging API keys.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
 - [ ] 💡 **Contract farming & livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*)** `L`: support partner-operated blocks, herds, and ponds (`ownership_mode`, `partner_id` -> `com_counterparties`), tracking input advances (*saprodi*, DOC, feed, vet supplies) netted against harvest buybacks (*inti–plasma*) or offspring/profit splits (*titip ternak / gaduhan*) strictly as management settlement records with zero payment execution.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach — `Cara Benar` SOP drawers, offline vector visual guides for BCS 1–5 / FFB Fraksi 00–5 / pond water color, `"Why did this flag?"` micro-explainers, sprayer & ration split helpers, and 60-second offline field drills with local badges — is live in [§2.43](#s-2-43).)*
-- [ ] 💡 **"Watch out for..." micro-tips on work-order checklist items** `S`: optional one-line common-mistake hints attached to individual `work_order_checklist_items` templates so daily tasks reinforce standard operating habits.
-- [ ] 💡 **Optional supervisor sync for Field Drill skill badges** `S`: opt-in sync of local `field_drills` completion badges to the backend so supervisors can view crew readiness and coaching coverage on Web.
-- [ ] 💡 **Tier 2 commodity & cold-chain Field Coach packs** `S`: extend offline `Cara Benar` SOPs, visual grading guides, and 60-second drills to cocoa/coffee fermentation, paddy moisture, carcass chilling hygiene, and compost thermophilic turning.
+- [ ] 💡 **"Watch out for..." micro-tips on work-order checklist items** `S`: optional one-line common-mistake hints on individual `work_order_checklist_items`, typed by supervisors or filled from alert playbooks, so daily tasks reinforce standard operating habits ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice A).
+- [ ] 💡 **Optional supervisor sync for Field Drill skill badges** `M`: opt-in sync of local `field_drills` completion badges to the backend so supervisors can view crew readiness and coaching coverage on Web ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice C).
+- [ ] 💡 **Tier 2 commodity & cold-chain Field Coach packs** `M`: extend offline `Cara Benar` SOPs, visual grading guides, and 60-second drills to cocoa/coffee fermentation, paddy moisture, carcass chilling hygiene, and compost thermophilic turning ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice B).
 
 #### Crops, Oil Palm, Biogas, Livestock & Aquaculture Ideas
 - [ ] 💡 **Advisory photo FFB ripeness check** `L`: advisory-only camera oil palm FFB ripeness helper (no autonomous grading overrides).

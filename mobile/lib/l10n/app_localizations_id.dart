@@ -4554,6 +4554,97 @@ class AppLocalizationsId extends AppLocalizations {
   String get fieldClear => 'Hapus';
 
   @override
+  String get passportTitle => 'Paspor Aset';
+
+  @override
+  String get passportViewAction => 'Lihat Paspor Aset';
+
+  @override
+  String get passportClear => 'Aman';
+
+  @override
+  String passportHoldsActive(int count) {
+    return '$count penahanan aktif';
+  }
+
+  @override
+  String get passportHoldsTitle => 'Penahanan Aktif & Kepatuhan';
+
+  @override
+  String get passportHoldsNone =>
+      'Tidak ada penahanan aktif atau konflik kepatuhan.';
+
+  @override
+  String get passportHoldPhi => 'Masa tunggu panen (PHI)';
+
+  @override
+  String get passportHoldPhiConflict => 'Konflik panen PHI';
+
+  @override
+  String get passportHoldRetroPhi => 'Penahanan PHI retroaktif';
+
+  @override
+  String get passportHoldWithdrawal => 'Masa tunggu obat aktif';
+
+  @override
+  String get passportHoldQuarantine => 'Penahanan karantina';
+
+  @override
+  String get passportHoldQa => 'Penahanan uji mutu';
+
+  @override
+  String get passportCurveTitle => 'Kurva Hasil & Pertumbuhan';
+
+  @override
+  String get passportCurveEmpty => 'Titik data belum mencukupi (—).';
+
+  @override
+  String get passportCostTitle => 'Akumulasi Biaya Produksi';
+
+  @override
+  String get passportUnitCost => 'Biaya satuan';
+
+  @override
+  String get passportTotalCost => 'Total akumulasi biaya';
+
+  @override
+  String get passportBreakeven => 'Harga impas';
+
+  @override
+  String get passportLotsTitle => 'Lot Ketertelusuran Terkait';
+
+  @override
+  String get passportLotsEmpty => 'Belum ada lot ketertelusuran terkait.';
+
+  @override
+  String get passportLineageTitle => 'Silsilah & Hierarki';
+
+  @override
+  String get passportEventsTitle => 'Riwayat Peristiwa Terkini';
+
+  @override
+  String get passportOfflineNotice =>
+      'Mode luring: hanya menampilkan data lokal tersimpan.';
+
+  @override
+  String get passportUnavailable => 'Paspor aset tidak tersedia saat luring.';
+
+  @override
+  String get passportTypeBlock => 'Blok';
+
+  @override
+  String get passportTypeZone => 'Zona';
+
+  @override
+  String get passportTypeAnimal => 'Ternak';
+
+  @override
+  String get passportTypeHerd => 'Kelompok';
+
+  @override
+  String get passportTypeWaterUnit => 'Unit Air';
+
+  @override
   String get loginMethodEmail => 'Email';
 
   @override
