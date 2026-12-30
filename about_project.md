@@ -861,7 +861,7 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
   - Pure-Java parsers and writers support **GeoJSON**, **KML**, **Shapefile (`.zip`)**, and **GeoPackage (`.gpkg`)** with CRS validation, topology self-intersection checks, and preview-before-commit staging.
   - Hydraulic network topology connects water sources through junctions/valves/manifolds (`hydraulic_nodes`) and directional pipe segments (`hydraulic_edges`) independently of mere polygon adjacency.
 - **API routes:** 47 endpoints under `/api/v1/farms/{farmId}/gis/*` (`GisController`, gated by `map` scope).
-- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx`, `ImportWizardModal.tsx`, layer switcher, hydraulic overlay, polygon inspector) and mobile `FarmMapScreen` (cached zone polygons and GPS location pin).
+- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons and GPS location pin).
 
 </details>
 
@@ -1665,7 +1665,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-- **Web polish (`W6`):** `FarmMapView.tsx` remains 1,473 lines.
 - **Attachment test expectation drift:** `AttachmentCompleteTest` still asserts `ResponseStatusException` (`502`) even though `AttachmentService.complete` now throws `AttachmentStorageException` (`503` `STORAGE_UNAVAILABLE`, mapped by `ApiExceptionHandler`).
 - **Weather backfill early break:** `WeatherSyncService.importActualsRange` breaks out of the date loop on the first missing provider day in the requested backfill window; if an older day is absent (e.g., on initial sync against a provider returning only yesterday forward), subsequent available days including yesterday are skipped.
 
@@ -1706,7 +1705,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 
 #### Web Application
-- [ ] **Modularize `FarmMapView.tsx` (`W6`)** `M`: split the 1,473-line map component into focused layer, inspector, trail, and drawing submodules.
 - [ ] **Unified Compliance view & Commerce form builders** `M`: consolidated held-harvest and veterinary-withdrawal conflict page with CSV export; inline contract/quote creation forms, multi-line order builder, and dropdown weighbridge/lot pickers in `CommercePanel.tsx`.
 - [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
 
