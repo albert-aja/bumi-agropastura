@@ -5310,4 +5310,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapPinEmpty => 'Nothing is open on this field now.';
+
+  @override
+  String get deviceHealthTitle => 'Device health';
+
+  @override
+  String get deviceHealthEmpty => 'No devices on this farm.';
+
+  @override
+  String get deviceServiceDue => 'Battery service due';
+
+  @override
+  String get deviceSilent => 'Not reporting';
+
+  @override
+  String get deviceReporting => 'Reporting';
+
+  @override
+  String get deviceNeverSeen => 'Never seen';
+
+  @override
+  String get deviceSimulated => 'Simulated';
+
+  @override
+  String deviceBatteryDays(int days) {
+    return 'About $days days left';
+  }
 }

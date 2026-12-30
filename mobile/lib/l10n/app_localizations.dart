@@ -9634,6 +9634,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing is open on this field now.'**
   String get mapPinEmpty;
+
+  /// No description provided for @deviceHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device health'**
+  String get deviceHealthTitle;
+
+  /// No description provided for @deviceHealthEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No devices on this farm.'**
+  String get deviceHealthEmpty;
+
+  /// No description provided for @deviceServiceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery service due'**
+  String get deviceServiceDue;
+
+  /// No description provided for @deviceSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reporting'**
+  String get deviceSilent;
+
+  /// No description provided for @deviceReporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting'**
+  String get deviceReporting;
+
+  /// No description provided for @deviceNeverSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Never seen'**
+  String get deviceNeverSeen;
+
+  /// No description provided for @deviceSimulated.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get deviceSimulated;
+
+  /// No description provided for @deviceBatteryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'About {days} days left'**
+  String deviceBatteryDays(int days);
 }
 
 class _AppLocalizationsDelegate

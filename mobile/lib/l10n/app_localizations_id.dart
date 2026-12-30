@@ -5343,4 +5343,30 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapPinEmpty => 'Tidak ada yang terbuka di lahan ini sekarang.';
+
+  @override
+  String get deviceHealthTitle => 'Kondisi perangkat';
+
+  @override
+  String get deviceHealthEmpty => 'Belum ada perangkat di kebun ini.';
+
+  @override
+  String get deviceServiceDue => 'Baterai perlu diservis';
+
+  @override
+  String get deviceSilent => 'Tidak mengirim data';
+
+  @override
+  String get deviceReporting => 'Mengirim data';
+
+  @override
+  String get deviceNeverSeen => 'Belum pernah terhubung';
+
+  @override
+  String get deviceSimulated => 'Simulasi';
+
+  @override
+  String deviceBatteryDays(int days) {
+    return 'Sisa sekitar $days hari';
+  }
 }

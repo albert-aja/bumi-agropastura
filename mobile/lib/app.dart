@@ -31,6 +31,7 @@ import 'features/ops/trip_detail_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/passport/asset_passport_screen.dart';
 import 'features/scan/scan_screen.dart';
+import 'features/sensors/device_health_screen.dart';
 import 'features/sensors/sensors_screen.dart';
 import 'features/shell/mobile_shell.dart';
 import 'features/stock/material_request_screen.dart';
@@ -144,6 +145,7 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/harvest/load', builder: (_, _) => const TruckLoadScreen()),
       GoRoute(path: '/harvest/ticket', builder: (_, _) => const MillTicketScreen()),
       GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),
+      GoRoute(path: '/sensors/devices', builder: (_, _) => const DeviceHealthScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
       GoRoute(
         path: '/passport/:type/:id',
