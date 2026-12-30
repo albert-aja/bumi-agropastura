@@ -5343,4 +5343,45 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapPinEmpty => 'Tidak ada yang terbuka di lahan ini sekarang.';
+
+  @override
+  String get mapPackTitle => 'Peta offline';
+
+  @override
+  String mapPackDownload(String size) {
+    return 'Unduh ($size MB)';
+  }
+
+  @override
+  String mapPackUpdate(String size) {
+    return 'Perbarui ($size MB)';
+  }
+
+  @override
+  String get mapPackDelete => 'Hapus peta offline';
+
+  @override
+  String mapPackSaved(String date) {
+    return 'Disimpan $date';
+  }
+
+  @override
+  String mapPackMobileData(String size) {
+    return 'Anda memakai data seluler. Unduh $size MB?';
+  }
+
+  @override
+  String get mapPackFailed => 'Unduhan gagal. Peta sebelumnya tidak berubah.';
+
+  @override
+  String get mapPackNotSetUp => 'Peta offline belum disiapkan di server ini.';
+
+  @override
+  String get mapPackNoShapes => 'Gambar kebun di peta web terlebih dahulu.';
+
+  @override
+  String get mapPackTooLarge => 'Peta kebun ini terlalu besar untuk diunduh.';
+
+  @override
+  String get mapPackUse => 'Pakai peta offline';
 }

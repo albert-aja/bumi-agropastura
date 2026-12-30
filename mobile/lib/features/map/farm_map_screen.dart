@@ -26,6 +26,9 @@ import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import '../work/sync_sheet.dart';
 import 'farm_geo.dart';
+import 'map_pack_card.dart';
+import 'map_pack_store.dart';
+import 'offline_map_style.dart';
 import 'tracker_panel.dart';
 import 'trackers.dart';
 import 'work_pin_sheet.dart';
@@ -594,6 +597,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                     ),
                 ],
               ),
+              if (ref.read(sessionControllerProvider).activeFarm case final farm?) MapPackCard(farmId: farm.id),
               const SizedBox(height: 12),
               const Divider(),
               SwitchListTile(
@@ -670,6 +674,15 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     ref.listen(fieldWorkProvider.select((s) => s.orders), (_, _) => _drawPins());
     ref.listen(fieldWorkProvider.select((s) => s.mapFeatures), (_, _) => _drawPins());
     ref.watch(fieldWorkProvider.select((s) => s.orders));
+    final farmId = state.activeFarm?.id;
+    final pack = farmId == null ? null : ref.watch(mapPackProvider(farmId).select((s) => s.saved));
+    final drawsPack = _basemap == MapBasemap.offline && pack != null;
+    // a new or deleted pack makes a new map widget, so nothing may draw on the old one
+    if (farmId != null) {
+      ref.listen(mapPackProvider(farmId).select((s) => s.saved?.version), (_, _) {
+        if (_basemap == MapBasemap.offline) _styleLoaded = false;
+      });
+    }
     final withoutPlace = _showPins ? _workPins(features).withoutPlace : 0;
 
     final rawList = (features['features'] as List<dynamic>? ?? const [])
@@ -697,8 +710,15 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         fit: StackFit.expand,
         children: [
           MapLibreMap(
-            key: ValueKey(_basemap),
-            styleString: _buildMapStyle(_basemap, context.colors.mapBackground),
+            key: ValueKey((_basemap, drawsPack ? pack.version : null)),
+            styleString: drawsPack
+                ? offlineMapStyle(
+                    packPath: pack.path,
+                    glyphDir: pack.glyphDir,
+                    colors: context.colors,
+                    lang: l10n.localeName,
+                  )
+                : _buildMapStyle(_basemap, context.colors.mapBackground),
             initialCameraPosition: const CameraPosition(
               target: LatLng(0, 0),
               zoom: 2,
@@ -719,6 +739,36 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
             featureTapsTriggersMapClick: true,
             onMapClick: (point, _) => _onMapClick(point),
           ),
+
+          if (drawsPack)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.sizeOf(context).height * 0.3,
+              child: IgnorePointer(
+                child: Text(
+                  mapPackAttribution,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: context.colors.text, backgroundColor: context.colors.card),
+                ),
+              ),
+            ),
+          if (!state.isOnline && pack != null && _basemap != MapBasemap.offline)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.sizeOf(context).height * 0.35,
+              child: Center(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.cloud_off_outlined),
+                  label: Text(l10n.mapPackUse),
+                  onPressed: () => setState(() {
+                    _basemap = MapBasemap.offline;
+                    _styleLoaded = false;
+                  }),
+                ),
+              ),
+            ),
 
           // Top floating farm context + sync pill (zero stacked toolbars)
           Positioned(

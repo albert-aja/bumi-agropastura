@@ -9634,6 +9634,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing is open on this field now.'**
   String get mapPinEmpty;
+
+  /// No description provided for @mapPackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline map'**
+  String get mapPackTitle;
+
+  /// No description provided for @mapPackDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ({size} MB)'**
+  String mapPackDownload(String size);
+
+  /// No description provided for @mapPackUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ({size} MB)'**
+  String mapPackUpdate(String size);
+
+  /// No description provided for @mapPackDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete offline map'**
+  String get mapPackDelete;
+
+  /// No description provided for @mapPackSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {date}'**
+  String mapPackSaved(String date);
+
+  /// No description provided for @mapPackMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on mobile data. Download {size} MB?'**
+  String mapPackMobileData(String size);
+
+  /// No description provided for @mapPackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. Your earlier map is unchanged.'**
+  String get mapPackFailed;
+
+  /// No description provided for @mapPackNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline maps are not set up for this server.'**
+  String get mapPackNotSetUp;
+
+  /// No description provided for @mapPackNoShapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw the farm on the web map first.'**
+  String get mapPackNoShapes;
+
+  /// No description provided for @mapPackTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This farm\'s map is too large to download.'**
+  String get mapPackTooLarge;
+
+  /// No description provided for @mapPackUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use offline map'**
+  String get mapPackUse;
 }
 
 class _AppLocalizationsDelegate

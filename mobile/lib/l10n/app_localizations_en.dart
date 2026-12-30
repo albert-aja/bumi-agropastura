@@ -5310,4 +5310,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapPinEmpty => 'Nothing is open on this field now.';
+
+  @override
+  String get mapPackTitle => 'Offline map';
+
+  @override
+  String mapPackDownload(String size) {
+    return 'Download ($size MB)';
+  }
+
+  @override
+  String mapPackUpdate(String size) {
+    return 'Update ($size MB)';
+  }
+
+  @override
+  String get mapPackDelete => 'Delete offline map';
+
+  @override
+  String mapPackSaved(String date) {
+    return 'Saved $date';
+  }
+
+  @override
+  String mapPackMobileData(String size) {
+    return 'You are on mobile data. Download $size MB?';
+  }
+
+  @override
+  String get mapPackFailed => 'Download failed. Your earlier map is unchanged.';
+
+  @override
+  String get mapPackNotSetUp => 'Offline maps are not set up for this server.';
+
+  @override
+  String get mapPackNoShapes => 'Draw the farm on the web map first.';
+
+  @override
+  String get mapPackTooLarge => 'This farm\'s map is too large to download.';
+
+  @override
+  String get mapPackUse => 'Use offline map';
 }
