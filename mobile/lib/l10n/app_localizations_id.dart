@@ -5340,4 +5340,7 @@ class AppLocalizationsId extends AppLocalizations {
   String mapPinsWithoutPlace(int count) {
     return '$count item tidak punya lokasi di peta';
   }
+
+  @override
+  String get mapPinEmpty => 'Tidak ada yang terbuka di lahan ini sekarang.';
 }

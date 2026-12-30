@@ -1,10 +1,13 @@
 import 'package:bumi_mobile/core/network/api_models.dart';
 import 'package:bumi_mobile/features/alerts/alert_detail_screen.dart';
 import 'package:bumi_mobile/features/alerts/alert_summary_card.dart';
+import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
+import 'package:bumi_mobile/features/work/field_work_controller.dart';
 import 'package:bumi_mobile/features/map/work_pin_sheet.dart';
 import 'package:bumi_mobile/features/map/work_pins.dart';
 import 'package:bumi_mobile/features/work/work_list.dart';
 import 'package:bumi_mobile/features/work/work_models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,12 +28,26 @@ final _pin = WorkPin(
   ],
 );
 
+const _features = {
+  'type': 'FeatureCollection',
+  'features': [
+    {
+      'properties': {'subjectType': 'zone', 'subjectId': 'z1', 'name': 'North terrace'},
+      'geometry': {
+        'type': 'Point',
+        'coordinates': [0, 0],
+      },
+    },
+  ],
+};
+
 Widget _app({Locale locale = const Locale('en'), double textScale = 1.0}) => wrapRoutes(
   [
     GoRoute(path: '/home', builder: (_, _) => Scaffold(body: WorkPinSheet(pin: _pin))),
     stub('/work/:id'),
   ],
-  state: session(),
+  state: session(alerts: _pin.alerts),
+  work: FieldWorkState(mapFeatures: _features, orders: _pin.orders),
   locale: locale,
   textScale: textScale,
 );
@@ -45,6 +62,18 @@ void main() {
       tester.getTopLeft(find.byType(AlertSummaryCard)).dy,
       lessThan(tester.getTopLeft(find.byType(WorkOrderTile)).dy),
     );
+  });
+
+  testWidgets('an item closed while the sheet is open leaves it', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(WorkPinSheet)));
+
+    (container.read(sessionControllerProvider.notifier) as FakeSession).alertsNow(const []);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertSummaryCard), findsNothing);
+    expect(find.byType(WorkOrderTile), findsOneWidget);
   });
 
   testWidgets('tapping an order opens /work/:id', (tester) async {

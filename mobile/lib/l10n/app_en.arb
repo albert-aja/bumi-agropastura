@@ -1920,5 +1920,6 @@
   "reportUnknownForm": "Unknown form",
   "mapPinsLayer": "Tasks & alerts",
   "mapPinsWithoutPlace": "{count} item(s) have no place on the map",
-  "@mapPinsWithoutPlace": {"placeholders": {"count": {"type": "int"}}}
+  "@mapPinsWithoutPlace": {"placeholders": {"count": {"type": "int"}}},
+  "mapPinEmpty": "Nothing is open on this field now."
 }

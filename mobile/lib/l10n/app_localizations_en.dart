@@ -5307,4 +5307,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String mapPinsWithoutPlace(int count) {
     return '$count item(s) have no place on the map';
   }
+
+  @override
+  String get mapPinEmpty => 'Nothing is open on this field now.';
 }

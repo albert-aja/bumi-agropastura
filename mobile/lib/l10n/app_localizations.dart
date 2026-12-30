@@ -9628,6 +9628,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} item(s) have no place on the map'**
   String mapPinsWithoutPlace(int count);
+
+  /// No description provided for @mapPinEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is open on this field now.'**
+  String get mapPinEmpty;
 }
 
 class _AppLocalizationsDelegate

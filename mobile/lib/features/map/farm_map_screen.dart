@@ -312,6 +312,8 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
       await map.addImage(
         name,
         await _pinPng(pin.count > 9 ? '9+' : '${pin.count}', color, colors.onDark),
+        false,
+        _pinScale, // same size on every screen
       );
       _pinImages.add(name);
     }
@@ -333,10 +335,12 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     _pinLayerAdded = true;
   }
 
+  static const _pinScale = 3.0; // pixels per dp in the pin image: 36 x 40 dp on the map
+
   /// A pin with its count. Drawn here because the online map styles carry no fonts for labels.
   static Future<Uint8List> _pinPng(String label, Color fill, Color ink) async {
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
+    final canvas = Canvas(recorder)..scale(_pinScale / 2); // drawn on a 72 x 80 grid
     final paint = Paint()..color = fill;
     final rim = Paint()
       ..color = ink
@@ -358,7 +362,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
       textDirection: ui.TextDirection.ltr,
     )..layout();
     text.paint(canvas, Offset(36 - text.width / 2, 34 - text.height / 2));
-    final image = await recorder.endRecording().toImage(72, 80);
+    final image = await recorder.endRecording().toImage((36 * _pinScale).round(), (40 * _pinScale).round());
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     return bytes!.buffer.asUint8List();
   }
@@ -711,6 +715,8 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
               await _drawTrackers();
               await _fitBounds(features);
             },
+            // without this a tap on any drawn shape, pin or tracker never reaches onMapClick
+            featureTapsTriggersMapClick: true,
             onMapClick: (point, _) => _onMapClick(point),
           ),
 

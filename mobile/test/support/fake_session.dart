@@ -8,6 +8,8 @@ class FakeSession extends SessionController {
   }
 
   void switchTo(String farmId) => state = state.copyWith(activeFarmId: farmId);
+
+  void alertsNow(List<AlertItem> alerts) => state = state.copyWith(alerts: alerts);
 }
 
 class FakeWork extends FieldWorkController {
