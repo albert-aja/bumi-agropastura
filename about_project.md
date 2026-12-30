@@ -806,6 +806,7 @@ Farms register sensors, meters, and probes across 19 standardized device types, 
   - `TelemetryRetentionWorker` runs nightly to purge raw `telemetry_readings` and `device_positions` older than `bumi.telemetry.retention-days` (default `180`, disabled when `<= 0`) in small `REQUIRES_NEW` batches using a session-local trigger gate (`bumi.telemetry_retention_purge = 'on'`), while keeping `UPDATE` and ad-hoc `DELETE` strictly forbidden (`097`).
 - **API routes:** `POST /api/v1/ingest/telemetry` (`IngestController`, device-key authenticated); `/api/v1/farms/{farmId}/devices/*` (`DeviceController`, including `GET /api/v1/farms/{farmId}/devices/{id}/attachments` for full attachment history covering `active`, `ended`, and `cancelled` empty-range moves), `/api/v1/farms/{farmId}/places/*` (`PlaceController`), `/api/v1/farms/{farmId}/sensors/*` (`SensorController`).
 - **Web & mobile surfaces:** Web **Sensors** (`SensorsPage.tsx`, `SensorDrawer.tsx`) and **Devices** (`DevicesPanel.tsx`, `DeviceAdmin.tsx`, `DeviceDetailDrawer.tsx`) with direct `ANIMAL_COLLAR` (active animals) and `TRACTOR_TRACKER` (active non-retired tractor/vehicle equipment, respecting `409 EQUIPMENT_RETIRED`) attachment and a full attachment-history timeline/table preserving active, ended, and cancelled moves; mobile `SensorsScreen` and `SensorDetailScreen`.
+- **Phone device health:** `DeviceHealthScreen`, opened from the Sensors screen with the `water_iot` module and `sensors` scope, lists devices needing battery service first, then silent ones, then the rest, with battery voltage, days left and the simulated label. A saved copy more than three minutes old no longer shows "Reporting".
 
 </details>
 
@@ -900,6 +901,7 @@ Background geospatial workers derive per-zone elevation, slope, aspect, and Topo
   - Multi-farm benchmark (`FarmBenchmarkService`, `FarmBenchmarkDao`) uses set-based PostgreSQL CTEs and `GROUP BY farm_id` (`ANY(?::uuid[])`) to execute in constant database round-trips across all farms accessible to the caller (including estates with $> 25$ farms), normalizing active alerts per 100 mapped hectares, stressed-zone share, sensor staleness, and water-balance completeness while keeping zero-denominator values `NULL`.
   - All web header and view photography is bundled locally under `frontend/src/assets/` with zero runtime dependency on external stock image URLs.
 - **API routes:** Terrain, satellite, and digital-twin endpoints on `GisController`; `GET /api/v1/farms/benchmark` and `GET /api/v1/farms/benchmark/trends?granularity=weekly|seasonal&weeks=12` (`FarmBenchmarkController`).
+- **Phone comparison:** `FarmCompareScreen`, opened from Profile by a supervisor or above with more than one farm, shows one card per farm, ordered by name: open alerts, alerts per 100 ha, zones short of water, sensors not reporting and water data completeness. Missing figures show a dash. The last answer is kept for use without a connection.
 - **Web surfaces:** Zone Digital Twin drawer and terrain/satellite history panels inside **Map** (`TerrainIntelligencePanel.tsx`, `SatelliteIntelligencePanel.tsx`), and **Compare farms** (`Compare`) view under **Land & water** hosting `FarmBenchmarkPanel.tsx` with a **Weekly / Seasonal** trend toggle, Recharts trend chart, and RFC 4180 formula-injection-safe CSV export (`benchmarkCsv.ts`).
 
 </details>
@@ -1789,7 +1791,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 ### 4.2 Active Engineering Backlog
 
 #### Mobile Application
-- [ ] **Offline map packs & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
+- [ ] **Offline map packs & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs and bundled Plus Jakarta Sans / Fraunces fonts.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT

@@ -1778,5 +1778,11 @@
   "deviceReporting": "Mengirim data",
   "deviceNeverSeen": "Belum pernah terhubung",
   "deviceSimulated": "Simulasi",
-  "deviceBatteryDays": "Sisa sekitar {days} hari"
+  "deviceBatteryDays": "Sisa sekitar {days} hari",
+  "compareFarmsTitle": "Bandingkan kebun",
+  "compareAlertsPer100Ha": "Peringatan per 100 ha",
+  "compareWaterStress": "Zona kekurangan air",
+  "compareSilentSensors": "Sensor tidak mengirim data",
+  "compareCompleteness": "Kelengkapan data air",
+  "compareLoadFailed": "Perbandingan tidak bisa dimuat."
 }

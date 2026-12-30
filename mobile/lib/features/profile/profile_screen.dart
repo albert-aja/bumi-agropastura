@@ -20,6 +20,7 @@ import '../../widgets/ui/bumi_lang_toggle.dart';
 import '../../widgets/ui/bumi_sync_banner.dart';
 import '../auth/offline_pin_tile.dart';
 import '../notifications/push_widgets.dart';
+import '../farm_context/farm_compare_screen.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../field_coach/drills/drill_data.dart';
 import '../field_coach/drills/drill_engine.dart';
@@ -466,6 +467,18 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (canCompareFarms(state))
+          BumiCard(
+            onTap: () => context.push('/farms/compare'),
+            child: Row(
+              children: [
+                const IconBadge(Icons.compare_arrows, tone: Tone.brand),
+                const SizedBox(width: 12),
+                Expanded(child: Text(l10n.compareFarmsTitle)),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
         SectionHeader(l10n.profilePreferencesSection),
         BumiCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),

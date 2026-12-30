@@ -5369,4 +5369,22 @@ class AppLocalizationsId extends AppLocalizations {
   String deviceBatteryDays(int days) {
     return 'Sisa sekitar $days hari';
   }
+
+  @override
+  String get compareFarmsTitle => 'Bandingkan kebun';
+
+  @override
+  String get compareAlertsPer100Ha => 'Peringatan per 100 ha';
+
+  @override
+  String get compareWaterStress => 'Zona kekurangan air';
+
+  @override
+  String get compareSilentSensors => 'Sensor tidak mengirim data';
+
+  @override
+  String get compareCompleteness => 'Kelengkapan data air';
+
+  @override
+  String get compareLoadFailed => 'Perbandingan tidak bisa dimuat.';
 }

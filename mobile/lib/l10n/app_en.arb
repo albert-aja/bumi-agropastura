@@ -1930,5 +1930,11 @@
   "deviceNeverSeen": "Never seen",
   "deviceSimulated": "Simulated",
   "deviceBatteryDays": "About {days} days left",
-  "@deviceBatteryDays": {"placeholders": {"days": {"type": "int"}}}
+  "@deviceBatteryDays": {"placeholders": {"days": {"type": "int"}}},
+  "compareFarmsTitle": "Compare farms",
+  "compareAlertsPer100Ha": "Alerts per 100 ha",
+  "compareWaterStress": "Zones short of water",
+  "compareSilentSensors": "Sensors not reporting",
+  "compareCompleteness": "Water data complete",
+  "compareLoadFailed": "Could not load the comparison."
 }

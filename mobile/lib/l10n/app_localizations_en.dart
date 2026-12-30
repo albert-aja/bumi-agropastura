@@ -5336,4 +5336,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String deviceBatteryDays(int days) {
     return 'About $days days left';
   }
+
+  @override
+  String get compareFarmsTitle => 'Compare farms';
+
+  @override
+  String get compareAlertsPer100Ha => 'Alerts per 100 ha';
+
+  @override
+  String get compareWaterStress => 'Zones short of water';
+
+  @override
+  String get compareSilentSensors => 'Sensors not reporting';
+
+  @override
+  String get compareCompleteness => 'Water data complete';
+
+  @override
+  String get compareLoadFailed => 'Could not load the comparison.';
 }
