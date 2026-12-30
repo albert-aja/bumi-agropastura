@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** slice 1 (tasks 1 and 2) is merged into `main`. Slice 2 (tasks 3 and 4) is merged into `main`. Slice 3 (tasks 5 and 6) is built on `feat/mobile-health-compare`. Slices 4 and 5 are not started.
+**Status:** slices 1 to 4 (tasks 1 to 7) are merged into `main`. Slice 5 is not merged.
 
 **Goal:** Let field crews see the map, photos and past reports without a connection, and add the missing small phone screens.
 
