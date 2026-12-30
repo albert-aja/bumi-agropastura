@@ -5,7 +5,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../field_coach/cara_benar_sheet.dart';
 import '../field_coach/drills/field_drills_screen.dart';
+import '../field_coach/post_harvest_guides.dart';
+import '../field_coach/sop_data.dart';
 import 'care_guide_data.dart';
 
 /// Offline read-only species & crop care guide. Advisory only — not a diagnosis.
@@ -99,6 +102,75 @@ class _CareGuideScreenState extends State<CareGuideScreen> {
             ],
           ),
           const SizedBox(height: 16),
+          if (_domain == 'all') ...[
+            Text(
+              l10n.fcPostHarvestSectionTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.fcPostHarvestSopsLabel,
+              style: TextStyle(
+                color: colors.secondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final topic in const [
+              FieldCoachTopic.cocoaFermentation,
+              FieldCoachTopic.coffeeFermentation,
+              FieldCoachTopic.paddyDrying,
+              FieldCoachTopic.carcassChilling,
+              FieldCoachTopic.compostTurning,
+            ])
+              BumiCard(
+                margin: const EdgeInsets.only(bottom: 8),
+                onTap: () => showCaraBenarSheet(context, topic: topic),
+                child: Row(
+                  children: [
+                    Icon(Icons.menu_book_outlined, color: colors.brand),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        getSopGuide(l10n, topic).title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: colors.muted),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.fcPostHarvestVisualLabel,
+              style: TextStyle(
+                color: colors.secondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final guide in PostHarvestGuide.values)
+              BumiCard(
+                margin: const EdgeInsets.only(bottom: 8),
+                onTap: () => showPostHarvestGuideSheet(context, guide),
+                child: Row(
+                  children: [
+                    Icon(Icons.visibility_outlined, color: colors.brand),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        getPostHarvestGuide(l10n, guide).title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: colors.muted),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
           for (final item in items) ...[
             BumiCard(
               child: Column(

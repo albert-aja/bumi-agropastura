@@ -236,6 +236,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
         .where((g) => g['id'] == _values['groupId'])
         .firstOrNull;
     final zoneId = _values['zoneId'] as String?;
+    final selectedZone = work.zones
+        .where((z) => z['id'] == zoneId)
+        .firstOrNull;
     final phiUntil = widget.action == OpsAction.harvest && zoneId != null
         ? phiHoldUntil(zones: work.zones, records: work.records, zoneId: zoneId, now: DateTime.now())
         : null;
@@ -357,7 +360,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
             ErrorBanner(message: l10n.opsPhiHold(phiUntil), tone: Tone.warning),
             const WhyFlagExpander(code: 'PHI_HOLD_ACTIVE'),
           ],
-          if (_coachActions(context, l10n, selectedGroup) case final coachWidgets
+          if (_coachActions(
+                context,
+                l10n,
+                selectedGroup,
+                selectedZone,
+              ) case final coachWidgets
               when coachWidgets.isNotEmpty) ...[
             Wrap(spacing: 8, runSpacing: 8, children: coachWidgets),
             const SizedBox(height: AppSpace.gap),
@@ -404,6 +412,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
     BuildContext context,
     AppLocalizations l10n,
     Map<String, Object?>? selectedGroup,
+    Map<String, Object?>? selectedZone,
   ) {
     return switch (widget.action) {
       OpsAction.feed => [
@@ -439,6 +448,12 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
         ],
       OpsAction.harvest => [
           const FieldCoachChip(topic: FieldCoachTopic.harvest),
+          if (postHarvestTopicForCrop(selectedZone?['cropCode'] as String?)
+              case final topic?)
+            FieldCoachChip(
+              topic: topic,
+              label: getSopGuide(l10n, topic).title,
+            ),
         ],
       OpsAction.palmHarvest => [
           const FieldCoachChip(topic: FieldCoachTopic.palmHarvest),

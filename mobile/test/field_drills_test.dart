@@ -63,9 +63,10 @@ void main() {
   });
 
   group('drill_engine & drill_data', () {
-    testWidgets('all 6 drills have 3 valid questions in EN and ID', (
+    testWidgets('all 10 drills (6 core + 4 post-harvest) have 3 valid questions in EN and ID', (
       tester,
     ) async {
+      final digitRe = RegExp(r'[0-9]');
       for (final loc in [const Locale('en'), const Locale('id')]) {
         await tester.pumpWidget(
           _wrap(
@@ -73,16 +74,43 @@ void main() {
               builder: (context) {
                 final l10n = AppLocalizations.of(context)!;
                 final drills = getFieldDrills(l10n);
-                expect(drills.length, 6);
+                expect(drills.length, 10);
+                expect(drills.map((d) => d.id).toSet().length, 10);
+                final core = drills.where((d) => d.pack == DrillPack.core);
+                final post = drills.where(
+                  (d) => d.pack == DrillPack.postHarvest,
+                );
+                expect(core.length, 6);
+                expect(post.length, 4);
+                expect(post.map((d) => d.id), containsAll(const [
+                  'cocoa_coffee_fermentation',
+                  'paddy_drying',
+                  'carcass_chilling',
+                  'compost_turning',
+                ]));
                 for (final d in drills) {
                   expect(d.title, isNotEmpty);
                   expect(d.badgeLabel, isNotEmpty);
                   expect(d.questions.length, 3);
+                  if (d.pack == DrillPack.postHarvest) {
+                    expect(
+                      d.questions.map((q) => q.correctIndex).toSet().length,
+                      greaterThan(1),
+                      reason: '${d.id} answers should not share one position',
+                    );
+                  }
                   for (final q in d.questions) {
                     expect(q.prompt, isNotEmpty);
                     expect(q.options.length, 3);
                     expect(q.correctIndex, inInclusiveRange(0, 2));
                     expect(q.why, isNotEmpty);
+                    if (d.pack == DrillPack.postHarvest) {
+                      expect(digitRe.hasMatch(q.prompt), isFalse);
+                      expect(digitRe.hasMatch(q.why), isFalse);
+                      for (final opt in q.options) {
+                        expect(digitRe.hasMatch(opt), isFalse);
+                      }
+                    }
                   }
                 }
                 return const SizedBox.shrink();
@@ -345,6 +373,72 @@ void main() {
 
       expect(find.byType(FieldDrillsScreen), findsOneWidget);
       expect(find.text('1 / 6 Badges Earned'), findsOneWidget);
+    });
+
+    testWidgets('core badges keep 6 / 6 on hub and profile while post-harvest shows 0 / 4', (
+      tester,
+    ) async {
+      final coreProgress = <String, DrillProgress>{
+        for (final id in const [
+          'safe_spraying',
+          'smart_feeding',
+          'heat_withdrawal',
+          'palm_ripeness',
+          'pond_water',
+          'honest_records',
+        ])
+          id: DrillProgress(
+            drillId: id,
+            bestScore: 3,
+            totalQuestions: 3,
+            passed: true,
+          ),
+      };
+
+      final router = GoRouter(
+        initialLocation: '/profile',
+        routes: [
+          GoRoute(
+            path: '/profile',
+            builder: (_, _) => const Scaffold(body: ProfileScreen()),
+          ),
+          GoRoute(
+            path: '/field-drills',
+            builder: (_, _) => const FieldDrillsScreen(),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionControllerProvider.overrideWith((ref) => _TestSession(ref)),
+            fieldWorkProvider.overrideWith((ref) => _TestWork(ref)),
+            drillProgressProvider.overrideWith(
+              (ref) => _TestDrillController(ref, coreProgress),
+            ),
+          ],
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: buildAppTheme(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Field Drills'), 300);
+      expect(find.text('6 / 6 badges'), findsOneWidget);
+
+      await tester.tap(find.text('Field Drills'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('6 / 6 Badges Earned'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Post-harvest'), 300);
+      expect(find.text('Post-harvest'), findsOneWidget);
+      expect(find.text('0 / 4 badges'), findsOneWidget);
     });
   });
 }

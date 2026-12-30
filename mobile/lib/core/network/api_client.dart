@@ -518,6 +518,13 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     );
     return res.data ?? const {};
   }
+
+  Future<Map<String, dynamic>> getMyFieldDrills(String farmId) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/farms/$farmId/field-drills/mine',
+    );
+    return res.data ?? const {};
+  }
 }
 
 class AuthSessionResult {

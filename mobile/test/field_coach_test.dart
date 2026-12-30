@@ -5,6 +5,8 @@ import 'package:bumi_mobile/features/field_coach/cara_benar_sheet.dart';
 import 'package:bumi_mobile/features/field_coach/field_coach_math.dart';
 import 'package:bumi_mobile/features/field_coach/flag_explainers.dart';
 import 'package:bumi_mobile/features/field_coach/mixing_ration_sheet.dart';
+import 'package:bumi_mobile/features/field_coach/post_harvest_guides.dart';
+import 'package:bumi_mobile/features/field_coach/sop_data.dart';
 import 'package:bumi_mobile/features/field_coach/visual_guides_sheet.dart';
 import 'package:bumi_mobile/features/field_coach/why_flag_expander.dart';
 import 'package:bumi_mobile/features/ops/ops_forms.dart';
@@ -453,5 +455,136 @@ void main() {
         expect(find.text('45'), findsOneWidget);
       },
     );
+  });
+
+  group('post_harvest_coach', () {
+    test('postHarvestTopicForCrop maps COCOA, COFFEE, PADI and returns null otherwise', () {
+      expect(
+        postHarvestTopicForCrop('COCOA'),
+        FieldCoachTopic.cocoaFermentation,
+      );
+      expect(
+        postHarvestTopicForCrop('coffee'),
+        FieldCoachTopic.coffeeFermentation,
+      );
+      expect(postHarvestTopicForCrop(' PADI '), FieldCoachTopic.paddyDrying);
+      expect(postHarvestTopicForCrop('OIL_PALM'), isNull);
+      expect(postHarvestTopicForCrop(null), isNull);
+    });
+
+    testWidgets('all 5 post-harvest SOPs and 4 guides are non-empty and contain no digits in EN/ID', (
+      tester,
+    ) async {
+      final digitRe = RegExp(r'[0-9]');
+      final topics = const [
+        FieldCoachTopic.cocoaFermentation,
+        FieldCoachTopic.coffeeFermentation,
+        FieldCoachTopic.paddyDrying,
+        FieldCoachTopic.carcassChilling,
+        FieldCoachTopic.compostTurning,
+      ];
+      for (final loc in const [Locale('en'), Locale('id')]) {
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) {
+                final l10n = AppLocalizations.of(context)!;
+                for (final topic in topics) {
+                  final sop = getSopGuide(l10n, topic);
+                  expect(sop.steps.length, 4);
+                  for (final step in sop.steps) {
+                    expect(step, isNotEmpty);
+                    expect(digitRe.hasMatch(step), isFalse, reason: step);
+                  }
+                  expect(sop.watchOut, isNotEmpty);
+                  expect(
+                    digitRe.hasMatch(sop.watchOut),
+                    isFalse,
+                    reason: sop.watchOut,
+                  );
+                }
+                for (final guide in PostHarvestGuide.values) {
+                  final content = getPostHarvestGuide(l10n, guide);
+                  expect(content.rows.length, 4);
+                  for (final row in content.rows) {
+                    expect(row.whatYouSee, isNotEmpty);
+                    expect(row.whatToDo, isNotEmpty);
+                    expect(
+                      digitRe.hasMatch(row.whatYouSee),
+                      isFalse,
+                      reason: row.whatYouSee,
+                    );
+                    expect(
+                      digitRe.hasMatch(row.whatToDo),
+                      isFalse,
+                      reason: row.whatToDo,
+                    );
+                  }
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+            locale: loc,
+          ),
+        );
+      }
+    });
+
+    testWidgets('harvest form shows second chip for PADI zone only', (
+      tester,
+    ) async {
+      final workWithPadi = FieldWorkState(
+        zones: const [
+          {'id': 'z1', 'code': 'P1', 'name': 'Rice Plot', 'cropCode': 'PADI'},
+          {'id': 'z2', 'code': 'V1', 'name': 'Veg Plot'},
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            fieldWorkProvider.overrideWith(
+              (ref) => _TestWork(ref, workWithPadi),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: buildAppTheme(),
+            home: const OpsScreen(
+              action: OpsAction.harvest,
+              initial: {'zoneId': 'z1'},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FieldCoachChip), findsNWidgets(2));
+      expect(find.text('Paddy drying'), findsOneWidget);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            fieldWorkProvider.overrideWith(
+              (ref) => _TestWork(ref, workWithPadi),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: buildAppTheme(),
+            home: const OpsScreen(
+              key: ValueKey('z2'),
+              action: OpsAction.harvest,
+              initial: {'zoneId': 'z2'},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FieldCoachChip), findsOneWidget);
+    });
   });
 }

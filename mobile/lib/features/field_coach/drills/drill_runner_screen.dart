@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../widgets/ui/bumi_card.dart';
 import '../../../widgets/ui/bumi_status_badge.dart';
 import '../../help/care_guide_screen.dart';
+import '../../work/drill_sharing.dart';
 import 'drill_data.dart';
 import 'drill_engine.dart';
 import 'drill_progress_store.dart';
@@ -61,6 +62,10 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
       widget.onResultRecorded!(res);
     } else {
       await ref.read(drillProgressProvider.notifier).recordResult(res);
+      if (res.badgeEarned) {
+        final updated = ref.read(drillProgressProvider);
+        await ref.read(drillSharingProvider.notifier).onBadgesChanged(updated);
+      }
     }
     if (!mounted) return;
     setState(() => _result = res);

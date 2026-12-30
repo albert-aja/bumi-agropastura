@@ -68,6 +68,7 @@ import type {
   FarmCreateRequest,
   LotBackfillResult,
   LotDetail,
+  MemberReadiness,
   PieceRate,
   ProductionLot,
   SetupOptions,
@@ -1157,6 +1158,7 @@ export const api = {
 
   // H2 Slice 2: Crews & Attendance
   crews: (farmId: string) => request<Crew[]>(`/farms/${farmId}/crews`),
+  drillReadiness: (farmId: string) => request<MemberReadiness[]>(`/farms/${farmId}/field-drills/readiness`),
   createCrew: (farmId: string, body: { code: string; name: string; foremanName?: string }, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/crews`, body, { 'Idempotency-Key': key }),
   crewWorkers: (farmId: string) => request<CrewWorker[]>(`/farms/${farmId}/crews/workers`),

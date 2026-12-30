@@ -6,22 +6,55 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/ui/bumi_card.dart';
 import '../../../widgets/ui/bumi_status_badge.dart';
+import '../../farm_context/farm_context_provider.dart';
+import '../../work/drill_sharing.dart';
 import 'drill_data.dart';
 import 'drill_engine.dart';
 import 'drill_progress_store.dart';
 import 'drill_runner_screen.dart';
 
 /// Hub screen for 60-Second Offline Field Drills & Local Skill Badges.
-class FieldDrillsScreen extends ConsumerWidget {
+class FieldDrillsScreen extends ConsumerStatefulWidget {
   const FieldDrillsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FieldDrillsScreen> createState() => _FieldDrillsScreenState();
+}
+
+class _FieldDrillsScreenState extends ConsumerState<FieldDrillsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (!mounted) return;
+      ref.read(drillSharingProvider.notifier).syncFromServer();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final drills = getFieldDrills(l10n);
+    final farm = ref.watch(sessionControllerProvider).activeFarm;
+    final canShare =
+        farm != null &&
+        farm.isModuleEnabled('field_ops') &&
+        farm.hasScope('field_ops');
+    final sharing = canShare ? ref.watch(drillSharingProvider) : false;
+    final allDrills = getFieldDrills(l10n);
+    final coreDrills = allDrills
+        .where((d) => d.pack == DrillPack.core)
+        .toList();
+    final postHarvestDrills = allDrills
+        .where((d) => d.pack == DrillPack.postHarvest)
+        .toList();
     final progress = ref.watch(drillProgressProvider);
-    final earned = countEarnedBadges(progress, drills.map((d) => d.id));
-    final total = drills.length;
+    final earned = countEarnedBadges(progress, coreDrills.map((d) => d.id));
+    final total = coreDrills.length;
+    final postEarned = countEarnedBadges(
+      progress,
+      postHarvestDrills.map((d) => d.id),
+    );
+    final postTotal = postHarvestDrills.length;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.fdHubTitle)),
@@ -72,7 +105,7 @@ class FieldDrillsScreen extends ConsumerWidget {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      for (final d in drills)
+                      for (final d in coreDrills)
                         if (progress[d.id]?.passed == true)
                           BumiStatusBadge(
                             label: d.badgeLabel,
@@ -85,7 +118,33 @@ class FieldDrillsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          for (final drill in drills)
+          if (canShare)
+            BumiCard(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                title: Text(
+                  l10n.fdShareTitle,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: context.colors.text,
+                  ),
+                ),
+                subtitle: Text(
+                  l10n.fdShareBody,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.colors.secondary,
+                  ),
+                ),
+                value: sharing,
+                onChanged: (on) {
+                  ref.read(drillSharingProvider.notifier).setSharing(on);
+                },
+              ),
+            ),
+          for (final drill in coreDrills)
             _DrillCard(
               drill: drill,
               progress: progress[drill.id],
@@ -95,6 +154,43 @@ class FieldDrillsScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          if (postHarvestDrills.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.fdPostHarvestSection,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  Text(
+                    l10n.fdProfileBadgeCount(postEarned, postTotal),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: postEarned == postTotal
+                          ? context.colors.okDark
+                          : context.colors.brand,
+                      fontFeatures: BumiTheme.tabularFigures,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final drill in postHarvestDrills)
+              _DrillCard(
+                drill: drill,
+                progress: progress[drill.id],
+                onStart: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DrillRunnerScreen(drill: drill),
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

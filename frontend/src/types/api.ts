@@ -5480,3 +5480,15 @@ export interface AssetPassport {
   costRollup: PassportCostRollup | null
   linkedLots: PassportLot[]
 }
+
+export interface DrillBadge {
+  drillId: string
+  lastPractisedAt: string
+}
+
+export interface MemberReadiness {
+  userId: string
+  displayName: string | null
+  sharing: boolean
+  badges: DrillBadge[]
+}

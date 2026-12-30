@@ -4794,6 +4794,475 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileNameSaved => 'Display name saved.';
 
   @override
+  String get fcPostHarvestSectionTitle => 'Post-harvest guides';
+
+  @override
+  String get fcPostHarvestSopsLabel => 'How-to steps';
+
+  @override
+  String get fcPostHarvestVisualLabel => 'What to look for';
+
+  @override
+  String get fcSopCocoaTitle => 'Cocoa fermentation';
+
+  @override
+  String get fcSopCocoaStep1 =>
+      'Use ripe, healthy pods and remove placenta and spoiled beans.';
+
+  @override
+  String get fcSopCocoaStep2 =>
+      'Fill a clean box with drain holes and cover it.';
+
+  @override
+  String get fcSopCocoaStep3 =>
+      'Turn the whole mass on the farm\'s schedule, moving outside beans to the middle.';
+
+  @override
+  String get fcSopCocoaStep4 =>
+      'Check by cutting sample beans, then dry at once.';
+
+  @override
+  String get fcSopCocoaWatchOut =>
+      'Do not mix beans from different days in one box.';
+
+  @override
+  String get fcSopCoffeeTitle => 'Coffee fermentation';
+
+  @override
+  String get fcSopCoffeeStep1 => 'Sort out unripe and floating cherries.';
+
+  @override
+  String get fcSopCoffeeStep2 => 'Pulp on the day of picking.';
+
+  @override
+  String get fcSopCoffeeStep3 =>
+      'Ferment in clean water or a clean tank until the slippery layer rubs off.';
+
+  @override
+  String get fcSopCoffeeStep4 => 'Wash well and dry in a thin layer.';
+
+  @override
+  String get fcSopCoffeeWatchOut =>
+      'Do not leave it overnight unchecked; too long gives a sour taste.';
+
+  @override
+  String get fcSopPaddyTitle => 'Paddy drying';
+
+  @override
+  String get fcSopPaddyStep1 => 'Thresh soon after cutting.';
+
+  @override
+  String get fcSopPaddyStep2 => 'Spread evenly on a clean mat or floor.';
+
+  @override
+  String get fcSopPaddyStep3 => 'Stir often and cover before rain.';
+
+  @override
+  String get fcSopPaddyStep4 =>
+      'Measure several samples with a meter before storing.';
+
+  @override
+  String get fcSopPaddyWatchOut =>
+      'Do not judge dryness by hand feel alone or store warm grain.';
+
+  @override
+  String get fcSopCarcassTitle => 'Carcass chilling';
+
+  @override
+  String get fcSopCarcassStep1 =>
+      'Wash hands and tools and keep the carcass off the floor.';
+
+  @override
+  String get fcSopCarcassStep2 => 'Move it to the chiller without delay.';
+
+  @override
+  String get fcSopCarcassStep3 => 'Hang with space between carcasses.';
+
+  @override
+  String get fcSopCarcassStep4 =>
+      'Record the time and temperature against the farm\'s limit.';
+
+  @override
+  String get fcSopCarcassWatchOut =>
+      'Do not load warm carcasses against cold ones.';
+
+  @override
+  String get fcSopCompostTitle => 'Compost turning';
+
+  @override
+  String get fcSopCompostStep1 => 'Measure temperature deep in several places.';
+
+  @override
+  String get fcSopCompostStep2 => 'Do the squeeze test for moisture.';
+
+  @override
+  String get fcSopCompostStep3 => 'Turn so the outside goes to the middle.';
+
+  @override
+  String get fcSopCompostStep4 => 'Record the date, temperature and smell.';
+
+  @override
+  String get fcSopCompostWatchOut =>
+      'Do not measure only the surface, or call it ready because it looks dark.';
+
+  @override
+  String get fcGuideCocoaTitle => 'Cocoa cut test';
+
+  @override
+  String get fcGuideCocoaSubtitle =>
+      'Visual check after fermentation. Does not replace grading.';
+
+  @override
+  String get fcGuideCocoaR1See => 'Slate grey and solid';
+
+  @override
+  String get fcGuideCocoaR1Do => 'Under-fermented, tell the supervisor.';
+
+  @override
+  String get fcGuideCocoaR2See => 'Mostly violet';
+
+  @override
+  String get fcGuideCocoaR2Do => 'Partly fermented, keep checking.';
+
+  @override
+  String get fcGuideCocoaR3See => 'Brown with open cracks';
+
+  @override
+  String get fcGuideCocoaR3Do => 'Well fermented, go to drying.';
+
+  @override
+  String get fcGuideCocoaR4See => 'Very dark with a bad smell';
+
+  @override
+  String get fcGuideCocoaR4Do => 'Over-fermented, keep separate.';
+
+  @override
+  String get fcGuidePaddyTitle => 'Paddy dryness check';
+
+  @override
+  String get fcGuidePaddySubtitle =>
+      'Visual check before storage. Confirm with a moisture meter.';
+
+  @override
+  String get fcGuidePaddyR1See => 'Green, chalky grain';
+
+  @override
+  String get fcGuidePaddyR1Do => 'Not mature, keep separate.';
+
+  @override
+  String get fcGuidePaddyR2See => 'Bends or dents when bitten';
+
+  @override
+  String get fcGuidePaddyR2Do => 'Still wet, keep drying.';
+
+  @override
+  String get fcGuidePaddyR3See => 'Breaks cleanly';
+
+  @override
+  String get fcGuidePaddyR3Do => 'May be ready, confirm with a meter.';
+
+  @override
+  String get fcGuidePaddyR4See => 'Musty or discoloured';
+
+  @override
+  String get fcGuidePaddyR4Do => 'Keep separate, tell the supervisor.';
+
+  @override
+  String get fcGuideCarcassTitle => 'Carcass surface check';
+
+  @override
+  String get fcGuideCarcassSubtitle =>
+      'Visual check only. Does not replace meat inspection.';
+
+  @override
+  String get fcGuideCarcassR1See => 'Dry surface, normal smell';
+
+  @override
+  String get fcGuideCarcassR1Do => 'Continue and record.';
+
+  @override
+  String get fcGuideCarcassR2See => 'Wet or dripping surface';
+
+  @override
+  String get fcGuideCarcassR2Do => 'Check spacing and airflow.';
+
+  @override
+  String get fcGuideCarcassR3See => 'Dirt or hair visible';
+
+  @override
+  String get fcGuideCarcassR3Do => 'Hold, tell the supervisor.';
+
+  @override
+  String get fcGuideCarcassR4See => 'Sticky surface, green colour or bad smell';
+
+  @override
+  String get fcGuideCarcassR4Do =>
+      'Hold, do not sell, call the authorised inspector.';
+
+  @override
+  String get fcGuideCompostTitle => 'Compost squeeze test';
+
+  @override
+  String get fcGuideCompostSubtitle =>
+      'Quick moisture check when turning a pile.';
+
+  @override
+  String get fcGuideCompostR1See => 'Crumbles, no moisture';
+
+  @override
+  String get fcGuideCompostR1Do => 'Too dry.';
+
+  @override
+  String get fcGuideCompostR2See => 'Holds shape with a few drops';
+
+  @override
+  String get fcGuideCompostR2Do => 'Suitable.';
+
+  @override
+  String get fcGuideCompostR3See => 'Water runs out';
+
+  @override
+  String get fcGuideCompostR3Do => 'Too wet, add dry material and turn.';
+
+  @override
+  String get fcGuideCompostR4See => 'Rotten or ammonia smell';
+
+  @override
+  String get fcGuideCompostR4Do => 'Turn and tell the supervisor.';
+
+  @override
+  String get fdPostHarvestSection => 'Post-harvest';
+
+  @override
+  String get fdD7Title => 'Cocoa & Coffee Fermentation';
+
+  @override
+  String get fdD7Badge => 'Fermentation Pro';
+
+  @override
+  String get fdD7Q1 => 'Why turn the cocoa box?';
+
+  @override
+  String get fdD7Q1A => 'To dry the beans inside';
+
+  @override
+  String get fdD7Q1B => 'So all beans ferment evenly.';
+
+  @override
+  String get fdD7Q1C => 'To cool them right away';
+
+  @override
+  String get fdD7Q1Why =>
+      'Turning moves outer beans to the middle so the whole batch ferments evenly.';
+
+  @override
+  String get fdD7Q2 => 'New beans arrive tomorrow?';
+
+  @override
+  String get fdD7Q2A => 'Use a separate box.';
+
+  @override
+  String get fdD7Q2B => 'Pour them on top of the current batch';
+
+  @override
+  String get fdD7Q2C => 'Mix them in while turning';
+
+  @override
+  String get fdD7Q2Why =>
+      'Mixing beans from different days gives uneven fermentation.';
+
+  @override
+  String get fdD7Q3 => 'When is coffee ready to wash?';
+
+  @override
+  String get fdD7Q3A => 'As soon as the cherries are pulped';
+
+  @override
+  String get fdD7Q3B => 'When the tank smells sour';
+
+  @override
+  String get fdD7Q3C => 'When the slippery layer rubs off.';
+
+  @override
+  String get fdD7Q3Why =>
+      'Wash well once the slippery layer comes off cleanly; waiting too long gives a sour taste.';
+
+  @override
+  String get fdD8Title => 'Paddy Drying';
+
+  @override
+  String get fdD8Badge => 'Dry Grain Pro';
+
+  @override
+  String get fdD8Q1 => 'Rain is coming?';
+
+  @override
+  String get fdD8Q1A => 'Cover the grain now.';
+
+  @override
+  String get fdD8Q1B => 'Wait until the rain starts';
+
+  @override
+  String get fdD8Q1C => 'Spread the grain thinner';
+
+  @override
+  String get fdD8Q1Why =>
+      'Cover early so wet grain does not spoil or need extra drying.';
+
+  @override
+  String get fdD8Q2 => 'How do you confirm dryness?';
+
+  @override
+  String get fdD8Q2A => 'Judge by hand feel alone';
+
+  @override
+  String get fdD8Q2B => 'Check only the sunny edge';
+
+  @override
+  String get fdD8Q2C => 'Meter readings from several samples.';
+
+  @override
+  String get fdD8Q2Why =>
+      'Several meter readings give a reliable picture before storage.';
+
+  @override
+  String get fdD8Q3 => 'Meter not available?';
+
+  @override
+  String get fdD8Q3A => 'Enter zero so the form saves';
+
+  @override
+  String get fdD8Q3B => 'Record it as not measured; do not guess.';
+
+  @override
+  String get fdD8Q3C => 'Estimate the value from feel';
+
+  @override
+  String get fdD8Q3Why =>
+      'Leave missing measurements blank so nobody mistakes a guess for a real reading.';
+
+  @override
+  String get fdD9Title => 'Carcass Chilling';
+
+  @override
+  String get fdD9Badge => 'Cold Chain Care';
+
+  @override
+  String get fdD9Q1 => 'Where does a warm carcass go?';
+
+  @override
+  String get fdD9Q1A => 'Stacked tightly against a cold carcass';
+
+  @override
+  String get fdD9Q1B => 'On the floor to cool down first';
+
+  @override
+  String get fdD9Q1C => 'In the chiller with space around it.';
+
+  @override
+  String get fdD9Q1Why =>
+      'Hanging with space around each carcass keeps airflow moving and avoids warming cold meat.';
+
+  @override
+  String get fdD9Q2 => 'The temperature is above the farm\'s limit?';
+
+  @override
+  String get fdD9Q2A => 'Record it and tell the supervisor now.';
+
+  @override
+  String get fdD9Q2B => 'Wait until the next shift to mention it';
+
+  @override
+  String get fdD9Q2C => 'Ignore it if the door feels cool';
+
+  @override
+  String get fdD9Q2Why =>
+      'Report high temperatures promptly so the supervisor can check the chiller against farm rules.';
+
+  @override
+  String get fdD9Q3 => 'A carcass smells bad?';
+
+  @override
+  String get fdD9Q3A => 'Rinse it and send it for sale';
+
+  @override
+  String get fdD9Q3B => 'Hold it and call the authorised inspector.';
+
+  @override
+  String get fdD9Q3C => 'Move it to the back of the chiller';
+
+  @override
+  String get fdD9Q3Why =>
+      'Only an authorised inspector may clear a carcass with an abnormal smell.';
+
+  @override
+  String get fdD10Title => 'Compost Turning';
+
+  @override
+  String get fdD10Badge => 'Compost Care';
+
+  @override
+  String get fdD10Q1 => 'Where do you measure temperature?';
+
+  @override
+  String get fdD10Q1A => 'On the top surface only';
+
+  @override
+  String get fdD10Q1B => 'Deep, in several places.';
+
+  @override
+  String get fdD10Q1C => 'Beside the base of the pile';
+
+  @override
+  String get fdD10Q1Why =>
+      'The surface cools fastest; deep spots show how the pile is really working.';
+
+  @override
+  String get fdD10Q2 => 'Water runs out when squeezed?';
+
+  @override
+  String get fdD10Q2A => 'Add dry material and turn.';
+
+  @override
+  String get fdD10Q2B => 'Sprinkle more water on top';
+
+  @override
+  String get fdD10Q2C => 'Cover tightly and leave alone';
+
+  @override
+  String get fdD10Q2Why =>
+      'Too much water blocks air and causes bad smells; dry material restores balance.';
+
+  @override
+  String get fdD10Q3 => 'The pile looks dark?';
+
+  @override
+  String get fdD10Q3A => 'Bag it immediately as finished';
+
+  @override
+  String get fdD10Q3B => 'Skip recording temperature and smell';
+
+  @override
+  String get fdD10Q3C => 'Still wait for the quality check.';
+
+  @override
+  String get fdD10Q3Why =>
+      'Dark colour alone does not confirm compost is ready; wait for the farm\'s quality check.';
+
+  @override
+  String get fdShareTitle => 'Share my badges with my supervisor';
+
+  @override
+  String get fdShareBody =>
+      'Off by default. Only earned badges and the last practice date are shared for this farm, never scores. Turn it off to delete them.';
+
+  @override
+  String get syncItemDrillSharing => 'Badge sharing setting';
+
+  @override
+  String get syncItemDrillBadges => 'Field Drill badges';
+
+  @override
   String get photoConnectOnce => 'Connect once to see this photo.';
 
   @override
