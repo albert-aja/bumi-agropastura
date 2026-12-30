@@ -179,7 +179,26 @@ class _ViewerPage extends ConsumerStatefulWidget {
 
 class _ViewerPageState extends ConsumerState<_ViewerPage> {
   final _transform = TransformationController();
-  late final Future<File> _file = _load();
+  late Future<File> _file = _load();
+
+  /// A damaged saved photo is fetched again, but only once per visit.
+  bool _refetched = false;
+
+  /// Drops an unreadable server photo, from disk and from the decoded-image cache, which would
+  /// otherwise keep answering with the old failure under the same path.
+  Future<void> _discard(RemotePhoto photo, File file) async {
+    await FileImage(file).evict();
+    await ResizeImage(FileImage(file), width: 264).evict();
+    await ref.read(attachmentCacheProvider).evict(photo.id);
+  }
+
+  Future<void> _refetch(RemotePhoto photo, File file) async {
+    await _discard(photo, file);
+    if (!mounted) return;
+    setState(() {
+      _file = _load();
+    });
+  }
 
   Future<File> _load() async {
     final photo = widget.photo;
@@ -214,7 +233,9 @@ class _ViewerPageState extends ConsumerState<_ViewerPage> {
           return _message(offline ? l10n.photoConnectOnce : l10n.photoUnavailable);
         }
         final file = snapshot.data;
-        if (file == null) return const Center(child: CircularProgressIndicator());
+        if (file == null || snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
         return InteractiveViewer(
           transformationController: _transform,
           minScale: 1,
@@ -224,9 +245,14 @@ class _ViewerPageState extends ConsumerState<_ViewerPage> {
             child: Image.file(
               file,
               errorBuilder: (_, _, _) {
-                // damaged on disk: drop it, so the next open fetches it again
                 final photo = widget.photo;
-                if (photo is RemotePhoto) ref.read(attachmentCacheProvider).evict(photo.id);
+                if (photo is! RemotePhoto) return _message(l10n.photoUnavailable);
+                if (!_refetched) {
+                  _refetched = true;
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _refetch(photo, file));
+                  return const Center(child: CircularProgressIndicator());
+                }
+                _discard(photo, file); // still unreadable: the next visit starts clean
                 return _message(l10n.photoUnavailable);
               },
             ),

@@ -9,9 +9,13 @@ import '../../features/farm_context/farm_context_provider.dart';
 /// Server photos kept on this phone once opened, so they work without a connection.
 /// [LocalDatabase.clearCaches] removes the folder at sign-out.
 class AttachmentCache {
-  AttachmentCache({required this.directory, required this.download});
+  AttachmentCache({required this.directory, required this.download, this.epoch = _sameSession});
 
   static const folder = 'attachment_cache';
+  static int _sameSession() => 0;
+
+  /// Changes when what this phone saved is wiped, so a late download cannot write it back.
+  final int Function() epoch;
 
   final Future<Directory> Function() directory;
   final Future<List<int>> Function(String farmId, String id) download;
@@ -41,19 +45,29 @@ class AttachmentCache {
   Future<File> _fetch(String farmId, String id) async {
     final saved = await peek(id);
     if (saved != null) return saved;
+    final asked = epoch();
     final bytes = await download(farmId, id);
     if (bytes.isEmpty) throw const FileSystemException('empty photo');
+    _checkSession(asked);
     final dir = await directory();
     await dir.create(recursive: true);
     final part = File(p.join(dir.path, '$id.part'));
     await part.writeAsBytes(bytes, flush: true);
-    return part.rename(p.join(dir.path, id));
+    final file = await part.rename(p.join(dir.path, id));
+    if (epoch() != asked) await file.delete(); // wiped while being written
+    _checkSession(asked);
+    return file;
+  }
+
+  void _checkSession(int asked) {
+    if (epoch() != asked) throw StateError('signed out while downloading');
   }
 }
 
 final attachmentCacheProvider = Provider<AttachmentCache>((ref) {
   return AttachmentCache(
     directory: () async => Directory(p.join(await getDatabasesPath(), AttachmentCache.folder)),
+    epoch: () => ref.read(sessionControllerProvider.notifier).wipeCount,
     download: (farmId, id) async {
       final controller = ref.read(sessionControllerProvider.notifier);
       await controller.ensureFreshToken();

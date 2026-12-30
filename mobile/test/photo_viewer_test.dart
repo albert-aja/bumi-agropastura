@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:bumi_mobile/core/media/attachment_cache.dart';
@@ -105,6 +106,51 @@ void main() {
       await c.get('f', 'a1');
       expect(calls, 2);
     });
+  });
+
+  group('sign-out', () {
+    test('a download still running at sign-out leaves nothing behind', () async {
+      final dir = await Directory.systemTemp.createTemp('bumi_epoch');
+      addTearDown(() => dir.delete(recursive: true));
+      var epoch = 0;
+      final cache = AttachmentCache(
+        directory: () async => dir,
+        download: (_, _) async {
+          epoch++; // signed out while the bytes were on the way
+          return [1, 2, 3];
+        },
+        epoch: () => epoch,
+      );
+
+      await expectLater(cache.get('f', 'a1'), throwsStateError);
+      expect(await dir.list().toList(), isEmpty);
+    });
+  });
+
+  testWidgets('a damaged saved photo is fetched again and shown', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('bumi_damaged');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File(p.join(dir.path, 'a1')).writeAsBytesSync([1, 2, 3, 4, 5]);
+    var calls = 0;
+    final cache = AttachmentCache(
+      directory: () async => dir,
+      download: (_, _) async {
+        calls++;
+        return base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+        );
+      },
+    );
+    await tester.pumpWidget(_thumbs([RemotePhoto('f', 'a1')], cache: cache));
+    await tester.tap(find.byType(PhotoThumb));
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(calls, 1);
+    expect(find.text('This photo could not be loaded.'), findsNothing);
+    expect(File(p.join(dir.path, 'a1')).existsSync(), isTrue);
   });
 
   group('viewer', () {

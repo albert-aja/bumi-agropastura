@@ -17,7 +17,17 @@ class SavedList {
 
 /// Fetches a list and keeps a copy for when there is no connection.
 class SavedListSource {
-  SavedListSource({required this.database, this.refresh, this.now = DateTime.now});
+  SavedListSource({
+    required this.database,
+    this.refresh,
+    this.now = DateTime.now,
+    this.epoch = _sameSession,
+  });
+
+  static int _sameSession() => 0;
+
+  /// Changes when what this phone saved is wiped, so a late answer cannot write it back.
+  final int Function() epoch;
 
   final Future<LocalDatabase> Function() database;
 
@@ -34,22 +44,29 @@ class SavedListSource {
     Future<List<Map<String, Object?>>> Function() fetch,
   ) async {
     await refresh?.call();
+    final asked = epoch();
     try {
       final items = await fetch();
       final at = now();
-      await (await database()).cacheDocs(farmId, kind, [
-        {'id': _stamp, 'at': at.toUtc().toIso8601String()},
-        ...items,
-      ]);
+      final db = await database();
+      if (epoch() == asked) {
+        await db.cacheDocs(farmId, kind, [
+          {'id': _stamp, 'at': at.toUtc().toIso8601String()},
+          ...items,
+        ]);
+      }
       return SavedList(items, at);
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       // a refusal is not an outage: someone who lost access must not keep reading the saved copy
-      if (status == 403) await (await database()).cacheDocs(farmId, kind, []);
+      if (status == 403) await forget(farmId, kind);
       if (status == 401 || status == 403) rethrow;
       return await _read(farmId, kind, offline: true) ?? const SavedList([], null, offline: true);
     }
   }
+
+  Future<void> forget(String farmId, String kind) async =>
+      (await database()).cacheDocs(farmId, kind, []);
 
   Future<SavedList?> saved(String farmId, String kind) => _read(farmId, kind, offline: false);
 
@@ -67,6 +84,7 @@ class SavedListSource {
 final savedListProvider = Provider<SavedListSource>((ref) {
   return SavedListSource(
     database: () => ref.read(localDatabaseProvider.future),
+    epoch: () => ref.read(sessionControllerProvider.notifier).wipeCount,
     refresh: () => ref.read(sessionControllerProvider.notifier).ensureFreshToken(),
   );
 });

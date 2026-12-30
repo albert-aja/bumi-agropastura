@@ -11,6 +11,28 @@ import 'field_reports.dart';
 import 'field_work_controller.dart';
 import 'work_models.dart';
 
+/// Forms and sent reports of one farm. Both sit behind the same permission, so a refusal on
+/// either drops both saved copies.
+Future<(SavedList, SavedList)> fetchReportData(
+  SavedListSource source,
+  String farmId, {
+  required Future<List<Map<String, Object?>>> Function() forms,
+  required Future<List<Map<String, Object?>>> Function() reports,
+}) async {
+  try {
+    return (
+      await source.load(farmId, reportTemplateKind, forms),
+      await source.load(farmId, reportKind, reports),
+    );
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 403) {
+      await source.forget(farmId, reportTemplateKind);
+      await source.forget(farmId, reportKind);
+    }
+    rethrow;
+  }
+}
+
 /// What the report screens show for the active farm: saved data at once, then the server's.
 mixin ReportData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   SavedList? reports;
@@ -37,6 +59,7 @@ mixin ReportData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       loadReports();
     });
     ref.listen(fieldWorkProvider.select((s) => s.records.length), (_, _) => loadReports());
+    ref.listen(fieldWorkProvider.select((s) => s.attachments.length), (_, _) => loadReports());
   }
 
   Future<void> loadReports() async {
@@ -58,8 +81,12 @@ mixin ReportData<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           });
         }
       }
-      final forms = await source.load(farmId, reportTemplateKind, () => api().allReportTemplates(farmId));
-      final list = await source.load(farmId, reportKind, () => api().fieldReports(farmId));
+      final (forms, list) = await fetchReportData(
+        source,
+        farmId,
+        forms: () => api().allReportTemplates(farmId),
+        reports: () => api().fieldReports(farmId),
+      );
       if (overtaken()) return;
       setState(() {
         reports = list;

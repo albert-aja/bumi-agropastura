@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/core/sync/saved_list.dart';
+import 'package:bumi_mobile/core/widgets/photo_viewer.dart';
+import 'package:bumi_mobile/features/work/field_work_controller.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/work/field_reports.dart';
 import 'package:bumi_mobile/features/work/report_detail_screen.dart';
@@ -85,6 +87,7 @@ Widget _app(
   String initial = '/reports',
   Locale locale = const Locale('en'),
   double textScale = 1.0,
+  FieldWorkState? work,
 }) => ProviderScope(
   overrides: [savedListProvider.overrideWithValue(source)],
   child: wrapRoutes(
@@ -98,6 +101,7 @@ Widget _app(
     initial: initial,
     locale: locale,
     textScale: textScale,
+    work: work,
     state: session(others: [farm(id: 'g', name: 'Kebun Selatan')]),
   ),
 );
@@ -211,6 +215,33 @@ void main() {
 
     expect(find.text('Form t1'), findsNothing);
     expect(find.text('No reports yet.'), findsOneWidget);
+  });
+
+  testWidgets('photos still waiting to upload show on a report already sent', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        _FakeLists(reports: {'f': [_sent('a')]}, templates: [_form('t1', 'Count', 'Jumlah')]),
+        initial: '/reports/a',
+        work: FieldWorkState(
+          attachments: [
+            PendingAttachment(
+              id: 'p1',
+              farmId: 'f',
+              subjectType: 'field_report',
+              subjectId: 'a',
+              filePath: 'gone.jpg',
+              createdAt: DateTime.utc(2026, 12, 18),
+              mimeType: 'image/jpeg',
+              byteSize: 1,
+              sha256: 'x',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PhotoThumb), findsOneWidget);
   });
 
   testWidgets('no overflow at large text in either language', (tester) async {

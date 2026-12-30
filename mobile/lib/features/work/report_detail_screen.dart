@@ -57,9 +57,9 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> with Re
             TemplateField(key: key, type: 'text', required: false, labelEn: key, labelId: key),
         ];
     final photos = <PhotoSource>[
-      if (report.waiting)
-        for (final a in work.attachments)
-          if (a.subjectId == report.id) LocalPhoto(a.filePath),
+      // still on this phone, also when the report itself has already been sent
+      for (final a in work.attachments)
+        if (a.subjectId == report.id) LocalPhoto(a.filePath),
       for (final p in report.photos) RemotePhoto(farmId, p.id),
     ];
     final zone = work.zones.where((z) => z['id'] == report.zoneId).firstOrNull;

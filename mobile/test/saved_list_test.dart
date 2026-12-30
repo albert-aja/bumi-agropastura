@@ -1,5 +1,7 @@
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/core/sync/saved_list.dart';
+import 'package:bumi_mobile/features/work/field_reports.dart';
+import 'package:bumi_mobile/features/work/report_data.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -55,6 +57,35 @@ void main() {
     expect((await source.saved('a', 'thing'))?.loadedAt, _now);
     expect(await source.saved('b', 'thing'), isNull);
     expect((await load('b', () async => throw _offline())).loadedAt, isNull);
+  });
+
+  test('a fetch still running at sign-out saves nothing', () async {
+    var epoch = 0;
+    final guarded = SavedListSource(database: () async => db, now: () => _now, epoch: () => epoch);
+
+    await guarded.load('a', 'thing', () async {
+      epoch++;
+      return [{'id': '1'}];
+    });
+
+    expect(await guarded.saved('a', 'thing'), isNull);
+  });
+
+  test('a refusal on the forms also drops the saved reports', () async {
+    await fetchReportData(
+      source,
+      'a',
+      forms: () async => [{'id': 't1'}],
+      reports: () async => [{'id': 'r1'}],
+    );
+
+    await expectLater(
+      fetchReportData(source, 'a', forms: () async => throw _refused(), reports: () async => []),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(await source.saved('a', reportKind), isNull);
+    expect(await source.saved('a', reportTemplateKind), isNull);
   });
 
   test('farm A data is never returned for farm B', () async {

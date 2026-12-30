@@ -208,6 +208,10 @@ class SessionController extends StateNotifier<SessionState> {
   String? _tokenUserId;
   final _syncClients = <ApiClient>{};
 
+  /// Goes up before and after saved data is wiped. A download that saw it move must not save.
+  int get wipeCount => _wipeCount;
+  int _wipeCount = 0;
+
   ApiClient get apiClient => ApiClient(
     tokenProvider: () async => _accessToken,
   );
@@ -375,8 +379,10 @@ class SessionController extends StateNotifier<SessionState> {
     await mgr.recordOnlineAuth(userId: userId, now: DateTime.now());
     if (refreshToken != null) await mgr.saveRefreshToken(refreshToken);
     if (previous != null && previous != userId) {
+      _wipeCount++;
       await db.clearCaches();
       await FormDraftStore.wipeAll(db);
+      _wipeCount++;
     }
     db.owner = boot.userId;
     final nowIso = DateTime.now().toUtc().toIso8601String();
@@ -593,6 +599,7 @@ class SessionController extends StateNotifier<SessionState> {
   Future<void> signOut({bool deleteUnsent = false}) async {
     // First, so nothing is still being sent while the tokens go.
     abortSync();
+    _wipeCount++;
     // Before the token goes, so the server can still drop this phone.
     await _ref.read(pushControllerProvider.notifier).signOut();
     await _endBackendSession();
@@ -607,6 +614,7 @@ class SessionController extends StateNotifier<SessionState> {
       }
     }
     await db.clearCaches();
+    _wipeCount++;
     await DrillProgressStore.wipe(db, db.owner);
     await FormDraftStore.wipeAll(db);
     await _ref.read(offlineSessionManagerProvider).wipeSession();
