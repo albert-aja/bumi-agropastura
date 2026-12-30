@@ -49,7 +49,7 @@ class ReferenceServiceTest {
         assertFalse(dto.stockCategories().isEmpty());
         assertEquals(List.of("field_operator", "supervisor", "manager", "owner"), dto.roles());
         assertEquals(FarmScope.ORDERED_TOKENS, dto.scopes());
-        assertEquals(12, dto.scopes().size());
+        assertEquals(13, dto.scopes().size());
     }
 
     @Test
