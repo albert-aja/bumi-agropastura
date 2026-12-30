@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.53`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.54`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -18,9 +18,9 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **528** API endpoints across **59** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **233+** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **3,804** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,568** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **115** SQL migration files (`001`–`054`, `056`–`116`; `055` unused) + **16** dev-only seed files |
-| **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **79+** seeded global crop, soil, medium, species, aqua & product profiles |
+| **545** API endpoints across **63** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,568** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **115** SQL migration files (`001`–`054`, `056`–`116`; `055` unused) + **16** dev-only seed files |
+| **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
 
@@ -73,12 +73,12 @@ flowchart LR
     D["Sensors, Probes & GPS Trackers<br/>or Multi-Domain Simulator"]
     GW["MQTT Broker"]
   end
-  W["Web App (React + Vite)<br/>32 Role/Scope/Module-Gated Views"]
+  W["Web App (React + Vite)<br/>34 Role/Scope/Module-Gated Views"]
   MB["MQTT Bridge (Eclipse Paho)"]
   subgraph Backend["Spring Boot Backend (Java 21)"]
     API["REST API (/api/v1)<br/>JWT + FarmAccessGuard + RateLimitFilter"]
     ING["Telemetry & Position Ingest<br/>Device-Key Auth"]
-    SCH["19 Scheduled Workers<br/>Calc Jobs, Aggregation, Sync, Alerts"]
+    SCH["22 Scheduled Workers<br/>Calc Jobs, Aggregation, Sync, Alerts"]
     ENG["Pure Calculation Engine<br/>27 Versioned Modules + Trace v2"]
     OUT["Domain Events Outbox"]
   end
@@ -1757,7 +1757,7 @@ No open code defects are recorded.
 
 - The A4 morning briefing sheet in a real browser print preview, and pasting the copied briefing from a physical phone.
 - Physical Android and iOS devices in offline field conditions (camera chunked upload, GPS lock, NDEF NFC tag scan, Shift PIN + biometric unlock, airplane-mode queue recovery).
-- Full interactive browser smoke pass across all 32 views with `BUMI_DB_RLS_ROLE=bumi_api` active.
+- Full interactive browser smoke pass across all 34 views with `BUMI_DB_RLS_ROLE=bumi_api` active.
 - SMS code sign-in against a live Supabase project and SMS provider, and a browser and phone pass of the new sign-in and display-name screens.
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
 - Production S3 object storage for attachments, Firebase Cloud Messaging / APNs push delivery, and a live NASA FIRMS API map key.
@@ -1785,8 +1785,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 <a id="s-4-2"></a>
 
 ### 4.2 Active Engineering Backlog
-
-#### Web Application
 
 #### Mobile Application
 - [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
