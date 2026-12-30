@@ -1648,6 +1648,24 @@ Consolidates held-harvest PHI conflicts, retroactive holds, veterinary and aquac
 
 ---
 
+<a id="s-2-52"></a>
+
+### §2.52 Single-Page Asset Passport
+
+Provides a read-only single-page Asset Passport across backend, web, and mobile for `block`, `zone`, `animal`, `herd`, and `water_unit` records. Launched from list rows, QR label previews, hash routes (`#/passport/{type}/{id}`), or mobile QR/NFC scans (`bumi://v1/{type}/{id}`), it shows asset identity, chronological lineage and recent lifecycle events, a lightweight yield or growth/ADG curve (`—` when fewer than 2 points), active PHI/withdrawal/quarantine/QA holds, linked `trace_lots`, and (for `manager+` with `ag_business` enabled) the latest `costing.batch@1` rollup with a link to `TraceDrawer`.
+
+<details><summary>Technical detail</summary>
+
+- **Backend (`passport/`):** New read-only `GET /api/v1/farms/{farmId}/passport/{assetType}/{assetId}` (`PassportController`, `PassportService`, `PassportDtos`) with zero SQL migrations and zero mutations. Gated by `FarmAccessGuard` and matching module/scope (`crop`/`water` + `crop_plantation` for `block`/`zone`; `livestock` for `animal`/`herd`; `aquaculture` for `water_unit`). Strict farm tenancy rejects missing or cross-farm IDs with `AccessDeniedException`.
+- **Financial Masking & Zero-vs-Missing Integrity:** `costRollup` (latest `costing.batch@1` `unitCostPerKg`, `totalCost`, `breakevenPricePerKg`, `runId`) is strictly `null` whenever caller role is below `manager` or `ag_business` is disabled. Missing yields, ADG, curve points, or costs stay `null` and render as `—`.
+- **Web UI (`AssetPassportDrawer.tsx`):** Reusable slide-over drawer (`SlideOverDrawer` with focus trap and `Escape` close, `Badge`, `Notice`, `Card`, `Button`, `TraceButton`) using theme tokens only and `tabular-nums`, with 100% EN/ID parity in `frontend/src/i18n/{en,id}.ts`. Wired via `PassportButton` onto `ZoneList`, `HerdIntelligence`, `AquaculturePanel`, and `LabelsPanel` (`no-print`), plus hash route `#/passport/{type}/{id}` in `App.tsx`.
+- **Mobile UI (`asset_passport_screen.dart`):** Read-only `/passport/:type/:id` screen using `BumiCard`, `BumiStatusBadge`, `context.colors`, and `FontFeature.tabularFigures()`, hiding the cost card when `costRollup` is `null` and falling back to cached local master data with an explicit offline notice when offline. `ScanTarget` parses `block`, `zone`, `animal`, `herd`, `water_unit`, and legacy `group` (mapped to `herd`); `ScanScreen` offers a direct **View Asset Passport** action.
+- **Contract Parity:** All 7 `Passport*` DTOs are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`, `frontend/src/api/client.ts`, and `mobile/lib/core/network/api_client.dart`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1746,16 +1764,15 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Mobile spray-window badges & hourly wash-off window** `S`: show the web spray/fertilizer timing badges on the mobile Today weather strip (needs wind added to the cached `WeatherDay`), and add hourly forecast sync if a sub-6-hour wash-off window is wanted.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **90-day pre-season input & demand forecaster (Agri-MRP lite)** `M`: project 90–180 days of fertilizer, feed, vaccine dose, and seedling/fingerling demand from active and planned batches, herds, and cohorts using pinned `*_profile_versions` against warehouse stock to surface procurement shortfalls early.
-- [ ] 💡 **Single-page Asset Passport (block, animal, or pond)** `M`: read-only drawer launched from any QR or ear-tag scan showing chronological lineage, yield or ADG curve, active PHI/withdrawal/QA holds, accumulated cost rollup, and linked `trace_lots`.
 - [ ] 💡 **Morning Briefing expansion & printable A4 layout** `S`: extend the web Morning Briefing ([§2.44](#s-2-44)) to also include `shift_handovers`, unsettled feed shortfalls, overdue work orders, and pending irrigation plans, add parity on mobile **Morning round**, and offer a printable A4 layout requiring zero external messaging API keys.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
 - [ ] 💡 **Contract farming & livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*)** `L`: support partner-operated blocks, herds, and ponds (`ownership_mode`, `partner_id` -> `com_counterparties`), tracking input advances (*saprodi*, DOC, feed, vet supplies) netted against harvest buybacks (*inti–plasma*) or offspring/profit splits (*titip ternak / gaduhan*) strictly as management settlement records with zero payment execution.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach — `Cara Benar` SOP drawers, offline vector visual guides for BCS 1–5 / FFB Fraksi 00–5 / pond water color, `"Why did this flag?"` micro-explainers, sprayer & ration split helpers, and 60-second offline field drills with local badges — is live in [§2.43](#s-2-43).)*
-- [ ] 💡 **"Watch out for..." micro-tips on work-order checklist items** `S`: optional one-line common-mistake hints attached to individual `work_order_checklist_items` templates so daily tasks reinforce standard operating habits.
-- [ ] 💡 **Optional supervisor sync for Field Drill skill badges** `S`: opt-in sync of local `field_drills` completion badges to the backend so supervisors can view crew readiness and coaching coverage on Web.
-- [ ] 💡 **Tier 2 commodity & cold-chain Field Coach packs** `S`: extend offline `Cara Benar` SOPs, visual grading guides, and 60-second drills to cocoa/coffee fermentation, paddy moisture, carcass chilling hygiene, and compost thermophilic turning.
+- [ ] 💡 **"Watch out for..." micro-tips on work-order checklist items** `S`: optional one-line common-mistake hints on individual `work_order_checklist_items`, typed by supervisors or filled from alert playbooks, so daily tasks reinforce standard operating habits ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice A).
+- [ ] 💡 **Optional supervisor sync for Field Drill skill badges** `M`: opt-in sync of local `field_drills` completion badges to the backend so supervisors can view crew readiness and coaching coverage on Web ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice C).
+- [ ] 💡 **Tier 2 commodity & cold-chain Field Coach packs** `M`: extend offline `Cara Benar` SOPs, visual grading guides, and 60-second drills to cocoa/coffee fermentation, paddy moisture, carcass chilling hygiene, and compost thermophilic turning ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice B).
 
 #### Crops, Oil Palm, Biogas, Livestock & Aquaculture Ideas
 - [ ] 💡 **Advisory photo FFB ripeness check** `L`: advisory-only camera oil palm FFB ripeness helper (no autonomous grading overrides).
