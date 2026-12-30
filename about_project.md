@@ -869,17 +869,18 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
 
 #### §2.14 Terrain Analysis, Satellite Indices, Digital Twin & Farm Benchmark
 
-Background geospatial workers derive per-zone elevation, slope, aspect, and Topographic Wetness Index ($TWI$) from uploaded Digital Elevation Models and compute vegetation indices ($NDVI$, $NDRE$, $NDWI$, $EVI$) from Sentinel-2 scenes, feeding a per-zone Digital Twin inspector and a multi-farm comparative benchmark view.
+Background geospatial workers derive per-zone elevation, slope, aspect, and Topographic Wetness Index ($TWI$) from uploaded Digital Elevation Models and compute vegetation indices ($NDVI$, $NDWI$, $EVI$) from Sentinel-2 scenes, feeding a per-zone Digital Twin inspector, stored history selectors inside **Map**, and a single-query multi-farm benchmark and trend view with CSV export.
 
 <details><summary>Technical detail</summary>
 
 - **Tables:** `terrain_datasets`, `spatial_processing_runs`, `zone_terrain_stats`, `satellite_observations`, `vegetation_index_results` (`007`, `008`).
 - **Rules & invariants:**
-  - Source DEM rasters (Copernicus GLO-30, Indonesian DEMNAS, or drone GeoTIFFs) stay strictly separated from derived `zone_terrain_stats` (`TWI` clamped at $\beta \ge 0.005\text{ rad}$, [§1.6.3](#s-1-6)).
-  - Sentinel-2 L2A bands compute $NDVI$, $NDRE$, $NDWI$, and $EVI$ with cloud-mask coverage percentages; heavily clouded scenes mark affected zones skipped/incomplete rather than distorting canopy trends.
-  - Farm Benchmark normalizes active alerts per 100 mapped hectares, stressed-zone share, sensor staleness, and water-balance completeness across all farms accessible to the user.
-- **API routes:** Terrain, satellite, and digital-twin endpoints on `GisController`; `GET /api/v1/farms/benchmark` (`ApiController`).
-- **Web surfaces:** Zone Digital Twin drawer inside **Map** and dedicated **Compare farms** (`Compare`) view under **Land & water**.
+  - Source DEM rasters (Copernicus GLO-30, Indonesian DEMNAS, or drone GeoTIFFs) stay strictly separated from derived `zone_terrain_stats` (`TWI` clamped at $\beta \ge 0.005\text{ rad}$, [§1.6.3](#s-1-6)). **Map** exposes a DEM dataset/run version selector backed by stored `spatial_processing_runs` (`runId` query parameter) without recalculating terrain metrics in the browser.
+  - Sentinel-2 L2A stored index rows expose $NDVI$, $NDWI$, and $EVI$ (`NDRE` is not stored in the current schema) alongside capture date and cloud-cover metadata; heavily clouded, missing, or out-of-footprint zones display explicit skipped/incomplete badges and em dashes (`—`), never `0`.
+  - Multi-farm benchmark (`FarmBenchmarkService`, `FarmBenchmarkDao`) uses set-based PostgreSQL CTEs and `GROUP BY farm_id` (`ANY(?::uuid[])`) to execute in constant database round-trips across all farms accessible to the caller (including estates with $> 25$ farms), normalizing active alerts per 100 mapped hectares, stressed-zone share, sensor staleness, and water-balance completeness while keeping zero-denominator values `NULL`.
+  - All web header and view photography is bundled locally under `frontend/src/assets/` with zero runtime dependency on external stock image URLs.
+- **API routes:** Terrain, satellite, and digital-twin endpoints on `GisController`; `GET /api/v1/farms/benchmark` and `GET /api/v1/farms/benchmark/trends?granularity=weekly|seasonal&weeks=12` (`FarmBenchmarkController`).
+- **Web surfaces:** Zone Digital Twin drawer and terrain/satellite history panels inside **Map** (`TerrainIntelligencePanel.tsx`, `SatelliteIntelligencePanel.tsx`), and **Compare farms** (`Compare`) view under **Land & water** hosting `FarmBenchmarkPanel.tsx` with a **Weekly / Seasonal** trend toggle, Recharts trend chart, and RFC 4180 formula-injection-safe CSV export (`benchmarkCsv.ts`).
 
 </details>
 
@@ -1726,7 +1727,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 
 #### Web Application
-- [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
 
 #### Mobile Application
 - [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
