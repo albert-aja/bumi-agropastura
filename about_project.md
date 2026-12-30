@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.49`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.50`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -1430,14 +1430,17 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 
 #### §2.40 Web Design System, Localization, Resilience & Visual Assets
 
-The web interface uses shared accessible UI primitives, light and dark semantic color tokens with zero raw hex codes, 100% English and Bahasa Indonesia translation parity (`3,676` keys), route-level lazy loading, fault-isolating error boundaries, repeat-safe write keys, and local estate photography. Dialogs keep keyboard focus inside, releasing any hold asks for confirmation first, and **Today** loads each farm from a single overview request.
+The web interface uses shared accessible UI primitives, light and dark semantic color tokens with zero raw hex codes, 100% English and Bahasa Indonesia translation parity (`4,377` keys), route-level lazy loading, fault-isolating error boundaries, repeat-safe write keys, and local estate photography. Dialogs keep keyboard focus inside, releasing any hold asks for confirmation first, and **Today** loads each farm from a single overview request. Alert cards and map zone panels open the calculation trace in one click, wide tables turn into stacked cards on narrow screens, and colors and text sizes are built for readability.
 
 <details><summary>Technical detail</summary>
 
 - **Design system & tokens:** Reusable primitives live in `frontend/src/components/ui/` and consume semantic palettes exclusively from `frontend/src/theme/colors.ts` across light and dark modes (persisted per browser with OS preference fallback). Brand SVG marks and curated local farm photo strips (`assets/`) decorate domain headers without external CDN calls.
-- **Localization & formatting:** `frontend/src/i18n/en.ts` and `id.ts` maintain `3,676` matching keys verified by `i18n.test.ts`, defaulting `field_operator` sessions to Bahasa Indonesia (`id`) and `manager`/`owner` sessions to English (`en`), paired with locale-aware number, currency, and farm-timezone date formatting (`farmDate.ts`).
+- **Localization & formatting:** `frontend/src/i18n/en.ts` and `id.ts` maintain `4,377` matching keys verified by `i18n.test.ts`, defaulting `field_operator` sessions to Bahasa Indonesia (`id`) and `manager`/`owner` sessions to English (`en`), paired with locale-aware number, currency, and farm-timezone date formatting (`farmDate.ts`).
 - **Resilience & retry safety:** `App.tsx` code-splits heavy views via `React.lazy` + `<Suspense>`, wraps route panels in `ErrorBoundary.tsx` so an isolated render error never blanks the shell, loads farms progressively with per-farm retry banners, drops stale async responses on rapid zone switches, and routes idempotent writes through `sendHeld` (`lib/idempotency.ts`) so retrying a timed-out click reuses the same `Idempotency-Key`.
 - **Farm overview:** `GET /api/v1/farms/{farmId}/overview` (`FarmAccessGuard`, `map` scope) returns the farm summary, every active zone's latest water balance (read in one statement), unresolved alerts, and irrigation plans waiting for a person (`suggested`, `pending_approval`). Alerts need the `field_ops` scope and plans the `water` scope; a part outside the caller's scope is `null`, and **Today** shows `—` rather than a zero count.
+- **Calculation-trace triggers:** `TraceButton` (**View trace** / **Lihat perhitungan**) opens `TraceDrawer` from alert cards, alert table rows, the map zone inspector, and the Digital Twin zone table. The alerts API sends no run ID, so `lib/alertRun.ts` offers the button on a water-balance alert only when the zone's latest run is dated the day the alert was last seen. Formula step titles are localized (`traceStep.*`), and a step without an entry reads as words rather than its snake_case ID.
+- **Stacked cards below `640px`:** `TableCard` and `CardTable` (`components/ui/`) copy each column header onto its cells as `data-label`, and `theme.css` shows every row as a card with touch-sized controls. The print-only trip sheet keeps its table layout.
+- **Contrast & text scaling:** `theme/contrast.test.ts` checks text tokens at `4.5:1` (WCAG AA) and control borders at `3:1` in both themes. Font sizes are in `rem` with a `0.75rem` minimum, so they follow the browser's font-size setting.
 - **Accessibility & labels:** `FocusTrap` (in `components/ui/`) keeps `Tab` / `Shift+Tab` inside open dialogs, closes them on `Escape`, and returns focus to the trigger. `<html lang>` follows the `en`/`id` switch. Releasing a lot, stock, quarantine, fertilizer, or manure hold requires a confirmation dialog. Work-order status and priority are shown as translated labels.
 
 </details>
@@ -1471,7 +1474,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
   - *Biosecurity / compliance gate (`ConflictPolicy.biosecurityGate`):* `animal_movement`, `harvest_release` (surfaces side-by-side conflict details if a retroactive PHI or withdrawal hold landed while offline).
   - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` and `inventory_reservation` send their persisted `Idempotency-Key` header and retry automatically with exponential backoff on transient network drops, timeouts, or `5xx` responses, while stopping immediately on genuine `409` conflicts or `400`/`403`/`404`/`422` server refusals without infinite retry loops.
 - **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,339` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
-- **Outdoor legibility guardrails (`mobile/test/typography_contrast_test.dart`):** no text is smaller than `12px`, including theme label styles. Tested text token pairs meet `4.5:1` and icon or accent colors meet `3:1` in both themes; status colors used as text take their dark variants, and the light `muted`, `ok`, and `warning` tokens are slightly darker than the web palette. The tappable sync pill is `48dp` high.
+- **Outdoor legibility guardrails (`mobile/test/typography_contrast_test.dart`):** no text is smaller than `12px`, including theme label styles. Tested text token pairs meet `4.5:1` and icon or accent colors meet `3:1` in both themes; status colors used as text take their dark variants, and the light `muted`, `ok`, and `warning` tokens are tuned separately from the web palette. The tappable sync pill is `48dp` high.
 
 </details>
 
@@ -1596,9 +1599,9 @@ Opt-in module for Black Soldier Fly (BSF) maggot waste-to-protein + frass and *J
 
 ---
 
-<a id="s-2-49"></a>
+<a id="s-2-50"></a>
 
-### 2.49 Production Ops Hardening (`S8` / `R8`)
+### §2.50 Production Ops Hardening (`S8` / `R8`)
 
 Operational hardening covers mobile release signing templates and iOS backup exclusion, SQLCipher Podfile hygiene, cached Micrometer queue and telemetry-lag gauges, non-destructive PostgreSQL backup/restore verification tooling, and ops runbooks (`docs/ops/`). No schema changes or extra `@Scheduled` threads are introduced.
 
@@ -1655,12 +1658,13 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Domain outbox subscribers:** `domain_events_outbox` reliably records harvest, fertilizer-credit, stock-issue, and herd events, but currently only herd occupancy events trigger automated downstream jobs.
+- **Calculation trace on alerts:** anomaly alerts record the run that last raised them (`lastRunId`), but the alerts API DTO does not expose it. Until it does, `TraceDrawer` cannot be opened from alerts other than water-balance alerts.
 
 <a id="s-3-4"></a>
 
 ### 3.4 Known Open Code Issues
 
-- **Web polish (`W6`):** `FarmMapView.tsx` remains 1,473 lines, and WCAG text scaling and contrast have not been verified.
+- **Web polish (`W6`):** `FarmMapView.tsx` remains 1,473 lines.
 - **Attachment test expectation drift:** `AttachmentCompleteTest` still asserts `ResponseStatusException` (`502`) even though `AttachmentService.complete` now throws `AttachmentStorageException` (`503` `STORAGE_UNAVAILABLE`, mapped by `ApiExceptionHandler`).
 - **Weather backfill early break:** `WeatherSyncService.importActualsRange` breaks out of the date loop on the first missing provider day in the requested backfill window; if an older day is absent (e.g., on initial sync against a provider returning only yesterday forward), subsequent available days including yesterday are skipped.
 
@@ -1701,10 +1705,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 
 #### Web Application
-- [ ] **Text scaling & contrast check** `S`: verify WCAG text scaling and color contrast across the web app.
 - [ ] **Modularize `FarmMapView.tsx` (`W6`)** `M`: split the 1,473-line map component into focused layer, inspector, trail, and drawing submodules.
-- [ ] **Open `TraceDrawer` from alert cards & map popups** `S`: add direct calculation-trace triggers on alert cards and GIS zone popups with localized formula step titles.
-- [ ] **Responsive stacked cards below `640 px`** `M`: convert wide operational tables into stacked cards on narrow viewports.
 - [ ] **Devices, trackers & sensor diagnostics polish** `M`: attach GPS collars/tractor trackers directly from **Devices**, show full device attachment history (including cancelled moves), expand battery discharge charts, add condensation/probe-bias charts linked from alerts, and show historical resolved paddock-exit alerts.
 - [ ] **Unified Compliance view & Commerce form builders** `M`: consolidated held-harvest and veterinary-withdrawal conflict page with CSV export; inline contract/quote creation forms, multi-line order builder, and dropdown weighbridge/lot pickers in `CommercePanel.tsx`.
 - [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
