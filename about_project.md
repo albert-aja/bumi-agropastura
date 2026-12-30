@@ -1730,7 +1730,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Attachment test expectation drift:** `AttachmentCompleteTest` still asserts `ResponseStatusException` (`502`) even though `AttachmentService.complete` now throws `AttachmentStorageException` (`503` `STORAGE_UNAVAILABLE`, mapped by `ApiExceptionHandler`).
 - **Weather backfill early break:** `WeatherSyncService.importActualsRange` breaks out of the date loop on the first missing provider day in the requested backfill window; if an older day is absent (e.g., on initial sync against a provider returning only yesterday forward), subsequent available days including yesterday are skipped.
 
-- **Failing tests:** `typography_contrast_test.dart` fails because `asset_passport_screen.dart` uses a solid status colour as text colour; `SeedGuardTest` reports that `099_full_demo_dev_seed.sql` does not start with the `do $$ begin` guard; `ReferenceServiceTest` expects 12 entries and finds 13.
+- **Failing tests:** `SeedGuardTest` reports that `099_full_demo_dev_seed.sql` does not start with the `do $$ begin` guard; `ReferenceServiceTest` expects 12 entries and finds 13.
 
 <a id="s-3-5"></a>
 
