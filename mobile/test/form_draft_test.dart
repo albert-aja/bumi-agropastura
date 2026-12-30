@@ -1,3 +1,5 @@
+import 'package:bumi_mobile/l10n/app_localizations.dart';
+import 'package:flutter/rendering.dart';
 import 'package:bumi_mobile/core/db/form_draft_store.dart';
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
@@ -175,5 +177,31 @@ void main() {
       find.widgetWithText(TextFormField, 'Common mistake to avoid (optional)'),
     );
     expect(hint.initialValue, '');
+  });
+
+  testWidgets('hint field prompt is not cut off on a small phone, large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final l10n = lookupAppLocalizations(const Locale('id'));
+    final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
+    await tester.pumpWidget(
+      wrapRoutes(
+        [
+          GoRoute(path: '/home', builder: (_, _) => const CreateWorkOrderScreen()),
+        ],
+        state: session(),
+        locale: const Locale('id'),
+        textScale: 1.5,
+        overrides: [localDatabaseProvider.overrideWith((ref) => db)],
+      ),
+    );
+    await settleDb(tester);
+    await tester.tap(find.text(l10n.woCreateChecklistAdd));
+    await tester.pumpAndSettle();
+    final prompt = find.text(l10n.woCreateChecklistWatchOut);
+    expect(tester.renderObject<RenderParagraph>(prompt).didExceedMaxLines, isFalse);
   });
 }

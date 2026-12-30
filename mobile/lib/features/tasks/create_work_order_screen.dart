@@ -292,6 +292,7 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
                 ),
                 const SizedBox(height: AppSpace.gap),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _priority,
                   decoration: InputDecoration(
                     labelText: l10n.woCreatePriorityLabel,
@@ -347,6 +348,7 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
                 if (_members.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _assignedTo,
                     decoration: InputDecoration(
                       labelText: l10n.woCreateAssigneeLabel,
@@ -373,6 +375,7 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
                 ],
                 const SizedBox(height: AppSpace.gap),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _targetType,
                   decoration: InputDecoration(
                     labelText: l10n.woCreateTargetTypeLabel,
@@ -411,6 +414,7 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
                 if (_targetType != 'none' && targetItems.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.gap),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: targetItems.containsKey(_targetId)
                         ? _targetId
                         : null,
@@ -455,42 +459,43 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
                     child: Column(
                       children: [
                         Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            initialValue: _checklist[i].label,
-                            decoration: InputDecoration(
-                              hintText: l10n.woCreateChecklistHint,
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                initialValue: _checklist[i].label,
+                                decoration: InputDecoration(
+                                  hintText: l10n.woCreateChecklistHint,
+                                ),
+                                onChanged: (v) {
+                                  _checklist[i].label = v;
+                                  _saveDraft();
+                                },
+                              ),
                             ),
-                            onChanged: (v) {
-                              _checklist[i].label = v;
-                              _saveDraft();
-                            },
-                          ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: Text(l10n.woCreateChecklistRequired),
+                              selected: _checklist[i].required,
+                              onSelected: (sel) {
+                                setState(() => _checklist[i].required = sel);
+                                _saveDraft();
+                              },
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () {
+                                setState(() => _checklist.removeAt(i));
+                                _saveDraft();
+                              },
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        FilterChip(
-                          label: Text(l10n.woCreateChecklistRequired),
-                          selected: _checklist[i].required,
-                          onSelected: (sel) {
-                            setState(() => _checklist[i].required = sel);
-                            _saveDraft();
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () {
-                            setState(() => _checklist.removeAt(i));
-                            _saveDraft();
-                          },
-                        ),
-                      ],
-                    ),
                         TextFormField(
                           initialValue: _checklist[i].watchOut,
                           maxLength: 200,
                           decoration: InputDecoration(
                             hintText: l10n.woCreateChecklistWatchOut,
+                            hintMaxLines: 4,
                             counterText: '',
                           ),
                           onChanged: (v) {
