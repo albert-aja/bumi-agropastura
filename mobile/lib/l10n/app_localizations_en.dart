@@ -2753,10 +2753,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripPhotoWaiting => 'Waiting to send';
 
   @override
-  String get tripPhotoOfflineMissing =>
-      'Not downloaded yet. Connect to view this photo.';
-
-  @override
   String get tripAddPhoto => 'Add photo';
 
   @override
@@ -4796,4 +4792,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileNameSaved => 'Display name saved.';
+
+  @override
+  String get photoConnectOnce => 'Connect once to see this photo.';
+
+  @override
+  String photoOpen(int number) {
+    return 'Open photo $number';
+  }
+
+  @override
+  String get photoSent => 'Photos';
+
+  @override
+  String get photoUnavailable => 'This photo could not be loaded.';
 }

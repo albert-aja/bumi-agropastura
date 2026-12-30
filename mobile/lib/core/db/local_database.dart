@@ -838,9 +838,10 @@ class LocalDatabase {
     });
     // Next to the database file, so the folder follows the factory that opened it.
     if (_db.path == inMemoryDatabasePath) return;
-    final tripPhotos = Directory(p.join(p.dirname(_db.path), 'trip_photos'));
-    if (await tripPhotos.exists()) {
-      await tripPhotos.delete(recursive: true);
+    // trip_photos is where an older version of the app kept them
+    for (final name in ['attachment_cache', 'trip_photos']) {
+      final dir = Directory(p.join(p.dirname(_db.path), name));
+      if (await dir.exists()) await dir.delete(recursive: true);
     }
   }
 

@@ -2775,10 +2775,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get tripPhotoWaiting => 'Menunggu dikirim';
 
   @override
-  String get tripPhotoOfflineMissing =>
-      'Belum diunduh. Sambungkan internet untuk melihat foto.';
-
-  @override
   String get tripAddPhoto => 'Tambah foto';
 
   @override
@@ -4824,4 +4820,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get profileNameSaved => 'Nama tampilan disimpan.';
+
+  @override
+  String get photoConnectOnce => 'Sambungkan sekali untuk melihat foto ini.';
+
+  @override
+  String photoOpen(int number) {
+    return 'Buka foto $number';
+  }
+
+  @override
+  String get photoSent => 'Foto';
+
+  @override
+  String get photoUnavailable => 'Foto ini tidak dapat dimuat.';
 }

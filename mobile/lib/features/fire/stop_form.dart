@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/fire_models.dart';
+import '../../core/widgets/photo_viewer.dart';
 import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
 
@@ -146,8 +145,8 @@ class _StopFormState extends ConsumerState<StopForm> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final photo in _photos)
-                Image.file(File(photo.path), width: 88, height: 88, fit: BoxFit.cover),
+              for (var i = 0; i < _photos.length; i++)
+                PhotoThumb(photos: [for (final ph in _photos) LocalPhoto(ph.path)], index: i),
               if (_photos.length < _maxPhotos)
                 OutlinedButton.icon(
                   onPressed: _takePhoto,

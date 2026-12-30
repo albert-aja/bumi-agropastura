@@ -1080,7 +1080,6 @@
   "tripUntagged": "Untagged heads",
   "tripNoEndDate": "No end date given",
   "tripPhotoWaiting": "Waiting to send",
-  "tripPhotoOfflineMissing": "Not downloaded yet. Connect to view this photo.",
   "tripAddPhoto": "Add photo",
   "careGuideTitle": "Care guide",
   "careGuideDisclaimer": "Advisory reference only — not a veterinary or agronomic diagnosis.",
@@ -1759,5 +1758,10 @@
   "profileNameEmpty": "Not set",
   "profileNameInvalid": "Enter 1 to 80 characters.",
   "profileNameSaved": "Display name saved.",
-  "@loginResendIn": {"placeholders": {"seconds": {"type": "int"}}}
+  "@loginResendIn": {"placeholders": {"seconds": {"type": "int"}}},
+  "photoConnectOnce": "Connect once to see this photo.",
+  "photoOpen": "Open photo {number}",
+  "@photoOpen": {"placeholders": {"number": {"type": "int"}}},
+  "photoSent": "Photos",
+  "photoUnavailable": "This photo could not be loaded."
 }

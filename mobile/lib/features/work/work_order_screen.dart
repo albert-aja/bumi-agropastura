@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/photo_viewer.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
@@ -261,6 +260,29 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                     icon: Icons.photo_camera_outlined,
                     onPressed: _busy ? null : _addPhoto,
                   ),
+                  if (farm != null && order.photos.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.photoSent,
+                      style: TextStyle(
+                        color: context.colors.secondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (var i = 0; i < order.photos.length; i++)
+                          PhotoThumb(
+                            photos: [for (final ph in order.photos) RemotePhoto(farm.id, ph.id)],
+                            index: i,
+                          ),
+                      ],
+                    ),
+                  ],
                   if (attachments.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Text(
@@ -283,27 +305,15 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                           final rejected = a.status == 'rejected';
                           return Stack(
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  width: 88,
-                                  height: 88,
-                                  color: context.colors.subtle,
-                                  child: Image.file(
-                                    File(a.filePath),
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => Icon(
-                                      Icons.image_outlined,
-                                      color: context.colors.muted,
-                                    ),
-                                  ),
-                                ),
+                              PhotoThumb(
+                                photos: [for (final q in attachments) LocalPhoto(q.filePath)],
+                                index: idx,
                               ),
                               Positioned(
                                 left: 4,
                                 bottom: 4,
                                 right: 4,
-                                child: Container(
+                                child: IgnorePointer(child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 4,
                                     vertical: 2,
@@ -330,7 +340,7 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                                     ),
                                   ),
                                 ),
-                              ),
+                              )),
                             ],
                           );
                         },

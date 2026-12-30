@@ -23,4 +23,23 @@ void main() {
 
     expect(await photo.exists(), isFalse);
   });
+
+  test('clearCaches removes attachment_cache and the old trip_photos folder', () async {
+    final dir = await Directory.systemTemp.createTemp('bumi_wipe');
+    addTearDown(() => dir.delete(recursive: true));
+    final db = await LocalDatabase.open(
+      factory: databaseFactoryFfi,
+      pathOverride: p.join(dir.path, 'test.db'),
+    );
+    addTearDown(db.close);
+    final cached = File(p.join(dir.path, 'attachment_cache', 'a1'));
+    final old = File(p.join(dir.path, 'trip_photos', 'a2'));
+    await cached.create(recursive: true);
+    await old.create(recursive: true);
+
+    await db.clearCaches();
+
+    expect(await cached.exists(), isFalse);
+    expect(await old.exists(), isFalse);
+  });
 }

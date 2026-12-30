@@ -5045,12 +5045,6 @@ abstract class AppLocalizations {
   /// **'Waiting to send'**
   String get tripPhotoWaiting;
 
-  /// No description provided for @tripPhotoOfflineMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'Not downloaded yet. Connect to view this photo.'**
-  String get tripPhotoOfflineMissing;
-
   /// No description provided for @tripAddPhoto.
   ///
   /// In en, this message translates to:
@@ -8674,6 +8668,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Display name saved.'**
   String get profileNameSaved;
+
+  /// No description provided for @photoConnectOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect once to see this photo.'**
+  String get photoConnectOnce;
+
+  /// No description provided for @photoOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open photo {number}'**
+  String photoOpen(int number);
+
+  /// No description provided for @photoSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get photoSent;
+
+  /// No description provided for @photoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo could not be loaded.'**
+  String get photoUnavailable;
 }
 
 class _AppLocalizationsDelegate

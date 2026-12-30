@@ -948,7 +948,6 @@
   "tripUntagged": "Ekor tanpa tag",
   "tripNoEndDate": "Tanpa tanggal berakhir",
   "tripPhotoWaiting": "Menunggu dikirim",
-  "tripPhotoOfflineMissing": "Belum diunduh. Sambungkan internet untuk melihat foto.",
   "tripAddPhoto": "Tambah foto",
   "careGuideTitle": "Panduan perawatan",
   "careGuideDisclaimer": "Hanya referensi saran — bukan diagnosis dokter hewan atau agronom.",
@@ -1610,5 +1609,9 @@
   "profileNameOffline": "Sambungkan internet untuk mengubah nama.",
   "profileNameEmpty": "Belum diisi",
   "profileNameInvalid": "Isi 1 sampai 80 karakter.",
-  "profileNameSaved": "Nama tampilan disimpan."
+  "profileNameSaved": "Nama tampilan disimpan.",
+  "photoConnectOnce": "Sambungkan sekali untuk melihat foto ini.",
+  "photoOpen": "Buka foto {number}",
+  "photoSent": "Foto",
+  "photoUnavailable": "Foto ini tidak dapat dimuat."
 }
