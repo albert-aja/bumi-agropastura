@@ -1080,7 +1080,6 @@
   "tripUntagged": "Untagged heads",
   "tripNoEndDate": "No end date given",
   "tripPhotoWaiting": "Waiting to send",
-  "tripPhotoOfflineMissing": "Not downloaded yet. Connect to view this photo.",
   "tripAddPhoto": "Add photo",
   "careGuideTitle": "Care guide",
   "careGuideDisclaimer": "Advisory reference only — not a veterinary or agronomic diagnosis.",
@@ -1905,5 +1904,18 @@
   "fdShareTitle": "Share my badges with my supervisor",
   "fdShareBody": "Off by default. Only earned badges and the last practice date are shared for this farm, never scores. Turn it off to delete them.",
   "syncItemDrillSharing": "Badge sharing setting",
-  "syncItemDrillBadges": "Field Drill badges"
+  "syncItemDrillBadges": "Field Drill badges",
+  "photoConnectOnce": "Connect once to see this photo.",
+  "photoOpen": "Open photo {number}",
+  "@photoOpen": {"placeholders": {"number": {"type": "int"}}},
+  "photoSent": "Photos",
+  "photoUnavailable": "This photo could not be loaded.",
+  "reportsTitle": "Past reports",
+  "reportsEmpty": "No reports yet.",
+  "reportsNothingSaved": "Connect once to load reports.",
+  "reportsLoadFailed": "Could not load reports.",
+  "reportWaiting": "Waiting to send",
+  "reportByYou": "You",
+  "reportByOther": "Another member",
+  "reportUnknownForm": "Unknown form"
 }

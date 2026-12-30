@@ -6,6 +6,8 @@ class FakeSession extends SessionController {
   FakeSession(super.ref, SessionState initial) {
     state = initial;
   }
+
+  void switchTo(String farmId) => state = state.copyWith(activeFarmId: farmId);
 }
 
 class FakeWork extends FieldWorkController {

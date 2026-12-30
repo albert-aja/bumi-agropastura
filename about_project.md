@@ -1314,7 +1314,9 @@ Supervisors assign checklist-backed work orders and customizable bilingual repor
   - `AttachmentService` verifies JPEG/PNG/WebP magic bytes (rejecting disguised executables or HTML), enforces SHA-256 content hashes and per-user 24-hour upload quotas (`300` files / `1 GiB` default), stores finalized objects through pluggable `AttachmentStorage` (`local` default, `supabase` private REST bucket keyed as `{organizationId}/{farmId}/{attachmentId}`, or `s3`), streams all downloads server-side without exposing public bucket URLs, and runs daily `AttachmentCleanup` at `03:30` to purge abandoned multi-day partial uploads across both local staging and remote stores.
   - Printable label sheets generate deterministic QR payloads (`bumi://v1/{zone|pen|equipment|lot|water_unit}/{uuid}`) recognized by the mobile camera scanner and NDEF NFC reader.
 - **API routes:** 14 endpoints under `/api/v1/farms/{farmId}/ops/*` and `/api/v1/farms/{farmId}/attachments/*` (`FieldOpsController`).
-- **Web & mobile surfaces:** Web **Work orders** (`Work`), **Field reports** (`Reports`), and **QR labels** (`Labels`); mobile `TasksScreen`, `WorkOrderScreen`, `ReportScreen`, `AttachmentUploader`, and `ScanScreen` (camera QR + NFC).
+- **Web & mobile surfaces:** Web **Work orders** (`Work`), **Field reports** (`Reports`), and **QR labels** (`Labels`); mobile `TasksScreen`, `WorkOrderScreen`, `ReportScreen`, `ReportListScreen`, `ReportDetailScreen`, `AttachmentUploader`, and `ScanScreen` (camera QR + NFC).
+- **Past reports on the phone:** `ReportListScreen` shows waiting reports first, then the 50 newest sent ones. The list and every version of the report forms are saved for offline reading, with the load time, so an old report keeps the labels it was filled in with. A `403` removes the saved copy. A missing answer reads "Not answered", never `0` or "No".
+- **Photos on the phone:** every photo thumbnail opens a full-screen, zoomable viewer. A server photo is saved by `AttachmentCache` the first time it is opened, never by scrolling a list, and is removed at sign-out.
 
 </details>
 
@@ -1787,7 +1789,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 ### 4.2 Active Engineering Backlog
 
 #### Mobile Application
-- [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
+- [ ] **Offline map packs, map pins & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT

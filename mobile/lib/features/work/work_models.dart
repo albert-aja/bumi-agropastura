@@ -42,6 +42,24 @@ class ChecklistItem {
   );
 }
 
+/// A photo the server holds; its bytes are fetched on demand.
+class AttachmentRef {
+  const AttachmentRef({required this.id, required this.fileName});
+
+  final String id;
+  final String fileName;
+
+  factory AttachmentRef.fromJson(Map<String, dynamic> j) =>
+      AttachmentRef(id: j['id'] as String, fileName: j['fileName'] as String? ?? '');
+
+  Map<String, Object?> toJson() => {'id': id, 'fileName': fileName};
+
+  static List<AttachmentRef> list(Object? json) => [
+    for (final a in json as List<dynamic>? ?? const [])
+      AttachmentRef.fromJson(Map<String, dynamic>.from(a as Map)),
+  ];
+}
+
 class WorkOrder {
   const WorkOrder({
     required this.id,
@@ -55,6 +73,7 @@ class WorkOrder {
     this.completedAt,
     this.zoneId,
     this.checklist = const [],
+    this.photos = const [],
   });
 
   final String id;
@@ -68,6 +87,7 @@ class WorkOrder {
   final DateTime? completedAt;
   final String? zoneId;
   final List<ChecklistItem> checklist;
+  final List<AttachmentRef> photos;
 
   bool get isOpen => status == 'assigned' || status == 'in_progress';
 
@@ -97,6 +117,7 @@ class WorkOrder {
     completedAt: completedAt ?? this.completedAt,
     zoneId: zoneId,
     checklist: checklist ?? this.checklist,
+    photos: photos,
   );
 
   Map<String, Object?> toJson() => {
@@ -111,6 +132,7 @@ class WorkOrder {
     'completedAt': completedAt?.toIso8601String(),
     'zoneId': zoneId,
     'checklist': [for (final c in checklist) c.toJson()],
+    'attachments': [for (final a in photos) a.toJson()],
   };
 
   factory WorkOrder.fromJson(Map<String, dynamic> j) => WorkOrder(
@@ -128,6 +150,7 @@ class WorkOrder {
       for (final c in j['checklist'] as List<dynamic>? ?? const [])
         ChecklistItem.fromJson(Map<String, dynamic>.from(c as Map)),
     ],
+    photos: AttachmentRef.list(j['attachments']),
   );
 }
 

@@ -38,6 +38,8 @@ import 'features/stock/stock_screen.dart';
 import 'features/tasks/create_work_order_screen.dart';
 import 'features/tasks/tasks_screen.dart';
 import 'features/work/field_work_controller.dart';
+import 'features/work/report_detail_screen.dart';
+import 'features/work/report_list_screen.dart';
 import 'features/work/report_screen.dart';
 import 'features/work/work_order_screen.dart';
 import 'l10n/app_localizations.dart';
@@ -89,6 +91,11 @@ final _routerProvider = Provider<GoRouter>((ref) {
           kind: state.uri.queryParameters['kind'] ?? 'report',
           workOrderId: state.uri.queryParameters['workOrderId'],
         ),
+      ),
+      GoRoute(path: '/reports', builder: (_, _) => const ReportListScreen()),
+      GoRoute(
+        path: '/reports/:id',
+        builder: (_, state) => ReportDetailScreen(reportId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/ops/:action',

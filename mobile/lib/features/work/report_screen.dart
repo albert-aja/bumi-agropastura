@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/photo_viewer.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
@@ -265,24 +266,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                         itemCount: _photos.length,
                         separatorBuilder: (_, _) => const SizedBox(width: 8),
                         itemBuilder: (_, idx) {
-                          final photo = _photos[idx];
                           return Stack(
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  width: 88,
-                                  height: 88,
-                                  color: context.colors.subtle,
-                                  child: Image.file(
-                                    File(photo.path),
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => Icon(
-                                      Icons.image_outlined,
-                                      color: context.colors.muted,
-                                    ),
-                                  ),
-                                ),
+                              PhotoThumb(
+                                photos: [for (final ph in _photos) LocalPhoto(ph.path)],
+                                index: idx,
                               ),
                               Positioned(
                                 top: 0,

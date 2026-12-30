@@ -1,11 +1,8 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/photo_viewer.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
@@ -16,40 +13,14 @@ class TripDetailScreen extends ConsumerWidget {
 
   final String tripId;
 
-  Future<File> _cachedPhotoFile(String attachmentId) async {
-    final base = await getDatabasesPath();
-    final dir = Directory(p.join(base, 'trip_photos'));
-    if (!await dir.exists()) await dir.create(recursive: true);
-    return File(p.join(dir.path, attachmentId));
-  }
-
-  Future<void> _openPhoto(BuildContext context, WidgetRef ref, String attachmentId) async {
-    final l10n = AppLocalizations.of(context)!;
-    final file = await _cachedPhotoFile(attachmentId);
-    if (!await file.exists()) {
-      final session = ref.read(sessionControllerProvider);
-      final farmId = session.activeFarm?.id;
-      if (farmId != null) {
-        try {
-          final api = ref.read(sessionControllerProvider.notifier).apiClient;
-          final bytes = await api.downloadAttachment(farmId, attachmentId);
-          await file.writeAsBytes(bytes, flush: true);
-        } catch (_) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.tripPhotoOfflineMissing)),
-            );
-          }
-          return;
-        }
-      }
-    }
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => Dialog(
-        child: InteractiveViewer(child: Image.file(file)),
-      ),
+  void _openPhotos(BuildContext context, WidgetRef ref, List<Map<String, Object?>> photos, String id) {
+    final farmId = ref.read(sessionControllerProvider).activeFarm?.id;
+    if (farmId == null) return;
+    final ids = [for (final ph in photos) ph['id'] as String?].nonNulls.toList();
+    openPhotoViewer(
+      context,
+      [for (final each in ids) RemotePhoto(farmId, each)],
+      initial: ids.indexOf(id),
     );
   }
 
@@ -142,7 +113,9 @@ class TripDetailScreen extends ConsumerWidget {
                             label: Text(ph['fileName'] as String? ?? 'photo'),
                             onPressed: () {
                               final attId = ph['id'] as String?;
-                              if (attId != null) _openPhoto(context, ref, attId);
+                              if (attId != null) {
+                                _openPhotos(context, ref, (paper['photos'] as List).cast<Map<String, Object?>>(), attId);
+                              }
                             },
                           ),
                         if (paper['id'] case final pid?)

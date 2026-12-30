@@ -948,7 +948,6 @@
   "tripUntagged": "Ekor tanpa tag",
   "tripNoEndDate": "Tanpa tanggal berakhir",
   "tripPhotoWaiting": "Menunggu dikirim",
-  "tripPhotoOfflineMissing": "Belum diunduh. Sambungkan internet untuk melihat foto.",
   "tripAddPhoto": "Tambah foto",
   "careGuideTitle": "Panduan perawatan",
   "careGuideDisclaimer": "Hanya referensi saran — bukan diagnosis dokter hewan atau agronom.",
@@ -1756,5 +1755,17 @@
   "fdShareTitle": "Bagikan lencana saya ke supervisor",
   "fdShareBody": "Awalnya nonaktif. Hanya lencana yang diraih dan tanggal latihan terakhir yang dibagikan untuk kebun ini, bukan nilai. Matikan untuk menghapusnya.",
   "syncItemDrillSharing": "Pengaturan berbagi lencana",
-  "syncItemDrillBadges": "Lencana Latihan Lapangan"
+  "syncItemDrillBadges": "Lencana Latihan Lapangan",
+  "photoConnectOnce": "Sambungkan sekali untuk melihat foto ini.",
+  "photoOpen": "Buka foto {number}",
+  "photoSent": "Foto",
+  "photoUnavailable": "Foto ini tidak dapat dimuat.",
+  "reportsTitle": "Laporan sebelumnya",
+  "reportsEmpty": "Belum ada laporan.",
+  "reportsNothingSaved": "Sambungkan sekali untuk memuat laporan.",
+  "reportsLoadFailed": "Tidak dapat memuat laporan.",
+  "reportWaiting": "Menunggu dikirim",
+  "reportByYou": "Anda",
+  "reportByOther": "Anggota lain",
+  "reportUnknownForm": "Formulir tidak dikenal"
 }
