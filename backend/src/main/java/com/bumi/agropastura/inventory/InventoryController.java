@@ -33,6 +33,7 @@ public class InventoryController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final InventoryService inventory;
+    private final MrpForecastService mrpForecast;
     private final IdempotencyService idempotency;
 
     private record Caller(UUID user, UUID organizationId, Role role) {
@@ -232,5 +233,13 @@ public class InventoryController {
             @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
         Caller c = writer(auth, farmId, Role.MANAGER);
         return inventory.costSummary(farmId, c.organizationId(), from, to);
+    }
+
+    @GetMapping("/farms/{farmId}/inventory/mrp-forecast")
+    public MrpForecastDtos.MrpForecastDto mrpForecast(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestParam(defaultValue = "90") int horizonDays) {
+        Caller c = writer(auth, farmId, Role.SUPERVISOR);
+        return mrpForecast.forecast(farmId, c.organizationId(), horizonDays, c.role().atLeast(Role.MANAGER));
     }
 }
