@@ -229,6 +229,8 @@ export interface Alert {
   lastSeenDate: string
   occurrenceCount: number
   resolvedAt: string | null
+  /** the calculation run that last raised it, null for an alert no run raised */
+  lastRunId: string | null
 }
 
 export interface Fix {

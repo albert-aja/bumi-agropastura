@@ -452,7 +452,7 @@ public class RunService {
     public static com.bumi.agropastura.dto.ApiDtos.AnomalyAlertDto toDto(AnomalyAlert a) {
         return new com.bumi.agropastura.dto.ApiDtos.AnomalyAlertDto(a.getId(), a.getZoneId(), a.getCode(), a.getSeverity(),
                 a.getStatus(), a.getMessage(), a.getDetails(), a.getFirstSeenDate(), a.getLastSeenDate(),
-                a.getOccurrenceCount() == null ? 1 : a.getOccurrenceCount(), a.getResolvedAt());
+                a.getOccurrenceCount() == null ? 1 : a.getOccurrenceCount(), a.getResolvedAt(), a.getLastRunId());
     }
 
     public static SnapshotDto toDto(WaterBalanceSnapshot s) {

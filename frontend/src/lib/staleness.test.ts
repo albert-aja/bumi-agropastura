@@ -13,7 +13,7 @@ const stale = (moduleKey: string | undefined, staleFrom: string): Alert => ({
   firstSeenDate: staleFrom,
   lastSeenDate: staleFrom,
   occurrenceCount: 1,
-  resolvedAt: null,
+  resolvedAt: null, lastRunId: null,
 })
 
 describe('staleness', () => {

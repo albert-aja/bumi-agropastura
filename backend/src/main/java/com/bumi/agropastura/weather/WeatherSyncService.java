@@ -130,8 +130,9 @@ public class WeatherSyncService {
     }
 
     /**
-     * Imports each missing farm-local day in chronological order. Advances {@code lastActualsDate} only across
-     * consecutive completed days so a partial failure or missing provider day is retried on the next sync.
+     * Imports each missing farm-local day in chronological order. A day the provider lacks, or one that fails,
+     * is skipped and later days still import. Returns the last day before the first gap, so the gap is retried
+     * on the next sync; null when the first day is the gap.
      */
     private LocalDate importActualsRange(Farm farm, DateRange range, List<DailyWeather> fetched) {
         Map<LocalDate, DailyWeather> byDate = fetched.stream()
@@ -141,12 +142,14 @@ public class WeatherSyncService {
         ZoneId tz = ZoneId.of(farm.getTimezone());
 
         LocalDate lastCompleted = null;
+        boolean gap = false;
         for (LocalDate d = range.startDate(); !d.isAfter(range.endDate()); d = d.plusDays(1)) {
             DailyWeather day = byDate.get(d);
             if (day == null || !importActualsDay(farm, activeZones, tz, day)) {
-                break;
+                gap = true;
+            } else if (!gap) {
+                lastCompleted = d;
             }
-            lastCompleted = d;
         }
         return lastCompleted;
     }

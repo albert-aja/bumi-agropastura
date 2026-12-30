@@ -4,7 +4,7 @@ import type { Alert, Farm, QueueAlert, ZoneSummary } from '../types/api'
 
 const alert = (id: string, severity: Alert['severity'], status: Alert['status'], last: string, zoneId = 'z1'): Alert => ({
   id, zoneId, code: 'C' + id, severity, status, message: 'm', details: {},
-  firstSeenDate: '2026-03-01', lastSeenDate: last, occurrenceCount: 1, resolvedAt: null,
+  firstSeenDate: '2026-03-01', lastSeenDate: last, occurrenceCount: 1, resolvedAt: null, lastRunId: null,
 })
 const item = (a: Alert): QueueItem => ({ alert: a, farmId: 'f1', zoneCode: 'Z', zoneName: 'Zone' })
 

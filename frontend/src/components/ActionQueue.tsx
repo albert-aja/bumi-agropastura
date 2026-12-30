@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { t, type Locale } from '../i18n'
-import { alertRunId } from '../lib/alertRun'
 import type { Alert, Farm, QueueAlert, ZoneSummary } from '../types/api'
 import AlertActionDialog from './AlertActionDialog'
 import QueueCard from './QueueCard'
@@ -21,17 +20,20 @@ export function sortQueue(items: QueueItem[]): QueueItem[] {
       b.alert.lastSeenDate.localeCompare(a.alert.lastSeenDate))
 }
 
-export function buildQueue(alerts: QueueAlert[], zones: ZoneSummary[], farms: Farm[] = []): QueueItem[] {
+/** `canTrace` says who may open a calculation trace on a farm; the server asks for the water scope. */
+export function buildQueue(alerts: QueueAlert[], zones: ZoneSummary[], farms: Farm[] = [],
+  canTrace: (farmId: string) => boolean = () => true): QueueItem[] {
+  const runFor = (farmId: string, runId: string | null) => (canTrace(farmId) ? runId : null)
   const farmById = new Map(farms.map((f) => [f.id, f]))
   const byId = new Map(zones.map((z) => [z.id, z]))
   return sortQueue(alerts.flatMap((alert) => {
     if (alert.zoneId === null) {
       const f = farmById.get(alert.farmId ?? '')
       // no zone to name, so the row carries the farm's name
-      return f ? [{ alert, farmId: f.id, zoneCode: f.name, zoneName: f.name }] : []
+      return f ? [{ alert, farmId: f.id, zoneCode: f.name, zoneName: f.name, runId: runFor(f.id, alert.lastRunId) }] : []
     }
     const z = byId.get(alert.zoneId)
-    return z ? [{ alert, farmId: z.farmId, zoneCode: z.code, zoneName: z.name, runId: alertRunId(alert, z) }] : []
+    return z ? [{ alert, farmId: z.farmId, zoneCode: z.code, zoneName: z.name, runId: runFor(z.farmId, alert.lastRunId) }] : []
   }))
 }
 

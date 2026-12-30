@@ -18,7 +18,7 @@ const item = (over: Partial<QueueItem['alert']> = {}): QueueItem => ({
     firstSeenDate: '2026-03-01',
     lastSeenDate: '2026-03-05',
     occurrenceCount: 2,
-    resolvedAt: null,
+    resolvedAt: null, lastRunId: null,
     ...over,
   },
 })

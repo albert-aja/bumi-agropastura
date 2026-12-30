@@ -2,7 +2,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { alertRunId } from '../lib/alertRun'
 import type { Alert, ZoneSummary } from '../types/api'
 
 const runDetail = vi.hoisted(() => vi.fn())
@@ -27,25 +26,12 @@ const button = (text: string) => Array.from(document.querySelectorAll('button'))
 
 const alert = {
   id: 'a1', zoneId: 'z1', code: 'WATER_STRESS', severity: 'WARNING', status: 'OPEN', message: 'm',
-  details: {}, firstSeenDate: '2026-03-01', lastSeenDate: '2026-03-03', occurrenceCount: 2, resolvedAt: null,
+  details: {}, firstSeenDate: '2026-03-01', lastSeenDate: '2026-03-03', occurrenceCount: 2, resolvedAt: null, lastRunId: 'r9',
 } as Alert
 const zone = {
   id: 'z1', farmId: 'f1', latestRunId: 'r9', latestSnapshotDate: '2026-03-03', areaM2: 100,
   cropCode: null, stage: null, latestWaterStatus: null, latestClosingMm: null, openAlertCount: 1,
 } as ZoneSummary
-
-describe('alertRunId', () => {
-  it('uses the zone run only for a water alert last seen on that run date', () => {
-    expect(alertRunId(alert, zone)).toBe('r9')
-    expect(alertRunId({ ...alert, lastSeenDate: '2026-03-02' }, zone)).toBeNull()
-    expect(alertRunId({ ...alert, code: 'FEED_STOCK_LOW' }, zone)).toBeNull()
-    expect(alertRunId(alert)).toBeNull()
-  })
-
-  it('prefers a run id carried by the alert itself', () => {
-    expect(alertRunId({ ...alert, code: 'FEED_STOCK_LOW', details: { runId: 'own' } }, zone)).toBe('own')
-  })
-})
 
 describe('View trace', () => {
   const card = (runId: string | null) => (

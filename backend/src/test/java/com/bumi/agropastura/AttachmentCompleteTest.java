@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import com.bumi.agropastura.storage.AttachmentStorageException;
 
 import com.bumi.agropastura.dto.FieldOpsDtos.AttachmentInitRequest;
 import com.bumi.agropastura.service.AttachmentService;
@@ -86,9 +86,10 @@ class AttachmentCompleteTest {
                 "image/jpeg", file.length, IdempotencyService.sha256Hex(file)), OPERATOR).id();
         service.chunk(FARM, id, 0, file, OPERATOR);
 
-        ResponseStatusException refused = assertThrows(ResponseStatusException.class,
+        AttachmentStorageException refused = assertThrows(AttachmentStorageException.class,
                 () -> service.complete(FARM, id, OPERATOR));
-        assertEquals(502, refused.getStatusCode().value());
+        assertEquals(503, refused.status().value());
+        assertEquals("STORAGE_UNAVAILABLE", refused.code());
         assertEquals("pending", jdbc.queryForObject("select status from attachments where id = ?", String.class, id));
         assertTrue(Files.exists(dir.resolve(id.toString())));
 

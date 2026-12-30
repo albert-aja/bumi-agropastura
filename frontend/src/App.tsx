@@ -234,6 +234,10 @@ function Workspace({ email }: { email: string }) {
 
   const roleOf = useCallback((farmId: string) => farms.find((f) => f.id === farmId)?.role, [farms])
   const canAct = useCallback((farmId: string) => atLeast(roleOf(farmId), 'supervisor'), [roleOf])
+  const canTrace = useCallback((farmId: string) => {
+    const own = scopesByFarm[farmId]
+    return !own || own.includes('all') || own.includes('water')
+  }, [scopesByFarm])
   // kept as thrown, so the banner can tell no connection from a server error, in the current language
   const fail = (e: unknown) => setErr(() => e || new Error())
 
@@ -347,7 +351,7 @@ function Workspace({ email }: { email: string }) {
     if (zone) { setSelected(null); setLastRun(null); setHistory([]); setHistoryOffset(0); setHistoryHasOlder(false); loadHistory(zone.farmId, zone.id) }
   }, [view, zone?.id, zone?.farmId, loadHistory]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const queue = useMemo(() => buildQueue(alerts, shownZones, shownFarms), [alerts, shownZones, shownFarms])
+  const queue = useMemo(() => buildQueue(alerts, shownZones, shownFarms, canTrace), [alerts, shownZones, shownFarms, canTrace])
 
   const queueAct = async (verb: 'ack' | 'resolve', item: QueueItem, reason?: string) => {
     const fn = verb === 'ack' ? api.acknowledge : api.resolve
@@ -679,7 +683,7 @@ function Workspace({ email }: { email: string }) {
               )}
 
               {tab === 'Alerts' && (
-                <AlertsPanel farmId={zone.farmId} zoneId={zone.id} zone={zone} canAct={canAct(zone.farmId)}
+                <AlertsPanel farmId={zone.farmId} zoneId={zone.id} canTrace={canTrace(zone.farmId)} canAct={canAct(zone.farmId)}
                              refreshKey={alertKey} onChanged={() => void loadAll()}
                              onOpenDiagnostic={(kind) => { setFocusDiagnostic(kind); setTab('Snapshots') }}
                              locale={locale} />

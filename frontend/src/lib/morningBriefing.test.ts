@@ -41,7 +41,7 @@ const makeItem = (overrides: Partial<QueueItem['alert']> = {}, zoneCode = 'A1', 
     firstSeenDate: '2026-12-28',
     lastSeenDate: '2026-12-29',
     occurrenceCount: 2,
-    resolvedAt: null,
+    resolvedAt: null, lastRunId: null,
     ...overrides,
   },
 })
