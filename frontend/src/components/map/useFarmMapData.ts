@@ -50,6 +50,7 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
   const [terrainSummary, setTerrainSummary] = useState<FarmTerrainSummary | null>(null)
   const [terrainDatasets, setTerrainDatasets] = useState<TerrainDataset[]>([])
   const [terrainRuns, setTerrainRuns] = useState<SpatialProcessingRun[]>([])
+  const [terrainRunId, setTerrainRunId] = useState('')
   const [loadingTerrain, setLoadingTerrain] = useState(false)
 
   // Phase 5: Satellite Intelligence state
@@ -111,12 +112,12 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
     }
   }, [setError])
 
-  const loadTerrain = useCallback(async (targetFarmId: string) => {
+  const loadTerrain = useCallback(async (targetFarmId: string, runId?: string) => {
     if (!targetFarmId) return
     setLoadingTerrain(true)
     try {
       const [sum, ds, rns] = await Promise.all([
-        api.gisTerrainZones(targetFarmId),
+        api.gisTerrainZones(targetFarmId, runId || undefined),
         api.gisTerrainDatasets(targetFarmId),
         api.gisTerrainRuns(targetFarmId),
       ])
@@ -171,6 +172,7 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
     setHistory([])
     setPreviewVersionId(null)
     setActiveTrace(null)
+    setTerrainRunId('')
     setSatComparison(null)
     setSatDate('')
     setTwinComparison(null)
@@ -285,6 +287,8 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
     terrainSummary,
     terrainDatasets,
     terrainRuns,
+    terrainRunId,
+    setTerrainRunId,
     loadingTerrain,
     satSummary,
     satObs,

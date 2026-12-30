@@ -21,6 +21,46 @@ export interface Farm {
   utmSrid: number | null
 }
 
+export interface FarmBenchmarkRow {
+  farmId: string
+  farmCode: string
+  farmName: string
+  zones: number
+  mappedAreaHa: number | null
+  activeAlerts: number
+  alertsPer100Ha: number | null
+  waterStressPct: number | null
+  sensorStalenessPct: number | null
+  completenessPct: number | null
+}
+
+export interface FarmBenchmark {
+  asOfDate: string
+  farmCount: number
+  farms: FarmBenchmarkRow[]
+}
+
+export interface FarmTrendBucket {
+  farmId: string
+  farmCode: string
+  farmName: string
+  bucketStart: string
+  bucketEnd: string
+  bucketLabel: string
+  alertsPer100Ha: number | null
+  waterStressPct: number | null
+  sensorStalenessPct: number | null
+  completenessPct: number | null
+}
+
+export interface FarmBenchmarkTrends {
+  granularity: string
+  weeks: number
+  fromDate: string
+  toDate: string
+  series: FarmTrendBucket[]
+}
+
 export interface ZoneAttribute {
   id: string
   zoneId: string

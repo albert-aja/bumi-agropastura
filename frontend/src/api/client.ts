@@ -301,6 +301,17 @@ export const api = {
   retireFirePoint: (farmId: string, id: string) =>
     request<void>(`/farms/${farmId}/fire/points/${id}/retire`, { method: 'POST' }),
   farms: () => request<Farm[]>('/farms'),
+  farmsBenchmark: (asOf?: string) => {
+    const q = new URLSearchParams()
+    if (asOf) q.set('asOf', asOf)
+    const qs = q.toString()
+    return request<import('../types/api').FarmBenchmark>(qs ? `/farms/benchmark?${qs}` : '/farms/benchmark')
+  },
+  farmsBenchmarkTrends: (granularity: 'weekly' | 'seasonal', weeks = 12, to?: string) => {
+    const q = new URLSearchParams({ granularity, weeks: String(weeks) })
+    if (to) q.set('to', to)
+    return request<import('../types/api').FarmBenchmarkTrends>(`/farms/benchmark/trends?${q}`)
+  },
   zones: (farmId: string) => request<ZoneSummary[]>(`/farms/${farmId}/zones`),
   farmOverview: (farmId: string) => request<FarmOverview>(`/farms/${farmId}/overview`),
   penAnalytics: (farmId: string) => request<PenAnalytics[]>(`/farms/${farmId}/pens/analytics`),

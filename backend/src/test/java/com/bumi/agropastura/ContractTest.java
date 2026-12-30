@@ -74,6 +74,10 @@ class ContractTest {
         String ts = read(TS_TYPES);
         Map<String, Class<?>> pairs = new LinkedHashMap<>();
         pairs.put("Farm", ApiDtos.FarmDto.class);
+        pairs.put("FarmBenchmarkRow", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmBenchmarkRowDto.class);
+        pairs.put("FarmBenchmark", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmBenchmarkDto.class);
+        pairs.put("FarmTrendBucket", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmTrendBucketDto.class);
+        pairs.put("FarmBenchmarkTrends", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmBenchmarkTrendsDto.class);
         pairs.put("FarmOverview", ApiDtos.FarmOverviewDto.class);
         pairs.put("FarmOverviewSummary", ApiDtos.FarmOverviewSummaryDto.class);
         pairs.put("AquaProfile", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto.class);
@@ -489,6 +493,8 @@ class ContractTest {
                 if (m.getAnnotation(PostMapping.class) != null) path = classPrefix(cls) + first(m.getAnnotation(PostMapping.class).value());
                 if (path == null) continue;
                 assertTrue(path.equals("/farms") || path.equals("/me/bootstrap")
+                                || path.equals("/farms/benchmark")
+                                || path.equals("/farms/benchmark/trends")
                                 || path.equals("/me/notification-prefs")
                                 || path.equals("/setup-codes/redeem")
                                 || path.equals("/admin/bootstrap/setup-codes")

@@ -21,10 +21,12 @@ interface TerrainIntelligencePanelProps {
   summary: FarmTerrainSummary | null
   datasets: TerrainDataset[]
   runs: SpatialProcessingRun[]
+  selectedRunId?: string
   metric: TerrainChoroplethMetric
   loading: boolean
   onClose: () => void
   onChangeMetric: (m: TerrainChoroplethMetric) => void
+  onChangeRun?: (runId: string) => void
   onFocusZone: (stat: ZoneTerrainStat) => void
   onMutated: () => void
 }
@@ -34,8 +36,10 @@ const METRICS: TerrainChoroplethMetric[] = [
 ]
 
 export default function TerrainIntelligencePanel(props: TerrainIntelligencePanelProps) {
-  const { locale, farmId, canManage, summary, datasets, runs, metric } = props
+  const { locale, farmId, canManage, summary, datasets, runs, metric, selectedRunId = '' } = props
   const [tab, setTab] = useState<'overview' | 'runs' | 'manage'>('overview')
+  const completedRuns = runs.filter((r) => r.status === 'succeeded' || r.status === 'completed')
+  const datasetNameById = new Map(datasets.map((d) => [d.id, d.name || d.code]))
 
   // Upload DEM state
   const [demFile, setDemFile] = useState<File | null>(null)
@@ -147,14 +151,34 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
 
       {tab === 'overview' && (
         <div>
-          <label>
-            {t(locale, 'gis.terrain.metricLabel')}
-            <select value={metric} onChange={(e) => props.onChangeMetric(e.target.value as TerrainChoroplethMetric)}>
-              {METRICS.map((m) => (
-                <option key={m} value={m}>{t(locale, `gis.terrain.metric.${m}`)}</option>
-              ))}
-            </select>
-          </label>
+          <div className="map-form-grid">
+            <label>
+              {t(locale, 'gis.terrain.metricLabel')}
+              <select value={metric} onChange={(e) => props.onChangeMetric(e.target.value as TerrainChoroplethMetric)}>
+                {METRICS.map((m) => (
+                  <option key={m} value={m}>{t(locale, `gis.terrain.metric.${m}`)}</option>
+                ))}
+              </select>
+            </label>
+            {completedRuns.length > 0 && props.onChangeRun && (
+              <label>
+                {t(locale, 'gis.terrain.runLabel')}
+                <select value={selectedRunId} onChange={(e) => props.onChangeRun?.(e.target.value)}>
+                  <option value="">{t(locale, 'gis.terrain.latestRun')}</option>
+                  {completedRuns.map((r) => {
+                    const dsId = r.sourceDatasetId ?? ''
+                    const dsLabel = datasetNameById.get(dsId) ?? r.id.slice(0, 8)
+                    const dateLabel = (r.finishedAt ?? r.createdAt ?? '').slice(0, 10)
+                    return (
+                      <option key={r.id} value={r.id}>
+                        {t(locale, 'gis.terrain.runMeta', { dataset: dsLabel, date: dateLabel })}
+                      </option>
+                    )
+                  })}
+                </select>
+              </label>
+            )}
+          </div>
 
           <p className="muted text-[0.75rem] [margin:6px_0]">{t(locale, 'gis.terrain.disclaimer')}</p>
 

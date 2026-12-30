@@ -544,6 +544,7 @@ export default function FarmMapView({
               terrainSummary={data.terrainSummary}
               terrainDatasets={data.terrainDatasets}
               terrainRuns={data.terrainRuns}
+              terrainRunId={data.terrainRunId}
               terrainMetric={terrainMetric}
               loadingTerrain={data.loadingTerrain}
               onCloseTerrain={() => setShowTerrain(false)}
@@ -555,8 +556,12 @@ export default function FarmMapView({
                   setTwinOverlay(false)
                 }
               }}
+              onChangeTerrainRun={(runId) => {
+                data.setTerrainRunId(runId)
+                void data.loadTerrain(farmId, runId)
+              }}
               onFocusTerrainZone={focusZone}
-              onMutatedTerrain={() => void data.loadTerrain(farmId)}
+              onMutatedTerrain={() => void data.loadTerrain(farmId, data.terrainRunId)}
               showHydraulics={showHydraulics}
               hydNetwork={data.hydNetwork}
               floraSummary={data.floraSummary}

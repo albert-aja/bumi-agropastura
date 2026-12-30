@@ -87,10 +87,12 @@ interface MapDrawerProps {
   terrainSummary: FarmTerrainSummary | null
   terrainDatasets: TerrainDataset[]
   terrainRuns: SpatialProcessingRun[]
+  terrainRunId: string
   terrainMetric: TerrainChoroplethMetric
   loadingTerrain: boolean
   onCloseTerrain: () => void
   onChangeTerrainMetric: (m: TerrainChoroplethMetric) => void
+  onChangeTerrainRun: (runId: string) => void
   onFocusTerrainZone: (z: ZoneTerrainStat) => void
   onMutatedTerrain: () => void
 
@@ -188,10 +190,12 @@ export default function MapDrawer(props: MapDrawerProps) {
           summary={props.terrainSummary}
           datasets={props.terrainDatasets}
           runs={props.terrainRuns}
+          selectedRunId={props.terrainRunId}
           metric={props.terrainMetric}
           loading={props.loadingTerrain}
           onClose={props.onCloseTerrain}
           onChangeMetric={props.onChangeTerrainMetric}
+          onChangeRun={props.onChangeTerrainRun}
           onFocusZone={props.onFocusTerrainZone}
           onMutated={props.onMutatedTerrain}
         />
