@@ -82,6 +82,26 @@ export default function TraceDrawer({ farmId, runId, locale, onClose }: {
   )
 }
 
+/** An explicit "View trace" button. Renders nothing without a run. */
+export function TraceButton({ farmId, runId, locale, className }: {
+  farmId: string
+  runId: string | null | undefined
+  locale: Locale
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  if (!runId) return null
+  return (
+    <span onClick={(e) => e.stopPropagation()}>
+      <button type="button" className={className} onClick={() => setOpen(true)}>{t(locale, 'trace.view')}</button>
+      {open && createPortal(
+        <TraceDrawer farmId={farmId} runId={runId} locale={locale} onClose={() => setOpen(false)} />,
+        document.body,
+      )}
+    </span>
+  )
+}
+
 /** A calculated value that opens its trace in place. Without a run there is nothing to open: plain text. */
 export function Traceable({ farmId, runId, locale, children }: {
   farmId: string

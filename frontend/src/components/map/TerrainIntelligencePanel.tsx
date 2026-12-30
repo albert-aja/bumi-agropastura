@@ -4,7 +4,7 @@ import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { Droplets, Grid3x3, Mountain, MoveVertical, TrendingUp } from 'lucide-react'
 import { formatEnumLabel } from '../../lib/format'
-import { SegmentedTabs } from '../ui'
+import { SegmentedTabs, CardTable } from '../ui'
 import { PanelHead, StatTile } from './panelUi'
 import type {
   FarmTerrainSummary,
@@ -156,7 +156,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
             </select>
           </label>
 
-          <p className="muted text-[11px] [margin:6px_0]">{t(locale, 'gis.terrain.disclaimer')}</p>
+          <p className="muted text-[0.75rem] [margin:6px_0]">{t(locale, 'gis.terrain.disclaimer')}</p>
 
           <div className="map-stat-grid">
             <StatTile icon={Grid3x3} label={t(locale, 'gis.terrain.analyzed')} value={summary ? `${summary.analyzedZones} / ${summary.totalZones}` : '—'} />
@@ -175,7 +175,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
             <p className="muted mt-[8px]">{t(locale, 'gis.terrain.noStats')}</p>
           ) : (
             <div className="overflow-x-auto">
-            <table className="hyd-table mt-[8px]">
+            <CardTable className="hyd-table mt-[8px]">
               <thead>
                 <tr>
                   <th>{t(locale, 'gis.terrain.colZone')}</th>
@@ -192,7 +192,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
                     <td>{z.elevationMeanM !== null ? fmtFixed(z.elevationMeanM, locale, 1) : '—'}</td>
                     <td>
                       {z.slopeMeanDeg !== null ? `${fmtFixed(z.slopeMeanDeg, locale, 1)}°` : '—'}
-                      {z.slopeClass && <div className="muted text-[10px]">{t(locale, `gis.terrain.slope.${z.slopeClass}`)}</div>}
+                      {z.slopeClass && <div className="muted text-[0.75rem]">{t(locale, `gis.terrain.slope.${z.slopeClass}`)}</div>}
                     </td>
                     <td>{z.aspectCardinal ?? '—'}</td>
                     <td>
@@ -205,7 +205,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </CardTable>
             </div>
           )}
         </div>
@@ -242,7 +242,7 @@ export default function TerrainIntelligencePanel(props: TerrainIntelligencePanel
                       {t(locale, `gis.terrain.status.${r.status}`)}
                     </span>
                     <div className="meta">v{r.pipelineVersion} · #{r.attemptCount}/{r.maxAttempts}</div>
-                    {r.errorDetail && <div className="error text-[10px] [padding:2px_5px]">{r.errorDetail}</div>}
+                    {r.errorDetail && <div className="error text-[0.75rem] [padding:2px_5px]">{r.errorDetail}</div>}
                   </div>
                   {canManage && r.status === 'failed' && (
                     <button type="button" className="map-btn" disabled={busy} onClick={() => void handleRetry(r.id)}>

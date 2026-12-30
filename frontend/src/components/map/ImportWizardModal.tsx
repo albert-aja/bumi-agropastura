@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { X } from 'lucide-react'
-import { FocusTrap } from '../ui'
+import { FocusTrap, CardTable } from '../ui'
 import type { ImportSummary } from '../../types/api'
 import { ASSET_CATEGORIES, IMPORT_TARGET_TYPES } from './mapGeometry'
 
@@ -168,7 +168,7 @@ export default function ImportWizardModal({
               <p className="warn">{t(locale, 'gis.import.managerOnly')}</p>
             ) : (
               <form className="map-import-form" onSubmit={(e) => void handleUpload(e)}>
-                <p className="muted m-[0] text-[12px]">{t(locale, 'gis.import.formatsHint')}</p>
+                <p className="muted m-[0] text-[0.75rem]">{t(locale, 'gis.import.formatsHint')}</p>
                 <div className="grid">
                   <label>
                     {t(locale, 'gis.import.file')}
@@ -218,7 +218,7 @@ export default function ImportWizardModal({
                 {staged.validationReport.length > 0 && (
                   <div className="warn mt-[10px]">
                     <strong>{t(locale, 'gis.import.issues', { count: staged.validationReport.length })}</strong>
-                    <ul className="[margin:4px_0_0] [padding-left:18px] text-[12px]">
+                    <ul className="[margin:4px_0_0] [padding-left:18px] text-[0.75rem]">
                       {staged.validationReport.slice(0, 8).map((iss, idx) => (
                         <li key={idx}>#{iss.featureIndex + 1} [{iss.code}] {iss.message}</li>
                       ))}
@@ -229,7 +229,7 @@ export default function ImportWizardModal({
                 {previewRows.length > 0 && (
                   <div className="mt-[10px]">
                     <div className="map-section-title">{t(locale, 'gis.import.preview', { count: previewRows.length })}</div>
-                    <table>
+                    <CardTable>
                       <thead>
                         <tr><th>#</th><th>{t(locale, 'gis.import.colGeom')}</th><th>{t(locale, 'gis.import.colProps')}</th></tr>
                       </thead>
@@ -238,11 +238,11 @@ export default function ImportWizardModal({
                           <tr key={idx}>
                             <td>{idx + 1}</td>
                             <td>{String(row.geomType ?? '—')}</td>
-                            <td className="text-[12px]">{JSON.stringify(row.properties ?? {})}</td>
+                            <td className="text-[0.75rem]">{JSON.stringify(row.properties ?? {})}</td>
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </CardTable>
                   </div>
                 )}
 
@@ -314,7 +314,7 @@ export default function ImportWizardModal({
           ) : history.length === 0 ? (
             <p className="muted">{t(locale, 'gis.import.noHistory')}</p>
           ) : (
-            <table>
+            <CardTable>
               <thead>
                 <tr>
                   <th>{t(locale, 'gis.import.colFile')}</th>
@@ -352,7 +352,7 @@ export default function ImportWizardModal({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </CardTable>
           )
         )}
       </FocusTrap>

@@ -1,3 +1,4 @@
+import { CardTable } from '../ui'
 import { fmtFixed } from '../../lib/locale'
 import { t, type Locale } from '../../i18n'
 import type { DigitalTwinBenchmark } from '../../types/api'
@@ -44,11 +45,11 @@ export default function DigitalTwinBenchmarkTable({ locale, benchmark }: Digital
   return (
     <div className="bench-wrap">
       {benchmark.truncated && (
-        <p className="muted text-[11px] [margin:0_0_6px]">
+        <p className="muted text-[0.75rem] [margin:0_0_6px]">
           {t(locale, 'gis.twin.bench.truncated', { shown: benchmark.farms.length, total: benchmark.totalPeerFarms })}
         </p>
       )}
-      <table className="hyd-table bench-table">
+      <CardTable className="hyd-table bench-table">
         <thead>
           <tr>
             <th>{t(locale, 'gis.twin.bench.farm')}</th>
@@ -84,7 +85,7 @@ export default function DigitalTwinBenchmarkTable({ locale, benchmark }: Digital
             ))}
           </tr>
         </tbody>
-      </table>
+      </CardTable>
     </div>
   )
 }

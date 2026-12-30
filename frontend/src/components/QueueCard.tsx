@@ -5,6 +5,7 @@ import { formatEnumLabel } from '../lib/format'
 import { fmtDate } from '../lib/locale'
 import type { Severity } from '../types/api'
 import type { QueueItem } from './ActionQueue'
+import { TraceButton } from './TraceDrawer'
 import { Badge } from './ui'
 
 export function queueCounts(items: QueueItem[]): Record<Severity, number> {
@@ -36,7 +37,12 @@ export default function QueueCard({ item, locale, onOpen, actions }: {
       <div className="queue-card-title">{formatEnumLabel(alert.code, locale)}</div>
       <p className="muted">{alertText(alert, locale)}</p>
       <div className="muted text-xs">{fmtDate(alert.lastSeenDate, locale)}</div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {(actions || item.runId) && (
+        <div className="flex flex-wrap gap-2">
+          <TraceButton farmId={item.farmId} runId={item.runId} locale={locale} />
+          {actions}
+        </div>
+      )}
     </article>
   )
 }

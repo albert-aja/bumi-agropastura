@@ -4,7 +4,9 @@ import { fmtDate } from '../lib/locale'
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { api, getUserId } from '../api/client'
 import { t, type Locale } from '../i18n'
-import type { Alert, AlertTransition } from '../types/api'
+import type { Alert, AlertTransition, ZoneSummary } from '../types/api'
+import { alertRunId } from '../lib/alertRun'
+import { TraceButton } from './TraceDrawer'
 import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
 import UnconfirmedNotice from './UnconfirmedNotice'
@@ -58,8 +60,9 @@ export function AlertPlaybookBlock({
   )
 }
 
-export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, locale = 'en' }: {
+export default function AlertsPanel({ farmId, zoneId, zone, canAct, refreshKey, onChanged, locale = 'en' }: {
   farmId: string
+  zone?: ZoneSummary
   zoneId: string
   canAct: boolean
   refreshKey: number
@@ -260,6 +263,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
                 <td>{fmtDate(a.firstSeenDate, locale)} → {fmtDate(a.lastSeenDate, locale)} ({a.occurrenceCount}×)</td>
                 <td>
                   <div className="table-actions">
+                    <TraceButton farmId={farmId} runId={alertRunId(a, zone)} locale={locale} />
                     <Button onClick={() => setHistoryOf(a)}>{t(locale, 'alerts.history')}</Button>
                     {canAct && a.status === 'OPEN' && <Button onClick={() => ask('acknowledge', a)}>{t(locale, 'alerts.acknowledge')}</Button>}
                     {canAct && a.status !== 'RESOLVED' && <Button onClick={() => ask('resolve', a)}>{t(locale, 'alerts.resolve')}</Button>}

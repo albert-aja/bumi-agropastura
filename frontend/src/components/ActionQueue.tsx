@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { t, type Locale } from '../i18n'
+import { alertRunId } from '../lib/alertRun'
 import type { Alert, Farm, QueueAlert, ZoneSummary } from '../types/api'
 import AlertActionDialog from './AlertActionDialog'
 import QueueCard from './QueueCard'
 import { Button, EmptyState } from './ui'
 
-export interface QueueItem { alert: Alert; farmId: string; zoneCode: string; zoneName: string }
+export interface QueueItem { alert: Alert; farmId: string; zoneCode: string; zoneName: string; runId?: string | null }
 
 const SEV: Record<Alert['severity'], number> = { CRITICAL: 3, WARNING: 2, INFO: 1 }
 
@@ -30,7 +31,7 @@ export function buildQueue(alerts: QueueAlert[], zones: ZoneSummary[], farms: Fa
       return f ? [{ alert, farmId: f.id, zoneCode: f.name, zoneName: f.name }] : []
     }
     const z = byId.get(alert.zoneId)
-    return z ? [{ alert, farmId: z.farmId, zoneCode: z.code, zoneName: z.name }] : []
+    return z ? [{ alert, farmId: z.farmId, zoneCode: z.code, zoneName: z.name, runId: alertRunId(alert, z) }] : []
   }))
 }
 

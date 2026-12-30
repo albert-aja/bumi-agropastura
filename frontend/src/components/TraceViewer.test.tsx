@@ -81,7 +81,7 @@ describe('TraceViewer', () => {
   it('renders a mixed list (old snapshot v1 + v2) without crashing', () => {
     const snap = { ...incomplete, trace: [...incomplete.trace, v2Step(5)] }
     const html = renderToString(<TraceViewer snapshot={snap} />)
-    expect(html).toContain('input_completeness')
+    expect(html).toContain('Input completeness')
     expect(html).toContain('6.202 mm')
     for (const bad of ['NaN', 'undefined', 'null']) expect(html).not.toContain(bad)
   })

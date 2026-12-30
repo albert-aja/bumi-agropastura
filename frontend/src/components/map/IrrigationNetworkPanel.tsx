@@ -5,7 +5,7 @@ import { t, type Locale } from '../../i18n'
 import { CircleDot, Droplets, Link2, Spline, TriangleAlert, Unlink, Waves } from 'lucide-react'
 import { formatEnumLabel } from '../../lib/format'
 import { Traceable } from '../TraceDrawer'
-import { SegmentedTabs } from '../ui'
+import { SegmentedTabs, CardTable } from '../ui'
 import { PanelHead, StatTile } from './panelUi'
 import type {
   FloraSpatialSummary,
@@ -172,7 +172,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
 
       {tab === 'topology' && (
         <div>
-          <p className="muted [margin:0_0_8px] text-[11px]">{t(locale, 'gis.hydraulics.proximityNote')}</p>
+          <p className="muted [margin:0_0_8px] text-[0.75rem]">{t(locale, 'gis.hydraulics.proximityNote')}</p>
           <div className="map-stat-grid">
             <StatTile icon={Droplets} tone="water" label={t(locale, 'gis.hydraulics.sources')} value={network ? network.waterSources.length : '—'} />
             <StatTile icon={CircleDot} label={t(locale, 'gis.hydraulics.nodes')} value={network ? network.nodes.length : '—'} />
@@ -309,7 +309,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
 
           {flora && (
             <>
-              <div className="muted text-[11px] [margin:8px_0_6px]">
+              <div className="muted text-[0.75rem] [margin:8px_0_6px]">
                 {t(locale, 'gis.hydraulics.totals', {
                   plan: fmtFixed(flora.totalPlannedMm, locale, 1),
                   act: fmtFixed(flora.totalActualMm, locale, 1),
@@ -317,7 +317,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
                 })}
               </div>
               <div className="overflow-x-auto">
-              <table className="hyd-table">
+              <CardTable className="hyd-table">
                 <thead>
                   <tr>
                     <th>{t(locale, 'gis.hydraulics.colZone')}</th>
@@ -364,7 +364,7 @@ export default function IrrigationNetworkPanel(props: IrrigationNetworkPanelProp
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </CardTable>
               </div>
             </>
           )}

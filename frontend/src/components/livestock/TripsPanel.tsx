@@ -3,7 +3,7 @@ import { api } from '../../api/client'
 import { atLeast } from '../../lib/roles'
 import { t, type Locale } from '../../i18n'
 import type { Farm, Trip, TripSummary } from '../../types/api'
-import { Badge, Button, Card, EmptyState, Notice, TableCard } from '../ui'
+import { Badge, Button, Card, EmptyState, Notice, TableCard, CardTable } from '../ui'
 import TripArrival from './TripArrival'
 import TripEditor from './TripEditor'
 import TripView from './TripView'
@@ -139,7 +139,7 @@ export default function TripsPanel({ farm, locale }: Props) {
         <EmptyState>{t(locale, 'trip.empty')}</EmptyState>
       ) : (
         <TableCard>
-          <table>
+          <CardTable>
             <thead>
               <tr>
                 <th>{t(locale, 'trip.code')}</th>
@@ -172,7 +172,7 @@ export default function TripsPanel({ farm, locale }: Props) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </CardTable>
         </TableCard>
       )}
     </section>

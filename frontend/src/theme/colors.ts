@@ -2,13 +2,13 @@
 
 /** Interface colours. Each key becomes the CSS variable --c-<key>. */
 export const ui = {
-  page: '#f7f7f2', card: '#ffffff', subtle: '#f3f4ee', line: '#e5e7eb', lineStrong: '#d1d5db',
-  ink: '#111827', secondary: '#4b5563', muted: '#6b7280',
+  page: '#f7f7f2', card: '#ffffff', subtle: '#f3f4ee', line: '#e5e7eb', lineStrong: '#828a96',
+  ink: '#111827', secondary: '#4b5563', muted: '#5b626e',
   printInk: '#111827', printBg: '#ffffff',
   brand: '#1b3b2b', brandDark: '#142d20', sage: '#4e6e58', brandSoft: '#edf3ef',
   side: '#1b3b2b', onSide: '#dbe7de',
   onBrand: '#ffffff', onSide2: '#ffffff', logoPlate: '#ffffff',
-  water: '#0284c7', waterSoft: '#e0f2fe',
+  water: '#0369a1', waterSoft: '#e0f2fe',
   ok: '#15803d', okSoft: '#dcfce7', okDot: '#16a34a',
   warn: '#b45309', warnSoft: '#fef3c7', warnDot: '#d97706',
   bad: '#b91c1c', badSoft: '#fee2e2', badDot: '#dc2626',
@@ -17,10 +17,10 @@ export const ui = {
 
 /** Night-round colours: same keys as `ui`. */
 export const uiDark: Record<keyof typeof ui, string> = {
-  page: '#0e1411', card: '#161e19', subtle: '#1e2822', line: '#2b3730', lineStrong: '#3f4d45',
+  page: '#0e1411', card: '#161e19', subtle: '#1e2822', line: '#2b3730', lineStrong: '#6a7d72',
   ink: '#e8efe9', secondary: '#bcc8c0', muted: '#9aa8a0',
   printInk: '#111827', printBg: '#ffffff',
-  brand: '#8ecfa5', brandDark: '#a9ddba', sage: '#5f8a6e', brandSoft: '#21372a',
+  brand: '#8ecfa5', brandDark: '#a9ddba', sage: '#73a085', brandSoft: '#21372a',
   side: '#0a100d', onSide: '#c4d3c9',
   onBrand: '#08120c', onSide2: '#ffffff', logoPlate: '#e8efe9',
   water: '#38bdf8', waterSoft: '#0c3247',

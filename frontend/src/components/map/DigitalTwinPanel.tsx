@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { t, type Locale } from '../../i18n'
 import { Bell, Boxes, Cpu, Leaf, Link2, MapPinned, Satellite } from 'lucide-react'
 import { formatEnumLabel } from '../../lib/format'
-import { SegmentedTabs } from '../ui'
+import { SegmentedTabs, CardTable } from '../ui'
 import { PanelHead, StatTile } from './panelUi'
 import DigitalTwinBenchmarkTable from './DigitalTwinBenchmarkTable'
 import type {
@@ -13,7 +13,7 @@ import type {
   DigitalTwinTimeline,
   DigitalTwinZone,
 } from '../../types/api'
-import { Traceable } from '../TraceDrawer'
+import { TraceButton, Traceable } from '../TraceDrawer'
 
 interface DigitalTwinPanelProps {
   locale: Locale
@@ -70,7 +70,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
         ]}
       />
 
-      <div className="warn text-[11px] [padding:6px_8px] [margin:0_0_8px]">
+      <div className="warn text-[0.75rem] [padding:6px_8px] [margin:0_0_8px]">
         {t(locale, 'gis.twin.disclaimer')}
       </div>
 
@@ -118,7 +118,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                   {state.insights.map((ins, idx) => (
                     <div key={`${ins.code}-${ins.zoneId}-${idx}`} className="hyd-row">
                       <div>
-                        <span className={`text-[10px] badge ${ins.severity}`}>{formatEnumLabel(ins.severity, locale)}</span>
+                        <span className={`text-[0.75rem] badge ${ins.severity}`}>{formatEnumLabel(ins.severity, locale)}</span>
                         <strong>{ins.zoneCode ?? ''}</strong>
                         <div className="meta">{t(locale, `gis.twin.insight.${ins.code}`)} · {ins.domain === 'iot' ? 'IoT' : formatEnumLabel(ins.domain, locale)}</div>
                       </div>
@@ -129,7 +129,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
               <div className="map-section-title mt-[10px]">{t(locale, 'gis.twin.zones')}</div>
               <div className="overflow-x-auto">
-              <table className="hyd-table">
+              <CardTable className="hyd-table">
                 <thead>
                   <tr>
                     <th>{t(locale, 'gis.twin.colZone')}</th>
@@ -156,6 +156,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                           >
                             {t(locale, 'gis.inspector.openFlora')}
                           </button>
+                          <TraceButton farmId={state.farmId} runId={z.runId} locale={locale} className="map-link-btn" />
                         </div>
                       </td>
                       <td>
@@ -170,7 +171,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </CardTable>
               </div>
             </>
           )}
@@ -179,7 +180,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
       {tab === 'timeline' && (
         <div>
-          <p className="muted text-[11px] [margin:0_0_6px]">{t(locale, 'gis.twin.timelineHint')}</p>
+          <p className="muted text-[0.75rem] [margin:0_0_6px]">{t(locale, 'gis.twin.timelineHint')}</p>
           {!timeline || timeline.events.length === 0 ? (
             <p className="muted">{t(locale, 'gis.twin.noTimeline')}</p>
           ) : (
@@ -195,7 +196,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                   }}
                 >
                   <div>
-                    <strong>{ev.eventDate}</strong> · <span className="badge flag text-[10px]">{formatEnumLabel(ev.category, locale)}</span>
+                    <strong>{ev.eventDate}</strong> · <span className="badge flag text-[0.75rem]">{formatEnumLabel(ev.category, locale)}</span>
                     {ev.subjectCode}
                   </div>
                   <div className="meta">{formatEnumLabel(ev.eventCode, locale)}{ev.detail ? ` — ${ev.detail}` : ''}</div>
@@ -229,10 +230,10 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
           {comparison && (
             <>
-              <div className="muted text-[11px] [margin:8px_0_4px]">
+              <div className="muted text-[0.75rem] [margin:8px_0_4px]">
                 {t(locale, 'gis.twin.geomChanged', { count: comparison.geometryChangedZones })}
               </div>
-              <table className="hyd-table">
+              <CardTable className="hyd-table">
                 <thead>
                   <tr>
                     <th>{t(locale, 'gis.twin.colZone')}</th>
@@ -257,7 +258,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </CardTable>
             </>
           )}
         </div>
@@ -265,7 +266,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
 
       {tab === 'benchmark' && (
         <div>
-          <p className="muted text-[11px] [margin:0_0_6px]">{t(locale, 'gis.twin.bench.hint')}</p>
+          <p className="muted text-[0.75rem] [margin:0_0_6px]">{t(locale, 'gis.twin.bench.hint')}</p>
           <div className="map-form-grid">
             <label>
               {t(locale, 'gis.twin.asOf')}
@@ -287,7 +288,7 @@ export default function DigitalTwinPanel(props: DigitalTwinPanelProps) {
           ) : (
             <>
               {benchmark.farms.length <= 1 && (
-                <p className="muted text-[11px]">{t(locale, 'gis.twin.bench.onlyFarm')}</p>
+                <p className="muted text-[0.75rem]">{t(locale, 'gis.twin.bench.onlyFarm')}</p>
               )}
               <DigitalTwinBenchmarkTable locale={locale} benchmark={benchmark} />
             </>

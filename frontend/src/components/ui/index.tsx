@@ -1,5 +1,5 @@
 // Shared building blocks. Screens use these instead of styling their own.
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type KeyboardEvent, type ReactNode, type TableHTMLAttributes } from 'react'
 import { Inbox, type LucideIcon } from 'lucide-react'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -55,9 +55,42 @@ export function Notice({ tone, children }: { tone: 'error' | 'warn'; children: R
 export function TableCard({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-[14px] border border-line bg-card">
-      <table className={className}>{children}</table>
+      <CardTable className={className}>{children}</CardTable>
     </div>
   )
+}
+
+/** Copies each column header onto the cells below it, which the narrow-screen card layout prints as labels. */
+function labelCells(table: HTMLTableElement) {
+  const head = table.tHead?.rows[table.tHead.rows.length - 1]
+  const labels = Array.from(head?.cells ?? []).flatMap((th) => Array<string>(th.colSpan).fill(th.textContent?.trim() ?? ''))
+  for (const section of [...Array.from(table.tBodies), table.tFoot]) {
+    for (const row of Array.from(section?.rows ?? [])) {
+      let column = 0
+      for (const cell of Array.from(row.cells)) {
+        // a cell spanning several columns (an empty message, an expanded detail) has no single header
+        const label = cell.colSpan === 1 ? labels[column] : ''
+        if (label) cell.setAttribute('data-label', label)
+        else cell.removeAttribute('data-label')
+        column += cell.colSpan
+      }
+    }
+  }
+}
+
+/** A table that turns into stacked cards below 640px (see .card-table in theme.css). */
+export function CardTable({ className, children, ...rest }: TableHTMLAttributes<HTMLTableElement>) {
+  const ref = useRef<HTMLTableElement>(null)
+  useLayoutEffect(() => {
+    const table = ref.current
+    if (!table) return
+    labelCells(table)
+    // rows and headers also change from state inside a child, or on a language switch
+    const observer = new MutationObserver(() => labelCells(table))
+    observer.observe(table, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [])
+  return <table ref={ref} className={cn('card-table', className)} {...rest}>{children}</table>
 }
 
 export function KpiCard({ label, value, hint, icon: Icon, tone }: {
