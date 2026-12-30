@@ -1532,4 +1532,8 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  assetPassport: (farmId: string, assetType: import('../types/api').PassportAssetType, assetId: string) =>
+    request<import('../types/api').AssetPassport>(
+      `/farms/${farmId}/passport/${assetType}/${assetId}`,
+    ),
 }

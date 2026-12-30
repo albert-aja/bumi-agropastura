@@ -5286,3 +5286,72 @@ export interface SubstrateClimateReading {
   recordedBy: string
   createdAt: string
 }
+
+export type PassportAssetType = 'block' | 'zone' | 'animal' | 'herd' | 'water_unit'
+
+export interface PassportLineageNode {
+  nodeType: string
+  id: string
+  code: string | null
+  name: string | null
+  relation: string
+}
+
+export interface PassportEvent {
+  eventType: string
+  occurredAt: string | null
+  summary: string | null
+  valueLabel: string | null
+}
+
+export interface PassportCurvePoint {
+  date: string
+  value: number
+  unit: string | null
+  metricLabel: string
+}
+
+export interface PassportHold {
+  reasonCode: string
+  labelKey: string
+  source: string
+  holdUntil: string | null
+  detail: string | null
+}
+
+export interface PassportCostRollup {
+  runId: string | null
+  unitCostPerKg: number | null
+  totalCost: number | null
+  breakevenPricePerKg: number | null
+  currency: string
+  periodEnd: string | null
+}
+
+export interface PassportLot {
+  id: string
+  lotCode: string
+  lotKind: string
+  status: string
+  quantity: number | null
+  uomCode: string | null
+  createdAt: string | null
+}
+
+export interface AssetPassport {
+  assetType: PassportAssetType
+  assetId: string
+  farmId: string
+  code: string | null
+  name: string | null
+  status: string
+  activeProfileName: string | null
+  isPlaceholder: boolean
+  farmLocalTime: string
+  lineage: PassportLineageNode[]
+  recentEvents: PassportEvent[]
+  growthCurve: PassportCurvePoint[]
+  activeHolds: PassportHold[]
+  costRollup: PassportCostRollup | null
+  linkedLots: PassportLot[]
+}

@@ -1,0 +1,74 @@
+package com.bumi.agropastura.passport;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/** Read-only single-page Asset Passport DTOs (block, zone, animal, herd, water_unit). */
+public final class PassportDtos {
+
+    private PassportDtos() {}
+
+    public record AssetPassportDto(
+            String assetType,
+            UUID assetId,
+            UUID farmId,
+            String code,
+            String name,
+            String status,
+            String activeProfileName,
+            boolean isPlaceholder,
+            String farmLocalTime,
+            List<PassportLineageNodeDto> lineage,
+            List<PassportEventDto> recentEvents,
+            List<PassportCurvePointDto> growthCurve,
+            List<PassportHoldDto> activeHolds,
+            PassportCostRollupDto costRollup,
+            List<PassportLotDto> linkedLots) {}
+
+    public record PassportLineageNodeDto(
+            String nodeType,
+            UUID id,
+            String code,
+            String name,
+            String relation) {}
+
+    public record PassportEventDto(
+            String eventType,
+            Instant occurredAt,
+            String summary,
+            String valueLabel) {}
+
+    public record PassportCurvePointDto(
+            LocalDate date,
+            BigDecimal value,
+            String unit,
+            String metricLabel) {}
+
+    public record PassportHoldDto(
+            String reasonCode,
+            String labelKey,
+            String source,
+            LocalDate holdUntil,
+            String detail) {}
+
+    public record PassportCostRollupDto(
+            UUID runId,
+            BigDecimal unitCostPerKg,
+            BigDecimal totalCost,
+            BigDecimal breakevenPricePerKg,
+            String currency,
+            LocalDate periodEnd) {}
+
+    public record PassportLotDto(
+            UUID id,
+            String lotCode,
+            String lotKind,
+            String status,
+            BigDecimal quantity,
+            String uomCode,
+            Instant createdAt) {}
+}
+

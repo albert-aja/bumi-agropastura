@@ -29,6 +29,7 @@ import 'features/aquaculture/aqua_screen.dart';
 import 'features/ops/trips_screen.dart';
 import 'features/ops/trip_detail_screen.dart';
 import 'features/profile/profile_screen.dart';
+import 'features/passport/asset_passport_screen.dart';
 import 'features/scan/scan_screen.dart';
 import 'features/sensors/sensors_screen.dart';
 import 'features/shell/mobile_shell.dart';
@@ -137,6 +138,13 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/harvest/ticket', builder: (_, _) => const MillTicketScreen()),
       GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),
       GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
+      GoRoute(
+        path: '/passport/:type/:id',
+        builder: (_, state) => AssetPassportScreen(
+          assetType: state.pathParameters['type']!,
+          assetId: state.pathParameters['id']!,
+        ),
+      ),
       GoRoute(path: '/fire', builder: (_, _) => const FireScreen()),
       GoRoute(path: '/care-guide', builder: (_, _) => const CareGuideScreen()),
       GoRoute(

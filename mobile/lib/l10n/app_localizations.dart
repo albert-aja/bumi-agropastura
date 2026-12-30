@@ -8200,6 +8200,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get fieldClear;
+
+  /// No description provided for @passportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset Passport'**
+  String get passportTitle;
+
+  /// No description provided for @passportViewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View Asset Passport'**
+  String get passportViewAction;
+
+  /// No description provided for @passportClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get passportClear;
+
+  /// No description provided for @passportHoldsActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active hold(s)'**
+  String passportHoldsActive(int count);
+
+  /// No description provided for @passportHoldsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Holds & Compliance'**
+  String get passportHoldsTitle;
+
+  /// No description provided for @passportHoldsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No active holds or compliance conflicts.'**
+  String get passportHoldsNone;
+
+  /// No description provided for @passportHoldPhi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-harvest interval (PHI)'**
+  String get passportHoldPhi;
+
+  /// No description provided for @passportHoldPhiConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'PHI harvest conflict'**
+  String get passportHoldPhiConflict;
+
+  /// No description provided for @passportHoldRetroPhi.
+  ///
+  /// In en, this message translates to:
+  /// **'Retroactive PHI hold'**
+  String get passportHoldRetroPhi;
+
+  /// No description provided for @passportHoldWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal hold active'**
+  String get passportHoldWithdrawal;
+
+  /// No description provided for @passportHoldQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine hold'**
+  String get passportHoldQuarantine;
+
+  /// No description provided for @passportHoldQa.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality assurance hold'**
+  String get passportHoldQa;
+
+  /// No description provided for @passportCurveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Yield & Growth Curve'**
+  String get passportCurveTitle;
+
+  /// No description provided for @passportCurveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough data points yet (—).'**
+  String get passportCurveEmpty;
+
+  /// No description provided for @passportCostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accumulated Cost Rollup'**
+  String get passportCostTitle;
+
+  /// No description provided for @passportUnitCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit cost'**
+  String get passportUnitCost;
+
+  /// No description provided for @passportTotalCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Total accumulated cost'**
+  String get passportTotalCost;
+
+  /// No description provided for @passportBreakeven.
+  ///
+  /// In en, this message translates to:
+  /// **'Break-even price'**
+  String get passportBreakeven;
+
+  /// No description provided for @passportLotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked Traceability Lots'**
+  String get passportLotsTitle;
+
+  /// No description provided for @passportLotsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked traceability lots.'**
+  String get passportLotsEmpty;
+
+  /// No description provided for @passportLineageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lineage & Hierarchy'**
+  String get passportLineageTitle;
+
+  /// No description provided for @passportEventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Lifecycle Events'**
+  String get passportEventsTitle;
+
+  /// No description provided for @passportOfflineNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline mode: showing cached local details only.'**
+  String get passportOfflineNotice;
+
+  /// No description provided for @passportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset passport unavailable offline.'**
+  String get passportUnavailable;
+
+  /// No description provided for @passportTypeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get passportTypeBlock;
+
+  /// No description provided for @passportTypeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get passportTypeZone;
+
+  /// No description provided for @passportTypeAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal'**
+  String get passportTypeAnimal;
+
+  /// No description provided for @passportTypeHerd.
+  ///
+  /// In en, this message translates to:
+  /// **'Herd'**
+  String get passportTypeHerd;
+
+  /// No description provided for @passportTypeWaterUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Water Unit'**
+  String get passportTypeWaterUnit;
 }
 
 class _AppLocalizationsDelegate

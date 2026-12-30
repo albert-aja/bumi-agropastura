@@ -2,7 +2,7 @@
 class ScanTarget {
   const ScanTarget(this.type, this.id);
 
-  /// work_order | equipment | group | pen | zone | manure_lot
+  /// work_order | equipment | group | pen | zone | manure_lot | block | animal | herd | water_unit
   final String type;
   final String id;
 
@@ -11,14 +11,37 @@ class ScanTarget {
     caseSensitive: false,
   );
 
+  /// Whether this scan target supports opening the read-only Asset Passport screen.
+  bool get supportsPassport => const {
+        'block',
+        'zone',
+        'animal',
+        'herd',
+        'group',
+        'water_unit',
+      }.contains(type);
+
+  /// Maps legacy `group` QR codes to the passport `herd` asset type.
+  String get passportType => type == 'group' ? 'herd' : type;
+
   /// Anything else (a web link, another app's code) is rejected, never opened.
   static ScanTarget? parse(String? raw) {
     final uri = Uri.tryParse(raw?.trim() ?? '');
     if (uri == null || uri.scheme != 'bumi' || uri.host != 'v1') return null;
     final parts = uri.pathSegments;
     if (parts.length != 2 ||
-        !const {'work_order', 'equipment', 'group', 'pen', 'zone', 'manure_lot'}
-            .contains(parts[0]) ||
+        !const {
+          'work_order',
+          'equipment',
+          'group',
+          'pen',
+          'zone',
+          'manure_lot',
+          'block',
+          'animal',
+          'herd',
+          'water_unit',
+        }.contains(parts[0]) ||
         !_uuid.hasMatch(parts[1])) {
       return null;
     }
