@@ -1514,20 +1514,21 @@ Embedded directly inside offline field forms and alert cards, Mobile Field Coach
 
 <a id="s-2-44"></a>
 
-#### §2.44 Web WhatsApp-Ready Morning Briefing
+#### §2.44 Morning Briefing: WhatsApp Text, A4 Print & Offline Mobile Copy
 
-On the web **Dashboard** header, a zero-API-key **Copy for WhatsApp** (*Salin untuk WhatsApp*) button formats the active farm's current overview data into a concise, plain-text summary ready to paste into WhatsApp, with an immediate confirmation toast (*Copied* / *Disalin*) and full EN/ID localization.
+The web **Today** and **Morning round** pages offer **Copy for WhatsApp** (*Salin untuk WhatsApp*) and **Print A4** (*Cetak A4*), and the mobile Home screen offers **Copy Briefing** (*Salin Ringkasan*) that works offline. The briefing is a concise EN/ID summary of priority alerts, zones needing water, work waiting for action, and missing data. It needs no messaging API key and controls no equipment.
 
 <details><summary>Technical detail</summary>
 
-- **Formatter (`frontend/src/lib/morningBriefing.ts`):** Pure, side-effect-free `formatMorningBriefing` accepting active `farmName`, farm-local `date` (`YYYY-MM-DD` formatted via `fmtDate`), active `locale` (`en` | `id`), `zones`, `queue`, optional `devices`, and `alertsUnknown`.
-  - Outputs WhatsApp-friendly `*bold*` headings, `_italic_` advisory footer, and `- ` bullets using localized labels (`formatEnumLabel`, `alertText`, `fmtNum`) with zero raw enum codes.
-  - Groups non-`RESOLVED` alerts strictly by severity (`CRITICAL` → `WARNING` → `INFO`), then `OPEN` before `ACKNOWLEDGED`, then most recently seen date and zone code.
-  - Lists zones needing attention or irrigation (`CRITICAL` before `STRESS`, then zone code) alongside crop name and closing soil water (`mm`, or `—` when null).
-  - Preserves zero-vs-missing integrity: unmeasured water stress, unavailable alert lists (`alertsUnknown` when the account lacks `field_ops` scope), unloaded devices (`devices == null`), zones missing soil-water readings, and stale/offline devices are surfaced explicitly as `—` and under a *Missing Data* section rather than coerced to `0`.
-- **UI integration (`frontend/src/components/Dashboard.tsx`):** Compact `PageHeader` with a `Button` (`Copy for WhatsApp` / `Salin untuk WhatsApp`) that calls `navigator.clipboard.writeText` with a hidden-textarea fallback and shows an accessible `role="status"` toast styled solely via `theme/colors.ts` CSS variables.
-- **Localization (`frontend/src/i18n/en.ts`, `id.ts`):** Full EN/ID parity for all `briefing.*` keys.
-- **Unit tests (`frontend/src/lib/morningBriefing.test.ts`):** Covers EN/ID output, strict severity ordering, resolved-alert exclusion, all-clear state, missing-data flags (`—` rather than `0`), and stale device reporting.
+- **Formatter (`frontend/src/lib/morningBriefing.ts`):** `buildBriefing` produces the localized parts shared by the WhatsApp text (`formatMorningBriefing`) and the A4 sheet, with zero raw enum codes.
+  - Non-`RESOLVED` alerts are grouped `CRITICAL` → `WARNING` → `INFO`, then `OPEN` before `ACKNOWLEDGED`, most recently seen date and zone code. Zones needing attention list `CRITICAL` before `STRESS`.
+  - Further sections: `suggested` / `pending_approval` irrigation plans, open work orders past the farm-local due date (highest priority first), livestock and aquaculture unsettled feedings, and each farm's latest shift handover note.
+  - A section is omitted when empty or when no shown farm has its module, and reads *Unavailable* when it failed to load or the account lacks the role or scope. Unknown values show `—`, never `0`, and the all-clear line appears only when nothing needs action and nothing is unknown.
+  - The handover's stored snapshot counts are not repeated, because the server stores `0` for areas it could not count.
+- **Data (`frontend/src/lib/briefingData.ts`):** `loadBriefingExtras` fetches the extra sections from existing endpoints according to each farm's modules, scopes, and role. One failed or out-of-scope source makes that whole section unavailable, so a partial list is never shown.
+- **Web UI (`components/BriefingActions.tsx`, `MorningBriefingPrint.tsx`, `briefingPrint.css`):** Both buttons stay disabled until the sections have loaded. Printing mounts a monochrome A4 portrait sheet (12 mm margins, page-break guards, advisory footer) that is never visible on screen. Logging a handover on Today refreshes the sections.
+- **Mobile (`mobile/lib/features/home/morning_briefing_formatter.dart`):** A pure formatter builds the same text from cached alerts, zone water advice, overdue work orders, and the zones and herds still missing today's entry. Before the first full download every section is unknown. Pending irrigation plans, feed shortfalls, and shift handovers are not cached on the phone and read *Unavailable*.
+- **Tests:** `morningBriefing.test.ts`, `briefingData.test.ts`, `MorningBriefingPrint.test.tsx`, and `mobile/test/morning_briefing_test.dart`.
 
 </details>
 
@@ -1700,6 +1701,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Domain outbox subscribers:** `domain_events_outbox` reliably records harvest, fertilizer-credit, stock-issue, and herd events, but currently only herd occupancy events trigger automated downstream jobs.
 - **Calculation trace on alerts:** anomaly alerts record the run that last raised them (`lastRunId`), but the alerts API DTO does not expose it. Until it does, `TraceDrawer` cannot be opened from alerts other than water-balance alerts.
+- **Mobile morning briefing sources:** pending irrigation plans, unsettled feed shortfalls, and shift handovers are not cached on the phone, so the offline briefing ([§2.44](#s-2-44)) reads them as *Unavailable*.
 
 <a id="s-3-4"></a>
 
@@ -1712,6 +1714,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.5 Not Yet Verified on Live Hardware or External Services
 
+- The A4 morning briefing sheet in a real browser print preview, and pasting the copied briefing from a physical phone.
 - Physical Android and iOS devices in offline field conditions (camera chunked upload, GPS lock, NDEF NFC tag scan, Shift PIN + biometric unlock, airplane-mode queue recovery).
 - Full interactive browser smoke pass across all 32 views with `BUMI_DB_RLS_ROLE=bumi_api` active.
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
@@ -1764,7 +1767,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Mobile spray-window badges & hourly wash-off window** `S`: show the web spray/fertilizer timing badges on the mobile Today weather strip (needs wind added to the cached `WeatherDay`), and add hourly forecast sync if a sub-6-hour wash-off window is wanted.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **90-day pre-season input & demand forecaster (Agri-MRP lite)** `M`: project 90–180 days of fertilizer, feed, vaccine dose, and seedling/fingerling demand from active and planned batches, herds, and cohorts using pinned `*_profile_versions` against warehouse stock to surface procurement shortfalls early.
-- [ ] 💡 **Morning Briefing expansion & printable A4 layout** `S`: extend the web Morning Briefing ([§2.44](#s-2-44)) to also include `shift_handovers`, unsettled feed shortfalls, overdue work orders, and pending irrigation plans, add parity on mobile **Morning round**, and offer a printable A4 layout requiring zero external messaging API keys.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
 - [ ] 💡 **Contract farming & livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*)** `L`: support partner-operated blocks, herds, and ponds (`ownership_mode`, `partner_id` -> `com_counterparties`), tracking input advances (*saprodi*, DOC, feed, vet supplies) netted against harvest buybacks (*inti–plasma*) or offspring/profit splits (*titip ternak / gaduhan*) strictly as management settlement records with zero payment execution.
 
