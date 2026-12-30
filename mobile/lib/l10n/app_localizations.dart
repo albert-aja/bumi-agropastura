@@ -8374,6 +8374,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Water Unit'**
   String get passportTypeWaterUnit;
+
+  /// No description provided for @briefingCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Briefing'**
+  String get briefingCopy;
+
+  /// No description provided for @briefingCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Briefing copied.'**
+  String get briefingCopied;
+
+  /// No description provided for @briefingCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy briefing'**
+  String get briefingCopyFailed;
+
+  /// No description provided for @briefingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning Briefing'**
+  String get briefingTitle;
+
+  /// No description provided for @briefingZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones: {count}'**
+  String briefingZones(String count);
+
+  /// No description provided for @briefingWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones needing water/attention: {count}'**
+  String briefingWater(String count);
+
+  /// No description provided for @briefingOpenAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open alerts: {count}'**
+  String briefingOpenAlerts(String count);
+
+  /// No description provided for @briefingAlertsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Alerts'**
+  String get briefingAlertsHeading;
+
+  /// No description provided for @briefingAlertsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert list unavailable.'**
+  String get briefingAlertsUnavailable;
+
+  /// No description provided for @briefingNoAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'All clear — no open alerts.'**
+  String get briefingNoAlerts;
+
+  /// No description provided for @briefingAllClear.
+  ///
+  /// In en, this message translates to:
+  /// **'All clear — no open alerts or stressed zones.'**
+  String get briefingAllClear;
+
+  /// No description provided for @briefingZonesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones Needing Attention / Irrigation'**
+  String get briefingZonesHeading;
+
+  /// No description provided for @briefingZoneLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{zone}: recommended {recommended}, moisture {moisture}'**
+  String briefingZoneLine(String zone, String recommended, String moisture);
+
+  /// No description provided for @briefingPlansHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Irrigation Approvals'**
+  String get briefingPlansHeading;
+
+  /// No description provided for @briefingOverdueHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue Work Orders'**
+  String get briefingOverdueHeading;
+
+  /// No description provided for @briefingOverdueLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: due {date}, priority {priority, select, high{High} low{Low} other{Normal}}'**
+  String briefingOverdueLine(String title, String date, String priority);
+
+  /// No description provided for @briefingFeedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsettled Feed Shortfalls'**
+  String get briefingFeedHeading;
+
+  /// No description provided for @briefingHandoverHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest Shift Handover'**
+  String get briefingHandoverHeading;
+
+  /// No description provided for @briefingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get briefingUnavailable;
+
+  /// No description provided for @briefingMissingHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing Data'**
+  String get briefingMissingHeading;
+
+  /// No description provided for @briefingMissingMoisture.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones missing soil-water reading ({count}): {zones}'**
+  String briefingMissingMoisture(String count, String zones);
+
+  /// No description provided for @briefingMissingReading.
+  ///
+  /// In en, this message translates to:
+  /// **'No reading yet today ({count}): {zones}'**
+  String briefingMissingReading(String count, String zones);
+
+  /// No description provided for @briefingMissingFeeding.
+  ///
+  /// In en, this message translates to:
+  /// **'No feeding recorded today ({count}): {herds}'**
+  String briefingMissingFeeding(String count, String herds);
+
+  /// No description provided for @briefingFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Advisory summary from Bumi Agropastura — verify in field before acting.'**
+  String get briefingFooter;
+
+  /// No description provided for @briefingSeverityCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get briefingSeverityCritical;
+
+  /// No description provided for @briefingSeverityWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get briefingSeverityWarning;
+
+  /// No description provided for @briefingSeverityInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get briefingSeverityInfo;
 }
 
 class _AppLocalizationsDelegate
