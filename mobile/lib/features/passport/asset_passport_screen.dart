@@ -184,7 +184,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
                 Expanded(
                   child: Text(
                     l10n.passportOfflineNotice,
-                    style: TextStyle(fontSize: 13, color: colors.warning),
+                    style: TextStyle(fontSize: 13, color: colors.warningDark),
                   ),
                 ),
               ],
@@ -333,7 +333,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
                       }(),
                       style: TextStyle(
                         fontSize: 13,
-                        color: colors.critical,
+                        color: colors.criticalDark,
                         fontFeatures: _tabular,
                       ),
                     ),
