@@ -74,6 +74,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color mapBlockStroke;
   final Color mapFarmStroke;
   final Color onBrand;
+  /// Behind a full-screen photo, in both themes.
+  static const photoBackdrop = Color(0xFF000000);
+
   final Color onDark;
 
   static const transparent = Color(0x00000000);

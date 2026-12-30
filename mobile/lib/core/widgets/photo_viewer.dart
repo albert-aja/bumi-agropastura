@@ -134,18 +134,18 @@ class _PhotoViewerState extends State<_PhotoViewer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.photoBackdrop,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.photoBackdrop,
+        foregroundColor: context.colors.onDark,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.white),
+          icon: Icon(Icons.close, color: context.colors.onDark),
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           '${_page + 1} / ${widget.photos.length}',
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: context.colors.onDark),
         ),
       ),
       body: PageView.builder(
@@ -198,7 +198,7 @@ class _ViewerPageState extends ConsumerState<_ViewerPage> {
   Widget _message(String text) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
-      child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+      child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.colors.onDark)),
     ),
   );
 
