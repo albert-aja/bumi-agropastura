@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** slices A (tasks 1 and 2) and B (tasks 3 and 4) are built. Slice C is not started.
+**Status:** slices A (tasks 1 and 2), B (tasks 3 and 4), and C (tasks 5, 6, and 7) are built.
 
 **Goal:** Add common-mistake hints to work-order checklist items, offline Field Coach packs for post-harvest work, and opt-in sharing of drill badges with supervisors.
 

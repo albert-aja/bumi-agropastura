@@ -6,18 +6,40 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/ui/bumi_card.dart';
 import '../../../widgets/ui/bumi_status_badge.dart';
+import '../../farm_context/farm_context_provider.dart';
+import '../../work/drill_sharing.dart';
 import 'drill_data.dart';
 import 'drill_engine.dart';
 import 'drill_progress_store.dart';
 import 'drill_runner_screen.dart';
 
 /// Hub screen for 60-Second Offline Field Drills & Local Skill Badges.
-class FieldDrillsScreen extends ConsumerWidget {
+class FieldDrillsScreen extends ConsumerStatefulWidget {
   const FieldDrillsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FieldDrillsScreen> createState() => _FieldDrillsScreenState();
+}
+
+class _FieldDrillsScreenState extends ConsumerState<FieldDrillsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (!mounted) return;
+      ref.read(drillSharingProvider.notifier).syncFromServer();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final farm = ref.watch(sessionControllerProvider).activeFarm;
+    final canShare =
+        farm != null &&
+        farm.isModuleEnabled('field_ops') &&
+        farm.hasScope('field_ops');
+    final sharing = canShare ? ref.watch(drillSharingProvider) : false;
     final allDrills = getFieldDrills(l10n);
     final coreDrills = allDrills
         .where((d) => d.pack == DrillPack.core)
@@ -96,6 +118,32 @@ class FieldDrillsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (canShare)
+            BumiCard(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                title: Text(
+                  l10n.fdShareTitle,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: context.colors.text,
+                  ),
+                ),
+                subtitle: Text(
+                  l10n.fdShareBody,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.colors.secondary,
+                  ),
+                ),
+                value: sharing,
+                onChanged: (on) {
+                  ref.read(drillSharingProvider.notifier).setSharing(on);
+                },
+              ),
+            ),
           for (final drill in coreDrills)
             _DrillCard(
               drill: drill,

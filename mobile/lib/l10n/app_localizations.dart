@@ -9526,6 +9526,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark colour alone does not confirm compost is ready; wait for the farm\'s quality check.'**
   String get fdD10Q3Why;
+
+  /// No description provided for @fdShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my badges with my supervisor'**
+  String get fdShareTitle;
+
+  /// No description provided for @fdShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default. Only earned badges and the last practice date are shared for this farm, never scores. Turn it off to delete them.'**
+  String get fdShareBody;
+
+  /// No description provided for @syncItemDrillSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Badge sharing setting'**
+  String get syncItemDrillSharing;
+
+  /// No description provided for @syncItemDrillBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Drill badges'**
+  String get syncItemDrillBadges;
 }
 
 class _AppLocalizationsDelegate

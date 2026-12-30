@@ -1901,5 +1901,9 @@
   "fdD10Q3A": "Bag it immediately as finished",
   "fdD10Q3B": "Skip recording temperature and smell",
   "fdD10Q3C": "Still wait for the quality check.",
-  "fdD10Q3Why": "Dark colour alone does not confirm compost is ready; wait for the farm's quality check."
+  "fdD10Q3Why": "Dark colour alone does not confirm compost is ready; wait for the farm's quality check.",
+  "fdShareTitle": "Share my badges with my supervisor",
+  "fdShareBody": "Off by default. Only earned badges and the last practice date are shared for this farm, never scores. Turn it off to delete them.",
+  "syncItemDrillSharing": "Badge sharing setting",
+  "syncItemDrillBadges": "Field Drill badges"
 }

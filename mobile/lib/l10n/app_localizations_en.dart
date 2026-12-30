@@ -5252,4 +5252,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fdD10Q3Why =>
       'Dark colour alone does not confirm compost is ready; wait for the farm\'s quality check.';
+
+  @override
+  String get fdShareTitle => 'Share my badges with my supervisor';
+
+  @override
+  String get fdShareBody =>
+      'Off by default. Only earned badges and the last practice date are shared for this farm, never scores. Turn it off to delete them.';
+
+  @override
+  String get syncItemDrillSharing => 'Badge sharing setting';
+
+  @override
+  String get syncItemDrillBadges => 'Field Drill badges';
 }

@@ -5285,4 +5285,17 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get fdD10Q3Why =>
       'Warna gelap saja belum tentu menandakan siap; tunggu pemeriksaan mutu kebun.';
+
+  @override
+  String get fdShareTitle => 'Bagikan lencana saya ke supervisor';
+
+  @override
+  String get fdShareBody =>
+      'Awalnya nonaktif. Hanya lencana yang diraih dan tanggal latihan terakhir yang dibagikan untuk kebun ini, bukan nilai. Matikan untuk menghapusnya.';
+
+  @override
+  String get syncItemDrillSharing => 'Pengaturan berbagi lencana';
+
+  @override
+  String get syncItemDrillBadges => 'Lencana Latihan Lapangan';
 }

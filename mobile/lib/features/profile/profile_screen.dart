@@ -56,6 +56,8 @@ class ProfileScreen extends ConsumerWidget {
     'livestock_event' => l10n.fieldOpsLivestockSection,
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,
+    fieldDrillSharingType => l10n.syncItemDrillSharing,
+    fieldDrillBadgesType => l10n.syncItemDrillBadges,
     _ => type,
   };
 

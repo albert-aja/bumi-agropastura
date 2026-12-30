@@ -1752,5 +1752,9 @@
   "fdD10Q3A": "Langsung kemas sebagai kompos jadi",
   "fdD10Q3B": "Lewati pencatatan suhu dan bau",
   "fdD10Q3C": "Tetap tunggu pemeriksaan mutu.",
-  "fdD10Q3Why": "Warna gelap saja belum tentu menandakan siap; tunggu pemeriksaan mutu kebun."
+  "fdD10Q3Why": "Warna gelap saja belum tentu menandakan siap; tunggu pemeriksaan mutu kebun.",
+  "fdShareTitle": "Bagikan lencana saya ke supervisor",
+  "fdShareBody": "Awalnya nonaktif. Hanya lencana yang diraih dan tanggal latihan terakhir yang dibagikan untuk kebun ini, bukan nilai. Matikan untuk menghapusnya.",
+  "syncItemDrillSharing": "Pengaturan berbagi lencana",
+  "syncItemDrillBadges": "Lencana Latihan Lapangan"
 }

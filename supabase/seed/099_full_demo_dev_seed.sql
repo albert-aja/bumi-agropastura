@@ -377,3 +377,21 @@ insert into work_order_checklist_items (id, work_order_id, farm_id, position, la
     ('99000000-0000-0000-0000-000000000913', '99000000-0000-0000-0000-000000000901',
      'c0000000-0000-0000-0000-000000000001', 3, 'Report the totals', false, null)
 on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- Field Drill badge sharing (116): one sharing operator with 3 badges,
+-- one sharing supervisor with none.
+-- ---------------------------------------------------------------------
+insert into field_drill_shares (farm_id, user_id, shared_at) values
+    ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000004', now() - interval '3 days'),
+    ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000003', now() - interval '2 days')
+on conflict (farm_id, user_id) do nothing;
+
+insert into field_drill_badges (farm_id, user_id, drill_id, last_practised_at) values
+    ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000004',
+     'safe_spraying', now() - interval '3 days'),
+    ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000004',
+     'smart_feeding', now() - interval '2 days'),
+    ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000004',
+     'paddy_drying', now() - interval '1 day')
+on conflict (farm_id, user_id, drill_id) do nothing;
